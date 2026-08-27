@@ -18,27 +18,32 @@ import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 const FEATURE_KEYS = ['posts', 'workspaces', 'platforms'] as const;
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
 
-/** Logo row shared by both halves of the "works with" strip. */
-function LogoStrip({ label, items }: { label: string; items: { name: string; logo: string }[] }) {
+const GUTTER = 'px-6 md:px-12 lg:px-[120px]';
+const STRIP_EYEBROW =
+  'font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]';
+
+/**
+ * A logo in the strip's muted register.
+ *
+ * The canvas draws these as flat #8C857D silhouettes, which a CSS mask would
+ * reproduce exactly — but only for artwork that carries its own transparency.
+ * Several of these assets are app icons whose artwork fills its bounds
+ * (claude-logo.svg, threads), and those mask to a solid block: the shape that
+ * identifies the brand is the *background*, not the alpha. Desaturating instead
+ * keeps every mark legible and still stops twelve brand palettes competing with
+ * the price. Colour returns on hover.
+ */
+function LogoMark({ src, name, size }: { src: string; name: string; size: number }) {
   return (
-    <div className="flex items-center gap-4 min-w-0">
-      <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#8C857D] uppercase shrink-0">
-        {label}
-      </span>
-      <div className="flex items-center gap-3.5 flex-wrap">
-        {items.map((item) => (
-          <Image
-            key={item.name}
-            src={item.logo}
-            alt={item.name}
-            title={item.name}
-            width={20}
-            height={20}
-            className="w-5 h-5 object-contain opacity-55 hover:opacity-100 transition-opacity"
-          />
-        ))}
-      </div>
-    </div>
+    <Image
+      src={src}
+      alt={name}
+      title={name}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      className="shrink-0 object-contain grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition-[filter,opacity]"
+    />
   );
 }
 
@@ -47,17 +52,18 @@ export default function PricingPage() {
   const headlineLines = t('headline').split('\n');
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
       <main>
         {/* Header. The headline IS the price — there is no second sentence that
-            has to be read before the number makes sense. */}
-        <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-5 pt-20 md:pt-24 pb-12 md:pb-14">
-          <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#8C857D] uppercase">
+            has to be read before the number means anything. Left-aligned: it
+            reads as a statement of fact rather than a pitch. */}
+        <section className={`${GUTTER} pt-16 md:pt-[84px] pb-11 flex flex-col items-start gap-5`}>
+          <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
             {t('eyebrow')}
           </span>
-          <h1 className="font-semibold text-[#1A1A1A] text-center text-[34px] sm:text-[44px] md:text-[54px] leading-[1.08] tracking-[-0.025em] max-w-[900px]">
+          <h1 className="font-ibm-plex font-bold text-ink text-[34px] sm:text-[44px] md:text-[54px] leading-[1.075] max-w-[820px]">
             {headlineLines.map((line, i) => (
               <React.Fragment key={i}>
                 {line}
@@ -65,59 +71,69 @@ export default function PricingPage() {
               </React.Fragment>
             ))}
           </h1>
-          <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[660px]">
+          <p className="font-sans text-[15px] md:text-[17px] leading-[26px] text-ink-soft max-w-[620px]">
             {t('description')}
           </p>
         </section>
 
-        <section className="px-6 md:px-12 lg:px-[72px] pb-14 md:pb-16">
-          <div className="max-w-[1280px] mx-auto">
-            <PricingCalculator
-              labels={{
-                calcLabel: t('calculator.label'),
-                free: t('calculator.free'),
-                priceEyebrow: t('calculator.priceEyebrow'),
-                perMonth: t('calculator.perMonth'),
-                formulaFree: t('calculator.formulaFree', { free: FREE_ACCOUNT_ALLOWANCE }),
-                formulaPaid: (count: number) =>
-                  t('calculator.formulaPaid', { count, price: ACCOUNT_PRICE_USD }),
-                formulaTotal: (total: number) => t('calculator.formulaTotal', { total }),
-                cta: t('calculator.cta', { free: FREE_ACCOUNT_ALLOWANCE }),
-                decrease: t('calculator.decrease'),
-                increase: t('calculator.increase'),
-                features: FEATURE_KEYS.map((key) => ({
-                  title: t(`calculator.features.${key}.title`),
-                  sub: t(`calculator.features.${key}.sub`),
-                })),
-                listEyebrow: t('priceList.eyebrow'),
-                listAccounts: (n: number) => t('priceList.accounts', { count: n }),
-                listFree: t('priceList.free'),
-                listNote: t('priceList.note', { price: ACCOUNT_PRICE_USD }),
-              }}
-            />
-          </div>
+        <section className={`${GUTTER} pb-[22px]`}>
+          <PricingCalculator
+            labels={{
+              calcLabel: t('calculator.label'),
+              free: t('calculator.free'),
+              priceEyebrow: t('calculator.priceEyebrow'),
+              perMonth: t('calculator.perMonth'),
+              formulaFree: t('calculator.formulaFree', { free: FREE_ACCOUNT_ALLOWANCE }),
+              formulaPaid: (count: number) =>
+                t('calculator.formulaPaid', { count, price: ACCOUNT_PRICE_USD }),
+              formulaTotal: (total: number) => t('calculator.formulaTotal', { total }),
+              cta: t('calculator.cta', { free: FREE_ACCOUNT_ALLOWANCE }),
+              decrease: t('calculator.decrease'),
+              increase: t('calculator.increase'),
+              features: FEATURE_KEYS.map((key) => ({
+                title: t(`calculator.features.${key}.title`),
+                sub: t(`calculator.features.${key}.sub`),
+              })),
+              listEyebrow: t('priceList.eyebrow'),
+              listAccounts: (n: number) => t('priceList.accounts', { count: n }),
+              listFree: t('priceList.free'),
+              listNote: t('priceList.note', { price: ACCOUNT_PRICE_USD }),
+            }}
+          />
         </section>
 
-        {/* Where the accounts come from and go to. On a per-account page this
-            is a pricing question — "is what I need in the price" — not a logo
-            wall. */}
-        <section className="px-6 md:px-12 lg:px-[72px] pb-8">
-          <div className="max-w-[1280px] mx-auto flex flex-col gap-6">
-            <div className="w-full h-px bg-[#E5E2DC]" />
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-              <LogoStrip label={t('strip.drivenFrom')} items={MCP_CLIENTS} />
-              <LogoStrip label={t('strip.postedTo')} items={POST_PLATFORMS} />
+        {/* Where an account is driven from and where it posts. On a per-account
+            page this is a pricing question — "is what I need in the price" —
+            which is why it sits under the number and not in the footer. */}
+        <section className={`${GUTTER} pt-1 pb-4 flex flex-col gap-5`}>
+          <div className="w-full h-px bg-rule" />
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+            <div className="flex flex-col gap-3.5 items-start">
+              <span className={STRIP_EYEBROW}>{t('strip.drivenFrom')}</span>
+              <div className="flex items-center gap-6 flex-wrap">
+                {MCP_CLIENTS.map((client) => (
+                  <LogoMark key={client.id} src={client.logo} name={client.name} size={26} />
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-3.5 items-start md:items-end">
+              <span className={STRIP_EYEBROW}>{t('strip.postedTo')}</span>
+              <div className="flex items-center gap-[22px] flex-wrap">
+                {POST_PLATFORMS.map((platform) => (
+                  <LogoMark key={platform.slug} src={platform.logo} name={platform.name} size={23} />
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="px-6 md:px-12 lg:px-[72px] pb-20 md:pb-24">
-          <p className="max-w-[1280px] mx-auto font-sans text-[13px] text-[#777777] text-center">
+        <section className={`${GUTTER} pb-20`}>
+          <p className="font-sans text-[13px] text-ink-muted text-center">
             {t('trust', { free: FREE_ACCOUNT_ALLOWANCE })}
           </p>
         </section>
 
-        <section className="bg-[#FAF7F1] border-t border-[#E5E2DC] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
+        <section className={`${GUTTER} bg-band border-t border-rule py-24 md:py-28`}>
           <HouseFaq
             title={t('faqHeadline').split('\n').join(' ')}
             items={FAQ_KEYS.map((key) => ({
@@ -127,20 +143,20 @@ export default function PricingPage() {
           />
         </section>
 
-        <section className="border-t border-[#E5E2DC] px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
+        <section className={`${GUTTER} border-t border-rule py-20 md:py-24`}>
           <div className="max-w-[860px] mx-auto flex flex-col items-center gap-6 text-center">
-            <h2 className="font-semibold text-[#1A1A1A] text-[32px] md:text-[44px] leading-[1.08] tracking-[-0.02em]">
+            <h2 className="font-ibm-plex font-bold text-ink text-[32px] md:text-[44px] leading-[1.08]">
               {t('closing.headline')}
             </h2>
-            <p className="font-sans text-[15px] md:text-[16px] text-[#555555]">
+            <p className="font-sans text-[15px] md:text-[16px] text-ink-soft">
               {t('closing.sub', { free: FREE_ACCOUNT_ALLOWANCE })}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Link href="/login" className={raisedClass('primary', 'gap-2.5 px-8 py-3.5 font-sans text-[15px] font-semibold')}>
+              <Link href="/login" className={raisedClass('primary', 'gap-2.5 px-8 py-3.5 rounded-[4px] font-sans text-[15px] font-semibold')}>
                 {t('cta')}
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link href="/docs" className={raisedClass('neutral', 'px-8 py-3.5 font-sans text-[15px] font-medium')}>
+              <Link href="/docs" className={raisedClass('neutral', 'px-8 py-3.5 rounded-[4px] font-sans text-[15px] font-medium')}>
                 {t('closing.docs')}
               </Link>
             </div>
