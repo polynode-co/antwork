@@ -4255,10 +4255,10 @@
     }
   },
   "media": {
-    "title": "Media Library",
+    "title": "Media",
     "subtitle": "Manage media files for {workspace}",
-    "uploadMedia": "Upload Media",
-    "searchPlaceholder": "Search media by filename...",
+    "uploadMedia": "Upload",
+    "searchPlaceholder": "Search by name",
     "filters": {
       "type": "Type",
       "tags": "Tags",
@@ -4340,7 +4340,39 @@
       "deleteError": "Failed to delete media",
       "downloadPreparing": "Preparing download...",
       "downloadSuccess": "Download completed!",
-      "downloadError": "Failed to download file"
+      "downloadError": "Failed to download file",
+      "cannotDeleteSome": "{count, plural, =1 {1 file is used in a post and was not deleted} other {# files are used in posts and were not deleted}}"
+    },
+    "uploadingShort": "Uploading…",
+    "countChip": "{count, plural, =1 {1 FILE} other {# FILES}}",
+    "countChipWithSize": "{count, plural, =1 {1 FILE} other {# FILES}} · {size}",
+    "groupCount": "{count, plural, =1 {1 FILE} other {# FILES}}",
+    "unused": "UNUSED",
+    "usedInPosts": "posts using this file",
+    "showMore": "Show {count} more",
+    "typeTabs": {
+      "all": "All",
+      "image": "Images",
+      "video": "Video",
+      "document": "PDF",
+      "unused": "Unused"
+    },
+    "density": {
+      "label": "Layout density",
+      "comfortable": "Large grid",
+      "compact": "Small grid",
+      "list": "List"
+    },
+    "groups": {
+      "today": "TODAY",
+      "thisWeek": "EARLIER THIS WEEK",
+      "earlier": "EARLIER"
+    },
+    "selection": {
+      "count": "{count, plural, =1 {1 file selected} other {# files selected}}",
+      "download": "Download",
+      "delete": "Delete",
+      "clear": "Clear"
     }
   },
   "socials": {

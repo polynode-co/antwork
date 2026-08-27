@@ -4255,10 +4255,10 @@
     }
   },
   "media": {
-    "title": "Biblioteca de Medios",
+    "title": "Medios",
     "subtitle": "Gestiona archivos multimedia para {workspace}",
-    "uploadMedia": "Subir Medios",
-    "searchPlaceholder": "Buscar medios por nombre de archivo...",
+    "uploadMedia": "Subir",
+    "searchPlaceholder": "Buscar por nombre",
     "filters": {
       "type": "Tipo",
       "tags": "Etiquetas",
@@ -4340,7 +4340,39 @@
       "deleteError": "Error al eliminar el medio",
       "downloadPreparing": "Preparando descarga...",
       "downloadSuccess": "¡Descarga completada!",
-      "downloadError": "Error al descargar el archivo"
+      "downloadError": "Error al descargar el archivo",
+      "cannotDeleteSome": "{count, plural, =1 {1 archivo se usa en una publicación y no se eliminó} other {# archivos se usan en publicaciones y no se eliminaron}}"
+    },
+    "uploadingShort": "Subiendo…",
+    "countChip": "{count, plural, =1 {1 ARCHIVO} other {# ARCHIVOS}}",
+    "countChipWithSize": "{count, plural, =1 {1 ARCHIVO} other {# ARCHIVOS}} · {size}",
+    "groupCount": "{count, plural, =1 {1 ARCHIVO} other {# ARCHIVOS}}",
+    "unused": "SIN USAR",
+    "usedInPosts": "publicaciones que usan este archivo",
+    "showMore": "Ver {count} más",
+    "typeTabs": {
+      "all": "Todo",
+      "image": "Imágenes",
+      "video": "Vídeo",
+      "document": "PDF",
+      "unused": "Sin usar"
+    },
+    "density": {
+      "label": "Densidad de la vista",
+      "comfortable": "Cuadrícula grande",
+      "compact": "Cuadrícula pequeña",
+      "list": "Lista"
+    },
+    "groups": {
+      "today": "HOY",
+      "thisWeek": "ESTA SEMANA",
+      "earlier": "ANTERIORES"
+    },
+    "selection": {
+      "count": "{count, plural, =1 {1 archivo seleccionado} other {# archivos seleccionados}}",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "clear": "Quitar selección"
     }
   },
   "socials": {
