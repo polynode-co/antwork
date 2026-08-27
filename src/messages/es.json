@@ -6655,6 +6655,14 @@
       }
     },
     "featureGrid": {
+      "eyebrow": "Qué hace",
+      "panels": {
+        "calendar": "Calendario",
+        "postCard": "Tarjeta de post",
+        "media": "Medios",
+        "accounts": "Cuentas",
+        "analytics": "Analítica"
+      },
       "title": "Mucho más que un botón de publicar.",
       "items": {
         "workspaces": {

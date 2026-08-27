@@ -6655,6 +6655,14 @@
       }
     },
     "featureGrid": {
+      "eyebrow": "What it does",
+      "panels": {
+        "calendar": "Calendar",
+        "postCard": "Post card",
+        "media": "Media",
+        "accounts": "Accounts",
+        "analytics": "Analytics"
+      },
       "title": "More than a posting button.",
       "items": {
         "workspaces": {
