@@ -8,8 +8,14 @@ import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
 import { FREE_ACCOUNT_ALLOWANCE, SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 
-/** Slots drawn in the bar, and the stepper's ceiling. */
-const MAX_ACCOUNTS = 12;
+/**
+ * Slots drawn in the bar. A drawing length, NOT a limit.
+ *
+ * These were the same number, so the stepper stopped at 12 while the price list
+ * beside it quoted 25 accounts and offered a conversation above 3,000. The bar
+ * is a way of showing the rule, not the range of the product.
+ */
+const BAR_SLOTS = 12;
 /**
  * Where the stepper opens: on the free allowance, so the first number anyone
  * sees is $0.
@@ -43,6 +49,8 @@ export interface PricingCalculatorLabels {
   formulaPaid: (count: number) => string;
   formulaTotal: (total: number) => string;
   cta: string;
+  /** How many accounts run past the end of the bar. */
+  more: (count: number) => string;
   decrease: string;
   increase: string;
   features: { title: string; sub: string }[];
@@ -73,6 +81,7 @@ export function usePricingCalculatorLabels(): PricingCalculatorLabels {
       t('calculator.formulaPaid', { count, price: ACCOUNT_PRICE_USD }),
     formulaTotal: (total: number) => t('calculator.formulaTotal', { total }),
     cta: t('calculator.cta', { free: FREE_ACCOUNT_ALLOWANCE }),
+    more: (count: number) => t('calculator.more', { count }),
     decrease: t('calculator.decrease'),
     increase: t('calculator.increase'),
     features: (['posts', 'workspaces', 'platforms'] as const).map((key) => ({
@@ -104,9 +113,15 @@ const EYEBROW = 'font-mono text-[11px] font-semibold tracking-[1.4px] uppercase 
  */
 export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels }) {
   const [accounts, setAccounts] = useState(DEFAULT_ACCOUNTS);
+  // What is being typed, when that differs from the committed number. Without
+  // it the field cannot be cleared: a controlled input bound straight to
+  // `accounts` re-renders the old value on the keystroke that empties it, so
+  // backspacing does nothing and only select-all-then-type works.
+  const [draft, setDraft] = useState<string | null>(null);
   const billed = Math.max(0, accounts - FREE_ACCOUNT_ALLOWANCE);
   const total = priceFor(accounts);
-  const clamp = (n: number) => Math.min(MAX_ACCOUNTS, Math.max(1, n));
+  const clamp = (n: number) => Math.min(SELF_SERVE_ACCOUNT_CEILING, Math.max(1, n));
+  const overflow = accounts - BAR_SLOTS;
 
   const stepBtn =
     'w-[38px] h-[38px] flex items-center justify-center disabled:opacity-40 transition-colors';
@@ -126,13 +141,23 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
             >
               <Minus className="w-[15px] h-[15px]" strokeWidth={2.5} />
             </button>
-            <span className="w-[62px] h-[38px] flex items-center justify-center font-mono text-[18px] font-semibold text-ink tabular-nums">
-              {accounts}
-            </span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={draft ?? String(accounts)}
+              aria-label={labels.calcLabel}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '');
+                setDraft(digits);
+                if (digits) setAccounts(clamp(parseInt(digits, 10)));
+              }}
+              onBlur={() => setDraft(null)}
+              className="w-[62px] h-[38px] text-center bg-transparent font-mono text-[18px] font-semibold text-ink tabular-nums outline-none focus:bg-band"
+            />
             <button
               type="button"
               onClick={() => setAccounts((n) => clamp(n + 1))}
-              disabled={accounts >= MAX_ACCOUNTS}
+              disabled={accounts >= SELF_SERVE_ACCOUNT_CEILING}
               aria-label={labels.increase}
               className={`${stepBtn} border-l-[1.5px] border-ink bg-flame text-white`}
             >
@@ -142,7 +167,7 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
         </div>
 
         <div className="flex items-end gap-1.5">
-          {Array.from({ length: MAX_ACCOUNTS }, (_, i) => {
+          {Array.from({ length: BAR_SLOTS }, (_, i) => {
             const slot = i + 1;
             const isFree = slot <= FREE_ACCOUNT_ALLOWANCE;
             const isPaid = !isFree && slot <= accounts;
@@ -166,6 +191,14 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
               </div>
             );
           })}
+          {overflow > 0 && (
+            <div className="flex flex-col items-center gap-[9px] shrink-0 pl-1">
+              <span className="h-[56px] flex items-end font-mono text-[13px] font-semibold text-ink">
+                {labels.more(overflow)}
+              </span>
+              <span className="font-mono text-[10px] text-[#8C857D]">&nbsp;</span>
+            </div>
+          )}
         </div>
 
         <div className="w-full h-px bg-[#D8D3C9]" />

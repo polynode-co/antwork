@@ -7246,6 +7246,7 @@
         "cta": "Empieza con {free} cuentas gratis",
         "decrease": "Una cuenta menos",
         "increase": "Una cuenta más",
+        "more": "+{count, number} más",
         "features": {
           "posts": {
             "title": "Publicaciones ilimitadas",

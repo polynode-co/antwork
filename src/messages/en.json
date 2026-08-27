@@ -7246,6 +7246,7 @@
         "cta": "Start with {free} free accounts",
         "decrease": "One account fewer",
         "increase": "One account more",
+        "more": "+{count, number} more",
         "features": {
           "posts": {
             "title": "Unlimited posts",
