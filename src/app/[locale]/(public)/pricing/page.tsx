@@ -5,9 +5,8 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
-import { PricingCalculator } from '@/components/pricing/pricing-calculator';
+import { PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { MCP_CLIENTS } from '@/lib/mcp-install';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
@@ -15,7 +14,6 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { raisedClass } from '@/components/ui/raised-button';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
-const FEATURE_KEYS = ['posts', 'workspaces', 'platforms'] as const;
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
 
 const GUTTER = 'px-6 md:px-12 lg:px-[120px]';
@@ -26,14 +24,29 @@ const STRIP_EYEBROW =
  * A logo in the strip's muted register.
  *
  * The canvas draws these as flat #8C857D silhouettes, which a CSS mask would
- * reproduce exactly — but only for artwork that carries its own transparency.
+ * reproduce exactly — but only for artwork carrying its own transparency.
  * Several of these assets are app icons whose artwork fills its bounds
- * (claude-logo.svg, threads), and those mask to a solid block: the shape that
- * identifies the brand is the *background*, not the alpha. Desaturating instead
- * keeps every mark legible and still stops twelve brand palettes competing with
- * the price. Colour returns on hover.
+ * (claude-logo.svg, threads); those mask to a solid block, the identifying
+ * shape being the background rather than the alpha. Desaturating keeps every
+ * mark legible and still stops twelve brand palettes competing with the price.
+ *
+ * `invert` is the existing McpClientMeta flag for white-on-transparent artwork
+ * (ChatGPT, Windsurf), honoured here the same way the install panel, the docs
+ * grid and how-it-works honour it. Without it Windsurf is white on cream and
+ * simply does not appear — grayscale cannot darken something already white.
  */
-function LogoMark({ src, name, size }: { src: string; name: string; size: number }) {
+function LogoMark({
+  src,
+  name,
+  size,
+  invert,
+}: {
+  src: string
+  name: string
+  size: number
+  /** White-on-transparent artwork. `brightness-0` flattens it to a dark mark. */
+  invert?: boolean
+}) {
   return (
     <Image
       src={src}
@@ -42,13 +55,16 @@ function LogoMark({ src, name, size }: { src: string; name: string; size: number
       width={size}
       height={size}
       style={{ width: size, height: size }}
-      className="shrink-0 object-contain grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition-[filter,opacity]"
+      className={`shrink-0 object-contain opacity-60 hover:opacity-100 transition-[filter,opacity] ${
+        invert ? 'brightness-0' : 'grayscale hover:grayscale-0'
+      }`}
     />
   );
 }
 
 export default function PricingPage() {
   const t = useTranslations('aiNative.pricingPage');
+  const calculatorLabels = usePricingCalculatorLabels();
   const headlineLines = t('headline').split('\n');
 
   return (
@@ -77,29 +93,7 @@ export default function PricingPage() {
         </section>
 
         <section className={`${GUTTER} pb-[22px]`}>
-          <PricingCalculator
-            labels={{
-              calcLabel: t('calculator.label'),
-              free: t('calculator.free'),
-              priceEyebrow: t('calculator.priceEyebrow'),
-              perMonth: t('calculator.perMonth'),
-              formulaFree: t('calculator.formulaFree', { free: FREE_ACCOUNT_ALLOWANCE }),
-              formulaPaid: (count: number) =>
-                t('calculator.formulaPaid', { count, price: ACCOUNT_PRICE_USD }),
-              formulaTotal: (total: number) => t('calculator.formulaTotal', { total }),
-              cta: t('calculator.cta', { free: FREE_ACCOUNT_ALLOWANCE }),
-              decrease: t('calculator.decrease'),
-              increase: t('calculator.increase'),
-              features: FEATURE_KEYS.map((key) => ({
-                title: t(`calculator.features.${key}.title`),
-                sub: t(`calculator.features.${key}.sub`),
-              })),
-              listEyebrow: t('priceList.eyebrow'),
-              listAccounts: (n: number) => t('priceList.accounts', { count: n }),
-              listFree: t('priceList.free'),
-              listNote: t('priceList.note', { price: ACCOUNT_PRICE_USD }),
-            }}
-          />
+          <PricingCalculator labels={calculatorLabels} />
         </section>
 
         {/* Where an account is driven from and where it posts. On a per-account
@@ -112,7 +106,7 @@ export default function PricingPage() {
               <span className={STRIP_EYEBROW}>{t('strip.drivenFrom')}</span>
               <div className="flex items-center gap-6 flex-wrap">
                 {MCP_CLIENTS.map((client) => (
-                  <LogoMark key={client.id} src={client.logo} name={client.name} size={26} />
+                  <LogoMark key={client.id} src={client.logo} name={client.name} size={26} invert={client.invert} />
                 ))}
               </div>
             </div>

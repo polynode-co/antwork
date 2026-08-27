@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Minus, Plus, Check, ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
@@ -40,6 +41,38 @@ export interface PricingCalculatorLabels {
   listAccounts: (n: number) => string;
   listFree: string;
   listNote: string;
+}
+
+/**
+ * The calculator's copy, read once and shared.
+ *
+ * Both surfaces that render the calculator — /pricing and the section on / —
+ * take their labels from here rather than each mapping the translation keys
+ * themselves. Two mappings is how one of them ends up a release behind.
+ */
+export function usePricingCalculatorLabels(): PricingCalculatorLabels {
+  const t = useTranslations('aiNative.pricingPage');
+  return {
+    calcLabel: t('calculator.label'),
+    free: t('calculator.free'),
+    priceEyebrow: t('calculator.priceEyebrow'),
+    perMonth: t('calculator.perMonth'),
+    formulaFree: t('calculator.formulaFree', { free: FREE_ACCOUNT_ALLOWANCE }),
+    formulaPaid: (count: number) =>
+      t('calculator.formulaPaid', { count, price: ACCOUNT_PRICE_USD }),
+    formulaTotal: (total: number) => t('calculator.formulaTotal', { total }),
+    cta: t('calculator.cta', { free: FREE_ACCOUNT_ALLOWANCE }),
+    decrease: t('calculator.decrease'),
+    increase: t('calculator.increase'),
+    features: (['posts', 'workspaces', 'platforms'] as const).map((key) => ({
+      title: t(`calculator.features.${key}.title`),
+      sub: t(`calculator.features.${key}.sub`),
+    })),
+    listEyebrow: t('priceList.eyebrow'),
+    listAccounts: (n: number) => t('priceList.accounts', { count: n }),
+    listFree: t('priceList.free'),
+    listNote: t('priceList.note', { price: ACCOUNT_PRICE_USD }),
+  };
 }
 
 const EYEBROW = 'font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]';

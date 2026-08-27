@@ -6636,25 +6636,7 @@
     "pricing": {
       "headline": "Two accounts free.\nThen $5 a month each.",
       "description": "No tiers and no seats. The bill follows how many social accounts you connect — nothing else is metered.",
-      "fullLink": "See full pricing & FAQ",
-      "included": {
-        "label": "Included",
-        "unit": "accounts",
-        "note": "Connect two social accounts and post as much as you like, free."
-      },
-      "extra": {
-        "label": "After that",
-        "unit": "/account/month",
-        "note": "Every account beyond the first two. Cancel one and the bill drops."
-      },
-      "includes": {
-        "platforms": "Every platform Antwork supports",
-        "posts": "Unlimited posts",
-        "workspaces": "Unlimited workspaces",
-        "tools": "The full MCP tool catalogue"
-      },
-      "cta": "Start free",
-      "calculatorLink": "Work out your cost"
+      "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
       "title": "From a message to a published post."

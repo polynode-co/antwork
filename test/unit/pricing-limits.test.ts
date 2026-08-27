@@ -50,19 +50,31 @@ describe('the advertised price is the charged price', () => {
   })
 
   it('is rendered from the constant, never typed into the page', () => {
+    expect(CALCULATOR).toContain('ACCOUNT_PRICE_USD')
     for (const [name, source] of [
       ['calculator', CALCULATOR],
       ['landing', LANDING],
     ] as const) {
-      expect(`${name}: ${source.includes('ACCOUNT_PRICE_USD')}`).toBe(`${name}: true`)
       expect(`${name}: ${/\$\{?5\}?\s*\/?\s*(month|mo\b)/.test(source)}`).toBe(`${name}: false`)
     }
+  })
+
+  it('is stated once, by the landing rendering the same calculator', () => {
+    // The landing previously restated the price in its own markup, and twice it
+    // drifted: the Free/Pro tier cards outlived the tiers, and the card that
+    // replaced them still offered an upgrade "when you outgrow the free tier"
+    // months after the tiers were deleted. Rendering the real component is what
+    // stops that recurring, so it is the thing pinned here.
+    expect(LANDING).toContain('PricingCalculator')
+    expect(LANDING).toContain('usePricingCalculatorLabels')
   })
 })
 
 describe('the advertised allowance is the enforced allowance', () => {
   it('comes from plan-limits on every surface that shows it', () => {
-    for (const source of [PAGE, CALCULATOR, LANDING]) {
+    // The landing is absent on purpose: it renders the calculator rather than
+    // its own copy of the number, which the test above pins.
+    for (const source of [PAGE, CALCULATOR]) {
       expect(source).toContain('FREE_ACCOUNT_ALLOWANCE')
     }
   })
@@ -141,15 +153,13 @@ describe('pricing copy ships in both locales', () => {
     expect(page.closing.sub).toContain('{free}')
   })
 
-  it.each(Object.keys(locales))('%s has the landing price halves', (locale) => {
-    const landing = locales[locale as 'en' | 'es'].pricing as {
-      included: Record<string, string>
-      extra: Record<string, string>
+  it.each(Object.keys(locales))('%s keeps the landing section copy', (locale) => {
+    // The section's own copy is now just its heading and the link out; the
+    // price itself comes from the shared calculator's keys, checked above.
+    const landing = locales[locale as 'en' | 'es'].pricing as Record<string, string>
+    for (const key of ['headline', 'description', 'fullLink']) {
+      expect(landing[key]).toBeTruthy()
     }
-    for (const half of ['included', 'extra'] as const) {
-      for (const key of ['label', 'unit', 'note']) {
-        expect(landing[half][key]).toBeTruthy()
-      }
-    }
+    expect(landing.description).not.toMatch(/outgrow|free tier/i)
   })
 })

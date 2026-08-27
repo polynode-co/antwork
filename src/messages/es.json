@@ -6636,25 +6636,7 @@
     "pricing": {
       "headline": "Dos cuentas gratis.\nDespués, $5 al mes cada una.",
       "description": "Sin niveles ni asientos. La factura sigue las cuentas sociales que conectes; no se mide nada más.",
-      "fullLink": "Ver precios completos y FAQ",
-      "included": {
-        "label": "Incluido",
-        "unit": "cuentas",
-        "note": "Conecta dos cuentas sociales y publica todo lo que quieras, gratis."
-      },
-      "extra": {
-        "label": "A partir de ahí",
-        "unit": "/cuenta/mes",
-        "note": "Cada cuenta más allá de las dos primeras. Si desconectas una, la factura baja."
-      },
-      "includes": {
-        "platforms": "Todas las plataformas que admite Antwork",
-        "posts": "Publicaciones ilimitadas",
-        "workspaces": "Espacios de trabajo ilimitados",
-        "tools": "El catálogo completo de herramientas MCP"
-      },
-      "cta": "Empieza gratis",
-      "calculatorLink": "Calcula tu coste"
+      "fullLink": "Ver precios completos y FAQ"
     },
     "videoShowcase": {
       "title": "De un mensaje a una publicación."
