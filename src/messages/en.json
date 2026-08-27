@@ -4473,6 +4473,12 @@
     },
     "connectPrice": {
       "perMonth": "${price}/month"
+    },
+    "sections": {
+      "add": "Add an account",
+      "connected": "Connected",
+      "withinAllowance": "{count} of {free} free accounts used",
+      "overAllowance": "{count} connected · {free} free, the rest billed"
     }
   },
   "calendarPage": {
@@ -6706,7 +6712,7 @@
     },
     "solutionsGrid": {
       "eyebrow": "Who it is for",
-        "title": "Built for whoever is doing the posting.",
+      "title": "Built for whoever is doing the posting.",
       "subtitle": "What makes social hard depends on who is doing it. Pick the one that sounds like your situation rather than your job title.",
       "learnMore": "Learn more",
       "items": {
@@ -7379,12 +7385,22 @@
     "ai": {
       "eyebrow": "Step 01",
       "title": "Your AI",
-      "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard."
+      "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard.",
+      "listening": "Listening"
     },
     "socials": {
       "eyebrow": "Step 02",
       "title": "Your social accounts",
-      "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write."
+      "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write.",
+      "pricing": "First 2 free · $5/mo after"
+    },
+    "setup": {
+      "label": "Setup",
+      "ai": "Your AI",
+      "accounts": "Social accounts",
+      "waiting": "Waiting",
+      "connected": "Connected",
+      "accountsConnected": "{count, plural, =0 {none yet} one {# connected} other {# connected}}"
     }
   }
 }

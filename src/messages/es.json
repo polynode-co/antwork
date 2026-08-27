@@ -4473,6 +4473,12 @@
     },
     "connectPrice": {
       "perMonth": "{price} $/mes"
+    },
+    "sections": {
+      "add": "Añadir una cuenta",
+      "connected": "Conectadas",
+      "withinAllowance": "{count} de {free} cuentas gratuitas usadas",
+      "overAllowance": "{count} conectadas · {free} gratis, el resto facturadas"
     }
   },
   "publicSocials": {
@@ -6706,7 +6712,7 @@
     },
     "solutionsGrid": {
       "eyebrow": "Para quién es",
-        "title": "Pensado para quien lleva las redes.",
+      "title": "Pensado para quien lleva las redes.",
       "subtitle": "Lo que hace difíciles las redes depende de quién las lleve. Elige la que se parezca a tu situación, no a tu cargo.",
       "learnMore": "Ver más",
       "items": {
@@ -7379,12 +7385,22 @@
     "ai": {
       "eyebrow": "Paso 01",
       "title": "Tu IA",
-      "body": "Añade Antwork a la IA que ya usas. Una vez conectada, puedes redactar, programar y publicar solo con pedirlo, sin abrir este panel."
+      "body": "Añade Antwork a la IA que ya usas. Una vez conectada, puedes redactar, programar y publicar solo con pedirlo, sin abrir este panel.",
+      "listening": "Escuchando"
     },
     "socials": {
       "eyebrow": "Paso 02",
       "title": "Tus cuentas sociales",
-      "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes."
+      "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes.",
+      "pricing": "Las 2 primeras gratis · $5/mes después"
+    },
+    "setup": {
+      "label": "Configuración",
+      "ai": "Tu IA",
+      "accounts": "Cuentas sociales",
+      "waiting": "Esperando",
+      "connected": "Conectada",
+      "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
     }
   }
 }
