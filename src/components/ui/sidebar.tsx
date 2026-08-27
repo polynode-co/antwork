@@ -30,7 +30,7 @@ const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 // Desktop only. Mobile renders the off-canvas Sheet at SIDEBAR_WIDTH_MOBILE
 // below, so widening this cannot squeeze a phone. The workspace layout is the
 // only thing mounting SidebarProvider, so this constant reaches one sidebar.
-const SIDEBAR_WIDTH = "17.5rem"
+const SIDEBAR_WIDTH = "15.625rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
