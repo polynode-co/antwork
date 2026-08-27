@@ -85,9 +85,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if we can sign URLs (requires service account credentials)
-    // In local dev without credentials, skip signing and use original URL
-    if (canSignUrls()) {
+    // Check if we can sign URLs (requires a service-account identity).
+    // Without one — a plain user credential locally — fall through to the
+    // unsigned URL rather than failing the request.
+    if (await canSignUrls()) {
       try {
         const [signedUrl] = await file.getSignedUrl({
           action: 'read',

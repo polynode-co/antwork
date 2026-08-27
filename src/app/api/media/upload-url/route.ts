@@ -111,9 +111,19 @@ export async function POST(request: NextRequest) {
 
     initializeAdmin();
 
-    if (!canSignUrls()) {
+    // Unlike /api/media/signed-url, there is no unsigned fallback here: the
+    // whole point of this route is a signed PUT, so say what is wrong and how
+    // to fix it rather than failing opaquely further down inside GCS.
+    if (!(await canSignUrls())) {
       return NextResponse.json(
-        { error: 'Storage signing is not configured on this server' },
+        {
+          error: 'Storage signing is not configured on this server',
+          detail:
+            'Application Default Credentials carry no service-account identity, ' +
+            'so a v4 signature cannot be produced. Locally, re-run ' +
+            '`gcloud auth application-default login` with ' +
+            '`--impersonate-service-account` set to the app service account.',
+        },
         { status: 500 }
       );
     }
