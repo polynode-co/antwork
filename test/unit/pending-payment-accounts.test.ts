@@ -42,7 +42,12 @@ describe('pending-payment accounts', () => {
     expect(WEBHOOK).toContain('activatePendingAccounts')
     // Must not fall through to the plan-upgrade path, which would overwrite a
     // grandfathered `plan` with whatever the usage price resolves to.
-    const branch = WEBHOOK.slice(WEBHOOK.indexOf('flow === ACCOUNT_BILLING_FLOW'))
+    // Anchored on the CHECKOUT SESSION's marker specifically. A bare
+    // `flow === ACCOUNT_BILLING_FLOW` also matches the subscription-handler
+    // guard added later, which sits earlier in the file.
+    const branch = WEBHOOK.slice(
+      WEBHOOK.indexOf('checkoutSession.metadata?.flow === ACCOUNT_BILLING_FLOW')
+    )
     expect(branch.slice(0, 200)).toContain('return')
   })
 

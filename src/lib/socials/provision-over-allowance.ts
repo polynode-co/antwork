@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { createAccountCheckoutSession } from '@/lib/billing/account-subscription';
+import {
+  createAccountCheckoutSession,
+  getLiveAccountSubscription,
+  syncAccountQuantity,
+} from '@/lib/billing/account-subscription';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 
@@ -8,17 +13,28 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * The user has gone past their included accounts and is billed per account, so
  * this connection is a purchase rather than a refusal.
  *
- * Parks the account in `pending_payment` and answers with a redirect to Stripe
- * Checkout. The document is written NOW rather than parked in `oauth_sessions`,
+ * TWO OUTCOMES, and picking between them is the whole point of this function:
+ *
+ *  - A card is already on file. Connect the account immediately, adjust the
+ *    subscription quantity in the background, and send the user back to the
+ *    connections page. No Checkout, no form, no interruption. THIS is the
+ *    frictionless property the pricing model was sold on, and its absence was a
+ *    real defect: every connection past the allowance opened a fresh Checkout,
+ *    so one more account created a SECOND subscription beside the first and
+ *    billed the user twice.
+ *  - No card yet. Park the account in `pending_payment` and redirect to
+ *    Checkout, which charges nothing today and exists only to capture the card.
+ *
+ * The pending document is written NOW rather than parked in `oauth_sessions`,
  * whose ten-minute TTL a user looking for their card will blow straight
  * through. `accountUsable` excludes `pending_payment`, so nothing can publish
  * from it while it waits, and the Checkout session's own 24h life is the TTL.
  *
- * Every failure path here refuses rather than connecting. An account created
- * without a checkout to resolve it is worse than a connection the user has to
- * retry: it sits unusable, un-billed, and nothing will ever come back for it.
+ * Every failure path refuses rather than connecting. An account created without
+ * a checkout to resolve it is worse than a connection the user has to retry: it
+ * sits unusable, un-billed, and nothing will ever come back for it.
  */
-export async function redirectToAccountCheckout(input: {
+export async function provisionPaidAccount(input: {
   userId: string;
   workspaceId: string;
   platform: string;
@@ -37,14 +53,57 @@ export async function redirectToAccountCheckout(input: {
 
   const adminDb = getAdminDb();
 
-  // Looked up here rather than threaded through eleven OAuth callbacks, none of
-  // which carry it: they authenticate via the `state` blob, not a session.
+  // Does this user already have a subscription we can simply add a seat to?
+  // Throws rather than returning null if Stripe is unreachable, and the catch
+  // refuses the connection — routing an uncertain answer into Checkout is what
+  // mints the duplicate subscription.
+  let live;
+  try {
+    live = await getLiveAccountSubscription(input.userId);
+  } catch (error) {
+    await reportServerError(error, 'billing.connect_subscription_lookup', {
+      distinctId: input.userId,
+    });
+    return refuse('account_subscription_lookup_failed', 'account_billing_unavailable');
+  }
+
+  if (live) {
+    const ref = await adminDb.collection('social_accounts').add({
+      ...input.accountFields,
+      ownerId: input.userId,
+      workspaceId: input.workspaceId,
+      platform: input.platform,
+      isActive: true,
+      connectedAt: admin.firestore.Timestamp.now(),
+      billableSince: admin.firestore.Timestamp.now(),
+      ...newAccountBillingFields(),
+    });
+
+    try {
+      await syncAccountQuantity(input.userId);
+    } catch (error) {
+      // The account stays connected. Tearing down a working connection because
+      // the bill did not move is the wrong trade — the nightly reconciliation
+      // recounts Firestore and repairs the quantity, and until then the error
+      // is loud because the gap is revenue.
+      await reportServerError(error, 'billing.quantity_sync_on_connect', {
+        distinctId: input.userId,
+        properties: { accountId: ref.id, platform: input.platform },
+      });
+    }
+
+    return NextResponse.redirect(`${connectionsUrl}?success=account_added_to_subscription`);
+  }
+
+  // Only the checkout branch needs this. Looked up here rather than threaded
+  // through eleven OAuth callbacks, none of which carry it: they authenticate
+  // via the `state` blob, not a session. Deliberately AFTER the subscription
+  // check — an emailless user doc is a known shape (MCP-first signups produced
+  // them) and one that already has a card on file has no reason to be refused
+  // for the sake of a checkout it will never see.
   const userEmail = (await adminDb.collection('users').doc(input.userId).get()).data()
     ?.email as string | undefined;
   if (!userEmail) {
-    // Checkout needs an email to create or match the Stripe customer. An
-    // emailless user doc is a known shape here — MCP-first signups produced
-    // them — so this refuses cleanly rather than throwing.
     return refuse('account_checkout_no_email', 'account_billing_unavailable');
   }
 
@@ -99,39 +158,96 @@ export class AccountCheckoutNeeded extends Error {
 }
 
 /**
- * A checkout URL for a select page, which answers a fetch rather than a
- * navigation.
+ * What a select page should do about a selection that crossed the allowance.
+ *
+ * A tri-state, not a nullable URL. The old `string | null` could not express
+ * "already handled, no card needed", which is exactly the case that was
+ * missing: a user with a subscription was sent to Checkout anyway and got a
+ * second one.
+ */
+export type SelectionBillingOutcome =
+  | { outcome: 'checkout'; url: string; sessionId: string }
+  | { outcome: 'activated'; quantity: number | null }
+  | { outcome: 'failed' };
+
+/**
+ * Resolve a picker selection that goes past the included accounts.
  *
  * The accounts ARE parked by the caller before this runs. An earlier version
  * left them unwritten so the user re-picked after paying, which threw away a
  * deliberate selection to save a state the webhook already knows how to
  * activate. They are inert while pending: `accountUsable` excludes
  * `pending_payment`.
+ *
+ * With a card already on file this activates them here and now — the same
+ * transition `activatePendingAccounts` performs on the webhook, because the
+ * outcome is identical and only the trigger differs.
  */
-export async function createAccountCheckoutForSelection(input: {
+export async function resolveSelectionBilling(input: {
   userId: string;
   workspaceId: string;
   platform: string;
   pendingAccountIds: string[];
-}): Promise<string | null> {
+}): Promise<SelectionBillingOutcome> {
   const adminDb = getAdminDb();
+
+  let live;
+  try {
+    live = await getLiveAccountSubscription(input.userId);
+  } catch (error) {
+    await reportServerError(error, 'billing.selection_subscription_lookup', {
+      distinctId: input.userId,
+    });
+    return { outcome: 'failed' };
+  }
+
+  if (live) {
+    await Promise.all(
+      input.pendingAccountIds.map((id) =>
+        adminDb.collection('social_accounts').doc(id).update({
+          billingState: 'billable',
+          isActive: true,
+          billableSince: admin.firestore.Timestamp.now(),
+          pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
+          updatedAt: admin.firestore.Timestamp.now(),
+        })
+      )
+    );
+
+    try {
+      const result = await syncAccountQuantity(input.userId);
+      return {
+        outcome: 'activated',
+        quantity: result.changed ? result.to : (result.quantity ?? null),
+      };
+    } catch (error) {
+      // Connected but possibly under-billed; reconciliation repairs it. See the
+      // same trade in `provisionPaidAccount`.
+      await reportServerError(error, 'billing.quantity_sync_on_selection', {
+        distinctId: input.userId,
+        properties: { platform: input.platform, count: input.pendingAccountIds.length },
+      });
+      return { outcome: 'activated', quantity: null };
+    }
+  }
+
   const userEmail = (await adminDb.collection('users').doc(input.userId).get()).data()?.email as
     | string
     | undefined;
-  if (!userEmail) return null;
+  if (!userEmail) return { outcome: 'failed' };
 
   try {
-    const { url } = await createAccountCheckoutSession({
+    const { url, sessionId } = await createAccountCheckoutSession({
       userId: input.userId,
       userEmail,
       pendingAccountIds: input.pendingAccountIds,
       workspaceId: input.workspaceId,
     });
-    return url;
+    return { outcome: 'checkout', url, sessionId };
   } catch (error) {
     await reportServerError(error, 'billing.selection_checkout_create', {
       distinctId: input.userId,
     });
-    return null;
+    return { outcome: 'failed' };
   }
 }

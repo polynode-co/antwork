@@ -190,6 +190,12 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
         case 'pinterest_connected':
           toast.success(tConnectedToasts('pinterest'));
           break;
+        // A card was already on file, so the connection went through without a
+        // checkout. Says so explicitly: a silent charge the user was never told
+        // about is how a pay-per-use model earns a chargeback.
+        case 'account_added_to_subscription':
+          toast.success(tConnectedToasts('addedToSubscription'));
+          break;
         default:
           toast.success(tConnectedToasts('default'));
       }
@@ -439,8 +445,18 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw await apiResponseError(response, 'Could not resume checkout');
-      const { url } = (await response.json()) as { url: string };
-      window.location.href = url;
+      const result = (await response.json()) as { url?: string; activated?: boolean };
+      // The account was absorbed by an existing subscription rather than
+      // needing a card, so there is nowhere to navigate to. Reload the list
+      // instead — the pending banner has just stopped being true.
+      if (result.activated) {
+        toast.success(tPending('activated'));
+        setResumingCheckout(false);
+        await loadSocialAccounts();
+        return;
+      }
+      if (!result.url) throw new Error('Checkout response carried no url');
+      window.location.href = result.url;
     } catch (error) {
       reportClientFailure(error, 'socials_tab.resume_checkout');
       toast.error(tPending('resumeError'));

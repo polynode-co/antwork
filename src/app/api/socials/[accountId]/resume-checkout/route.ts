@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { createAccountCheckoutSession } from '@/lib/billing/account-subscription';
+import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -45,25 +45,32 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       );
     }
 
-    const userEmail = (await adminDb.collection('users').doc(userId).get()).data()?.email as
-      | string
-      | undefined;
-    if (!userEmail) {
+    // Shares the connect-time decision rather than going straight to Checkout.
+    // A pending account can outlive the card that would have paid for it — the
+    // user abandons this checkout, pays on a different connection, and comes
+    // back to "Finish setup" holding a live subscription. Minting a session
+    // then would open a SECOND subscription for an account the first one can
+    // simply absorb.
+    const billing = await resolveSelectionBilling({
+      userId,
+      workspaceId: account.workspaceId as string,
+      platform: (account.platform as string) ?? 'unknown',
+      pendingAccountIds: [params.accountId],
+    });
+
+    if (billing.outcome === 'failed') {
       return NextResponse.json(
-        { error: 'An email address is required to check out', code: 'no_email' },
-        { status: 400 }
+        { error: 'Could not start checkout. Please try again.', code: 'account_billing_unavailable' },
+        { status: 503 }
       );
     }
 
-    const { url, sessionId } = await createAccountCheckoutSession({
-      userId,
-      userEmail,
-      pendingAccountIds: [params.accountId],
-      workspaceId: account.workspaceId as string,
-    });
-    await ref.update({ pendingCheckoutSessionId: sessionId });
+    if (billing.outcome === 'activated') {
+      return NextResponse.json({ activated: true });
+    }
 
-    return NextResponse.json({ url });
+    await ref.update({ pendingCheckoutSessionId: billing.sessionId });
+    return NextResponse.json({ url: billing.url });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.resume_checkout', {
       accountId: params.accountId,

@@ -10,7 +10,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
-import { createAccountCheckoutForSelection } from '@/lib/socials/provision-over-allowance';
+import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -313,7 +313,7 @@ export async function POST(request: NextRequest) {
 
     if (pendingPayment) {
 
-      const checkoutUrl = await createAccountCheckoutForSelection({
+      const billing = await resolveSelectionBilling({
 
         userId,
 
@@ -325,7 +325,7 @@ export async function POST(request: NextRequest) {
 
       });
 
-      if (!checkoutUrl) {
+      if (billing.outcome === 'failed') {
 
         await Promise.all(
 
@@ -347,13 +347,19 @@ export async function POST(request: NextRequest) {
 
       }
 
-      return NextResponse.json(
-
-        { code: 'account_payment_required', checkoutUrl, pending: pendingAccountIds.length },
-
-        { status: 402 }
-
-      );
+      if (billing.outcome === 'checkout') {
+        return NextResponse.json(
+          {
+            code: 'account_payment_required',
+            checkoutUrl: billing.url,
+            pending: pendingAccountIds.length,
+          },
+          { status: 402 }
+        );
+      }
+      // Otherwise the user already had a card on file: the accounts are live
+      // and the quantity has moved. Falls through to the ordinary success
+      // response below, with no checkout in the way.
 
     }
 

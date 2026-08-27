@@ -9,7 +9,7 @@ import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
-  redirectToAccountCheckout,
+  provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
 
 export const dynamic = 'force-dynamic';
@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
         // error-reporting: log-only — state is only read to pick the redirect
       }
       if (payUserId && payWorkspaceId) {
-        return redirectToAccountCheckout({
+        return provisionPaidAccount({
           userId: payUserId,
           workspaceId: payWorkspaceId,
           platform: 'threads',

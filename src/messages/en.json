@@ -4400,7 +4400,8 @@
         "instagram": "Instagram account connected successfully!",
         "tiktok": "TikTok account connected successfully!",
         "pinterest": "Pinterest account connected successfully!",
-        "default": "Social account connected successfully!"
+        "default": "Social account connected successfully!",
+        "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed."
       },
       "connectionFailed": {
         "x": "Failed to connect X (Twitter) account. Please try again.",
@@ -4466,7 +4467,8 @@
       "body": "Finish setup to start posting from {accounts}. $5/month per account beyond the 2 included.",
       "cta": "Finish setup",
       "resuming": "Opening checkout…",
-      "resumeError": "Couldn't open checkout. Please try again."
+      "resumeError": "Couldn't open checkout. Please try again.",
+      "activated": "Account connected and added to your subscription."
     },
     "connectPrice": {
       "perMonth": "${price}/month"

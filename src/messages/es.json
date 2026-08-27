@@ -4400,7 +4400,8 @@
         "instagram": "¡Cuenta de Instagram conectada exitosamente!",
         "tiktok": "¡Cuenta de TikTok conectada exitosamente!",
         "pinterest": "¡Cuenta de Pinterest conectada exitosamente!",
-        "default": "¡Cuenta social conectada exitosamente!"
+        "default": "¡Cuenta social conectada exitosamente!",
+        "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago."
       },
       "connectionFailed": {
         "x": "Error al conectar la cuenta de X (Twitter). Por favor, inténtalo de nuevo.",
@@ -4466,7 +4467,8 @@
       "body": "Completa la configuración para publicar desde {accounts}. 5 $ al mes por cuenta a partir de las 2 incluidas.",
       "cta": "Completar configuración",
       "resuming": "Abriendo el pago…",
-      "resumeError": "No se pudo abrir el pago. Por favor, inténtalo de nuevo."
+      "resumeError": "No se pudo abrir el pago. Por favor, inténtalo de nuevo.",
+      "activated": "Cuenta conectada y añadida a tu suscripción."
     },
     "connectPrice": {
       "perMonth": "{price} $/mes"

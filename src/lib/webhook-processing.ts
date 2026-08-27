@@ -87,8 +87,40 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
 }
 
 // Helper functions to handle subscription events
+/**
+ * Is this a per-account subscription rather than a legacy plan subscription?
+ *
+ * THE THREE `customer.subscription.*` HANDLERS BELOW ARE FOR THE LEGACY PLAN
+ * MODEL AND WILL DAMAGE A PER-ACCOUNT SUBSCRIPTION IF THEY SEE ONE. Observed in
+ * dev on 2026-08-27: two per-account subscriptions were created 44 seconds
+ * apart, `handleSubscriptionCreated` classified them as "genuine duplicates"
+ * (its threshold is 10 seconds) and CANCELLED BOTH, one second after the
+ * second one was paid for. The user was left with four connected accounts and
+ * no subscription at all.
+ *
+ * The duplicate-creation defect that produced two subscriptions is fixed in
+ * `getLiveAccountSubscription`. This guard is the second half: even one
+ * per-account subscription must not pass through handlers that would rewrite
+ * `plan`, `subscriptionId` and `subscriptionStatus` from a price these users do
+ * not have a plan for — and a grandfathered user legitimately holds BOTH a plan
+ * subscription and a per-account one, which the duplicate-canceller would read
+ * as an error to correct.
+ *
+ * Set on `subscription_data.metadata` at Checkout, so it is present on the
+ * subscription object from creation onward and survives every later update.
+ */
+function isAccountBillingSubscription(subscription: Stripe.Subscription): boolean {
+  return subscription.metadata?.flow === ACCOUNT_BILLING_FLOW;
+}
+
 async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Subscription) {
   try {
+    if (isAccountBillingSubscription(subscription)) {
+      // Owned end to end by `handleCheckoutCompleted` -> `activatePendingAccounts`,
+      // which stores the id as `accountSubscriptionId` and leaves `plan` alone.
+      console.log(`[Webhook] per-account subscription ${subscription.id} — not a plan, skipping`);
+      return;
+    }
     console.log(`[Webhook] 🎯 Processing customer.subscription.created for ${subscription.id}`);
     
     let customer: Stripe.Customer;
@@ -310,6 +342,12 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
 
 async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Subscription) {
   try {
+    if (isAccountBillingSubscription(subscription)) {
+      // Every quantity change fires this. Left alone: the quantity IS the state,
+      // Firestore is its source of truth, and there is no plan to re-derive.
+      return;
+    }
+
     let customer: Stripe.Customer;
 
     try {
@@ -447,6 +485,14 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
 
 async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Subscription) {
   try {
+    if (isAccountBillingSubscription(subscription)) {
+      // Drop the stored id so the next connection opens a fresh checkout rather
+      // than trying to add a seat to a dead subscription. Deliberately does NOT
+      // touch `plan` — a usage-billed user has no plan to downgrade, and a
+      // grandfathered one must keep the plan their OTHER subscription pays for.
+      await clearAccountSubscription(subscription);
+      return;
+    }
     console.log(`[Webhook] 🚨 Processing customer.subscription.deleted for ${subscription.id}`);
     console.log(`[Webhook] 🚨 Subscription status: ${subscription.status}`);
     console.log(`[Webhook] 🚨 Subscription cancel_at_period_end: ${subscription.cancel_at_period_end}`);
@@ -935,6 +981,33 @@ async function activatePendingAccounts(
   await syncAccountQuantity(userId);
 
   console.log(`[Webhook] ✅ Activated ${activated} pending account(s) for ${userId}`);
+}
+
+/**
+ * Forget a per-account subscription that no longer exists.
+ *
+ * Resolved from `subscription.metadata.firebase_uid` rather than the customer,
+ * because the customer may already be gone by the time this arrives. Guarded on
+ * the stored id matching: a stale `deleted` for a subscription the user has
+ * already replaced must not clear the live one.
+ */
+async function clearAccountSubscription(subscription: Stripe.Subscription): Promise<void> {
+  const userId = subscription.metadata?.firebase_uid;
+  if (!userId) return;
+
+  const adminDb = getAdminDb();
+  const ref = adminDb.collection('users').doc(userId);
+  const stored = (await ref.get()).data()?.accountSubscriptionId as string | undefined;
+  if (stored !== subscription.id) return;
+
+  await ref.set(
+    {
+      accountSubscriptionId: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.Timestamp.now(),
+    },
+    { merge: true }
+  );
+  console.log(`[Webhook] cleared accountSubscriptionId for ${userId}`);
 }
 
 /**

@@ -9,7 +9,7 @@ import { captureSocialConnected } from '@/lib/social-connect-analytics'
 import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
-import { redirectToAccountCheckout } from '@/lib/socials/provision-over-allowance';
+import { provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -288,7 +288,7 @@ export async function GET(request: NextRequest) {
         // Only the first is parked; the rest are re-offered after checkout, so
         // the user is never charged for pages they did not confirm.
         if (error instanceof AccountPaymentRequiredError) {
-          return redirectToAccountCheckout({
+          return provisionPaidAccount({
             userId,
             workspaceId,
             platform: 'facebook',

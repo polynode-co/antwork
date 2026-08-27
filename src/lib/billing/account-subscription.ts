@@ -32,6 +32,89 @@ export const ACCOUNT_BILLING_FLOW = 'account_billing';
  *
  * Returns what it did, so callers can log it without re-reading Stripe.
  */
+/**
+ * Subscription statuses that mean "this user has a usable card on file".
+ *
+ * `past_due` counts DELIBERATELY. The payment method is still attached and the
+ * mandate is still live, so a further account belongs on the existing
+ * subscription. Answering a failed payment by selling the user a second
+ * subscription is the worst available response: it doubles the bill, splits the
+ * dunning, and leaves two objects where the reconciliation job expects one.
+ */
+const LIVE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>([
+  'active',
+  'trialing',
+  'past_due',
+]);
+
+function stripeClient(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error('Stripe is not configured');
+  }
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2025-08-27.basil' });
+}
+
+/**
+ * The user's per-account subscription, if one exists and can still be billed.
+ *
+ * THIS IS THE FUNCTION THAT DECIDES CARD-VERSUS-NO-CARD, and it is the fix for
+ * a real defect: without it, every connection past the allowance opened a fresh
+ * Checkout, and a user who connected a 3rd account and then a 4th ended up with
+ * TWO subscriptions on one customer — one at quantity 1 and another at
+ * quantity 2, billing $15/mo for four accounts instead of $10.
+ *
+ * The error handling is asymmetric on purpose:
+ *
+ *  - `resource_missing` returns null. The stored id points at nothing, so there
+ *    is genuinely no subscription and Checkout is the right answer.
+ *  - ANY OTHER Stripe failure THROWS. Returning null on a timeout would route
+ *    the user into Checkout and mint the duplicate subscription this function
+ *    exists to prevent. A refused connection is recoverable; a second
+ *    subscription bills silently every month until someone notices.
+ */
+export async function getLiveAccountSubscription(
+  userId: string
+): Promise<Stripe.Subscription | null> {
+  const adminDb = getAdminDb();
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const subscriptionId = userDoc.data()?.accountSubscriptionId as string | undefined;
+  if (!subscriptionId) return null;
+
+  let subscription: Stripe.Subscription;
+  try {
+    subscription = await retryStripeCall(() => stripeClient().subscriptions.retrieve(subscriptionId));
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeInvalidRequestError &&
+      error.code === 'resource_missing'
+    ) {
+      return null;
+    }
+    throw error;
+  }
+
+  return LIVE_SUBSCRIPTION_STATUSES.has(subscription.status) ? subscription : null;
+}
+
+/**
+ * 00:00 UTC on the 1st of next month — when the first invoice falls due.
+ *
+ * Used as the Checkout `billing_cycle_anchor` so the card-capture step charges
+ * NOTHING today (verified against the live test-mode API: `amount_total` comes
+ * back 0 while the card is still collected and the merchant-initiated mandate
+ * still set up). The user connects an account and sees a card form with no
+ * amount attached to it, which is the frictionless property this pricing model
+ * was built for.
+ *
+ * Always less than one month out, which Stripe requires of an anchor set at
+ * creation, and it lands every customer on a common billing date.
+ */
+export function firstOfNextMonthUtc(now = new Date()): number {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  return Math.floor(Date.UTC(year + (month === 11 ? 1 : 0), (month + 1) % 12, 1) / 1000);
+}
+
 export type QuantitySyncResult =
   | { changed: false; reason: 'no_subscription' | 'not_configured' | 'already_correct'; quantity?: number }
   | { changed: true; from: number; to: number };
@@ -58,9 +141,7 @@ export async function syncAccountQuantity(
     return { changed: false, reason: 'no_subscription' };
   }
 
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2025-08-27.basil',
-  });
+  const stripe = stripeClient();
 
   const billable = await countBillableAccounts(userId);
   const desired = Math.max(0, billable - FREE_ACCOUNT_ALLOWANCE);
@@ -111,6 +192,23 @@ export async function syncAccountQuantity(
 }
 
 /**
+ * Raised when a checkout would create a second per-account subscription.
+ *
+ * Distinct from a generic failure because the correct response is not to retry
+ * the checkout — it is to sync the quantity on the subscription that already
+ * exists.
+ */
+export class DuplicateAccountSubscriptionError extends Error {
+  readonly userId: string;
+
+  constructor(userId: string) {
+    super('This user already has a per-account subscription; sync its quantity instead.');
+    this.name = 'DuplicateAccountSubscriptionError';
+    this.userId = userId;
+  }
+}
+
+/**
  * Start the checkout that turns pending accounts into billable ones.
  *
  * Reuses the session shape proven by `create-checkout-session/route.ts` —
@@ -136,12 +234,16 @@ export async function createAccountCheckoutSession(input: {
   workspaceId: string;
   returnPath?: string;
 }): Promise<{ url: string; sessionId: string }> {
-  if (!process.env.STRIPE_SECRET_KEY) {
-    throw new Error('Stripe is not configured');
+  const stripe = stripeClient();
+
+  // THE MONEY GUARD. Callers are expected to check `getLiveAccountSubscription`
+  // and sync the quantity instead of coming here, but a missed call site used
+  // to mean a SECOND subscription on the same customer, billing forever
+  // alongside the first. This refuses rather than trusting eleven OAuth
+  // callbacks to have got it right.
+  if (await getLiveAccountSubscription(input.userId)) {
+    throw new DuplicateAccountSubscriptionError(input.userId);
   }
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2025-08-27.basil',
-  });
 
   const customer = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
     userId: input.userId,
@@ -178,6 +280,12 @@ export async function createAccountCheckoutSession(input: {
         pending_account_ids: input.pendingAccountIds.join(','),
       },
       subscription_data: {
+        // Nothing is charged at card capture. The anchor pushes the first
+        // invoice to the 1st of next month and `none` suppresses the
+        // part-month proration that would otherwise be due immediately, so
+        // Checkout renders a $0 total and still collects the card.
+        billing_cycle_anchor: firstOfNextMonthUtc(),
+        proration_behavior: 'none',
         metadata: {
           firebase_uid: input.userId,
           flow: ACCOUNT_BILLING_FLOW,

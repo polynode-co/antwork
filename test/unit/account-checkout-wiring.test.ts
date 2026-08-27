@@ -42,7 +42,7 @@ describe('account checkout wiring', () => {
     '%s can charge, not only refuse',
     (_platform, source) => {
       expect(source).toContain('AccountPaymentRequiredError')
-      expect(source).toContain('redirectToAccountCheckout')
+      expect(source).toContain('provisionPaidAccount')
     }
   )
 
@@ -63,7 +63,7 @@ describe('account checkout wiring', () => {
   it('never leaves an account with no checkout to resolve it', () => {
     // If the session cannot be created the row is deleted and the user is
     // refused. An account parked forever is worse than a retry.
-    const fn = HELPER.slice(HELPER.indexOf('export async function redirectToAccountCheckout'))
+    const fn = HELPER.slice(HELPER.indexOf('export async function provisionPaidAccount'))
     expect(fn).toContain('await ref.delete()')
   })
 

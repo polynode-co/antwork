@@ -8,7 +8,7 @@ import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
-  redirectToAccountCheckout,
+  provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
@@ -265,7 +265,7 @@ export async function GET(request: NextRequest) {
         //
         // Per-account billing: park the account and send them to checkout.
         if (autoConnectError instanceof AccountCheckoutNeeded) {
-          return redirectToAccountCheckout({
+          return provisionPaidAccount({
             userId,
             workspaceId,
             platform: 'youtube',

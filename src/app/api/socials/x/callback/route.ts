@@ -5,7 +5,7 @@ import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
-import { redirectToAccountCheckout } from '@/lib/socials/provision-over-allowance';
+import { provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb()
@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
         // Per-account billing: the allowance is a price, not a wall. Park the
         // account and send them to checkout instead of refusing.
         if (limitError instanceof AccountPaymentRequiredError) {
-          return redirectToAccountCheckout({
+          return provisionPaidAccount({
             userId,
             workspaceId,
             platform: 'x',
