@@ -6705,16 +6705,17 @@
       "learnMore": "Learn more"
     },
     "solutionsGrid": {
-      "title": "Built for whoever is doing the posting.",
+      "eyebrow": "Who it is for",
+        "title": "Built for whoever is doing the posting.",
       "subtitle": "What makes social hard depends on who is doing it. Pick the one that sounds like your situation rather than your job title.",
       "learnMore": "Learn more",
       "items": {
         "agencies": {
-          "title": "Agencies & community managers",
+          "title": "Agencies and community managers",
           "description": "Several clients, several voices, and sign-off from someone who is not you."
         },
         "businesses": {
-          "title": "Businesses & startups",
+          "title": "Businesses and startups",
           "description": "Social matters, but it is nobody’s main job and nobody has a whole week for it."
         },
         "creators": {
