@@ -7556,5 +7556,37 @@
       "connected": "Connected",
       "accountsConnected": "{count, plural, =0 {none yet} one {# connected} other {# connected}}"
     }
+  },
+  "workspace": {
+    "create": {
+      "eyebrow": "NEW WORKSPACE",
+      "title": "Add a brand",
+      "description": "Name a new workspace and create it.",
+      "close": "Close",
+      "logoLabel": "Workspace logo",
+      "logoHint": "PNG or SVG, at least 256×256. Optional.",
+      "logoUpload": "Upload",
+      "logoInvalidType": "Use a PNG, JPG, SVG, GIF or WebP file",
+      "logoTooLarge": "That logo is over 5 MB",
+      "logoFailed": "Workspace created, but the logo did not upload. Add it from workspace settings.",
+      "nameLabel": "WORKSPACE NAME",
+      "required": "REQUIRED",
+      "namePlaceholder": "Acme Coffee",
+      "nameHint": "Shown in the workspace switcher. Your AI uses it to tell this brand from the others.",
+      "websiteLabel": "WEBSITE",
+      "websitePlaceholder": "acmecoffee.example",
+      "websiteHint": "Optional. Antwork reads it for context when drafting.",
+      "websiteInvalid": "That does not look like a website address.",
+      "timezoneLabel": "TIMEZONE",
+      "timezoneHint": "Scheduled times are interpreted in this zone.",
+      "billingTitle": "Workspaces are free. Accounts are not.",
+      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Your first two accounts are free across all workspaces, then $5 a month each.",
+      "footerNote": "You can rename it later.",
+      "cancel": "Cancel",
+      "submit": "Create workspace",
+      "creating": "Creating…",
+      "created": "{name} is ready",
+      "failed": "Could not create that workspace"
+    }
   }
 }

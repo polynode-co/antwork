@@ -33,6 +33,7 @@ import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
 import { FREE_ACCOUNT_ALLOWANCE } from "@/lib/plan-limits"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
+import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
 import { getImageUrl } from "@/lib/image-utils"
 import { cn } from "@/lib/utils"
@@ -222,9 +223,11 @@ function WorkspaceMark({
  */
 function WorkspaceSwitcher({
   onOpenSettings,
+  onCreateWorkspace,
   accountCount,
 }: {
   onOpenSettings: () => void
+  onCreateWorkspace: () => void
   accountCount: number
 }) {
   const router = useRouter()
@@ -303,7 +306,7 @@ function WorkspaceSwitcher({
         </div>
         <DropdownMenuSeparator className="bg-rule my-0" />
         <DropdownMenuItem
-          onClick={() => router.push("/workspace/new" as never)}
+          onClick={onCreateWorkspace}
           className="cursor-pointer rounded-none px-3 py-2.5 gap-2.5 font-sans text-[13px] text-ink focus:bg-band hover:bg-band transition-colors [&_svg]:size-3.5 [&_svg]:text-ink-muted"
         >
           <Plus />
@@ -329,6 +332,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user, userProfile } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const isMobile = useIsMobile()
 
   if (!currentWorkspace) return null
@@ -378,6 +382,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader className="px-3.5 pt-4 pb-0 bg-band shrink-0">
         <WorkspaceSwitcher
           onOpenSettings={() => setWorkspaceModalOpen(true)}
+          onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
           accountCount={socialAccounts.length}
         />
       </SidebarHeader>
@@ -414,6 +419,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </div>
       </SidebarFooter>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
+      <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
     </Sidebar>
   )
 }

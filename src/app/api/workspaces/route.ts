@@ -40,6 +40,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A workspace name is required' }, { status: 400 });
     }
 
+    // Normalised here rather than trusted from the client: `website` is read
+    // back by the MCP side for drafting context, so a bare hostname and a
+    // fully-qualified URL must not become two different stored shapes.
+    let website: string | undefined;
+    if (typeof body.website === 'string' && body.website.trim()) {
+      const raw = body.website.trim();
+      const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.hostname.includes('.') && parsed.hostname.length > 2) {
+          website = parsed.toString();
+        }
+      } catch {
+        // error-reporting: log-only — an unparseable website is simply dropped;
+        // it is optional, and refusing the whole workspace over it is worse.
+      }
+    }
+
     // Onboarding only. Ownership, not membership: being invited into someone
     // else's workspace must not stop this account being given its own.
     if (body.provision === true) {
@@ -63,6 +81,7 @@ export async function POST(request: NextRequest) {
     const now = admin.firestore.Timestamp.now();
     const workspaceRef = await adminDb.collection('workspaces').add({
       name,
+      ...(website ? { website } : {}),
       ownerId: userId,
       members: [userId],
       isActive: true,
