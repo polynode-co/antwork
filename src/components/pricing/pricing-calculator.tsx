@@ -10,8 +10,17 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 
 /** Slots drawn in the bar, and the stepper's ceiling. */
 const MAX_ACCOUNTS = 12;
-/** Where the stepper opens — mid-range, so the bar reads as filled-and-fillable. */
-const DEFAULT_ACCOUNTS = 7;
+/**
+ * Where the stepper opens: on the free allowance, so the first number anyone
+ * sees is $0.
+ *
+ * The canvas opens at 7 to show the bar part-filled, which reads well as a
+ * still image and badly as a landing: the first thing a visitor would see is a
+ * $25 bill they never asked for. Starting at the allowance means the page opens
+ * on what it is actually offering — two accounts, free — and the cost only
+ * appears once they reach for a third.
+ */
+const DEFAULT_ACCOUNTS = FREE_ACCOUNT_ALLOWANCE;
 const PRICE_LIST_ROWS = [1, 2, 3, 5, 7, 10, 25];
 
 // #8C857D ("muted") and #D8D3C9 ("hairline-strong") are the two canvas tokens
@@ -172,12 +181,19 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
             </span>
             {/* The arithmetic, written out. It is the entire pricing model and
                 it fits on one line, which is the point being made. */}
+            {/* At the allowance there is no sum to show — "2 accounts free
+                + 0 × $5 = $0 / month" is arithmetic pretending to be an
+                argument. The operands appear when they mean something. */}
             <span className="flex items-center gap-[7px] flex-wrap font-mono text-[13px]">
               <span className="font-semibold text-ink">{labels.formulaFree}</span>
-              <span className="text-[#8C857D]">+</span>
-              <span className="font-semibold text-flame">{labels.formulaPaid(billed)}</span>
-              <span className="text-[#8C857D]">=</span>
-              <span className="font-semibold text-ink">{labels.formulaTotal(total)}</span>
+              {billed > 0 && (
+                <>
+                  <span className="text-[#8C857D]">+</span>
+                  <span className="font-semibold text-flame">{labels.formulaPaid(billed)}</span>
+                  <span className="text-[#8C857D]">=</span>
+                  <span className="font-semibold text-ink">{labels.formulaTotal(total)}</span>
+                </>
+              )}
             </span>
           </div>
 
