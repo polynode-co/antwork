@@ -6685,7 +6685,8 @@
       "learnMore": "Ver más"
     },
     "solutionsGrid": {
-      "title": "Pensado para quien lleva las redes.",
+      "eyebrow": "Para quién es",
+        "title": "Pensado para quien lleva las redes.",
       "subtitle": "Lo que hace difíciles las redes depende de quién las lleve. Elige la que se parezca a tu situación, no a tu cargo.",
       "learnMore": "Ver más",
       "items": {
