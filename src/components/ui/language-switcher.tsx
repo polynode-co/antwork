@@ -6,13 +6,15 @@ import { localeConfig } from '@/i18n/config'
 import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
 
-type Variant = 'dark' | 'cream'
-
-interface LanguageSwitcherProps {
-  variant?: Variant
-}
-
-export function LanguageSwitcher({ variant = 'dark' }: LanguageSwitcherProps) {
+/**
+ * EN | ES, as one connected control.
+ *
+ * It used to be two bare text buttons with the active one coloured, which read
+ * as two links that happened to be adjacent rather than a switch with a current
+ * position. The `dark` and `cream` variants that dressed that up had one caller
+ * between them; there is a single appearance now.
+ */
+export function LanguageSwitcher({ className }: { className?: string }) {
   const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
@@ -29,6 +31,8 @@ export function LanguageSwitcher({ variant = 'dark' }: LanguageSwitcherProps) {
       }
     }
 
+    // A translated post does not exist under the same slug, so the pair is the
+    // index, not the article.
     const blogPostMatch = pathname.match(/^\/blog\/([^/]+)$/)
     if (blogPostMatch) {
       router.replace('/blog', { locale: newLocale })
@@ -38,31 +42,29 @@ export function LanguageSwitcher({ variant = 'dark' }: LanguageSwitcherProps) {
     router.replace(pathname, { locale: newLocale })
   }
 
-  const isCream = variant === 'cream'
+  const locales = Object.entries(localeConfig)
 
   return (
-    <div className="flex items-center gap-0.5">
-      {Object.entries(localeConfig).map(([loc, config]) => {
+    <div
+      className={cn(
+        'flex items-stretch border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden',
+        className
+      )}
+    >
+      {locales.map(([loc, config], i) => {
         const isActive = locale === loc
         return (
           <button
             key={loc}
+            type="button"
             onClick={() => switchLocale(loc)}
-            className={cn(
-              'transition-colors',
-              isCream
-                ? 'px-2 py-1 font-sans text-[12px] font-medium'
-                : 'px-2 py-1 font-mono text-[11px]',
-              isActive
-                ? isCream
-                  ? 'text-[#FF6D1F] font-semibold'
-                  : 'text-palette-orange font-semibold'
-                : isCream
-                  ? 'text-[#6B6B6B] hover:text-[#1A1A1A]'
-                  : 'text-[#4B5563] hover:text-[#9CA3AF]'
-            )}
             aria-label={config.label}
             aria-pressed={isActive}
+            className={cn(
+              'px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors',
+              i < locales.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
+              isActive ? 'bg-flame-tint text-ink' : 'bg-paper text-ink-muted hover:text-ink'
+            )}
           >
             {loc.toUpperCase()}
           </button>

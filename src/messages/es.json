@@ -142,7 +142,8 @@
       "create": "Crear",
       "setup": "Configuración"
     },
-    "accountCount": "{count, plural, =0 {sin cuentas} one {# cuenta} other {# cuentas}}"
+    "accountCount": "{count, plural, =0 {sin cuentas} one {# cuenta} other {# cuentas}}",
+    "account": "Cuenta"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -6728,7 +6729,8 @@
       "signIn": "Iniciar sesión",
       "startFree": "Empieza gratis",
       "goToApp": "Ir a la app",
-      "toggleMenu": "Abrir menú"
+      "toggleMenu": "Abrir menú",
+      "language": "IDIOMA"
     },
     "footer": {
       "sections": {
