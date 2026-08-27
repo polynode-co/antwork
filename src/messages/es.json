@@ -6782,6 +6782,11 @@
       },
       "tagline": "Redes sociales, dentro de tu IA.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
+      "mcpBadge": "Servidor MCP · activo",
+      "worksWith": "Funciona con",
+      "worksWithNote": "Cualquier cliente compatible con MCP. {platforms} plataformas.",
+      "builtBy": "Creado por Iker",
+      "signIn": "Iniciar sesión",
       "description": "Antwork es un gestor de redes sociales que vive dentro de tu IA. Redacta con tu propia voz, programa en ocho plataformas y mide resultados sin salir del chat.",
       "watermark": "Por fin has llegado hasta aquí."
     },
