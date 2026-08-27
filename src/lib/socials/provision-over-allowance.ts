@@ -83,9 +83,10 @@ export async function provisionPaidAccount(input: {
       await syncAccountQuantity(input.userId);
     } catch (error) {
       // The account stays connected. Tearing down a working connection because
-      // the bill did not move is the wrong trade — the nightly reconciliation
-      // recounts Firestore and repairs the quantity, and until then the error
-      // is loud because the gap is revenue.
+      // the bill did not move is the wrong trade — `cron/billing-reconcile`
+      // recounts Firestore nightly and repairs the quantity with no
+      // back-charge, and until then the error is loud because the gap is
+      // revenue.
       await reportServerError(error, 'billing.quantity_sync_on_connect', {
         distinctId: input.userId,
         properties: { accountId: ref.id, platform: input.platform },
@@ -221,8 +222,8 @@ export async function resolveSelectionBilling(input: {
         quantity: result.changed ? result.to : (result.quantity ?? null),
       };
     } catch (error) {
-      // Connected but possibly under-billed; reconciliation repairs it. See the
-      // same trade in `provisionPaidAccount`.
+      // Connected but possibly under-billed; `cron/billing-reconcile` repairs
+      // it nightly. See the same trade in `provisionPaidAccount`.
       await reportServerError(error, 'billing.quantity_sync_on_selection', {
         distinctId: input.userId,
         properties: { platform: input.platform, count: input.pendingAccountIds.length },

@@ -26,7 +26,7 @@ export const ACCOUNT_BILLING_FLOW = 'account_billing';
  *
  * IDEMPOTENT BY CONSTRUCTION. `subscriptionItems.update({ quantity })` sets an
  * absolute value rather than appending, so calling this twice — a retried
- * webhook, a double-clicked disconnect, the reconciliation job — converges on
+ * webhook, a double-clicked disconnect, `cron/billing-reconcile` — converges on
  * the same number. This is the property metered billing does not have, and the
  * reason this is not built on meter events.
  *
@@ -39,7 +39,7 @@ export const ACCOUNT_BILLING_FLOW = 'account_billing';
  * mandate is still live, so a further account belongs on the existing
  * subscription. Answering a failed payment by selling the user a second
  * subscription is the worst available response: it doubles the bill, splits the
- * dunning, and leaves two objects where the reconciliation job expects one.
+ * dunning, and leaves two objects where `cron/billing-reconcile` expects one.
  */
 const LIVE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>([
   'active',
@@ -167,16 +167,33 @@ export async function syncAccountQuantity(
     return { changed: false, reason: 'already_correct', quantity: desired };
   }
 
+  // Before the first invoice, nothing is billed at all: checkout sets
+  // `billing_cycle_anchor` to the 1st of next month with no proration, so the
+  // remainder of the current month is free. Prorating a change made INSIDE that
+  // window would charge for a period the user's other accounts got for nothing
+  // — connect a 3rd account on the 27th and pay zero until the 1st, connect a
+  // 4th on the 29th and pay ~$0.32 for the same three days. One window, one
+  // rule.
+  //
+  // The anchor is a fixed reference, not a moving period boundary, so it stops
+  // being in the future the moment the first invoice is cut. The subscription
+  // is already in hand from the retrieve above, so this costs no extra call.
+  const preFirstInvoice = (subscription.billing_cycle_anchor ?? 0) * 1000 > Date.now();
+  const proration =
+    options.proration ?? (preFirstInvoice ? 'none' : 'create_prorations');
+
   await retryStripeCall(() =>
     // The ITEM, never `subscriptions.update` with an `items` array — that form
     // can replace items and orphan the id stored on the user document.
     stripe.subscriptionItems.update(item.id, {
       quantity: desired,
-      // Default `create_prorations`: the difference rides the next monthly
-      // invoice instead of firing an immediate charge that could fail during an
-      // OAuth redirect. Reconciliation passes `none`, because back-charging a
+      // `create_prorations` writes proration LINE ITEMS; it does not invoice.
+      // The difference rides the next monthly invoice instead of firing an
+      // immediate charge that could fail mid-OAuth-redirect — `always_invoice`
+      // is the option that would charge now, and it is not wanted here.
+      // Reconciliation passes `none` explicitly, because back-charging a
       // customer for OUR drift is wrong.
-      proration_behavior: options.proration ?? 'create_prorations',
+      proration_behavior: proration,
     })
   );
 
@@ -186,6 +203,7 @@ export async function syncAccountQuantity(
     billable,
     from: current,
     to: desired,
+    proration,
   });
 
   return { changed: true, from: current, to: desired };

@@ -17,6 +17,7 @@ import {
 } from '@/lib/billing-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import {
   ACCOUNT_BILLING_FLOW,
   syncAccountQuantity,
@@ -718,6 +719,24 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
     // If this is a subscription invoice, update the subscription status
     if (subscriptionId) {
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+      // A per-account invoice is NOT a plan event. Without this, an unpaid $5
+      // seat writes the plan-level `subscriptionStatus: 'past_due'` and
+      // `subscriptionPastDueSince`, which starts the seven-day clock in
+      // `verifySubscriptionAccess` and then denies the user ALL API access. A
+      // grandfathered user holding both subscriptions has the two statuses
+      // overwrite one field. The three `customer.subscription.*` handlers have
+      // carried this guard since the duplicate-subscription incident; these two
+      // were missed.
+      //
+      // Per-account dunning is deliberately NOT handled here. `past_due` still
+      // counts as live for seat additions, so a card failure never answers
+      // itself by selling a second subscription, and degradation for unpaid
+      // seats is a separate decision that has not been taken.
+      if (isAccountBillingSubscription(subscription)) {
+        return;
+      }
+
       const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
 
       if (customerResponse.deleted) {
@@ -785,6 +804,24 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
     // If this is a subscription invoice, update the subscription status
     if (subscriptionId) {
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+      // A per-account invoice is NOT a plan event. Without this, an unpaid $5
+      // seat writes the plan-level `subscriptionStatus: 'past_due'` and
+      // `subscriptionPastDueSince`, which starts the seven-day clock in
+      // `verifySubscriptionAccess` and then denies the user ALL API access. A
+      // grandfathered user holding both subscriptions has the two statuses
+      // overwrite one field. The three `customer.subscription.*` handlers have
+      // carried this guard since the duplicate-subscription incident; these two
+      // were missed.
+      //
+      // Per-account dunning is deliberately NOT handled here. `past_due` still
+      // counts as live for seat additions, so a card failure never answers
+      // itself by selling a second subscription, and degradation for unpaid
+      // seats is a separate decision that has not been taken.
+      if (isAccountBillingSubscription(subscription)) {
+        return;
+      }
+
       const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
 
       if (customerResponse.deleted) {
@@ -1036,15 +1073,7 @@ async function handleCheckoutExpired(checkoutSession: Stripe.Checkout.Session): 
     if (doc.data().pendingCheckoutSessionId !== checkoutSession.id) {
       continue;
     }
-    await doc.ref.update({
-      billingState: 'abandoned',
-      isActive: false,
-      accessToken: admin.firestore.FieldValue.delete(),
-      refreshToken: admin.firestore.FieldValue.delete(),
-      mainAccessToken: admin.firestore.FieldValue.delete(),
-      pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
-      updatedAt: admin.firestore.Timestamp.now(),
-    });
+    await doc.ref.update(abandonedAccountFields());
   }
 
   console.log(`[Webhook] 🧹 Released abandoned checkout ${checkoutSession.id}`);

@@ -63,10 +63,21 @@ describe('pending-payment accounts', () => {
   })
 
   it('discards tokens when a checkout expires', () => {
+    // The transition moved into `account-billing.ts` when the nightly sweep in
+    // `cron/billing-reconcile` became its second trigger — one module names the
+    // states, so the assertion follows it there rather than pinning a literal
+    // to one of the two call sites.
     const fn = WEBHOOK.slice(WEBHOOK.indexOf('async function handleCheckoutExpired'))
-    expect(fn).toContain("billingState: 'abandoned'")
+    expect(fn).toContain('abandonedAccountFields()')
+
+    const helper = readFileSync(
+      join(process.cwd(), 'src/lib/socials/account-billing.ts'),
+      'utf8'
+    ).slice(0)
+    const transition = helper.slice(helper.indexOf('export function abandonedAccountFields'))
+    expect(transition).toContain("billingState: 'abandoned' as const")
     for (const field of ['accessToken', 'refreshToken', 'mainAccessToken']) {
-      expect(fn).toContain(`${field}: admin.firestore.FieldValue.delete()`)
+      expect(transition).toContain(`${field}: admin.firestore.FieldValue.delete()`)
     }
   })
 

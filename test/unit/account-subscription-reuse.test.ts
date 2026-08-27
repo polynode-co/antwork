@@ -257,3 +257,84 @@ describe('legacy plan handlers ignore per-account subscriptions', () => {
     expect(block.slice(0, 600)).toContain('flow: ACCOUNT_BILLING_FLOW')
   })
 })
+
+/**
+ * Proration, and the window in which it must not apply.
+ *
+ * Checkout sets `billing_cycle_anchor` to the 1st of next month with
+ * `proration_behavior: 'none'`, so the remainder of the current month is free.
+ * Prorating a quantity change made INSIDE that window bills for a period the
+ * user's other accounts got for nothing: connect a 3rd account on the 27th and
+ * pay zero until the 1st, connect a 4th on the 29th and pay ~$0.32 for the same
+ * three days. One window, one rule.
+ */
+describe('syncAccountQuantity proration', () => {
+  const HOUR = 3600 * 1000
+
+  const subscriptionWith = (anchorMs: number) => ({
+    id: 'sub_1',
+    status: 'active',
+    billing_cycle_anchor: Math.floor(anchorMs / 1000),
+    items: { data: [{ id: 'si_1', price: { id: 'price_account' }, quantity: 1 }] },
+  })
+
+  const prorationUsed = () => mockSubscriptionItemsUpdate.mock.calls[0][1].proration_behavior
+
+  it('does not prorate before the first invoice', async () => {
+    mockSubscriptionsRetrieve.mockResolvedValue(subscriptionWith(Date.now() + 72 * HOUR))
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    const result = await syncAccountQuantity('u1')
+
+    expect(result).toEqual({ changed: true, from: 1, to: 2 })
+    expect(prorationUsed()).toBe('none')
+  })
+
+  it('prorates once the first invoice has been cut', async () => {
+    // The anchor is a fixed reference, not a moving period boundary, so it stops
+    // being in the future the moment the first invoice goes out.
+    mockSubscriptionsRetrieve.mockResolvedValue(subscriptionWith(Date.now() - 72 * HOUR))
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    await syncAccountQuantity('u1')
+
+    expect(prorationUsed()).toBe('create_prorations')
+  })
+
+  it('lets reconciliation opt out even after the first invoice', async () => {
+    // A drift is OUR defect. Back-charging a customer a partial month for it is
+    // wrong, so the corrected quantity takes effect from the next invoice.
+    mockSubscriptionsRetrieve.mockResolvedValue(subscriptionWith(Date.now() - 72 * HOUR))
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    await syncAccountQuantity('u1', { proration: 'none' })
+
+    expect(prorationUsed()).toBe('none')
+  })
+
+  it('never invoices immediately', async () => {
+    // `always_invoice` is the option that would charge on the spot, and it must
+    // not appear: a payment fired mid-OAuth-redirect can fail, and a proration
+    // below Stripe's minimum charge amount cannot be collected at all.
+    mockSubscriptionsRetrieve.mockResolvedValue(subscriptionWith(Date.now() - HOUR))
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    await syncAccountQuantity('u1')
+
+    expect(prorationUsed()).not.toBe('always_invoice')
+  })
+
+  it('touches nothing when the quantity already agrees', async () => {
+    // What makes the nightly reconciliation free to run over every subscriber.
+    mockSubscriptionsRetrieve.mockResolvedValue({
+      ...subscriptionWith(Date.now() - HOUR),
+      items: { data: [{ id: 'si_1', price: { id: 'price_account' }, quantity: 2 }] },
+    })
+    const { syncAccountQuantity } = require('@/lib/billing/account-subscription')
+
+    const result = await syncAccountQuantity('u1', { proration: 'none' })
+
+    expect(result).toEqual({ changed: false, reason: 'already_correct', quantity: 2 })
+    expect(mockSubscriptionItemsUpdate).not.toHaveBeenCalled()
+  })
+})

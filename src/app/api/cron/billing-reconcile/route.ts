@@ -1,0 +1,199 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
+import { serverErrorResponse } from '@/lib/api-error';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { syncAccountQuantity } from '@/lib/billing/account-subscription';
+import { abandonedAccountFields } from '@/lib/socials/account-billing';
+import { log } from '@/lib/log';
+
+export const dynamic = 'force-dynamic';
+
+const adminDb = getAdminDb();
+
+/** Pending accounts older than this are released; the checkout is long dead. */
+const PENDING_TTL_HOURS = 48;
+
+/**
+ * Make Stripe agree with Firestore about how many accounts a user is paying for.
+ *
+ * FIRESTORE IS THE SOURCE OF TRUTH; Stripe follows. Every write path that moves
+ * a billable account already calls `syncAccountQuantity`, and every one of them
+ * catches a failure, reports it and lets the user's action succeed anyway —
+ * disconnecting an account should not fail because Stripe timed out. Those
+ * catches are only defensible because something comes back later and repairs the
+ * quantity. Until this job existed, nothing did: six comments across the billing
+ * code asserted a nightly reconciliation that had never been written, so a
+ * single failed sync left a user permanently over- or under-billed with no path
+ * back.
+ *
+ * `proration: 'none'`, always. A drift is OUR defect, and back-charging a
+ * customer a partial month for it is wrong — the corrected quantity takes effect
+ * from the next invoice.
+ *
+ * Idempotent and safe to run repeatedly: `syncAccountQuantity` recounts
+ * Firestore, compares against the live item, and no-ops when they already agree.
+ * A run that repairs nothing is the expected outcome.
+ *
+ * READ COST: one `users` query plus two `social_accounts` queries per subscribed
+ * user (`countBillableAccounts`), so the cost grows with subscribed users.
+ * Re-estimate it before raising the frequency.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    if (!(await verifyCloudSchedulerRequest())) {
+      return NextResponse.json(
+        { error: 'Unauthorized - must be called from Cloud Scheduler' },
+        { status: 401 }
+      );
+    }
+
+    // `?dryRun=1` reports what it would change without touching Stripe. The
+    // whole point of this job is to move money, so being able to look first
+    // matters.
+    const dryRun = request.nextUrl.searchParams.get('dryRun') === '1';
+
+    const repaired = await reconcileQuantities(dryRun);
+    const released = await releaseStalePending(dryRun);
+
+    // `cron_run_completed` and a `job` label deliberately, NOT a bespoke event
+    // name: that is the shape `google_logging_metric.cron_run_count` already
+    // extracts, so this job joins the existing cron observability instead of
+    // needing its own metric.
+    //
+    // It does NOT emit `attempted` / `updated`, which would put it in front of
+    // the dead-run alert — and for this job "looked at N users, changed
+    // nothing" is the HEALTHY outcome, so that policy would fire every night.
+    log.info('billing reconciliation finished', {
+      job: 'billing_reconcile',
+      event: 'cron_run_completed',
+      dryRun,
+      checked: repaired.checked,
+      repaired: repaired.repaired.length,
+      failed: repaired.failed,
+      releasedPending: released,
+    });
+
+    return NextResponse.json({
+      success: true,
+      dryRun,
+      checked: repaired.checked,
+      repaired: repaired.repaired,
+      failed: repaired.failed,
+      releasedPending: released,
+    });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.cron.billing_reconcile', {
+      body: { error: 'Billing reconciliation failed' },
+    });
+  }
+}
+
+async function reconcileQuantities(dryRun: boolean): Promise<{
+  checked: number;
+  repaired: Array<{ userId: string; from: number; to: number }>;
+  failed: number;
+}> {
+  // Only users who have been through checkout can drift. Everyone inside the
+  // free allowance has no Stripe subscription to disagree with.
+  //
+  // `orderBy` is the field-exists idiom, NOT `where('...', '!=', null)`. The
+  // latter was tried first and returns ZERO documents against real data — which
+  // would have made this job a silent no-op that reports success forever, the
+  // exact failure class it exists to prevent. Verified against dev Firestore.
+  const subscribed = await adminDb
+    .collection('users')
+    .orderBy('accountSubscriptionId')
+    .get();
+
+  const repaired: Array<{ userId: string; from: number; to: number }> = [];
+  let failed = 0;
+
+  for (const doc of subscribed.docs) {
+    try {
+      if (dryRun) {
+        continue;
+      }
+      const result = await syncAccountQuantity(doc.id, { proration: 'none' });
+      if (result.changed) {
+        repaired.push({ userId: doc.id, from: result.from, to: result.to });
+
+        // A repair is a DEFECT SIGNAL, not routine bookkeeping: it means a sync
+        // on connect or disconnect failed and nobody noticed. Logged at warning
+        // so a log-based metric can count them and alert if the rate climbs.
+        log.warn('billing quantity drift repaired', {
+          job: 'billing_reconcile',
+          event: 'billing_drift_repaired',
+          userId: doc.id,
+          from: result.from,
+          to: result.to,
+        });
+      }
+    } catch (error) {
+      // One user's failure must not abandon the rest. Reported per user, since
+      // a single persistently broken subscription is exactly what this job is
+      // for and it should be visible rather than aggregated away.
+      failed += 1;
+      await reportServerError(error, 'billing.reconcile_user', {
+        distinctId: doc.id,
+      });
+    }
+  }
+
+  return { checked: subscribed.size, repaired, failed };
+}
+
+/**
+ * Give back accounts whose checkout was never completed.
+ *
+ * `checkout.session.expired` handles the normal case and additionally discards
+ * the stored OAuth tokens. This is the backstop for a webhook that never
+ * arrived: without it a `pending_payment` row sits forever, invisible in the
+ * connections list except as a "Finish setup" banner for a session that expired
+ * days ago.
+ */
+async function releaseStalePending(dryRun: boolean): Promise<number> {
+  const cutoffMs = Date.now() - PENDING_TTL_HOURS * 60 * 60 * 1000;
+
+  // Equality on `billingState` only, with the age filtered in memory.
+  //
+  // Adding `.where('connectedAt', '<', cutoff)` needs a composite index
+  // (`billingState,connectedAt`) that does not exist — verified against dev,
+  // where Firestore answers that query with FAILED_PRECONDITION. Declaring one
+  // is not free either: `firestore.indexes.json` must stay the exact union of
+  // dev and prd actual indexes or the deploy aborts and takes the rules release
+  // with it.
+  //
+  // Not a scan in disguise: `pending_payment` is a transient state that this
+  // very job drains, so the set does not accumulate.
+  const pending = await adminDb
+    .collection('social_accounts')
+    .where('billingState', '==', 'pending_payment')
+    .get();
+
+  const stale = pending.docs.filter((doc) => {
+    const connectedAt = doc.data().connectedAt as admin.firestore.Timestamp | undefined;
+    // No timestamp at all means we cannot prove it is old. Left alone: the
+    // expiry webhook is still the primary path, and releasing an account we
+    // cannot date would be worse than leaving it for a human.
+    return connectedAt ? connectedAt.toMillis() < cutoffMs : false;
+  });
+
+  if (dryRun) {
+    return stale.length;
+  }
+
+  let released = 0;
+  for (const doc of stale) {
+    try {
+      await doc.ref.update(abandonedAccountFields());
+      released += 1;
+    } catch (error) {
+      await reportServerError(error, 'billing.reconcile_release_pending', {
+        accountId: doc.id,
+      });
+    }
+  }
+
+  return released;
+}

@@ -68,7 +68,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
 
     // Best-effort: the slot is already released in Firestore, which is the
     // source of truth. A Stripe hiccup must not fail the disconnect or leave
-    // the user unable to give an account back — the reconciliation job repairs
+    // the user unable to give an account back — `cron/billing-reconcile` repairs
     // any drift, and until per-account billing is provisioned this is a no-op.
     let quantitySynced = false;
     try {

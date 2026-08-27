@@ -41,3 +41,30 @@ export function releasedAccountFields() {
     updatedAt: admin.firestore.Timestamp.now(),
   };
 }
+
+/**
+ * The update applied when a checkout is never completed.
+ *
+ * Written here rather than at the two call sites because it is the third
+ * transition of the same field, and the whole value of `billingState` is that
+ * one module names the states. It has two triggers and one meaning: the
+ * `checkout.session.expired` webhook, and the nightly sweep in
+ * `cron/billing-reconcile` for the case where that webhook never arrived.
+ *
+ * DISCARDS THE STORED OAUTH TOKENS. Holding an unpaid user's platform
+ * credentials indefinitely is a data-minimisation problem and sits badly
+ * against Meta and LinkedIn's terms. The document itself is kept so a later
+ * reconnect stitches back to the same id and orphans nothing that referenced
+ * it.
+ */
+export function abandonedAccountFields() {
+  return {
+    billingState: 'abandoned' as const,
+    isActive: false,
+    accessToken: admin.firestore.FieldValue.delete(),
+    refreshToken: admin.firestore.FieldValue.delete(),
+    mainAccessToken: admin.firestore.FieldValue.delete(),
+    pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
+    updatedAt: admin.firestore.Timestamp.now(),
+  };
+}

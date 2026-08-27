@@ -80,6 +80,10 @@ describe('billingState durability', () => {
       'src/app/api/socials/[accountId]/resume-checkout/route.ts',
       'src/components/workspace/socials-tab.tsx',
       'src/app/api/posts/publish/[platform]/route.ts',
+      // Queries `pending_payment` to sweep checkouts whose expiry webhook never
+      // arrived. It does NOT name the target state — that goes through
+      // `abandonedAccountFields()`, same as the webhook.
+      'src/app/api/cron/billing-reconcile/route.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')
