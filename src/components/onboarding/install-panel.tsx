@@ -49,6 +49,15 @@ export interface InstallPanelProps {
   gridClassName?: string
   /** Hide the built-in "PICK YOURS TO INSTALL ↓" header (parent provides one). */
   hideHeader?: boolean
+  /**
+   * Drop the idle "listening for your AI client" strip.
+   *
+   * For hosts that already show that state themselves — the Connections page
+   * puts it in the step head, so the strip repeated it a few pixels lower.
+   * Only the IDLE state goes: "waiting for Claude", the success card and the
+   * stalled warning all say things a generic pill cannot.
+   */
+  hideIdleStatus?: boolean
 }
 
 export function InstallPanel({
@@ -57,6 +66,7 @@ export function InstallPanel({
   onContinue,
   gridClassName = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
   hideHeader = false,
+  hideIdleStatus = false,
 }: InstallPanelProps) {
   const t = useTranslations('aiNative.installPanel')
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -148,7 +158,12 @@ export function InstallPanel({
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
       {mode === 'authenticated' && !optedOut && (
-        <ConnectionStatus fresh={fresh} attempt={attempt} onContinue={onContinue} />
+        <ConnectionStatus
+          fresh={fresh}
+          attempt={attempt}
+          onContinue={onContinue}
+          hideIdle={hideIdleStatus}
+        />
       )}
 
       {/* Instruction label */}
@@ -511,10 +526,12 @@ function ConnectionStatus({
   fresh,
   attempt,
   onContinue,
+  hideIdle,
 }: {
   fresh: ConnectedClient[]
   attempt: InstallAttempt | null
   onContinue?: () => void
+  hideIdle?: boolean
 }) {
   const t = useTranslations('aiNative.installPanel')
   const [stalled, setStalled] = useState(false)
@@ -558,6 +575,11 @@ function ConnectionStatus({
   }
 
   if (!connectedNow) {
+    // The host already says this. Note the two branches above still render:
+    // naming the client you just clicked, and warning that it has stalled, are
+    // both more than "listening".
+    if (hideIdle) return null
+
     return (
       <div className="inline-flex items-center gap-3 px-5 py-3 bg-[#FAF7F1] border border-[#E5E2DC] self-start">
         <Loader2 className="w-4 h-4 text-[#FF6D1F] animate-spin" />

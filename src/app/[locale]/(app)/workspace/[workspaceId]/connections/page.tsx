@@ -110,7 +110,9 @@ export default function ConnectionsPage() {
       >
         {/* No `onContinue`: this is where a new account already lands, so
             there is nowhere to move them on to. */}
-        <InstallPanel mode="authenticated" hideHeader />
+        {/* `hideIdleStatus`: the step head above carries the LISTENING pill,
+            and the panel was repeating it a few pixels lower. */}
+        <InstallPanel mode="authenticated" hideHeader hideIdleStatus />
       </StepCard>
 
       <StepCard
