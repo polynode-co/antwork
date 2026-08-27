@@ -7247,85 +7247,46 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING",
-      "headline": "Pay for what your AI does.\nNot for seats.",
-      "description": "One price, one feature set. Every platform, every tool, unlimited posts and workspaces — you pay per connected social account and for nothing else.",
-      "heroNote": "Start with {free} accounts free. No credit card.",
-      "trust": "No credit card required to install. Cancel any time.",
+      "eyebrow": "PRICING · PER ACCOUNT",
+      "headline": "Two accounts free.\n$5 a month for each one after.",
+      "description": "No tiers to compare. Everything else — posts, workspaces, platforms, voice matched from your own posts — is unlimited from the first day.",
+      "trust": "No credit card required. The first {free} accounts stay free forever.",
       "cta": "Start free",
-      "rateCard": {
-        "label": "Social accounts",
-        "caption": "per account, per month",
-        "freeTier": {
-          "name": "First {free} accounts",
-          "detail": "No credit card required",
-          "value": "Free"
-        },
-        "paidTier": {
-          "name": "Accounts {from}+",
-          "detail": "No cap. Disconnect an account and it stops billing the same day.",
-          "value": "${price}/mo"
-        }
-      },
       "calculator": {
-        "legend": "Your monthly cost",
+        "label": "How many social accounts?",
+        "free": "free",
+        "priceEyebrow": "Your price",
         "perMonth": "/month",
-        "included": "Both accounts included — nothing to pay",
-        "accounts": "{count, plural, =1 {1 social account} other {# social accounts}}",
-        "billed": "{count, plural, =1 {1 account billed} other {# accounts billed}}",
-        "freeNote": "The first {free} accounts are free, always. Drag to see what your setup costs.",
-        "average": "avg ≈ {amount} / account"
-      },
-      "features": {
-        "label": "Included",
-        "caption": "every feature on every account",
-        "rows": {
-          "scheduling": {
-            "name": "Scheduling + publishing",
-            "detail": "Every platform Antwork supports, plus campaigns and the calendar",
-            "value": "Unlimited"
-          },
-          "analytics": {
-            "name": "Analytics",
-            "detail": "Impressions, reach, engagement and per-post history",
-            "value": "Unlimited"
+        "formulaFree": "{free} accounts free",
+        "formulaPaid": "{count} × ${price}",
+        "formulaTotal": "${total} / month",
+        "cta": "Start with {free} free accounts",
+        "decrease": "One account fewer",
+        "increase": "One account more",
+        "features": {
+          "posts": {
+            "title": "Unlimited posts",
+            "sub": "on every account you add"
           },
           "workspaces": {
-            "name": "Workspaces",
-            "detail": "Run separate brands from one account",
-            "value": "Unlimited"
+            "title": "Unlimited workspaces",
+            "sub": "one per brand or client"
           },
-          "voice": {
-            "name": "Voice matching",
-            "detail": "Matched from each account's own recent posts",
-            "value": "Included"
-          },
-          "mcp": {
-            "name": "MCP tool catalogue",
-            "detail": "Full access from Claude, ChatGPT, Cursor or any MCP client",
-            "value": "Included"
-          },
-          "media": {
-            "name": "Media library",
-            "detail": "Upload once, attach it to any post",
-            "value": "Included"
+          "platforms": {
+            "title": "Every platform",
+            "sub": "and every new MCP tool"
           }
         }
       },
-      "everyPlan": {
-        "label": "Never metered",
-        "items": {
-          "platforms": "Every platform Antwork supports",
-          "posts": "Unlimited posts",
-          "workspaces": "Unlimited workspaces",
-          "voice": "Voice matched from your own posts",
-          "tools": "The full MCP tool catalogue",
-          "noCard": "No card until your third account"
-        }
+      "priceList": {
+        "eyebrow": "The entire price list",
+        "accounts": "{count, plural, =1 {1 account} other {# accounts}}",
+        "free": "Free",
+        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down. There is nothing else to cancel."
       },
-      "platforms": {
-        "label": "Supported platforms",
-        "caption": "connect an account on any of them"
+      "strip": {
+        "drivenFrom": "Driven from",
+        "postedTo": "Posted to"
       },
       "faqHeadline": "Things people ask\nbefore they install.",
       "faq": {
@@ -7343,7 +7304,7 @@
         },
         "q4": {
           "q": "Can I stop paying for an account?",
-          "a": "Yes. Disconnect it and it stops billing. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
+          "a": "Yes. Disconnect it and it stops billing, prorated that day. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",

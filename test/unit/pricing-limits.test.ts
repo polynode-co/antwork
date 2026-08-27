@@ -30,7 +30,7 @@ const PAGE = readFileSync(
   'utf8'
 )
 const CALCULATOR = readFileSync(
-  join(process.cwd(), 'src/components/pricing/account-calculator.tsx'),
+  join(process.cwd(), 'src/components/pricing/pricing-calculator.tsx'),
   'utf8'
 )
 const LANDING = readFileSync(
@@ -104,23 +104,41 @@ describe('pricing copy ships in both locales', () => {
 
   it.each(Object.keys(locales))('%s has the calculator block', (locale) => {
     const page = locales[locale as 'en' | 'es'].pricingPage as {
-      calculator: Record<string, string>
+      calculator: Record<string, unknown>
+      priceList: Record<string, unknown>
     }
-    for (const key of ['legend', 'perMonth', 'included', 'accounts', 'billed', 'freeNote']) {
+    for (const key of [
+      'label', 'free', 'priceEyebrow', 'perMonth',
+      'formulaFree', 'formulaPaid', 'formulaTotal', 'cta', 'decrease', 'increase',
+    ]) {
       expect(page.calculator[key]).toBeTruthy()
+    }
+    for (const key of ['eyebrow', 'accounts', 'free', 'note']) {
+      expect(page.priceList[key]).toBeTruthy()
     }
   })
 
   it.each(Object.keys(locales))('%s keeps the ICU placeholders that carry the numbers', (locale) => {
-    // Without these the caption renders as static text and the number silently
-    // stops tracking the constants — the exact drift this file exists to catch,
-    // and easy to miss in the second locale.
+    // Without these the copy renders as static text and the number silently
+    // stops tracking FREE_ACCOUNT_ALLOWANCE / ACCOUNT_PRICE_USD — the exact
+    // drift this file exists to catch, and invisible in the locale nobody
+    // reads. The calculator states the arithmetic in full, so every operand
+    // in it is a placeholder and none may be hardcoded.
     const page = locales[locale as 'en' | 'es'].pricingPage as {
-      calculator: { accounts: string; billed: string; freeNote: string }
+      calculator: { formulaFree: string; formulaPaid: string; formulaTotal: string; cta: string }
+      priceList: { accounts: string; note: string }
+      closing: { sub: string }
+      trust: string
     }
-    expect(page.calculator.accounts).toContain('{count')
-    expect(page.calculator.billed).toContain('{count')
-    expect(page.calculator.freeNote).toContain('{free}')
+    expect(page.calculator.formulaFree).toContain('{free}')
+    expect(page.calculator.formulaPaid).toContain('{count')
+    expect(page.calculator.formulaPaid).toContain('{price')
+    expect(page.calculator.formulaTotal).toContain('{total')
+    expect(page.calculator.cta).toContain('{free}')
+    expect(page.priceList.accounts).toContain('{count')
+    expect(page.priceList.note).toContain('{price')
+    expect(page.trust).toContain('{free}')
+    expect(page.closing.sub).toContain('{free}')
   })
 
   it.each(Object.keys(locales))('%s has the landing price halves', (locale) => {
