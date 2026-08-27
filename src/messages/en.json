@@ -3973,11 +3973,11 @@
       "previewNow": "now",
       "previewEmpty": "Your post will appear here.",
       "previewActions": {
-      "like": "Like",
-      "comment": "Comment",
-      "repost": "Repost",
-      "send": "Send"
-},
+        "like": "Like",
+        "comment": "Comment",
+        "repost": "Repost",
+        "send": "Send"
+      },
       "ai": "AI",
       "chat": "Chat",
       "aiEditor": "AI Editor",
@@ -4341,7 +4341,10 @@
       "downloadPreparing": "Preparing download...",
       "downloadSuccess": "Download completed!",
       "downloadError": "Failed to download file",
-      "cannotDeleteSome": "{count, plural, =1 {1 file is used in a post and was not deleted} other {# files are used in posts and were not deleted}}"
+      "cannotDeleteSome": "{count, plural, =1 {1 file is used in a post and was not deleted} other {# files are used in posts and were not deleted}}",
+      "attachSuccess": "{count, plural, =1 {1 file attached} other {# files attached}}",
+      "attachError": "Could not attach to that post",
+      "attachAlreadyThere": "Already attached to that post"
     },
     "uploadingShort": "Uploading…",
     "countChip": "{count, plural, =1 {1 FILE} other {# FILES}}",
@@ -4372,7 +4375,15 @@
       "count": "{count, plural, =1 {1 file selected} other {# files selected}}",
       "download": "Download",
       "delete": "Delete",
-      "clear": "Clear"
+      "clear": "Clear",
+      "attach": "Attach to post",
+      "attaching": "Attaching…"
+    },
+    "groupUnused": "{count, plural, =1 {1 UNUSED} other {# UNUSED}}",
+    "attach": {
+      "title": "{count, plural, =1 {Attach 1 file to a post} other {Attach # files to a post}}",
+      "description": "Pick a draft or scheduled post. Published posts are not listed — the platform already has them.",
+      "empty": "Nothing to attach to. Ask your AI to draft a post first."
     }
   },
   "socials": {

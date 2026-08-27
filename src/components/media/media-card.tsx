@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Check, File as FileIcon, Play } from 'lucide-react'
+import { Check, File as FileIcon, Link2, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatBytes,
@@ -161,7 +161,7 @@ export function MediaCard({
 
   const usage = used ? (
     <span className="flex items-center gap-[5px] font-mono text-[9px] font-semibold text-ink-soft">
-      <span aria-hidden className="text-[#8C857D]">↗</span>
+      <Link2 aria-hidden className="h-[9px] w-[9px] text-[#8C857D]" />
       <span className="tabular-nums">{file.usedInPosts}</span>
       <span className="sr-only">{usedLabel}</span>
     </span>

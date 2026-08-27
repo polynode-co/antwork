@@ -4010,11 +4010,11 @@
       "previewNow": "ahora",
       "previewEmpty": "Tu publicación aparecerá aquí.",
       "previewActions": {
-      "like": "Me gusta",
-      "comment": "Comentar",
-      "repost": "Compartir",
-      "send": "Enviar"
-},
+        "like": "Me gusta",
+        "comment": "Comentar",
+        "repost": "Compartir",
+        "send": "Enviar"
+      },
       "ai": "IA",
       "chat": "Chat",
       "aiEditor": "Editor IA",
@@ -4341,7 +4341,10 @@
       "downloadPreparing": "Preparando descarga...",
       "downloadSuccess": "¡Descarga completada!",
       "downloadError": "Error al descargar el archivo",
-      "cannotDeleteSome": "{count, plural, =1 {1 archivo se usa en una publicación y no se eliminó} other {# archivos se usan en publicaciones y no se eliminaron}}"
+      "cannotDeleteSome": "{count, plural, =1 {1 archivo se usa en una publicación y no se eliminó} other {# archivos se usan en publicaciones y no se eliminaron}}",
+      "attachSuccess": "{count, plural, =1 {1 archivo adjuntado} other {# archivos adjuntados}}",
+      "attachError": "No se pudo adjuntar a esa publicación",
+      "attachAlreadyThere": "Ya está adjunto a esa publicación"
     },
     "uploadingShort": "Subiendo…",
     "countChip": "{count, plural, =1 {1 ARCHIVO} other {# ARCHIVOS}}",
@@ -4372,7 +4375,15 @@
       "count": "{count, plural, =1 {1 archivo seleccionado} other {# archivos seleccionados}}",
       "download": "Descargar",
       "delete": "Eliminar",
-      "clear": "Quitar selección"
+      "clear": "Quitar selección",
+      "attach": "Adjuntar a publicación",
+      "attaching": "Adjuntando…"
+    },
+    "groupUnused": "{count, plural, =1 {1 SIN USAR} other {# SIN USAR}}",
+    "attach": {
+      "title": "{count, plural, =1 {Adjuntar 1 archivo a una publicación} other {Adjuntar # archivos a una publicación}}",
+      "description": "Elige un borrador o una publicación programada. Las publicadas no aparecen: la plataforma ya las tiene.",
+      "empty": "No hay ninguna publicación a la que adjuntar. Pide a tu IA que redacte una primero."
     }
   },
   "socials": {
