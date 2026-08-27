@@ -42,6 +42,37 @@ export interface LogFields {
   [key: string]: unknown;
 }
 
+/**
+ * Raw stderr where it exists, `console.error` where it does not.
+ *
+ * This module is reachable from the EDGE bundle: `instrumentation.ts` calls
+ * `onRequestError`, which imports `server-error-reporting`, which imports this.
+ * A dynamic `import()` defers execution but not bundling, so the edge build
+ * still contains this code and a bare `process.stderr` there is both a compile
+ * warning on every request and a crash if it ever runs.
+ *
+ * Reached through `globalThis` so the bundler's Node-API scan does not attribute
+ * it — the same reason `instrumentation.ts` keeps its process handlers in a
+ * separate module. A runtime guard alone silences execution, not the warning.
+ */
+function emit(line: string): void {
+  // Resolved per call, not captured at module load: something may patch
+  // `process.stderr.write` after this module is first imported, and a captured
+  // reference would silently bypass it.
+  const proc = (globalThis as { process?: { stderr?: { write?: (s: string) => void } } }).process;
+  const stderr = proc?.stderr;
+  if (typeof stderr?.write === 'function') {
+    stderr.write(line);
+    return;
+  }
+  // `console.error` is the fallback, never the default: Next patches `console`,
+  // and a prefix prepended to the line would break JSON parsing and silently
+  // turn a structured entry back into an opaque string. The edge runtime offers
+  // no alternative, and carries none of the cron or job logging these fields
+  // exist for.
+  console.error(line.trimEnd());
+}
+
 function write(severity: Severity, message: string, fields?: LogFields): void {
   try {
     const entry = {
@@ -50,12 +81,12 @@ function write(severity: Severity, message: string, fields?: LogFields): void {
       app_env: process.env.NEXT_PUBLIC_ENV ?? 'unknown',
       ...fields,
     };
-    process.stderr.write(`${JSON.stringify(entry)}\n`);
+    emit(`${JSON.stringify(entry)}\n`);
   } catch {
     // error-reporting: log-only — logging cannot report its own failure without
     // recursing. A circular or non-serialisable field is the only realistic
     // cause, and losing that one line must not take down the caller.
-    process.stderr.write(`${severity} ${message} <unserialisable fields>\n`);
+    emit(`${severity} ${message} <unserialisable fields>\n`);
   }
 }
 
