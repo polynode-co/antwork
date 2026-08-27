@@ -4083,11 +4083,11 @@
       "composeTitle": "Compose",
       "publish": "Publish now",
       "saveDraft": "Save draft",
-        "saving": "Saving…",
-        "statusDraft": "Draft",
-        "statusScheduled": "Scheduled",
-        "savedJustNow": "saved just now",
-        "savedMinutesAgo": "saved {count, plural, =1 {1 min} other {# min}} ago",
+      "saving": "Saving…",
+      "statusDraft": "Draft",
+      "statusScheduled": "Scheduled",
+      "savedJustNow": "saved just now",
+      "savedMinutesAgo": "saved {count, plural, =1 {1 min} other {# min}} ago",
       "schedule": "Schedule",
       "media": {
         "addMedia": "Add media",
@@ -4549,22 +4549,13 @@
     },
     "viewModes": {
       "month": "Month",
-      "week": "Week"
-    },
-    "aggregationMode": {
-      "aggregated": "Aggregated",
-      "publications": "Posts"
-    },
-    "groupBy": {
-      "campaign": "Campaign",
-      "platform": "Platform"
+      "week": "Week",
+      "list": "List"
     },
     "weekOf": "Week of",
     "unknownCampaign": "Unknown Campaign",
     "noCampaign": "No Campaign",
     "noPlatform": "No Platform",
-    "clickToHide": "Click to hide",
-    "clickToShow": "Click to show",
     "platforms": {
       "x": "X (Twitter)",
       "linkedin": "LinkedIn",
@@ -4587,17 +4578,23 @@
       "published": "Published",
       "failed": "Failed"
     },
-    "statusFilter": {
-      "scheduled": "Show/hide scheduled posts",
-      "published": "Show/hide published posts",
-      "failed": "Show/hide failed posts"
+    "title": "Calendar",
+    "today": "Today",
+    "todayShort": "TODAY",
+    "schedulePost": "Schedule post",
+    "noCaption": "No caption",
+    "moreCount": "+{count} more",
+    "postCount": "{count, plural, one {# POST} other {# POSTS}}",
+    "nav": {
+      "previous": "Previous period",
+      "next": "Next period"
     },
-    "legend": {
-      "campaigns": "Campaigns",
-      "platforms": "Platforms",
-      "status": "Status",
-      "dotColorExplanation": "Dot color represents the campaign/platform. Ring color indicates status.",
-      "borderColorExplanation": "Border color indicates publication status."
+    "timezone": {
+      "title": "Times are shown in your own timezone"
+    },
+    "empty": {
+      "title": "Nothing scheduled",
+      "description": "No posts land in {period}. Ask your AI to draft something, or use the arrows to look at another month."
     }
   },
   "onboarding": {

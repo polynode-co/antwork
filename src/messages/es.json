@@ -4099,11 +4099,11 @@
       "composeTitle": "Redactar",
       "publish": "Publicar ahora",
       "saveDraft": "Guardar borrador",
-        "saving": "Guardando…",
-        "statusDraft": "Borrador",
-        "statusScheduled": "Programado",
-        "savedJustNow": "guardado ahora mismo",
-        "savedMinutesAgo": "guardado hace {count, plural, =1 {1 min} other {# min}}",
+      "saving": "Guardando…",
+      "statusDraft": "Borrador",
+      "statusScheduled": "Programado",
+      "savedJustNow": "guardado ahora mismo",
+      "savedMinutesAgo": "guardado hace {count, plural, =1 {1 min} other {# min}}",
       "schedule": "Programar",
       "media": {
         "addMedia": "Añadir multimedia",
@@ -4929,22 +4929,13 @@
     },
     "viewModes": {
       "month": "Mes",
-      "week": "Semana"
-    },
-    "aggregationMode": {
-      "aggregated": "Agregado",
-      "publications": "Posts"
-    },
-    "groupBy": {
-      "campaign": "Campaña",
-      "platform": "Plataforma"
+      "week": "Semana",
+      "list": "Lista"
     },
     "weekOf": "Semana del",
     "unknownCampaign": "Campaña Desconocida",
     "noCampaign": "Sin Campaña",
     "noPlatform": "Sin Plataforma",
-    "clickToHide": "Clic para ocultar",
-    "clickToShow": "Clic para mostrar",
     "platforms": {
       "x": "X (Twitter)",
       "linkedin": "LinkedIn",
@@ -4960,24 +4951,30 @@
       "published": "Publicado",
       "failed": "Fallido"
     },
-    "statusFilter": {
-      "scheduled": "Mostrar/ocultar publicaciones programadas",
-      "published": "Mostrar/ocultar publicaciones publicadas",
-      "failed": "Mostrar/ocultar publicaciones fallidas"
-    },
-    "legend": {
-      "campaigns": "Campañas",
-      "platforms": "Plataformas",
-      "status": "Estado",
-      "dotColorExplanation": "El color del punto representa la campaña/plataforma. El color del anillo indica el estado.",
-      "borderColorExplanation": "El color del borde indica el estado de publicación."
-    },
     "toasts": {
       "cannotReschedulePast": "No se puede reprogramar a una hora pasada.",
       "postRescheduled": "Post reprogramado",
       "failedToReschedule": "Error al reprogramar",
       "postDeleted": "Post eliminado exitosamente",
       "failedToDelete": "Error al eliminar post"
+    },
+    "title": "Calendario",
+    "today": "Hoy",
+    "todayShort": "HOY",
+    "schedulePost": "Programar publicación",
+    "noCaption": "Sin texto",
+    "moreCount": "+{count} más",
+    "postCount": "{count, plural, one {# PUBLICACIÓN} other {# PUBLICACIONES}}",
+    "nav": {
+      "previous": "Periodo anterior",
+      "next": "Periodo siguiente"
+    },
+    "timezone": {
+      "title": "Las horas se muestran en tu zona horaria"
+    },
+    "empty": {
+      "title": "Nada programado",
+      "description": "No hay publicaciones en {period}. Pide a tu IA que redacte algo, o usa las flechas para ver otro mes."
     }
   },
   "onboarding": {
