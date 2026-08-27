@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import {
-  AccountPaymentRequiredError,
-  checkSocialAccountLimit,
-  SocialAccountLimitReachedError,
-} from '@/lib/quota-helpers';
+import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
@@ -156,33 +153,44 @@ export async function POST(request: NextRequest) {
       // Per-account billing: the selection is a purchase. The URL goes back as
       // JSON rather than a redirect, because this route answers a fetch — the
       // select page navigates.
-      if (error instanceof AccountPaymentRequiredError) {
-        // Do NOT return here. The accounts are written below as
-        // `pending_payment` so paying does not throw away the selection — the
-        // user picked these deliberately and should not have to pick them
-        // again after a card form. They are inert until the webhook activates
-        // them: `accountUsable` excludes `pending_payment`.
-        pendingPayment = true;
-      } else
-      // The refusal itself: a product outcome, answered 403 with a stable code
-      // the UI translates. Not an `$exception`.
-      if (error instanceof SocialAccountLimitReachedError) {
+      const outcome = classifyAccountLimitError(error);
+
+      // The refusal: a product outcome, answered 403 with a stable code the UI
+      // translates. Not an `$exception`.
+      if (outcome.kind === 'refused') {
         return NextResponse.json(
-          { error: error.message, code: 'social_account_limit_reached' },
+          { error: outcome.message, code: 'social_account_limit_reached' },
           { status: 403 }
         );
       }
-      // Anything else is the check failing, not the user being over the line.
+
+      // The check itself failed, which is not the user being over the line.
       // Still refuse — failing closed is right when we cannot prove there is
       // room — but report it, because this branch used to swallow real bugs
       // under a `limit_check_failed` 403 that looked like a plan refusal.
-      await reportServerError(error, 'socials.youtube_select.account_limit_check', {
-        distinctId: userId,
-      });
-      return NextResponse.json(
-        { error: 'Could not verify your account limit. Please try again.', code: 'limit_check_failed' },
-        { status: 403 }
-      );
+      if (outcome.kind === 'unknown') {
+        await reportServerError(error, 'socials.youtube_select.account_limit_check', {
+          distinctId: userId,
+        });
+        return NextResponse.json(
+          {
+            error: 'Could not verify your account limit. Please try again.',
+            code: 'limit_check_failed',
+          },
+          { status: 403 }
+        );
+      }
+
+      // Per-account billing: the selection is a purchase, not a refusal. The
+      // accounts are written below as `pending_payment` so paying does not
+      // throw away the selection — the user picked these deliberately and
+      // should not have to pick them again after a card form. They are inert
+      // until activation: `accountUsable` excludes `pending_payment`.
+      //
+      // LAST, and the only branch that does not return. Every branch above it
+      // exits, so this can no longer be reached by falling off the end of
+      // another one — which is exactly how it broke.
+      pendingPayment = true;
     }
 
     // Re-auth target: when reconnecting a specific channel, update that exact
