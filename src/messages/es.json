@@ -3634,7 +3634,11 @@
       "showing": "Mostrando {start} a {end} de {total} {post}",
       "post": "post",
       "posts": "posts",
-      "rowsPerPage": "Filas por página:"
+      "rowsPerPage": "Filas por página:",
+      "showingOf": "Mostrando {shown} de {total} publicaciones",
+      "rows": "FILAS",
+      "previous": "Página anterior",
+      "next": "Página siguiente"
     },
     "status": {
       "all": "Todas",
@@ -3676,7 +3680,14 @@
       "editPost": "Editar Publicación",
       "deletePost": "Eliminar Publicación",
       "platformOptimized": "Optimizado",
-      "platformOptimizedTooltip": "Esta publicación tiene contenido específico para {count} plataformas"
+      "platformOptimizedTooltip": "Esta publicación tiene contenido específico para {count} plataformas",
+      "when": "CUÁNDO",
+      "post": "PUBLICACIÓN",
+      "state": "ESTADO",
+      "noDate": "Sin fecha",
+      "noContent": "Sin contenido",
+      "mediaCount": "{count, plural, one {# adjunto} other {# adjuntos}}",
+      "viewOn": "Ver en {platform}"
     },
     "schedule": {
       "title": "Programar Publicación",
@@ -3775,6 +3786,27 @@
       "characterCount": "Conteo de caracteres",
       "scheduledFor": "Programado para",
       "media": "Medios"
+    },
+    "countChip": "{count, plural, one {# PUBLICACIÓN} other {# PUBLICACIONES}}",
+    "newPost": "Nueva publicación",
+    "refresh": "Actualizar publicaciones",
+    "searchPlaceholder": "Buscar publicaciones",
+    "allAccounts": "Todas las cuentas",
+    "noMatches": "Ninguna publicación coincide con estos filtros.",
+    "groups": {
+      "attention": "REQUIERE ATENCIÓN",
+      "nextUp": "PRÓXIMAS",
+      "later": "MÁS ADELANTE",
+      "drafts": "BORRADORES",
+      "published": "PUBLICADAS",
+      "count": "{count, plural, one {# PUBLICACIÓN} other {# PUBLICACIONES}}",
+      "noDateSet": "SIN FECHA"
+    },
+    "relative": {
+      "today": "hoy",
+      "tomorrow": "mañana",
+      "inDays": "en {count} días",
+      "overdue": "{count, plural, one {# día de retraso} other {# días de retraso}}"
     }
   },
   "compose": {

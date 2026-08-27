@@ -3634,7 +3634,11 @@
       "showing": "Showing {start} to {end} of {total} {post}",
       "post": "post",
       "posts": "posts",
-      "rowsPerPage": "Rows per page:"
+      "rowsPerPage": "Rows per page:",
+      "showingOf": "Showing {shown} of {total} posts",
+      "rows": "ROWS",
+      "previous": "Previous page",
+      "next": "Next page"
     },
     "status": {
       "all": "All",
@@ -3676,7 +3680,14 @@
       "editPost": "Edit Post",
       "deletePost": "Delete Post",
       "platformOptimized": "Optimized",
-      "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms"
+      "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms",
+      "when": "WHEN",
+      "post": "POST",
+      "state": "STATE",
+      "noDate": "No date",
+      "noContent": "No content",
+      "mediaCount": "{count, plural, one {# attachment} other {# attachments}}",
+      "viewOn": "View on {platform}"
     },
     "schedule": {
       "title": "Schedule Post",
@@ -3775,6 +3786,27 @@
       "characterCount": "Character count",
       "scheduledFor": "Scheduled for",
       "media": "Media"
+    },
+    "countChip": "{count, plural, one {# POST} other {# POSTS}}",
+    "newPost": "New post",
+    "refresh": "Refresh posts",
+    "searchPlaceholder": "Search posts",
+    "allAccounts": "All accounts",
+    "noMatches": "No posts match these filters.",
+    "groups": {
+      "attention": "NEEDS ATTENTION",
+      "nextUp": "NEXT UP",
+      "later": "LATER",
+      "drafts": "DRAFTS",
+      "published": "PUBLISHED",
+      "count": "{count, plural, one {# POST} other {# POSTS}}",
+      "noDateSet": "NO DATE SET"
+    },
+    "relative": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "inDays": "in {count} days",
+      "overdue": "{count, plural, one {# day late} other {# days late}}"
     }
   },
   "compose": {
