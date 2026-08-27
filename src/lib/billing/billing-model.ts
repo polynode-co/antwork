@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 /**
  * Which pricing world a user lives in.
@@ -21,9 +22,23 @@ import { getAdminDb } from '@/lib/firebase-admin';
 export type BillingModel = 'legacy' | 'usage';
 
 export async function getBillingModel(userId: string): Promise<BillingModel> {
-  const adminDb = getAdminDb();
-  const snapshot = await adminDb.collection('users').doc(userId).get();
-  return snapshot.data()?.billingModel === 'usage' ? 'usage' : 'legacy';
+  try {
+    const adminDb = getAdminDb();
+    const snapshot = await adminDb.collection('users').doc(userId).get();
+    return snapshot.data()?.billingModel === 'usage' ? 'usage' : 'legacy';
+  } catch (error) {
+    // Never throw. Callers include `/api/user/subscription`, where every other
+    // read already swallows its own failures and degrades — this was the one
+    // call that could take the whole endpoint to a 500, and the subscription
+    // context throws on any non-OK response, so the entire app shell fails to
+    // load behind it.
+    //
+    // `legacy` is the safe answer: it means "the allowance is a wall", so a
+    // read failure refuses an over-allowance connection rather than opening a
+    // checkout for someone whose billing model we could not confirm.
+    await reportServerError(error, 'billing.get_billing_model', { distinctId: userId });
+    return 'legacy';
+  }
 }
 
 /** True when the account allowance is a price boundary rather than a wall. */
