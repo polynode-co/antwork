@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   List,
+  Paperclip,
   Search,
   Trash2,
   Upload,
@@ -27,6 +28,9 @@ import { RaisedButton } from '@/components/ui/raised-button'
 import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
+import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selection-dialog'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import type { ScheduledPost } from '@/types/database'
 import { MediaCard, type MediaDensity } from '@/components/media/media-card'
 import {
   formatBytes,
@@ -73,7 +77,8 @@ export default function MediaPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
 
-  const { currentWorkspace, scheduledPosts } = useWorkspace()
+  const { currentWorkspace, scheduledPosts, refreshPosts } = useWorkspace()
+  const { socialAccounts } = useSocialAccounts()
   const { user } = useAuth()
 
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([])
@@ -86,6 +91,8 @@ export default function MediaPage() {
   const [sort, setSort] = useState<SortKey>('newest')
   const [density, setDensity] = useState<MediaDensity>('compact')
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [attaching, setAttaching] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [visible, setVisible] = useState(PAGE_SIZE)
 
   /**
@@ -423,6 +430,66 @@ export default function MediaPage() {
     }
   }
 
+  /**
+   * Posts you can still add media to.
+   *
+   * Published is excluded on purpose: the platform already has the post, and
+   * appending a URL here would only make our copy disagree with theirs.
+   */
+  const attachablePosts = useMemo(
+    () =>
+      scheduledPosts.filter(
+        (post) => post.workspaceId === workspaceId && post.status !== 'published'
+      ),
+    [scheduledPosts, workspaceId]
+  )
+
+  const handleAttachToPost = async (post: ScheduledPost) => {
+    setPickerOpen(false)
+    setAttaching(true)
+    try {
+      const existing = post.content?.mediaUrls ?? []
+      // Appending, not replacing, and skipping anything already on the post —
+      // attaching the same file twice is never what was meant.
+      const additions = selectedFiles.map((file) => file.url).filter((url) => !existing.includes(url))
+
+      if (additions.length === 0) {
+        toast.info(tToasts('attachAlreadyThere'))
+        return
+      }
+
+      const token = await user?.getIdToken()
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          postId: post.id,
+          userId: user?.uid,
+          content: { ...post.content, mediaUrls: [...existing, ...additions] },
+        }),
+      })
+
+      // error-reporting: log-only — the body of a non-OK response may not be
+      // JSON; the empty object feeds the message fallback below
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.success) {
+        // The update route validates media against the bound platform, so a
+        // file that platform will not take comes back as a real message.
+        toast.error(data.error || tToasts('attachError'))
+        return
+      }
+
+      toast.success(tToasts('attachSuccess', { count: additions.length }))
+      setSelected(new Set())
+      await Promise.all([refreshPosts(), loadMediaFiles()])
+    } catch (error) {
+      reportHandledError(error, 'media_page.attach_to_post')
+      toast.error(tToasts('attachError'))
+    } finally {
+      setAttaching(false)
+    }
+  }
+
   const openPreview = (file: MediaFile) => {
     setPreviewMediaUrls([file.url])
     setPreviewMediaIndex(0)
@@ -601,6 +668,15 @@ export default function MediaPage() {
           <div className="flex flex-wrap items-center gap-[9px]">
             <button
               type="button"
+              onClick={() => setPickerOpen(true)}
+              disabled={attaching}
+              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
+            >
+              <Paperclip className="w-[13px] h-[13px]" />
+              {attaching ? t('selection.attaching') : t('selection.attach')}
+            </button>
+            <button
+              type="button"
               onClick={handleDownloadSelected}
               className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors"
             >
@@ -662,6 +738,12 @@ export default function MediaPage() {
                       </h2>
                       <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
                         {t('groupCount', { count: files.length })}
+                        {/* Unused is the reason to look at an old group at all —
+                            it is what you would clear out or finally use. */}
+                        {(() => {
+                          const unused = files.filter((file) => file.usedInPosts === 0).length
+                          return unused > 0 ? ` · ${t('groupUnused', { count: unused })}` : null
+                        })()}
                       </span>
                     </div>
                     {renderFiles(files)}
@@ -691,6 +773,18 @@ export default function MediaPage() {
         accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*,application/pdf"
         onChange={handleFileSelect}
         className="hidden"
+      />
+
+      <DraftSelectionDialog
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        drafts={attachablePosts}
+        isLoading={false}
+        onSelectDraft={handleAttachToPost}
+        socialAccounts={socialAccounts}
+        title={t('attach.title', { count: selectedFiles.length })}
+        description={t('attach.description')}
+        emptyLabel={t('attach.empty')}
       />
 
       {previewMediaUrls && (
