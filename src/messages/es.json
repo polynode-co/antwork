@@ -3994,8 +3994,8 @@
       "approve": "Aprobar",
       "noAccountsConnected": "Aún no hay cuentas sociales conectadas. Conecta tus cuentas para empezar a publicar.",
       "goToSocials": "Conectar cuentas sociales",
-      "publishPost": "Publicar Post",
-      "publishReelShort": "Publicar Reel/Short",
+      "publishPost": "Publicando como",
+      "publishReelShort": "Publicando como (reel/short)",
       "chooseDateTime": "Elegir Fecha/Hora",
       "loadDraft": "Cargar Borrador",
       "loading": "Cargando...",
@@ -4007,6 +4007,14 @@
     },
     "sidebar": {
       "preview": "Vista Previa",
+      "previewNow": "ahora",
+      "previewEmpty": "Tu publicación aparecerá aquí.",
+      "previewActions": {
+      "like": "Me gusta",
+      "comment": "Comentar",
+      "repost": "Compartir",
+      "send": "Enviar"
+},
       "ai": "IA",
       "chat": "Chat",
       "aiEditor": "Editor IA",

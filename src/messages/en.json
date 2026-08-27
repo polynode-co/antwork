@@ -3878,8 +3878,8 @@
       "approve": "Approve",
       "noAccountsConnected": "No social accounts connected yet. Connect your accounts to start publishing.",
       "goToSocials": "Connect social accounts",
-      "publishPost": "Publish Post",
-      "publishReelShort": "Publish Reel/Short",
+      "publishPost": "Posting as",
+      "publishReelShort": "Posting as (reel/short)",
       "chooseDateTime": "Choose Date/Time",
       "loadDraft": "Load Draft",
       "loading": "Loading...",
@@ -3970,6 +3970,14 @@
     },
     "sidebar": {
       "preview": "Preview",
+      "previewNow": "now",
+      "previewEmpty": "Your post will appear here.",
+      "previewActions": {
+      "like": "Like",
+      "comment": "Comment",
+      "repost": "Repost",
+      "send": "Send"
+},
       "ai": "AI",
       "chat": "Chat",
       "aiEditor": "AI Editor",

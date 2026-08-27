@@ -34,6 +34,13 @@ interface ComposeActionsProps {
    * way to see where a post was going was to open the schedule drawer.
    */
   destinationOnly?: boolean
+  /**
+   * The inverse of `destinationOnly`: render everything EXCEPT the account
+   * pickers. Compose puts "posting as" beside the editor now — the account is
+   * a property of what you are writing, not of when it goes out — so the rail
+   * needs to drop the pickers without losing the options and actions below.
+   */
+  hideDestinations?: boolean
   publishMode?: 'now' | 'schedule'
   scheduledDate?: string
   scheduledTime?: string
@@ -97,6 +104,7 @@ interface ComposeActionsProps {
 export function ComposeActions({
   mode,
   destinationOnly = false,
+  hideDestinations = false,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -871,7 +879,7 @@ export function ComposeActions({
       )}
 
       {/* PUBLISH POST Section - Show in both compose and review modes */}
-      {(mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
+      {!hideDestinations && (mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishPost')}</span>
@@ -941,7 +949,7 @@ export function ComposeActions({
       )}
 
       {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
-      {(mode === 'compose' || mode === 'review') && reelsShortsAccounts.length > 0 && (
+      {!hideDestinations && (mode === 'compose' || mode === 'review') && reelsShortsAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishReelShort')}</span>

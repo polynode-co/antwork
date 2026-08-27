@@ -6,14 +6,12 @@ import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'
 import { TextSuggestions } from '@/lib/text-refinement'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
-import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { usePreviewTheme } from '@/components/posts/previews/platform-previews/use-preview-theme'
-import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { getPlatformFacts } from '@/lib/automation-pages'
+import { ComposePreviewCard } from './compose-preview-card'
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -275,51 +273,6 @@ export function ComposeSidebar({
   }, [selectedAccounts])
 
   // Build media types map
-  const mediaTypesMap = useMemo(() => {
-    const map = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
-    if (previewPost.content?.mediaUrls) {
-      previewPost.content.mediaUrls.forEach(url => {
-        if (url.startsWith('blob:')) {
-          return
-        }
-        
-        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-        
-        const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
-        
-        let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
-        if (detectedType === 'video') {
-          mediaType = 'video'
-        } else if (detectedType === 'image' || detectedType === 'gif') {
-          mediaType = 'image'
-        } else if (detectedType === 'document' || path.toLowerCase().includes('.pdf') || url.toLowerCase().includes('.pdf')) {
-          mediaType = 'pdf'
-        } else {
-          const urlLower = url.toLowerCase()
-          const pathLower = path.toLowerCase()
-          
-          if (urlLower.includes('video/') || 
-              urlLower.includes('contenttype=video') || 
-              urlLower.includes('contenttype%3dvideo') ||
-              pathLower.includes('.mp4') ||
-              pathLower.includes('.mov') ||
-              pathLower.includes('.avi') ||
-              pathLower.includes('.webm') ||
-              pathLower.includes('.mkv')) {
-            mediaType = 'video'
-          } else if (urlLower.includes('image/') || urlLower.includes('contenttype=image') || urlLower.includes('contenttype%3dimage')) {
-            mediaType = 'image'
-          } else if (urlLower.includes('application/pdf') || urlLower.includes('contenttype=application/pdf') || urlLower.includes('contenttype%3dapplication%2fpdf')) {
-            mediaType = 'pdf'
-          }
-        }
-        
-        map.set(url, mediaType)
-      })
-    }
-    return map
-  }, [previewPost.content?.mediaUrls])
 
   // Get platform icon for display
   const getPlatformIconInfo = (platform: string) => {
@@ -328,35 +281,6 @@ export function ComposeSidebar({
   }
 
   // Render platform preview content with theme prop
-  const renderPlatformPreviewContent = (account: SocialAccount, theme: 'light' | 'dark') => {
-    switch (account.platform) {
-      case 'x':
-        return <XPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'linkedin':
-        return <LinkedInPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'facebook':
-        return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'threads':
-        return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'youtube':
-        return <YouTubePreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'pinterest':
-        return <PinterestPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'tiktok':
-        return <TikTokPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'instagram':
-        return <InstagramPreview 
-          post={previewPost} 
-          account={account} 
-          mediaTypes={mediaTypesMap}
-          theme={theme}
-          selectedAccounts={[]}
-          onPlatformChange={() => {}}
-        />
-      default:
-        return <div className="p-4 text-center text-ink-muted">{t('previewNotAvailable')}</div>
-    }
-  }
 
   if (collapsed && !mobileDrawerMode) {
     return (
@@ -437,7 +361,7 @@ export function ComposeSidebar({
                           return newSet
                         })}
                       >
-                        {(theme, toggleTheme) => (
+                        {(theme) => (
                           <div className={`flex flex-col gap-5 ${isLast ? 'pb-8' : ''}`}>
                             <div className="flex items-center gap-2 px-2">
                               {iconInfo.logoPath ? (
@@ -486,34 +410,17 @@ export function ComposeSidebar({
                                     {t('clickAgainToLock')}
                                   </div>
                                 )}
-                                {account.platform === 'instagram' ? (
-                                  <div key={`${account.id}-${theme}`}>
-                                    <InstagramPreview
-                                      post={previewPost}
-                                      account={account}
-                                      mediaTypes={mediaTypesMap}
-                                      theme={theme}
-                                      selectedAccounts={[]}
-                                      onPlatformChange={() => {}}
-                                      toggleTheme={toggleTheme}
-                                    />
-                                  </div>
-                                ) : (
-                                  <div key={`${account.id}-${theme}`}>
-                                    <MobilePhoneFrame
-                                      currentAccount={account}
-                                      selectedAccounts={[]}
-                                      hideSidebar={true}
-                                      hideThemeToggle={false}
-                                      theme={theme}
-                                      toggleTheme={toggleTheme}
-                                      onPlatformChange={() => {}}
-                                      post={previewPost}
-                                    >
-                                      {renderPlatformPreviewContent(account, theme)}
-                                    </MobilePhoneFrame>
-                                  </div>
-                                )}
+                                {/* Every platform gets the same card. Instagram
+                                    had its own branch here — it was the one
+                                    platform still rendering a full simulation —
+                                    and keeping that while the other seven use
+                                    the card would be an inconsistency with no
+                                    reason behind it. */}
+                                <ComposePreviewCard
+                                  key={`${account.id}-${theme}`}
+                                  post={previewPost}
+                                  account={account}
+                                />
                               </div>
                             </div>
                           </div>
@@ -536,6 +443,9 @@ export function ComposeSidebar({
           <div className="flex flex-col gap-6 w-full min-w-0">
             <ComposeActions
               mode={mode}
+              // The pickers live beside the editor now; the rail keeps the
+              // per-platform options and the actions that follow them.
+              hideDestinations
               publishMode={publishMode}
               scheduledDate={scheduledDate}
               scheduledTime={scheduledTime}

@@ -1165,6 +1165,28 @@ export function ComposeCanvas({
             </div>
           )}
 
+          {/* Who this is going out as, above the thing being written.
+              It used to sit in the right rail under "publish post", which put
+              the account with the send button rather than with the draft — and
+              on a phone, where the rail is `hidden md:flex`, the only way to
+              see it at all was to open the schedule drawer. The account is a
+              property of what you are writing, so it belongs beside it. */}
+          {mode === 'compose' && (
+            <ComposeActions
+              destinationOnly
+              mode={mode}
+              previewTheme={previewTheme}
+              onPreviewThemeChange={setPreviewTheme}
+              socialAccounts={socialAccounts}
+              editPlatforms={editPlatforms}
+              onPlatformAdd={handlePlatformAdd}
+              onPlatformRemove={handlePlatformRemove}
+              canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
+              isContentValid={isContentValid}
+              platformValidations={platformValidations}
+            />
+          )}
+
           <Card className={raisedCardClass('bg-paper rounded-[4px] overflow-hidden')}>
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col min-w-0">
@@ -1387,29 +1409,6 @@ export function ComposeCanvas({
 
             </CardContent>
           </Card>
-
-          {/* Destination picker, mobile only.
-              The full actions panel lives in the right sidebar, which is
-              `hidden md:flex`, so on a phone the only way to see or change
-              where a post was going was to open the schedule drawer. This
-              renders just the account pickers inline, under the editor. */}
-          {isMobileDevice && mode === 'compose' && (
-            <div className="md:hidden px-1 pb-2">
-              <ComposeActions
-                destinationOnly
-                mode={mode}
-                previewTheme={previewTheme}
-                onPreviewThemeChange={setPreviewTheme}
-                socialAccounts={socialAccounts}
-                editPlatforms={editPlatforms}
-                onPlatformAdd={handlePlatformAdd}
-                onPlatformRemove={handlePlatformRemove}
-                canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-                isContentValid={isContentValid}
-                platformValidations={platformValidations}
-              />
-            </div>
-          )}
 
         </div>
       </div>
