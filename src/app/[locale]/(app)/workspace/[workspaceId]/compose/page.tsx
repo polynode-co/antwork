@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
 import { activation } from '@/lib/analytics'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { raisedClass } from '@/components/ui/raised-button'
 
 export default function ComposePage() {
   const params = useParams()
@@ -39,6 +40,7 @@ export default function ComposePage() {
 
   const tToasts = useTranslations('compose.toasts')
   const tUnsaved = useTranslations('compose.unsavedChanges')
+  const tCompose = useTranslations('compose.editor')
   
   const { currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
@@ -339,6 +341,11 @@ export default function ComposePage() {
   const [isPublishing, setIsPublishing] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
+  // When the draft was last written, and a coarse clock to age it against. The
+  // status line is the only thing on the page that says the work is safe, so it
+  // has to keep moving on its own rather than only after the next save.
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
+  const [nowTick, setNowTick] = useState(() => Date.now())
   // Tracks whether the user actively changed the loaded post (not just visited it)
   const isDirtyRef = React.useRef(false)
 
@@ -1021,6 +1028,7 @@ export default function ComposePage() {
         platform: socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown',
       })
 
+      setLastSavedAt(Date.now())
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
       reportHandledError(error, 'compose.save_draft');
@@ -1607,6 +1615,20 @@ export default function ComposePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
 
+  // Only runs once a save exists: with nothing to age this would be a timer
+  // re-rendering the editor every half minute for no visible change.
+  useEffect(() => {
+    if (lastSavedAt === null) return
+    const id = setInterval(() => setNowTick(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [lastSavedAt])
+
+  const savedLabel = useMemo(() => {
+    if (lastSavedAt === null) return null
+    const mins = Math.floor((nowTick - lastSavedAt) / 60_000)
+    return mins < 1 ? tCompose('savedJustNow') : tCompose('savedMinutesAgo', { count: mins })
+  }, [lastSavedAt, nowTick, tCompose])
+
   // Wrappers that mark the post as dirty when the user actively changes sidebar settings
   const dirtySetPublishMode = useCallback((mode: 'now' | 'schedule') => { isDirtyRef.current = true; setPublishMode(mode) }, [])
   const dirtySetScheduledDate = useCallback((date: string) => { isDirtyRef.current = true; setScheduledDate(date) }, [])
@@ -1639,6 +1661,39 @@ export default function ComposePage() {
       )}
 
       {/* Left sidebar removed — drafts accessed from Posts page */}
+
+      {/* Page topbar.
+          The right rail is `fixed top-0 right-0 w-[448px]`, so it runs the full
+          height of the viewport and covers anything the page draws underneath
+          it — including a right-aligned button in a full-width bar, which is
+          exactly where Save draft went and stayed invisible. The margin keeps
+          the bar inside the editor column, matching what compose-canvas already
+          does for the same reason. */}
+      <div className="shrink-0 flex items-center justify-between gap-5 px-5 sm:px-8 py-[18px] border-b border-[#D8D3C9] md:mr-[448px]">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">
+            {tCompose('composeTitle')}
+          </h1>
+          <span className="hidden sm:flex items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                loadedPostStatus === 'scheduled' ? 'bg-flame' : 'bg-[#8C857D]'
+              }`}
+            />
+            <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted whitespace-nowrap">
+              {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled') : tCompose('statusDraft')}
+              {savedLabel ? ` · ${savedLabel}` : ''}
+            </span>
+          </span>
+        </div>
+        <button
+          onClick={handleSaveDraft}
+          disabled={isSaving || !content.trim()}
+          className={raisedClass('neutral', 'shrink-0 gap-2 px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold')}
+        >
+          {isSaving ? tCompose('saving') : tCompose('saveDraft')}
+        </button>
+      </div>
 
       <div className="flex-1 min-w-0 overflow-hidden relative">
         <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 px-4 sm:px-6 md:px-8 overflow-hidden">

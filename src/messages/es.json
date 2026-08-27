@@ -4099,6 +4099,11 @@
       "composeTitle": "Redactar",
       "publish": "Publicar ahora",
       "saveDraft": "Guardar borrador",
+        "saving": "Guardando…",
+        "statusDraft": "Borrador",
+        "statusScheduled": "Programado",
+        "savedJustNow": "guardado ahora mismo",
+        "savedMinutesAgo": "guardado hace {count, plural, =1 {1 min} other {# min}}",
       "schedule": "Programar",
       "media": {
         "addMedia": "Añadir multimedia",

@@ -1,9 +1,7 @@
 'use client'
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo, useState } from 'react'
 import Image from 'next/image'
-import { Eye, CalendarClock } from 'lucide-react'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'
@@ -14,8 +12,8 @@ import { usePreviewTheme } from '@/components/posts/previews/platform-previews/u
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
-import { useSearchParams } from 'next/navigation'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { getPlatformFacts } from '@/lib/automation-pages'
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -119,7 +117,6 @@ interface ComposeSidebarProps {
   isReadOnly?: boolean
   // Mobile drawer mode
   mobileDrawerMode?: boolean
-  initialTab?: 'preview' | 'schedule'
 }
 
 export function ComposeSidebar({
@@ -193,29 +190,11 @@ export function ComposeSidebar({
   platformCharacterLimit,
   isReadOnly = false,
   mobileDrawerMode = false,
-  initialTab: initialTabProp,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
-  const searchParams = useSearchParams()
-
-  // Support ?tab=preview|schedule to control active tab (e.g. from guided tour)
-  const tabParam = searchParams.get('tab')
-  const initialTab = initialTabProp || (tabParam === 'preview' ? tabParam : 'schedule')
-  const [activeTab, setActiveTab] = useState<string>(initialTab)
-
-  // Update tab when URL param changes (e.g. tour navigation)
-  useEffect(() => {
-    if (tabParam === 'preview' || tabParam === 'schedule') {
-      setActiveTab(tabParam)
-    }
-  }, [tabParam])
-
-  // Update tab when initialTabProp changes (mobile drawer)
-  useEffect(() => {
-    if (initialTabProp) {
-      setActiveTab(initialTabProp)
-    }
-  }, [initialTabProp])
+  // No tab state: preview and schedule are one scrolling column now, so
+  // there is nothing left for ?tab= or the drawer's initialTab to select.
+  // Both were removed rather than left inert.
 
   // State to track which preview is active (scrollable) - per account
   const [activePreviewIds, setActivePreviewIds] = useState<Set<string>>(new Set())
@@ -272,6 +251,28 @@ export function ComposeSidebar({
     
     return Array.from(accountMap.values())
   }, [editPlatforms, socialAccounts])
+
+  // The platform tag beside the preview label. Names come from the same table
+  // the automation pages use, so "LinkedIn" and "TikTok" are not capitalised a
+  // third way — but guarded: getPlatformFacts THROWS for a platform it has no
+  // specs for, and a missing label is not worth taking the rail down for.
+  const previewPlatformLabel = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        selectedAccounts.map((a) => {
+          try {
+            return getPlatformFacts(a.platform as Parameters<typeof getPlatformFacts>[0]).displayName
+          } catch {
+            // error-reporting: log-only — a platform with no entry in the
+            // facts table has no display name to look up, and the slug is a
+            // perfectly good label. Nothing failed for the user.
+            return a.platform
+          }
+        })
+      )
+    )
+    return names.length ? names.join(' · ') : null
+  }, [selectedAccounts])
 
   // Build media types map
   const mediaTypesMap = useMemo(() => {
@@ -372,29 +373,27 @@ export function ComposeSidebar({
     )
   }
 
-  // Shared tabs content used by both desktop sidebar and mobile drawer
+  // One column, not two tabs.
+  //
+  // Preview and schedule were tabs, so the answer to "what will this look like"
+  // and the answer to "when does it go out" were never on screen together — you
+  // pressed Post from a panel that had the preview hidden behind it. The canvas
+  // stacks them, and the rail is tall enough to hold both.
+  //
   const tabsContent = (
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 overflow-hidden border-b border-[#E5E2DC] bg-[#FAF7F1]">
-          <TabsList className="grid grid-cols-2 bg-transparent h-auto p-0 rounded-none gap-0">
-            <TabsTrigger
-              value="schedule"
-              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-sans text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#FF6D1F] data-[state=active]:!text-[#FF6D1F] data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#777777] hover:text-[#1A1A1A]"
-            >
-              <CalendarClock className="h-3.5 w-3.5" />
-              <span className="truncate">{t('schedule')}</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="preview"
-              className="flex items-center justify-center gap-2 rounded-none py-3.5 font-sans text-[13px] font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#FF6D1F] data-[state=active]:!text-[#FF6D1F] data-[state=active]:font-semibold data-[state=active]:!bg-transparent data-[state=active]:!shadow-none text-[#777777] hover:text-[#1A1A1A]"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span className="truncate">{t('preview')}</span>
-            </TabsTrigger>
-          </TabsList>
+      <div className="flex flex-col h-full w-full overflow-hidden">
+        <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
+          <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
+            {t('preview')}
+          </span>
+          {previewPlatformLabel && (
+            <span className="font-sans text-[12px] font-semibold text-ink-soft truncate">
+              {previewPlatformLabel}
+            </span>
+          )}
         </div>
-        
-        <TabsContent value="preview" className="flex-1 overflow-hidden m-0 mt-0 p-0">
+
+        <div className="flex-1 overflow-hidden m-0 mt-0 p-0">
           {displayPost && (
             <div className="h-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-16 compose-sidebar-scrollbar">
               {selectedAccounts.length === 0 ? (
@@ -527,9 +526,13 @@ export function ComposeSidebar({
               )}
             </div>
           )}
-        </TabsContent>
-        
-        <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-6 compose-sidebar-scrollbar">
+        </div>
+
+        {/* The rail foot: what happens to the post. Bordered off from the
+            preview above it so the actions read as a separate decision, and
+            capped in height so a long options panel cannot push Post now off
+            the bottom of the viewport. */}
+        <div className="flex-shrink-0 max-h-[52%] overflow-y-auto overflow-x-hidden border-t border-[#D8D3C9] bg-band pl-4 pr-6 py-5 compose-sidebar-scrollbar">
           <div className="flex flex-col gap-6 w-full min-w-0">
             <ComposeActions
               mode={mode}
@@ -586,8 +589,8 @@ export function ComposeSidebar({
               isReadOnly={isReadOnly}
             />
           </div>
-        </TabsContent>
-      </Tabs>
+        </div>
+      </div>
   )
 
   // Mobile drawer mode: render sidebar content without fixed wrapper

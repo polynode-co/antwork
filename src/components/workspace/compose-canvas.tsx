@@ -38,7 +38,7 @@ import {
   TextSuggestions
 } from '@/lib/text-refinement'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
-import { raisedClass } from '@/components/ui/raised-button'
+import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -258,7 +258,6 @@ export function ComposeCanvas({
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [composeSidebarCollapsed, setComposeSidebarCollapsed] = React.useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false)
-  const [mobileDrawerTab, setMobileDrawerTab] = React.useState<'preview' | 'schedule'>('schedule')
   const isMobileDevice = useIsMobile()
   const [editUserTags, setEditUserTagsState] = React.useState<import('@/types/database').UserTag[]>(displayPost?.content?.userTags || [])
   const editUserTagsRef = React.useRef(editUserTags)
@@ -1135,26 +1134,17 @@ export function ComposeCanvas({
           : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl'
       }`}>
         <div className="flex flex-col px-0 gap-4 min-w-0">
-          {/* Compose Header */}
-          {mode === 'compose' && (
-            <div className="flex items-center justify-between">
-              <h2 className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-ink">{tCompose('composeTitle')}</h2>
+          {/* The title and Save draft moved to the page topbar, which spans both
+              columns — the draft's state belongs to the page, not to the half
+              of it holding the editor. What stays here is the mobile-only path:
+              the rail is a drawer on small screens, so these are the only way
+              to reach schedule and publish there. */}
+          {mode === 'compose' && isMobileDevice && (
+            <div className="flex items-center justify-end">
               <div className="flex items-center gap-2">
-                {/* No "Add media" here. The dropzone at the foot of the editor
-                    does the same job, attached to the thing it acts on — two
-                    buttons for one action, one of them far from the media. */}
-                {!isMobileDevice && onSaveDraft && (
+                {onSchedule && (
                   <button
-                    onClick={onSaveDraft}
-                    disabled={isSavingDraft}
-                    className="flex items-center gap-1.5 px-3 py-1.5 border border-rule bg-paper text-ink-soft hover:border-ink hover:text-ink font-sans text-[12px] font-medium transition-colors disabled:opacity-50"
-                  >
-{tCompose('saveDraft')}
-                  </button>
-                )}
-                {isMobileDevice && onSchedule && (
-                  <button
-                    onClick={() => { setMobileDrawerTab('schedule'); setMobileDrawerOpen(true) }}
+                    onClick={() => setMobileDrawerOpen(true)}
                     className="flex items-center gap-1.5 px-3 py-1.5 border border-rule bg-paper text-ink-soft hover:border-ink hover:text-ink font-sans text-[12px] font-medium transition-colors"
                   >
                     <CalendarClock className="w-3.5 h-3.5" />
@@ -1175,7 +1165,7 @@ export function ComposeCanvas({
             </div>
           )}
 
-          <Card className="bg-paper !border !border-rule shadow-none rounded-none overflow-hidden">
+          <Card className={raisedCardClass('bg-paper rounded-[4px] overflow-hidden')}>
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}
@@ -1394,6 +1384,7 @@ export function ComposeCanvas({
                 />
               )}
               </div>
+
             </CardContent>
           </Card>
 
@@ -1601,7 +1592,6 @@ export function ComposeCanvas({
                   onDiscard={onDiscard}
                   onClearDecision={onClearDecision}
                   mobileDrawerMode
-                  initialTab={mobileDrawerTab}
                 />
               </div>
             </DrawerContent>

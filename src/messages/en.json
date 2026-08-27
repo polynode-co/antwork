@@ -4083,6 +4083,11 @@
       "composeTitle": "Compose",
       "publish": "Publish now",
       "saveDraft": "Save draft",
+        "saving": "Saving…",
+        "statusDraft": "Draft",
+        "statusScheduled": "Scheduled",
+        "savedJustNow": "saved just now",
+        "savedMinutesAgo": "saved {count, plural, =1 {1 min} other {# min}} ago",
       "schedule": "Schedule",
       "media": {
         "addMedia": "Add media",
