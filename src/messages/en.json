@@ -6641,7 +6641,19 @@
       "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
-      "title": "From a message to a published post."
+      "eyebrow": "See it run",
+      "eyebrowWithLength": "See it run · {seconds} seconds",
+      "title": "From a message to a published post.",
+      "subtitle": "One prompt in your agent. Antwork reads the account, matches the voice, and schedules it. No tab switching.",
+      "source": "claude.ai · antwork mcp",
+      "play": "Play the demo",
+      "pause": "Pause the demo",
+      "chapters": {
+        "message": "Message",
+        "draft": "Draft",
+        "published": "Published"
+      },
+      "seek": "Seek in the demo"
     },
     "mcpApps": {
       "title": "Your AI renders the actual product.",

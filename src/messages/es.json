@@ -6641,7 +6641,19 @@
       "fullLink": "Ver precios completos y FAQ"
     },
     "videoShowcase": {
-      "title": "De un mensaje a una publicación."
+      "eyebrow": "Míralo funcionar",
+      "eyebrowWithLength": "Míralo funcionar · {seconds} segundos",
+      "title": "De un mensaje a un post publicado.",
+      "subtitle": "Un prompt en tu agente. Antwork lee la cuenta, imita tu voz y lo programa. Sin cambiar de pestaña.",
+      "source": "claude.ai · antwork mcp",
+      "play": "Reproducir la demo",
+      "pause": "Pausar la demo",
+      "chapters": {
+        "message": "Mensaje",
+        "draft": "Borrador",
+        "published": "Publicado"
+      },
+      "seek": "Avanzar en la demo"
     },
     "mcpApps": {
       "title": "Tu IA muestra el producto real.",
