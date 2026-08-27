@@ -2308,7 +2308,7 @@
       "more": "Más"
     },
     "topPosts": {
-      "title": "Posts con Mejor Rendimiento",
+      "title": "Mejores publicaciones",
       "description": "Posts con mayor interacción en este período",
       "noPosts": "Sin posts publicados con métricas aún",
       "post": "Post",
@@ -2316,7 +2316,13 @@
       "platform": "Plataforma",
       "total": "Total",
       "engRate": "% inter.",
-      "viewLive": "Ver en la plataforma"
+      "viewLive": "Ver en la plataforma",
+      "subtitle": "POR TASA DE INTERACCIÓN",
+      "impr": "IMPR",
+      "eng": "INT",
+      "untitled": "(sin texto)",
+      "unattributed": "Sin atribuir",
+      "empty": "Ninguna publicación de este periodo tiene una tasa de interacción medible."
     },
     "platformDistribution": {
       "title": "Posts por Plataforma",
@@ -2820,6 +2826,61 @@
       "allAccounts": "Todas las cuentas",
       "allOn": "Todas las cuentas de {platform}",
       "disconnected": "desconectada"
+    },
+    "syncedAt": "Actualizado {at}",
+    "kpi": {
+      "impressions": "IMPRESIONES",
+      "engagements": "INTERACCIONES",
+      "rate": "TASA DE INTERACCIÓN",
+      "posts": "PUBLICACIONES",
+      "compare": "frente al periodo anterior",
+      "mixedBasis": "Suma {bases}, métricas que cada plataforma cuenta de forma distinta. Abajo tienes el detalle por plataforma.",
+      "basis": {
+        "impressions": "impresiones",
+        "views": "visualizaciones",
+        "reach": "alcance",
+        "reach_30d": "alcance de 30 días"
+      }
+    },
+    "daily": {
+      "title": "Impresiones por día",
+      "subtitle": "Las barras marcan los días que publicaste. Los días planos son los que no.",
+      "published": "Publicado",
+      "noPost": "Sin publicar",
+      "tooltip": "{date}: {impressions} impresiones de {posts, plural, =1 {1 publicación} other {# publicaciones}}"
+    },
+    "donut": {
+      "title": "Interacción por plataforma",
+      "total": "TOTAL",
+      "empty": "No hay interacción registrada en este periodo.",
+      "unattributed": "Sin atribuir"
+    },
+    "heatmap": {
+      "title": "Cuándo aparece tu audiencia",
+      "subtitle": "Tasa de interacción por franja, en el periodo seleccionado.",
+      "band": "{from}–{to}",
+      "cell": "{rate}% en {posts, plural, =1 {1 publicación} other {# publicaciones}}",
+      "cellEmpty": "No has publicado en esta franja.",
+      "best": "{day} de {from}:00 a {to}:00 es tu mejor franja.",
+      "notEnough": "Aún no hay suficiente histórico: una franja necesita {count} publicaciones para significar algo. {posts, plural, =0 {Ninguna publicación medida} =1 {1 publicación medida} other {# publicaciones medidas}} hasta ahora.",
+      "day": {
+        "mon": "L",
+        "tue": "M",
+        "wed": "X",
+        "thu": "J",
+        "fri": "V",
+        "sat": "S",
+        "sun": "D"
+      },
+      "dayLong": {
+        "mon": "El lunes",
+        "tue": "El martes",
+        "wed": "El miércoles",
+        "thu": "El jueves",
+        "fri": "El viernes",
+        "sat": "El sábado",
+        "sun": "El domingo"
+      }
     }
   },
   "settings": {

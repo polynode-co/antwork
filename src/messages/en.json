@@ -2308,7 +2308,7 @@
       "more": "More"
     },
     "topPosts": {
-      "title": "Top Performing Posts",
+      "title": "Top posts",
       "description": "Posts with the highest engagement in this period",
       "noPosts": "No published posts with metrics yet",
       "post": "Post",
@@ -2316,7 +2316,13 @@
       "platform": "Platform",
       "total": "Total",
       "engRate": "eng %",
-      "viewLive": "View on platform"
+      "viewLive": "View on platform",
+      "subtitle": "BY ENGAGEMENT RATE",
+      "impr": "IMPR",
+      "eng": "ENG",
+      "untitled": "(no text)",
+      "unattributed": "Unattributed",
+      "empty": "No post in this window has a measurable engagement rate."
     },
     "platformDistribution": {
       "title": "Posts by Platform",
@@ -2820,6 +2826,61 @@
       "allAccounts": "All accounts",
       "allOn": "All {platform} accounts",
       "disconnected": "disconnected"
+    },
+    "syncedAt": "Synced {at}",
+    "kpi": {
+      "impressions": "IMPRESSIONS",
+      "engagements": "ENGAGEMENTS",
+      "rate": "ENGAGEMENT RATE",
+      "posts": "POSTS PUBLISHED",
+      "compare": "vs the preceding window",
+      "mixedBasis": "Sums {bases}, which platforms count differently. Per-platform figures are below.",
+      "basis": {
+        "impressions": "impressions",
+        "views": "views",
+        "reach": "reach",
+        "reach_30d": "30-day reach"
+      }
+    },
+    "daily": {
+      "title": "Impressions by day",
+      "subtitle": "Bars show days you published. Flat days are days you did not.",
+      "published": "Published",
+      "noPost": "No post",
+      "tooltip": "{date}: {impressions} impressions from {posts, plural, =1 {1 post} other {# posts}}"
+    },
+    "donut": {
+      "title": "Engagement by platform",
+      "total": "TOTAL",
+      "empty": "No engagement recorded in this window.",
+      "unattributed": "Unattributed"
+    },
+    "heatmap": {
+      "title": "When your audience shows up",
+      "subtitle": "Engagement rate by slot, over the selected window.",
+      "band": "{from}–{to}",
+      "cell": "{rate}% across {posts, plural, =1 {1 post} other {# posts}}",
+      "cellEmpty": "You have not published in this slot.",
+      "best": "{day} {from}:00–{to}:00 is your strongest slot.",
+      "notEnough": "Not enough history yet — a slot needs {count} posts before it means anything. {posts, plural, =0 {No posts} =1 {1 post} other {# posts}} measured so far.",
+      "day": {
+        "mon": "M",
+        "tue": "T",
+        "wed": "W",
+        "thu": "T",
+        "fri": "F",
+        "sat": "S",
+        "sun": "S"
+      },
+      "dayLong": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
     }
   },
   "settings": {

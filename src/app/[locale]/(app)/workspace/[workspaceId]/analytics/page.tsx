@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Share2 } from 'lucide-react'
-import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
+import { PageShell, SectionHeading } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -13,6 +13,17 @@ import { PerformanceTrend } from '@/components/workspace/analytics/performance-t
 import { PostPerformanceTable } from '@/components/workspace/analytics/post-performance-table'
 import { AccountFilterPicker, type AccountFilter } from '@/components/workspace/analytics/account-filter'
 import { RangePicker, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
+import { KpiRow } from '@/components/workspace/analytics/kpi-row'
+import { DailyImpressionsChart } from '@/components/workspace/analytics/daily-impressions-chart'
+import { PlatformDonut } from '@/components/workspace/analytics/platform-donut'
+import { TopPostsPanel } from '@/components/workspace/analytics/top-posts-panel'
+import { SlotHeatmapPanel } from '@/components/workspace/analytics/slot-heatmap'
+import {
+  buildDailySeries,
+  buildSlotHeatmap,
+  kpiDeltas,
+  summariseKpis,
+} from '@/lib/metrics/analytics-summary'
 import { autoGranularity, buildTrends, type Granularity, type TrendBucket } from '@/lib/metrics/trend'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
 
@@ -130,6 +141,37 @@ export default function AnalyticsPage() {
     [data, effectiveGranularity],
   )
 
+  // All three come from `data.rows` / `data.platforms`, the same source the
+  // cards and the table read, so nothing on the page can contradict anything
+  // else about the same window.
+  const kpis = React.useMemo(
+    () => (data ? summariseKpis(data.platforms) : null),
+    [data],
+  )
+  const deltas = React.useMemo(
+    () =>
+      kpis
+        ? kpiDeltas(kpis, data?.previous ? summariseKpis(data.previous) : null)
+        : null,
+    [kpis, data],
+  )
+  const dailySeries = React.useMemo(
+    () => (data ? buildDailySeries(data.rows, data.window) : []),
+    [data],
+  )
+  const heatmap = React.useMemo(
+    () => (data ? buildSlotHeatmap(data.rows) : null),
+    [data],
+  )
+
+  // The oldest read contributing to the window: the page is only as current as
+  // its stalest counter, so that is the one worth naming.
+  const asOf = React.useMemo(() => {
+    const stamps = (data?.platforms ?? []).map((p) => p.asOf).filter(Boolean) as string[]
+    if (!stamps.length) return null
+    return stamps.reduce((oldest, s) => (s < oldest ? s : oldest))
+  }, [data])
+
   if (loading || !currentWorkspace) {
     return <BrandedLoading variant="fullscreen" />
   }
@@ -150,25 +192,28 @@ export default function AnalyticsPage() {
     : rows
 
   return (
-    <PageShell>
-      {/* The rule under the title is dropped: the toolbar below carries its own
-          border, and two horizontal lines 24px apart is a seam, not a header. */}
-      <PageHeader title={t('title')} description={t('subtitle')} className="pb-0 border-b-0" />
+    <PageShell bleed>
+      {/* Topbar. The controls move up beside the title: they answer "whose
+          posts, over what window", which is the first question the numbers
+          below raise, and the old strip put them under a heading that then had
+          nothing left to say. */}
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-4 border-b border-[#D8D3C9]">
+        <div className="flex items-center gap-3">
+          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
+            {t('title')}
+          </h1>
+          {asOf && (
+            <span className="flex items-center gap-1.5 rounded-[3px] bg-band px-[9px] py-[5px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-flame" />
+              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-ink-muted">
+                {t('syncedAt', { at: new Date(asOf).toLocaleString() })}
+              </span>
+            </span>
+          )}
+        </div>
 
-      {/*
-        One control strip instead of three clusters stacked in the header's
-        action slot, which is sized for a button and left them right-aligned at
-        three different widths with no shared edge.
-        Reads left to right as the question it answers: whose posts, over what
-        window, grouped how.
-      */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 px-3 py-2.5 bg-band border border-rule">
-        {/* Held across refetches: the account list comes back with every
-            response, and dropping to `[]` while one is in flight would make the
-            control vanish and reappear on each change. */}
-        <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-3 lg:ml-auto">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <AccountFilterPicker accounts={accountOptions} value={filter} onChange={changeFilter} />
           <RangePicker
             range={range}
             onChange={changeRange}
@@ -176,8 +221,9 @@ export default function AnalyticsPage() {
             onGranularityChange={changeGranularity}
           />
         </div>
-      </div>
+      </header>
 
+      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 py-[22px] flex flex-col gap-[18px]">
       {state === 'loading' && !data && <BrandedLoading variant="inline" />}
 
       {/* A failed fetch used to render as a page full of zeros, indistinguishable
@@ -198,8 +244,20 @@ export default function AnalyticsPage() {
         />
       )}
 
-      {platforms.length > 0 && (
+      {platforms.length > 0 && kpis && deltas && heatmap && (
         <>
+          <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
+
+          <div className="flex w-full flex-col gap-4 lg:flex-row">
+            <DailyImpressionsChart series={dailySeries} />
+            <PlatformDonut platforms={platforms} />
+          </div>
+
+          <div className="flex w-full flex-col gap-4 lg:flex-row lg:h-[330px]">
+            <TopPostsPanel rows={visibleRows} />
+            <SlotHeatmapPanel heatmap={heatmap} />
+          </div>
+
           <section className="flex flex-col gap-4">
             <SectionHeading title={t('byPlatform.title')} description={t('byPlatform.description')} />
             {/* Raised only in a grid of six or fewer, per the house surface
@@ -251,6 +309,7 @@ export default function AnalyticsPage() {
           </section>
         </>
       )}
+      </div>
     </PageShell>
   )
 }
