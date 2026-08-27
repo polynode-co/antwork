@@ -7152,7 +7152,7 @@
     "installPanel": {
       "header": "ELIGE LA TUYA PARA INSTALAR",
       "connected": "Conectado",
-      "footerHelp": "¿No ves tu herramienta de IA? Cualquier cliente compatible con MCP funciona con Antwork — pega {url} como servidor MCP HTTP.",
+      "footerHelp": "¿No ves tu herramienta de IA? Cualquier cliente compatible con MCP funciona con Antwork — pega <url></url> como servidor MCP HTTP.",
       "modalAriaLabel": "Instalar Antwork en {name}",
       "modalTitle": "Instalar en {name}",
       "listening": "Esperando a que tu cliente de IA se conecte…",

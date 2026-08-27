@@ -183,6 +183,13 @@ export function InstallPanel({
       {mode === 'authenticated' && (
         <p className="font-sans text-[12px] text-ink-muted max-w-[720px] -mb-2">
           {t.rich('footerHelp', {
+            // `footerHelp` carries `<url></url>`, a TAG, not a `{url}`
+            // placeholder. next-intl only treats a function value as a tag
+            // handler; against a placeholder it substitutes the value verbatim,
+            // so the function itself lands in the output and React refuses it —
+            // "Functions are not valid as a React child", logged on every
+            // render of this panel. The tag is also the only shape `t.rich`
+            // types a function for.
             url: () => (
               <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
                 {ANTWORK_MCP_URL}
