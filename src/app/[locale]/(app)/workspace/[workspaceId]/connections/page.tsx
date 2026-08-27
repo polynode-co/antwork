@@ -7,9 +7,12 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { SocialsTab } from '@/components/workspace/socials-tab'
-import { InstallPanel } from '@/components/onboarding/install-panel'
+import { InstallPanel, useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
+import { PageShell, PageHeader } from '@/components/ui/app-page'
+import { StepCard, StepPill } from '@/components/connections/step-card'
+import { SetupStatus } from '@/components/connections/setup-status'
+import { Check, Loader } from 'lucide-react'
 
 /**
  * Connections — the two things a workspace has to wire up before content
@@ -31,6 +34,11 @@ export default function ConnectionsPage() {
   const { user, userProfile } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('connections')
+
+  // The same refcounted loop `InstallPanel` runs — the hook shares one poller
+  // across every consumer, so reading it here costs no extra requests.
+  const connectedClients = useConnectedClientsPolling('authenticated')
+  const aiConnected = (connectedClients?.length ?? 0) > 0
 
   // Graduation. Until this stamp exists, `/home` and `workspace/new` both land
   // the user here; once it does they get the dashboard. A connected social
@@ -77,27 +85,46 @@ export default function ConnectionsPage() {
 
   return (
     <PageShell>
-      <PageHeader title={t('title')} description={t('subtitle')} />
+      {/* The status card sits with the title rather than above the steps: it
+          answers "what is still missing" before the reader commits to reading
+          either step. */}
+      <PageHeader
+        title={t('title')}
+        description={t('subtitle')}
+        className="pb-0 border-b-0 items-start"
+        actions={<SetupStatus aiConnected={aiConnected} accountCount={socialAccounts.length} />}
+      />
 
-      <section className="flex flex-col gap-4">
-        <SectionHeading
-          eyebrow={t('ai.eyebrow')}
-          title={t('ai.title')}
-          description={t('ai.body')}
-        />
+      <StepCard
+        step={1}
+        title={t('ai.title')}
+        description={t('ai.body')}
+        status={
+          <StepPill
+            icon={aiConnected ? Check : Loader}
+            label={aiConnected ? t('setup.connected') : t('ai.listening')}
+            tone={aiConnected ? 'done' : 'pending'}
+            spin={!aiConnected}
+          />
+        }
+      >
         {/* No `onContinue`: this is where a new account already lands, so
             there is nowhere to move them on to. */}
         <InstallPanel mode="authenticated" hideHeader />
-      </section>
+      </StepCard>
 
-      <section className="flex flex-col gap-4">
-        <SectionHeading
-          eyebrow={t('socials.eyebrow')}
-          title={t('socials.title')}
-          description={t('socials.body')}
-        />
+      <StepCard
+        step={2}
+        title={t('socials.title')}
+        description={t('socials.body')}
+        status={
+          <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
+            {t('socials.pricing')}
+          </span>
+        }
+      >
         <SocialsTab workspaceId={workspaceId} />
-      </section>
+      </StepCard>
     </PageShell>
   )
 }

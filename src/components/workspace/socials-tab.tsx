@@ -38,6 +38,7 @@ interface SocialsTabProps {
 
 export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const tEmpty = useTranslations('socials.connectedAccounts.empty');
+  const tSection = useTranslations('socials.sections');
   const tActions = useTranslations('socials.actions');
   const tDialog = useTranslations('socials.dialog');
   const tToasts = useTranslations('socials.toasts');
@@ -507,6 +508,9 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       {/* Platform Connect Strip */}
       {/* Same grid as the AI client cards above — the two halves of Connections
           do the same job and should read as one set. */}
+      <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-3">
+        {tSection('add')}
+      </p>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
         <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
         <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
@@ -519,6 +523,20 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       </div>
 
       {/* Connected Accounts */}
+      {/* Labelled and counted. The allowance was only ever visible as a price
+          hint on a disabled connect button, which nobody reads until they are
+          already blocked. */}
+      <div className="flex items-center justify-between gap-3 pt-5 mt-1 border-t border-rule mb-3">
+        <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+          {tSection('connected')}
+        </span>
+        <span className="font-sans text-[12px] text-ink-muted tabular-nums">
+          {connectedCount > FREE_ACCOUNT_ALLOWANCE
+            ? tSection('overAllowance', { count: connectedCount, free: FREE_ACCOUNT_ALLOWANCE })
+            : tSection('withinAllowance', { count: connectedCount, free: FREE_ACCOUNT_ALLOWANCE })}
+        </span>
+      </div>
+
       {accountsLoading ? (
         <div className="flex items-center justify-center py-12">
           <BrandedLoading />
