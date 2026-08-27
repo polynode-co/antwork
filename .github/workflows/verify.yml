@@ -1,27 +1,34 @@
 name: verify
 
-# The gate on `dev`, not on the pull request into it.
+# This workflow does NOT run the test suite on a merge any more.
 #
-# The suite runs locally before a PR is opened, and running the same four
-# commands again on the PR bought nothing but a wait: the author already knew
-# the answer. It runs on the merge commit instead, which is the first thing a
-# clean checkout has ever seen and therefore the first place a file nobody
-# committed shows up.
+# Verification belongs to the deploy, and both deploys already own it:
 #
-# That trade is only safe because `dev` no longer deploys on push — its Cloud
-# Build triggers are manual (terraform/app/build.tf) — so a red `dev` is a red
-# branch, not a broken environment. If dev deploys on push again, put this back
-# on `pull_request`.
+#   dev  — manual Cloud Build triggers (terraform/app/build.tf). The app
+#          trigger's `verify` step runs generate-platform-rules --check,
+#          type-check, lint, knip and the jest suite; the agent trigger's
+#          `verify-agent` step runs ruff and pytest. Both deploy steps
+#          `wait_for` their verify step, so a failure blocks the release.
+#   prd  — push to `main` fires the same two triggers in the prd project.
+#
+# Running the same commands here on every push to `dev` gated nothing: `dev`
+# has not deployed on push since #893, so a red run was a red branch and the
+# next merge cancelled it anyway (concurrency, below). Meanwhile the checks
+# that only lived here — jest, ruff, pytest — were absent from the deploy
+# path entirely, which is the gap this arrangement closes rather than moves.
+#
+# What is left here is the one check that has nothing to do with deploying:
+# the shape of a promotion. Plus `workflow_dispatch`, so the suite can still
+# be run by hand against a branch without deploying anything.
 #
 # Verify-only: this must never deploy.
 
 on:
-  push:
-    branches: [dev]
   # `main` only, and only for the guard below. A PR into `dev` deliberately
   # runs nothing.
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -54,9 +61,12 @@ jobs:
           echo "  git push origin origin/dev:refs/heads/main"
           exit 1
 
+  # Manual only. The same commands Cloud Build's verify steps run, for when you
+  # want the answer without starting a deploy — a long-lived branch, a
+  # dependency bump, a bisect.
   web:
     name: Next.js
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -68,13 +78,12 @@ jobs:
 
       - run: npm ci
 
+      - run: node scripts/generate-platform-rules.mjs --check
+
       - run: npm run type-check
 
       - run: npm run lint
 
-      # Same flags the Cloud Build verify step uses (terraform/app/build.tf).
-      # Without this a PR can go green and still fail the deploy: knip fails on
-      # unused files, which neither type-check nor lint detects.
       - run: npx knip --include files,dependencies,unlisted,unresolved
 
       # E2E is excluded unless RUN_E2E_TESTS=true (jest.config.js), so this hits
@@ -83,7 +92,7 @@ jobs:
 
   agent:
     name: agent-service
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
