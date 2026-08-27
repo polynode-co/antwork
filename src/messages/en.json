@@ -3929,7 +3929,7 @@
       "campaign": "Campaign"
     },
     "actions": {
-      "publishingOptions": "When to Publish",
+      "publishingOptions": "Platform options",
       "reviewDecision": "Review Decision",
       "markedForApproval": "Marked for Approval",
       "saveAsDraft": "Draft",
@@ -3948,6 +3948,8 @@
       "addEmoji": "Add Emoji",
       "schedule": "Schedule",
       "now": "Now",
+      "whenToPublish": "When to publish",
+      "oneAccountPerPost": "One account per post",
       "postNow": "Post Now",
       "pinterestBoard": "Pinterest Board",
       "loadingBoards": "Loading boards...",
@@ -4031,6 +4033,7 @@
     },
     "sidebar": {
       "preview": "Preview",
+      "livePreview": "Live preview",
       "previewNow": "now",
       "previewEmpty": "Your post will appear here.",
       "previewActions": {

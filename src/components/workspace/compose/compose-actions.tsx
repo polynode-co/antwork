@@ -4,7 +4,7 @@ import React from 'react'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
-import { Calendar, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, Check, X } from 'lucide-react'
+import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
@@ -456,6 +456,14 @@ export function ComposeActions({
     })
   }, [socialAccounts, selectedReelsShortsPlatforms])
 
+  // Whether any group below has something to show.
+  const hasPlatformOptions =
+    selectedInstagramFacebookPostAccounts.length > 0 ||
+    selectedPinterestAccounts.length > 0 ||
+    selectedTiktokAccounts.length > 0 ||
+    selectedInstagramReelsAccounts.length > 0 ||
+    selectedYoutubeAccounts.length > 0
+
   // Get selected X accounts
   const selectedXAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
@@ -896,7 +904,7 @@ export function ComposeActions({
               </Tooltip>
             </TooltipProvider>
           </div>
-          <div className="flex items-center gap-5 flex-wrap">
+          <div className="flex items-center gap-[12px] flex-wrap">
             {postAccounts.map((account) => {
               // Check if account is selected in POST section
               // For Facebook/Instagram, only show as selected if it's in selectedPostPlatforms
@@ -917,33 +925,76 @@ export function ComposeActions({
               }
               
               return (
-                <div key={account.id} className="flex flex-col items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePlatformToggle(account.id, true)}
-                    disabled={isReadOnly}
+                // Sizes are in explicit px, not Tailwind's rem scale: the app
+                // sets html { font-size: 14px }, so every rem utility renders at
+                // 7/8 of its nominal value — w-3.5 is 12.25px here, not 14, and
+                // px-2.5 is 8.75px, not 10. Matching a canvas that specifies px
+                // means saying px.
+                //
+                // A card, not a dimmed avatar. Selection used to be carried by
+                // opacity alone — an unselected account was the same control at
+                // 40%, which reads as disabled rather than as "not this one".
+                // The radio says what kind of choice this is, and the name and
+                // handle are legible instead of truncated to 60px.
+                <button
+                  key={account.id}
+                  type="button"
+                  onClick={() => handlePlatformToggle(account.id, true)}
+                  disabled={isReadOnly}
+                  className={cn(
+                    "flex items-center gap-[11px] pl-[11px] pr-[15px] py-[10px] rounded-[4px] border-[1.5px] transition-colors text-left",
+                    isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
+                    isSelected
+                      ? "bg-flame-tint border-ink shadow-[0_2px_0_0_theme(colors.lift)]"
+                      : "bg-paper border-[#D8D3C9] hover:border-ink"
+                  )}
+                >
+                  <span
                     className={cn(
-                      "relative transition-all rounded-full p-0.5",
-                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-                      !isReadOnly && !isSelected && "opacity-40"
+                      "w-[13px] h-[13px] shrink-0 rounded-full border-[1.5px]",
+                      isSelected ? "bg-flame border-ink" : "bg-paper border-[#D8D3C9]"
                     )}
-                  >
-                    <ConnectedSocialAccount
-                      account={account}
-                      size="sm"
-                      showConnectedDate={false}
-                      hideAccountInfo={true}
-                      selectable={false}
-                      borderColor={isSelected ? 'border-palette-gold' : undefined}
-                      hideSelectedIndicator={true}
-                    />
-                  </button>
-                  <span className="text-xs text-center max-w-[60px] truncate text-ink-soft">
-                    {account.accountName || account.platform}
+                  />
+                  <span className="w-[28px] h-[28px] shrink-0 flex items-center justify-center rounded-[4px] bg-band border border-[#D8D3C9] overflow-hidden">
+                    {(() => {
+                      const logo = getPlatformLogo(account.platform)
+                      return logo ? (
+                        <Image src={logo} alt="" width={15} height={15} className="w-[15px] h-[15px] object-contain" />
+                      ) : null
+                    })()}
                   </span>
-                </div>
+                  {(() => {
+                    const name = account.accountName || account.platform
+                    // LinkedIn personal profiles store the display name in
+                    // accountHandle, so rendering it raw printed the same line
+                    // twice. Only show it when it says something the name does
+                    // not, and give it the @ it is missing — comparison is on
+                    // the bare handle so "@x" and "x" are the same thing.
+                    const bare = (account.accountHandle || '').replace(/^@/, '')
+                    const handle =
+                      bare && bare.toLowerCase() !== name.toLowerCase() ? `@${bare}` : null
+                    return (
+                      <span className="flex flex-col gap-px min-w-0">
+                        <span className="font-sans text-[13px] font-semibold text-ink truncate max-w-[160px]">
+                          {name}
+                        </span>
+                        {handle && (
+                          <span className="font-mono text-[10px] text-ink-muted truncate max-w-[160px]">
+                            {handle}
+                          </span>
+                        )}
+                      </span>
+                    )
+                  })()}
+                </button>
               )
             })}
+            {/* The rule, said once beside the choice. A post is bound to one
+                account (top-level accountId + platform); cross-account variants
+                are separate posts sharing a campaign. */}
+            <span className="font-sans text-[12px] text-ink-muted">
+              {t('oneAccountPerPost')}
+            </span>
           </div>
         </div>
       )}
@@ -1092,10 +1143,21 @@ export function ComposeActions({
         </DialogContent>
       </Dialog>
 
-      {/* Platform-specific Configuration - Show in both compose and review modes */}
+      {/* Platform-specific Configuration - Show in both compose and review modes.
+          Note this block also carries the timing control and the publish
+          actions below the configs, so it must stay mounted whenever they are
+          needed — only the heading is conditional. */}
       {!destinationOnly && (mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
-          <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishingOptions')}</span>
+          {/* Heads the per-platform configuration below — boards, reel
+              settings, communities. Its copy used to read "When to Publish",
+              which described the timing control further down instead, so the
+              page showed that label twice once the control grew its own.
+              Shown only when a group below has something in it: posting to
+              LinkedIn alone left this heading standing over nothing. */}
+          {hasPlatformOptions && (
+            <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">{t('publishingOptions')}</span>
+          )}
           
           {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
           {selectedInstagramFacebookPostAccounts.length > 0 && (
@@ -1854,39 +1916,43 @@ export function ComposeActions({
             <div className="border-t border-rule"></div>
           )}
           
-          {/* When to Publish */}
+          {/* When to Publish.
+              A segmented control rather than two buttons: the black fill the
+              active half used to take read as a primary action sitting next to
+              the real one, which is how you press Post meaning to schedule. The
+              selected half is tinted and carries the platform accent instead. */}
           {onPublishModeChange && (
-            <>
+            <div className="flex flex-col gap-3 w-full">
+              <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
+                {t('whenToPublish')}
+              </span>
               <div className={cn(
-                "flex items-center w-full border border-rule overflow-hidden",
+                "flex items-stretch w-full rounded-[4px] border-[1.5px] border-ink overflow-hidden shadow-[0_2px_0_0_theme(colors.lift)]",
                 isReadOnly && "opacity-50 cursor-not-allowed"
               )}>
-                <button
-                  onClick={() => onPublishModeChange('now')}
-                  disabled={isReadOnly}
-                  className={cn(
-                    "flex-1 py-2.5 text-[13px] font-medium transition-all text-center",
-                    publishMode === 'now'
-                      ? "bg-ink text-paper"
-                      : "bg-paper text-ink-soft hover:text-ink hover:bg-band"
-                  )}
-                >
-                  {t('now')}
-                </button>
-                <button
-                  onClick={() => onPublishModeChange('schedule')}
-                  disabled={isReadOnly}
-                  className={cn(
-                    "flex-1 py-2.5 text-[13px] font-medium transition-all text-center",
-                    publishMode === 'schedule'
-                      ? "bg-ink text-paper"
-                      : "bg-paper text-ink-soft hover:text-ink hover:bg-band"
-                  )}
-                >
-                  {t('schedule')}
-                </button>
+                {([
+                  { mode: 'now' as const, Icon: Zap, label: t('now') },
+                  { mode: 'schedule' as const, Icon: CalendarClock, label: t('schedule') },
+                ]).map(({ mode: m, Icon, label }, i) => {
+                  const active = publishMode === m
+                  return (
+                    <button
+                      key={m}
+                      onClick={() => onPublishModeChange(m)}
+                      disabled={isReadOnly}
+                      className={cn(
+                        "flex-1 flex items-center justify-center gap-[8px] px-[10px] py-[11px] text-[13px] font-semibold transition-colors",
+                        i === 0 && "border-r-[1.5px] border-ink",
+                        active ? "bg-flame-tint text-ink" : "bg-paper text-ink-soft hover:bg-band"
+                      )}
+                    >
+                      <Icon className={cn("w-[14px] h-[14px]", active ? "text-flame" : "text-[#8C857D]")} />
+                      {label}
+                    </button>
+                  )
+                })}
               </div>
-            </>
+            </div>
           )}
 
           {/* Date and Time Picker */}

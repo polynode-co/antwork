@@ -272,6 +272,13 @@ export function ComposeSidebar({
     return names.length ? names.join(' · ') : null
   }, [selectedAccounts])
 
+  // Only when one platform is selected — the tag names a single thing, and two
+  // platforms with one icon would be saying something untrue.
+  const previewPlatformLogo = useMemo(() => {
+    const platforms = Array.from(new Set(selectedAccounts.map((a) => a.platform)))
+    return platforms.length === 1 ? getPlatformLogo(platforms[0]) : null
+  }, [selectedAccounts])
+
   // Build media types map
 
   // Get platform icon for display
@@ -308,11 +315,22 @@ export function ComposeSidebar({
       <div className="flex flex-col h-full w-full overflow-hidden">
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
           <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
-            {t('preview')}
+            {t('livePreview')}
           </span>
           {previewPlatformLabel && (
-            <span className="font-sans text-[12px] font-semibold text-ink-soft truncate">
-              {previewPlatformLabel}
+            <span className="flex items-center gap-1.5 min-w-0">
+              {previewPlatformLogo && (
+                <Image
+                  src={previewPlatformLogo}
+                  alt=""
+                  width={13}
+                  height={13}
+                  className="w-[13px] h-[13px] object-contain shrink-0"
+                />
+              )}
+              <span className="font-sans text-[12px] font-semibold text-ink-soft truncate">
+                {previewPlatformLabel}
+              </span>
             </span>
           )}
         </div>

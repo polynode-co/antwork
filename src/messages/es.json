@@ -3966,7 +3966,7 @@
       "campaign": "Campaña"
     },
     "actions": {
-      "publishingOptions": "Cuándo Publicar",
+      "publishingOptions": "Opciones por plataforma",
       "reviewDecision": "Decisión de Revisión",
       "pinterestBoard": "Tablero de Pinterest",
       "loadingBoards": "Cargando tableros...",
@@ -4064,10 +4064,13 @@
       "addEmoji": "Agregar Emoji",
       "schedule": "Programar",
       "now": "Ahora",
+      "whenToPublish": "Cuándo publicar",
+      "oneAccountPerPost": "Una cuenta por publicación",
       "postNow": "Publicar Ahora"
     },
     "sidebar": {
       "preview": "Vista Previa",
+      "livePreview": "Vista previa en vivo",
       "previewNow": "ahora",
       "previewEmpty": "Tu publicación aparecerá aquí.",
       "previewActions": {
