@@ -1,7 +1,12 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-import { PLAN_LIMITS, FREE_ACCOUNT_ALLOWANCE, type PlanType } from '@/lib/plan-limits'
+import {
+  PLAN_LIMITS,
+  FREE_ACCOUNT_ALLOWANCE,
+  SELF_SERVE_ACCOUNT_CEILING,
+  type PlanType,
+} from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
@@ -88,6 +93,38 @@ describe('the advertised allowance is the enforced allowance', () => {
     // limit check would return early and accounts would be free — the page
     // would then be charging for something the product gives away.
     expect(PLAN_LIMITS.usage.socialAccounts).not.toBeNull()
+  })
+})
+
+describe('the self-serve ceiling', () => {
+  const QUOTA = readFileSync(join(process.cwd(), 'src/lib/quota-helpers.ts'), 'utf8')
+
+  it('is far above any real customer', () => {
+    // If this ever drops near real usage it has stopped being a backstop and
+    // become rationing, which is not what it is for.
+    expect(SELF_SERVE_ACCOUNT_CEILING).toBeGreaterThanOrEqual(1000)
+  })
+
+  it('is checked before the branch that opens a checkout', () => {
+    // Past the ceiling the answer is "talk to us", so reaching a checkout first
+    // would sell an account we then refuse to connect.
+    const ceilingAt = QUOTA.indexOf('SELF_SERVE_ACCOUNT_CEILING', QUOTA.indexOf('export async function checkSocialAccountLimit'))
+    const paymentAt = QUOTA.indexOf('AccountPaymentRequiredError', QUOTA.indexOf('export async function checkSocialAccountLimit'))
+    expect(ceilingAt).toBeGreaterThan(-1)
+    expect(paymentAt).toBeGreaterThan(-1)
+    expect(ceilingAt).toBeLessThan(paymentAt)
+  })
+
+  it('refuses with a code the callbacks already catch', () => {
+    // Extending the plan refusal is what keeps the ten OAuth callbacks working
+    // unchanged; an unknown type there is reported as a connection failure.
+    expect(QUOTA).toContain('class AccountCeilingReachedError extends SocialAccountLimitReachedError')
+    expect(QUOTA).toContain("readonly code = 'social_account_ceiling_reached'")
+  })
+
+  it('is what the price list offers a person for', () => {
+    expect(CALCULATOR).toContain('SELF_SERVE_ACCOUNT_CEILING')
+    expect(CALCULATOR).toContain('listCeiling')
   })
 })
 

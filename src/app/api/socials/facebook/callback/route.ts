@@ -305,7 +305,7 @@ export async function GET(request: NextRequest) {
           // The code, not the prose. `SocialsTab` translates it; see the
           // connection-failure work in the same directory.
           return NextResponse.redirect(
-            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=social_account_limit_reached`
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${error.code}`
           );
         }
         throw error;

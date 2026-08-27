@@ -30,6 +30,7 @@ import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
+import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 
 interface SocialsTabProps {
   workspaceId: string;
@@ -210,6 +211,16 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
         switch (error) {
           case 'social_account_limit_reached':
             toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
+            break;
+          // Past the self-serve ceiling the answer is not "upgrade" — there is
+          // nothing above this to upgrade to. See SELF_SERVE_ACCOUNT_CEILING.
+          case 'social_account_ceiling_reached':
+            toast.error(
+              tErrorToasts('socialAccountCeilingReached', {
+                ceiling: SELF_SERVE_ACCOUNT_CEILING,
+              }),
+              { duration: 10000 }
+            );
             break;
           case 'x_auth_failed':
             toast.error(tFailedToasts('x'));

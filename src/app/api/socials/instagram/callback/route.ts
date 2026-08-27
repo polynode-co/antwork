@@ -8,6 +8,7 @@ import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import { accountLimitErrorCode } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
@@ -345,7 +346,7 @@ export async function GET(request: NextRequest) {
             reason: 'account_limit_reached',
           });
           return NextResponse.redirect(
-            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=social_account_limit_reached`
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${accountLimitErrorCode(limitError)}`
           );
         }
 

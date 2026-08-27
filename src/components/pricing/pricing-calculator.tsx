@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Minus, Plus, Check, ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { FREE_ACCOUNT_ALLOWANCE, SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 
 /** Slots drawn in the bar, and the stepper's ceiling. */
@@ -40,6 +40,8 @@ export interface PricingCalculatorLabels {
   listEyebrow: string;
   listAccounts: (n: number) => string;
   listFree: string;
+  listCeiling: string;
+  listCeilingValue: string;
   listNote: string;
 }
 
@@ -71,6 +73,8 @@ export function usePricingCalculatorLabels(): PricingCalculatorLabels {
     listEyebrow: t('priceList.eyebrow'),
     listAccounts: (n: number) => t('priceList.accounts', { count: n }),
     listFree: t('priceList.free'),
+    listCeiling: t('priceList.ceiling', { ceiling: SELF_SERVE_ACCOUNT_CEILING }),
+    listCeilingValue: t('priceList.ceilingValue'),
     listNote: t('priceList.note', { price: ACCOUNT_PRICE_USD }),
   };
 }
@@ -206,16 +210,16 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
       <div className={raisedCardClass('w-full lg:w-[404px] shrink-0 flex flex-col gap-[18px] rounded-[4px] bg-paper pt-8 px-5 pb-[26px]')}>
         <span className={EYEBROW}>{labels.listEyebrow}</span>
         <div className="flex flex-col w-full">
-          {PRICE_LIST_ROWS.map((n, i) => {
+          {PRICE_LIST_ROWS.map((n) => {
             const price = priceFor(n);
             const active = n === accounts;
-            const last = i === PRICE_LIST_ROWS.length - 1;
+
             return (
               <div
                 key={n}
-                className={`flex items-center justify-between gap-4 px-3 py-[11px] rounded-[3px] ${
-                  last ? '' : 'border-b border-rule'
-                } ${active ? 'bg-flame-tint' : ''}`}
+                className={`flex items-center justify-between gap-4 px-3 py-[11px] rounded-[3px] border-b border-rule ${
+                  active ? 'bg-flame-tint' : ''
+                }`}
               >
                 <span
                   className={`font-sans text-[14px] ${active ? 'font-semibold text-ink' : 'text-ink-soft'}`}
@@ -232,6 +236,18 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
               </div>
             );
           })}
+          {/* The one row that is not a price. Past the ceiling an unattended
+              card stops being the right way to buy, so the list ends in a
+              person rather than a number. */}
+          <Link
+            href="/contact"
+            className="group flex items-center justify-between gap-4 px-3 py-[11px] rounded-[3px] border-t border-rule hover:bg-band transition-colors"
+          >
+            <span className="font-sans text-[14px] text-ink-soft">{labels.listCeiling}</span>
+            <span className="font-mono text-[14px] font-semibold text-ink group-hover:text-flame transition-colors">
+              {labels.listCeilingValue}
+            </span>
+          </Link>
         </div>
         <p className="font-sans text-[13px] leading-[20px] text-ink-muted">{labels.listNote}</p>
       </div>

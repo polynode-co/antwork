@@ -4430,6 +4430,7 @@
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
         "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade to connect more accounts.",
+        "socialAccountCeilingReached": "You've reached {ceiling} connected accounts, the most a self-serve account can hold. Get in touch and we'll set the rest up with you.",
         "default": "An error occurred while connecting your account."
       }
     },
@@ -7264,6 +7265,8 @@
         "eyebrow": "The entire price list",
         "accounts": "{count, plural, =1 {1 account} other {# accounts}}",
         "free": "Free",
+        "ceiling": "Above {ceiling, number} accounts",
+        "ceilingValue": "Talk to us",
         "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down. There is nothing else to cancel."
       },
       "strip": {

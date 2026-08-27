@@ -6,7 +6,12 @@
  */
 
 import { getAdminDb } from './firebase-admin';
-import { type PlanType, getPlanLimits, resolveEntitledPlan } from './plan-limits';
+import {
+  type PlanType,
+  getPlanLimits,
+  resolveEntitledPlan,
+  SELF_SERVE_ACCOUNT_CEILING,
+} from './plan-limits';
 import { getBillingModel, isUsageBilled } from './billing/billing-model';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
@@ -286,8 +291,15 @@ export const ONBOARDING_ACCOUNT_LIMIT = 5;
 export class SocialAccountLimitReachedError extends Error {
   readonly used: number;
   readonly limit: number;
-  /** Slots left. Zero when already at the ceiling; never negative. */
+  /** Slots left. Zero when already at the limit; never negative. */
   readonly available: number;
+  /**
+   * The `?error=` code the OAuth callbacks redirect with, so `socials-tab`
+   * can pick the copy. Carried on the error rather than chosen at each of the
+   * ten call sites, which is how the two refusals would drift into saying the
+   * same thing.
+   */
+  readonly code: string = 'social_account_limit_reached';
 
   constructor(used: number, limit: number, message: string) {
     super(message);
@@ -400,6 +412,40 @@ export class AccountPaymentRequiredError extends Error {
  *   existing doc and must not call this at all.
  * @throws SocialAccountLimitReachedError when the allowance cannot cover `adding`.
  */
+/**
+ * The self-serve ceiling is spent.
+ *
+ * Extends the plan refusal so the ten OAuth callbacks that already catch that
+ * type keep working unchanged — an unknown error type there would be reported
+ * as a connection failure, which this is not. The distinct `code` is what makes
+ * the user's message "talk to us" instead of "upgrade".
+ */
+export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
+  readonly code = 'social_account_ceiling_reached';
+
+  constructor(used: number, ceiling: number) {
+    super(
+      used,
+      ceiling,
+      `Connecting this account would take you past ${ceiling} connected accounts. Past that we set you up directly rather than through a checkout.`
+    );
+    this.name = 'AccountCeilingReachedError';
+  }
+}
+
+/**
+ * The `?error=` code for a caught connection refusal.
+ *
+ * The four callbacks that catch this branch generically bind an `unknown`, so
+ * they cannot read `.code` directly. Falling back to the plan-refusal code
+ * preserves what those catches did before there were two kinds of refusal.
+ */
+export function accountLimitErrorCode(error: unknown): string {
+  return error instanceof SocialAccountLimitReachedError
+    ? error.code
+    : 'social_account_limit_reached';
+}
+
 export async function checkSocialAccountLimit(userId: string, adding = 1): Promise<void> {
   const adminDb = getAdminDb();
 
@@ -408,6 +454,20 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
   const subscribed = await hasCompletedOnboarding(userId);
 
   const currentCount = await countBillableAccounts(userId);
+
+  // Checked before the payment branch on purpose: past the ceiling the answer
+  // is not "pay for it", it is "talk to us", and reaching a checkout first
+  // would sell something we then refuse to connect.
+  if (currentCount + adding > SELF_SERVE_ACCOUNT_CEILING) {
+    await recordQuotaOutcome({
+      userId,
+      quota: 'social_accounts',
+      plan: await getEffectivePlan(userId),
+      used: currentCount,
+      limit: SELF_SERVE_ACCOUNT_CEILING,
+    });
+    throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
+  }
 
   // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED
   // to `free` on an unknown plan or a lapsed status — the opposite of the

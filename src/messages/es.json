@@ -4430,6 +4430,7 @@
         "tokenExchangeFailed": "Error de autenticación. Por favor, intenta conectar de nuevo.",
         "profileFetchFailed": "Error al obtener la información del perfil. Por favor, inténtalo de nuevo.",
         "socialAccountLimitReached": "Has alcanzado el límite de cuentas sociales de tu plan. Mejora tu plan para conectar más cuentas.",
+        "socialAccountCeilingReached": "Has alcanzado {ceiling} cuentas conectadas, el máximo de una cuenta de autoservicio. Escríbenos y configuramos el resto contigo.",
         "default": "Ocurrió un error al conectar tu cuenta."
       }
     },
@@ -7264,6 +7265,8 @@
         "eyebrow": "La lista de precios completa",
         "accounts": "{count, plural, =1 {1 cuenta} other {# cuentas}}",
         "free": "Gratis",
+        "ceiling": "Más de {ceiling, number} cuentas",
+        "ceilingValue": "Habla con nosotros",
         "note": "Añade una cuenta y la factura sube ${price}, prorrateado ese mismo día. Quítala y vuelve a bajar. No hay nada más que cancelar."
       },
       "strip": {
