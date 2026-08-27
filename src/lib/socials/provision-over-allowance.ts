@@ -5,7 +5,10 @@ import {
   getLiveAccountSubscription,
   syncAccountQuantity,
 } from '@/lib/billing/account-subscription';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import {
+  newAccountBillingFields,
+  pendingAccountBillingFields,
+} from '@/lib/socials/account-billing';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 
@@ -115,10 +118,8 @@ export async function provisionPaidAccount(input: {
     ownerId: input.userId,
     workspaceId: input.workspaceId,
     platform: input.platform,
-    isActive: false,
-    billingState: 'pending_payment',
     connectedAt: admin.firestore.Timestamp.now(),
-    firstConnectedAt: admin.firestore.Timestamp.now(),
+    ...pendingAccountBillingFields(),
   });
 
   try {

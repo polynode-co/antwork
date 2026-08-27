@@ -27,6 +27,25 @@ export function newAccountBillingFields() {
 }
 
 /**
+ * The billing fields for an account connected but not yet paid for.
+ *
+ * `isActive: false` and `pending_payment` together keep it inert: `accountUsable`
+ * excludes the state, so nothing can publish from it while it waits, and the
+ * nightly `cron/billing-reconcile` releases it if the checkout is never
+ * completed and the expiry webhook never arrives.
+ *
+ * Spread LAST, like its siblings — it must override the `isActive: true` that
+ * every platform's own account payload carries.
+ */
+export function pendingAccountBillingFields() {
+  return {
+    billingState: 'pending_payment' as const,
+    isActive: false,
+    firstConnectedAt: admin.firestore.Timestamp.now(),
+  };
+}
+
+/**
  * The update applied when a user deliberately gives an account back.
  *
  * NOT for token failures. Those set `isActive: false` from ~11 publisher and

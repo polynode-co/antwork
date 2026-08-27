@@ -41,8 +41,19 @@ describe('account checkout wiring', () => {
   it.each(CALLBACKS.map(([p, s]) => [p, s]))(
     '%s can charge, not only refuse',
     (_platform, source) => {
-      expect(source).toContain('AccountPaymentRequiredError')
-      expect(source).toContain('provisionPaidAccount')
+      // Two shapes are legitimate. Seven callbacks hold one account payload and
+      // hand it straight to `provisionPaidAccount`. Facebook receives a BATCH of
+      // pages whose fields are only built later in its save loop, so it flags
+      // the purchase, parks every page with its real identity, and resolves them
+      // together through `resolveSelectionBilling` — the same path the pickers
+      // use. What must never happen is a callback that can only refuse.
+      const classifies =
+        source.includes('AccountPaymentRequiredError') ||
+        source.includes('classifyAccountLimitError')
+      const provisions =
+        source.includes('provisionPaidAccount') || source.includes('resolveSelectionBilling')
+      expect(classifies).toBe(true)
+      expect(provisions).toBe(true)
     }
   )
 

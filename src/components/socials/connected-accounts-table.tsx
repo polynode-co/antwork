@@ -26,6 +26,7 @@ import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/image-utils';
 import { getPlatformIconAsset } from '@/lib/platform-utils'
+import { accountInitials } from '@/lib/socials/account-initials';
 
 interface ConnectedAccountsTableProps {
   accounts: SocialAccount[];
@@ -146,10 +147,6 @@ const getSortIcon = (
   );
 };
 
-const getIcon = (name: string) => {
-  if (name.length <= 2) return name.toUpperCase();
-  return name.substring(0, 1).toUpperCase();
-};
 
 export function ConnectedAccountsTable({
   accounts,
@@ -317,7 +314,7 @@ export function ConnectedAccountsTable({
                             )
                           ) : null}
                           <AvatarFallback className="bg-[#FAF7F1] text-[#777777] font-sans text-[11px] font-semibold">
-                            {getIcon(account.accountName)}
+                            {accountInitials(account.accountName)}
                           </AvatarFallback>
                         </Avatar>
                         {/* Platform badge */}
