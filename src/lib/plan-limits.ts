@@ -28,9 +28,19 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,
     postsPerCycle: 20,
-    // One workspace. Every free owner already has exactly one, so this codifies
-    // what the tier is rather than taking anything away.
-    workspaces: 1,
+    /**
+     * Uncapped, like every other plan. A workspace costs nothing to hold — the
+     * meters that matter are connected accounts and posts, and those are
+     * counted per user, not per workspace, so a second workspace grants no
+     * extra allowance to arbitrage.
+     *
+     * Capping it did real damage: `/workspace/new` is where a brand-new account
+     * is sent to be provisioned, and if the server saw a workspace the client's
+     * list had not loaded yet, the first screen of the product was a paywall
+     * reading "You've used your workspaces" to someone who had never used one.
+     * Nothing enforces a workspace count now, so that state cannot be reached.
+     */
+    workspaces: null,
   },
   pro: {
     socialAccounts: null, // unlimited

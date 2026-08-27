@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-import { PLAN_LIMITS, FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { PLAN_LIMITS, FREE_ACCOUNT_ALLOWANCE, type PlanType } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
@@ -80,6 +80,18 @@ describe('the advertised allowance is the enforced allowance', () => {
 })
 
 describe('what the page says is unlimited, is', () => {
+  // A cap here is what put a paywall in front of brand-new accounts: the
+  // browser's workspace list lags the server, so a first-time user whose
+  // workspace already existed server-side was refused for having "used" a
+  // workspace they had never seen. Workspaces are free to hold — accounts and
+  // posts are the meters — so no plan may cap them.
+  it.each(Object.keys(PLAN_LIMITS) as PlanType[])(
+    'the %s plan does not cap workspaces',
+    (plan) => {
+      expect(PLAN_LIMITS[plan].workspaces).toBeNull()
+    }
+  )
+
   it.each(['postsPerCycle', 'workspaces'] as const)('%s is uncapped on the usage plan', (key) => {
     // Both are listed as unlimited in the copy. This is the assertion that
     // caught them still being capped at 20 and 1 while the model said otherwise.

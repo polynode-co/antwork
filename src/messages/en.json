@@ -4552,11 +4552,7 @@
   "onboarding": {
     "workspaceSetup": {
       "loading": "Setting up your workspace",
-      "error": "Could not set up your workspace. Please try again.",
-      "limitTitle": "You've used your workspaces",
-      "limitDescription": "The {plan} plan includes {limit, plural, =1 {one workspace} other {# workspaces}}. Upgrade to run more than one brand from the same account.",
-      "limitUpgrade": "See plans",
-      "limitBack": "Back to my workspace"
+      "error": "Could not set up your workspace. Please try again."
     }
   },
   "onboardingSocials": {

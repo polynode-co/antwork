@@ -234,7 +234,13 @@ export async function recordQuotaOutcome(input: {
   });
 }
 
-/** Active workspaces this user owns, and what their plan allows. */
+/**
+ * Active workspaces this user owns, and what their plan allows.
+ *
+ * No plan caps workspaces any more, so `limit` is null for every plan today and
+ * this returns without touching Firestore. Kept because the internal quota
+ * endpoint reports it alongside the meters that do bind (accounts, posts).
+ */
 export async function getWorkspaceQuota(
   userId: string
 ): Promise<{ plan: PlanType; used: number; limit: number | null; remaining: number | null }> {
@@ -259,42 +265,6 @@ export async function getWorkspaceQuota(
   return { plan, used, limit, remaining: Math.max(0, limit - used) };
 }
 
-export class WorkspaceLimitReachedError extends Error {
-  readonly plan: PlanType;
-  readonly used: number;
-  readonly limit: number;
-
-  constructor(plan: PlanType, used: number, limit: number) {
-    super(
-      `Workspace limit reached (${used}/${limit}). The ${plan} plan allows ${limit} workspace${limit === 1 ? '' : 's'}.`
-    );
-    this.name = 'WorkspaceLimitReachedError';
-    this.plan = plan;
-    this.used = used;
-    this.limit = limit;
-  }
-}
-
-/**
- * Check whether the user may own another workspace.
- *
- * @throws WorkspaceLimitReachedError when the allowance is spent.
- */
-export async function checkWorkspaceLimit(userId: string): Promise<void> {
-  const { plan, used, limit } = await getWorkspaceQuota(userId);
-  if (limit === null || used < limit) return;
-
-  await recordQuotaOutcome({
-    userId,
-    quota: 'workspaces',
-    plan,
-    used,
-    limit,
-  });
-
-  throw new WorkspaceLimitReachedError(plan, used, limit);
-}
-
 /**
  * Accounts allowed before the user has a subscription.
  *
@@ -307,7 +277,7 @@ export const ONBOARDING_ACCOUNT_LIMIT = 5;
 /**
  * A social-account allowance is spent.
  *
- * Typed for the same reason as `WorkspaceLimitReachedError`: the OAuth callbacks
+ * Typed, rather than a bare Error, because the OAuth callbacks
  * must tell a plan refusal (a product outcome, redirect with a code) from a real
  * connection failure (an `$exception`). Threads used to let this throw reach its
  * generic handler, which filed an exception for a refusal and degraded the user's
