@@ -24,6 +24,20 @@ export interface PlanLimits {
  */
 export const FREE_ACCOUNT_ALLOWANCE = 2;
 
+/**
+ * The most connected accounts a self-serve account may hold.
+ *
+ * Deliberately far above any real customer, because it is not a rationing device. It is the
+ * point at
+ * which an unattended card stops being the right way to buy: 3,000 accounts is
+ * $14,990/month, and nobody should reach that through a checkout nobody read.
+ * Crossing it stops the connection and sends the user to sales.
+ *
+ * A ceiling also bounds the blast radius of a compromised or runaway account,
+ * which is the other reason it exists at all.
+ */
+export const SELF_SERVE_ACCOUNT_CEILING = 3000;
+
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,

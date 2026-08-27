@@ -287,7 +287,7 @@ export async function GET(request: NextRequest) {
             reason: 'account_limit_reached',
           });
           return NextResponse.redirect(
-            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=social_account_limit_reached`
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${autoConnectError.code}`
           );
         }
         // error-reporting: log-only — `captureSocialConnectFailed` below is the

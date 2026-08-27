@@ -4430,6 +4430,7 @@
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
         "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade to connect more accounts.",
+        "socialAccountCeilingReached": "You've reached {ceiling} connected accounts, the most a self-serve account can hold. Get in touch and we'll set the rest up with you.",
         "default": "An error occurred while connecting your account."
       }
     },
@@ -6635,27 +6636,9 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "headline": "Simple pricing.\nStart free.",
-      "description": "No credit card to start. Upgrade when you outgrow the free tier.",
-      "fullLink": "See full pricing & FAQ",
-      "included": {
-        "label": "Included",
-        "unit": "accounts",
-        "note": "Connect two social accounts and post as much as you like, free."
-      },
-      "extra": {
-        "label": "After that",
-        "unit": "/account/month",
-        "note": "Every account beyond the first two. Cancel one and the bill drops."
-      },
-      "includes": {
-        "platforms": "Every platform Antwork supports",
-        "posts": "Unlimited posts",
-        "workspaces": "Unlimited workspaces",
-        "tools": "The full MCP tool catalogue"
-      },
-      "cta": "Start free",
-      "calculatorLink": "Work out your cost"
+      "headline": "Two accounts free.\nThen $5 a month each.",
+      "description": "No tiers and no seats. The bill follows how many social accounts you connect — nothing else is metered.",
+      "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
       "title": "From a message to a published post."
@@ -7248,11 +7231,50 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING",
-      "headline": "Pay for what your AI does.\nNot for seats.",
-      "description": "Free forever for the basics. Upgrade when your AI ships more than five posts a week. No seats, no per-tab add-ons, no surprises.",
-      "trust": "No credit card required to install. Cancel any time.",
-      "faqEyebrow": "QUESTIONS",
+      "eyebrow": "PRICING · PER ACCOUNT",
+      "headline": "Two accounts free.\n$5 a month for each one after.",
+      "description": "No tiers to compare. Everything else — posts, workspaces, platforms, voice matched from your own posts — is unlimited from the first day.",
+      "trust": "No credit card required. The first {free} accounts stay free forever.",
+      "cta": "Start free",
+      "calculator": {
+        "label": "How many social accounts?",
+        "free": "free",
+        "priceEyebrow": "Your price",
+        "perMonth": "/month",
+        "formulaFree": "{free} accounts free",
+        "formulaPaid": "{count} × ${price}",
+        "formulaTotal": "${total} / month",
+        "cta": "Start with {free} free accounts",
+        "decrease": "One account fewer",
+        "increase": "One account more",
+        "more": "+{count, number} more",
+        "features": {
+          "posts": {
+            "title": "Unlimited posts",
+            "sub": "on every account you add"
+          },
+          "workspaces": {
+            "title": "Unlimited workspaces",
+            "sub": "one per brand or client"
+          },
+          "platforms": {
+            "title": "Every platform",
+            "sub": "and every new MCP tool"
+          }
+        }
+      },
+      "priceList": {
+        "eyebrow": "The entire price list",
+        "accounts": "{count, plural, =1 {1 account} other {# accounts}}",
+        "free": "Free",
+        "ceiling": "Above {ceiling, number} accounts",
+        "ceilingValue": "Talk to us",
+        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down. There is nothing else to cancel."
+      },
+      "strip": {
+        "drivenFrom": "Driven from",
+        "postedTo": "Posted to"
+      },
       "faqHeadline": "Things people ask\nbefore they install.",
       "faq": {
         "q1": {
@@ -7260,50 +7282,38 @@
           "a": "No. Add Antwork to your AI in one click — your account is created the first time your AI calls one of its tools. No form, no email verification dance."
         },
         "q2": {
-          "q": "What counts as a \"post\"?",
-          "a": "One published post on one platform. The same caption sent to LinkedIn and X is two posts. Drafts, scheduled posts that never publish, and replies don't count."
+          "q": "How does the pricing work?",
+          "a": "You pay per connected social account, per month. The first two are free and every account after that is $5/month. There are no plans to choose between and no seats — every feature applies to every account."
         },
         "q3": {
-          "q": "Can I switch AIs without losing my brand?",
-          "a": "Yes. Your Brand DNA, voice profiles, and history live in your Antwork workspace — not in any one AI. Install Antwork in Claude today and Cursor tomorrow; both pull from the same brand."
+          "q": "What counts as a connected account?",
+          "a": "One social profile connected to one workspace. A LinkedIn company page and a LinkedIn personal profile are two accounts. The same profile connected to two workspaces is also two."
         },
         "q4": {
-          "q": "What if I outgrow my plan mid-month?",
-          "a": "You'll get a heads-up at 80% of any limit. Upgrades are pro-rated. Downgrades and refunds are pro-rated too — we don't believe in lock-in."
+          "q": "Can I stop paying for an account?",
+          "a": "Yes. Disconnect it and it stops billing, prorated that day. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
+        },
+        "q5": {
+          "q": "Can I switch AIs without losing my work?",
+          "a": "Yes. Your workspace, connected accounts and post history live in Antwork, not inside any one AI. Install it in Claude today and Cursor tomorrow; both read the same workspace."
+        },
+        "q6": {
+          "q": "Is there a limit on posts or workspaces?",
+          "a": "No. Posts, workspaces, campaigns and media are unlimited on every account. Connected social accounts are the only thing counted."
+        },
+        "q7": {
+          "q": "How do I pay?",
+          "a": "By card, through Stripe. Billing is monthly and follows the accounts you had connected during the period."
+        },
+        "q8": {
+          "q": "Do I need to be a developer?",
+          "a": "No. Antwork works from any MCP-aware AI client — Claude, ChatGPT, Cursor — and from the Antwork web app if you would rather not use an AI at all."
         }
       },
-      "popular": "MOST POPULAR",
-      "meters": {
-        "freeLabel": "EVERYTHING YOU NEED, UP TO A POINT",
-        "proLabel": "THE SAME THREE THINGS, WITH NO CEILING",
-        "ceilingRemoved": "CEILING REMOVED",
-        "unlimited": "Unlimited",
-        "freeStopsAt": "free stops at {limit}",
-        "rows": {
-          "socialAccounts": "Social accounts",
-          "posts": "Posts / month",
-          "workspaces": "Workspaces"
-        }
-      },
-      "everyPlan": {
-        "label": "Included, whatever you connect",
-        "items": {
-          "platforms": "Every platform Antwork supports",
-          "posts": "Unlimited posts",
-          "workspaces": "Unlimited workspaces",
-          "voice": "Voice matched from your own posts",
-          "tools": "The full MCP tool catalogue",
-          "noCard": "No card until your third account"
-        }
-      },
-      "cta": "Start free",
-      "calculator": {
-        "legend": "Your monthly cost",
-        "perMonth": "/month",
-        "included": "Both accounts included — nothing to pay",
-        "accounts": "{count, plural, =1 {1 social account} other {# social accounts}}",
-        "billed": "{count, plural, =1 {1 account billed} other {# accounts billed}}",
-        "freeNote": "The first {free} accounts are free, always. Drag to see what your setup costs."
+      "closing": {
+        "headline": "Ready to get started?",
+        "sub": "{free} accounts free. No credit card required.",
+        "docs": "View documentation"
       }
     },
     "blogListingCta": {

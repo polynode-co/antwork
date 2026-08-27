@@ -200,8 +200,8 @@ export async function GET(request: NextRequest) {
       });
       return NextResponse.redirect(
         limitWorkspaceId
-          ? `${process.env.APP_URL}/workspace/${limitWorkspaceId}/connections?error=social_account_limit_reached`
-          : `${process.env.APP_URL}/home?error=social_account_limit_reached`
+          ? `${process.env.APP_URL}/workspace/${limitWorkspaceId}/connections?error=${error.code}`
+          : `${process.env.APP_URL}/home?error=${error.code}`
       );
     }
 

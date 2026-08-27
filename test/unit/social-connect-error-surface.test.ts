@@ -66,7 +66,13 @@ describe('social connect error surface', () => {
       .filter((c) => c.source.includes('checkSocialAccountLimit'))
       .map((c) => [c.platform, c.source])
   )('%s refuses over the plan limit with a translatable code', (_platform, source) => {
-    expect(source).toContain('error=social_account_limit_reached')
+    // There are two refusals now — the plan limit and the self-serve ceiling —
+    // and they must say different things, so the code comes off the error
+    // rather than being written at each call site. Either shape satisfies the
+    // thing this guards: a stable code, never prose.
+    expect(source).toMatch(
+      /error=(social_account_limit_reached|\$\{accountLimitErrorCode\([\w]+\)\}|\$\{[\w]+\.code\})/
+    )
     // The thrown prose must not be forwarded as the code.
     expect(source).not.toMatch(/error=\$\{encodeURIComponent\(errorMessage\)\}/)
   })
@@ -74,6 +80,10 @@ describe('social connect error surface', () => {
   it('handles that code in the UI instead of sniffing English prose', () => {
     expect(SOCIALS_TAB).toContain("case 'social_account_limit_reached':")
     expect(SOCIALS_TAB).toContain("tErrorToasts('socialAccountLimitReached')")
+    // The ceiling refusal has nowhere to upgrade to, so it must not reuse the
+    // upgrade copy.
+    expect(SOCIALS_TAB).toContain("case 'social_account_ceiling_reached':")
+    expect(SOCIALS_TAB).toContain("tErrorToasts('socialAccountCeilingReached'")
     expect(SOCIALS_TAB.toLowerCase()).not.toContain("includes('social account limit')")
     expect(SOCIALS_TAB.toLowerCase()).not.toContain("includes('limit reached')")
   })
