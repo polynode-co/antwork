@@ -7556,5 +7556,37 @@
       "connected": "Conectada",
       "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
     }
+  },
+  "workspace": {
+    "create": {
+      "eyebrow": "NUEVO ESPACIO",
+      "title": "Añadir una marca",
+      "description": "Nombra un espacio de trabajo nuevo y créalo.",
+      "close": "Cerrar",
+      "logoLabel": "Logo del espacio",
+      "logoHint": "PNG o SVG, mínimo 256×256. Opcional.",
+      "logoUpload": "Subir",
+      "logoInvalidType": "Usa un archivo PNG, JPG, SVG, GIF o WebP",
+      "logoTooLarge": "Ese logo supera los 5 MB",
+      "logoFailed": "Espacio creado, pero el logo no se subió. Añádelo desde los ajustes del espacio.",
+      "nameLabel": "NOMBRE DEL ESPACIO",
+      "required": "OBLIGATORIO",
+      "namePlaceholder": "Acme Coffee",
+      "nameHint": "Aparece en el selector de espacios. Tu IA lo usa para distinguir esta marca de las demás.",
+      "websiteLabel": "SITIO WEB",
+      "websitePlaceholder": "acmecoffee.example",
+      "websiteHint": "Opcional. Antwork lo lee para tener contexto al redactar.",
+      "websiteInvalid": "Eso no parece una dirección web.",
+      "timezoneLabel": "ZONA HORARIA",
+      "timezoneHint": "Las horas programadas se interpretan en esta zona.",
+      "billingTitle": "Los espacios son gratis. Las cuentas no.",
+      "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Tus dos primeras cuentas son gratis en todos los espacios; a partir de ahí, 5 $ al mes cada una.",
+      "footerNote": "Puedes cambiarle el nombre más adelante.",
+      "cancel": "Cancelar",
+      "submit": "Crear espacio",
+      "creating": "Creando…",
+      "created": "{name} está listo",
+      "failed": "No se pudo crear ese espacio"
+    }
   }
 }

@@ -22,12 +22,19 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
  * was told "You've used your workspaces" as the very first screen of the
  * product, having used none.
  *
- * The empty list distinguishes the two entry paths, which is why the flag below
- * can be derived rather than plumbed: `/home` only sends an account here when it
- * has no workspace at all, and the sidebar button only renders once one has
- * loaded. So an empty list means "provision my first" — which the API treats as
- * idempotent, returning the existing workspace if the list was merely stale —
- * and a non-empty one means "create another", which always creates.
+ * **This page only ever provisions a FIRST workspace.** It used to serve the
+ * sidebar's "Create workspace" too, and that was the bug: arriving here with
+ * workspaces already in hand, it POSTed on mount with a generated name, so the
+ * click produced "Workspace 3" with no name, no website and no timezone and no
+ * screen in between where any of that could be said. Creating another now goes
+ * through `CreateWorkspaceModal`, which writes nothing until Create is pressed.
+ *
+ * The guard below is also what makes a double mount harmless. Re-entry was
+ * defended by a `useRef`, and a remount re-creates one — React's development
+ * double-mount alone was enough to create the workspace twice. The remaining
+ * path sends `provision: true`, which the API answers idempotently by returning
+ * the workspace the account already owns, so a second call can no longer make a
+ * second workspace however many times the effect runs.
  */
 export default function NewWorkspacePage() {
   const t = useTranslations('onboarding.workspaceSetup')
@@ -46,8 +53,16 @@ export default function NewWorkspacePage() {
     if (!user?.uid) return
     if (creatingRef.current) return
 
+    // Someone already has a workspace, so nothing here is theirs to do. Nothing
+    // links here in that state any more; this is the belt to that braces, and
+    // it is what stops the page ever silently creating again.
+    if (workspaces.length > 0) {
+      navigatedRef.current = true
+      window.location.href = `/workspace/${workspaces[0].id}/dashboard`
+      return
+    }
+
     creatingRef.current = true
-    const isFirstWorkspace = workspaces.length === 0
     const needsFreeTrial = !subscription || subscription.plan === 'free'
 
     const provisionWorkspace = async () => {
@@ -62,10 +77,7 @@ export default function NewWorkspacePage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${createToken}`,
           },
-          body: JSON.stringify({
-            name: isFirstWorkspace ? 'My brand' : `Workspace ${workspaces.length + 1}`,
-            provision: isFirstWorkspace,
-          }),
+          body: JSON.stringify({ name: 'My brand', provision: true }),
         })
 
         if (!createRes.ok) {
