@@ -7249,43 +7249,71 @@
     "pricingPage": {
       "eyebrow": "PRECIOS",
       "headline": "Paga por lo que hace tu IA.\nNo por asientos.",
-      "description": "Gratis para siempre lo básico. Mejora cuando tu IA publique más de cinco posts por semana. Sin asientos, sin extras por pestaña, sin sorpresas.",
+      "description": "Un precio y un único conjunto de funciones. Todas las plataformas, todas las herramientas, publicaciones y espacios de trabajo ilimitados: pagas por cuenta social conectada y por nada más.",
+      "heroNote": "Empieza con {free} cuentas gratis. Sin tarjeta.",
       "trust": "No hace falta tarjeta para instalar. Cancela cuando quieras.",
-      "faqEyebrow": "PREGUNTAS",
-      "faqHeadline": "Lo que la gente pregunta\nantes de instalar.",
-      "faq": {
-        "q1": {
-          "q": "¿Necesito registrarme para instalar?",
-          "a": "No. Añade Antwork a tu IA en un clic — tu cuenta se crea la primera vez que tu IA llama a una de sus herramientas. Sin formulario, sin verificación por email."
+      "cta": "Empieza gratis",
+      "rateCard": {
+        "label": "Cuentas sociales",
+        "caption": "por cuenta y mes",
+        "freeTier": {
+          "name": "Primeras {free} cuentas",
+          "detail": "No hace falta tarjeta",
+          "value": "Gratis"
         },
-        "q2": {
-          "q": "¿Qué cuenta como \"post\"?",
-          "a": "Un post publicado en una plataforma. El mismo texto enviado a LinkedIn y X son dos posts. Borradores, posts programados que nunca se publican y respuestas no cuentan."
-        },
-        "q3": {
-          "q": "¿Puedo cambiar de IA sin perder mi marca?",
-          "a": "Sí. Tu Brand DNA, perfiles de voz e historial viven en tu workspace de Antwork — no en ninguna IA en concreto. Instala Antwork en Claude hoy y en Cursor mañana; ambos usan la misma marca."
-        },
-        "q4": {
-          "q": "¿Y si me quedo corto a mitad de mes?",
-          "a": "Te avisaremos al 80% de cualquier límite. Las mejoras se prorratean. Las bajadas y reembolsos también — no creemos en la permanencia."
+        "paidTier": {
+          "name": "Cuenta {from} en adelante",
+          "detail": "Sin límite. Desconecta una cuenta y deja de facturarse el mismo día.",
+          "value": "${price}/mes"
         }
       },
-      "popular": "MÁS POPULAR",
-      "meters": {
-        "freeLabel": "TODO LO QUE NECESITAS, HASTA UN LÍMITE",
-        "proLabel": "LAS MISMAS TRES COSAS, SIN LÍMITE",
-        "ceilingRemoved": "SIN LÍMITE",
-        "unlimited": "Ilimitado",
-        "freeStopsAt": "gratis se detiene en {limit}",
+      "calculator": {
+        "legend": "Tu coste mensual",
+        "perMonth": "/mes",
+        "included": "Las dos cuentas incluidas — nada que pagar",
+        "accounts": "{count, plural, =1 {1 cuenta social} other {# cuentas sociales}}",
+        "billed": "{count, plural, =1 {1 cuenta facturada} other {# cuentas facturadas}}",
+        "freeNote": "Las primeras {free} cuentas son gratis, siempre. Desliza para ver cuánto cuesta tu configuración.",
+        "average": "media ≈ {amount} / cuenta"
+      },
+      "features": {
+        "label": "Incluido",
+        "caption": "todas las funciones en todas las cuentas",
         "rows": {
-          "socialAccounts": "Cuentas sociales",
-          "posts": "Publicaciones / mes",
-          "workspaces": "Espacios de trabajo"
+          "scheduling": {
+            "name": "Programación y publicación",
+            "detail": "Todas las plataformas que admite Antwork, más campañas y calendario",
+            "value": "Ilimitado"
+          },
+          "analytics": {
+            "name": "Analítica",
+            "detail": "Impresiones, alcance, interacción e histórico por publicación",
+            "value": "Ilimitado"
+          },
+          "workspaces": {
+            "name": "Espacios de trabajo",
+            "detail": "Gestiona varias marcas desde una sola cuenta",
+            "value": "Ilimitado"
+          },
+          "voice": {
+            "name": "Ajuste de voz",
+            "detail": "Basado en las publicaciones recientes de cada cuenta",
+            "value": "Incluido"
+          },
+          "mcp": {
+            "name": "Catálogo de herramientas MCP",
+            "detail": "Acceso completo desde Claude, ChatGPT, Cursor o cualquier cliente MCP",
+            "value": "Incluido"
+          },
+          "media": {
+            "name": "Biblioteca de medios",
+            "detail": "Súbelo una vez y adjúntalo a cualquier publicación",
+            "value": "Incluido"
+          }
         }
       },
       "everyPlan": {
-        "label": "Incluido, conectes lo que conectes",
+        "label": "Nunca se mide",
         "items": {
           "platforms": "Todas las plataformas que admite Antwork",
           "posts": "Publicaciones ilimitadas",
@@ -7295,14 +7323,49 @@
           "noCard": "Sin tarjeta hasta tu tercera cuenta"
         }
       },
-      "cta": "Empieza gratis",
-      "calculator": {
-        "legend": "Tu coste mensual",
-        "perMonth": "/mes",
-        "included": "Las dos cuentas incluidas — nada que pagar",
-        "accounts": "{count, plural, =1 {1 cuenta social} other {# cuentas sociales}}",
-        "billed": "{count, plural, =1 {1 cuenta facturada} other {# cuentas facturadas}}",
-        "freeNote": "Las primeras {free} cuentas son gratis, siempre. Desliza para ver cuánto cuesta tu configuración."
+      "platforms": {
+        "label": "Plataformas compatibles",
+        "caption": "conecta una cuenta en cualquiera de ellas"
+      },
+      "faqHeadline": "Lo que la gente pregunta\nantes de instalar.",
+      "faq": {
+        "q1": {
+          "q": "¿Necesito registrarme para instalarlo?",
+          "a": "No. Añade Antwork a tu IA con un clic: tu cuenta se crea la primera vez que tu IA usa una de sus herramientas. Sin formularios ni verificación por correo."
+        },
+        "q2": {
+          "q": "¿Cómo funcionan los precios?",
+          "a": "Pagas por cuenta social conectada y por mes. Las dos primeras son gratis y cada cuenta a partir de ahí cuesta 5 $ al mes. No hay planes que elegir ni asientos: todas las funciones se aplican a todas las cuentas."
+        },
+        "q3": {
+          "q": "¿Qué cuenta como cuenta conectada?",
+          "a": "Un perfil social conectado a un espacio de trabajo. Una página de empresa de LinkedIn y un perfil personal de LinkedIn son dos cuentas. El mismo perfil conectado a dos espacios de trabajo también son dos."
+        },
+        "q4": {
+          "q": "¿Puedo dejar de pagar por una cuenta?",
+          "a": "Sí. Desconéctala y deja de facturarse. Sin penalización, sin permanencia y sin nada que degradar: el precio sigue simplemente a lo que tengas conectado."
+        },
+        "q5": {
+          "q": "¿Puedo cambiar de IA sin perder mi trabajo?",
+          "a": "Sí. Tu espacio de trabajo, tus cuentas conectadas y tu histórico viven en Antwork, no dentro de una IA concreta. Instálalo hoy en Claude y mañana en Cursor: ambos leen el mismo espacio."
+        },
+        "q6": {
+          "q": "¿Hay límite de publicaciones o espacios de trabajo?",
+          "a": "No. Publicaciones, espacios de trabajo, campañas y medios son ilimitados en todas las cuentas. Lo único que se cuenta son las cuentas sociales conectadas."
+        },
+        "q7": {
+          "q": "¿Cómo se paga?",
+          "a": "Con tarjeta, a través de Stripe. La facturación es mensual y sigue las cuentas que hayas tenido conectadas durante el periodo."
+        },
+        "q8": {
+          "q": "¿Necesito ser desarrollador?",
+          "a": "No. Antwork funciona desde cualquier cliente de IA compatible con MCP — Claude, ChatGPT, Cursor — y desde la aplicación web de Antwork si prefieres no usar una IA."
+        }
+      },
+      "closing": {
+        "headline": "¿Listo para empezar?",
+        "sub": "{free} cuentas gratis. No hace falta tarjeta.",
+        "docs": "Ver documentación"
       }
     },
     "blogListingCta": {

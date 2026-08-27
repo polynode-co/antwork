@@ -7249,43 +7249,71 @@
     "pricingPage": {
       "eyebrow": "PRICING",
       "headline": "Pay for what your AI does.\nNot for seats.",
-      "description": "Free forever for the basics. Upgrade when your AI ships more than five posts a week. No seats, no per-tab add-ons, no surprises.",
+      "description": "One price, one feature set. Every platform, every tool, unlimited posts and workspaces — you pay per connected social account and for nothing else.",
+      "heroNote": "Start with {free} accounts free. No credit card.",
       "trust": "No credit card required to install. Cancel any time.",
-      "faqEyebrow": "QUESTIONS",
-      "faqHeadline": "Things people ask\nbefore they install.",
-      "faq": {
-        "q1": {
-          "q": "Do I need to sign up to install?",
-          "a": "No. Add Antwork to your AI in one click — your account is created the first time your AI calls one of its tools. No form, no email verification dance."
+      "cta": "Start free",
+      "rateCard": {
+        "label": "Social accounts",
+        "caption": "per account, per month",
+        "freeTier": {
+          "name": "First {free} accounts",
+          "detail": "No credit card required",
+          "value": "Free"
         },
-        "q2": {
-          "q": "What counts as a \"post\"?",
-          "a": "One published post on one platform. The same caption sent to LinkedIn and X is two posts. Drafts, scheduled posts that never publish, and replies don't count."
-        },
-        "q3": {
-          "q": "Can I switch AIs without losing my brand?",
-          "a": "Yes. Your Brand DNA, voice profiles, and history live in your Antwork workspace — not in any one AI. Install Antwork in Claude today and Cursor tomorrow; both pull from the same brand."
-        },
-        "q4": {
-          "q": "What if I outgrow my plan mid-month?",
-          "a": "You'll get a heads-up at 80% of any limit. Upgrades are pro-rated. Downgrades and refunds are pro-rated too — we don't believe in lock-in."
+        "paidTier": {
+          "name": "Accounts {from}+",
+          "detail": "No cap. Disconnect an account and it stops billing the same day.",
+          "value": "${price}/mo"
         }
       },
-      "popular": "MOST POPULAR",
-      "meters": {
-        "freeLabel": "EVERYTHING YOU NEED, UP TO A POINT",
-        "proLabel": "THE SAME THREE THINGS, WITH NO CEILING",
-        "ceilingRemoved": "CEILING REMOVED",
-        "unlimited": "Unlimited",
-        "freeStopsAt": "free stops at {limit}",
+      "calculator": {
+        "legend": "Your monthly cost",
+        "perMonth": "/month",
+        "included": "Both accounts included — nothing to pay",
+        "accounts": "{count, plural, =1 {1 social account} other {# social accounts}}",
+        "billed": "{count, plural, =1 {1 account billed} other {# accounts billed}}",
+        "freeNote": "The first {free} accounts are free, always. Drag to see what your setup costs.",
+        "average": "avg ≈ {amount} / account"
+      },
+      "features": {
+        "label": "Included",
+        "caption": "every feature on every account",
         "rows": {
-          "socialAccounts": "Social accounts",
-          "posts": "Posts / month",
-          "workspaces": "Workspaces"
+          "scheduling": {
+            "name": "Scheduling + publishing",
+            "detail": "Every platform Antwork supports, plus campaigns and the calendar",
+            "value": "Unlimited"
+          },
+          "analytics": {
+            "name": "Analytics",
+            "detail": "Impressions, reach, engagement and per-post history",
+            "value": "Unlimited"
+          },
+          "workspaces": {
+            "name": "Workspaces",
+            "detail": "Run separate brands from one account",
+            "value": "Unlimited"
+          },
+          "voice": {
+            "name": "Voice matching",
+            "detail": "Matched from each account's own recent posts",
+            "value": "Included"
+          },
+          "mcp": {
+            "name": "MCP tool catalogue",
+            "detail": "Full access from Claude, ChatGPT, Cursor or any MCP client",
+            "value": "Included"
+          },
+          "media": {
+            "name": "Media library",
+            "detail": "Upload once, attach it to any post",
+            "value": "Included"
+          }
         }
       },
       "everyPlan": {
-        "label": "Included, whatever you connect",
+        "label": "Never metered",
         "items": {
           "platforms": "Every platform Antwork supports",
           "posts": "Unlimited posts",
@@ -7295,14 +7323,49 @@
           "noCard": "No card until your third account"
         }
       },
-      "cta": "Start free",
-      "calculator": {
-        "legend": "Your monthly cost",
-        "perMonth": "/month",
-        "included": "Both accounts included — nothing to pay",
-        "accounts": "{count, plural, =1 {1 social account} other {# social accounts}}",
-        "billed": "{count, plural, =1 {1 account billed} other {# accounts billed}}",
-        "freeNote": "The first {free} accounts are free, always. Drag to see what your setup costs."
+      "platforms": {
+        "label": "Supported platforms",
+        "caption": "connect an account on any of them"
+      },
+      "faqHeadline": "Things people ask\nbefore they install.",
+      "faq": {
+        "q1": {
+          "q": "Do I need to sign up to install?",
+          "a": "No. Add Antwork to your AI in one click — your account is created the first time your AI calls one of its tools. No form, no email verification dance."
+        },
+        "q2": {
+          "q": "How does the pricing work?",
+          "a": "You pay per connected social account, per month. The first two are free and every account after that is $5/month. There are no plans to choose between and no seats — every feature applies to every account."
+        },
+        "q3": {
+          "q": "What counts as a connected account?",
+          "a": "One social profile connected to one workspace. A LinkedIn company page and a LinkedIn personal profile are two accounts. The same profile connected to two workspaces is also two."
+        },
+        "q4": {
+          "q": "Can I stop paying for an account?",
+          "a": "Yes. Disconnect it and it stops billing. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
+        },
+        "q5": {
+          "q": "Can I switch AIs without losing my work?",
+          "a": "Yes. Your workspace, connected accounts and post history live in Antwork, not inside any one AI. Install it in Claude today and Cursor tomorrow; both read the same workspace."
+        },
+        "q6": {
+          "q": "Is there a limit on posts or workspaces?",
+          "a": "No. Posts, workspaces, campaigns and media are unlimited on every account. Connected social accounts are the only thing counted."
+        },
+        "q7": {
+          "q": "How do I pay?",
+          "a": "By card, through Stripe. Billing is monthly and follows the accounts you had connected during the period."
+        },
+        "q8": {
+          "q": "Do I need to be a developer?",
+          "a": "No. Antwork works from any MCP-aware AI client — Claude, ChatGPT, Cursor — and from the Antwork web app if you would rather not use an AI at all."
+        }
+      },
+      "closing": {
+        "headline": "Ready to get started?",
+        "sub": "{free} accounts free. No credit card required.",
+        "docs": "View documentation"
       }
     },
     "blogListingCta": {

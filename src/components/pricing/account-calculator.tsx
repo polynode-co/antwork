@@ -26,12 +26,18 @@ export function AccountCalculator({
     included: string;
     billed: (n: number) => string;
     freeNote: string;
+    average: (amount: string) => string;
   };
 }) {
   const [accounts, setAccounts] = useState(FREE_ACCOUNT_ALLOWANCE + 1);
   const billed = Math.max(0, accounts - FREE_ACCOUNT_ALLOWANCE);
   const total = billed * ACCOUNT_PRICE_USD;
   const MAX = 12;
+  // Across ALL connected accounts, not just the billed ones — that is the whole
+  // point of showing it. The rate is flat, so the only thing this number can
+  // express is the free allowance being amortised, and it should decay towards
+  // the headline price rather than sit on it.
+  const average = accounts > 0 ? total / accounts : 0;
 
   return (
     <div className="w-full max-w-[620px] flex flex-col gap-7">
@@ -48,6 +54,11 @@ export function AccountCalculator({
         <span className="font-sans text-[13px] text-[#777777]">
           {billed === 0 ? labels.included : labels.billed(billed)}
         </span>
+        {billed > 0 && (
+          <span className="font-mono text-[11.5px] text-[#9A948C] tabular-nums">
+            {labels.average(`$${average.toFixed(2)}`)}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">
