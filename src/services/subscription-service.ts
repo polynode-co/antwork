@@ -14,6 +14,13 @@ export interface UserSubscription {
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
   plan: 'free' | 'pro';
+  /**
+   * Which pricing world this user is in. Surfaced to the client so the connect
+   * buttons can say what the NEXT account costs before the user starts an OAuth
+   * flow — being told the price after authorising, on a card form, reads as a
+   * bait and switch. Absent means legacy.
+   */
+  billingModel?: 'legacy' | 'usage';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;

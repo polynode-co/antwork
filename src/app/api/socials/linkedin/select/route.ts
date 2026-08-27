@@ -142,6 +142,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Set when the selection crosses the included allowance. The accounts are
+    // still written — as `pending_payment` — and a checkout is returned below.
+    let pendingPayment = false;
+    const pendingAccountIds: string[] = [];
+
     // Check social account limit before creating new accounts
     try {
       // Check if we're adding new accounts (not just reconnecting)
@@ -170,17 +175,13 @@ export async function POST(request: NextRequest) {
       // JSON rather than a redirect, because this route answers a fetch — the
       // select page navigates.
       if (error instanceof AccountPaymentRequiredError) {
-        const checkout = await createAccountCheckoutForSelection({
-          userId,
-          workspaceId,
-          platform: 'linkedin',
-          count: error.adding,
-        });
-        return NextResponse.json(
-          { error: error.message, code: 'account_payment_required', checkoutUrl: checkout },
-          { status: 402 }
-        );
-      }
+        // Do NOT return here. The accounts are written below as
+        // `pending_payment` so paying does not throw away the selection — the
+        // user picked these deliberately and should not have to pick them
+        // again after a card form. They are inert until the webhook activates
+        // them: `accountUsable` excludes `pending_payment`.
+        pendingPayment = true;
+      } else
       // The refusal itself: a product outcome, answered 403 with a stable code
       // the UI translates. Not an `$exception`.
       if (error instanceof SocialAccountLimitReachedError) {
@@ -279,7 +280,11 @@ export async function POST(request: NextRequest) {
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
             ...newAccountBillingFields(),
+            ...(pendingPayment
+              ? { isActive: false, billingState: 'pending_payment' as const }
+              : {}),
           });
+          if (pendingPayment) pendingAccountIds.push(newAccountRef.id);
           console.log(`[LinkedIn Select] Successfully created account: ${accountId} (doc ID: ${newAccountRef.id})`);
         }
       } catch (accountError) {
@@ -309,6 +314,61 @@ export async function POST(request: NextRequest) {
       via: 'account_select',
       accountCount: selectedAccounts.length,
     });
+
+    // The selection crossed the allowance. The accounts are written and inert;
+
+    // hand back a checkout that activates them, so paying does not cost the
+
+    // user their picks. A failure to create the session releases them rather
+
+    // than leaving accounts nobody will ever resolve.
+
+    if (pendingPayment) {
+
+      const checkoutUrl = await createAccountCheckoutForSelection({
+
+        userId,
+
+        workspaceId,
+
+        platform: 'linkedin',
+
+        pendingAccountIds,
+
+      });
+
+      if (!checkoutUrl) {
+
+        await Promise.all(
+
+          pendingAccountIds.map((id) =>
+
+            adminDb.collection('social_accounts').doc(id).delete()
+
+          )
+
+        );
+
+        return NextResponse.json(
+
+          { error: 'Could not start checkout. Please try again.', code: 'account_billing_unavailable' },
+
+          { status: 503 }
+
+        );
+
+      }
+
+      return NextResponse.json(
+
+        { code: 'account_payment_required', checkoutUrl, pending: pendingAccountIds.length },
+
+        { status: 402 }
+
+      );
+
+    }
+
 
     return NextResponse.json({
       success: true,
