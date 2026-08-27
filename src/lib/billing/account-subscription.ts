@@ -96,25 +96,6 @@ export async function getLiveAccountSubscription(
   return LIVE_SUBSCRIPTION_STATUSES.has(subscription.status) ? subscription : null;
 }
 
-/**
- * 00:00 UTC on the 1st of next month — when the first invoice falls due.
- *
- * Used as the Checkout `billing_cycle_anchor` so the card-capture step charges
- * NOTHING today (verified against the live test-mode API: `amount_total` comes
- * back 0 while the card is still collected and the merchant-initiated mandate
- * still set up). The user connects an account and sees a card form with no
- * amount attached to it, which is the frictionless property this pricing model
- * was built for.
- *
- * Always less than one month out, which Stripe requires of an anchor set at
- * creation, and it lands every customer on a common billing date.
- */
-export function firstOfNextMonthUtc(now = new Date()): number {
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth();
-  return Math.floor(Date.UTC(year + (month === 11 ? 1 : 0), (month + 1) % 12, 1) / 1000);
-}
-
 export type QuantitySyncResult =
   | { changed: false; reason: 'no_subscription' | 'not_configured' | 'already_correct'; quantity?: number }
   | { changed: true; from: number; to: number };
@@ -167,20 +148,7 @@ export async function syncAccountQuantity(
     return { changed: false, reason: 'already_correct', quantity: desired };
   }
 
-  // Before the first invoice, nothing is billed at all: checkout sets
-  // `billing_cycle_anchor` to the 1st of next month with no proration, so the
-  // remainder of the current month is free. Prorating a change made INSIDE that
-  // window would charge for a period the user's other accounts got for nothing
-  // — connect a 3rd account on the 27th and pay zero until the 1st, connect a
-  // 4th on the 29th and pay ~$0.32 for the same three days. One window, one
-  // rule.
-  //
-  // The anchor is a fixed reference, not a moving period boundary, so it stops
-  // being in the future the moment the first invoice is cut. The subscription
-  // is already in hand from the retrieve above, so this costs no extra call.
-  const preFirstInvoice = (subscription.billing_cycle_anchor ?? 0) * 1000 > Date.now();
-  const proration =
-    options.proration ?? (preFirstInvoice ? 'none' : 'create_prorations');
+  const proration = options.proration ?? 'create_prorations';
 
   await retryStripeCall(() =>
     // The ITEM, never `subscriptions.update` with an `items` array — that form
@@ -298,12 +266,20 @@ export async function createAccountCheckoutSession(input: {
         pending_account_ids: input.pendingAccountIds.join(','),
       },
       subscription_data: {
-        // Nothing is charged at card capture. The anchor pushes the first
-        // invoice to the 1st of next month and `none` suppresses the
-        // part-month proration that would otherwise be due immediately, so
-        // Checkout renders a $0 total and still collects the card.
-        billing_cycle_anchor: firstOfNextMonthUtc(),
-        proration_behavior: 'none',
+        // No `billing_cycle_anchor`. The cycle starts the moment they subscribe
+        // and renews on that date — the anniversary model every per-seat SaaS
+        // uses, and Stripe's own default.
+        //
+        // An anchor to the 1st was tried and removed. It created a stub period
+        // between subscribing and the 1st that had to be priced somehow, and
+        // every answer was wrong: charge it and Checkout shows a different
+        // amount to every customer; give it away and you have shipped an
+        // unadvertised trial of 0-31 days depending on the signup date; defer
+        // it and the first invoice exceeds the advertised price. Removing the
+        // anchor removes the stub period, so the question stops being asked.
+        //
+        // The free allowance is what makes charging here correct: two accounts
+        // cost nothing, so anyone reaching this screen has chosen to buy.
         metadata: {
           firebase_uid: input.userId,
           flow: ACCOUNT_BILLING_FLOW,

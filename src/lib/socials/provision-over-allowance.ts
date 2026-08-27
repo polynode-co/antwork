@@ -23,7 +23,9 @@ import { reportServerError } from '@/lib/server-error-reporting';
  *    so one more account created a SECOND subscription beside the first and
  *    billed the user twice.
  *  - No card yet. Park the account in `pending_payment` and redirect to
- *    Checkout, which charges nothing today and exists only to capture the card.
+ *    Checkout, which bills the first month and starts the subscription. The two
+ *    included accounts are the free tier, so anyone reaching this point has
+ *    chosen to buy.
  *
  * The pending document is written NOW rather than parked in `oauth_sessions`,
  * whose ten-minute TTL a user looking for their card will blow straight
