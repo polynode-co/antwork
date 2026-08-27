@@ -11,7 +11,6 @@ import {
   ChartColumn,
   FileText,
   Image as ImageIcon,
-  Crown,
   PenSquare,
   Share2,
   ChevronsUpDown,
@@ -30,6 +29,9 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { useAuth } from "@/components/auth/auth-context"
 import { useSubscription } from "@/hooks/use-subscription"
+import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
+import { FREE_ACCOUNT_ALLOWANCE } from "@/lib/plan-limits"
+import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
 import { getImageUrl } from "@/lib/image-utils"
@@ -48,69 +50,128 @@ type NavItem = {
   href: string
   match: string
   icon: LucideIcon
+  /** Which labelled block the item sits under. */
+  group: "create" | "setup"
 }
 
 function NavLink({
   item,
   isActive,
   label,
+  count,
   onClick,
 }: {
   item: NavItem
   isActive: boolean
   label: string
+  /** Suppressed at zero: "Posts 0" is noise, and the page says it better. */
+  count?: number
   onClick: () => void
 }) {
   return (
     <button
       onClick={onClick}
-      className={[
-        "relative flex items-center gap-3 w-full px-3 py-2.5 transition-colors text-left",
+      className={cn(
+        "relative flex items-center justify-between gap-3 w-full rounded-[4px] px-2.5 py-2.5 text-left transition-colors",
         isActive
-          ? "bg-flame-tint text-ink font-semibold"
-          : "text-[#1A1A1A] hover:bg-[#1A1A1A]/[0.04]",
-      ].join(" ")}
-    >
-      {isActive && (
-        <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-flame" />
+          ? "bg-flame-tint border-l-2 border-flame pl-2"
+          : "hover:bg-ink/[0.04]",
       )}
-      <item.icon
-        className={`h-[18px] w-[18px] shrink-0 ${isActive ? "text-[#FF6D1F]" : ""}`}
-        strokeWidth={isActive ? 2.25 : 1.75}
-      />
-      <span className="font-sans text-[14px] font-medium tracking-tight">{label}</span>
+    >
+      <span className="flex items-center gap-[11px] min-w-0">
+        <item.icon
+          className={cn("h-4 w-4 shrink-0", isActive ? "text-flame" : "text-ink-muted")}
+          strokeWidth={isActive ? 2.25 : 1.75}
+        />
+        <span
+          className={cn(
+            "font-sans text-[14px] truncate",
+            isActive ? "font-semibold text-ink" : "text-ink-soft",
+          )}
+        >
+          {label}
+        </span>
+      </span>
+      {count !== undefined && count > 0 && (
+        <span className="font-mono text-[11px] text-[#8C857D] shrink-0 tabular-nums">
+          {count}
+        </span>
+      )}
     </button>
   )
 }
 
-function UpgradeBanner() {
+/** Mono block label. Two groups is enough to stop the list reading as one run. */
+function NavGroupLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="px-2.5 pb-2 pt-[22px] first:pt-0">
+      <span className="font-mono text-[9px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">
+        {children}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * What the free allowance has left, and what the next account costs.
+ *
+ * This replaced an "upgrade" banner that named a plan nobody is on any more:
+ * pricing is per connected account now, so the question is not "which tier"
+ * but "how many of the free two are gone". The meter is one segment per free
+ * slot plus one for the next account, because at an allowance of two a
+ * percentage bar is a worse way of saying "one left".
+ *
+ * Hidden once billing has started. Past the allowance there is no allowance to
+ * report, and the accounts page is where a bill belongs.
+ */
+function UsageCard({ accountCount }: { accountCount: number }) {
   const { getCurrentPlan } = useSubscription()
   const router = useRouter()
   const t = useTranslations("sidebar")
+  const { currentWorkspace } = useWorkspace()
 
-  const plan = getCurrentPlan()
-  const justPaid =
-    typeof window !== "undefined" &&
-    localStorage.getItem("antwork_payment_completed") === "true"
-  if (justPaid && plan === "free") localStorage.removeItem("antwork_payment_completed")
-  if (plan !== "free") return null
+  if (getCurrentPlan() !== "free" || accountCount > FREE_ACCOUNT_ALLOWANCE) return null
+
+  const used = Math.min(accountCount, FREE_ACCOUNT_ALLOWANCE)
+  const segments = FREE_ACCOUNT_ALLOWANCE + 1
 
   return (
-    <button
-      onClick={() => router.push("/pricing")}
-      className="w-full flex items-center gap-2 px-3 py-2.5 bg-[#FFF7F2] hover:bg-[#FFE8D9] border border-[#F7D6C1] transition-colors"
-    >
-      <Crown className="h-3 w-3 flex-shrink-0 text-[#FF6D1F]" />
-      <span className="font-sans text-[12px] font-medium truncate text-[#1A1A1A]">
-        {t("freePlan")}
-      </span>
-      <span className="ml-auto font-sans text-[11px] font-semibold text-[#FF6D1F]">
-        {t("upgrade")}
-      </span>
-    </button>
+    <div className="w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[9px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+          {t("freePlan")}
+        </span>
+        <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
+          {t("usageOf", { used, total: FREE_ACCOUNT_ALLOWANCE })}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1" aria-hidden>
+        {Array.from({ length: segments }, (_, i) => (
+          <span
+            key={i}
+            className={cn("flex-1 h-[5px] rounded-[3px]", i < used ? "bg-flame" : "bg-rule")}
+          />
+        ))}
+      </div>
+
+      <p className="font-sans text-[11px] leading-[16px] text-ink-muted">
+        {t("nextAccountCost", { price: ACCOUNT_PRICE_USD })}
+      </p>
+
+      <button
+        type="button"
+        onClick={() => router.push(`/workspace/${currentWorkspace?.id}/connections` as never)}
+        className="w-full inline-flex items-center justify-center gap-[7px] px-2.5 py-2.5 bg-flame-tint border-[1.5px] border-ink rounded-[3px] hover:bg-flame hover:text-white transition-colors group"
+      >
+        <Plus className="w-3 h-3 shrink-0 text-flame group-hover:text-white" strokeWidth={2.5} />
+        <span className="font-sans text-[12px] font-semibold text-ink group-hover:text-white">
+          {t("addAccount")}
+        </span>
+      </button>
+    </div>
   )
 }
-
 
 /** The workspace mark, at whatever size the caller needs. */
 function WorkspaceMark({
@@ -138,7 +199,7 @@ function WorkspaceMark({
   return (
     <span
       className={cn(
-        "flex items-center justify-center shrink-0 bg-flame text-[13px] font-bold text-ink",
+        "flex items-center justify-center shrink-0 bg-flame text-[13px] font-bold text-white",
         className
       )}
     >
@@ -159,7 +220,13 @@ function WorkspaceMark({
  * a menu is not the place for it, and it can come back on a settings screen if
  * anyone misses it.
  */
-function WorkspaceSwitcher({ onOpenSettings }: { onOpenSettings: () => void }) {
+function WorkspaceSwitcher({
+  onOpenSettings,
+  accountCount,
+}: {
+  onOpenSettings: () => void
+  accountCount: number
+}) {
   const router = useRouter()
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
@@ -190,19 +257,27 @@ function WorkspaceSwitcher({ onOpenSettings }: { onOpenSettings: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
+        {/* A raised card rather than a bare row: it is the one control in here
+            that changes what every other item points at, and it was reading as
+            a heading. */}
         <button
           type="button"
-          className="flex items-center gap-2.5 min-w-0 flex-1 px-1.5 py-1 -mx-1.5 hover:bg-[#1A1A1A]/[0.04] transition-colors text-left"
+          className="flex items-center gap-2.5 w-full min-w-0 px-[11px] py-2.5 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] hover:bg-band transition-colors text-left"
         >
           <WorkspaceMark
             name={currentWorkspace.name}
             logoUrl={currentWorkspace.logoUrl}
-            className="w-7 h-7"
+            className="w-7 h-7 rounded-[4px] text-white"
           />
-          <span className="min-w-0 flex-1 font-sans text-[15px] font-bold text-ink tracking-[-0.01em] truncate">
-            {currentWorkspace.name}
+          <span className="min-w-0 flex-1 flex flex-col gap-[1px]">
+            <span className="font-sans text-[14px] font-semibold text-ink truncate">
+              {currentWorkspace.name}
+            </span>
+            <span className="font-mono text-[10px] text-ink-muted truncate">
+              {t("accountCount", { count: accountCount })}
+            </span>
           </span>
-          <ChevronsUpDown className="w-3.5 h-3.5 shrink-0 text-ink-muted" strokeWidth={2} />
+          <ChevronsUpDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -250,28 +325,44 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const router = useRouter()
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
-  const { currentWorkspace } = useWorkspace()
+  const { currentWorkspace, scheduledPosts } = useWorkspace()
   const { user, userProfile } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const isMobile = useIsMobile()
 
   if (!currentWorkspace) return null
 
   const wsId = currentWorkspace.id
+
+  // Grouped, because the six were one undifferentiated run and four of them are
+  // things you DO while two are things you SET UP once. Connections still leads
+  // its group — it is where a new account lands after signup and nothing works
+  // until it is done — and Analytics still trails, because it only reports what
+  // the others produced.
   const inspectorItems: NavItem[] = [
-    // Connections leads: it is where a new account lands after signup, and
-    // nothing else in here does anything until an AI and an account are wired
-    // up. `match` stays "/connections" — the old "/socials" path only ever
-    // renders a redirect now, so it never needs to light a nav item.
-    { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Share2 },
-    { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare },
-    { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
-    { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
-    { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
-    // Analytics last, for the mirror of the reason Connections is first: it
-    // reads what everything above it produced, so it says nothing at all until
-    // there are published posts to measure.
-    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
+    { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare, group: "create" },
+    { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar, group: "create" },
+    { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText, group: "create" },
+    { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon, group: "create" },
+    // `match` stays "/connections" — the old "/socials" path only ever renders
+    // a redirect now, so it never needs to light a nav item.
+    { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Share2, group: "setup" },
+    { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn, group: "setup" },
+  ]
+
+  // Counts come from context the sidebar already has — no request is added for
+  // a number in a nav row. Scheduled-only for the calendar: a calendar counts
+  // what is still coming, and published posts are the Posts page's business.
+  const counts: Record<string, number | undefined> = {
+    posts: scheduledPosts.length,
+    calendar: scheduledPosts.filter((p) => p.status === "scheduled").length,
+    connections: socialAccounts.length,
+  }
+
+  const groups: Array<{ key: "create" | "setup"; items: NavItem[] }> = [
+    { key: "create", items: inspectorItems.filter((i) => i.group === "create") },
+    { key: "setup", items: inspectorItems.filter((i) => i.group === "setup") },
   ]
 
   return (
@@ -284,31 +375,40 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       className="bg-[#FAF7F1] border-r border-[#E5E2DC] h-full flex flex-col overflow-hidden"
       {...props}
     >
-      <SidebarHeader className="relative flex flex-row items-center px-4 py-4 h-14 border-b border-rule bg-band shrink-0">
-        <WorkspaceSwitcher onOpenSettings={() => setWorkspaceModalOpen(true)} />
+      <SidebarHeader className="px-3.5 pt-4 pb-0 bg-band shrink-0">
+        <WorkspaceSwitcher
+          onOpenSettings={() => setWorkspaceModalOpen(true)}
+          accountCount={socialAccounts.length}
+        />
       </SidebarHeader>
 
-      <SidebarContent className="px-2 pt-4 pb-4 bg-[#FAF7F1] scrollbar-hide flex-1">
-        <div className="flex flex-col gap-1">
-          {inspectorItems.map((item) => (
-            <NavLink
-              key={item.key}
-              item={item}
-              isActive={pathname?.includes(item.match) || false}
-              label={t(item.labelKey)}
-              onClick={() => router.push(item.href)}
-            />
-          ))}
-        </div>
+      <SidebarContent className="px-3.5 pt-[22px] pb-4 bg-band scrollbar-hide flex-1">
+        {groups.map((group) => (
+          <div key={group.key} className="flex flex-col">
+            <NavGroupLabel>{t(`groups.${group.key}`)}</NavGroupLabel>
+            <div className="flex flex-col gap-0.5">
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.key}
+                  item={item}
+                  isActive={pathname?.includes(item.match) || false}
+                  label={t(item.labelKey)}
+                  count={counts[item.key]}
+                  onClick={() => router.push(item.href)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
       </SidebarContent>
 
-      <SidebarFooter className="p-2 bg-band border-t border-rule shrink-0 flex flex-col gap-2">
-        <UpgradeBanner />
+      <SidebarFooter className="px-3.5 pt-0 pb-3.5 bg-band shrink-0 flex flex-col gap-3">
+        <UsageCard accountCount={socialAccounts.length} />
         {/* The account menu used to sit at the foot of the rail. Same job, same
             place in the layout — one column further right. */}
-        <div className="flex items-center gap-2.5 px-1">
+        <div className="flex items-center gap-2.5 px-1.5 pt-3 border-t border-rule">
           <UserMenu />
-          <span className="min-w-0 flex-1 font-sans text-[12px] text-ink-muted truncate">
+          <span className="min-w-0 flex-1 font-sans text-[13px] text-ink-soft truncate">
             {userProfile?.displayName || user?.email || ""}
           </span>
         </div>

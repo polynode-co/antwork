@@ -137,7 +137,12 @@
     "featureSchedulingDesc": "Programa y visualiza tu contenido",
     "featureAiAgent": "Agente IA",
     "featureAiAgentDesc": "Chatea con una IA que conoce tu marca",
-    "connections": "Conexiones"
+    "connections": "Conexiones",
+    "groups": {
+      "create": "Crear",
+      "setup": "Configuración"
+    },
+    "accountCount": "{count, plural, =0 {sin cuentas} one {# cuenta} other {# cuentas}}"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -6554,7 +6559,10 @@
   "sidebar": {
     "freePlan": "plan gratuito",
     "freePlanUpgrade": "plan gratuito — mejora para más",
-    "upgrade": "mejorar"
+    "upgrade": "mejorar",
+    "usageOf": "{used} de {total}",
+    "nextAccountCost": "Una tercera cuenta añade {price} $ / mes.",
+    "addAccount": "Añadir cuenta"
   },
   "aiNative": {
     "header": {
