@@ -70,8 +70,9 @@ export function LandingHeader() {
   return (
     <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-[#E5E2DC]">
       <div className="flex items-center justify-between px-6 md:px-12 lg:px-[72px] py-4 md:py-5">
-        {/* Logo — the ant sits bare, no tile. It is a silhouette with its own
-            negative space, and boxing it just fought the mark. */}
+        {/* Logo — the ant sits bare, no tile. Boxing it fought the mark when
+            it was a silhouette and fights it more now that it carries its own
+            colour. */}
         <Link href="/" className="flex items-center gap-3 group">
           <Image
             src="/logo.svg"
