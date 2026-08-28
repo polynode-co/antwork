@@ -392,8 +392,12 @@ export function ComposeSidebar({
             preview above it so the actions read as a separate decision, and
             capped in height so a long options panel cannot push Post now off
             the bottom of the viewport. */}
-        <div className="flex-shrink-0 max-h-[52%] overflow-y-auto overflow-x-hidden border-t border-[#D8D3C9] bg-band pl-4 pr-6 py-5 compose-sidebar-scrollbar">
-          <div className="flex flex-col gap-6 w-full min-w-0">
+        {/* The foot no longer scrolls as a whole — ComposeActions scrolls its
+            options and keeps the timing control and the publish buttons
+            pinned, so a tall platform panel cannot push Post now out of
+            sight. This just bounds the height it gets to work within. */}
+        <div className="flex-shrink-0 flex flex-col max-h-[52%] overflow-hidden border-t border-[#D8D3C9] bg-band pl-4 pr-6 py-5">
+          <div className="flex flex-col gap-6 w-full min-w-0 min-h-0 flex-1">
             <ComposeActions
               mode={mode}
               // The pickers live beside the editor now; the rail keeps the

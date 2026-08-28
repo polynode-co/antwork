@@ -12,6 +12,7 @@ import {
   PlatformOptionAccount,
   PlatformOptionChip,
   PlatformOptionField,
+  PlatformOptionHeader,
   PlatformOptionLabel,
   PlatformOptionNote,
   PlatformOptionToggle,
@@ -791,7 +792,10 @@ export function ComposeActions({
   }, [selectedPinterestAccounts])
 
   return (
-    <div className="flex flex-col gap-6 w-full min-w-0">
+    // `min-h-0 flex-1` so the options region below can be the thing that
+    // scrolls. Both are inert outside a flex column, which is what the
+    // destination-only and review callers give it.
+    <div className="flex flex-col gap-6 w-full min-w-0 min-h-0 flex-1">
       {/* Review Actions - Only show in review mode */}
       {!destinationOnly && mode === 'review' && (
         <div className="flex flex-col gap-4 w-full min-w-0">
@@ -1073,7 +1077,17 @@ export function ComposeActions({
           actions below the configs, so it must stay mounted whenever they are
           needed — only the heading is conditional. */}
       {!destinationOnly && (mode === 'compose' || mode === 'review') && socialAccounts.length > 0 && (
-        <div className="flex flex-col gap-4 w-full min-w-0">
+        <div className="flex flex-col gap-4 w-full min-w-0 min-h-0 flex-1">
+          {/* The options scroll; the timing control and the publish buttons
+              below them do not.
+              
+              All of it used to sit in one scrolling box. Select a TikTok
+              account and the panel grows a privacy select, a comments toggle,
+              three disclosure toggles and two legal notes — so "When to
+              publish" and "Post now" were pushed below the fold, and the
+              actions you came to the rail for were the ones you had to go
+              looking for. */}
+          <div className="flex flex-col gap-4 min-h-0 flex-1 overflow-y-auto overflow-x-hidden compose-sidebar-scrollbar -mr-2 pr-2">
           {/* Heads the per-platform configuration below — boards, reel
               settings, communities. Its copy used to read "When to Publish",
               which described the timing control further down instead, so the
@@ -1096,43 +1110,15 @@ export function ComposeActions({
 
                   return (
                     <div key={account.id} className="flex flex-col gap-4">
-                      <div className="flex items-center gap-2">
-                        {getPlatformLogo(platform) && (
-                          <div className="relative w-5 h-5 flex-shrink-0">
-                            <Image
-                              src={getPlatformLogo(platform)!}
-                              alt={platform}
-                              width={20}
-                              height={20}
-                              className="object-contain w-full h-full"
-                            />
-                          </div>
-                        )}
-                        <label className="text-sm font-medium text-ink-soft">
-                          {/* Instagram-only now — see selectedInstagramFacebookPostAccounts.
-                              The prop and state keys keep their old name because
-                              they are persisted in saved draft state. */}
-                          {account.accountName || 'Instagram'}
-                        </label>
-                      </div>
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
                       
-                      {/* Publish Type Dropdown */}
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-ink-soft uppercase tracking-wide">{t('publishType')}</span>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Info className="h-3 w-3 text-ink-faint cursor-help" />
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                                <p className="text-sm text-ink-soft">
-                                  {t('tooltips.instagramFacebookPublishType')}
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
+                      <PlatformOptionField
+                        label={t('publishType')}
+                        hint={t('tooltips.instagramFacebookPublishType')}
+                      >
                         <Select
                           value={publishType}
                           onValueChange={(value: 'timeline' | 'story') => {
@@ -1142,7 +1128,7 @@ export function ComposeActions({
                           }}
                           disabled={isReadOnly}
                         >
-                          <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
+                          <SelectTrigger className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1150,7 +1136,7 @@ export function ComposeActions({
                             <SelectItem value="story">{t('story')}</SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
+                      </PlatformOptionField>
                     </div>
                   )
                 })}
@@ -1172,41 +1158,15 @@ export function ComposeActions({
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                      {getPlatformLogo('pinterest') && (
-                        <div className="relative w-5 h-5 flex-shrink-0">
-                          <Image
-                            src={getPlatformLogo('pinterest')!}
-                            alt="Pinterest"
-                            width={20}
-                            height={20}
-                            className="object-contain w-full h-full"
-                          />
-                        </div>
-                      )}
-                      <label className="text-sm font-medium text-ink-soft">
-                        {account.accountName || 'Pinterest'}
-                      </label>
-                    </div>
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
                     
-                    {/* Board Selection */}
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-ink-soft uppercase tracking-wide">{t('board')}</span>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Info className="h-3 w-3 text-ink-faint cursor-help" />
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                                <p className="text-sm text-ink-soft">
-                                  {t('tooltips.pinterestBoard')}
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
+                    <PlatformOptionField
+                      label={t('board')}
+                      hint={t('tooltips.pinterestBoard')}
+                      action={
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -1228,7 +1188,8 @@ export function ComposeActions({
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
-                      </div>
+                      }
+                    >
                       <Select
                           value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
                           onValueChange={(value) => {
@@ -1246,7 +1207,7 @@ export function ComposeActions({
                           }}
                           disabled={isReadOnly}
                         >
-                          <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
+                          <SelectTrigger className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}>
                             <SelectValue placeholder={boards.length === 0 ? t('selectBoard') : t('selectBoard')} />
                           </SelectTrigger>
                           <SelectContent>
@@ -1280,25 +1241,17 @@ export function ComposeActions({
                             )}
                           </SelectContent>
                         </Select>
-                    </div>
+                    </PlatformOptionField>
 
-                    {/* Pin Title */}
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-ink-soft uppercase tracking-wide">{t('titleOptional')}</span>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-ink-faint cursor-help" />
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                              <p className="text-sm text-ink-soft">
-                                {t('tooltips.pinterestPinTitle')}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
+                    <PlatformOptionField
+                      label={t('titleOptional')}
+                      hint={t('tooltips.pinterestPinTitle')}
+                      action={
+                        <span className="font-mono text-[10px] text-ink-muted tabular-nums">
+                          {pinTitle.length}/100
+                        </span>
+                      }
+                    >
                       <Input
                         value={pinTitle}
                         onChange={(e) => {
@@ -1309,12 +1262,9 @@ export function ComposeActions({
                         placeholder={t('pinTitlePlaceholder')}
                         maxLength={100}
                         disabled={isReadOnly}
-                        className={cn("w-full border-rule placeholder:text-ink-faint", isReadOnly && "opacity-50 cursor-not-allowed")}
+                        className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
-                      <span className="text-xs text-ink-muted">
-                        {pinTitle.length}/100
-                      </span>
-                    </div>
+                    </PlatformOptionField>
                   </div>
                 )
               })}
@@ -1487,14 +1437,10 @@ export function ComposeActions({
 
                 return (
                   <div key={account.id} className="flex flex-col gap-[18px]">
-                    <div className="flex items-center justify-between gap-3">
-                      <PlatformOptionLabel>{t('publishingOptions')}</PlatformOptionLabel>
-                      <PlatformOptionChip platform="tiktok" />
-                    </div>
-
-                    <PlatformOptionAccount account={account} />
-
-                    <div className="h-px w-full bg-rule" />
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
 
                     <PlatformOptionField label={t('whoCanSeeThis')} hint={privacyHint}>
                       <Select
@@ -1637,22 +1583,10 @@ export function ComposeActions({
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                      {getPlatformLogo('instagram') && (
-                        <div className="relative w-5 h-5 flex-shrink-0">
-                          <Image
-                            src={getPlatformLogo('instagram')!}
-                            alt="Instagram"
-                            width={20}
-                            height={20}
-                            className="object-contain w-full h-full"
-                          />
-                        </div>
-                      )}
-                      <label className="text-sm font-medium text-ink-soft">
-                        {account.accountName || 'Instagram'}
-                      </label>
-                    </div>
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
                     
                     {/* Post to Grid Toggle */}
                       <PlatformOptionToggle
@@ -1684,42 +1618,19 @@ export function ComposeActions({
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                      {getPlatformLogo('youtube') && (
-                        <div className="relative w-5 h-5 flex-shrink-0">
-                          <Image
-                            src={getPlatformLogo('youtube')!}
-                            alt="YouTube"
-                            width={20}
-                            height={20}
-                            className="object-contain w-full h-full"
-                          />
-                        </div>
-                      )}
-                      <label className="text-sm font-medium text-ink-soft">
-                        {account.accountName || 'YouTube'}
-                      </label>
-                    </div>
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
                     
-                    {/* Privacy Settings */}
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-ink-soft uppercase tracking-wide">{t('privacy')}</span>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-ink-faint cursor-help" />
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                              <p className="text-sm text-ink-soft">
-                                {privacyStatus === 'public' ? t('tooltips.youtubePrivacyPublic') :
-                                 privacyStatus === 'private' ? t('tooltips.youtubePrivacyPrivate') :
-                                 t('tooltips.youtubePrivacyUnlisted')}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
+                    <PlatformOptionField
+                      label={t('whoCanSeeThis')}
+                      hint={
+                        privacyStatus === 'public' ? t('tooltips.youtubePrivacyPublic') :
+                        privacyStatus === 'private' ? t('tooltips.youtubePrivacyPrivate') :
+                        t('tooltips.youtubePrivacyUnlisted')
+                      }
+                    >
                       <Select
                         value={privacyStatus}
                         onValueChange={(value) => {
@@ -1729,7 +1640,7 @@ export function ComposeActions({
                         }}
                         disabled={isReadOnly}
                       >
-                        <SelectTrigger className={cn("w-full", isReadOnly && "opacity-50 cursor-not-allowed")}>
+                        <SelectTrigger className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1738,7 +1649,7 @@ export function ComposeActions({
                           <SelectItem value="unlisted">{t('privacyUnlisted')}</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
+                    </PlatformOptionField>
                   </div>
                 )
               })}
@@ -1746,9 +1657,11 @@ export function ComposeActions({
             </>
           )}
           
+          </div>
+
           {/* Separator before publish mode toggle - only show if there are platform configs */}
           {(selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramReelsAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
-            <div className="border-t border-rule"></div>
+            <div className="border-t border-rule shrink-0"></div>
           )}
           
           {/* When to Publish.
