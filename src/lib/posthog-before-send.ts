@@ -1,6 +1,7 @@
 import type { CaptureResult } from 'posthog-js'
 
 import { detectAutomation } from '@/lib/automation-detection'
+import { classifyChannel } from '@/lib/analytics/channel'
 
 /**
  * The `before_send` hook, shared by every `posthog.init` in the app.
@@ -111,6 +112,28 @@ export function createBeforeSend(appEnv: string) {
         ...event.properties,
         is_automated: automation.isAutomated,
         automation_reason: automation.reason,
+        // Acquisition channel, resolved from what the SDK has already put on
+        // this event. PostHog's own `$channel_type` is null on every event in
+        // this project, so without this the only grouping available is reading
+        // raw referrer strings — which files our own domain as the second
+        // largest "source" and hides AI assistants inside `referral`.
+        //
+        // Stamped here rather than derived at query time because the visitor
+        // who never signs up has no person record to attribute later, and
+        // because `$referring_domain` is only correct on the first pageview of
+        // a session — by the time a query runs, the raw value has moved on.
+        //
+        // NOT yet projected as a column on the `human_events` view. That view
+        // documents the rule: ClickHouse cannot infer a type for a property it
+        // has never seen, and a coalesce over one fails the whole SELECT — so a
+        // projection must wait until prd events actually carry the property.
+        // Add `properties.channel AS channel` there once this has shipped.
+        channel: classifyChannel({
+          referringDomain: event.properties?.$referring_domain as string | undefined,
+          utmSource: event.properties?.utm_source as string | undefined,
+          utmMedium: event.properties?.utm_medium as string | undefined,
+          host: event.properties?.$host as string | undefined,
+        }),
         // The environment (dev/prd) and the deploy this came from. Stamped here,
         // not via `posthog.register()`: a super property is cleared by
         // `posthog.reset()` and `loaded` does not run again on an already-loaded

@@ -115,3 +115,30 @@ describe('createBeforeSend and person profiles', () => {
     expect(beforeSend(pageview())?.properties).not.toHaveProperty('$process_person_profile')
   })
 })
+
+describe('channel stamping', () => {
+  const send = createBeforeSend('prd')
+  const stamp = (properties: Record<string, unknown>) =>
+    send({
+      event: '$pageview',
+      properties,
+    } as unknown as Parameters<ReturnType<typeof createBeforeSend>>[0])?.properties?.channel
+
+  it('stamps a channel on every event', () => {
+    // Not only pageviews: an event with no acquisition context still carries a
+    // channel, so a funnel can group by it without a join.
+    expect(stamp({ $referring_domain: 'www.linkedin.com', $host: 'antwork.io' })).toBe('social')
+    expect(stamp({ $referring_domain: '$direct', $host: 'antwork.io' })).toBe('direct')
+  })
+
+  it('files our own domain as internal rather than a source', () => {
+    expect(stamp({ $referring_domain: 'antwork.io', $host: 'antwork.io' })).toBe('internal')
+  })
+
+  it('survives an event with no properties at all', () => {
+    // The SDK sends some events before any of our context exists; a throw here
+    // would drop the event entirely.
+    expect(() => stamp({})).not.toThrow()
+    expect(stamp({})).toBe('direct')
+  })
+})
