@@ -4334,11 +4334,11 @@
       "other": "Other"
     },
     "sort": {
-      "sortBy": "Sort By",
-      "dateNewest": "Date (Newest)",
-      "dateOldest": "Date (Oldest)",
-      "nameAZ": "Name (A-Z)",
-      "nameZA": "Name (Z-A)"
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "largest": "Largest",
+      "name": "Name",
+      "label": "Sort"
     },
     "selected": "selected",
     "loading": "Loading media...",
@@ -4875,7 +4875,8 @@
       "failedCopyCode": "Failed to copy confirmation code",
       "allPlatformsDeselected": "Account deselected. Pick one before saving.",
       "deletePostsFromPostsPage": "Please delete posts from the posts page",
-      "accountNeedsReconnection": "Account needs reconnection: {accounts}. Please go to Social Connections to reconnect."
+      "accountNeedsReconnection": "Account needs reconnection: {accounts}. Please go to Social Connections to reconnect.",
+      "cannotReschedulePast": "You cannot schedule a post in the past."
     }
   },
   "subscription": {
