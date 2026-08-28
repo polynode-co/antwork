@@ -130,6 +130,11 @@ function NavGroupLabel({ children }: { children: React.ReactNode }) {
  * per workspace. Fed the focused workspace's list instead, this card sat in
  * front of someone paying for five accounts reading "1 of 2" — the hide-past-
  * the-allowance rule below can never fire on a count that resets per workspace.
+ *
+ * The line under the meter reads off `remaining` rather than naming a position
+ * in the sequence. It used to say "a third account adds $5" at every count the
+ * card renders at, which is true only at the last of them — on an empty
+ * workspace it priced an account two connections away.
  */
 function UsageCard({ accountCount }: { accountCount: number | null }) {
   const { getCurrentPlan } = useSubscription()
@@ -143,6 +148,7 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
   if (getCurrentPlan() !== "free" || accountCount > FREE_ACCOUNT_ALLOWANCE) return null
 
   const used = Math.min(accountCount, FREE_ACCOUNT_ALLOWANCE)
+  const remaining = FREE_ACCOUNT_ALLOWANCE - used
   const segments = FREE_ACCOUNT_ALLOWANCE + 1
 
   return (
@@ -166,7 +172,9 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
       </div>
 
       <p className="font-sans text-[11px] leading-[16px] text-ink-muted">
-        {t("nextAccountCost", { price: ACCOUNT_PRICE_USD })}
+        {remaining > 0
+          ? t("allowanceLeft", { remaining, price: ACCOUNT_PRICE_USD })
+          : t("allowanceUsed", { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD })}
       </p>
 
       <button

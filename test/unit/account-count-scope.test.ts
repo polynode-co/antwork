@@ -95,6 +95,15 @@ describe('the sidebar allowance meter counts what it bills', () => {
     expect(SIDEBAR).toContain('accountCount={socialAccounts.length}')
   })
 
+  it('prices the next account off what is left, not a fixed position', () => {
+    // "A third account adds $5" was printed at every count the card renders
+    // at, and is true only at the last of them. On an empty workspace it
+    // priced an account two connections away.
+    expect(SIDEBAR).toContain('remaining > 0')
+    expect(en.sidebar).not.toHaveProperty('nextAccountCost')
+    expect(en.sidebar.allowanceLeft).toContain('{remaining')
+  })
+
   it('renders nothing until the count lands', () => {
     // Zero is a real answer, so a null count cannot fall back to a number from
     // a smaller set without reintroducing the bug.

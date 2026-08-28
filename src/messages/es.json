@@ -6727,7 +6727,8 @@
     "freePlanUpgrade": "plan gratuito — mejora para más",
     "upgrade": "mejorar",
     "usageOf": "{used} de {total}",
-    "nextAccountCost": "Una tercera cuenta añade {price} $ / mes.",
+    "allowanceLeft": "{remaining, plural, one {Te queda # cuenta gratuita} other {Te quedan # cuentas gratuitas}}. Después {price} $ al mes cada una.",
+    "allowanceUsed": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
     "addAccount": "Añadir cuenta"
   },
   "aiNative": {
