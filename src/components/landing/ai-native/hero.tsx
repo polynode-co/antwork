@@ -127,37 +127,29 @@ export function Hero() {
       <HeroGrid />
       <HeroDecorations />
 
-      {/* Uneed awards — self-hosted so they survive the badge host going away,
-          both linking back to the listing.
+      {/* Uneed award — self-hosted so it survives the badge host going away,
+          linking back to the listing.
 
-          Sized by HEIGHT rather than width: the two badges are 639x171 and
-          702x171, so matching widths would render them at different heights and
-          the pair would read as misaligned. One shared height, `w-auto`, and
-          each keeps its own aspect. */}
-      <div className="flex flex-wrap items-center justify-center gap-3 md:gap-4">
-        {[
-          { src: '/uneed-product-of-the-day.png', alt: t('awardAlt'), w: 639 },
-          { src: '/uneed-product-of-the-week.png', alt: t('awardWeekAlt'), w: 702 },
-        ].map((badge) => (
-          <a
-            key={badge.src}
-            href="https://www.uneed.best/tool/antwork"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-transform hover:-translate-y-0.5"
-            aria-label={badge.alt}
-          >
-            <Image
-              src={badge.src}
-              alt={badge.alt}
-              width={badge.w}
-              height={171}
-              priority
-              className="w-auto h-[51px] md:h-[58px]"
-            />
-          </a>
-        ))}
-      </div>
+          One badge, not the pair it briefly was: two rows of laurels above the
+          headline read as decoration rather than proof, and the weekly win says
+          nothing the daily one does not. Sized by height so the art keeps its
+          own aspect. */}
+      <a
+        href="https://www.uneed.best/tool/antwork"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="transition-transform hover:-translate-y-0.5"
+        aria-label={t('awardAlt')}
+      >
+        <Image
+          src="/uneed-product-of-the-day.png"
+          alt={t('awardAlt')}
+          width={639}
+          height={171}
+          priority
+          className="w-auto h-[51px] md:h-[58px]"
+        />
+      </a>
 
       {/* Headline */}
       <h1 className="font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
