@@ -4045,8 +4045,6 @@
       "schedule": "Schedule",
       "selectTargetPlatform": "Select a target platform",
       "choosePlatformToPreview": "Choose at least one platform to see the preview",
-      "clickToScroll": "Click to scroll",
-      "clickAgainToLock": "Click again to lock",
       "previewNotAvailable": "Preview not available for this platform",
       "aiNotAvailable": "AI Chat not available",
       "aiNotAvailableDesc": "Configure your workspace to use AI chat"

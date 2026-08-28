@@ -34,6 +34,10 @@ export function ComposePreviewCard({
   const text = post.content?.text?.trim() ?? ''
   const media = post.content?.mediaUrls ?? []
   const name = account.accountName || account.accountHandle || ''
+  // LinkedIn personal accounts store the same string in both fields, so the
+  // subtitle was repeating the line directly above it: "Iker Gonzalez" over
+  // "Iker Gonzalez · now".
+  const handle = account.accountHandle && account.accountHandle !== name ? account.accountHandle : null
 
   const actions = [
     { key: 'like', Icon: ThumbsUp },
@@ -54,7 +58,7 @@ export function ComposePreviewCard({
         <div className="flex flex-col gap-0.5 min-w-0">
           <span className="font-sans text-[13px] font-semibold text-ink truncate">{name}</span>
           <span className="font-sans text-[11px] text-ink-muted truncate">
-            {[account.accountHandle, t('previewNow')].filter(Boolean).join(' · ')}
+            {[handle, t('previewNow')].filter(Boolean).join(' · ')}
           </span>
         </div>
       </div>
@@ -84,10 +88,14 @@ export function ComposePreviewCard({
 
       <div className="h-px bg-rule" />
 
-      <div className="flex items-center justify-between">
+      {/* Left-aligned with real gaps, not `justify-between`. Spreading four
+          labelled icons across the card's width left no space between one
+          label and the next icon, so the row read as "LikeComment RepostSend".
+          It wraps rather than crushes when the rail is narrow. */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {actions.map(({ key, Icon }) => (
           <span key={key} className="flex items-center gap-1.5">
-            <Icon className="w-3.5 h-3.5 text-[#8C857D]" />
+            <Icon className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
             <span className="font-sans text-[11px] text-ink-muted">{t(`previewActions.${key}`)}</span>
           </span>
         ))}

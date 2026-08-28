@@ -663,17 +663,6 @@ html {
     display: none; /* Chrome, Safari, Opera */
   }
 
-  /* Prevent scrolling within compose sidebar previews */
-  .no-scroll-preview .overflow-y-auto {
-    overflow: hidden !important;
-    pointer-events: none;
-  }
-  
-  .no-scroll-preview button,
-  .no-scroll-preview [role="button"] {
-    pointer-events: auto;
-  }
-
   /* Thin scrollbar integrated with background */
   .scrollbar-thin {
     scrollbar-width: thin; /* Firefox */

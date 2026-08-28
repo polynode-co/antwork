@@ -4082,8 +4082,6 @@
       "schedule": "Programar",
       "selectTargetPlatform": "Selecciona una plataforma objetivo",
       "choosePlatformToPreview": "Elige al menos una plataforma para ver la vista previa",
-      "clickToScroll": "Haz clic para desplazarte",
-      "clickAgainToLock": "Haz clic de nuevo para bloquear",
       "previewNotAvailable": "Vista previa no disponible para esta plataforma",
       "aiNotAvailable": "Chat de IA no disponible",
       "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA"
