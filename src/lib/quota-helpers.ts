@@ -372,6 +372,26 @@ export async function countBillableAccounts(userId: string): Promise<number> {
  * payable event as a plain success. Failing closed on an unhandled billing
  * state is the only safe direction.
  */
+/**
+ * How many accounts this user has parked awaiting payment.
+ *
+ * The authority on what a checkout should charge for. Counting the ids a caller
+ * happens to be holding under-prices the moment a user has abandoned an earlier
+ * checkout: they park a 3rd account and leave, park two Facebook pages and
+ * leave, park a 6th and leave, then click "4 accounts waiting on payment" — and
+ * that button opened a checkout for ONE, because it passed the one id it was
+ * clicked on.
+ */
+export async function countPendingAccounts(userId: string): Promise<number> {
+  const adminDb = getAdminDb();
+  const snapshot = await adminDb
+    .collection('social_accounts')
+    .where('ownerId', '==', userId)
+    .where('billingState', '==', 'pending_payment')
+    .get();
+  return snapshot.size;
+}
+
 export class AccountPaymentRequiredError extends Error {
   readonly used: number;
   readonly allowance: number;

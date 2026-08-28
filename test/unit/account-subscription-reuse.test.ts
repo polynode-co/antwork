@@ -63,7 +63,10 @@ jest.mock('@/lib/firebase-admin', () => ({
   },
 }))
 
-jest.mock('@/lib/quota-helpers', () => ({ countBillableAccounts: jest.fn(async () => 4) }))
+jest.mock('@/lib/quota-helpers', () => ({
+  countBillableAccounts: jest.fn(async () => 4),
+  countPendingAccounts: jest.fn(async () => 0),
+}))
 jest.mock('@/lib/usage-price-ids', () => ({
   getAccountPriceId: jest.fn(() => 'price_account'),
   isAccountPriceConfigured: jest.fn(() => true),
@@ -168,6 +171,38 @@ describe('createAccountCheckoutSession', () => {
     // left for it to act on.
     expect(params.subscription_data.proration_behavior).toBeUndefined()
     expect(params.payment_method_collection).toBe('always')
+  })
+
+  it('prices every parked account, not the one it was handed', async () => {
+    // THE DEFECT, from a real dev session on 2026-08-28. Two accounts
+    // connected, then: park a 3rd and abandon checkout, park two Facebook
+    // pages and abandon, park a 6th and abandon. Four now waiting. Clicking
+    // "4 accounts waiting on payment" priced ONE, because resume-checkout
+    // passes the single id its row was clicked on — while the webhook
+    // activates every pending account regardless: one account was charged for
+    // four, and the quantity was only corrected afterwards.
+    userDocData = { email: 'u@test.com' }
+    const quotaHelpers = jest.requireMock('@/lib/quota-helpers')
+    quotaHelpers.countBillableAccounts.mockResolvedValueOnce(2)
+    quotaHelpers.countPendingAccounts.mockResolvedValueOnce(4)
+
+    await createAccountCheckoutSession({ ...input, pendingAccountIds: ['just-one'] })
+
+    // 2 billable + 4 pending - 2 free = 4, not 1.
+    expect(mockCheckoutCreate.mock.calls[0][0].line_items[0].quantity).toBe(4)
+  })
+
+  it('never prices below the ids it was given', async () => {
+    // Belt and braces for the ordering: a caller that has not yet written its
+    // parked rows would otherwise be counted as zero pending.
+    userDocData = { email: 'u@test.com' }
+    const quotaHelpers = jest.requireMock('@/lib/quota-helpers')
+    quotaHelpers.countBillableAccounts.mockResolvedValueOnce(2)
+    quotaHelpers.countPendingAccounts.mockResolvedValueOnce(0)
+
+    await createAccountCheckoutSession({ ...input, pendingAccountIds: ['a', 'b', 'c'] })
+
+    expect(mockCheckoutCreate.mock.calls[0][0].line_items[0].quantity).toBe(3)
   })
 
   it('keeps firebase_uid on both the session and the subscription', async () => {

@@ -152,3 +152,33 @@ describe('invoice payment handlers ignore per-account subscriptions', () => {
     if (clockAt > -1) expect(guardAt).toBeLessThan(clockAt)
   })
 })
+
+/**
+ * The "N accounts waiting on payment" button must resolve N accounts.
+ *
+ * It passed the single id whose row it was rendered on, so a user who had
+ * abandoned three earlier checkouts saw $5 for four accounts — and the webhook
+ * activated all four anyway, because `activatePendingAccounts` counts documents
+ * rather than trusting the session's id list.
+ */
+describe('resume-checkout resolves the whole pending set', () => {
+  const SOURCE = require('fs').readFileSync(
+    require('path').join(process.cwd(), 'src/app/api/socials/[accountId]/resume-checkout/route.ts'),
+    'utf8'
+  ) as string
+
+  it('queries every pending account for the user', () => {
+    expect(SOURCE).toContain("where('billingState', '==', 'pending_payment')")
+    expect(SOURCE).toContain("where('ownerId', '==', userId)")
+  })
+
+  it('no longer passes only the clicked account', () => {
+    expect(SOURCE).not.toContain('pendingAccountIds: [params.accountId]')
+  })
+
+  it('still falls back rather than sending an empty list', () => {
+    // The clicked row was verified pending above, so the query should always
+    // include it — but an empty array would price the checkout at the floor.
+    expect(SOURCE).toContain('pendingAccountIds.length ? pendingAccountIds : [params.accountId]')
+  })
+})

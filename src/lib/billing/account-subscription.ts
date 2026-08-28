@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { countBillableAccounts } from '@/lib/quota-helpers';
+import { countBillableAccounts, countPendingAccounts } from '@/lib/quota-helpers';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { getAccountPriceId, isAccountPriceConfigured } from '@/lib/usage-price-ids';
 import { retryStripeCall } from '@/lib/stripe-retry';
@@ -237,10 +237,24 @@ export async function createAccountCheckoutSession(input: {
   });
 
   const billable = await countBillableAccounts(input.userId);
-  // The pending accounts are not billable yet, so they are not in that count.
+
+  // COUNTED FROM FIRESTORE, not from `pendingAccountIds`. Every caller parks
+  // its accounts before getting here, so Firestore holds the true pending set —
+  // including any parked by an earlier checkout the user abandoned.
+  //
+  // Trusting the caller's id list under-charged exactly then: park a 3rd
+  // account and leave, park two Facebook pages and leave, park a 6th and leave,
+  // then click "4 accounts waiting on payment" and the checkout said $5,
+  // because resume-checkout passes the single id it was clicked on. The
+  // webhook activates every pending account regardless, so all four went live
+  // on a payment for one.
+  //
+  // Same principle `activatePendingAccounts` already follows: count the
+  // documents, never the id list.
+  const pending = await countPendingAccounts(input.userId);
   const quantity = Math.max(
     1,
-    billable + input.pendingAccountIds.length - FREE_ACCOUNT_ALLOWANCE
+    billable + Math.max(pending, input.pendingAccountIds.length) - FREE_ACCOUNT_ALLOWANCE
   );
 
   const returnTo =

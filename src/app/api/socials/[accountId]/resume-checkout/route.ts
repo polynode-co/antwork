@@ -51,11 +51,24 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     // back to "Finish setup" holding a live subscription. Minting a session
     // then would open a SECOND subscription for an account the first one can
     // simply absorb.
+    // EVERY pending account, not the one whose row was clicked. The banner says
+    // "N accounts waiting on payment" and this is its button, so N is what it
+    // has to resolve. Passing the single id priced the checkout for one while
+    // the webhook activated all of them.
+    const pendingSnapshot = await adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('billingState', '==', 'pending_payment')
+      .get();
+    const pendingAccountIds = pendingSnapshot.docs.map((doc) => doc.id);
+
     const billing = await resolveSelectionBilling({
       userId,
       workspaceId: account.workspaceId as string,
       platform: (account.platform as string) ?? 'unknown',
-      pendingAccountIds: [params.accountId],
+      // The clicked account is always among them — it was verified
+      // `pending_payment` above — but fall back rather than send an empty list.
+      pendingAccountIds: pendingAccountIds.length ? pendingAccountIds : [params.accountId],
     });
 
     if (billing.outcome === 'failed') {
