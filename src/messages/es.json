@@ -7540,7 +7540,10 @@
   },
   "connections": {
     "title": "Conexiones",
-    "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar. Configura ambas aquí.",
+    "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar.",
+    "chip": "Configuración · {done} de {total} listo",
+    "docs": "Documentación MCP",
+    "connect": "Conectar cuenta",
     "ai": {
       "eyebrow": "Paso 01",
       "title": "Tu IA",
@@ -7560,6 +7563,14 @@
       "waiting": "Esperando",
       "connected": "Conectada",
       "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
+    },
+    "billing": {
+      "within": "Tus primeras {free} cuentas son gratis. Te quedan {remaining}, después {price} $ al mes cada una.",
+      "atAllowance": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
+      "over": "{billed, plural, one {# cuenta} other {# cuentas}} más allá de las {free} gratuitas, por {total} $ al mes.",
+      "plan": "{count} de {max} cuentas en tu plan.",
+      "prorated": "Se prorratea el día que la añades. Desconéctala y se descuenta igual de rápido.",
+      "add": "Añadir otra cuenta"
     }
   },
   "workspace": {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
@@ -9,10 +9,13 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { SocialsTab } from '@/components/workspace/socials-tab'
 import { InstallPanel, useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell, PageHeader } from '@/components/ui/app-page'
+import { PageShell } from '@/components/ui/app-page'
 import { StepCard, StepPill } from '@/components/connections/step-card'
 import { SetupStatus } from '@/components/connections/setup-status'
-import { Check, Loader } from 'lucide-react'
+import { AccountBillingBar } from '@/components/connections/account-billing-bar'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { Link } from '@/i18n/routing'
+import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 
 /**
  * Connections — the two things a workspace has to wire up before content
@@ -39,6 +42,49 @@ export default function ConnectionsPage() {
   // across every consumer, so reading it here costs no extra requests.
   const connectedClients = useConnectedClientsPolling('authenticated')
   const aiConnected = (connectedClients?.length ?? 0) > 0
+
+  // Billing is owner-wide; `socialAccounts` above is this workspace only. The
+  // accounts step already queries both, so it reports rather than us asking
+  // Firestore the same question twice.
+  const [billing, setBilling] = useState<{
+    connectedCount: number
+    usageBilled: boolean
+    maxAccounts: number | null
+  } | null>(null)
+  const handleAccountsChange = useCallback(
+    (next: { connectedCount: number; usageBilled: boolean; maxAccounts: number | null }) =>
+      setBilling((prev) =>
+        prev &&
+        prev.connectedCount === next.connectedCount &&
+        prev.usageBilled === next.usageBilled &&
+        prev.maxAccounts === next.maxAccounts
+          ? prev
+          : next
+      ),
+    []
+  )
+
+  // Both buttons that say "connect an account" land on the picker. There is no
+  // connect action without a platform to connect, so the honest thing for them
+  // to do is take you to the choice rather than open a dialog that only asks it
+  // again.
+  //
+  // Assigns `scrollTop` rather than calling `scrollIntoView` or `scrollTo`,
+  // both of which are inert on this page. `scrollIntoView` stops walking up at
+  // PageShell's `overflow-hidden` and never reaches the scrollport below it,
+  // and any *smooth* scroll of the scrollport is cancelled before it lands —
+  // the MCP client poll re-renders this page every few seconds, which kills an
+  // animation in flight. Measured both; an instant jump is the only one that
+  // actually moves.
+  const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const goToPicker = () => {
+    const scroller = scrollerRef.current
+    const target = document.getElementById('add-account')
+    if (!scroller || !target) return
+    const offset =
+      target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    scroller.scrollTop = Math.max(0, offset - scroller.clientHeight / 2 + target.offsetHeight / 2)
+  }
 
   // Graduation. Until this stamp exists, `/home` and `workspace/new` both land
   // the user here; once it does they get the dashboard. A connected social
@@ -77,56 +123,107 @@ export default function ConnectionsPage() {
 
   if (loading || !currentWorkspace) {
     return (
-      <div className="flex items-center justify-center h-full w-full bg-[#FDFCF9]">
+      <div className="flex items-center justify-center h-full w-full bg-paper">
         <BrandedLoading />
       </div>
     )
   }
 
+  const stepsDone = (aiConnected ? 1 : 0) + (hasSocial ? 1 : 0)
+
   return (
-    <PageShell>
-      {/* The status card sits with the title rather than above the steps: it
-          answers "what is still missing" before the reader commits to reading
-          either step. */}
-      <PageHeader
-        title={t('title')}
-        description={t('subtitle')}
-        className="pb-0 border-b-0 items-start"
-        actions={<SetupStatus aiConnected={aiConnected} accountCount={socialAccounts.length} />}
-      />
+    <PageShell bleed>
+      {/* Topbar. The rule runs the full width of the content area while the bar's
+          own contents sit in the same 1280px column as the body, so the title
+          lines up with the copy under it on a wide screen. */}
+      <div className="shrink-0 border-b border-[#D8D3C9]">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 md:px-8 py-4 flex items-center justify-between gap-5">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">{t('title')}</h1>
+            <span className="hidden sm:flex items-center gap-1.5 px-[9px] py-[5px] rounded-[3px] bg-band">
+              <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" />
+              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] uppercase text-ink-muted whitespace-nowrap">
+                {t('chip', { done: stepsDone, total: 2 })}
+              </span>
+            </span>
+          </div>
 
-      <StepCard
-        step={1}
-        title={t('ai.title')}
-        description={t('ai.body')}
-        status={
-          <StepPill
-            icon={aiConnected ? Check : Loader}
-            label={aiConnected ? t('setup.connected') : t('ai.listening')}
-            tone={aiConnected ? 'done' : 'pending'}
-            spin={!aiConnected}
-          />
-        }
-      >
-        {/* No `onContinue`: this is where a new account already lands, so
-            there is nowhere to move them on to. */}
-        {/* `hideIdleStatus`: the step head above carries the LISTENING pill,
-            and the panel was repeating it a few pixels lower. */}
-        <InstallPanel mode="authenticated" hideHeader hideIdleStatus />
-      </StepCard>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/docs/mcp"
+              className="hidden sm:inline-flex items-center gap-2 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
+            >
+              <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
+              {t('docs')}
+            </Link>
+            <RaisedButton
+              variant="primary"
+              onClick={goToPicker}
+              className="gap-2 px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              {t('connect')}
+            </RaisedButton>
+          </div>
+        </div>
+      </div>
 
-      <StepCard
-        step={2}
-        title={t('socials.title')}
-        description={t('socials.body')}
-        status={
-          <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
-            {t('socials.pricing')}
-          </span>
-        }
-      >
-        <SocialsTab workspaceId={workspaceId} />
-      </StepCard>
+      <div ref={scrollerRef} className="flex-1 min-h-0 overflow-auto">
+        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 md:px-8 py-6 pb-8 flex flex-col gap-[22px]">
+          {/* The status card sits with the intro rather than above the steps: it
+              answers "what is still missing" before the reader commits to
+              reading either step. */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-12">
+            <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
+              {t('subtitle')}
+            </p>
+            <SetupStatus aiConnected={aiConnected} accountCount={socialAccounts.length} />
+          </div>
+
+          <StepCard
+            step={1}
+            title={t('ai.title')}
+            description={t('ai.body')}
+            status={
+              <StepPill
+                icon={aiConnected ? Check : Loader}
+                label={aiConnected ? t('setup.connected') : t('ai.listening')}
+                tone={aiConnected ? 'done' : 'pending'}
+                spin={!aiConnected}
+              />
+            }
+          >
+            {/* No `onContinue`: this is where a new account already lands, so
+                there is nowhere to move them on to. */}
+            {/* `hideIdleStatus`: the step head above carries the LISTENING pill,
+                and the panel was repeating it a few pixels lower. */}
+            <InstallPanel mode="authenticated" hideHeader hideIdleStatus />
+          </StepCard>
+
+          <StepCard
+            step={2}
+            title={t('socials.title')}
+            description={t('socials.body')}
+            status={
+              <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
+                {t('socials.pricing')}
+              </span>
+            }
+            footer={
+              billing && (
+                <AccountBillingBar
+                  connectedCount={billing.connectedCount}
+                  usageBilled={billing.usageBilled}
+                  maxAccounts={billing.maxAccounts}
+                  onAdd={goToPicker}
+                />
+              )
+            }
+          >
+            <SocialsTab workspaceId={workspaceId} onAccountsChange={handleAccountsChange} />
+          </StepCard>
+        </div>
+      </div>
     </PageShell>
   )
 }

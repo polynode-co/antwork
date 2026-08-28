@@ -7540,7 +7540,10 @@
   },
   "connections": {
     "title": "Connections",
-    "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to. Set both up here.",
+    "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to.",
+    "chip": "Setup · {done} of {total} done",
+    "docs": "MCP docs",
+    "connect": "Connect account",
     "ai": {
       "eyebrow": "Step 01",
       "title": "Your AI",
@@ -7560,6 +7563,14 @@
       "waiting": "Waiting",
       "connected": "Connected",
       "accountsConnected": "{count, plural, =0 {none yet} one {# connected} other {# connected}}"
+    },
+    "billing": {
+      "within": "Your first {free} accounts are free. {remaining} still unused, then ${price} a month each.",
+      "atAllowance": "Your {free} free accounts are in use. The next one adds ${price} a month.",
+      "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",
+      "plan": "{count} of {max} accounts on your plan.",
+      "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
+      "add": "Add another account"
     }
   },
   "workspace": {

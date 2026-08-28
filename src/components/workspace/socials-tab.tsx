@@ -25,7 +25,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
-import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
+import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
+import { PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
@@ -34,9 +35,23 @@ import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 
 interface SocialsTabProps {
   workspaceId: string;
+  /**
+   * Reports the owner-wide account count and billing model up to the page.
+   *
+   * The billing strip lives in the step card's footer, outside this component's
+   * subtree, and it needs the same numbers this component already queries.
+   * Reporting them is cheaper than querying `social_accounts` a second time from
+   * the page — see the Firestore read budget; a duplicate owner-wide query on
+   * every mount buys nothing.
+   */
+  onAccountsChange?: (state: {
+    connectedCount: number;
+    usageBilled: boolean;
+    maxAccounts: number | null;
+  }) => void;
 }
 
-export function SocialsTab({ workspaceId }: SocialsTabProps) {
+export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tEmpty = useTranslations('socials.connectedAccounts.empty');
   const tSection = useTranslations('socials.sections');
   const tActions = useTranslations('socials.actions');
@@ -78,6 +93,14 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   /** What one more account costs. Null while inside the included allowance. */
   const nextAccountPrice =
     isUsageBilled && connectedCount >= FREE_ACCOUNT_ALLOWANCE ? ACCOUNT_PRICE_USD : null;
+
+  useEffect(() => {
+    onAccountsChange?.({
+      connectedCount,
+      usageBilled: isUsageBilled,
+      maxAccounts: maxSocialAccounts ?? null,
+    });
+  }, [connectedCount, isUsageBilled, maxSocialAccounts, onAccountsChange]);
 
   const processedParamsRef = useRef<string>('');
   const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
@@ -506,27 +529,33 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       )}
 
       {/* Platform Connect Strip */}
-      {/* Same grid as the AI client cards above — the two halves of Connections
-          do the same job and should read as one set. */}
+      {/* One flat row of eight, not a grid of raised cards. The picker is a
+          control; the connected list below it is the content, and the cards
+          made those two read the other way round. `id` is the scroll target for
+          the topbar's Connect account button and the billing strip's. */}
       <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-3">
         {tSection('add')}
       </p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
-        <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="facebook" onConnect={() => handleConnect('facebook')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="instagram" onConnect={() => handleConnect('instagram')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="tiktok" onConnect={() => handleConnect('tiktok')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="pinterest" onConnect={() => handleConnect('pinterest')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
-        <SocialIconButton platform="threads" onConnect={() => handleConnect('threads')} disabled={isLimitReached} nextAccountPrice={nextAccountPrice} />
+      <div
+        id="add-account"
+        className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-4 scroll-mt-24"
+      >
+        {PLATFORM_ORDER.map((platform) => (
+          <SocialIconButton
+            key={platform}
+            platform={platform}
+            onConnect={() => handleConnect(platform)}
+            disabled={isLimitReached}
+            nextAccountPrice={nextAccountPrice}
+          />
+        ))}
       </div>
 
       {/* Connected Accounts */}
       {/* Labelled and counted. The allowance was only ever visible as a price
           hint on a disabled connect button, which nobody reads until they are
           already blocked. */}
-      <div className="flex items-center justify-between gap-3 pt-5 mt-1 border-t border-rule mb-3">
+      <div className="flex items-center justify-between gap-3 pt-4 border-t border-rule mb-3">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
           {tSection('connected')}
         </span>
@@ -542,7 +571,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
           <BrandedLoading />
         </div>
       ) : accounts.length > 0 ? (
-        <ConnectedAccountsTable
+        <ConnectedAccountsList
           accounts={accounts}
           onDisconnect={handleDisconnectAccount}
           onRefresh={handleRefreshAccount}
@@ -550,7 +579,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
           onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
         />
       ) : (
-        <div className="border border-[#E5E2DC] bg-[#FAF7F1] py-16 text-center">
+        <div className="border border-[#D8D3C9] rounded-[4px] bg-band py-16 text-center">
           <Share2 className="w-8 h-8 text-[#999999] mx-auto mb-4" />
           <h3 className="text-[18px] font-semibold text-[#1A1A1A] mb-1.5">
             {tEmpty('title')}

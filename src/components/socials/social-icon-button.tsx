@@ -1,58 +1,33 @@
 'use client'
 
 import Image from 'next/image'
-import { ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { RaisedButton } from '@/components/ui/raised-button'
+import { cn } from '@/lib/utils'
+import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand'
 
 /**
- * A platform to connect, as a card.
+ * A platform to connect, as a chip.
  *
- * These used to be 64px brand-coloured tiles — `rounded-2xl`, `shadow-lg`,
- * `hover:scale-105`, a blue LinkedIn square next to a gradient Instagram one —
- * which made the second half of Connections look like a different product from
- * the first. They sit directly below the AI client cards and do the same job,
- * so they now have the same shape: logo, name, chevron, on the raised surface.
+ * These were full-size raised cards — logo, name, chevron, hard shadow — the
+ * same shape as the AI client cards in step one. Eight of them made the picker
+ * the loudest thing on the page, competing with the accounts you have already
+ * connected below it. They are now a flat row: the picker is a control, and the
+ * connected list is the content.
  *
- * This mirrors `landing/ai-native/posts-to-grid.tsx`, which draws the same
- * eight platforms on the marketing site. Same logos, same card.
+ * The price is deliberately not on the chip any more. It has two louder homes on
+ * the same screen — the step head and the billing bar under the list — so a user
+ * cannot reach OAuth without having seen it, which was the point of putting it
+ * here in the first place.
  */
-
-export type SocialPlatform =
-  | 'linkedin'
-  | 'x'
-  | 'facebook'
-  | 'threads'
-  | 'youtube'
-  | 'instagram'
-  | 'tiktok'
-  | 'pinterest'
 
 interface SocialIconButtonProps {
   platform: SocialPlatform
   onConnect: () => void
   disabled?: boolean
-  /**
-   * What connecting one more costs, in dollars. Null when the next account is
-   * covered by the included allowance.
-   *
-   * Shown on the button, before the OAuth flow starts. Learning the price
-   * afterwards — on a Stripe card form, having already authorised on the
-   * platform's side — reads as a bait and switch, whatever the number is.
-   */
+  /** What connecting one more costs, in dollars. Null inside the free allowance.
+   *  Surfaced in the tooltip; see the note above. */
   nextAccountPrice?: number | null
-}
-
-const platformConfig: Record<SocialPlatform, { name: string; logo: string }> = {
-  linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
-  instagram: { name: 'Instagram', logo: '/instagram-logo.svg' },
-  x: { name: 'X', logo: '/x-logo.svg' },
-  facebook: { name: 'Facebook', logo: '/facebook-logo.svg' },
-  tiktok: { name: 'TikTok', logo: '/tiktok-logo.svg' },
-  threads: { name: 'Threads', logo: '/threads-logo.webp' },
-  youtube: { name: 'YouTube', logo: '/youtube-logo.svg' },
-  pinterest: { name: 'Pinterest', logo: '/pinterest-logo.svg' },
 }
 
 export function SocialIconButton({
@@ -61,47 +36,48 @@ export function SocialIconButton({
   disabled,
   nextAccountPrice,
 }: SocialIconButtonProps) {
-  const config = platformConfig[platform]
+  const brand = PLATFORM_BRAND[platform]
   const t = useTranslations('socials.platforms')
   const tPrice = useTranslations('socials.connectPrice')
+
+  const priced = typeof nextAccountPrice === 'number' && nextAccountPrice > 0
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <RaisedButton
+        <button
+          type="button"
           onClick={onConnect}
           disabled={disabled}
-          aria-label={config.name}
-          className="group gap-3 px-5 py-4 text-left w-full"
+          aria-label={brand.name}
+          className={cn(
+            'group flex items-center justify-center gap-2 px-2.5 py-[11px] w-full',
+            'bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] transition-colors',
+            'hover:border-ink disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-[#D8D3C9]'
+          )}
         >
-          <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
-            <Image
-              src={config.logo}
-              alt=""
-              width={28}
-              height={28}
-              className="object-contain w-full h-full"
-              unoptimized
-            />
+          <Image
+            src={brand.logo}
+            alt=""
+            width={17}
+            height={17}
+            className="object-contain w-[17px] h-[17px] shrink-0"
+            unoptimized
+          />
+          <span className="font-sans text-[13px] font-semibold text-ink truncate">
+            {brand.name}
           </span>
-          <span className="flex-1 min-w-0 flex flex-col">
-            <span className="font-sans text-[14px] font-semibold text-ink group-hover:text-flame transition-colors">
-              {config.name}
-            </span>
-            {typeof nextAccountPrice === 'number' && nextAccountPrice > 0 && (
-              <span className="font-sans text-[11.5px] text-ink-muted">
-                {tPrice('perMonth', { price: nextAccountPrice })}
-              </span>
-            )}
-          </span>
-          <ChevronRight className="w-4 h-4 shrink-0 text-ink group-hover:text-flame group-hover:translate-x-0.5 transition-all" />
-        </RaisedButton>
+        </button>
       </TooltipTrigger>
       <TooltipContent
         side="bottom"
         className="bg-ink text-paper border-ink font-sans text-[11px] max-w-xs"
       >
-        {disabled ? t('accountLimitReached') : t(`${platform}.description`)}
+        {disabled
+          ? t('accountLimitReached')
+          : priced
+            ? `${t(`${platform}.description`)} · ${tPrice('perMonth', { price: nextAccountPrice })}`
+            : t(`${platform}.description`)}
       </TooltipContent>
     </Tooltip>
   )

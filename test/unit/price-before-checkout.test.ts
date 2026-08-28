@@ -28,6 +28,10 @@ const SELECT_PAGE = readFileSync(
   join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/socials/[platform]/select/page.tsx'),
   'utf8'
 )
+const BILLING_BAR = readFileSync(
+  join(process.cwd(), 'src/components/connections/account-billing-bar.tsx'),
+  'utf8'
+)
 
 const SELECT_ROUTES = readdirSync(join(process.cwd(), SELECT_DIR), { withFileTypes: true })
   .filter((e) => e.isDirectory())
@@ -43,9 +47,20 @@ const SELECT_ROUTES = readdirSync(join(process.cwd(), SELECT_DIR), { withFileTyp
   .map(({ platform, path }) => [platform, readFileSync(path, 'utf8')] as const)
 
 describe('the price is stated before the card form', () => {
-  it('the connect button can show what the next account costs', () => {
+  it('the connect button knows what the next account costs', () => {
     expect(BUTTON).toContain('nextAccountPrice')
     expect(TAB).toContain('nextAccountPrice={nextAccountPrice}')
+  })
+
+  it('states the price in standing copy, not only on hover', () => {
+    // The price used to be a line under each of the eight connect buttons.
+    // It now lives in the billing strip under the accounts list, which is on
+    // screen whenever the picker is — one sentence instead of eight labels.
+    // A tooltip alone would not do: it never opens on a touch device, which is
+    // exactly where an accidental $5 would be hardest to explain.
+    expect(BILLING_BAR).toContain('ACCOUNT_PRICE_USD')
+    expect(BILLING_BAR).toContain('FREE_ACCOUNT_ALLOWANCE')
+    expect(BILLING_BAR).toContain("t('atAllowance'")
   })
 
   it('charges nothing while inside the allowance', () => {

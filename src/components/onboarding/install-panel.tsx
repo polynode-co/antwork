@@ -192,28 +192,6 @@ export function InstallPanel({
         </div>
       ) : (
       <>
-      {/* Reads as a lead-in to the grid rather than a footnote after it: the
-          point is "if yours isn't below, it still works", which is only useful
-          before you scan the list. */}
-      {mode === 'authenticated' && (
-        <p className="font-sans text-[12px] text-ink-muted max-w-[720px] -mb-2">
-          {t.rich('footerHelp', {
-            // `footerHelp` carries `<url></url>`, a TAG, not a `{url}`
-            // placeholder. next-intl only treats a function value as a tag
-            // handler; against a placeholder it substitutes the value verbatim,
-            // so the function itself lands in the output and React refuses it —
-            // "Functions are not valid as a React child", logged on every
-            // render of this panel. The tag is also the only shape `t.rich`
-            // types a function for.
-            url: () => (
-              <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
-                {ANTWORK_MCP_URL}
-              </code>
-            ),
-          })}
-        </p>
-      )}
-
       {/* Client grid */}
       <div className={`grid gap-3 ${gridClassName}`}>
         {sortedClients.map((client) => {
@@ -262,19 +240,38 @@ export function InstallPanel({
         />
       )}
 
-      {/* Footer hint — authenticated only. On the public landing the hero
-          subhead already conveys the "any MCP client" message. */}
-      {/* The escape hatch, under the grid it applies to. Quiet on purpose —
-          connecting an AI is the product, so this should be findable rather
-          than inviting. */}
+      {/* The step's foot: what to do if your client isn't in the grid, and the
+          way out if you aren't going to connect one at all. Both used to sit
+          alone — the note above the grid, the opt-out below it — which read as
+          two unrelated asides bracketing the cards. One row, because they are
+          the same sentence: this works with anything, or with nothing.
+          Authenticated only; the public landing says both in its hero. */}
       {mode === 'authenticated' && (
-        <button
-          type="button"
-          onClick={() => void setAiOptOut(true)}
-          className="self-start font-sans text-[12px] text-ink-muted underline underline-offset-2 hover:text-ink transition-colors"
-        >
-          {t('optOut.action')}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+          <p className="font-sans text-[12px] text-ink-muted max-w-[720px]">
+            {t.rich('footerHelp', {
+              // `footerHelp` carries `<url></url>`, a TAG, not a `{url}`
+              // placeholder. next-intl only treats a function value as a tag
+              // handler; against a placeholder it substitutes the value
+              // verbatim, so the function itself lands in the output and React
+              // refuses it — "Functions are not valid as a React child", logged
+              // on every render of this panel. The tag is also the only shape
+              // `t.rich` types a function for.
+              url: () => (
+                <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
+                  {ANTWORK_MCP_URL}
+                </code>
+              ),
+            })}
+          </p>
+          <button
+            type="button"
+            onClick={() => void setAiOptOut(true)}
+            className="shrink-0 font-sans text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-flame transition-colors"
+          >
+            {t('optOut.action')}
+          </button>
+        </div>
       )}
       </>
       )}
