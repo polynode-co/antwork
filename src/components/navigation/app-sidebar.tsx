@@ -329,7 +329,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useSafePathname()
   const t = useTranslations("navigation")
   const { currentWorkspace, scheduledPosts } = useWorkspace()
-  const { user, userProfile } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
@@ -410,13 +409,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className="px-3.5 pt-0 pb-3.5 bg-band shrink-0 flex flex-col gap-3">
         <UsageCard accountCount={socialAccounts.length} />
         {/* The account menu used to sit at the foot of the rail. Same job, same
-            place in the layout — one column further right. */}
-        <div className="flex items-center gap-2.5 px-1.5 pt-3 border-t border-rule">
-          <UserMenu />
-          <span className="min-w-0 flex-1 font-sans text-[13px] text-ink-soft truncate">
-            {userProfile?.displayName || user?.email || ""}
-          </span>
-        </div>
+            place in the layout — one column further right, and in the raised
+            card the switcher at the top of this sidebar is drawn in, so the two
+            ends of the rail match instead of one being a bare row. */}
+        <UserMenu variant="card" />
       </SidebarFooter>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
       <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
