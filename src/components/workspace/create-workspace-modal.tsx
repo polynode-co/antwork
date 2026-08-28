@@ -12,6 +12,7 @@ import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
+import { timezoneOptions, resolveLocalZone } from '@/lib/timezones'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ALLOWED_LOGO_MIME = [
@@ -39,62 +40,6 @@ function isValidUrl(raw: string): boolean {
 }
 
 const stripProtocol = (raw: string) => raw.trim().replace(/^https?:\/\//i, '')
-
-/**
- * Every IANA zone the runtime knows, each labelled with its current offset.
- *
- * Built once and lazily: the list is ~400 entries and each label costs an Intl
- * format, which is not something to pay on a render that may never open the
- * modal.
- */
-let zoneCache: Array<{ id: string; label: string }> | null = null
-
-/**
- * `Intl.supportedValuesOf` is not in this project's TS lib target, and widening
- * the target to reach one function is a bigger change than naming it here.
- */
-type IntlWithSupportedValues = typeof Intl & {
-  supportedValuesOf?: (key: 'timeZone') => string[]
-}
-
-function timezoneOptions(): Array<{ id: string; label: string }> {
-  if (zoneCache) return zoneCache
-
-  const enumerate = (Intl as IntlWithSupportedValues).supportedValuesOf
-  const supported =
-    typeof enumerate === 'function'
-      ? enumerate('timeZone')
-      : // A runtime without the enumeration still gets the zone it is in, which
-        // is the one nearly everybody wants.
-        [resolveLocalZone()]
-
-  const built = supported.map((id: string) => {
-    try {
-      const parts = new Intl.DateTimeFormat('en', {
-        timeZone: id,
-        timeZoneName: 'shortOffset',
-      }).formatToParts(new Date())
-      const offset = parts.find((part) => part.type === 'timeZoneName')?.value
-      return { id, label: offset ? `${id} · ${offset}` : id }
-    } catch {
-      // error-reporting: log-only — a zone the formatter rejects still belongs
-      // in the list under its own name.
-      return { id, label: id }
-    }
-  })
-
-  zoneCache = built
-  return built
-}
-
-function resolveLocalZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  } catch {
-    // error-reporting: log-only — UTC is a correct answer, just not a local one.
-    return 'UTC'
-  }
-}
 
 /**
  * Creating a workspace asks first.

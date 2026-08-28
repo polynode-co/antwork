@@ -32,12 +32,22 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
     }
 
-    // Get all media for this workspace
-    const mediaSnapshot = await adminDb
+    const mediaQuery = adminDb
       .collection('media')
       .where('workspaceId', '==', workspaceId)
-      .orderBy('uploadedAt', 'desc')
-      .get();
+      .orderBy('uploadedAt', 'desc');
+
+    // `?count=1` answers "how many" without reading the documents. The
+    // settings modal only needs the number, and the free Firestore tier is
+    // 50K reads a day: an aggregation costs one read unit per 1000 index
+    // entries, where fetching the list costs one per file.
+    if (request.nextUrl.searchParams.get('count') === '1') {
+      const agg = await mediaQuery.count().get();
+      return NextResponse.json({ count: agg.data().count });
+    }
+
+    // Get all media for this workspace
+    const mediaSnapshot = await mediaQuery.get();
 
     const media = mediaSnapshot.docs.map((doc: DocumentSnapshot) => ({
       id: doc.id,

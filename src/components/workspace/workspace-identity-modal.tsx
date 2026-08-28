@@ -1,15 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
-import { AlertTriangle, Building2, Loader2, Trash2, Upload, X } from 'lucide-react'
+import { ChevronDown, Image as ImageIcon, Loader2, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +23,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
+import { auth } from '@/lib/firebase'
+import { resolveLocalZone, timezoneOptions, zoneLabel } from '@/lib/timezones'
 import { cn } from '@/lib/utils'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
@@ -48,18 +51,67 @@ interface WorkspaceIdentityModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-// Shared input class — flat, warm, focus state in orange to match the rest of
-// the Antwork chrome (consent screen, top bar, etc.).
-const inputClass =
-  'w-full h-11 px-3 bg-[#FDFCF9] border border-[#E5E2DC] text-[14px] text-[#1A1A1A] font-sans placeholder:text-[#999999] focus:outline-none focus:border-[#1A1A1A] transition-colors disabled:opacity-50'
+/** A field label: mono, small caps, with an optional qualifier beside it. */
+function FieldLabel({
+  htmlFor,
+  children,
+  qualifier,
+}: {
+  htmlFor?: string
+  children: React.ReactNode
+  qualifier?: string
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <label
+        htmlFor={htmlFor}
+        className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]"
+      >
+        {children}
+      </label>
+      {qualifier && (
+        <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+          {qualifier}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * One number about the workspace, in the strip above the danger zone.
+ *
+ * These are here because deleting a workspace is the last control on this
+ * screen, and "34 posts, 18 files" is the only thing that answers "is this the
+ * empty one I meant to delete" without leaving the dialog.
+ */
+function Stat({ value, label, last }: { value: string; label: string; last?: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex-1 min-w-0 flex flex-col gap-[3px] px-4 first:pl-0 last:pr-0',
+        !last && 'border-r border-rule'
+      )}
+    >
+      <span className="font-mono text-[15px] font-semibold text-ink tabular-nums truncate">
+        {value}
+      </span>
+      <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-[#8C857D] truncate">
+        {label}
+      </span>
+    </div>
+  )
+}
 
 export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentityModalProps) {
-  const { currentWorkspace, workspaces, setCurrentWorkspace, refreshData } = useWorkspace()
+  const { currentWorkspace, workspaces, setCurrentWorkspace, refreshData, scheduledPosts } =
+    useWorkspace()
   const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   const router = useRouter()
   const t = useTranslations('settings.workspace')
 
-  const [form, setForm] = useState({ name: '', website: '' })
+  const [form, setForm] = useState({ name: '', website: '', timezone: '' })
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
@@ -70,9 +122,14 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [mediaCount, setMediaCount] = useState<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const isOwner = !!(user?.uid && currentWorkspace?.ownerId === user.uid)
+
+  // The zone the workspace was created with. Blank means it predates the
+  // field, in which case the browser's own zone is the honest default to show.
+  const savedTimezone = currentWorkspace?.settings?.defaultPostingSchedule?.timezone || ''
 
   // Hydrate form whenever the modal opens (or workspace changes while open).
   // Source of truth is the workspace doc itself (website + logoUrl live there
@@ -82,6 +139,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     setForm({
       name: currentWorkspace.name || '',
       website: currentWorkspace.website?.trim() || '',
+      timezone: savedTimezone || resolveLocalZone(),
     })
     setLogoUrl(currentWorkspace.logoUrl)
     setLogoPreview(currentWorkspace.logoUrl || null)
@@ -90,7 +148,55 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     setWebsiteError(null)
     setDeleteOpen(false)
     setDeleteConfirmText('')
+  }, [open, currentWorkspace, savedTimezone])
+
+  // The one stat the client does not already hold. `?count=1` is an
+  // aggregation, so this is a single read rather than one per file.
+  useEffect(() => {
+    if (!open || !currentWorkspace) return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken()
+        if (!token) return
+        const res = await fetch(`/api/workspace/${currentWorkspace.id}/media?count=1`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled && typeof data.count === 'number') setMediaCount(data.count)
+      } catch {
+        // error-reporting: log-only — a missing number renders as "—" and the
+        // dialog's actual job (editing identity) is unaffected.
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
   }, [open, currentWorkspace])
+
+  // ~400 entries, each costing an Intl format. Only pay for it once the dialog
+  // is actually open.
+  const zones = useMemo(() => (open ? timezoneOptions() : []), [open])
+
+  const createdLabel = useMemo(() => {
+    const created = currentWorkspace?.createdAt
+    if (!created) return '—'
+    const date = created instanceof Date ? created : new Date(created)
+    if (Number.isNaN(date.getTime())) return '—'
+    return date.toLocaleDateString('en', { month: 'short', year: 'numeric' }).toUpperCase()
+  }, [currentWorkspace?.createdAt])
+
+  const trimmedName = form.name.trim()
+  const normalizedWebsite = stripProtocol(form.website)
+  const isDirty =
+    !!currentWorkspace &&
+    (trimmedName !== (currentWorkspace.name || '') ||
+      normalizedWebsite !== stripProtocol(currentWorkspace.website || '') ||
+      form.timezone !== (savedTimezone || resolveLocalZone()) ||
+      !!pendingFile ||
+      shouldDelete)
 
   const handleFileSelected = (file: File) => {
     if (!ALLOWED_LOGO_MIME.includes(file.type)) {
@@ -148,7 +254,6 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     e.preventDefault()
     if (!currentWorkspace) return
 
-    const trimmedName = form.name.trim()
     if (!trimmedName) {
       toast.error(t('saveError'))
       return
@@ -189,13 +294,29 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
         nextLogoUrl = await StorageService.uploadWorkspaceLogo(wid, pendingFile)
       }
 
-      const normalizedWebsite = stripProtocol(form.website)
+      // `settings` is written whole, so it only goes out when the zone actually
+      // changed — an untouched save must not stamp a stale copy of every other
+      // setting over whatever else has written to the doc since it loaded.
+      const timezoneChanged = form.timezone !== savedTimezone
+      const nextSettings = timezoneChanged
+        ? {
+            ...currentWorkspace.settings,
+            defaultPostingSchedule: {
+              ...currentWorkspace.settings?.defaultPostingSchedule,
+              timezone: form.timezone,
+              preferredTimes:
+                currentWorkspace.settings?.defaultPostingSchedule?.preferredTimes ?? [],
+            },
+          }
+        : undefined
+
       await DatabaseService.updateWorkspace(
         wid,
         {
           name: trimmedName,
           website: normalizedWebsite,
           logoUrl: nextLogoUrl,
+          settings: nextSettings,
         },
         deleteFields
       )
@@ -231,258 +352,336 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     if (file) handleFileSelected(file)
   }
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[540px] p-0 gap-0 bg-[#FDFCF9] border border-[#E5E2DC] rounded-none overflow-hidden">
-        {/* Header */}
-        <DialogHeader className="relative px-7 pt-7 pb-6 border-b border-[#E5E2DC] space-y-2 text-left">
-          <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF6D1F] to-transparent" />
-          <div className="flex items-center gap-2.5">
-            <span className="w-5 h-px bg-[#FF6D1F]" />
-            <span className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#FF6D1F]">
-              Workspace identity
-            </span>
-          </div>
-          <DialogTitle className="text-[26px] font-semibold text-[#1A1A1A] tracking-[-0.01em] leading-[1.1]">
-            {currentWorkspace?.name || t('title')}
-          </DialogTitle>
-          <p className="font-sans text-[13px] text-[#555555] leading-[1.55] max-w-[440px]">
-            {t('description')}
-          </p>
-        </DialogHeader>
+  const proxiedPreview =
+    logoPreview && logoPreview.includes('firebasestorage.googleapis.com')
+      ? `/api/image/proxy?url=${encodeURIComponent(logoPreview)}`
+      : logoPreview
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
-          <div className="px-7 py-6 space-y-6">
-            {/* Workspace name */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="ws-modal-name"
-                className="block font-sans text-[12.5px] font-semibold text-[#1A1A1A]"
+  return (
+    <Dialog open={open} onOpenChange={(next) => !saving && !deleting && onOpenChange(next)}>
+      <DialogContent
+        className={cn(
+          'w-[528px] max-w-[calc(100vw-2rem)] sm:max-w-[528px] max-h-[90vh] overflow-y-auto',
+          'p-0 gap-0 bg-paper border-[1.5px] border-ink rounded-[4px]',
+          'shadow-[0_6px_0_0_theme(colors.lift)]',
+          // DialogContent always appends its own close button. The design puts
+          // one in the header instead, so the built-in is hidden rather than
+          // left floating over the eyebrow.
+          '[&>button]:hidden'
+        )}
+      >
+        <form onSubmit={handleSubmit}>
+          {/* Header */}
+          <div className="flex items-start justify-between gap-5 px-6 py-[19px] border-b-[1.5px] border-ink">
+            <div className="flex flex-col items-start gap-[7px]">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
+                {t('eyebrow')}
+              </span>
+              <DialogTitle className="font-ibm-plex text-[21px] font-bold leading-none text-ink">
+                {t('title')}
+              </DialogTitle>
+              <DialogDescription className="sr-only">{t('description')}</DialogDescription>
+              {/* Which workspace this edits. The dialog can be opened from a
+                  switcher listing several, and every field below is unlabelled
+                  as to owner. */}
+              <div className="flex items-center gap-[7px] py-1 pl-1 pr-2 bg-band rounded-[3px]">
+                <span className="w-4 h-4 shrink-0 flex items-center justify-center overflow-hidden bg-flame rounded-[2px]">
+                  {proxiedPreview ? (
+                    <Image
+                      src={proxiedPreview}
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="h-full w-full object-cover"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="font-ibm-plex text-[9px] font-bold text-white">
+                      {(currentWorkspace?.name || '?').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted truncate max-w-[280px]">
+                  {t('editingChip', { name: currentWorkspace?.name || '' })}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              disabled={saving || deleting}
+              aria-label={t('close')}
+              className="w-8 h-8 shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50"
+            >
+              <X className="w-[15px] h-[15px]" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="flex flex-col gap-5 p-6">
+            {/* Logo */}
+            <div className="flex flex-wrap items-center gap-[15px]">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setIsDragging(true)
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                disabled={saving}
+                aria-label={logoPreview ? t('logoReplace') : t('logoUpload')}
+                className={cn(
+                  'w-[58px] h-[58px] shrink-0 flex items-center justify-center overflow-hidden rounded-[4px] transition-colors disabled:opacity-50',
+                  isDragging
+                    ? 'bg-flame-tint border-[1.5px] border-dashed border-flame'
+                    : 'bg-band border-[1.5px] border-[#D8D3C9] hover:border-ink'
+                )}
               >
-                {t('name')}
-              </label>
+                {proxiedPreview ? (
+                  <Image
+                    src={proxiedPreview}
+                    alt=""
+                    width={58}
+                    height={58}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <ImageIcon className="w-5 h-5 text-[#8C857D]" />
+                )}
+              </button>
+              <div className="flex-1 min-w-[160px] flex flex-col gap-1">
+                <span className="font-sans text-[13px] font-semibold text-ink">{t('logo')}</span>
+                <span className="font-sans text-[12px] text-ink-muted">{t('logoHelp')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {logoPreview && (
+                  <button
+                    type="button"
+                    onClick={handleRemove}
+                    disabled={saving}
+                    className="flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[12px] font-semibold text-ink-soft hover:border-danger hover:text-danger transition-colors disabled:opacity-50"
+                  >
+                    <X className="w-[13px] h-[13px]" />
+                    {t('logoRemove')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={saving}
+                  className="flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
+                >
+                  <Upload className="w-[13px] h-[13px]" />
+                  {logoPreview ? t('logoReplace') : t('logoUploadShort')}
+                </button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ALLOWED_LOGO_MIME.join(',')}
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) handleFileSelected(file)
+                }}
+              />
+            </div>
+
+            {/* Name — the one raised field, because it is the only one the app
+                cannot fill in for you. */}
+            <div className="flex flex-col gap-[7px]">
+              <FieldLabel htmlFor="ws-modal-name">{t('name')}</FieldLabel>
               <input
                 id="ws-modal-name"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder={t('namePlaceholder')}
-                className={inputClass}
                 maxLength={50}
                 disabled={!currentWorkspace || saving}
+                className="w-full px-[13px] py-[11px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[14px] text-ink placeholder:text-ink-faint caret-flame focus:outline-none focus:ring-2 focus:ring-flame/25 disabled:opacity-50"
               />
-              <p className="font-sans text-[11.5px] text-[#777777]">{t('nameHelp')}</p>
-            </div>
-
-            {/* Logo */}
-            <div className="space-y-1.5">
-              <label className="block font-sans text-[12.5px] font-semibold text-[#1A1A1A]">
-                {t('logo')}
-              </label>
-              <div className="flex items-stretch gap-4 p-4 bg-[#FAF7F1] border border-[#E5E2DC]">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={(e) => {
-                    e.preventDefault()
-                    setIsDragging(true)
-                  }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleDrop}
-                  disabled={saving}
-                  className={cn(
-                    'relative w-24 h-24 flex items-center justify-center overflow-hidden transition-colors shrink-0 group',
-                    isDragging
-                      ? 'bg-[#FFF7F2] border-2 border-dashed border-[#FF6D1F]'
-                      : 'bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#1A1A1A]'
-                  )}
-                  aria-label={logoPreview ? t('logoReplace') : t('logoUpload')}
-                >
-                  {logoPreview ? (
-                    <Image
-                      src={
-                        logoPreview.includes('firebasestorage.googleapis.com')
-                          ? `/api/image/proxy?url=${encodeURIComponent(logoPreview)}`
-                          : logoPreview
-                      }
-                      alt={t('logo')}
-                      fill
-                      className="object-contain p-2"
-                      unoptimized
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center gap-1 text-[#C4BFB6] group-hover:text-[#FF6D1F] transition-colors">
-                      <Building2 className="w-6 h-6" strokeWidth={1.5} />
-                      <span className="font-sans text-[10px] font-semibold tracking-wider uppercase">
-                        Drop here
-                      </span>
-                    </div>
-                  )}
-                </button>
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={saving}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[12px] font-semibold tracking-[0.05em] uppercase hover:border-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors disabled:opacity-50"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      {logoPreview ? t('logoReplace') : t('logoUpload')}
-                    </button>
-                    {logoPreview && (
-                      <button
-                        type="button"
-                        onClick={handleRemove}
-                        disabled={saving}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#F5C2C2] bg-[#FDFCF9] text-[#B91C1C] font-sans text-[12px] font-semibold tracking-[0.05em] uppercase hover:bg-[#FDF2F2] transition-colors disabled:opacity-50"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        {t('logoRemove')}
-                      </button>
-                    )}
-                  </div>
-                  <p className="font-sans text-[11.5px] text-[#777777] leading-[1.5]">
-                    {t('logoHelp')}
-                  </p>
-                </div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={ALLOWED_LOGO_MIME.join(',')}
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) handleFileSelected(file)
-                  }}
-                />
-              </div>
+              <p className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
+                {t('nameHelp')}
+              </p>
             </div>
 
             {/* Website */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="ws-modal-website"
-                className="font-sans text-[12.5px] font-semibold text-[#1A1A1A] flex items-baseline gap-2"
+            <div className="flex flex-col gap-[7px]">
+              <FieldLabel htmlFor="ws-modal-website" qualifier={t('websiteOptional')}>
+                {t('website')}
+              </FieldLabel>
+              <div
+                className={cn(
+                  'flex items-center gap-[9px] px-[13px] py-[11px] bg-paper border-[1.5px] rounded-[4px] transition-colors',
+                  websiteError ? 'border-danger' : 'border-[#D8D3C9] focus-within:border-ink'
+                )}
               >
-                <span>{t('website')}</span>
-                <span className="font-normal text-[11px] text-[#999999]">
-                  {t('websiteOptional')}
-                </span>
-              </label>
-              <input
-                id="ws-modal-website"
-                type="text"
-                value={form.website}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, website: e.target.value }))
-                  if (websiteError) setWebsiteError(null)
-                }}
-                onBlur={(e) => {
-                  const v = e.target.value
-                  if (v && !isValidUrl(v)) setWebsiteError(t('websiteInvalid'))
-                }}
-                placeholder={t('websitePlaceholder')}
-                className={cn(inputClass, websiteError && 'border-[#B91C1C] focus:border-[#B91C1C]')}
-                disabled={!currentWorkspace || saving}
-              />
-              {websiteError ? (
-                <p className="font-sans text-[11.5px] text-[#B91C1C]">{websiteError}</p>
-              ) : (
-                <p className="font-sans text-[11.5px] text-[#777777]">{t('websiteHelp')}</p>
-              )}
+                <span className="shrink-0 font-mono text-[12px] text-ink-muted">https://</span>
+                <input
+                  id="ws-modal-website"
+                  type="text"
+                  value={form.website}
+                  onChange={(e) => {
+                    setForm((prev) => ({ ...prev, website: stripProtocol(e.target.value) }))
+                    if (websiteError) setWebsiteError(null)
+                  }}
+                  onBlur={(e) => {
+                    const v = e.target.value
+                    if (v && !isValidUrl(v)) setWebsiteError(t('websiteInvalid'))
+                  }}
+                  placeholder={t('websitePlaceholder')}
+                  inputMode="url"
+                  disabled={!currentWorkspace || saving}
+                  className="w-full bg-transparent font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none disabled:opacity-50"
+                />
+              </div>
+              <p
+                className={cn(
+                  'font-sans text-[11.5px] leading-[17px]',
+                  websiteError ? 'text-danger' : 'text-ink-muted'
+                )}
+              >
+                {websiteError || t('websiteHelp')}
+              </p>
             </div>
 
-            {/* Danger zone — only owners see it. Distinct card so the visual
-                weight matches the consequence. */}
+            {/* Timezone — set at creation and, until now, nowhere afterwards.
+                Every scheduled post on this workspace is read in it. */}
+            <div className="flex flex-col gap-[7px]">
+              <FieldLabel htmlFor="ws-modal-timezone">{t('timezoneLabel')}</FieldLabel>
+              <div className="relative">
+                <select
+                  id="ws-modal-timezone"
+                  value={form.timezone}
+                  onChange={(e) => setForm((prev) => ({ ...prev, timezone: e.target.value }))}
+                  disabled={!currentWorkspace || saving}
+                  className="w-full appearance-none px-[13px] py-[11px] pr-10 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink focus:outline-none focus:border-ink transition-colors disabled:opacity-50"
+                >
+                  {/* A zone the runtime cannot enumerate still has to render as
+                      the current value rather than silently becoming another. */}
+                  {form.timezone && !zones.some((zone) => zone.id === form.timezone) && (
+                    <option value={form.timezone}>{zoneLabel(form.timezone)}</option>
+                  )}
+                  {zones.map((zone) => (
+                    <option key={zone.id} value={zone.id}>
+                      {zone.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-[13px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8C857D]" />
+              </div>
+              <p className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
+                {t('timezoneHelp')}
+              </p>
+            </div>
+
+            <div className="h-px w-full bg-rule" />
+
+            {/* What is in here, for the decision below */}
+            <div className="flex items-center">
+              <Stat value={String(socialAccounts.length)} label={t('statAccounts')} />
+              <Stat value={String(scheduledPosts.length)} label={t('statPosts')} />
+              <Stat
+                value={mediaCount === null ? '—' : String(mediaCount)}
+                label={t('statMedia')}
+              />
+              <Stat value={createdLabel} label={t('statCreated')} last />
+            </div>
+
+            {/* Danger zone — only owners see it. */}
             {isOwner && (
-              <div className="pt-2">
-                <div className="p-4 bg-[#FDF2F2] border border-[#F5C2C2] space-y-3">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#B91C1C]" strokeWidth={2.25} />
-                    <span className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#B91C1C]">
-                      {t('dangerZone')}
+              <>
+                <div className="h-px w-full bg-rule" />
+                <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-[14px] bg-paper border border-danger rounded-[4px]">
+                  <div className="flex-1 min-w-[200px] flex flex-col gap-[3px]">
+                    <span className="font-sans text-[13px] font-semibold text-ink">
+                      {t('deleteCta')}
+                    </span>
+                    <span className="font-sans text-[12px] leading-[17px] text-ink-muted">
+                      {t('deleteHelp')}
                     </span>
                   </div>
-                  <p className="font-sans text-[12.5px] text-[#1A1A1A] leading-[1.55]">
-                    {t('deleteHelp')}
-                  </p>
                   <button
                     type="button"
                     onClick={() => setDeleteOpen(true)}
                     disabled={saving || deleting}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#F5C2C2] bg-[#FDFCF9] text-[#B91C1C] font-sans text-[12px] font-semibold tracking-[0.05em] uppercase hover:bg-[#B91C1C] hover:text-[#FDFCF9] hover:border-[#B91C1C] transition-colors disabled:opacity-50"
+                    className="flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-danger rounded-[4px] font-sans text-[12px] font-semibold text-danger hover:bg-danger hover:text-white transition-colors disabled:opacity-50 group"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    {t('deleteCta')}
+                    <Trash2 className="w-[13px] h-[13px] text-danger group-hover:text-white" />
+                    {t('deleteShort')}
                   </button>
                 </div>
-              </div>
+              </>
             )}
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 px-7 py-4 border-t border-[#E5E2DC] bg-[#FAF7F1]">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              disabled={saving}
-              className="px-4 h-10 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[12px] font-semibold tracking-[0.05em] uppercase hover:border-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!currentWorkspace || saving || !form.name.trim()}
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[12px] font-bold tracking-[0.05em] uppercase hover:bg-[#FF6D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  {t('saving')}
-                </>
-              ) : (
-                t('save')
-              )}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-[15px] bg-band border-t-[1.5px] border-ink">
+            {/* Says whether Save has anything to do, so the button is never the
+                only way to find out. */}
+            <span className="flex items-center gap-2">
+              {isDirty && <span className="w-[7px] h-[7px] shrink-0 rounded-full bg-flame" />}
+              <span className="font-sans text-[12.5px] text-ink-soft">
+                {isDirty ? t('unsaved') : t('saved')}
+              </span>
+            </span>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                disabled={saving}
+                className="px-[17px] py-[11px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={!currentWorkspace || saving || !trimmedName || !isDirty}
+                className="flex items-center gap-2 px-[18px] py-[11px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {saving ? t('saving') : t('save')}
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              </button>
+            </div>
           </div>
         </form>
 
         <AlertDialog open={deleteOpen} onOpenChange={(v) => !deleting && setDeleteOpen(v)}>
-          <AlertDialogContent className="rounded-none bg-[#FDFCF9] border border-[#E5E2DC]">
+          <AlertDialogContent className="rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_6px_0_0_theme(colors.lift)]">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-[20px] font-semibold text-[#1A1A1A]">
+              <AlertDialogTitle className="font-ibm-plex text-[20px] font-bold text-ink">
                 {t('deleteDialogTitle')}
               </AlertDialogTitle>
-              <AlertDialogDescription className="font-sans text-[13px] text-[#555555] leading-[1.55]">
+              <AlertDialogDescription className="font-sans text-[13px] text-ink-soft leading-[1.55]">
                 {t('deleteDialogDescription', { name: currentWorkspace?.name ?? '' })}
               </AlertDialogDescription>
             </AlertDialogHeader>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="ws-delete-confirm"
-                className="block font-sans text-[12px] font-semibold text-[#1A1A1A]"
-              >
+            <div className="flex flex-col gap-[7px]">
+              <FieldLabel htmlFor="ws-delete-confirm">
                 {t('deleteConfirmLabel', { name: currentWorkspace?.name ?? '' })}
-              </label>
+              </FieldLabel>
               <input
                 id="ws-delete-confirm"
                 type="text"
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
-                className={inputClass}
                 disabled={deleting}
                 autoComplete="off"
+                className="w-full px-[13px] py-[11px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink caret-flame focus:outline-none focus:border-ink transition-colors disabled:opacity-50"
               />
             </div>
 
-            <AlertDialogFooter className="gap-2">
+            <AlertDialogFooter className="gap-2.5">
               <AlertDialogCancel
                 disabled={deleting}
-                className="rounded-none border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[12px] font-semibold tracking-[0.05em] uppercase hover:bg-[#FAF7F1] hover:border-[#1A1A1A]"
+                className="px-[17px] py-[11px] h-auto bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink hover:bg-band"
               >
-                Cancel
+                {t('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={(e) => {
@@ -494,9 +693,9 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   !currentWorkspace ||
                   deleteConfirmText.trim() !== (currentWorkspace?.name ?? '').trim()
                 }
-                className="rounded-none bg-[#B91C1C] text-[#FDFCF9] font-sans text-[12px] font-semibold tracking-[0.05em] uppercase hover:bg-[#991616]"
+                className="px-[18px] py-[11px] h-auto bg-danger border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white hover:bg-danger/90"
               >
-                {deleting ? t('deleteConfirming') : t('deleteCta')}
+                {deleting ? t('deleteConfirming') : t('deleteShort')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
