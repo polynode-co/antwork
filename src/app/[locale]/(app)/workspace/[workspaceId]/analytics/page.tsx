@@ -21,7 +21,9 @@ import {
   buildDailySeries,
   buildSlotHeatmap,
   kpiDeltas,
+  rowsInSlot,
   summariseKpis,
+  TIME_BANDS,
 } from '@/lib/metrics/analytics-summary'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
 
@@ -54,6 +56,9 @@ import type { WorkspacePerformance } from '@/lib/metrics/performance'
  * from the rows the table lists, so the chart cannot contradict the number
  * above it.
  */
+/** Index-aligned with `Date.getDay()`, so Sunday is 0. */
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+
 export default function AnalyticsPage() {
   const t = useTranslations('analytics')
   const { currentWorkspace, loading } = useWorkspace()
@@ -61,6 +66,9 @@ export default function AnalyticsPage() {
 
   const [range, setRange] = React.useState<DateRange>(() => rangeForDays(90))
   const [filter, setFilter] = React.useState<AccountFilter>({})
+  // Narrows the posts panel only, and stays client-side: the slot is a slice of
+  // rows already fetched, so re-querying would be a round trip to learn nothing.
+  const [slot, setSlot] = React.useState<{ weekday: number; bandKey: string } | null>(null)
   const [data, setData] = React.useState<WorkspacePerformance | null>(null)
   const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
   const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
@@ -109,8 +117,16 @@ export default function AnalyticsPage() {
 
   // Every panel is derived from one fetch, so a range or filter change has no
   // selection to invalidate — the handlers are plain setters again.
-  const changeRange = (next: DateRange) => setRange(next)
-  const changeFilter = (next: AccountFilter) => setFilter(next)
+  // A slot selected against one cohort means nothing against another, so it is
+  // dropped where the cohort changes rather than in an effect chasing it.
+  const changeRange = (next: DateRange) => {
+    setSlot(null)
+    setRange(next)
+  }
+  const changeFilter = (next: AccountFilter) => {
+    setSlot(null)
+    setFilter(next)
+  }
 
   // All three come from `data.rows` / `data.platforms`, the same source the
   // cards and the table read, so nothing on the page can contradict anything
@@ -172,6 +188,17 @@ export default function AnalyticsPage() {
 
   const platforms = data?.platforms ?? []
   const rows = data?.rows ?? []
+
+  const slotRows = slot ? rowsInSlot(rows, slot) : rows
+  const slotBand = slot ? TIME_BANDS.find((b) => b.key === slot.bandKey) : undefined
+  const slotLabel =
+    slot && slotBand
+      ? t('topPosts.inSlot', {
+          day: t(`heatmap.dayLong.${DAY_KEYS[slot.weekday]}`),
+          from: slotBand.startHour,
+          to: slotBand.endHour,
+        })
+      : undefined
 
   return (
     <PageShell bleed>
@@ -236,12 +263,24 @@ export default function AnalyticsPage() {
 
           <div className="flex w-full flex-col gap-4 lg:flex-row">
             <DailyImpressionsChart series={dailySeries} />
-            <PlatformDonut platforms={platforms} />
+            <PlatformDonut
+              platforms={platforms}
+              selected={filter.platform}
+              /* Reuses the account filter rather than adding a second notion of
+                 "current platform" — the dropdown then shows what the donut did,
+                 and there is one place to clear it. */
+              onSelect={(platform) => changeFilter(platform ? { platform } : {})}
+            />
           </div>
 
           <div className="flex w-full flex-col gap-4 lg:flex-row lg:h-[330px]">
-            <TopPostsPanel rows={rows} />
-            <SlotHeatmapPanel heatmap={heatmap} />
+            <TopPostsPanel
+              rows={slotRows}
+              workspaceId={workspaceId ?? ''}
+              filterLabel={slotLabel}
+              onClearFilter={() => setSlot(null)}
+            />
+            <SlotHeatmapPanel heatmap={heatmap} selected={slot} onSelect={setSlot} />
           </div>
 
         </>

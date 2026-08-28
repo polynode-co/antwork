@@ -263,3 +263,28 @@ export function formatRate(rate: number | null, digits = 1): string {
   if (rate === null) return '—';
   return `${rate.toFixed(digits)}%`;
 }
+
+/**
+ * The posts that fall in one heatmap slot.
+ *
+ * Shares `TIME_BANDS` and `getDay()` with `buildSlotHeatmap` deliberately: if
+ * the two disagreed about which band an hour belongs to, clicking a cell would
+ * list posts from a different cell, and nothing would look wrong.
+ */
+export function rowsInSlot(
+  rows: PerformanceRow[],
+  slot: { weekday: number; bandKey: string }
+): PerformanceRow[] {
+  const band = TIME_BANDS.find((b) => b.key === slot.bandKey);
+  if (!band) return [];
+
+  return rows.filter((row) => {
+    if (!row.publishedAt) return false;
+    const at = new Date(row.publishedAt);
+    return (
+      at.getDay() === slot.weekday &&
+      at.getHours() >= band.startHour &&
+      at.getHours() < band.endHour
+    );
+  });
+}

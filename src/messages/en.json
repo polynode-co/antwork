@@ -2323,7 +2323,10 @@
       "eng": "ENG",
       "untitled": "(no text)",
       "unattributed": "Unattributed",
-      "empty": "No post in this window has a measurable engagement rate."
+      "empty": "No post in this window has a measurable engagement rate.",
+      "openPost": "Open this post",
+      "inSlot": "{day} {from}:00–{to}:00",
+      "emptyInSlot": "No post in this slot has a measurable engagement rate."
     },
     "platformDistribution": {
       "title": "Posts by Platform",
@@ -2842,13 +2845,16 @@
       "subtitle": "Bars show days you published. Flat days are days you did not.",
       "published": "Published",
       "noPost": "No post",
-      "tooltip": "{date}: {impressions} impressions from {posts, plural, =1 {1 post} other {# posts}}"
+      "tooltip": "{impressions} impressions from {posts, plural, =1 {1 post} other {# posts}}",
+      "noPostThatDay": "Nothing published"
     },
     "donut": {
       "title": "Engagement by platform",
       "total": "TOTAL",
       "empty": "No engagement recorded in this window.",
-      "unattributed": "Unattributed"
+      "unattributed": "Unattributed",
+      "filterTo": "Show only {name}",
+      "clearFilter": "Showing only {name} — click to clear"
     },
     "heatmap": {
       "title": "When your audience shows up",
@@ -2875,7 +2881,8 @@
         "fri": "Friday",
         "sat": "Saturday",
         "sun": "Sunday"
-      }
+      },
+      "cellSelected": "{rate} across {posts, plural, =1 {1 post} other {# posts}} — click to clear"
     },
     "export": "Export"
   },

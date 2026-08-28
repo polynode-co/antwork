@@ -26,7 +26,17 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
  * `MIN_POSTS_FOR_BEST`; below that the panel says how much more it needs rather
  * than naming a slot chosen by one lucky post.
  */
-export function SlotHeatmapPanel({ heatmap }: { heatmap: SlotHeatmap }) {
+export function SlotHeatmapPanel({
+  heatmap,
+  selected,
+  onSelect,
+}: {
+  heatmap: SlotHeatmap
+  /** The slot the posts panel is currently narrowed to, if any. */
+  selected?: { weekday: number; bandKey: string } | null
+  /** Toggles that narrowing. Passing the selected slot again clears it. */
+  onSelect?: (slot: { weekday: number; bandKey: string } | null) => void
+}) {
   const t = useTranslations('analytics.heatmap')
 
   const cellFor = (weekday: number, bandKey: string) =>
@@ -62,21 +72,36 @@ export function SlotHeatmapPanel({ heatmap }: { heatmap: SlotHeatmap }) {
                 heatmap.best.weekday === slot.weekday &&
                 heatmap.best.bandKey === slot.bandKey
 
+              const isSelected =
+                selected && slot && selected.weekday === weekday && selected.bandKey === band.key
+              // An empty cell has nothing to show, so it stays inert rather
+              // than offering a click that would blank the panel beside it.
+              const clickable = Boolean(onSelect) && !empty
+
               return (
-                <div
+                <button
                   key={`${band.key}-${weekday}`}
+                  type="button"
+                  disabled={!clickable}
+                  aria-pressed={Boolean(isSelected)}
                   title={
                     empty
                       ? t('cellEmpty')
-                      : t('cell', {
+                      : t(isSelected ? 'cellSelected' : 'cell', {
                           rate: formatRate(slot.rate),
                           posts: slot.posts,
                         })
                   }
+                  onClick={() =>
+                    onSelect?.(isSelected ? null : { weekday, bandKey: band.key })
+                  }
                   className={cn(
-                    'h-[38px] flex-1 rounded-[3px]',
+                    'h-[38px] flex-1 rounded-[3px] transition-[outline,opacity]',
                     empty && 'border border-dashed border-rule',
-                    isBest && 'border-[1.5px] border-ink'
+                    isBest && !isSelected && 'border-[1.5px] border-ink',
+                    isSelected && 'outline outline-2 outline-offset-1 outline-ink',
+                    clickable && 'cursor-pointer hover:opacity-80',
+                    'disabled:cursor-default focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-flame'
                   )}
                   style={empty ? undefined : { backgroundColor: `rgba(255, 109, 31, ${intensity})` }}
                 />

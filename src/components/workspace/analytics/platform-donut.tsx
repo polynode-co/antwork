@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { cn } from '@/lib/utils'
 import type { PlatformSummary } from '@/lib/metrics/performance'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
@@ -28,7 +29,17 @@ function arc(cx: number, cy: number, r: number, from: number, to: number) {
  * Drawn as stroked arcs rather than clip-paths so the ring survives any
  * container width without the segments drifting apart.
  */
-export function PlatformDonut({ platforms }: { platforms: PlatformSummary[] }) {
+export function PlatformDonut({
+  platforms,
+  selected,
+  onSelect,
+}: {
+  platforms: PlatformSummary[]
+  /** The platform the whole page is currently narrowed to, if any. */
+  selected?: string
+  /** Toggles that narrowing. Passing the selected platform again clears it. */
+  onSelect?: (platform: string | undefined) => void
+}) {
   const t = useTranslations('analytics.donut')
 
   const slices = React.useMemo(() => {
@@ -74,6 +85,9 @@ export function PlatformDonut({ platforms }: { platforms: PlatformSummary[] }) {
                     stroke={slice.color}
                     strokeWidth={31}
                     fill="none"
+                    className={onSelect ? 'cursor-pointer' : undefined}
+                    opacity={selected && selected !== slice.platform ? 0.35 : 1}
+                    onClick={() => onSelect?.(selected === slice.platform ? undefined : slice.platform)}
                   />
                 ))}
               </svg>
@@ -89,30 +103,46 @@ export function PlatformDonut({ platforms }: { platforms: PlatformSummary[] }) {
           </div>
 
           <ul className="flex flex-col">
-            {slices.items.map((slice, i) => (
-              <li
-                key={slice.platform}
-                className={`flex items-center gap-2.5 px-[2px] py-2.5 ${
-                  i < slices.items.length - 1 ? 'border-b border-rule' : ''
-                }`}
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                  style={{ backgroundColor: slice.color }}
-                />
-                <span className="flex-1 truncate font-sans text-[13px] text-ink">
-                  {slice.platform === UNATTRIBUTED
-                    ? t('unattributed')
-                    : getPlatformDisplayName(slice.platform)}
-                </span>
-                <span className="font-mono text-[12px] font-semibold text-ink-soft tabular-nums">
-                  {slice.engagement.toLocaleString()}
-                </span>
-                <span className="w-[42px] shrink-0 text-right font-mono text-[11px] text-[#8C857D] tabular-nums">
-                  {Math.round(slice.share * 100)}%
-                </span>
-              </li>
-            ))}
+            {slices.items.map((slice, i) => {
+              const active = selected === slice.platform
+              const name =
+                slice.platform === UNATTRIBUTED
+                  ? t('unattributed')
+                  : getPlatformDisplayName(slice.platform)
+
+              return (
+                <li
+                  key={slice.platform}
+                  className={i < slices.items.length - 1 ? 'border-b border-rule' : undefined}
+                >
+                  <button
+                    type="button"
+                    disabled={!onSelect}
+                    aria-pressed={active}
+                    title={active ? t('clearFilter', { name }) : t('filterTo', { name })}
+                    onClick={() => onSelect?.(active ? undefined : slice.platform)}
+                    className={cn(
+                      'flex w-full items-center gap-2.5 rounded-[3px] px-[2px] py-2.5 text-left transition-colors',
+                      onSelect && 'hover:bg-band cursor-pointer',
+                      active && 'bg-flame-tint',
+                      'disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
+                    )}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: slice.color }}
+                    />
+                    <span className="flex-1 truncate font-sans text-[13px] text-ink">{name}</span>
+                    <span className="font-mono text-[12px] font-semibold text-ink-soft tabular-nums">
+                      {slice.engagement.toLocaleString()}
+                    </span>
+                    <span className="w-[42px] shrink-0 text-right font-mono text-[11px] text-[#8C857D] tabular-nums">
+                      {Math.round(slice.share * 100)}%
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </>
       )}

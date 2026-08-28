@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
+import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
@@ -22,8 +24,20 @@ function measured(cell: PerformanceRow['metrics'][keyof PerformanceRow['metrics'
  * ranked last — an unmeasurable post has no position in an ordering by
  * measurement.
  */
-export function TopPostsPanel({ rows }: { rows: PerformanceRow[] }) {
+export function TopPostsPanel({
+  rows,
+  workspaceId,
+  filterLabel,
+  onClearFilter,
+}: {
+  rows: PerformanceRow[]
+  workspaceId: string
+  /** Set when the list is narrowed to a heatmap slot. */
+  filterLabel?: string
+  onClearFilter?: () => void
+}) {
   const t = useTranslations('analytics.topPosts')
+  const router = useRouter()
 
   const top = React.useMemo(
     () =>
@@ -38,24 +52,41 @@ export function TopPostsPanel({ rows }: { rows: PerformanceRow[] }) {
     <div className="flex h-full flex-1 flex-col overflow-hidden rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[0_3px_0_0_theme(colors.lift)]">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3.5 border-b-[1.5px] border-ink bg-band px-5 py-[15px]">
         <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-        <span className="font-mono text-[9px] font-semibold tracking-[0.122em] text-[#8C857D]">
-          {t('subtitle')}
-        </span>
+        {filterLabel ? (
+          /* Says what the list is showing AND how to leave. A narrowed panel
+             with no way back is how a reader ends up believing they have four
+             posts. */
+          <button
+            type="button"
+            onClick={onClearFilter}
+            className="flex items-center gap-1.5 rounded-[3px] bg-flame-tint px-2 py-1 font-sans text-[11px] font-semibold text-ink hover:bg-flame/20 transition-colors"
+          >
+            {filterLabel}
+            <X className="h-3 w-3" />
+          </button>
+        ) : (
+          <span className="font-mono text-[9px] font-semibold tracking-[0.122em] text-[#8C857D]">
+            {t('subtitle')}
+          </span>
+        )}
       </div>
 
       {top.length === 0 ? (
-        <p className="px-5 py-10 text-center font-sans text-[13px] text-ink-muted">{t('empty')}</p>
+        <p className="px-5 py-10 text-center font-sans text-[13px] text-ink-muted">
+          {filterLabel ? t('emptyInSlot') : t('empty')}
+        </p>
       ) : (
         <ul className="flex flex-col overflow-auto">
           {top.map((row, i) => {
             const impressions = measured(row.metrics.impressions) ?? measured(row.metrics.reach)
             return (
-              <li
-                key={row.postId}
-                className={`flex items-center gap-4 px-5 py-[13px] ${
-                  i < top.length - 1 ? 'border-b border-rule' : ''
-                }`}
-              >
+              <li key={row.postId} className={i < top.length - 1 ? 'border-b border-rule' : undefined}>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/workspace/${workspaceId}/compose?postId=${row.postId}`)}
+                  title={t('openPost')}
+                  className="flex w-full items-center gap-4 px-5 py-[13px] text-left transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
+                >
                 <span className="shrink-0 font-mono text-[11px] font-semibold text-flame tabular-nums">
                   {String(i + 1).padStart(2, '0')}
                 </span>
@@ -92,6 +123,7 @@ export function TopPostsPanel({ rows }: { rows: PerformanceRow[] }) {
                 <span className="shrink-0 rounded-[3px] bg-flame-tint px-[9px] py-[5px] font-mono text-[12px] font-semibold text-ink tabular-nums">
                   {formatRate(row.rate)}
                 </span>
+                </button>
               </li>
             )
           })}

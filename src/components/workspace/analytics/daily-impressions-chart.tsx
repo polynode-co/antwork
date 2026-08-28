@@ -16,6 +16,8 @@ import type { DayBucket } from '@/lib/metrics/analytics-summary'
 export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
   const t = useTranslations('analytics.daily')
 
+  const [hovered, setHovered] = React.useState<string | null>(null)
+
   const peak = React.useMemo(
     () => series.reduce((max, day) => Math.max(max, day.impressions), 0),
     [series]
@@ -54,12 +56,38 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
           const ratio = peak > 0 ? day.impressions / peak : 0
           const height = day.posts > 0 ? Math.max(ratio * 100, 4) : 3
 
+          const active = hovered === day.date
+
           return (
-            <div key={day.date} className="flex h-full flex-1 flex-col justify-end" title={t('tooltip', { date: day.date, impressions: day.impressions, posts: day.posts })}>
+            <div
+              key={day.date}
+              className="group relative flex h-full flex-1 flex-col justify-end"
+              onMouseEnter={() => setHovered(day.date)}
+              onMouseLeave={() => setHovered((current) => (current === day.date ? null : current))}
+            >
+              {active && (
+                /* Positioned on the bar rather than the cursor: it must not sit
+                   under the pointer, or moving toward it dismisses it. */
+                <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-[3px] border-[1.5px] border-ink bg-paper px-2.5 py-1.5 shadow-[0_2px_0_0_theme(colors.lift)]">
+                  <div className="font-mono text-[10px] font-semibold text-ink tabular-nums">
+                    {new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </div>
+                  <div className="font-sans text-[11px] text-ink-muted">
+                    {day.posts === 0
+                      ? t('noPostThatDay')
+                      : t('tooltip', { impressions: day.impressions, posts: day.posts })}
+                  </div>
+                </div>
+              )}
               <div
                 className={cn(
-                  'w-full rounded-t-[3px]',
-                  day.posts > 0 ? 'bg-flame' : 'bg-rule'
+                  'w-full rounded-t-[3px] transition-opacity',
+                  day.posts > 0 ? 'bg-flame' : 'bg-rule',
+                  active && 'opacity-80'
                 )}
                 style={{ height: `${height}%` }}
               />

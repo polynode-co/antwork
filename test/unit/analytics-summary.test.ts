@@ -1,6 +1,7 @@
 import {
   buildDailySeries,
   formatRate,
+  rowsInSlot,
   buildSlotHeatmap,
   kpiDeltas,
   MIN_POSTS_FOR_BEST,
@@ -226,5 +227,45 @@ describe('formatRate', () => {
     // digits long here means a unit was applied twice.
     const rate = Math.round((170 / 2000) * 1000) / 10
     expect(Number(formatRate(rate).replace('%', ''))).toBeLessThan(100)
+  })
+})
+
+describe('rowsInSlot', () => {
+  // 2026-08-03 is a Monday.
+  const at = (dayOffset: number, hour: number) =>
+    new Date(2026, 7, 3 + dayOffset, hour).toISOString()
+
+  it('returns exactly the posts the heatmap counted in that cell', () => {
+    // The two must agree. If they banded an hour differently, clicking a cell
+    // would list posts from a different cell and nothing would look wrong.
+    const rows = [
+      row({ postId: 'a', publishedAt: at(0, 9), rate: 4 }),
+      row({ postId: 'b', publishedAt: at(0, 11), rate: 6 }),
+      row({ postId: 'c', publishedAt: at(0, 13), rate: 8 }),
+      row({ postId: 'd', publishedAt: at(1, 9), rate: 2 }),
+    ]
+    const heat = buildSlotHeatmap(rows)
+    const monMorning = heat.slots.find((s) => s.weekday === 1 && s.bandKey === '08')
+
+    const listed = rowsInSlot(rows, { weekday: 1, bandKey: '08' })
+    expect(listed.map((r) => r.postId)).toEqual(['a', 'b'])
+    expect(listed).toHaveLength(monMorning?.posts ?? -1)
+  })
+
+  it('is empty for a slot nobody posted in', () => {
+    expect(rowsInSlot([row({ publishedAt: at(0, 9), rate: 4 })], { weekday: 6, bandKey: '20' }))
+      .toEqual([])
+  })
+
+  it('ignores an unknown band rather than matching everything', () => {
+    expect(rowsInSlot([row({ publishedAt: at(0, 9), rate: 4 })], { weekday: 1, bandKey: 'xx' }))
+      .toEqual([])
+  })
+
+  it('includes a post with no measurable rate, which the heatmap excludes', () => {
+    // Deliberate: the cell's colour comes from rates, but "what did I publish
+    // then" is a different question and an unmeasured post was still published.
+    const rows = [row({ postId: 'z', publishedAt: at(0, 9), rate: null })]
+    expect(rowsInSlot(rows, { weekday: 1, bandKey: '08' }).map((r) => r.postId)).toEqual(['z'])
   })
 })

@@ -2323,7 +2323,10 @@
       "eng": "INT",
       "untitled": "(sin texto)",
       "unattributed": "Sin atribuir",
-      "empty": "Ninguna publicación de este periodo tiene una tasa de interacción medible."
+      "empty": "Ninguna publicación de este periodo tiene una tasa de interacción medible.",
+      "openPost": "Abrir esta publicación",
+      "inSlot": "{day} de {from}:00 a {to}:00",
+      "emptyInSlot": "Ninguna publicación de esta franja tiene una tasa de interacción medible."
     },
     "platformDistribution": {
       "title": "Posts por Plataforma",
@@ -2842,13 +2845,16 @@
       "subtitle": "Las barras marcan los días que publicaste. Los días planos son los que no.",
       "published": "Publicado",
       "noPost": "Sin publicar",
-      "tooltip": "{date}: {impressions} impresiones de {posts, plural, =1 {1 publicación} other {# publicaciones}}"
+      "tooltip": "{impressions} impresiones de {posts, plural, =1 {1 publicación} other {# publicaciones}}",
+      "noPostThatDay": "Nada publicado"
     },
     "donut": {
       "title": "Interacción por plataforma",
       "total": "TOTAL",
       "empty": "No hay interacción registrada en este periodo.",
-      "unattributed": "Sin atribuir"
+      "unattributed": "Sin atribuir",
+      "filterTo": "Ver solo {name}",
+      "clearFilter": "Viendo solo {name}: haz clic para quitar el filtro"
     },
     "heatmap": {
       "title": "Cuándo aparece tu audiencia",
@@ -2875,7 +2881,8 @@
         "fri": "El viernes",
         "sat": "El sábado",
         "sun": "El domingo"
-      }
+      },
+      "cellSelected": "{rate} en {posts, plural, =1 {1 publicación} other {# publicaciones}}: haz clic para quitar el filtro"
     },
     "export": "Exportar"
   },
