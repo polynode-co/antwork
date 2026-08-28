@@ -5,6 +5,7 @@ import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
 import { raisedClass } from '@/components/ui/raised-button'
+import { useAuth } from '@/components/auth/auth-context'
 
 type FooterLink = { label: string; href: string; external?: boolean }
 
@@ -72,6 +73,16 @@ const SECTION_HEAD =
 
 export function LandingFooter() {
   const t = useTranslations('aiNative.footer')
+  const tHeader = useTranslations('aiNative.header')
+
+  // Same test the header runs, deliberately: this bar sat on "Sign in" for
+  // someone already signed in, while the header two thousand pixels up offered
+  // "Go to app". Gating on `loading` too means the signed-out shape is what
+  // renders on the server and through the auth round-trip, so the button does
+  // not flip under the reader — and there is no hydration mismatch to warn
+  // about.
+  const { user, loading } = useAuth()
+  const isAuthed = !loading && !!user
 
   const navCols: { title: string; links: FooterLink[] }[] = [
     {
@@ -229,10 +240,10 @@ export function LandingFooter() {
             claim that stays reassuring through an outage. Left out until
             something can answer the question. */}
         <Link
-          href="/login"
+          href={isAuthed ? '/home' : '/login'}
           className={raisedClass('neutral', 'gap-[7px] px-[13px] py-2 rounded-[4px] font-sans text-[13px] font-semibold')}
         >
-          {t('signIn')}
+          {isAuthed ? tHeader('goToApp') : t('signIn')}
           <ArrowRight className="w-[13px] h-[13px]" />
         </Link>
       </div>
