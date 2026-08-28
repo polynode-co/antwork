@@ -49,13 +49,29 @@ describe('billing model switch', () => {
     )
   })
 
-  it('checks the model only after the allowance is actually exceeded', () => {
+  it('demands payment only after the allowance is actually exceeded', () => {
     // Order matters: a usage user within their allowance must not be told to pay.
+    //
+    // Asserts the position of the THROW, not of the `isUsageBilledUser` read.
+    // The read moved above the allowance comparison deliberately, because the
+    // model now decides the limit as well as the response: a migrated user
+    // carrying a legacy `pro` plan has a null plan limit, and reading that
+    // first returns early and gives accounts away. The read being early is
+    // correct; the charge being early would not be.
     const fn = HELPERS.slice(HELPERS.indexOf('export async function checkSocialAccountLimit'))
     const withinAllowance = fn.indexOf('if (currentCount + adding <= limit) return;')
-    const paymentCheck = fn.indexOf('isUsageBilledUser(userId)')
+    const paymentThrow = fn.indexOf('throw new AccountPaymentRequiredError')
     expect(withinAllowance).toBeGreaterThan(-1)
-    expect(paymentCheck).toBeGreaterThan(withinAllowance)
+    expect(paymentThrow).toBeGreaterThan(withinAllowance)
+  })
+
+  it('never lets a plan field make a usage user unlimited', () => {
+    // `getPlanLimits('pro').socialAccounts` is null and `if (limit === null)
+    // return` sits above the payment branch, so the usage allowance has to win
+    // before that point or a migrated legacy-paid user connects for free.
+    const fn = HELPERS.slice(HELPERS.indexOf('export async function checkSocialAccountLimit'))
+    expect(fn).toContain('usageBilled && subscribed ? FREE_ACCOUNT_ALLOWANCE : planLimit')
+    expect(fn.indexOf('const limit =')).toBeLessThan(fn.indexOf('if (limit === null) return;'))
   })
 
   it('puts new signups on usage, now the checkout flow exists', () => {

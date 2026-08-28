@@ -8,6 +8,7 @@
 import { getAdminDb } from './firebase-admin';
 import {
   type PlanType,
+  FREE_ACCOUNT_ALLOWANCE,
   getPlanLimits,
   resolveEntitledPlan,
   SELF_SERVE_ACCOUNT_CEILING,
@@ -493,9 +494,22 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
   // to `free` on an unknown plan or a lapsed status — the opposite of the
   // `|| 'pro'` default in the copies this replaces.
   const plan = await getEffectivePlan(userId);
-  const limit = subscribed ? getPlanLimits(plan).socialAccounts : ONBOARDING_ACCOUNT_LIMIT;
+  const usageBilled = await isUsageBilledUser(userId);
 
-  // null = unlimited
+  // A usage-billed user's allowance is the free allowance, WHATEVER their plan
+  // field says.
+  //
+  // This is not hypothetical tidiness. `getPlanLimits('pro').socialAccounts` is
+  // null, and a user migrated onto per-account pricing can still carry a plan
+  // string from an earlier tier — `solo`, `starter`, `growth`, all of which
+  // `normalizePlan` maps to `pro`. Reading the plan limit first would hand that
+  // user unlimited FREE accounts: the null short-circuits below, before the
+  // payment branch that is the whole point of the usage model. The bug is
+  // invisible until it has been giving product away for a month.
+  const planLimit = subscribed ? getPlanLimits(plan).socialAccounts : ONBOARDING_ACCOUNT_LIMIT;
+  const limit = usageBilled && subscribed ? FREE_ACCOUNT_ALLOWANCE : planLimit;
+
+  // null = unlimited. Only reachable on the legacy model now.
   if (limit === null) return;
   if (currentCount + adding <= limit) return;
 
@@ -504,7 +518,7 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
   // to open a checkout rather than show an error. Signalled with a distinct
   // error type so a caller that has NOT been taught about billing keeps failing
   // closed instead of silently letting the account through.
-  if (await isUsageBilledUser(userId)) {
+  if (usageBilled) {
     throw new AccountPaymentRequiredError(currentCount, limit, adding);
   }
 

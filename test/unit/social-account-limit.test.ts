@@ -73,6 +73,7 @@ jest.mock('@/lib/server-analytics', () => ({
 
 import {
   checkSocialAccountLimit,
+  AccountPaymentRequiredError,
   SocialAccountLimitReachedError,
   ONBOARDING_ACCOUNT_LIMIT,
 } from '@/lib/quota-helpers';
@@ -246,6 +247,44 @@ describe('checkSocialAccountLimit', () => {
       add({ id: 'weird', isActive: true, billingState: 'released' });
       add({ id: 'real', isActive: true, billingState: 'billable' });
       await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('a usage-billed user is never unlimited, whatever their plan says', () => {
+    // The migration onto per-account pricing stamps `billingModel: 'usage'` and
+    // leaves `plan` alone, so a user carrying a legacy paid tier arrives here as
+    // plan `pro` + model `usage`. `getPlanLimits('pro').socialAccounts` is null,
+    // and reading that first returns before the payment branch — which hands
+    // that user unlimited FREE accounts and bills nothing, forever.
+    it('charges a migrated legacy-pro user instead of giving accounts away', async () => {
+      userDoc = { plan: 'pro', subscriptionStatus: 'active', billingModel: 'usage' };
+      seed(2);
+      await expect(checkSocialAccountLimit(OWNER)).rejects.toBeInstanceOf(
+        AccountPaymentRequiredError
+      );
+    });
+
+    it('holds for the aliased legacy tiers too', async () => {
+      // `solo` / `starter` / `growth` / `business` all normalise to `pro`.
+      userDoc = { plan: 'solo', subscriptionStatus: 'active', billingModel: 'usage' };
+      seed(12);
+      await expect(checkSocialAccountLimit(OWNER)).rejects.toBeInstanceOf(
+        AccountPaymentRequiredError
+      );
+    });
+
+    it('still lets a migrated user have the free allowance', async () => {
+      userDoc = { plan: 'pro', subscriptionStatus: 'active', billingModel: 'usage' };
+      seed(1);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('leaves a legacy pro user unlimited', async () => {
+      // The other half of the rule: absent `billingModel` is legacy, and legacy
+      // pro really is uncapped. Grandfathering must not become a wall.
+      userDoc = { plan: 'pro', subscriptionStatus: 'active' };
+      seed(50);
+      await expect(checkSocialAccountLimit(OWNER, 10)).resolves.toBeUndefined();
     });
   });
 
