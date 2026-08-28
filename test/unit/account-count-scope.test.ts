@@ -27,6 +27,14 @@ const PAGE = readFileSync(
   join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx'),
   'utf8'
 )
+const SIDEBAR = readFileSync(
+  join(process.cwd(), 'src/components/navigation/app-sidebar.tsx'),
+  'utf8'
+)
+const OWNER_COUNT_HOOK = readFileSync(
+  join(process.cwd(), 'src/hooks/use-owner-account-count.ts'),
+  'utf8'
+)
 
 describe('each account count says which set it counts', () => {
   it('the list header counts the list, not the billing total', () => {
@@ -65,5 +73,52 @@ describe('the strip does not offer a jump to something already on screen', () =>
     // observed element nor the scrollport exists on first mount. An empty dep
     // array would observe nothing, forever.
     expect(PAGE).toContain('}, [loading, currentWorkspace])')
+  })
+})
+
+/**
+ * The sidebar carries the same two counts as the connections page, and got the
+ * same thing wrong one component further out: the free-allowance meter was fed
+ * the focused workspace's accounts. Five accounts across four workspaces read
+ * "1 of 2", and the card's own rule for disappearing once billing starts could
+ * never fire, so a paying user was told their third account would add $5.
+ */
+describe('the sidebar allowance meter counts what it bills', () => {
+  it('takes the owner-wide count, not the workspace list', () => {
+    expect(SIDEBAR).toContain('<UsageCard accountCount={ownerAccountCount} />')
+    expect(SIDEBAR).not.toContain('<UsageCard accountCount={socialAccounts.length} />')
+  })
+
+  it('leaves the workspace switcher on the workspace count', () => {
+    // "N accounts" under the workspace name labels that workspace. It is the
+    // one place here the smaller number is the right answer.
+    expect(SIDEBAR).toContain('accountCount={socialAccounts.length}')
+  })
+
+  it('renders nothing until the count lands', () => {
+    // Zero is a real answer, so a null count cannot fall back to a number from
+    // a smaller set without reintroducing the bug.
+    expect(SIDEBAR).toContain('if (accountCount === null) return null')
+  })
+})
+
+describe('the owner-wide count is one query, asked once', () => {
+  it('counts server-side rather than reading every account', () => {
+    expect(OWNER_COUNT_HOOK).toContain('getCountFromServer')
+  })
+
+  it('counts every active account, including ones needing reconnection', () => {
+    // `useSocialAccounts` drops `needs_reconnection` so it cannot be picked as
+    // a publish target. Those accounts are still connected and still billed.
+    // Exactly two filters. A third would be either the workspace scope this
+    // fixes or a health filter that undercounts the bill.
+    expect(OWNER_COUNT_HOOK.match(/where\(/g)).toHaveLength(2)
+    expect(OWNER_COUNT_HOOK).toContain("where('ownerId', '==', userId)")
+    expect(OWNER_COUNT_HOOK).toContain("where('isActive', '==', true)")
+  })
+
+  it('is the only owner-wide account query left', () => {
+    expect(TAB).toContain('useOwnerAccountCount()')
+    expect(TAB).not.toContain('totalAccountCount')
   })
 })

@@ -30,6 +30,7 @@ import { useWorkspace } from "@/contexts/workspace-context"
 import { useAuth } from "@/components/auth/auth-context"
 import { useSubscription } from "@/hooks/use-subscription"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
+import { useOwnerAccountCount } from "@/hooks/use-owner-account-count"
 import { FREE_ACCOUNT_ALLOWANCE } from "@/lib/plan-limits"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
@@ -124,13 +125,21 @@ function NavGroupLabel({ children }: { children: React.ReactNode }) {
  *
  * Hidden once billing has started. Past the allowance there is no allowance to
  * report, and the accounts page is where a bill belongs.
+ *
+ * `accountCount` is owner-wide, and has to be: the allowance is per user, not
+ * per workspace. Fed the focused workspace's list instead, this card sat in
+ * front of someone paying for five accounts reading "1 of 2" — the hide-past-
+ * the-allowance rule below can never fire on a count that resets per workspace.
  */
-function UsageCard({ accountCount }: { accountCount: number }) {
+function UsageCard({ accountCount }: { accountCount: number | null }) {
   const { getCurrentPlan } = useSubscription()
   const router = useRouter()
   const t = useTranslations("sidebar")
   const { currentWorkspace } = useWorkspace()
 
+  // Null while the count is in flight. Nothing beats a meter drawn from a
+  // stand-in, which is what the workspace-scoped number was.
+  if (accountCount === null) return null
   if (getCurrentPlan() !== "free" || accountCount > FREE_ACCOUNT_ALLOWANCE) return null
 
   const used = Math.min(accountCount, FREE_ACCOUNT_ALLOWANCE)
@@ -330,9 +339,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const t = useTranslations("navigation")
   const { currentWorkspace, scheduledPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
+  const { count: ownerAccountCount, refresh: refreshOwnerAccountCount } =
+    useOwnerAccountCount()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const isMobile = useIsMobile()
+
+  // The owner-wide count is a snapshot, and the sidebar outlives the pages that
+  // change it — connect an account and this rail is not remounted. The live
+  // workspace subscription is the cheapest signal that something happened, so
+  // re-count when it moves. It fires once more than strictly needed on load,
+  // for two aggregation reads a session.
+  React.useEffect(() => {
+    refreshOwnerAccountCount()
+  }, [socialAccounts.length, refreshOwnerAccountCount])
 
   if (!currentWorkspace) return null
 
@@ -407,7 +427,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
 
       <SidebarFooter className="px-3.5 pt-0 pb-3.5 bg-band shrink-0 flex flex-col gap-3">
-        <UsageCard accountCount={socialAccounts.length} />
+        <UsageCard accountCount={ownerAccountCount} />
         {/* The account menu used to sit at the foot of the rail. Same job, same
             place in the layout — one column further right, and in the raised
             card the switcher at the top of this sidebar is drawn in, so the two

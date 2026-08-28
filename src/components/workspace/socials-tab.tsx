@@ -14,6 +14,7 @@ import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
 import { useSubscription } from '@/hooks/use-subscription';
+import { useOwnerAccountCount } from '@/hooks/use-owner-account-count';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,7 +73,6 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
-  const [totalAccountCount, setTotalAccountCount] = useState<number>(0);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
@@ -82,7 +82,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   const planLimits = getSubscriptionLimits();
   const maxSocialAccounts = planLimits.maxSocialAccounts;
-  const connectedCount = totalAccountCount;
+  // Owner-wide, because that is what Stripe bills on. `accounts` below is this
+  // workspace only and the two are allowed to disagree; the strip says so.
+  const { count: ownerAccountCount, refresh: refreshOwnerAccountCount } =
+    useOwnerAccountCount();
+  const connectedCount = ownerAccountCount ?? 0;
   // Under per-account pricing nothing is "limit reached" — the allowance is a
   // price boundary, so the buttons stay enabled and say what the next one costs.
   const isUsageBilled = subscription?.billingModel === 'usage';
@@ -155,20 +159,18 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           .filter((a) => a.workspaceId === currentWorkspace.id)
       );
 
-      const totalQuery = query(
-        accountsRef,
-        where('ownerId', '==', user.uid),
-        where('isActive', '==', true)
-      );
-      const totalSnapshot = await getDocs(totalQuery);
-      setTotalAccountCount(totalSnapshot.size);
+      // The owner-wide total lives in `useOwnerAccountCount`, which counts
+      // server-side instead of reading every account document to size the
+      // array. The sidebar needs the same number, and two components asking
+      // Firestore the same question twice is how they drifted apart.
+      refreshOwnerAccountCount();
     } catch (error) {
       reportHandledError(error, 'socials_tab.load_accounts');
       toast.error(tToasts('loadError'));
     } finally {
       setAccountsLoading(false);
     }
-  }, [user?.uid, currentWorkspace?.id, tToasts]);
+  }, [user?.uid, currentWorkspace?.id, tToasts, refreshOwnerAccountCount]);
 
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
@@ -360,7 +362,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       }
 
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
-      setTotalAccountCount(prev => Math.max(0, prev - 1));
+      // Recount rather than decrement locally. The disconnect has already
+      // committed server-side by here, and the number is owner-wide, so
+      // guessing at it is how the sidebar and this page drift apart again.
+      refreshOwnerAccountCount();
 
       toast.success(tToasts('disconnectSuccess', { accountName: pendingDisconnect.accountName }));
     } catch (error) {

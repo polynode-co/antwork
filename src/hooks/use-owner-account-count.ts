@@ -1,0 +1,79 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { collection, getCountFromServer, query, where } from 'firebase/firestore'
+
+import { useAuth } from '@/components/auth/auth-context'
+import { db } from '@/lib/firebase'
+import { reportHandledError } from '@/lib/error-reporting'
+
+/**
+ * Active social accounts the signed-in user holds across ALL their workspaces.
+ *
+ * This is the number Stripe bills on. The free allowance is per user, so a
+ * workspace-scoped count is not a smaller version of this answer, it is a
+ * different question — and answering the billing one with the workspace one is
+ * how the sidebar's allowance meter came to tell a user already paying for five
+ * accounts that their third would add $5.
+ *
+ * Two things it deliberately does not do, both of which `useSocialAccounts`
+ * does and neither of which billing wants:
+ *
+ *   It does not filter on `tokenHealthStatus`. An account needing reconnection
+ *   is still connected and still billed; dropping it undercounts the bill.
+ *
+ *   It does not read the documents. Every caller wants the integer, so this
+ *   counts server-side. The sidebar mounts on every page of the app, and a
+ *   subscription that pulls every account document just to call `.length` on it
+ *   is a read multiplier for a number that fits in a byte.
+ *
+ * The count is therefore a snapshot rather than a live subscription. `refresh`
+ * exists because the only two things that change it, connecting and
+ * disconnecting, both happen somewhere the caller knows it happened.
+ *
+ * Uses the `(ownerId, isActive)` index that `socials-tab` already queries on,
+ * so there is no `firestore.indexes.json` change behind this.
+ */
+export function useOwnerAccountCount() {
+  const { user } = useAuth()
+  const userId = user?.uid
+
+  /** Null until the first count lands. Zero is a real answer and must not be guessed. */
+  const [count, setCount] = useState<number | null>(null)
+  const [revision, setRevision] = useState(0)
+
+  const refresh = useCallback(() => setRevision((n) => n + 1), [])
+
+  useEffect(() => {
+    if (!userId) {
+      setCount(null)
+      return
+    }
+
+    let cancelled = false
+
+    void (async () => {
+      try {
+        const snapshot = await getCountFromServer(
+          query(
+            collection(db, 'social_accounts'),
+            where('ownerId', '==', userId),
+            where('isActive', '==', true)
+          )
+        )
+        if (!cancelled) setCount(snapshot.data().count)
+      } catch (error) {
+        // Left at whatever it was, which is null on the first attempt. Callers
+        // render nothing on null rather than falling back to a number from a
+        // smaller set — that fallback is the bug this hook exists to remove.
+        reportHandledError(error, 'owner_account_count.load')
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [userId, revision])
+
+  return { count, refresh }
+}
