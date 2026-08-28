@@ -65,6 +65,33 @@ export function PlatformOptionAccount({ account }: { account: SocialAccount }) {
   )
 }
 
+/**
+ * What every platform panel opens with: whose rules, which account, then a rule.
+ *
+ * Each block used to hand-roll a 20px logo beside a `text-sm` name, so the
+ * five panels differed in the one place they should have been identical, and
+ * none of them said which platform's rules you were reading — you inferred it
+ * from a logo the size of the text next to it.
+ */
+export function PlatformOptionHeader({
+  account,
+  sectionLabel,
+}: {
+  account: SocialAccount
+  sectionLabel: React.ReactNode
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <PlatformOptionLabel>{sectionLabel}</PlatformOptionLabel>
+        <PlatformOptionChip platform={account.platform} />
+      </div>
+      <PlatformOptionAccount account={account} />
+      <div className="h-px w-full bg-rule" />
+    </>
+  )
+}
+
 /** A mono section label, with optional sub copy under it. */
 export function PlatformOptionLabel({
   children,
@@ -89,15 +116,21 @@ export function PlatformOptionLabel({
 export function PlatformOptionField({
   label,
   hint,
+  action,
   children,
 }: {
   label: React.ReactNode
   hint?: React.ReactNode
+  /** Sits opposite the label — a refresh button, a character count. */
+  action?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <div className="flex flex-col gap-[7px] w-full">
-      <PlatformOptionLabel>{label}</PlatformOptionLabel>
+      <span className="flex items-center justify-between gap-3">
+        <PlatformOptionLabel>{label}</PlatformOptionLabel>
+        {action}
+      </span>
       {children}
       {hint && (
         <p className="font-sans text-[11.5px] leading-[17px] text-ink-muted">{hint}</p>
