@@ -80,7 +80,17 @@ export function InstallPanel({
   // "I won't use an AI." Optimistic so the section responds to the click rather
   // than to a profile round-trip; the durable value is the field on the user.
   const [optOutPending, setOptOutPending] = useState<boolean | null>(null)
-  const optedOut = optOutPending ?? Boolean(userProfile?.aiOptOutAt)
+
+  // Authenticated only, and not because the public hero lacks the data — it has
+  // it, which is the bug. `aiOptOutAt` is an account preference set on the
+  // connections page, and the marketing hero was reading it back: one signed-in
+  // visitor saw "You've chosen not to connect an AI" where the grid of eight
+  // clients should be, on a page whose whole job is to show what you could
+  // install. The hero does not offer the opt-out either (the action below is
+  // already gated), so it was rendering a state with no way to reach it from
+  // here and no way out of it.
+  const optedOut =
+    mode === 'authenticated' && (optOutPending ?? Boolean(userProfile?.aiOptOutAt))
 
   // Nothing to listen for once the user has said they aren't connecting one.
   const connected = useConnectedClientsPolling(mode, !optedOut)
