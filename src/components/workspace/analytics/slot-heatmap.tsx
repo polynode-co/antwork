@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
+  formatRate,
   MIN_POSTS_FOR_BEST,
   TIME_BANDS,
   WEEKDAYS,
@@ -68,7 +69,7 @@ export function SlotHeatmapPanel({ heatmap }: { heatmap: SlotHeatmap }) {
                     empty
                       ? t('cellEmpty')
                       : t('cell', {
-                          rate: ((slot.rate as number) * 100).toFixed(1),
+                          rate: formatRate(slot.rate),
                           posts: slot.posts,
                         })
                   }

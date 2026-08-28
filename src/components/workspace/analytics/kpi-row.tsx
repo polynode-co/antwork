@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { Delta, KpiDeltas, KpiTotals } from '@/lib/metrics/analytics-summary'
+import { formatRate, type Delta, type KpiDeltas, type KpiTotals } from '@/lib/metrics/analytics-summary'
 
 const DASH = '—'
 
@@ -13,13 +13,12 @@ function formatCount(value: number | null): string {
   return value.toLocaleString()
 }
 
-function formatRate(value: number | null): string {
-  if (value === null) return DASH
-  return `${(value * 100).toFixed(1)}%`
-}
-
 function formatDelta(delta: Delta): string {
   const sign = delta.value > 0 ? '+' : ''
+  // `percent` is a RELATIVE CHANGE and genuinely is a 0-1 fraction — 0.124 is
+  // "+12.4% more than last window". Not the same quantity as an engagement
+  // rate, which is already a percentage and must not be scaled. See
+  // `formatRate`.
   if (delta.kind === 'percent') return `${sign}${(delta.value * 100).toFixed(1)}%`
   if (delta.kind === 'points') return `${sign}${delta.value.toFixed(1)}pt`
   return `${sign}${delta.value}`

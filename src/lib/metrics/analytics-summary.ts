@@ -18,7 +18,14 @@ export type Delta =
 export interface KpiTotals {
   impressions: number | null;
   engagements: number | null;
-  /** engagements / impressions, or null when either side is unavailable. */
+  /**
+   * Engagement rate as a PERCENTAGE — 8.5 means 8.5%.
+   *
+   * Matching `PerformanceRow.rate`, which `performance.ts` already rounds to
+   * one decimal of a percent. This returned a 0-1 fraction at first, so the
+   * codebase carried two units under one name and three call sites multiplied
+   * an already-percentage value by 100 again. Top posts rendered 850%.
+   */
   rate: number | null;
   posts: number;
   /**
@@ -58,9 +65,10 @@ export function summariseKpis(platforms: PlatformSummary[]): KpiTotals {
     engagements,
     // Guard the zero denominator explicitly: a workspace whose platforms all
     // report engagement but none report reach would otherwise produce Infinity.
-    rate: impressions !== null && impressions > 0 && engagements !== null
-      ? engagements / impressions
-      : null,
+    rate:
+      impressions !== null && impressions > 0 && engagements !== null
+        ? Math.round((engagements / impressions) * 1000) / 10
+        : null,
     posts,
     bases: [...bases],
     platforms: platforms.map((p) => p.platform),
@@ -94,9 +102,11 @@ export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDe
   return {
     impressions: percentDelta(current.impressions, previous.impressions),
     engagements: percentDelta(current.engagements, previous.engagements),
+    // Both sides are already percentages, so the difference is already in
+    // points. The `* 100` that used to be here was the fraction-era conversion.
     rate:
       current.rate !== null && previous.rate !== null
-        ? { kind: 'points', value: (current.rate - previous.rate) * 100 }
+        ? { kind: 'points', value: current.rate - previous.rate }
         : null,
     posts: { kind: 'absolute', value: current.posts - previous.posts },
   };
@@ -246,4 +256,10 @@ export function buildSlotHeatmap(rows: PerformanceRow[]): SlotHeatmap {
     : null;
 
   return { slots, peak, best };
+}
+
+/** A rate for display. Takes a percentage, because everything here is one. */
+export function formatRate(rate: number | null, digits = 1): string {
+  if (rate === null) return '—';
+  return `${rate.toFixed(digits)}%`;
 }

@@ -77,8 +77,16 @@ describe('buildAnalyticsCsv', () => {
   })
 
   it('writes the rate as a percentage, to two places', () => {
-    const csv = buildAnalyticsCsv([row({ rate: 0.0642 })])
+    // `PerformanceRow.rate` IS a percentage — 6.42 means 6.42%. The first
+    // version of this test passed 0.0642 and still expected "6.42", which is
+    // how a double conversion survived into three components.
+    const csv = buildAnalyticsCsv([row({ rate: 6.42 })])
     expect(csv.split('\n')[1]).toContain('"6.42"')
+  })
+
+  it('does not scale a rate that is already a percentage', () => {
+    const csv = buildAnalyticsCsv([row({ rate: 8.5 })])
+    expect(csv.split('\n')[1]).not.toContain('850')
   })
 
   it('survives a post whose text would break the row', () => {

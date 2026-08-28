@@ -1,5 +1,6 @@
 import {
   buildDailySeries,
+  formatRate,
   buildSlotHeatmap,
   kpiDeltas,
   MIN_POSTS_FOR_BEST,
@@ -58,6 +59,18 @@ describe('summariseKpis', () => {
     expect(totals.engagements).toBeNull()
     expect(totals.rate).toBeNull()
     expect(totals.posts).toBe(4)
+  })
+
+  it('returns the rate as a PERCENTAGE, not a fraction', () => {
+    // THE BUG THIS PINS. `PerformanceRow.rate` has always been a percentage —
+    // `performance.ts` rounds it to one decimal of one. This function briefly
+    // returned a 0-1 fraction under the same name, so three call sites
+    // multiplied by 100 again and the top-posts panel rendered 850.0%.
+    const totals = summariseKpis([
+      platform({ totals: { impressions: 2000 }, engagement: 170 }),
+    ])
+    expect(totals.rate).toBeCloseTo(8.5, 1)
+    expect(formatRate(totals.rate)).toBe('8.5%')
   })
 
   it('never divides by zero impressions', () => {
@@ -192,5 +205,26 @@ describe('buildSlotHeatmap', () => {
     const map = buildSlotHeatmap([row({ publishedAt: at(0, 9), rate: null })])
     expect(map.peak).toBeNull()
     expect(map.slots.every((s) => s.posts === 0)).toBe(true)
+  })
+})
+
+describe('formatRate', () => {
+  it('takes a percentage and does not scale it', () => {
+    // The single formatter exists so the suffix is written in one place. Every
+    // caller passes a percentage; none may pass a fraction.
+    expect(formatRate(8.46)).toBe('8.5%')
+    expect(formatRate(2.1)).toBe('2.1%')
+    expect(formatRate(0)).toBe('0.0%')
+  })
+
+  it('shows a dash for a rate that could not be computed', () => {
+    expect(formatRate(null)).toBe('—')
+  })
+
+  it('never produces an impossible engagement rate from a plausible input', () => {
+    // A plausible row: 170 engagements on 2,000 impressions. Anything three
+    // digits long here means a unit was applied twice.
+    const rate = Math.round((170 / 2000) * 1000) / 10
+    expect(Number(formatRate(rate).replace('%', ''))).toBeLessThan(100)
   })
 })

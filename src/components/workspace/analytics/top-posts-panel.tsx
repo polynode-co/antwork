@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
 import type { PerformanceRow } from '@/lib/metrics/performance'
+import { formatRate } from '@/lib/metrics/analytics-summary'
 
 const TOP_N = 5
 
@@ -89,7 +90,7 @@ export function TopPostsPanel({ rows }: { rows: PerformanceRow[] }) {
                 </div>
 
                 <span className="shrink-0 rounded-[3px] bg-flame-tint px-[9px] py-[5px] font-mono text-[12px] font-semibold text-ink tabular-nums">
-                  {((row.rate as number) * 100).toFixed(1)}%
+                  {formatRate(row.rate)}
                 </span>
               </li>
             )

@@ -57,7 +57,7 @@ export function buildAnalyticsCsv(rows: PerformanceRow[]): string {
         csvField(measured(row.metrics.comments)),
         csvField(measured(row.metrics.shares)),
         csvField(row.engagement),
-        csvField(row.rate === null ? null : (row.rate * 100).toFixed(2)),
+        csvField(row.rate === null ? null : row.rate.toFixed(2)),
       ].join(',')
     );
   }
