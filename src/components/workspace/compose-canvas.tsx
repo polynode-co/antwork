@@ -136,8 +136,6 @@ interface ComposeCanvasProps {
   onPlatformsChange?: (platforms: string[]) => void
   // Platforms passed from parent (used in review mode to sync with parent state)
   platforms?: string[]
-  // Whether the left sidebar (posts list) is collapsed
-  leftSidebarCollapsed?: boolean
   // Force read-only mode (e.g. for scheduled posts in compose page)
   forceReadOnly?: boolean
   onUnschedule?: () => void
@@ -214,14 +212,12 @@ export function ComposeCanvas({
   onValidationChange,
   onPlatformsChange,
   platforms: platformsProp,
-  leftSidebarCollapsed = false,
   forceReadOnly = false,
   onUnschedule,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
   const tCompose = useTranslations('compose.editor')
-  const isSidebarCollapsed = true // Sidebar removed - always use expanded layout
 
 
   // Derive read-only state from review decision or forced (scheduled posts)
@@ -1126,13 +1122,22 @@ export function ComposeCanvas({
   return (
     <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'mr-6' : 'md:mr-[calc(448px+1.5rem)]'}`}>
       {/* Left Column: Post Card */}
-      <div className={`flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-hide ${
-        composeSidebarCollapsed && leftSidebarCollapsed ? 'mx-auto' : ''
-      } ${
-        isSidebarCollapsed
-          ? 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl'
-          : 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl'
-      }`}>
+      {/* Centred, with one cap.
+          It used to be capped and left-aligned, so every pixel the editor did
+          not use piled up on its right — directly against the preview rail. On
+          a 2560px screen that was ~760px of dead space on one side and none on
+          the other, which reads as a layout mistake rather than a margin.
+          Centring makes the slack symmetric, and the wider cap means it does
+          not appear at all until well past 1920px.
+
+          `mx-auto` was already here but gated on both sidebars being collapsed,
+          and one of those flags can never be true: `showPostsSidebar` is only
+          ever set to `false`. So in the default layout it never applied.
+
+          The cap is px, not `max-w-7xl`: this app sets `html { font-size: 14px }`,
+          so every rem utility renders at 7/8 of its name and `max-w-7xl` was
+          really 1120px, not 1280. */}
+      <div className="flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide">
         <div className="flex flex-col px-0 gap-4 min-w-0">
           {/* The title and Save draft moved to the page topbar, which spans both
               columns — the draft's state belongs to the page, not to the half

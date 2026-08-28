@@ -1668,8 +1668,25 @@ export default function ComposePage() {
           it — including a right-aligned button in a full-width bar, which is
           exactly where Save draft went and stayed invisible. The margin keeps
           the bar inside the editor column, matching what compose-canvas already
-          does for the same reason. */}
-      <div className="shrink-0 flex items-center justify-between gap-5 px-5 sm:px-8 py-[18px] border-b border-[#D8D3C9] md:mr-[448px]">
+          does for the same reason.
+
+          Two boxes, not one: the rule runs the full width of the editor column
+          so it meets the rail, while the bar's own contents sit in the same
+          centred 1280px column the post card uses. `md:pr-6` reproduces the
+          canvas wrapper's extra 1.5rem gutter, so both centres land on the same
+          axis — without it the title sits 12px left of the card it labels.
+
+          Three boxes, because that is exactly what compose-canvas sits in and
+          approximating it does not survive measurement: the page padding
+          (`px-4 sm:px-6 md:px-8`), then the rail's margin, then the centred
+          cap. Collapsing the middle two into one `pr-6` looked equivalent and
+          was not — Tailwind emits `pr-*` after `px-*`, so the padding-right
+          won, the bar's content box came out 28px wider than the card's, and
+          the two centres landed 14px apart. Only visible once the cap binds,
+          so only on a wide screen, which is where this all matters. */}
+      <div className="shrink-0 border-b border-[#D8D3C9] px-4 sm:px-6 md:px-8">
+        <div className="md:mr-[calc(448px+1.5rem)]">
+          <div className="mx-auto w-full max-w-[1280px] flex items-center justify-between gap-5 py-[18px]">
         <div className="flex items-center gap-3.5 min-w-0">
           <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">
             {tCompose('composeTitle')}
@@ -1693,6 +1710,8 @@ export default function ComposePage() {
         >
           {isSaving ? tCompose('saving') : tCompose('saveDraft')}
         </button>
+          </div>
+        </div>
       </div>
 
       <div className="flex-1 min-w-0 overflow-hidden relative">
@@ -1746,7 +1765,6 @@ export default function ComposePage() {
               onYoutubeConfigChange={handleYoutubeConfigChange}
               xCommunityConfigs={xCommunityConfigs}
               onXCommunityConfigChange={handleXCommunityConfigChange}
-              leftSidebarCollapsed={!showPostsSidebar}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               onUnschedule={handleUnschedule}
               chatResetKey={chatResetKey}
