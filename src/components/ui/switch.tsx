@@ -5,6 +5,17 @@ import * as SwitchPrimitive from "@radix-ui/react-switch";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * The house toggle.
+ *
+ * Was green-500 on gray-100 with a near-black knob when off — three colours
+ * from outside the palette, and an off state whose dark knob read as the more
+ * emphatic of the two. Flame when on, hairline when off, so "on" is the one
+ * that draws the eye.
+ *
+ * Sizes in explicit px: the app sets html { font-size: 14px }, so a rem
+ * utility renders at 7/8 of its nominal value.
+ */
 function Switch({
   className,
   ...props
@@ -13,8 +24,12 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        "peer data-[state=unchecked]:bg-gray-100 focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent data-[state=unchecked]:border-gray-300 transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
-        "data-[state=checked]:bg-green-500",
+        "peer inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full px-[3px]",
+        "border-[1.5px] transition-colors outline-none",
+        "data-[state=checked]:bg-flame data-[state=checked]:border-ink",
+        "data-[state=unchecked]:bg-paper data-[state=unchecked]:border-[#D8D3C9]",
+        "focus-visible:ring-2 focus-visible:ring-flame/40",
+        "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -22,7 +37,9 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "data-[state=unchecked]:bg-gray-900 data-[state=checked]:bg-white pointer-events-none block size-4 rounded-full ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 relative z-10",
+          "pointer-events-none block h-[15px] w-[15px] rounded-full transition-transform",
+          "data-[state=checked]:bg-white data-[state=unchecked]:bg-[#D8D3C9]",
+          "data-[state=checked]:translate-x-[13px] data-[state=unchecked]:translate-x-0",
         )}
       />
     </SwitchPrimitive.Root>

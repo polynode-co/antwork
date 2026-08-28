@@ -4063,7 +4063,9 @@
         "currentlyPosting": "Please wait while post is being published",
         "postIsScheduled": "Unschedule the post first to make changes"
       },
-      "reelNeedsVideo": "This account needs a video for a reel or short."
+      "reelNeedsVideo": "This account needs a video for a reel or short.",
+      "whoCanSeeThis": "Who can see this",
+      "tiktokDisclosureSub": "Declare anything TikTok requires you to declare. Leave off if none apply."
     },
     "sidebar": {
       "preview": "Preview",

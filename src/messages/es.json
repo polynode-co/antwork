@@ -4100,7 +4100,9 @@
       "whenToPublish": "Cuándo publicar",
       "oneAccountPerPost": "Una cuenta por publicación",
       "postNow": "Publicar Ahora",
-      "reelNeedsVideo": "Esta cuenta necesita un vídeo para un reel o short."
+      "reelNeedsVideo": "Esta cuenta necesita un vídeo para un reel o short.",
+      "whoCanSeeThis": "Quién puede ver esto",
+      "tiktokDisclosureSub": "Declara lo que TikTok te obligue a declarar. Déjalo desactivado si no aplica nada."
     },
     "sidebar": {
       "preview": "Vista Previa",
