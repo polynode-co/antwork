@@ -47,7 +47,8 @@
       "discardAllButton": "Discard All",
       "post": "post",
       "posts": "posts"
-    }
+    },
+    "remove": "Remove"
   },
   "errors": {
     "missing_fields": "Missing required fields",
@@ -4315,30 +4316,13 @@
     }
   },
   "mediaSelection": {
-    "title": "Add Media",
-    "description": "Upload new files or select from your workspace media",
-    "tabs": {
-      "uploadFromComputer": "Upload from Computer",
-      "selectFromWorkspace": "Select from Workspace"
-    },
-    "upload": {
-      "instruction": "Click to upload or drag and drop",
-      "fileTypes": "Images, videos, and PDFs",
-      "selectedFiles": "Selected Files:"
-    },
+    "title": "Choose from your library",
+    "description": "Pick files from your workspace library, or upload new ones, to attach to this post.",
     "workspace": {
       "emptyState": {
         "title": "No media files in your workspace",
         "description": "Upload files to get started"
       }
-    },
-    "preview": "Preview",
-    "addButton": "Add",
-    "previewDialog": {
-      "size": "Size",
-      "type": "Type",
-      "previewNotAvailable": "Preview not available for this file type",
-      "pdfPreviewNotAvailable": "PDF preview not available. File will be uploaded when you click Add."
     },
     "errors": {
       "loadFailed": "Failed to load workspace media",
@@ -4347,7 +4331,21 @@
       "fileNotValidForPlatforms": "{fileName}: File is not valid for selected platforms",
       "noValidFilesForPlatforms": "None of the selected files are valid for the selected platforms. Please check file types, sizes, and dimensions.",
       "noFilesSelected": "Please select at least one media file"
-    }
+    },
+    "eyebrow": "Add media",
+    "uploadFiles": "Upload files",
+    "searchPlaceholder": "Search media",
+    "pending": "NEW",
+    "drop": {
+      "title": "Drop files here",
+      "hint": "Images, video, PDF"
+    },
+    "summary": {
+      "count": "{count, plural, =0 {Nothing selected} other {# selected}}",
+      "fits": "fits all platforms",
+      "misfit": "{count, plural, one {# file will not fit your accounts} other {# files will not fit your accounts}}"
+    },
+    "addFiles": "{count, plural, =0 {Add files} one {Add 1 file} other {Add # files}}"
   },
   "media": {
     "title": "Media",

@@ -1,101 +1,40 @@
 'use client'
 
-import React, { useState, useRef, useCallback, useEffect } from 'react'
-import { reportHandledError } from '@/lib/error-reporting';
-import Image from 'next/image'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { MediaFile } from '@/components/ui/media-upload'
-import { Upload, Image as ImageIcon, Film, File as FileIcon, Loader2, X, Play, Check } from 'lucide-react'
-import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
-import { validateMediaForPlatform, type MediaType } from '@/lib/platforms/client'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useWorkspace } from '@/contexts/workspace-context'
+import { toast } from 'sonner'
+import { File as FileIcon, Paperclip, Play, SquareCheck, Upload, X } from 'lucide-react'
 
-function VideoThumbnail({ url }: { url: string }) {
-  const [videoUrl, setVideoUrl] = useState<string>(url)
-  const [isLoading, setIsLoading] = useState(false)
-  const [hasError, setHasError] = useState(false)
+import { cn } from '@/lib/utils'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { MediaCard } from '@/components/media/media-card'
+import {
+  MediaToolbar,
+  filterAndSortMedia,
+  type MediaSortKey,
+  type MediaTypeTab,
+} from '@/components/media/media-toolbar'
+import { formatBytes, resolveMediaKind } from '@/lib/media/media-display'
+import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
+import { MediaFile } from '@/components/ui/media-upload'
+import { validateMediaForPlatform, type MediaType } from '@/lib/platforms/client'
 
-  useEffect(() => {
-    setHasError(false)
-    if (url.startsWith('https://firebasestorage.googleapis.com')) {
-      setIsLoading(true)
-      const abortController = new AbortController()
-      ;(async () => {
-        try {
-          const { getAuth } = await import('firebase/auth')
-          const auth = getAuth()
-          const token = await auth.currentUser?.getIdToken()
-          const res = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
-            signal: abortController.signal,
-            headers: { 'Authorization': `Bearer ${token}` },
-          })
-          if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
-          const data = await res.json()
-          if (!abortController.signal.aborted && data.signedUrl) {
-            setVideoUrl(data.signedUrl)
-          }
-        } catch (err: unknown) {
-          // error-reporting: log-only — an aborted request is the user navigating
-          // away
-          const error = err as Error
-          if (error.name !== 'AbortError' && !abortController.signal.aborted) {
-            setVideoUrl(url)
-          }
-        } finally {
-          if (!abortController.signal.aborted) setIsLoading(false)
-        }
-      })()
-      return () => { abortController.abort() }
-    } else {
-      setVideoUrl(url)
-    }
-  }, [url])
+/**
+ * Pick media for a post: the workspace library and a fresh upload, in one view.
+ *
+ * This used to be two tabs — "Upload from Computer" and "Select from Workspace"
+ * — which made the two halves exclusive in the UI while `handleConfirm` has
+ * always submitted both together. Picking a library file and dropping a new one
+ * in the same visit meant finding a tab you had no reason to think still held a
+ * selection. The library is now the view, and uploading is a cell in it.
+ *
+ * The grid, the cards and the toolbar are the media library page's, imported
+ * rather than restyled, so a file looks and reads the same wherever you meet it.
+ */
 
-  if (hasError || isLoading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center">
-        {isLoading ? (
-          <Loader2 className="w-6 h-6 text-[#999999] animate-spin" />
-        ) : (
-          <Film className="w-8 h-8 text-[#999999]" />
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <div className="relative w-full h-full">
-      <video
-        src={videoUrl}
-        className="w-full h-full object-cover"
-        preload="metadata"
-        muted
-        playsInline
-        onError={() => setHasError(true)}
-      />
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="bg-black/40 rounded-full p-2">
-          <Play className="h-5 w-5 text-white fill-white" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-interface WorkspaceMediaItem {
-  id: string
-  url: string
-  name: string
-  type: 'image' | 'video' | 'document' | 'other'
-  size?: number
-  uploadedAt: string
-  uploadedBy: string
-  tags?: string[]
-}
+const TYPE_TABS: MediaTypeTab[] = ['all', 'image', 'video', 'document']
 
 interface UploadMediaModalProps {
   open: boolean
@@ -106,6 +45,74 @@ interface UploadMediaModalProps {
   socialAccounts: Array<{ id: string; platform: string }>
   existingMediaFiles: MediaFile[]
   acceptTypes?: string
+}
+
+/**
+ * A file chosen from disk but not yet added to the post.
+ *
+ * Rendered beside the library rather than in a list of its own: it is a
+ * selection like any other, and the only thing that distinguishes it is that it
+ * has nowhere to be un-selected from except here.
+ */
+function PendingCard({
+  file,
+  previewUrl,
+  newLabel,
+  removeLabel,
+  onRemove,
+}: {
+  file: File
+  previewUrl: string
+  newLabel: string
+  removeLabel: string
+  onRemove: () => void
+}) {
+  const kind = resolveMediaKind({ name: file.name, type: file.type.split('/')[0] })
+  const isImage = file.type.startsWith('image/')
+  const isVideo = file.type.startsWith('video/')
+
+  return (
+    <div className="relative flex flex-col overflow-hidden rounded-[4px] border-2 border-flame bg-paper shadow-[0_2px_0_0_theme(colors.lift)]">
+      <div className="relative h-[104px] w-full shrink-0 overflow-hidden border-b border-rule bg-band">
+        {isImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewUrl} alt={file.name} className="h-full w-full object-cover" />
+        ) : isVideo ? (
+          <>
+            <video src={previewUrl} className="h-full w-full object-cover" preload="metadata" muted playsInline />
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <Play className="h-5 w-5 fill-white text-white drop-shadow" />
+            </span>
+          </>
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <FileIcon className="h-7 w-7 text-[#8C857D]" />
+          </div>
+        )}
+        <span className="absolute left-2 top-2 z-[2] rounded-[3px] bg-flame px-[6px] py-[3px] font-mono text-[8px] font-semibold tracking-[0.075em] text-white">
+          {newLabel}
+        </span>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={removeLabel}
+          className="absolute right-2 top-2 z-[2] flex h-[19px] w-[19px] items-center justify-center rounded-[3px] border-[1.5px] border-[#D8D3C9] bg-paper text-[#8C857D] transition-colors hover:border-ink hover:text-ink"
+        >
+          <X className="h-[11px] w-[11px]" />
+        </button>
+        {kind !== 'image' && (
+          <span className="absolute bottom-2 left-2 z-[3] rounded-[3px] bg-ink px-[7px] py-[3px] font-mono text-[8px] font-semibold text-white">
+            {kind === 'video' ? 'MP4' : kind === 'document' ? 'PDF' : 'FILE'}
+          </span>
+        )}
+      </div>
+      <div className="flex w-full shrink-0 items-center justify-between gap-2 px-2.5 py-2">
+        <span className="truncate font-mono text-[9px] text-ink-muted tabular-nums">
+          {formatBytes(file.size) ?? file.name}
+        </span>
+      </div>
+    </div>
+  )
 }
 
 export function UploadMediaModal({
@@ -119,502 +126,429 @@ export function UploadMediaModal({
   acceptTypes,
 }: UploadMediaModalProps) {
   const t = useTranslations('mediaSelection')
+  const tMedia = useTranslations('media')
   const tCommon = useTranslations('common')
-  const { scheduledPosts } = useWorkspace()
-  const [workspaceMedia, setWorkspaceMedia] = useState<WorkspaceMediaItem[]>([])
-  const [loadingMedia, setLoadingMedia] = useState(false)
-  const [selectedWorkspaceItems, setSelectedWorkspaceItems] = useState<Set<string>>(new Set())
-  const [uploadFiles, setUploadFiles] = useState<File[]>([])
-  const [dragActive, setDragActive] = useState(false)
 
-  const blobUrlCache = useRef(new Map<File, string>())
+  const {
+    files: libraryFiles,
+    loading,
+  } = useMediaLibrary(workspaceId, {
+    enabled: open,
+    scope: 'upload_media_modal',
+    onError: () => toast.error(t('errors.loadFailed')),
+  })
+
+  /**
+   * Files chosen from disk, each with the object URL that previews it.
+   *
+   * The URL is minted when the file is added rather than during render: a
+   * render-time cache has to live in a ref, and reading a ref while rendering
+   * is the thing that makes a preview survive into a visit it was never chosen
+   * in.
+   */
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [uploads, setUploads] = useState<Array<{ file: File; url: string }>>([])
+  const [dragActive, setDragActive] = useState(false)
+  const [query, setQuery] = useState('')
+  const [typeTab, setTypeTab] = useState<MediaTypeTab>('all')
+  const [sort, setSort] = useState<MediaSortKey>('newest')
+
+  /** Intrinsic sizes, learned as thumbnails load — we never stored them. */
+  const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({})
+
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const getBlobUrl = useCallback((file: File) => {
-    if (!blobUrlCache.current.has(file)) {
-      blobUrlCache.current.set(file, URL.createObjectURL(file))
-    }
-    return blobUrlCache.current.get(file)!
-  }, [])
-
-  useEffect(() => {
-    const currentFiles = new Set(uploadFiles)
-    const staleFiles: File[] = []
-    blobUrlCache.current.forEach((url, file) => {
-      if (!currentFiles.has(file)) {
-        URL.revokeObjectURL(url)
-        staleFiles.push(file)
-      }
+  /** Drops one pending file and releases its preview. */
+  const removeUpload = useCallback((index: number) => {
+    setUploads((prev) => {
+      const target = prev[index]
+      if (target) URL.revokeObjectURL(target.url)
+      return prev.filter((_, i) => i !== index)
     })
-    staleFiles.forEach(file => blobUrlCache.current.delete(file))
-  }, [uploadFiles])
-
-  useEffect(() => {
-    const cache = blobUrlCache.current
-    return () => {
-      cache.forEach(url => URL.revokeObjectURL(url))
-      cache.clear()
-    }
   }, [])
 
-  const loadWorkspaceMedia = useCallback(async () => {
-    try {
-      setLoadingMedia(true)
-      const { getAuth } = await import('firebase/auth')
-      const auth = getAuth()
-      const token = await auth.currentUser?.getIdToken()
-      const response = await fetch(`/api/workspace/${workspaceId}/media`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      })
+  const clearUploads = useCallback(() => {
+    setUploads((prev) => {
+      prev.forEach(({ url }) => URL.revokeObjectURL(url))
+      return []
+    })
+  }, [])
 
-      const uploadedMediaFiles: WorkspaceMediaItem[] = []
-
-      if (response.ok) {
-        const { media } = await response.json()
-        if (media) {
-          media.forEach((m: WorkspaceMediaItem) => {
-            uploadedMediaFiles.push({
-              id: m.id,
-              url: m.url,
-              name: m.name,
-              type: m.type,
-              size: m.size || 0,
-              uploadedAt: m.uploadedAt,
-              uploadedBy: m.uploadedBy,
-              tags: m.tags || [],
-            })
-          })
-        }
-      }
-
-      const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
-      const mediaUrlsMap = new Map<string, { count: number; post: typeof scheduledPosts[0] }>()
-
-      workspacePosts.forEach(post => {
-        if (post.content?.mediaUrls) {
-          post.content.mediaUrls.forEach(url => {
-            const existing = mediaUrlsMap.get(url)
-            if (existing) {
-              existing.count++
-            } else {
-              mediaUrlsMap.set(url, { count: 1, post })
-            }
-          })
-        }
-      })
-
-      uploadedMediaFiles.forEach(file => { mediaUrlsMap.delete(file.url) })
-
-      const postMediaFiles: WorkspaceMediaItem[] = []
-      for (const [url, data] of Array.from(mediaUrlsMap.entries())) {
-        try {
-          const pathMatch = url.match(/\/o\/(.+?)\?/)
-          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
-          const fileName = path.split('/').pop() || 'unknown'
-
-          let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
-          if (/\.pdf$/i.test(fileName)) {
-            fileType = 'document'
-          } else if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
-            fileType = 'image'
-          } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(fileName)) {
-            fileType = 'video'
-          }
-
-          postMediaFiles.push({
-            id: url,
-            url,
-            name: fileName,
-            type: fileType,
-            size: 0,
-            uploadedAt: (data.post.createdAt instanceof Date ? data.post.createdAt : new Date()).toISOString(),
-            uploadedBy: data.post.ownerId || data.post.createdBy || 'unknown',
-            tags: [],
-          })
-        } catch {
-          // error-reporting: log-only — one post's media could not be read; the
-          // loop continues and the library lists everything else.
-        }
-      }
-
-      setWorkspaceMedia([...uploadedMediaFiles, ...postMediaFiles])
-    } catch (error) {
-      reportHandledError(error, 'upload_media_modal.load_library')
-      toast.error(t('errors.loadFailed'))
-    } finally {
-      setLoadingMedia(false)
-    }
-  }, [workspaceId, t, scheduledPosts])
-
+  // Reopening starts clean. Carrying a stale selection across a cancel means
+  // the next Add silently attaches something chosen in a previous visit.
   useEffect(() => {
-    if (open && workspaceId) {
-      loadWorkspaceMedia()
+    if (!open) {
+      setSelected(new Set())
+      clearUploads()
+      setQuery('')
+      setTypeTab('all')
     }
-  }, [open, workspaceId, loadWorkspaceMedia])
+  }, [open, clearUploads])
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files) return
-    setUploadFiles(prev => [...prev, ...Array.from(files)])
-    e.target.value = ''
-  }
+  // The previews outlive the modal otherwise, and a video preview is not small.
+  useEffect(() => () => clearUploads(), [clearUploads])
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragActive(false)
-    const files = e.dataTransfer.files
-    if (files && files.length > 0) {
-      setUploadFiles(prev => [...prev, ...Array.from(files)])
+  const { counts, visible } = useMemo(
+    () =>
+      filterAndSortMedia(libraryFiles, {
+        query,
+        tab: typeTab,
+        sort,
+        kindOf: (file) => resolveMediaKind(file),
+      }),
+    [libraryFiles, query, typeTab, sort]
+  )
+
+  const addFiles = (incoming: FileList | File[]) => {
+    const accepted: File[] = []
+    for (const file of Array.from(incoming)) {
+      const name = file.name.toLowerCase()
+      if (file.type === 'image/svg+xml' || name.endsWith('.svg')) {
+        toast.error(t('errors.svgNotAllowed', { fileName: file.name }))
+        continue
+      }
+      if (file.type === 'image/webp' || name.endsWith('.webp')) {
+        toast.error(t('errors.webpNotAllowed', { fileName: file.name }))
+        continue
+      }
+      accepted.push(file)
+    }
+    if (accepted.length > 0) {
+      setUploads((prev) => [
+        ...prev,
+        ...accepted.map((file) => ({ file, url: URL.createObjectURL(file) })),
+      ])
     }
   }
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (e.type === 'dragenter' || e.type === 'dragover') {
-      setDragActive(true)
-    } else if (e.type === 'dragleave') {
-      setDragActive(false)
-    }
+    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true)
+    else if (e.type === 'dragleave') setDragActive(false)
   }
 
-  const handleWorkspaceItemToggle = (itemId: string) => {
-    setSelectedWorkspaceItems(prev => {
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragActive(false)
+    if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files)
+  }
+
+  const toggle = (id: string) => {
+    setSelected((prev) => {
       const next = new Set(prev)
-      if (next.has(itemId)) next.delete(itemId)
-      else next.add(itemId)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
-  const handleConfirm = async () => {
-    const selectedFiles: MediaFile[] = []
+  const totalSelected = selected.size + uploads.length
+  const hasSelection = totalSelected > 0
 
-    for (const itemId of Array.from(selectedWorkspaceItems)) {
-      const item = workspaceMedia.find(m => m.id === itemId)
+  /** Bytes of everything chosen. A post-derived file has no recorded size. */
+  const selectedBytes = useMemo(() => {
+    const fromLibrary = libraryFiles
+      .filter((f) => selected.has(f.id))
+      .reduce((sum, f) => sum + (f.size || 0), 0)
+    return fromLibrary + uploads.reduce((sum, u) => sum + u.file.size, 0)
+  }, [libraryFiles, selected, uploads])
+
+  /**
+   * Whether the new files clear the accounts this post is going to.
+   *
+   * Only the uploads can be checked: the validator reads a `File`, and a library
+   * item is a URL. It is still worth saying — the size and type limits used to
+   * surface only as a toast AFTER pressing Add, by which point the modal had
+   * closed on a selection that was partly dropped.
+   */
+  const platformNames = useMemo(() => {
+    const names = new Set<string>()
+    selectedPlatforms.forEach((accountId) => {
+      const account = socialAccounts.find((acc) => acc.id === accountId)
+      if (account?.platform) names.add(account.platform.toLowerCase())
+    })
+    return Array.from(names)
+  }, [selectedPlatforms, socialAccounts])
+
+  const existingForValidation = useMemo<Array<{ type: MediaType }>>(
+    () =>
+      existingMediaFiles.map((f) => ({
+        type: (f.type === 'pdf' ? 'document' : f.type) as MediaType,
+      })),
+    [existingMediaFiles]
+  )
+
+  const misfitCount = useMemo(() => {
+    if (platformNames.length === 0 || uploads.length === 0) return 0
+    return uploads.filter(
+      ({ file }) =>
+        !platformNames.some(
+          (platform) => validateMediaForPlatform(platform, file, existingForValidation).valid
+        )
+    ).length
+  }, [platformNames, uploads, existingForValidation])
+
+  const handleConfirm = () => {
+    const chosen: MediaFile[] = []
+
+    for (const id of Array.from(selected)) {
+      const item = libraryFiles.find((m) => m.id === id)
       if (!item) continue
-      const mappedType: MediaFile['type'] =
-        item.type === 'video' ? 'video'
-        : item.type === 'image' ? 'image'
-        : item.type === 'document' ? 'pdf'
-        : 'other'
-      selectedFiles.push({
+      chosen.push({
         file: new File([], item.name),
         preview: item.url,
-        type: mappedType,
+        type:
+          item.type === 'video'
+            ? 'video'
+            : item.type === 'image'
+              ? 'image'
+              : item.type === 'document'
+                ? 'pdf'
+                : 'other',
         firebaseUrl: item.url,
       })
     }
 
-    if (uploadFiles.length > 0) {
-      const selectedPlatformNames = new Set<string>()
-      selectedPlatforms.forEach(accountId => {
-        const account = socialAccounts.find(acc => acc.id === accountId)
-        if (account?.platform) selectedPlatformNames.add(account.platform.toLowerCase())
-      })
+    const rejected: string[] = []
+    for (const { file } of uploads) {
+      let type: MediaFile['type'] = 'other'
+      if (file.type.startsWith('image/')) type = 'image'
+      else if (file.type.startsWith('video/')) type = 'video'
+      else if (file.type === 'application/pdf') type = 'pdf'
 
-      const existingMedia: Array<{ type: MediaType }> = [
-        ...existingMediaFiles.map(f => ({ type: (f.type === 'pdf' ? 'document' : f.type) as MediaType })),
-        ...selectedFiles.map(f => ({ type: (f.type === 'pdf' ? 'document' : f.type) as MediaType })),
-      ]
+      const fits =
+        platformNames.length === 0 ||
+        platformNames.some(
+          (platform) => validateMediaForPlatform(platform, file, existingForValidation).valid
+        )
 
-      const invalidFiles: string[] = []
-      const platformsArray = Array.from(selectedPlatformNames)
-
-      for (const file of uploadFiles) {
-        if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
-          toast.error(t('errors.svgNotAllowed', { fileName: file.name }))
-          continue
-        }
-        if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
-          toast.error(t('errors.webpNotAllowed', { fileName: file.name }))
-          continue
-        }
-
-        let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
-        if (file.type.startsWith('image/')) type = 'image'
-        else if (file.type.startsWith('video/')) type = 'video'
-        else if (file.type === 'application/pdf') type = 'pdf'
-
-        let isValid = true
-        if (platformsArray.length > 0) {
-          isValid = false
-          for (const platform of platformsArray) {
-            const validation = validateMediaForPlatform(platform, file, existingMedia)
-            if (validation.valid) { isValid = true; break }
-          }
-        }
-
-        if (isValid) {
-          selectedFiles.push({ file, preview: URL.createObjectURL(file), type })
-        } else {
-          invalidFiles.push(file.name)
-        }
-      }
-
-      if (invalidFiles.length === 1) {
-        toast.error(t('errors.fileNotValidForPlatforms', { fileName: invalidFiles[0] }))
-      } else if (invalidFiles.length > 1) {
-        toast.error(t('errors.noValidFilesForPlatforms'))
-      }
+      // A FRESH object URL, not the one the card is previewing: closing the
+      // modal revokes ours, and `compose-canvas` revokes what it is handed once
+      // the file reaches Storage. Passing one URL to both owners means whoever
+      // finishes first breaks the other's preview.
+      if (fits) chosen.push({ file, preview: URL.createObjectURL(file), type })
+      else rejected.push(file.name)
     }
 
-    if (selectedFiles.length > 0) {
-      onSelectMedia(selectedFiles)
-      onOpenChange(false)
-      setSelectedWorkspaceItems(new Set())
-      setUploadFiles([])
-    } else if (uploadFiles.length === 0 && selectedWorkspaceItems.size === 0) {
-      toast.error(t('errors.noFilesSelected'))
+    if (rejected.length === 1) {
+      toast.error(t('errors.fileNotValidForPlatforms', { fileName: rejected[0] }))
+    } else if (rejected.length > 1) {
+      toast.error(t('errors.noValidFilesForPlatforms'))
     }
+
+    if (chosen.length === 0) {
+      if (rejected.length === 0) toast.error(t('errors.noFilesSelected'))
+      return
+    }
+
+    onSelectMedia(chosen)
+    onOpenChange(false)
   }
 
-  const hasSelection = selectedWorkspaceItems.size > 0 || uploadFiles.length > 0
-  const totalSelected = selectedWorkspaceItems.size + uploadFiles.length
+  const libraryEmpty = libraryFiles.length === 0
+  const noMatches = !libraryEmpty && visible.length === 0
+
+  const grid = (
+      <div className="grid grid-cols-2 gap-[14px] sm:grid-cols-3 lg:grid-cols-5">
+        {/* The upload affordance is a cell, not a tab. It stays first so the
+            answer to "none of these" never requires scrolling to the bottom. */}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className={cn(
+            'flex h-[131px] flex-col items-center justify-center gap-2 rounded-[4px] border-[1.5px] p-[14px] transition-colors',
+            dragActive ? 'border-flame bg-flame-tint' : 'border-flame bg-flame-tint hover:bg-[#FFE7D8]'
+          )}
+        >
+          <Upload className="h-5 w-5 shrink-0 text-flame" />
+          <span className="w-full text-center font-sans text-[12px] font-semibold text-ink">
+            {t('drop.title')}
+          </span>
+          <span className="w-full text-center font-mono text-[9px] text-ink-muted">
+            {t('drop.hint')}
+          </span>
+        </button>
+
+        {uploads.map(({ file, url }, index) => (
+          <PendingCard
+            key={`${file.name}-${index}`}
+            file={file}
+            previewUrl={url}
+            newLabel={t('pending')}
+            removeLabel={tCommon('remove')}
+            onRemove={() => removeUpload(index)}
+          />
+        ))}
+
+        {visible.map((file: LibraryMediaFile) => (
+          <MediaCard
+            key={file.id}
+            file={file}
+            selected={selected.has(file.id)}
+            density="compact"
+            dimensions={dimensions[file.id]}
+            unusedLabel={tMedia('unused')}
+            usedLabel={tMedia('usedInPosts')}
+            onOpen={() => toggle(file.id)}
+            onToggleSelect={() => toggle(file.id)}
+            onMeasure={(size) =>
+              setDimensions((prev) => (prev[file.id] ? prev : { ...prev, [file.id]: size }))
+            }
+          />
+        ))}
+
+        {(libraryEmpty || noMatches) && (
+          <p className="col-span-full py-10 text-center font-sans text-[13px] text-ink-muted">
+            {libraryEmpty ? t('workspace.emptyState.description') : tMedia('empty.noMatches')}
+          </p>
+        )}
+      </div>
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* `[&>button:last-child]:hidden` drops DialogContent's own floating close
+          — the design puts a bordered one in the header, and two would sit on
+          top of each other. */}
       <DialogContent
-        className="max-h-[85vh] overflow-hidden flex flex-col !p-0 !max-w-[70vw] bg-[#FDFCF9] border-[#E5E2DC] !gap-0"
-        style={{ maxWidth: '80vw', width: '80vw' }}
+        className={cn(
+          'w-[94vw] sm:max-w-[1000px] h-[684px] max-h-[88vh] p-0 gap-0 flex flex-col',
+          'bg-paper border-[1.5px] border-ink rounded-[4px]',
+          'shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden',
+          '[&>button:last-child]:hidden'
+        )}
+        onDrop={handleDrop}
+        onDragOver={handleDrag}
+        onDragEnter={handleDrag}
+        onDragLeave={handleDrag}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E5E2DC]">
-          <div>
-            <DialogHeader className="!space-y-1">
-              <DialogTitle className="text-[22px] font-semibold text-[#1A1A1A] tracking-tight">{t('title')}</DialogTitle>
-              <DialogDescription className="font-sans text-sm text-[#777777]">
-                {t('description')}
-              </DialogDescription>
-            </DialogHeader>
+        <div className="shrink-0 flex items-center justify-between gap-5 px-[22px] py-[17px] border-b-[1.5px] border-ink">
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+              {t('eyebrow')}
+            </span>
+            <DialogTitle className="font-ibm-plex text-[20px] font-bold text-ink truncate">
+              {t('title')}
+            </DialogTitle>
+            <DialogDescription className="sr-only">{t('description')}</DialogDescription>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <RaisedButton
+              onClick={() => fileInputRef.current?.click()}
+              className="gap-2 px-[14px] py-[9px] rounded-[4px] font-sans text-[13px] font-semibold"
+            >
+              <Upload className="w-[13px] h-[13px] shrink-0" />
+              {t('uploadFiles')}
+            </RaisedButton>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label={tCommon('close')}
+              className="shrink-0 flex items-center justify-center w-[32px] h-[32px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] hover:border-ink transition-colors"
+            >
+              <X className="w-[15px] h-[15px] text-[#8C857D]" />
+            </button>
           </div>
         </div>
 
-        {/* Tabs */}
-        <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-6 pt-4">
-            <TabsList className="grid w-full grid-cols-2 gap-0 bg-[#FAF7F1] p-1 rounded-lg border border-[#E5E2DC] !h-auto">
-              <TabsTrigger
-                value="upload"
-                className="text-sm font-medium font-sans rounded-md py-2.5 px-4 !h-auto m-0 transition-all data-[state=active]:bg-[#FF6D1F] data-[state=active]:text-[#FDFCF9] data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=inactive]:bg-transparent data-[state=inactive]:text-[#777777]"
-              >
-                <Upload className="w-3.5 h-3.5 mr-2" />
-                {t('tabs.uploadFromComputer')}
-              </TabsTrigger>
-              <TabsTrigger
-                value="workspace"
-                className="text-sm font-medium font-sans rounded-md py-2.5 px-4 !h-auto m-0 transition-all data-[state=active]:bg-[#FF6D1F] data-[state=active]:text-[#FDFCF9] data-[state=active]:font-semibold data-[state=active]:shadow-md data-[state=inactive]:bg-transparent data-[state=inactive]:text-[#777777]"
-              >
-                <ImageIcon className="w-3.5 h-3.5 mr-2" />
-                {t('tabs.selectFromWorkspace')}
-              </TabsTrigger>
-            </TabsList>
-          </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept={acceptTypes}
+          onChange={(e) => {
+            if (e.target.files) addFiles(e.target.files)
+            e.target.value = ''
+          }}
+          className="hidden"
+        />
 
-          {/* Upload Tab */}
-          <TabsContent value="upload" className="flex-1 overflow-auto mt-0 px-6 py-4">
-            <div className="space-y-5">
-              {/* Drop Zone */}
-              <div
-                className={cn(
-                  'border-2 border-dashed rounded-xl p-10 text-center transition-all cursor-pointer group',
-                  dragActive
-                    ? 'border-[#FF6D1F] bg-[#FF6D1F]/5'
-                    : 'border-[#D6D2CA] hover:border-[#FF6D1F]/50 bg-[#FAF7F1]/50 hover:bg-[#FAF7F1]'
-                )}
-                onDrop={handleDrop}
-                onDragOver={handleDrag}
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept={acceptTypes}
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-                <div className="flex flex-col items-center">
-                  <div className="mb-3 p-3 rounded-full bg-[#F0EBE0] group-hover:bg-[#FF6D1F]/10 transition-colors">
-                    <Upload className="w-8 h-8 text-[#777777] group-hover:text-[#FF6D1F] transition-colors" />
-                  </div>
-                  <p className="font-sans text-sm font-medium text-[#1A1A1A] mb-1">
-                    {t('upload.instruction')}
-                  </p>
-                  <p className="font-sans text-xs text-[#777777]">
-                    {t('upload.fileTypes')}
-                  </p>
-                </div>
-              </div>
+        {/* Toolbar */}
+        <MediaToolbar
+          className="shrink-0 px-[22px] py-[13px] border-b border-rule"
+          tabs={TYPE_TABS}
+          counts={counts}
+          activeTab={typeTab}
+          onTabChange={setTypeTab}
+          query={query}
+          onQueryChange={setQuery}
+          sort={sort}
+          onSortChange={setSort}
+          labels={{
+            tab: (tab) => tMedia(`typeTabs.${tab}`),
+            sort: (key) => tMedia(`sort.${key}`),
+            sortLabel: tMedia('sort.label'),
+            searchPlaceholder: t('searchPlaceholder'),
+          }}
+        />
 
-              {/* Upload Previews */}
-              {uploadFiles.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className="font-sans text-sm font-medium text-[#777777]">
-                    {t('upload.selectedFiles')} ({uploadFiles.length})
-                  </h4>
-                  <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                    {uploadFiles.map((file, index) => {
-                      const previewUrl = getBlobUrl(file)
-                      const isVideo = file.type.startsWith('video/')
-                      const isImage = file.type.startsWith('image/')
-                      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-
-                      return (
-                        <div key={index} className="relative group">
-                          <div className="aspect-square rounded-xl overflow-hidden bg-[#FAF7F1] border border-[#E5E2DC] hover:border-[#FF6D1F]/50 transition-all">
-                            {isImage ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={previewUrl} alt={file.name} className="w-full h-full object-cover" />
-                            ) : isVideo ? (
-                              <div className="relative w-full h-full">
-                                <video src={previewUrl} className="w-full h-full object-cover" preload="metadata" muted playsInline />
-                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                  <div className="bg-black/40 rounded-full p-1.5">
-                                    <Play className="h-4 w-4 text-white fill-white" />
-                                  </div>
-                                </div>
-                              </div>
-                            ) : isPdf ? (
-                              <div className="relative w-full h-full bg-white">
-                                <iframe
-                                  src={`${previewUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
-                                  className="absolute inset-0 w-full h-full pointer-events-none"
-                                  title={file.name}
-                                />
-                                <div className="absolute inset-0" />
-                              </div>
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <FileIcon className="w-8 h-8 text-[#999999]" />
-                              </div>
-                            )}
-                          </div>
-                          <button
-                            onClick={() => setUploadFiles(prev => prev.filter((_, i) => i !== index))}
-                            className="absolute -top-1.5 -right-1.5 bg-[#FDFCF9] border border-[#E5E2DC] text-[#777777] hover:text-[#B91C1C] hover:border-[#B91C1C] rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all z-10"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                          <p className="font-sans text-xs text-[#777777] mt-1.5 truncate" title={file.name}>
-                            {file.name}
-                          </p>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
+        {/* Grid */}
+        <div className="flex-1 min-h-0 overflow-auto px-[22px] pt-[18px] pb-5">
+          {loading ? (
+            <div className="flex h-full items-center justify-center">
+              <BrandedLoading />
             </div>
-          </TabsContent>
-
-          {/* Workspace Tab */}
-          <TabsContent value="workspace" className="flex-1 overflow-auto mt-0 px-6 py-4">
-            {loadingMedia ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="w-8 h-8 animate-spin text-[#FF6D1F]" />
-              </div>
-            ) : workspaceMedia.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="inline-flex p-4 rounded-full bg-[#FAF7F1] border border-[#E5E2DC] mb-4">
-                  <ImageIcon className="w-10 h-10 text-[#999999]" />
-                </div>
-                <p className="font-sans text-sm font-medium text-[#1A1A1A]">{t('workspace.emptyState.title')}</p>
-                <p className="font-sans text-xs text-[#777777] mt-1">{t('workspace.emptyState.description')}</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                {workspaceMedia.map((item) => {
-                  const isSelected = selectedWorkspaceItems.has(item.id)
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => handleWorkspaceItemToggle(item.id)}
-                      className={cn(
-                        'relative group cursor-pointer rounded-xl overflow-hidden border transition-all',
-                        isSelected
-                          ? 'border-[#FF6D1F] ring-1 ring-[#FF6D1F]/30'
-                          : 'border-[#E5E2DC] hover:border-[#FF6D1F]/50'
-                      )}
-                    >
-                      <div className="aspect-square bg-[#FAF7F1] relative">
-                        {item.type === 'image' ? (
-                          <Image
-                            src={item.url}
-                            alt={item.name}
-                            width={200}
-                            height={200}
-                            className="w-full h-full object-cover"
-                            unoptimized
-                          />
-                        ) : item.type === 'video' ? (
-                          <VideoThumbnail url={item.url} />
-                        ) : item.type === 'document' ? (
-                          (() => {
-                            const isFirebaseStorage = item.url.includes('firebasestorage.googleapis.com')
-                            const pdfUrl = isFirebaseStorage
-                              ? `/api/image/proxy?url=${encodeURIComponent(item.url)}`
-                              : item.url
-                            return (
-                              <div className="relative w-full h-full bg-white">
-                                <iframe
-                                  src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
-                                  className="absolute inset-0 w-full h-full pointer-events-none"
-                                  title={item.name}
-                                />
-                                <div className="absolute inset-0" />
-                              </div>
-                            )
-                          })()
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <FileIcon className="w-8 h-8 text-[#999999]" />
-                          </div>
-                        )}
-
-                        {/* Selection indicator */}
-                        {isSelected && (
-                          <div className="absolute top-2 right-2 bg-[#FF6D1F] text-[#FDFCF9] rounded-full p-1 shadow-lg">
-                            <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                          </div>
-                        )}
-
-                        {/* Filename overlay */}
-                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-6">
-                          <p className="font-sans text-[11px] text-white/95 truncate">{item.name}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+          ) : (
+            grid
+          )}
+        </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#E5E2DC] bg-[#FAF7F1]">
-          <p className="font-sans text-xs text-[#777777]">
-            {totalSelected > 0 ? `${totalSelected} file${totalSelected > 1 ? 's' : ''} selected` : 'No files selected'}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-[22px] py-[15px] bg-band border-t-[1.5px] border-ink">
+          <div className="flex items-center gap-[9px] min-w-0">
+            <SquareCheck
+              className={cn('w-[15px] h-[15px] shrink-0', hasSelection ? 'text-flame' : 'text-[#8C857D]')}
+            />
+            <span className="font-sans text-[13px] font-semibold text-ink whitespace-nowrap">
+              {t('summary.count', { count: totalSelected })}
+            </span>
+            {hasSelection && (
+              <span className="font-sans text-[12.5px] text-ink-muted truncate">
+                {[
+                  formatBytes(selectedBytes),
+                  misfitCount > 0
+                    ? t('summary.misfit', { count: misfitCount })
+                    : uploads.length > 0 && platformNames.length > 0
+                      ? t('summary.fits')
+                      : null,
+                ]
+                  .filter(Boolean)
+                  .map((part) => `· ${part}`)
+                  .join(' ')}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            {hasSelection && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected(new Set())
+                  clearUploads()
+                }}
+                className="font-sans text-[12.5px] font-semibold text-ink-soft hover:text-ink transition-colors"
+              >
+                {tMedia('selection.clear')}
+              </button>
+            )}
+            <RaisedButton
               onClick={() => onOpenChange(false)}
-              className="px-4 py-2 text-sm font-sans border-[#E5E2DC] bg-transparent text-[#1A1A1A] hover:text-[#1A1A1A] hover:bg-[#F0EBE0] hover:border-[#D6D2CA]"
+              className="px-[17px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
             >
               {tCommon('cancel')}
-            </Button>
-            <Button
+            </RaisedButton>
+            <RaisedButton
+              variant="primary"
               onClick={handleConfirm}
               disabled={!hasSelection}
-              className="px-5 py-2 text-sm font-sans bg-[#FF6D1F] hover:bg-[#FF6D1F]/90 text-[#FDFCF9] font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+              className="gap-2 px-[18px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
             >
-              {t('addButton')} {totalSelected > 0 && `(${totalSelected})`}
-            </Button>
+              {t('addFiles', { count: totalSelected })}
+              <Paperclip className="w-[14px] h-[14px] shrink-0" />
+            </RaisedButton>
           </div>
         </div>
       </DialogContent>

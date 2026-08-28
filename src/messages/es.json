@@ -47,7 +47,8 @@
       "discardAllButton": "Descartar Todas",
       "post": "publicación",
       "posts": "publicaciones"
-    }
+    },
+    "remove": "Quitar"
   },
   "errors": {
     "missing_fields": "Faltan campos requeridos",
@@ -4315,30 +4316,13 @@
     }
   },
   "mediaSelection": {
-    "title": "Agregar Medios",
-    "description": "Sube archivos nuevos o selecciona de los medios de tu espacio de trabajo",
-    "tabs": {
-      "uploadFromComputer": "Subir desde la Computadora",
-      "selectFromWorkspace": "Seleccionar del Espacio de Trabajo"
-    },
-    "upload": {
-      "instruction": "Haz clic para subir o arrastra y suelta",
-      "fileTypes": "Imágenes, videos y PDFs",
-      "selectedFiles": "Archivos Seleccionados:"
-    },
+    "title": "Elige de tu biblioteca",
+    "description": "Elige archivos de la biblioteca de tu espacio, o sube nuevos, para adjuntarlos a esta publicación.",
     "workspace": {
       "emptyState": {
         "title": "No hay archivos multimedia en tu espacio de trabajo",
         "description": "Sube archivos para comenzar"
       }
-    },
-    "preview": "Vista Previa",
-    "addButton": "Agregar",
-    "previewDialog": {
-      "size": "Tamaño",
-      "type": "Tipo",
-      "previewNotAvailable": "Vista previa no disponible para este tipo de archivo",
-      "pdfPreviewNotAvailable": "Vista previa de PDF no disponible. El archivo se subirá cuando hagas clic en Agregar."
     },
     "errors": {
       "loadFailed": "Error al cargar medios del espacio de trabajo",
@@ -4347,7 +4331,21 @@
       "fileNotValidForPlatforms": "{fileName}: El archivo no es válido para las plataformas seleccionadas",
       "noValidFilesForPlatforms": "Ninguno de los archivos seleccionados es válido para las plataformas seleccionadas. Por favor verifica los tipos de archivo, tamaños y dimensiones.",
       "noFilesSelected": "Por favor selecciona al menos un archivo multimedia"
-    }
+    },
+    "eyebrow": "Añadir medios",
+    "uploadFiles": "Subir archivos",
+    "searchPlaceholder": "Buscar medios",
+    "pending": "NUEVO",
+    "drop": {
+      "title": "Suelta los archivos aquí",
+      "hint": "Imágenes, vídeo, PDF"
+    },
+    "summary": {
+      "count": "{count, plural, =0 {Nada seleccionado} other {# seleccionados}}",
+      "fits": "compatible con todas las plataformas",
+      "misfit": "{count, plural, one {# archivo no encaja en tus cuentas} other {# archivos no encajan en tus cuentas}}"
+    },
+    "addFiles": "{count, plural, =0 {Añadir archivos} one {Añadir 1 archivo} other {Añadir # archivos}}"
   },
   "media": {
     "title": "Medios",

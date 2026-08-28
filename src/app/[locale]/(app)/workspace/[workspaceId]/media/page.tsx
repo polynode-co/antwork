@@ -5,16 +5,13 @@ import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  ArrowUpDown,
   Check,
-  ChevronDown,
   Download,
   Grid2x2,
   Image as ImageIcon,
   LayoutGrid,
   List,
   Paperclip,
-  Search,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -33,32 +30,23 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import type { ScheduledPost } from '@/types/database'
 import { MediaCard, type MediaDensity } from '@/components/media/media-card'
 import {
+  MediaToolbar,
+  filterAndSortMedia,
+  type MediaSortKey,
+  type MediaTypeTab,
+} from '@/components/media/media-toolbar'
+import {
   formatBytes,
   groupMediaByDate,
   resolveMediaKind,
   type MediaKind,
 } from '@/lib/media/media-display'
+import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { cn } from '@/lib/utils'
 
-interface MediaFile {
-  id: string
-  url: string
-  name: string
-  type: MediaKind
-  size: number
-  uploadedAt: Date
-  uploadedBy: string
-  usedInPosts: number
-  /** Where it came from: uploaded here, or discovered on a post. */
-  source?: 'uploaded' | 'post'
-  tags?: string[]
-}
+type MediaFile = LibraryMediaFile
 
-type TypeTab = 'all' | 'image' | 'video' | 'document' | 'unused'
-type SortKey = 'newest' | 'oldest' | 'largest' | 'name'
-
-const TYPE_TABS: TypeTab[] = ['all', 'image', 'video', 'document', 'unused']
-const SORTS: SortKey[] = ['newest', 'oldest', 'largest', 'name']
+const TYPE_TABS: MediaTypeTab[] = ['all', 'image', 'video', 'document', 'unused']
 
 const DENSITIES: Array<{ key: MediaDensity; Icon: typeof Grid2x2 }> = [
   { key: 'comfortable', Icon: Grid2x2 },
@@ -81,14 +69,12 @@ export default function MediaPage() {
   const { socialAccounts } = useSocialAccounts()
   const { user } = useAuth()
 
-  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([])
-  const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [query, setQuery] = useState('')
-  const [typeTab, setTypeTab] = useState<TypeTab>('all')
-  const [sort, setSort] = useState<SortKey>('newest')
+  const [typeTab, setTypeTab] = useState<MediaTypeTab>('all')
+  const [sort, setSort] = useState<MediaSortKey>('newest')
   const [density, setDensity] = useState<MediaDensity>('compact')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [attaching, setAttaching] = useState(false)
@@ -107,149 +93,28 @@ export default function MediaPage() {
   const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
   const [previewMediaIndex, setPreviewMediaIndex] = useState(0)
 
-  const loadMediaFiles = useCallback(async () => {
-    try {
-      setLoading(true)
+  const {
+    files: mediaFiles,
+    loading,
+    reload: loadMediaFiles,
+  } = useMediaLibrary(workspaceId, {
+    enabled: Boolean(currentWorkspace),
+    scope: 'media_page',
+    onError: () => toast.error(tToasts('loadError')),
+  })
 
-      // 1. Uploaded media, from Firestore.
-      const token = await user?.getIdToken()
-      const response = await fetch(`/api/workspace/${workspaceId}/media`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const uploadedMediaFiles: MediaFile[] = []
-
-      if (response.ok) {
-        const { media } = await response.json()
-        media.forEach(
-          (m: {
-            id: string
-            url: string
-            name: string
-            type: MediaKind
-            size?: number
-            uploadedAt: string
-            uploadedBy: string
-            usedInPosts?: number
-            tags?: string[]
-          }) => {
-            uploadedMediaFiles.push({
-              id: m.id,
-              url: m.url,
-              name: m.name,
-              type: m.type,
-              size: m.size || 0,
-              uploadedAt: new Date(m.uploadedAt),
-              uploadedBy: m.uploadedBy,
-              usedInPosts: m.usedInPosts || 0,
-              source: 'uploaded',
-              tags: m.tags || [],
-            })
-          }
-        )
-      }
-
-      // 2. Media referenced by posts, so usage counts are real.
-      const workspacePosts = scheduledPosts.filter((p) => p.workspaceId === workspaceId)
-      const mediaUrlsMap = new Map<string, { count: number; post: (typeof scheduledPosts)[0] }>()
-
-      workspacePosts.forEach((post) => {
-        post.content?.mediaUrls?.forEach((url) => {
-          const existing = mediaUrlsMap.get(url)
-          if (existing) existing.count++
-          else mediaUrlsMap.set(url, { count: 1, post })
-        })
-      })
-
-      // 3. Apply those counts to the uploaded files.
-      uploadedMediaFiles.forEach((file) => {
-        const usage = mediaUrlsMap.get(file.url)
-        if (usage) {
-          file.usedInPosts = usage.count
-          mediaUrlsMap.delete(file.url)
-        }
-      })
-
-      // 4. Whatever is left is on a post but not in the library.
-      const postMediaFiles: MediaFile[] = []
-      for (const [url, data] of Array.from(mediaUrlsMap.entries())) {
-        try {
-          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-          const decodedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
-          const fileName = (decodedPath.split('/').pop() || 'unknown').split('?')[0]
-
-          postMediaFiles.push({
-            id: url,
-            url,
-            name: fileName,
-            type: resolveMediaKind({ name: fileName, url }),
-            size: 0,
-            uploadedAt: data.post.createdAt || new Date(),
-            uploadedBy: data.post.ownerId || data.post.createdBy || 'unknown',
-            usedInPosts: data.count,
-            source: 'post',
-          })
-        } catch (error) {
-          reportHandledError(error, 'media_page.load')
-        }
-      }
-
-      setMediaFiles([...uploadedMediaFiles, ...postMediaFiles])
-    } catch (error) {
-      reportHandledError(error, 'media_page.load_files')
-      toast.error(tToasts('loadError'))
-    } finally {
-      setLoading(false)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, scheduledPosts, user])
-
-  useEffect(() => {
-    if (currentWorkspace && scheduledPosts.length >= 0) {
-      loadMediaFiles()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWorkspace, scheduledPosts, workspaceId])
 
   /** Counts label every tab, so they must come from the search-filtered set. */
-  const searched = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return mediaFiles
-    return mediaFiles.filter((file) => file.name.toLowerCase().includes(needle))
-  }, [mediaFiles, query])
-
-  const counts = useMemo(() => {
-    const base: Record<TypeTab, number> = { all: 0, image: 0, video: 0, document: 0, unused: 0 }
-    for (const file of searched) {
-      base.all += 1
-      const kind = resolveMediaKind(file)
-      if (kind === 'image' || kind === 'video' || kind === 'document') base[kind] += 1
-      if (file.usedInPosts === 0) base.unused += 1
-    }
-    return base
-  }, [searched])
-
-  const filtered = useMemo(() => {
-    const matching = searched.filter((file) => {
-      if (typeTab === 'all') return true
-      if (typeTab === 'unused') return file.usedInPosts === 0
-      return resolveMediaKind(file) === typeTab
-    })
-
-    const sorted = [...matching]
-    sorted.sort((a, b) => {
-      switch (sort) {
-        case 'oldest':
-          return a.uploadedAt.getTime() - b.uploadedAt.getTime()
-        case 'largest':
-          return b.size - a.size
-        case 'name':
-          return a.name.localeCompare(b.name)
-        default:
-          return b.uploadedAt.getTime() - a.uploadedAt.getTime()
-      }
-    })
-    return sorted
-  }, [searched, typeTab, sort])
+  const { counts, visible: filtered } = useMemo(
+    () =>
+      filterAndSortMedia(mediaFiles, {
+        query,
+        tab: typeTab,
+        sort,
+        kindOf: (file) => resolveMediaKind(file),
+      }),
+    [mediaFiles, query, typeTab, sort]
+  )
 
   useEffect(() => {
     setVisible(PAGE_SIZE)
@@ -588,69 +453,23 @@ export default function MediaPage() {
 
       {/* Toolbar */}
       {hasAnyMedia && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 border-b border-rule">
-          <div className="flex shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
-            {TYPE_TABS.map((tab, i) => {
-              const active = typeTab === tab
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setTypeTab(tab)}
-                  aria-pressed={active}
-                  className={cn(
-                    'flex items-center gap-[7px] px-[14px] py-[9px] font-sans text-[13px] transition-colors',
-                    i < TYPE_TABS.length - 1 && 'border-r-[1.5px] border-ink',
-                    active
-                      ? 'bg-flame-tint text-ink font-semibold'
-                      : 'bg-paper text-ink-soft hover:bg-band'
-                  )}
-                >
-                  {t(`typeTabs.${tab}`)}
-                  <span
-                    className={cn(
-                      'font-mono text-[11px] font-semibold tabular-nums',
-                      active ? 'text-flame' : 'text-[#8C857D]'
-                    )}
-                  >
-                    {counts[tab]}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 w-[220px] max-w-full px-3 py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
-              <Search className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('searchPlaceholder')}
-                aria-label={t('searchPlaceholder')}
-                className="w-full bg-transparent font-sans text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
-              />
-            </div>
-
-            <div className="relative flex items-center gap-2 px-3 py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
-              <ArrowUpDown className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-                aria-label={t('sort.label')}
-                className="appearance-none bg-transparent pr-4 font-sans text-[13px] text-ink-soft focus:outline-none cursor-pointer"
-              >
-                {SORTS.map((key) => (
-                  <option key={key} value={key}>
-                    {t(`sort.${key}`)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 w-3 h-3 text-[#8C857D]" />
-            </div>
-          </div>
-        </div>
+        <MediaToolbar
+          className="shrink-0 px-4 sm:px-8 py-3.5 border-b border-rule"
+          tabs={TYPE_TABS}
+          counts={counts}
+          activeTab={typeTab}
+          onTabChange={setTypeTab}
+          query={query}
+          onQueryChange={setQuery}
+          sort={sort}
+          onSortChange={setSort}
+          labels={{
+            tab: (tab) => t(`typeTabs.${tab}`),
+            sort: (key) => t(`sort.${key}`),
+            sortLabel: t('sort.label'),
+            searchPlaceholder: t('searchPlaceholder'),
+          }}
+        />
       )}
 
       {/* Selection bar */}
