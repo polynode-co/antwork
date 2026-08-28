@@ -231,6 +231,32 @@ async def _read_request_body(receive: Receive) -> bytes:
     return b"".join(chunks)
 
 
+def _expects_a_reply(message: object) -> bool:
+    """Only a JSON-RPC *request* is owed a response, and a request is the one
+    shape carrying both a `method` and an `id`.
+
+    A notification has a `method` and no `id`. A response has an `id` and no
+    `method`. Testing for the absence of `id` alone would get notifications
+    right and responses wrong.
+    """
+    return isinstance(message, dict) and "method" in message and "id" in message
+
+
+def _is_notification_only(parsed: object) -> bool:
+    """True when a POST body is owed no response at all.
+
+    The MCP Streamable HTTP spec: a POST whose body is entirely notifications
+    or responses gets `202 Accepted` and no body — there is nothing to answer
+    with. Anything unparseable is excluded, so a body we could not read is
+    never mistaken for one that needs no reply.
+    """
+    if isinstance(parsed, dict):
+        return not _expects_a_reply(parsed)
+    if isinstance(parsed, list) and parsed:
+        return not any(_expects_a_reply(m) for m in parsed)
+    return False
+
+
 def _safe_parse_json(raw: bytes) -> object:
     """Return the parsed JSON object, or None on any error. Never raises."""
     if not raw:
@@ -400,12 +426,22 @@ class MCPRoutingMiddleware:
         body = await _read_request_body(receive)
         parsed_body = _safe_parse_json(body)
 
+        # The method, named. Without it, working out *which* call failed means
+        # joining request byte-lengths to response statuses across two log
+        # streams, because the arrival line above knows only the size. A second
+        # line turns that join into a glance.
+        rpc_method = parsed_body.get("method") if isinstance(parsed_body, dict) else None
+        logger.info(
+            "[MCP middleware] POST /mcp method=%s notification=%s",
+            rpc_method or "?",
+            _is_notification_only(parsed_body),
+        )
+
         # Capture/refresh client name. `initialize` carries the canonical
         # name; cache it by OAuth client_id so subsequent `tools/call`
         # requests on the same client inherit it (the OAuth client maps 1:1
         # to a registered MCP client integration).
         if client_id and isinstance(parsed_body, dict):
-            rpc_method = parsed_body.get("method")
             if rpc_method == "initialize":
                 client_info = (parsed_body.get("params") or {}).get("clientInfo") or {}
                 name = client_info.get("name") if isinstance(client_info, dict) else None
@@ -452,6 +488,7 @@ class MCPRoutingMiddleware:
         # bodies are the largest on this service (the full 39-tool schema), and
         # nothing downstream reads them.
         is_tool_call = isinstance(parsed_body, dict) and parsed_body.get("method") == "tools/call"
+        response_started = False
         response_status = 200
         response_content_type = ""
         response_chunks: list[bytes] = []
@@ -475,11 +512,43 @@ class MCPRoutingMiddleware:
                     response_bytes += len(chunk)
             await send(message)
 
+        inner_send = capturing_send if is_tool_call else send
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await inner_send(message)
+
         started_at = time.monotonic()
-        await mcp_server.session_manager.handle_request(
-            scope, replay_receive, capturing_send if is_tool_call else send
-        )
+        await mcp_server.session_manager.handle_request(scope, replay_receive, tracking_send)
         duration_ms = int((time.monotonic() - started_at) * 1000)
+
+        # Answer a notification the spec's way.
+        #
+        # In stateless mode the handler returns without emitting anything for a
+        # body it has no reply for, and uvicorn turns "returned without starting
+        # response" into a 500, for a `notifications/*` the client neither waits for
+        # nor needs: noise that would bury real breakage under the 5xx alert.
+        #
+        # Only for notification-only bodies. A request carrying an `id` that
+        # produced no response is a genuine fault, and dressing that as 202
+        # would hide it, so it keeps its 500 and gets named in the log.
+        if not response_started:
+            if _is_notification_only(parsed_body):
+                await send({
+                    "type": "http.response.start",
+                    "status": 202,
+                    "headers": [(b"content-length", b"0")],
+                })
+                await send({"type": "http.response.body", "body": b""})
+                response_started = True
+            else:
+                logger.error(
+                    "[MCP middleware] no response started for method=%s; "
+                    "falling through to 500",
+                    rpc_method or "?",
+                )
 
         # After the request is handled, report the tool call.
         #
