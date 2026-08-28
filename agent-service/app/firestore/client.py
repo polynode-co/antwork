@@ -9,22 +9,37 @@ _app: firebase_admin.App | None = None
 _db: FirestoreClient | None = None
 
 
-def _initialize() -> None:
-    global _app, _db
+def _ensure_app() -> None:
+    global _app
     if _app is not None:
         return
     # Uses Application Default Credentials on Cloud Run,
     # or GOOGLE_APPLICATION_CREDENTIALS locally.
     cred = credentials.ApplicationDefault()
     _app = firebase_admin.initialize_app(cred)
-    _db = firestore.client()
 
 
 def get_db() -> FirestoreClient:
-    """Return a Firestore client, initializing Firebase Admin on first call."""
-    _initialize()
-    assert _db is not None
+    """Return a Firestore client, building it on first call."""
+    global _db
+    _ensure_app()
+    if _db is None:
+        _db = firestore.client()
     return _db
+
+
+def reset_db() -> None:
+    """Drop the cached Firestore client so the next get_db() rebuilds it.
+
+    A container that hits `INVALID_ARGUMENT: Invalid database id %28default%29`
+    keeps that poisoned routing for the life of the process. The client is a
+    process-wide singleton shared by every get_db() call site, so it then serves
+    failures on every read until the container dies. Dropping the client lets the
+    next request build a clean one. The Firebase app stays, because
+    initialize_app() can run only once per process.
+    """
+    global _db
+    _db = None
 
 
 def verify_firebase_id_token(id_token: str) -> dict:
@@ -34,7 +49,7 @@ def verify_firebase_id_token(id_token: str) -> dict:
     Used to authenticate the end user behind the OAuth consent callback so a
     caller cannot bind an arbitrary UID to an authorization request.
     """
-    _initialize()
+    _ensure_app()
     return firebase_auth.verify_id_token(id_token, app=_app)
 
 
@@ -45,5 +60,5 @@ def get_firebase_user(uid: str) -> firebase_auth.UserRecord:
     the Firestore user doc can miss when it was first created by a server-side
     merge-write. Raises `UserNotFoundError` if no such user exists.
     """
-    _initialize()
+    _ensure_app()
     return firebase_auth.get_user(uid, app=_app)

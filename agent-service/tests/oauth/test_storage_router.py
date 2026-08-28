@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from fastapi import HTTPException
-from google.api_core.exceptions import InvalidArgument
+from google.api_core.exceptions import InvalidArgument, RetryError
 
 from app.oauth import router, storage
 from app.oauth.router import TokenRequest
@@ -87,6 +87,13 @@ class TestGetDocWithRetry:
     503, not a raw 500 that reads as a hard auth failure.
     """
 
+    @pytest.fixture(autouse=True)
+    def _clear_fault_latch(self):
+        """The sustained-fault latch is module state; reset it around each test."""
+        storage._read_fault_reported = False
+        yield
+        storage._read_fault_reported = False
+
     def test_returns_doc_on_first_success(self):
         doc = MagicMock()
         doc_ref = MagicMock()
@@ -140,6 +147,67 @@ class TestGetDocWithRetry:
         with caplog.at_level(logging.WARNING, logger=storage.logger.name):
             with pytest.raises(storage.StorageUnavailable):
                 storage._get_doc_with_retry(doc_ref)
+
+        assert any(r.exc_info is not None for r in caplog.records)
+
+    def test_invalid_argument_resets_db_singleton(self, monkeypatch):
+        """INVALID_ARGUMENT poisons the process-wide client, so the next request
+        must build a clean one."""
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        calls = []
+        monkeypatch.setattr(storage, "reset_db", lambda: calls.append(1))
+        doc_ref = MagicMock()
+        doc_ref.get.side_effect = InvalidArgument("Invalid database id")
+        with pytest.raises(storage.StorageUnavailable):
+            storage._get_doc_with_retry(doc_ref)
+        assert calls, "reset_db must be called on INVALID_ARGUMENT"
+
+    def test_other_fault_does_not_reset_db_singleton(self, monkeypatch):
+        """A plain backend blip is not poisoned routing; leave the client be."""
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        calls = []
+        monkeypatch.setattr(storage, "reset_db", lambda: calls.append(1))
+        doc_ref = MagicMock()
+        doc_ref.get.side_effect = RetryError("deadline", None)
+        with pytest.raises(storage.StorageUnavailable):
+            storage._get_doc_with_retry(doc_ref)
+        assert not calls
+
+    def test_sustained_fault_files_one_exception(self, monkeypatch, caplog):
+        """Every request in a storm fails, but only the first carries frames."""
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        monkeypatch.setattr(storage, "reset_db", lambda: None)
+
+        with caplog.at_level(logging.WARNING, logger=storage.logger.name):
+            for _ in range(5):
+                doc_ref = MagicMock()
+                doc_ref.get.side_effect = InvalidArgument("Invalid database id")
+                with pytest.raises(storage.StorageUnavailable):
+                    storage._get_doc_with_retry(doc_ref)
+
+        assert len([r for r in caplog.records if r.exc_info is not None]) == 1
+
+    def test_fault_after_recovery_reports_again(self, monkeypatch, caplog):
+        """A clean read clears the latch, so a later fault files a fresh issue."""
+        monkeypatch.setattr(storage.time, "sleep", lambda _s: None)
+        monkeypatch.setattr(storage, "reset_db", lambda: None)
+
+        def _fail():
+            doc_ref = MagicMock()
+            doc_ref.get.side_effect = InvalidArgument("Invalid database id")
+            with pytest.raises(storage.StorageUnavailable):
+                storage._get_doc_with_retry(doc_ref)
+
+        def _succeed():
+            doc_ref = MagicMock()
+            doc_ref.get.return_value = MagicMock()
+            storage._get_doc_with_retry(doc_ref)
+
+        with caplog.at_level(logging.WARNING, logger=storage.logger.name):
+            _fail()
+            _succeed()
+            caplog.clear()
+            _fail()
 
         assert any(r.exc_info is not None for r in caplog.records)
 
