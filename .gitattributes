@@ -26,6 +26,10 @@
 *.woff2 binary
 *.ttf binary
 *.eot binary
+# Encrypted Pencil source. `* text=auto` at the top of this file would
+# otherwise leave it to NUL-byte heuristics whether git line-ending-normalises
+# a megabyte of ciphertext on checkout, which is not a coin worth flipping.
+*.pen binary
 
 # SVG files - text but no trailing newline
 *.svg text eol=lf -text
