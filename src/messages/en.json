@@ -4635,8 +4635,7 @@
     "sections": {
       "add": "Add an account",
       "connected": "Connected",
-      "withinAllowance": "{count} of {free} free accounts used",
-      "overAllowance": "{count} connected · {free} free, the rest billed"
+      "inWorkspace": "{count, plural, =0 {none in this workspace} one {# in this workspace} other {# in this workspace}}"
     }
   },
   "calendarPage": {
@@ -7575,6 +7574,7 @@
       "atAllowance": "Your {free} free accounts are in use. The next one adds ${price} a month.",
       "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",
       "plan": "{count} of {max} accounts on your plan.",
+      "acrossWorkspaces": "Counted across all {count} of your workspaces.",
       "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
       "add": "Add another account"
     }

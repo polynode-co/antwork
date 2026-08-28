@@ -17,11 +17,19 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
  *
  * The picker chips used to carry the price individually. Eight copies of "$5/mo"
  * said it more times and less clearly than one sentence does.
+ *
+ * Every number here is owner-wide, because that is what Stripe bills on, while
+ * the list directly above is one workspace. With more than one workspace those
+ * two disagree on sight — six billed accounts printed over "No social accounts
+ * connected yet" reads as a bug rather than as two different questions. So say
+ * which one this is whenever there is more than one workspace to confuse it
+ * with.
  */
 export function AccountBillingBar({
   connectedCount,
   usageBilled,
   maxAccounts,
+  workspaceCount,
   onAdd,
 }: {
   /** Active accounts across the owner's workspaces — what Stripe bills on. */
@@ -31,7 +39,12 @@ export function AccountBillingBar({
   usageBilled: boolean
   /** The legacy cap, when there is one. */
   maxAccounts?: number | null
-  onAdd: () => void
+  /** How many workspaces the counts above span. One needs no explaining. */
+  workspaceCount: number
+  /** Omitted when the picker is already on screen — see the caller. A button
+   *  whose whole effect is to scroll to something you are looking at is a dead
+   *  click, and this one is styled as the primary action on the page. */
+  onAdd?: () => void
 }) {
   const t = useTranslations('connections.billing')
 
@@ -50,23 +63,32 @@ export function AccountBillingBar({
             price: ACCOUNT_PRICE_USD,
           })
 
+  // One muted line, not two stacked ones: both sentences are footnotes to the
+  // number above them and neither earns its own row.
+  const notes = [
+    workspaceCount > 1 ? t('acrossWorkspaces', { count: workspaceCount }) : null,
+    usageBilled ? t('prorated') : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 px-5 sm:px-[22px] py-4 bg-band border-t-[1.5px] border-ink">
       <div className="flex flex-col gap-[3px] min-w-0">
         <p className="font-sans text-[14px] font-semibold text-ink">{line}</p>
-        {usageBilled && (
-          <p className="font-sans text-[12px] text-ink-muted">{t('prorated')}</p>
-        )}
+        {notes && <p className="font-sans text-[12px] text-ink-muted">{notes}</p>}
       </div>
-      <RaisedButton
-        variant="primary"
-        onClick={onAdd}
-        disabled={atCap}
-        className="shrink-0 gap-2 px-5 py-3 rounded-[4px] font-sans text-[14px] font-semibold"
-      >
-        {t('add')}
-        <Plus className="w-[15px] h-[15px] shrink-0" />
-      </RaisedButton>
+      {onAdd && (
+        <RaisedButton
+          variant="primary"
+          onClick={onAdd}
+          disabled={atCap}
+          className="shrink-0 gap-2 px-5 py-3 rounded-[4px] font-sans text-[14px] font-semibold"
+        >
+          {t('add')}
+          <Plus className="w-[15px] h-[15px] shrink-0" />
+        </RaisedButton>
+      )}
     </div>
   )
 }

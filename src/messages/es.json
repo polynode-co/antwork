@@ -4635,8 +4635,7 @@
     "sections": {
       "add": "Añadir una cuenta",
       "connected": "Conectadas",
-      "withinAllowance": "{count} de {free} cuentas gratuitas usadas",
-      "overAllowance": "{count} conectadas · {free} gratis, el resto facturadas"
+      "inWorkspace": "{count, plural, =0 {ninguna en este espacio} one {# en este espacio} other {# en este espacio}}"
     }
   },
   "publicSocials": {
@@ -7575,6 +7574,7 @@
       "atAllowance": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
       "over": "{billed, plural, one {# cuenta} other {# cuentas}} más allá de las {free} gratuitas, por {total} $ al mes.",
       "plan": "{count} de {max} cuentas en tu plan.",
+      "acrossWorkspaces": "Contadas en todos tus {count} espacios de trabajo.",
       "prorated": "Se prorratea el día que la añades. Desconéctala y se descuenta igual de rápido.",
       "add": "Añadir otra cuenta"
     }

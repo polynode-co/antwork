@@ -552,17 +552,18 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       </div>
 
       {/* Connected Accounts */}
-      {/* Labelled and counted. The allowance was only ever visible as a price
-          hint on a disabled connect button, which nobody reads until they are
-          already blocked. */}
+      {/* Counts THIS workspace, which is the list underneath it. It used to
+          print the owner-wide billing count instead, so a user with accounts
+          in another workspace got "6 connected" sitting on top of "No social
+          accounts connected yet". The allowance and the price are one element
+          further down, in the billing strip, where they are owner-wide and say
+          so. */}
       <div className="flex items-center justify-between gap-3 pt-4 border-t border-rule mb-3">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
           {tSection('connected')}
         </span>
         <span className="font-sans text-[12px] text-ink-muted tabular-nums">
-          {connectedCount > FREE_ACCOUNT_ALLOWANCE
-            ? tSection('overAllowance', { count: connectedCount, free: FREE_ACCOUNT_ALLOWANCE })
-            : tSection('withinAllowance', { count: connectedCount, free: FREE_ACCOUNT_ALLOWANCE })}
+          {tSection('inWorkspace', { count: accounts.length })}
         </span>
       </div>
 

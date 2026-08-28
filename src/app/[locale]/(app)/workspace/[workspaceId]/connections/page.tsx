@@ -33,7 +33,7 @@ import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 export default function ConnectionsPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  const { currentWorkspace, loading } = useWorkspace()
+  const { currentWorkspace, workspaces, loading } = useWorkspace()
   const { user, userProfile } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('connections')
@@ -85,6 +85,28 @@ export default function ConnectionsPage() {
       target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
     scroller.scrollTop = Math.max(0, offset - scroller.clientHeight / 2 + target.offsetHeight / 2)
   }
+
+  // ...which is worth offering only when the picker is off screen. The billing
+  // strip is the footer of the same card the picker heads, so on any normal
+  // desktop viewport both are visible at once and "Add another account" was a
+  // primary button that scrolled you to something already in front of you —
+  // indistinguishable from a broken click. Watch the target and drop the button
+  // while it is in view; the strip's real job is the price line beside it.
+  const [pickerVisible, setPickerVisible] = useState(true)
+  useEffect(() => {
+    const target = document.getElementById('add-account')
+    const scroller = scrollerRef.current
+    if (!target || !scroller) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setPickerVisible(entry.isIntersecting),
+      { root: scroller }
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+    // Not `[]`: this page returns a loading screen until the workspace lands,
+    // so on first mount neither the target nor the scrollport exists yet. The
+    // deps are what flips that early return.
+  }, [loading, currentWorkspace])
 
   // Graduation. Until this stamp exists, `/home` and `workspace/new` both land
   // the user here; once it does they get the dashboard. A connected social
@@ -215,7 +237,8 @@ export default function ConnectionsPage() {
                   connectedCount={billing.connectedCount}
                   usageBilled={billing.usageBilled}
                   maxAccounts={billing.maxAccounts}
-                  onAdd={goToPicker}
+                  workspaceCount={workspaces.length}
+                  onAdd={pickerVisible ? undefined : goToPicker}
                 />
               )
             }
