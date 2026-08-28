@@ -4,7 +4,7 @@ import { join } from 'path'
 /**
  * `useSyncExternalStore` arguments must be stable across renders.
  *
- * `landing-header.tsx` passed three inline arrows. React re-runs the store
+ * The landing header's scroll store passed three inline arrows. React re-runs the store
  * effect whenever `subscribe` or `getSnapshot` changes identity, and that effect
  * re-reads the snapshot and forces another render if it disagrees with the one
  * just rendered. Mid-scroll `window.scrollY` is a moving target, so the two
@@ -18,8 +18,10 @@ import { join } from 'path'
  * import — never an inline function.
  */
 
+// `landing-header.tsx` no longer holds the store — it moved to `use-scrolled.ts`
+// when the header gained hysteresis, and the guard follows it there.
 const FILES = [
-  'src/components/landing/ai-native/landing-header.tsx',
+  'src/components/landing/ai-native/use-scrolled.ts',
   'src/components/onboarding/install-panel.tsx',
 ]
 

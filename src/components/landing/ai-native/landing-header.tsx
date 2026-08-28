@@ -10,6 +10,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { raisedClass } from '@/components/ui/raised-button'
+import { useScrolled } from './use-scrolled'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,51 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-
-/** How far off the top counts as scrolled. */
-const SCROLL_THRESHOLD = 8
-
-/**
- * All three store functions are module constants, and have to stay that way.
- *
- * They were inline arrows inside `useScrolled`, which meant a fresh identity
- * for each of them on every render. React re-runs the `useSyncExternalStore`
- * effect whenever `subscribe` or `getSnapshot` changes identity, and that
- * effect re-reads the snapshot and forces another render if it disagrees with
- * the one just rendered. Mid-scroll, `window.scrollY` is a moving target, so
- * the two reads could disagree on every pass: render → effect → render, with
- * new functions each time and no way out. React caps that and throws
- * "Maximum update depth exceeded", which the public route's error boundary
- * caught — the landing page died on scroll, in production shape.
- *
- * Hoisted, React subscribes once and re-renders only when the boolean actually
- * flips. `install-panel.tsx` keeps its store functions at module scope for the
- * same reason.
- */
-function subscribeToScroll(onChange: () => void): () => void {
-  window.addEventListener('scroll', onChange, { passive: true })
-  return () => window.removeEventListener('scroll', onChange)
-}
-
-const getScrolledSnapshot = (): boolean => window.scrollY > SCROLL_THRESHOLD
-
-/** A fresh load is at the top, which is what the server can safely assume. */
-const getScrolledServerSnapshot = (): boolean => false
-
-/**
- * True once the page has moved off the top.
- *
- * `useSyncExternalStore` rather than an effect that seeds state: a browser that
- * restores scroll position lands mid-page, and a header that only learns it is
- * scrolled on the next wheel event spends that whole time in the wrong shape.
- */
-function useScrolled(): boolean {
-  return React.useSyncExternalStore(
-    subscribeToScroll,
-    getScrolledSnapshot,
-    getScrolledServerSnapshot
-  )
-}
 
 export function LandingHeader() {
   const t = useTranslations('aiNative.header')
