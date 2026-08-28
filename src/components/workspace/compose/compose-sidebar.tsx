@@ -6,7 +6,6 @@ import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'
 import { TextSuggestions } from '@/lib/text-refinement'
-import { usePreviewTheme } from '@/components/posts/previews/platform-previews/use-preview-theme'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
@@ -16,23 +15,6 @@ import { ComposePreviewCard } from './compose-preview-card'
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
 // which unmounts/remounts the entire preview tree and forces images to reload.
-function PreviewWrapper({
-  account,
-  children
-}: {
-  account: SocialAccount
-  onToggleScrollLock: () => void
-  children: (theme: 'light' | 'dark', toggleTheme: () => void) => React.ReactNode
-}) {
-  const { theme, toggleTheme: internalToggleTheme } = usePreviewTheme(account.platform)
-
-  const handleToggleTheme = () => {
-    internalToggleTheme()
-  }
-
-  return <>{children(theme, handleToggleTheme)}</>
-}
-
 interface ComposeSidebarProps {
   collapsed?: boolean
   onToggleCollapse?: () => void
@@ -195,7 +177,6 @@ export function ComposeSidebar({
   // Both were removed rather than left inert.
 
   // State to track which preview is active (scrollable) - per account
-  const [activePreviewIds, setActivePreviewIds] = useState<Set<string>>(new Set())
 
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -346,9 +327,10 @@ export function ComposeSidebar({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-16">
+                <div className="flex flex-col gap-10">
                   {(() => {
-                    // Deduplicate accounts by platform - show only one preview per platform
+                    // One preview per platform: two accounts on the same
+                    // network render the same card twice.
                     const uniquePlatformAccounts = selectedAccounts.reduce((acc, account) => {
                       const platformKey = account.platform.toLowerCase()
                       if (!acc.has(platformKey)) {
@@ -358,94 +340,47 @@ export function ComposeSidebar({
                     }, new Map<string, SocialAccount>())
 
                     const accountsToPreview = Array.from(uniquePlatformAccounts.values())
+                    // The rail header names the platform when there is exactly
+                    // one, so labelling the card as well said "LinkedIn" twice
+                    // on the screen with nothing between the two. With several,
+                    // the header cannot name one and the cards have to.
+                    const labelCards = accountsToPreview.length > 1
 
-                    return accountsToPreview.map((account, index) => {
-                    const iconInfo = getPlatformIconInfo(account.platform)
-                    const displayName = iconInfo.displayName
-                    const isLast = index === accountsToPreview.length - 1
-                    const isActive = activePreviewIds.has(account.id)
-                    
-                    return (
-                      <PreviewWrapper 
-                        key={account.id} 
-                        account={account}
-                        onToggleScrollLock={() => setActivePreviewIds(prev => {
-                          const newSet = new Set(prev)
-                          if (newSet.has(account.id)) {
-                            newSet.delete(account.id)
-                          } else {
-                            newSet.add(account.id)
-                          }
-                          return newSet
-                        })}
-                      >
-                        {(theme) => (
-                          <div className={`flex flex-col gap-5 ${isLast ? 'pb-8' : ''}`}>
-                            <div className="flex items-center gap-2 px-2">
+                    return accountsToPreview.map((account) => {
+                      const iconInfo = getPlatformIconInfo(account.platform)
+
+                      return (
+                        <div key={account.id} className="flex flex-col gap-3">
+                          {labelCards && (
+                            <div className="flex items-center gap-2 px-1">
                               {iconInfo.logoPath ? (
-                                <div className="relative w-5 h-5 flex-shrink-0">
-                                  <Image
-                                    src={iconInfo.logoPath}
-                                    alt={account.platform}
-                                    width={20}
-                                    height={20}
-                                    className="object-contain w-full h-full"
-                                  />
-                                </div>
+                                <Image
+                                  src={iconInfo.logoPath}
+                                  alt=""
+                                  width={16}
+                                  height={16}
+                                  className="w-4 h-4 object-contain shrink-0"
+                                />
                               ) : (
-                                <div className="w-5 h-5 flex items-center justify-center bg-band rounded text-xs font-semibold text-ink-soft flex-shrink-0">
+                                <span className="w-4 h-4 flex items-center justify-center bg-band rounded text-[10px] font-semibold text-ink-soft shrink-0">
                                   {account.platform.charAt(0).toUpperCase()}
-                                </div>
+                                </span>
                               )}
-                              <span className="text-sm font-bold text-ink">
-                                {displayName}
+                              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+                                {iconInfo.displayName}
                               </span>
                             </div>
-                            <div className="flex justify-center">
-                              <div 
-                                className={`relative transition-all duration-200 rounded-[3.5rem] ${
-                                  isActive ? 'ring-4 ring-flame' : 'cursor-pointer hover:shadow-xl'
-                                } ${!isActive ? 'no-scroll-preview' : ''}`}
-                                onClick={() => setActivePreviewIds(prev => {
-                                  const newSet = new Set(prev)
-                                  if (newSet.has(account.id)) {
-                                    newSet.delete(account.id)
-                                  } else {
-                                    newSet.add(account.id)
-                                  }
-                                  return newSet
-                                })}
-                              >
-                                {!isActive && (
-                                  <div className="absolute inset-0 flex items-center justify-center bg-black/5 rounded-[3.5rem] opacity-0 hover:opacity-100 transition-opacity duration-200 z-10 pointer-events-none">
-                                    <div className="bg-paper px-4 py-2 shadow-lg border border-rule">
-                                      <p className="text-sm font-medium text-ink">{t('clickToScroll')}</p>
-                                    </div>
-                                  </div>
-                                )}
-                                {isActive && (
-                                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-flame text-white px-3 py-1 rounded-full text-xs font-medium shadow-lg z-10">
-                                    {t('clickAgainToLock')}
-                                  </div>
-                                )}
-                                {/* Every platform gets the same card. Instagram
-                                    had its own branch here — it was the one
-                                    platform still rendering a full simulation —
-                                    and keeping that while the other seven use
-                                    the card would be an inconsistency with no
-                                    reason behind it. */}
-                                <ComposePreviewCard
-                                  key={`${account.id}-${theme}`}
-                                  post={previewPost}
-                                  account={account}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </PreviewWrapper>
-                    )
-                  })
+                          )}
+                          {/* No frame, no ring, no click-to-scroll. All of that
+                              managed scrolling inside a simulated phone feed;
+                              this is a static card, so the overlay offered to
+                              unlock a scroll that does not exist and the 56px
+                              corner radius belonged to a handset the card is
+                              no longer inside. */}
+                          <ComposePreviewCard post={previewPost} account={account} />
+                        </div>
+                      )
+                    })
                   })()}
                 </div>
               )}
