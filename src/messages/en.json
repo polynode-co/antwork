@@ -2888,6 +2888,14 @@
   },
   "settings": {
     "title": "Settings",
+    "close": "Close settings",
+    "locked": "Locked",
+    "unsavedChanges": "Unsaved changes",
+    "panels": {
+      "accountSub": "How you appear in Antwork and how we reach you.",
+      "notificationsSub": "What Antwork tells you about, and where.",
+      "privacySub": "What we hold about you, and how to get a copy."
+    },
     "subtitle": "Manage your account, preferences and privacy",
     "backToWorkspace": "Back to Workspace",
     "tabs": {
@@ -2977,12 +2985,17 @@
         "company": "Company",
         "companyPlaceholder": "Your company or organization",
         "role": "Role/Title",
-        "rolePlaceholder": "Your job title or role"
+        "rolePlaceholder": "Your job title or role",
+        "previewHint": "Used for the headline under your name in the LinkedIn preview."
       },
       "saveChanges": "Save Changes",
       "savingChanges": "Saving Changes...",
       "saveSuccess": "Profile updated successfully!",
-      "saveError": "Failed to update profile. Please try again."
+      "saveError": "Failed to update profile. Please try again.",
+      "avatar": {
+        "label": "Profile picture",
+        "source": "Comes from the account you sign in with."
+      }
     },
     "language": {
       "title": "Language Preferences",
@@ -2991,7 +3004,8 @@
       "help": "Your language preference will be saved and applied across all pages",
       "saveSuccess": "Language updated successfully",
       "saveError": "Failed to update language. Please try again.",
-      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign."
+      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign.",
+      "current": "Current"
     },
     "privacy": {
       "title": "Privacy & Data",
@@ -3006,7 +3020,8 @@
         "billing": "Billing and subscription data"
       },
       "requestExport": "Request Data Export",
-      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information."
+      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information.",
+      "exportHowTo": "Email support and we will put your export together by hand."
     },
     "notifications": {
       "title": "Notifications",
@@ -3067,7 +3082,8 @@
       "deletingConfirm": "Deleting...",
       "deleteSuccess": "Account deleted successfully",
       "deleteError": "Failed to delete account. Please try again.",
-      "unableToDelete": "Unable to delete account. Please try again."
+      "unableToDelete": "Unable to delete account. Please try again.",
+      "shortWarning": "Removes your workspaces, connected accounts and scheduled posts. This cannot be undone."
     }
   },
   "billing": {

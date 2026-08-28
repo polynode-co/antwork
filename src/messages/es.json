@@ -2888,6 +2888,14 @@
   },
   "settings": {
     "title": "Configuración",
+    "close": "Cerrar ajustes",
+    "locked": "Bloqueado",
+    "unsavedChanges": "Cambios sin guardar",
+    "panels": {
+      "accountSub": "Cómo apareces en Antwork y cómo contactamos contigo.",
+      "notificationsSub": "De qué te avisa Antwork, y por dónde.",
+      "privacySub": "Qué guardamos sobre ti y cómo obtener una copia."
+    },
     "subtitle": "Gestiona tu cuenta, preferencias y privacidad",
     "backToWorkspace": "Volver al Espacio de Trabajo",
     "tabs": {
@@ -2977,12 +2985,17 @@
         "company": "Empresa",
         "companyPlaceholder": "Tu empresa u organización",
         "role": "Rol/Cargo",
-        "rolePlaceholder": "Tu cargo o rol profesional"
+        "rolePlaceholder": "Tu cargo o rol profesional",
+        "previewHint": "Se usa para el titular bajo tu nombre en la vista previa de LinkedIn."
       },
       "saveChanges": "Guardar Cambios",
       "savingChanges": "Guardando Cambios...",
       "saveSuccess": "¡Perfil actualizado exitosamente!",
-      "saveError": "Error al actualizar el perfil. Por favor intenta de nuevo."
+      "saveError": "Error al actualizar el perfil. Por favor intenta de nuevo.",
+      "avatar": {
+        "label": "Foto de perfil",
+        "source": "Viene de la cuenta con la que inicias sesión."
+      }
     },
     "language": {
       "title": "Preferencias de Idioma",
@@ -2991,7 +3004,8 @@
       "help": "Tu preferencia de idioma se guardará y se aplicará en todas las páginas",
       "saveSuccess": "Idioma actualizado exitosamente",
       "saveError": "Error al actualizar el idioma. Por favor intenta de nuevo.",
-      "tooltip": "Cambia el idioma de todos los menús, botones y texto de la interfaz. El idioma del contenido generado por IA se establece por campaña."
+      "tooltip": "Cambia el idioma de todos los menús, botones y texto de la interfaz. El idioma del contenido generado por IA se establece por campaña.",
+      "current": "Actual"
     },
     "privacy": {
       "title": "Privacidad y Datos",
@@ -3006,7 +3020,8 @@
         "billing": "Datos de facturación y suscripción"
       },
       "requestExport": "Solicitar Exportación de Datos",
-      "tooltip": "Recibe una copia completa de tus datos en formato JSON dentro de 48 horas. Incluye perfil, espacios de trabajo, posts, campañas e información de facturación."
+      "tooltip": "Recibe una copia completa de tus datos en formato JSON dentro de 48 horas. Incluye perfil, espacios de trabajo, posts, campañas e información de facturación.",
+      "exportHowTo": "Escribe a soporte y prepararemos tu exportación a mano."
     },
     "notifications": {
       "title": "Notificaciones",
@@ -3067,7 +3082,8 @@
       "deletingConfirm": "Eliminando...",
       "deleteSuccess": "Cuenta eliminada exitosamente",
       "deleteError": "Error al eliminar la cuenta. Por favor intenta de nuevo.",
-      "unableToDelete": "No se pudo eliminar la cuenta. Por favor intenta de nuevo."
+      "unableToDelete": "No se pudo eliminar la cuenta. Por favor intenta de nuevo.",
+      "shortWarning": "Elimina tus workspaces, cuentas conectadas y publicaciones programadas. No se puede deshacer."
     }
   },
   "billing": {
