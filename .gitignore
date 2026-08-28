@@ -246,8 +246,13 @@ scripts/review-test-accounts-credentials.json
 
 assets/*
 
-# Design source files (Pencil) — large binaries, not consumed by any build
+# Design source files (Pencil) — large binaries, not consumed by any build.
+# The rule stays: a .pen is ~1MB of encrypted blob and git keeps every version
+# of one forever. `antwork.pen` is the exception because it is THE design file
+# the app is built from, and living only on one laptop made it the one input to
+# the product with no backup and no history.
 *.pen
+!/antwork.pen
 
 # Marketing/infographic source assets — large binaries, hosted externally
 infographic-assets/
