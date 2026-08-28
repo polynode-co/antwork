@@ -4,11 +4,11 @@ import React from 'react'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
-import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, Check, X } from 'lucide-react'
+import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { AccountChoiceCard } from './account-choice-card'
 import { DateTimePicker } from './date-time-picker'
-import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -925,68 +925,13 @@ export function ComposeActions({
               }
               
               return (
-                // Sizes are in explicit px, not Tailwind's rem scale: the app
-                // sets html { font-size: 14px }, so every rem utility renders at
-                // 7/8 of its nominal value — w-3.5 is 12.25px here, not 14, and
-                // px-2.5 is 8.75px, not 10. Matching a canvas that specifies px
-                // means saying px.
-                //
-                // A card, not a dimmed avatar. Selection used to be carried by
-                // opacity alone — an unselected account was the same control at
-                // 40%, which reads as disabled rather than as "not this one".
-                // The radio says what kind of choice this is, and the name and
-                // handle are legible instead of truncated to 60px.
-                <button
+                <AccountChoiceCard
                   key={account.id}
-                  type="button"
-                  onClick={() => handlePlatformToggle(account.id, true)}
+                  account={account}
+                  selected={isSelected}
                   disabled={isReadOnly}
-                  className={cn(
-                    "flex items-center gap-[11px] pl-[11px] pr-[15px] py-[10px] rounded-[4px] border-[1.5px] transition-colors text-left",
-                    isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-                    isSelected
-                      ? "bg-flame-tint border-ink shadow-[0_2px_0_0_theme(colors.lift)]"
-                      : "bg-paper border-[#D8D3C9] hover:border-ink"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "w-[13px] h-[13px] shrink-0 rounded-full border-[1.5px]",
-                      isSelected ? "bg-flame border-ink" : "bg-paper border-[#D8D3C9]"
-                    )}
-                  />
-                  <span className="w-[28px] h-[28px] shrink-0 flex items-center justify-center rounded-[4px] bg-band border border-[#D8D3C9] overflow-hidden">
-                    {(() => {
-                      const logo = getPlatformLogo(account.platform)
-                      return logo ? (
-                        <Image src={logo} alt="" width={15} height={15} className="w-[15px] h-[15px] object-contain" />
-                      ) : null
-                    })()}
-                  </span>
-                  {(() => {
-                    const name = account.accountName || account.platform
-                    // LinkedIn personal profiles store the display name in
-                    // accountHandle, so rendering it raw printed the same line
-                    // twice. Only show it when it says something the name does
-                    // not, and give it the @ it is missing — comparison is on
-                    // the bare handle so "@x" and "x" are the same thing.
-                    const bare = (account.accountHandle || '').replace(/^@/, '')
-                    const handle =
-                      bare && bare.toLowerCase() !== name.toLowerCase() ? `@${bare}` : null
-                    return (
-                      <span className="flex flex-col gap-px min-w-0">
-                        <span className="font-sans text-[13px] font-semibold text-ink truncate max-w-[160px]">
-                          {name}
-                        </span>
-                        {handle && (
-                          <span className="font-mono text-[10px] text-ink-muted truncate max-w-[160px]">
-                            {handle}
-                          </span>
-                        )}
-                      </span>
-                    )
-                  })()}
-                </button>
+                  onSelect={() => handlePlatformToggle(account.id, true)}
+                />
               )
             })}
             {/* The rule, said once beside the choice. A post is bound to one
@@ -1017,7 +962,7 @@ export function ComposeActions({
               </Tooltip>
             </TooltipProvider>
           </div>
-          <div className="flex items-center gap-5 flex-wrap">
+          <div className="flex items-center gap-[12px] flex-wrap">
             {reelsShortsAccounts.map((account) => {
               // Check if account is selected in REELS section
               // For Facebook/Instagram, only show as selected if it's in selectedReelsShortsPlatforms
@@ -1039,44 +984,15 @@ export function ComposeActions({
               const isValid = platformValidations[account.id] !== false
 
               return (
-                <div key={account.id} className="flex flex-col items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePlatformToggle(account.id, false)}
-                    disabled={isReadOnly}
-                    className={cn(
-                      "relative transition-all rounded-full p-0.5",
-                      isReadOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-                      !isReadOnly && !isSelected && "opacity-40"
-                    )}
-                  >
-                    <ConnectedSocialAccount
-                      account={account}
-                      size="sm"
-                      showConnectedDate={false}
-                      hideAccountInfo={true}
-                      selectable={false}
-                      borderColor={isSelected ? 'border-palette-gold' : undefined}
-                      hideSelectedIndicator={true}
-                    />
-                    {/* Validation indicator - shows check or X based on validation status */}
-                    {isSelected && (
-                      <div className={cn(
-                        "absolute top-0 right-0 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-md z-20",
-                        isValid ? "bg-green-500" : "bg-red-500"
-                      )}>
-                        {isValid ? (
-                          <Check className="h-3 w-3 text-white" />
-                        ) : (
-                          <X className="h-3 w-3 text-white" />
-                        )}
-                      </div>
-                    )}
-                  </button>
-                  <span className="text-xs text-center max-w-[60px] truncate text-ink-soft">
-                    {account.accountName || account.platform}
-                  </span>
-                </div>
+                <AccountChoiceCard
+                  key={account.id}
+                  account={account}
+                  selected={isSelected}
+                  disabled={isReadOnly}
+                  invalid={!isValid}
+                  invalidLabel={t('reelNeedsVideo')}
+                  onSelect={() => handlePlatformToggle(account.id, false)}
+                />
               )
             })}
           </div>
