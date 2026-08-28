@@ -5,10 +5,56 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
 
 const adminDb = getAdminDb();
+
+/**
+ * How far past its slot a post must be before it counts as stuck.
+ *
+ * Publishing normally happens within seconds of `scheduledFor`, so an hour is
+ * generous. The point is to allow for a retry cycle (3 attempts, 10-30s
+ * backoff) plus any Cloud Tasks dispatch delay without ever flagging a post
+ * that is simply in flight.
+ */
+const STUCK_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * Posts whose slot has passed while they are still marked `scheduled`.
+ *
+ * This is the one query that catches every silent-drop mode at once: a 401 loop
+ * on the task's OIDC verify, Cloud Run being down for the whole retry window, a
+ * task that was never enqueued, or retries genuinely exhausted. None of those
+ * leave any other trace — Cloud Tasks has no dead-letter queue, so an exhausted
+ * task simply disappears.
+ *
+ * Needs the (status, scheduledFor) composite index; the existing
+ * (status, workspaceId, scheduledFor) cannot serve it because Firestore
+ * requires the equality-filtered prefix.
+ */
+async function countStuckScheduledPosts(): Promise<number | null> {
+  try {
+    const cutoff = new Date(Date.now() - STUCK_GRACE_MS);
+    const snapshot = await adminDb
+      .collection('posts')
+      .where('status', '==', 'scheduled')
+      .where('scheduledFor', '<', cutoff)
+      .count()
+      .get();
+    return snapshot.data().count;
+  } catch (error) {
+    // error-reporting: log-only — a health probe must not fail the health
+    // check. Null is reported as "not measured" rather than as zero, which
+    // would read as healthy.
+    log.error('stuck-scheduled probe failed', {
+      job: 'health_check',
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
 
 /**
  * Platforms that support token refresh
@@ -41,15 +87,44 @@ export async function GET() {
       );
     }
     
-    console.log('Starting connection health check for all active accounts...');
-    
+    log.info('health check starting', { job: 'health_check' });
+
     const result = await checkAllAccountsHealth();
-    
-    console.log(`Health check completed:`, {
-      total: result.total,
-      healthy: result.healthy,
-      unhealthy: result.unhealthy,
-    });
+    const stuckScheduled = await countStuckScheduledPosts();
+
+    /**
+     * One run line, emitted on every exit path.
+     *
+     * Deliberately WITHOUT `attempted` / `updated` / `failed` /
+     * `failure_rate_pct`, which is what makes this job's numbers safe to emit.
+     *
+     * Those four fields mean "the job could not do its work" — that is what the
+     * cron failure-rate and dead-run metrics in the infrastructure repo
+     * are filtered on. For this job the equivalent numbers mean something else
+     * entirely: a user's OAuth connection expired. That is normal background
+     * state for a product with abandoned trial accounts, not a system fault.
+     *
+     * refresh-nothing run would have tripped the dead-run alert on top. An
+     * alert that fires daily and cannot be acted on stops being read.
+     *
+     * The account numbers still ride along for dashboards and for the
+     * stuck_scheduled metric; they simply do not claim to be job health.
+     */
+    const emitRunLine = (refreshed: number, failed: number, flagged: number) => {
+      log.info('cron run completed', {
+        event: 'cron_run_completed',
+        job: 'health_check',
+        accounts_checked: result.total,
+        accounts_healthy: result.healthy,
+        accounts_unhealthy: result.unhealthy,
+        reconnect_refreshed: refreshed,
+        reconnect_failed: failed,
+        flagged_for_reconnect: flagged,
+        // Backs the stuck_scheduled_posts metric. Omitted when the probe could
+        // not run, so "not measured" never reads as zero.
+        ...(stuckScheduled !== null ? { stuck_scheduled: stuckScheduled } : {}),
+      });
+    };
     
     // Handle unhealthy accounts
     const unhealthyAccounts = result.results.filter(r => !r.isHealthy);
@@ -169,7 +244,16 @@ export async function GET() {
                            : 'Token validation failed');
             
             refreshResults.flaggedForReconnect++;
-            console.log(`Notified user about connection loss for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${reason}`);
+            // No notification is sent. This used to claim one was — and said so
+            // through console.log, which does not reach Cloud Logging at all.
+            // The count is what carries: it rides on the run line below and
+            // feeds the failure-rate metric.
+            log.warn('account needs reconnection, user not notified', {
+              job: 'health_check',
+              accountId: account.id,
+              platform: account.platform,
+              reason,
+            });
           }
         } catch (error) {
           // The account id is a property, not part of the scope: interpolating
@@ -182,8 +266,8 @@ export async function GET() {
         }
       }
       
-      console.log('Unhealthy accounts processing summary:', refreshResults);
-      
+      emitRunLine(refreshResults.refreshed, refreshResults.failed, refreshResults.flaggedForReconnect);
+
       // Include refresh results in response
       return NextResponse.json({
         success: true,
@@ -197,6 +281,9 @@ export async function GET() {
       });
     }
     
+    // Every account healthy: nothing attempted, nothing failed.
+    emitRunLine(0, 0, 0);
+
     return NextResponse.json({
       success: true,
       ...result,

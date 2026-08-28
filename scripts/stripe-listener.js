@@ -12,6 +12,52 @@ const path = require('path');
 const fs = require('fs');
 
 const WEBHOOK_ENDPOINT = 'localhost:3000/api/stripe/webhook';
+
+/**
+ * Bind the listener to the SAME Stripe account the app talks to.
+ *
+ * Without this the CLI falls back to whatever `stripe login` last authorised,
+ * which is a different account from the one `.env` points at. Observed on
+ * 2026-08-27: the app was on `acct_EXAMPLE2` (the `dev.antwork.io`
+ * sandbox) while the CLI was on `acct_EXAMPLE1` (`antwork.io` test
+ * mode). The listener printed "Ready!" and a signing secret and then sat there
+ * for hours receiving NOTHING, because it was subscribed to an account the app
+ * never wrote to. Every webhook-dependent behaviour looked broken locally and
+ * only worked on deployed dev.
+ *
+ * There is no error state for this in the CLI — a listener on the wrong account
+ * is indistinguishable from a correct one that is simply idle. So the binding
+ * has to be explicit, and the account it resolved to has to be printed.
+ */
+function loadAppStripeKey() {
+  // Same precedence Next.js uses, so what the listener binds to is what the
+  // running app authenticates with.
+  for (const file of ['.env.local', '.env']) {
+    const full = path.resolve(__dirname, '..', file);
+    if (!fs.existsSync(full)) continue;
+    const parsed = require('dotenv').parse(fs.readFileSync(full));
+    if (parsed.STRIPE_SECRET_KEY) {
+      return { key: parsed.STRIPE_SECRET_KEY, source: file, webhookSecret: parsed.STRIPE_WEBHOOK_SECRET };
+    }
+  }
+  return null;
+}
+
+async function describeAccount(key) {
+  try {
+    const res = await fetch('https://api.stripe.com/v1/account', {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return {
+      id: body.id,
+      name: body.settings && body.settings.dashboard && body.settings.dashboard.display_name,
+    };
+  } catch {
+    return null;
+  }
+}
 const SECRET_FILE = path.resolve(__dirname, '..', '.stripe-webhook-secret');
 
 // Pattern to match webhook secret in Stripe CLI output
@@ -38,7 +84,7 @@ function writeSecretToFile(secret) {
   }
 }
 
-function displaySecretInfo(secret) {
+function displaySecretInfo(secret, configured) {
   const PURPLE = '\x1b[35m'; // Magenta/Purple color
   const RESET = '\x1b[0m';   // Reset color
   
@@ -46,12 +92,22 @@ function displaySecretInfo(secret) {
   console.log('🔐 STRIPE WEBHOOK SECRET');
   console.log('='.repeat(70));
   console.log(`\n${PURPLE}${secret}${RESET}\n`);
-  console.log('📋 Copy this secret and add it to your .env.local:');
-  console.log(`   STRIPE_WEBHOOK_SECRET=${PURPLE}${secret}${RESET}`);
+  if (configured === secret) {
+    console.log('✅ Matches STRIPE_WEBHOOK_SECRET already in your env.\n');
+  } else {
+    // The other silent failure: a stale secret makes every forwarded event fail
+    // signature verification, which the app answers with a 400 the CLI prints
+    // in grey among the successes.
+    console.log(`⚠️  Your env has ${configured ? `a DIFFERENT secret (${configured.slice(0, 12)}…)` : 'no STRIPE_WEBHOOK_SECRET'}.`);
+    console.log('   Until you update it, every forwarded event fails signature');
+    console.log('   verification and the handler never runs.\n');
+    console.log('📋 Put this in your .env.local:');
+    console.log(`   STRIPE_WEBHOOK_SECRET=${PURPLE}${secret}${RESET}`);
+  }
   console.log('\n' + '='.repeat(70) + '\n');
 }
 
-function main() {
+async function main() {
   console.log('🚀 Starting Stripe webhook listener...');
   console.log(`📡 Forwarding webhooks to: http://${WEBHOOK_ENDPOINT}\n`);
 
@@ -67,12 +123,30 @@ function main() {
     process.exit(1);
   }
 
+  const app = loadAppStripeKey();
+  if (!app) {
+    console.error('\n❌ No STRIPE_SECRET_KEY in .env.local or .env');
+    console.error('   Refusing to start: without it the CLI would fall back to');
+    console.error('   whatever account `stripe login` last authorised, which may');
+    console.error('   not be the account this app talks to. A listener on the');
+    console.error('   wrong account receives nothing and reports no error.\n');
+    process.exit(1);
+  }
+
+  const account = await describeAccount(app.key);
   console.log('🔐 Starting Stripe webhook listener...');
-  console.log('   Make sure you are authenticated: stripe login');
-  console.log('   If you see authentication errors, run: stripe login\n');
+  if (account) {
+    console.log(`   Account: ${account.name || '(unnamed)'} — ${account.id}`);
+  } else {
+    console.log('   ⚠️  Could not verify the account for this key (offline, or key rejected).');
+  }
+  console.log(`   Key from: ${app.source}\n`);
 
   const stripeProcess = spawn('stripe', [
     'listen',
+    // Binds to the app's own account. See `loadAppStripeKey`.
+    '--api-key',
+    app.key,
     '--forward-to',
     `http://${WEBHOOK_ENDPOINT}`,
     // Don't use --print-secret as it may cause the process to exit
@@ -99,7 +173,7 @@ function main() {
       const secret = extractSecretFromLine(buffer);
       if (secret) {
         secretFound = true;
-        displaySecretInfo(secret);
+        displaySecretInfo(secret, app.webhookSecret);
         // writeSecretToFile(secret); // Disabled: do not create .stripe-webhook-secret file
       }
     }
@@ -117,7 +191,7 @@ function main() {
       const secret = extractSecretFromLine(buffer);
       if (secret) {
         secretFound = true;
-        displaySecretInfo(secret);
+        displaySecretInfo(secret, app.webhookSecret);
         // writeSecretToFile(secret); // Disabled: do not create .stripe-webhook-secret file
       }
     }
@@ -188,4 +262,7 @@ function main() {
   });
 }
 
-main();
+main().catch((error) => {
+  console.error('\n❌ Stripe listener failed to start:', error.message);
+  process.exit(1);
+});

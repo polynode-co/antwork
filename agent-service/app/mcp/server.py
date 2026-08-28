@@ -32,7 +32,6 @@ from app.firestore.posts import (
     get_post_by_id,
     get_post_metrics_history,
     get_published_posts_for_account,
-    get_published_posts_with_metrics,
     get_workspace_media,
     get_workspace_posts,
     register_media_record,
@@ -1338,7 +1337,16 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
         await asyncio.to_thread(
             update_social_account,
             account_id,
-            {"isActive": False, "updatedAt": datetime.now(_tz.utc)},
+            {
+                "isActive": False,
+                # Releases the billing slot. Deliberately NOT written by the
+                # publishers or token refreshers, which also set isActive False
+                # when a token dies — see `src/lib/socials/account-billing.ts`.
+                # A disconnect through this tool is a user decision, so it
+                # counts; a token expiring is not, so it does not.
+                "billingState": "released",
+                "updatedAt": datetime.now(_tz.utc),
+            },
         )
     except Exception as e:
         logger.error("[MCP disconnect_social_account] %s", e, exc_info=True)
@@ -1661,10 +1669,47 @@ def _resolve_account_for_platform(wid: str, platform: str, account_id: str | Non
     return candidates[0]
 
 
+def _connected_platforms_error(wid: str) -> dict:
+    """Readable error for `get_post_context` called with no `platform`.
+
+    Lists the workspace's connected platforms and active accounts so the model
+    picks one and retries in a single hop, instead of losing a round trip to a
+    schema validation failure on a missing required argument.
+    """
+    accounts = get_workspace_social_accounts(wid)
+    platforms = sorted({a.get("platform", "") for a in accounts if a.get("platform")})
+    if not accounts:
+        return {
+            "error": (
+                "This workspace has no connected social accounts. Ask the user to "
+                "connect one with `get_connection_urls` before drafting."
+            )
+        }
+    return {
+        "error": (
+            "`get_post_context` needs a `platform`. This workspace has "
+            f"{len(accounts)} active account(s) across: {', '.join(platforms)}. "
+            "Retry with one platform key. If that platform has more than one "
+            "account below, also pass its `accountId`."
+        ),
+        "connectedPlatforms": platforms,
+        "activeAccounts": [
+            {
+                "platform": a.get("platform", ""),
+                "accountId": a.get("id", ""),
+                "accountName": a.get("accountName", ""),
+                "accountHandle": a.get("accountHandle", ""),
+                "accountType": a.get("accountType", "personal"),
+            }
+            for a in accounts
+        ],
+    }
+
+
 @mcp.tool(annotations=_annot("Get post-drafting context", read_only=True))
 @requires("read")
 async def get_post_context(
-    platform: str,
+    platform: str | None = None,
     account_id: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
@@ -1693,7 +1738,10 @@ async def get_post_context(
 
     Args:
         platform: Platform key ("linkedin", "x", "facebook", "instagram",
-            "threads", "tiktok", "youtube", "pinterest").
+            "threads", "tiktok", "youtube", "pinterest"). Optional — if omitted,
+            this returns a `connectedPlatforms` error that lists the workspace's
+            connected platforms and active accounts, so you can retry with one of
+            them in a single hop.
         account_id: Specific social account ID. Optional — if omitted and the
             platform has exactly one active account, it's used. If the platform
             has MORE THAN ONE active account (e.g. a LinkedIn org page + a
@@ -1705,6 +1753,14 @@ async def get_post_context(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    if platform is None:
+        # `platform` now has a schema default, so the SDK accepts a no-argument
+        # call and this body runs. Answer it the way the workspace and account
+        # ladders do: a readable error that carries the choices, so the model
+        # retries in one hop instead of losing a round trip to a validation
+        # failure.
+        return await asyncio.to_thread(_connected_platforms_error, wid)
 
     err = _validate_platforms([platform])
     if err:
@@ -1809,70 +1865,124 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
     ("comments", "INTEGER"),
     ("shares", "INTEGER"),
     ("impressions", "INTEGER"),
+    # What `impressions` counts for THIS row. Eight platforms write into that
+    # one field and mean five different things by it: true impressions
+    # (linkedin, x with elevated scope), views (threads/youtube/tiktok/
+    # instagram), reach (facebook pages) and a rolling 30-day window
+    # (pinterest). Without this the model has no way to know that adding two
+    # rows together is meaningless.
+    ("reachBasis", "STRING"),
     ("totalEngagement", "INTEGER"),
+    # Counters carried forward from an earlier failed read rather than measured
+    # on this one. Comma-separated, empty when the row is clean.
+    ("degraded", "STRING"),
 ]
 
 
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
 @requires("read")
-async def get_performance(limit: int = 30, workspace_id: str | None = None) -> dict[str, Any]:
-    """Get lifetime engagement totals per published post, as a tabular result.
+async def get_performance(
+    limit: int = 30,
+    days: int = 30,
+    platform: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Get engagement per published post, per platform, as a tabular result.
 
     Returns a BigQuery-style payload:
       - `schema.fields`: column definitions (name, type, mode)
-      - `rows`: one row per published post with lifetime metrics
+      - `rows`: one row per (post, platform) with that post's lifetime totals
       - `rowCount`: number of rows
-      - `summary`: range totals (likes/comments/shares/impressions/postCount)
+      - `platformTotals`: totals PER PLATFORM — never summed across them
 
-    Columns: postId, text, platform, goal, publishedAt, likes, comments,
-    shares, impressions, totalEngagement (likes+comments+shares — handy for
-    sorting). Use this for "top performers" / top-N rankings, and to render
-    bar charts or rankings inline. For per-day time series, pair with
-    get_engagement_history.
+    NEVER ADD A COLUMN ACROSS PLATFORMS. `impressions` means something
+    different on each: true impressions on linkedin (and x with elevated
+    scope), views on threads/youtube/tiktok/instagram, reach on facebook
+    pages, and a rolling 30-day window on pinterest that shrinks as a pin
+    ages. Every row carries `reachBasis` saying which. Rows whose basis
+    differs are not comparable and must not be added, averaged or ranked
+    together.
+
+    A blank cell means the platform does not report that metric — pinterest
+    exposes no likes, youtube no shares, a linkedin personal profile no
+    clicks. It does NOT mean zero. `degraded` lists counters carried forward
+    from an earlier failed read rather than measured on this one.
 
     Args:
-        limit: Max posts to return (default 30, max 50).
+        limit: Max rows to return (default 30, max 50).
+        days: Posts published in the last N days (default 30, max 365).
+        platform: Restrict to one platform.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
     clamped = min(max(1, limit), 50)
-    posts = await asyncio.to_thread(get_published_posts_with_metrics, wid, limit=clamped)
-    if not posts:
+    try:
+        report = await asyncio.to_thread(
+            nextjs_client.get_performance,
+            wid,
+            days=min(max(1, days), 365),
+            platform=platform,
+            limit=200,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier. A machine-coded refusal from
+        # the internal route is a product outcome, not a defect; the payload is
+        # the answer. Re-emit it so the model reports the real reason.
+        return refusal.payload
+
+    rows = report.get("rows") or []
+    if not rows:
         empty = _to_tabular(_GET_PERFORMANCE_FIELDS, [])
         return await _stamp_connections(
-            {**empty, "summary": None, "message": "No published posts with metrics yet."},
+            {
+                **empty,
+                "platformTotals": [],
+                # Kept present but null for one release. Removing the key
+                # outright would break any client reading `summary.impressions`,
+                # and the value it used to hold — a cross-platform sum — is
+                # exactly what this change exists to stop reporting.
+                "summary": None,
+                "message": "No published posts with metrics in this period.",
+            },
             wid,
         )
 
-    summary = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0, "postCount": len(posts)}
+    def cell(row: dict[str, Any], field: str) -> Any:
+        """A measured number, or None. Never a substituted zero."""
+        c = (row.get("metrics") or {}).get(field) or {}
+        return c.get("value") if c.get("state") == "measured" else None
+
     flat_rows: list[dict[str, Any]] = []
-    for p in posts:
-        m = p.get("metrics") or {}
-        likes = m.get("likes", 0) or 0
-        comments = m.get("comments", 0) or 0
-        shares = m.get("shares", 0) or 0
-        impressions = m.get("impressions", 0) or 0
-        summary["likes"] += likes
-        summary["comments"] += comments
-        summary["shares"] += shares
-        summary["impressions"] += impressions
+    for row in rows[:clamped]:
+        impressions_cell = (row.get("metrics") or {}).get("impressions") or {}
         flat_rows.append({
-            "postId": p.get("id"),
-            "text": p.get("text", ""),
-            "platform": p.get("platform", "") or "",
-            "goal": p.get("goal", "") or None,
-            "publishedAt": p.get("publishedAt"),
-            "likes": likes,
-            "comments": comments,
-            "shares": shares,
-            "impressions": impressions,
-            "totalEngagement": likes + comments + shares,
+            "postId": row.get("postId"),
+            "text": row.get("text", ""),
+            "platform": row.get("platform", "") or "",
+            "goal": row.get("goal") or None,
+            "publishedAt": row.get("publishedAt"),
+            "likes": cell(row, "likes"),
+            "comments": cell(row, "comments"),
+            "shares": cell(row, "shares"),
+            "impressions": cell(row, "impressions"),
+            "reachBasis": impressions_cell.get("basis"),
+            "totalEngagement": row.get("engagement"),
+            "degraded": ",".join(row.get("degraded") or []),
         })
 
     payload = _to_tabular(_GET_PERFORMANCE_FIELDS, flat_rows)
-    return await _stamp_connections({**payload, "summary": summary}, wid)
+    return await _stamp_connections(
+        {
+            **payload,
+            "platformTotals": report.get("platforms") or [],
+            "summary": None,
+            "window": report.get("window"),
+        },
+        wid,
+    )
 
 
 # Hard cap mirrors the internal route (`MAX_POSTS_PER_CALL`). A 25-post batch
@@ -4211,12 +4321,21 @@ def _normalize_tool_arguments(arguments: Any, known: frozenset[str]) -> Any:
     if not isinstance(arguments, dict) or not known:
         return arguments
     normalized = {k: v for k, v in arguments.items() if k in known}
+    dropped: list[str] = []
     for key, value in arguments.items():
         if key in known:
             continue
         snake = _camel_to_snake(key)
         if snake in known and snake not in normalized:
             normalized[snake] = value
+        else:
+            dropped.append(key)
+    if dropped:
+        # Pruning is silent by design, but a dropped key is the evidence when a
+        # call still fails downstream — e.g. the host sent a name we do not map,
+        # so a required argument stayed absent. Name the keys so the next one is
+        # diagnosable. Log tier: we know what this is and the call recovers.
+        logger.info("[MCP] normalizer dropped unmapped argument keys: %s", sorted(dropped))
     return normalized
 
 

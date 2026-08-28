@@ -3,6 +3,8 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import type { PostMetrics } from '@/types/database';
 import { serverErrorResponse } from '@/lib/api-error';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,10 +65,62 @@ export async function GET(request: NextRequest) {
           results.push({ date: dateKey, workspaces: 0, posts: 0, error: err instanceof Error ? err.message : String(err) });
         }
       }
+      const failedDates = results.filter(r => r.error);
+      log.info('cron run completed', {
+        event: 'cron_run_completed',
+        job: 'daily_rollup',
+        backfill: true,
+        days: backfillDays,
+        attempted: results.length,
+        updated: results.length - failedDates.length,
+        failed: failedDates.length,
+        workspaces: results.reduce((n, r) => n + r.workspaces, 0),
+        ...(results.length > 0
+          ? { failure_rate_pct: Math.round((failedDates.length / results.length) * 1000) / 10 }
+          : {}),
+      });
+
+      // A backfill that failed on every date returned 200 with the failures
+      // buried in the response body, which nothing reads.
+      if (failedDates.length === results.length) {
+        await reportServerError(
+          new Error(`Daily rollup backfill failed on all ${results.length} dates`),
+          'cron.daily_rollup.no_progress',
+          { days: backfillDays },
+        );
+      }
+
       return NextResponse.json({ success: true, backfill: true, days: backfillDays, results });
     }
 
     const result = await runRollupForDate(targetDate);
+
+    // `attempted`/`updated` are named to match the metrics_refresh line so one
+    // set of log-based metrics covers both jobs. A rollup that found no
+    // snapshots attempted nothing, which is what `no_snapshots` records.
+    log.info('cron run completed', {
+      event: 'cron_run_completed',
+      job: 'daily_rollup',
+      backfill: false,
+      target_date: result.targetDate,
+      attempted: result.postsProcessed,
+      updated: result.workspacesProcessed,
+      failed: 0,
+      workspaces: result.workspacesProcessed,
+      posts: result.postsProcessed,
+      // Emitted on this path too, not just the backfill branch. Without it the
+      // cron failure-rate metric only ever carried metrics_refresh during normal
+      // operation, so daily_rollup was invisible to that alert. This path cannot
+      // partially fail — runRollupForDate either completes or throws — so the
+      // rate is 0 or the line never gets written at all, which is what the
+      // absence of a run is for. Omitted when nothing was processed, matching
+      // metrics_refresh: an idle day contributes no point rather than a zero.
+      ...(result.postsProcessed > 0 ? { failure_rate_pct: 0 } : {}),
+      // True when metrics_history held nothing for the target date at all,
+      // which means the upstream refresh cron did not run or wrote nothing.
+      no_snapshots: Boolean(result.message),
+    });
+
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
@@ -91,7 +145,7 @@ async function runRollupForDate(targetDate: string): Promise<{
     return d.toISOString().split('T')[0];
   })();
 
-  console.log(`[daily-rollup] Computing rollups for ${targetDate} (delta vs ${prevDate})`);
+  log.info('computing rollups', { job: 'daily_rollup', target_date: targetDate, prev_date: prevDate });
 
   const targetSnapshot = await adminDb
     .collectionGroup('metrics_history')
@@ -112,11 +166,21 @@ async function runRollupForDate(targetDate: string): Promise<{
     postId: string;
     workspaceId: string;
     platforms: Record<string, PostMetrics>;
+    /**
+     * Per platform, the counters that changed meaning since the previous
+     * snapshot and so must not be diffed against it. Written by
+     * metrics-refresh-service when a fetcher reports a different `basis`.
+     */
+    rebased?: Record<string, string[]> | null;
   }
 
   const byWorkspace: Record<string, SnapshotRow[]> = {};
   for (const doc of targetSnapshot.docs) {
-    const data = doc.data() as { workspaceId?: string; platforms?: Record<string, PostMetrics> };
+    const data = doc.data() as {
+      workspaceId?: string;
+      platforms?: Record<string, PostMetrics>;
+      rebased?: Record<string, string[]> | null;
+    };
     const workspaceId = data.workspaceId;
     if (!workspaceId) continue;
     const postRef = doc.ref.parent.parent;
@@ -125,6 +189,7 @@ async function runRollupForDate(targetDate: string): Promise<{
       postId: postRef.id,
       workspaceId,
       platforms: data.platforms || {},
+      rebased: data.rebased ?? null,
     };
     if (!byWorkspace[workspaceId]) byWorkspace[workspaceId] = [];
     byWorkspace[workspaceId].push(row);
@@ -204,16 +269,35 @@ async function runRollupForDate(targetDate: string): Promise<{
         const todayMetrics: PostMetrics = todayMetricsRaw as PostMetrics;
         const yesterdayMetrics = prevPlatforms[platform] || ({} as PostMetrics);
 
+        /**
+         * Counters that changed meaning between the two snapshots.
+         *
+         * Diffing them would book the difference between two different
+         * quantities as a day's engagement. Instagram is the live case: every
+         * post has `impressions: 0` stored from the retired metric, so the
+         * first `views` read is a jump from 0 to the post's whole lifetime.
+         * That is precisely the phantom spike the monotonic guard exists to
+         * prevent, so the rebased field contributes 0 for this one day and
+         * resumes diffing normally tomorrow.
+         */
+        const rebasedHere = new Set<string>(
+          (row.rebased as Record<string, string[]> | null | undefined)?.[platform] ?? [],
+        );
+        const diff = (field: keyof PostMetrics): number =>
+          rebasedHere.has(field)
+            ? 0
+            : Math.max(0, ((todayMetrics[field] ?? 0) as number) - ((yesterdayMetrics[field] ?? 0) as number));
+
         const delta: PostMetrics = {
-          likes: Math.max(0, (todayMetrics.likes ?? 0) - (yesterdayMetrics.likes ?? 0)),
-          comments: Math.max(0, (todayMetrics.comments ?? 0) - (yesterdayMetrics.comments ?? 0)),
-          shares: Math.max(0, (todayMetrics.shares ?? 0) - (yesterdayMetrics.shares ?? 0)),
-          impressions: Math.max(0, (todayMetrics.impressions ?? 0) - (yesterdayMetrics.impressions ?? 0)),
+          likes: diff('likes'),
+          comments: diff('comments'),
+          shares: diff('shares'),
+          impressions: diff('impressions'),
         };
-        if (todayMetrics.saves != null) delta.saves = Math.max(0, (todayMetrics.saves ?? 0) - (yesterdayMetrics.saves ?? 0));
-        if (todayMetrics.clicks != null) delta.clicks = Math.max(0, (todayMetrics.clicks ?? 0) - (yesterdayMetrics.clicks ?? 0));
-        if (todayMetrics.reach != null) delta.reach = Math.max(0, (todayMetrics.reach ?? 0) - (yesterdayMetrics.reach ?? 0));
-        if (todayMetrics.bookmarks != null) delta.bookmarks = Math.max(0, (todayMetrics.bookmarks ?? 0) - (yesterdayMetrics.bookmarks ?? 0));
+        if (todayMetrics.saves != null) delta.saves = diff('saves');
+        if (todayMetrics.clicks != null) delta.clicks = diff('clicks');
+        if (todayMetrics.reach != null) delta.reach = diff('reach');
+        if (todayMetrics.bookmarks != null) delta.bookmarks = diff('bookmarks');
 
         const bucket =
           platformTotals[platform] ??
@@ -256,7 +340,12 @@ async function runRollupForDate(targetDate: string): Promise<{
     workspacesWritten++;
   }
 
-  console.log(`[daily-rollup] Done ${targetDate}. workspaces=${workspacesWritten}, posts=${totalPostsProcessed}`);
+  log.info('rollup date done', {
+    job: 'daily_rollup',
+    target_date: targetDate,
+    workspaces: workspacesWritten,
+    posts: totalPostsProcessed,
+  });
 
   return {
     targetDate,

@@ -7,6 +7,29 @@ dependencies = [
     "fastapi>=0.141.1",
     "uvicorn[standard]>=0.52.1",
     "firebase-admin>=7.5.0",
+    # Not used directly — it arrives under firebase-admin, alongside
+    # google-cloud-firestore. Named here only to hold it below 2.35.0.
+    #
+    # 2.35.0 (2026-08-24T21:55Z) breaks every Firestore read with
+    # `InvalidArgument: 400 Invalid database id %28default%29`. With it,
+    # /oauth/token answers 503, so no MCP client can refresh its 300-second
+    # access token.
+    #
+    # Bisected in containers against real Firestore, one package moved at a time
+    # from the known-good set. google-cloud-firestore 2.29.0, google-auth 2.57.0
+    # and google-cloud-core 2.7.0 all read fine — only api-core matters, and
+    # 2.31.0 through 2.34.0 are all fine too, so 2.35.0 is the first bad one.
+    # Deliberately no pin on the other three: pinning packages the evidence
+    # cleared would be superstition, and it would block their security updates.
+    #
+    # Not the routing-header encoding, before anyone re-checks that:
+    # `_urlencode_param` is byte-identical between 2.30.0 and 2.35.0, and that
+    # encoding has always produced %28default%29 without breaking anything.
+    #
+    # To lift this: reproduce with the probe in the PR that added it, on the
+    # candidate version, against a real Firestore. Do not widen it on a green
+    # unit-test suite — nothing in the suite touches the backend that rejects it.
+    "google-api-core>=2.30.0,<2.35.0",
     "pydantic>=2.13.4",
     "cachetools>=7.1.7",
     "httpx>=0.28.0",

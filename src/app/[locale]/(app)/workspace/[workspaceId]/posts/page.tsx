@@ -1,18 +1,20 @@
 'use client'
 
 import React from 'react'
-import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { useTranslations } from 'next-intl'
-import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
-import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
-import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost, SocialAccount } from '@/types/database'
-import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { reportHandledError } from '@/lib/error-reporting'
+import { cn } from '@/lib/utils'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { PageShell } from '@/components/ui/app-page'
+import { RaisedButton } from '@/components/ui/raised-button'
 import {
   Select,
   SelectContent,
@@ -20,266 +22,116 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
-import { FileText } from 'lucide-react'
-import { PageHeader } from '@/components/ui/app-page'
-import { AppEmptyState } from '@/components/ui/app-surface'
-import { RaisedButton } from '@/components/ui/raised-button'
-import { PostsTableView } from '@/components/posts/tables/posts-table-view'
-import { 
-  PostPlatformRow,
+import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
+import { orderRows } from '@/components/posts/shared/post-groups'
+import {
+  getPostOverallStatus,
   getPostPlatformAccounts,
-  getPostOverallStatus
+  getPlatformDisplayName,
 } from '@/components/posts/shared/table-utils'
 
-type PostRowWithPlatforms = PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
+type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'failed'
+
+const TABS: StatusTab[] = ['all', 'draft', 'scheduled', 'published', 'failed']
+const ALL_ACCOUNTS = 'all'
 
 export default function PostsPage() {
   const params = useParams()
   const router = useRouter()
   const workspaceId = params.workspaceId as string
   const t = useTranslations('posts')
-  
+
   const { scheduledPosts, refreshPosts, currentWorkspace, loading, postsLoading } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
-  
-  // State management
-  const [statusTab, setStatusTab] = React.useState<'draft' | 'scheduled' | 'published' | 'failed' | 'all'>('all')
-  const [statusFilter, setStatusFilter] = React.useState<string[]>([])
 
-  // Update statusFilter when statusTab changes
-  React.useEffect(() => {
-    if (statusTab === 'all') {
-      setStatusFilter([])
-    } else {
-      setStatusFilter([statusTab])
-    }
-  }, [statusTab])
-  const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
-  const [selectedPostForDetails, setSelectedPostForDetails] = React.useState<ScheduledPost | null>(null)
-  const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
-  const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
-  const [mobilePreviewAccount, setMobilePreviewAccount] = React.useState<SocialAccount | null>(null)
-  const [mobilePreviewPlatformAccounts, setMobilePreviewPlatformAccounts] = React.useState<Array<{ platform: string; account: SocialAccount | null }> | null>(null)
-  const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
-  const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
-  const [isDeleting, setIsDeleting] = React.useState(false)
-  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('created')
-  const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
-  const [currentPage, setCurrentPage] = React.useState(1)
+  const [statusTab, setStatusTab] = React.useState<StatusTab>('all')
+  const [accountId, setAccountId] = React.useState<string>(ALL_ACCOUNTS)
+  const [query, setQuery] = React.useState('')
+  const [page, setPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
   const [isRefreshing, setIsRefreshing] = React.useState(false)
 
-  // Reset local state when workspace changes
+  const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
+  const [previewRow, setPreviewRow] = React.useState<PostRow | null>(null)
+  const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
+  const [isDeleting, setIsDeleting] = React.useState(false)
+
+  // One clock for the whole render, so two rows a millisecond apart cannot land
+  // in different groups or disagree about what "tomorrow" is.
+  const [now] = React.useState(() => new Date())
+
   React.useEffect(() => {
     setStatusTab('all')
-    setStatusFilter([])
-    setPlatformFilter([])
+    setAccountId(ALL_ACCOUNTS)
+    setQuery('')
   }, [workspaceId])
 
-  // Get workspace-specific data
-  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
-
-  // Content pieces rows (one per post) - for posts view
-  const contentPiecesRows = React.useMemo(() => {
-    return workspacePosts.map(post => {
-      const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      const overallStatus = getPostOverallStatus(post)
-      
-      return {
-        post,
-        platform: 'multiple', // Indicates multiple platforms
-        account: null, // No single account for content pieces
-        platformStatus: overallStatus,
-        platformAccounts // Store all platforms for display
-      } as PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
-    })
-  }, [workspacePosts, socialAccounts])
-
-  // Always use posts view (content pieces)
-  const allRows = React.useMemo(() => {
-    return contentPiecesRows
-  }, [contentPiecesRows])
-
-  // Calculate stats for posts view
-  const stats = React.useMemo(() => {
-    // Content pieces counts
-    return {
-      total: contentPiecesRows.length,
-      drafts: contentPiecesRows.filter(row => row.platformStatus === 'draft').length,
-      scheduled: contentPiecesRows.filter(row => row.platformStatus === 'scheduled').length,
-      published: contentPiecesRows.filter(row => row.platformStatus === 'success').length,
-      failed: contentPiecesRows.filter(row => row.platformStatus === 'failed').length,
-    }
-  }, [contentPiecesRows])
-
-  // Filter rows
-  const filteredRows = React.useMemo(() => {
-    return allRows.filter(row => {
-      const { platformStatus } = row
-      
-      // Status filter - always applied since we have tabs
-      if (statusFilter.length > 0) {
-        let matchesStatus = false
-        for (const status of statusFilter) {
-          if (status === 'scheduled' && platformStatus === 'scheduled') {
-            matchesStatus = true
-            break
-          } else if (status === 'draft' && platformStatus === 'draft') {
-            matchesStatus = true
-            break
-          } else if (status === 'published' && platformStatus === 'success') {
-            matchesStatus = true
-            break
-          } else if (status === 'failed' && platformStatus === 'failed') {
-            matchesStatus = true
-            break
+  const rows: PostRow[] = React.useMemo(
+    () =>
+      scheduledPosts
+        .filter((post) => post.workspaceId === workspaceId)
+        .map((post) => {
+          const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
+          return {
+            post,
+            platform: platformAccounts[0]?.platform ?? post.platform ?? '',
+            account: platformAccounts[0]?.account ?? null,
+            platformStatus: getPostOverallStatus(post),
+            platformAccounts,
           }
-        }
-        if (!matchesStatus) return false
-      }
+        }),
+    [scheduledPosts, workspaceId, socialAccounts]
+  )
 
-      // Platform filter - for posts view, check if post has any matching platform
-      if (platformFilter.length > 0) {
-        // For posts view, check if post has any of the filtered platforms
-        const postRow = row as PostRowWithPlatforms
-        const postPlatforms = postRow.platformAccounts || []
-        const hasMatchingPlatform = postPlatforms.some((pa: { platform: string }) => 
-          platformFilter.includes(pa.platform)
-        )
-        if (!hasMatchingPlatform) return false
-      }
+  const counts = React.useMemo(
+    () => ({
+      all: rows.length,
+      draft: rows.filter((r) => r.platformStatus === 'draft').length,
+      scheduled: rows.filter((r) => r.platformStatus === 'scheduled').length,
+      published: rows.filter((r) => r.platformStatus === 'success').length,
+      failed: rows.filter((r) => r.platformStatus === 'failed').length,
+    }),
+    [rows]
+  )
 
+  const filtered = React.useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return rows.filter((row) => {
+      if (statusTab !== 'all') {
+        const want = statusTab === 'published' ? 'success' : statusTab
+        if (row.platformStatus !== want) return false
+      }
+      if (accountId !== ALL_ACCOUNTS && row.post.accountId !== accountId) return false
+      if (needle) {
+        const account = row.platformAccounts[0]?.account
+        const haystack = [
+          row.post.content.text,
+          account?.accountHandle,
+          account?.accountName,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(needle)) return false
+      }
       return true
     })
-  }, [allRows, statusFilter, platformFilter])
+  }, [rows, statusTab, accountId, query])
 
-  // Sort rows
-  const sortedRows = React.useMemo(() => {
-    return [...filteredRows].sort((a, b) => {
-      let comparison = 0
-      
-      switch (sortBy) {
-        case 'date':
-          comparison = a.post.scheduledFor.getTime() - b.post.scheduledFor.getTime()
-          break
-        case 'created':
-          const createdAtA = a.post.createdAt?.getTime() || 0
-          const createdAtB = b.post.createdAt?.getTime() || 0
-          comparison = createdAtA - createdAtB
-          break
-        case 'status':
-          comparison = a.platformStatus.localeCompare(b.platformStatus)
-          break
-        case 'platform':
-          // For posts view, compare by number of platforms
-          const rowA = a as PostRowWithPlatforms
-          const rowB = b as PostRowWithPlatforms
-          const platformsA = rowA.platformAccounts?.length || 0
-          const platformsB = rowB.platformAccounts?.length || 0
-          comparison = platformsA - platformsB
-          break
-      }
-      
-      const result = sortOrder === 'asc' ? comparison : -comparison
-      
-      return result
-    })
-  }, [filteredRows, sortBy, sortOrder])
+  const ordered = React.useMemo(() => orderRows(filtered, now), [filtered, now])
 
+  const totalPages = Math.max(1, Math.ceil(ordered.length / rowsPerPage))
+  const currentPage = Math.min(page, totalPages)
+  const start = (currentPage - 1) * rowsPerPage
+  const pageRows = ordered.slice(start, start + rowsPerPage)
 
-  // Pagination calculations
-  const totalPages = Math.ceil(sortedRows.length / rowsPerPage)
-  const startIndex = (currentPage - 1) * rowsPerPage
-  const endIndex = startIndex + rowsPerPage
-  const paginatedRows = sortedRows.slice(startIndex, endIndex)
-
-  // Reset to page 1 when filters change or rows per page changes
   React.useEffect(() => {
-    setCurrentPage(1)
-  }, [statusFilter, platformFilter, sortBy, sortOrder, rowsPerPage])
-
-  const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
-    e.stopPropagation()
-    setMobilePreviewPost(row.post)
-    setMobilePreviewPlatform(row.platform)
-    setMobilePreviewAccount(row.account)
-    
-    // If platformAccounts are provided (from posts view), use them for the account selector
-    if (row.platformAccounts && row.platformAccounts.length > 0) {
-      setMobilePreviewPlatformAccounts(row.platformAccounts)
-    } else {
-      // For publications view, get platform accounts from the post
-      const platformAccounts = getPostPlatformAccounts(row.post, socialAccounts)
-      setMobilePreviewPlatformAccounts(platformAccounts)
-    }
-  }
-
-  const handleEditPost = (post: ScheduledPost) => {
-    // Navigate to compose page with post ID to edit
-    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
-  }
-
-  const handleReusePost = (post: ScheduledPost) => {
-    // Navigate to compose page with post ID and reuse flag to duplicate the post
-    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
-  }
-
-  const handleRowClick = (post: ScheduledPost) => {
-    setSelectedPostForDetails(post)
-  }
-
-  const handleDeletePost = (post: ScheduledPost) => {
-    setPostToDelete(post)
-    setShowDeleteConfirmation(true)
-  }
-
-  const handleDeleteConfirm = async (confirm?: { deleteFromPlatforms: string[] }) => {
-    if (!postToDelete || !user?.uid) return
-
-    setIsDeleting(true)
-    try {
-      const token = await user.getIdToken()
-      const response = await fetch('/api/posts/delete', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          postId: postToDelete.id,
-          userId: user.uid,
-          deleteFromPlatforms: confirm?.deleteFromPlatforms?.length ? confirm.deleteFromPlatforms : undefined,
-        })
-      })
-      
-      if (response.ok) {
-        await refreshPosts()
-        toast.success(t('delete.success'))
-        setPostToDelete(null)
-      } else {
-        toast.error(t('delete.error'))
-      }
-    } catch (error) {
-      reportHandledError(error, 'posts_page.delete_post');
-      console.error('Error deleting post:', error)
-      toast.error(t('delete.error'))
-    } finally {
-      setIsDeleting(false)
-    }
-  }
-
-  const handleSortChange = (column: 'date' | 'status' | 'platform' | 'created') => {
-    if (sortBy === column) {
-      // Toggle sort order if clicking the same column
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
-    } else {
-      // Set new column and default to ascending
-      setSortBy(column)
-      setSortOrder('asc')
-    }
-  }
+    setPage(1)
+  }, [statusTab, accountId, query, rowsPerPage])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -293,177 +145,339 @@ export default function PostsPage() {
     }
   }
 
-  if (!currentWorkspace) {
-    return <BrandedLoading variant="inline" />
+  const handleDeleteConfirm = async (confirm?: { deleteFromPlatforms: string[] }) => {
+    if (!postToDelete || !user?.uid) return
+    setIsDeleting(true)
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          postId: postToDelete.id,
+          userId: user.uid,
+          deleteFromPlatforms: confirm?.deleteFromPlatforms?.length
+            ? confirm.deleteFromPlatforms
+            : undefined,
+        }),
+      })
+      if (response.ok) {
+        await refreshPosts()
+        toast.success(t('delete.success'))
+      } else {
+        toast.error(t('delete.error'))
+      }
+    } catch (error) {
+      reportHandledError(error, 'posts_page.delete_post')
+      toast.error(t('delete.error'))
+    } finally {
+      setIsDeleting(false)
+      setPostToDelete(null)
+    }
   }
 
-  const totalPosts = sortedRows.length
+  if (!currentWorkspace) return <BrandedLoading variant="inline" />
+
+  const isLoading = loading || postsLoading
+  // The filter bar is only worth its height once there is something to filter.
+  // With no posts at all the page is a single empty state, not a workbench.
+  const hasAnyPosts = rows.length > 0
 
   return (
-    <div className="flex-1 overflow-auto bg-[#FDFCF9] text-[#1A1A1A]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-10 py-6 md:py-8 flex flex-col gap-6">
-        <PageHeader
-          title="Posts"
-          meta={totalPosts > 0 ? `${totalPosts} ${totalPosts === 1 ? 'post' : 'posts'}` : undefined}
-        />
+    <PageShell bleed>
+      {/* Topbar */}
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
+        <div className="flex items-center gap-3">
+          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
+            {t('title')}
+          </h1>
+          {hasAnyPosts && (
+            <span className="px-2 py-[5px] bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[10px] font-semibold tracking-[0.09em] text-ink-muted">
+              {t('countChip', { count: counts.all })}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            aria-label={t('refresh')}
+            title={t('refresh')}
+            className="w-9 h-9 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+          >
+            <RefreshCw className={cn('w-[15px] h-[15px]', isRefreshing && 'animate-spin')} />
+          </button>
+          <RaisedButton
+            variant="primary"
+            onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+            className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+          >
+            <SquarePen className="w-3.5 h-3.5" />
+            {t('newPost')}
+          </RaisedButton>
+        </div>
+      </header>
 
-        {/* Table */}
-        {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
-        {(loading || postsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0) ? (
-          <PostsTableView
-            rows={paginatedRows as (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]}
-            loading={loading || postsLoading}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            onSortChange={handleSortChange}
-            onPreviewClick={handlePreviewClick}
-            onEditPost={handleEditPost}
-            onDeletePost={handleDeletePost}
-            onReusePost={handleReusePost}
-            onRowClick={handleRowClick}
-            platformFilter={platformFilter}
-            statusFilter={statusFilter}
-            statusTab={statusTab}
-            stats={stats}
-            onPlatformFilterChange={setPlatformFilter}
-            onStatusTabChange={setStatusTab}
-            onRefresh={handleRefresh}
-            isRefreshing={isRefreshing}
-            // No headerActions — Antwork is AI-first; users don't manually create
-            // posts from the inspector. They ask their AI to write something, then
-            // come here to review.
-            headerActions={undefined}
-            footer={!loading && !postsLoading && sortedRows.length > 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 sm:px-6 py-3.5">
-                <span className="text-[13px] text-gray-500">
-                  {t('pagination.showing', {
-                    start: startIndex + 1,
-                    end: Math.min(endIndex, sortedRows.length),
-                    total: sortedRows.length,
-                    post: sortedRows.length === 1 ? t('pagination.post') : t('pagination.posts')
-                  })}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] text-gray-500">{t('pagination.rowsPerPage')}</span>
-                  <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                    <SelectTrigger className="w-16 h-7 text-[13px] border-gray-200 bg-transparent text-gray-900 rounded-sm gap-1 px-2.5">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="25">25</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                      <SelectItem value="100">100</SelectItem>
-                      <SelectItem value="200">200</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {totalPages > 1 && (
-                    <div className="flex items-center ml-2 gap-1">
-                      <button
-                        onClick={() => { if (currentPage > 1) setCurrentPage(currentPage - 1) }}
-                        disabled={currentPage === 1}
-                        className={cn(
-                          "p-1 rounded-sm transition-colors",
-                          currentPage === 1
-                            ? "text-gray-300 cursor-not-allowed"
-                            : "text-gray-500 hover:bg-gray-100 cursor-pointer"
-                        )}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                      </button>
-                      <span className="text-[13px] text-gray-500 min-w-[3ch] text-center">
-                        {currentPage}/{totalPages}
-                      </span>
-                      <button
-                        onClick={() => { if (currentPage < totalPages) setCurrentPage(currentPage + 1) }}
-                        disabled={currentPage === totalPages}
-                        className={cn(
-                          "p-1 rounded-sm transition-colors",
-                          currentPage === totalPages
-                            ? "text-gray-300 cursor-not-allowed"
-                            : "text-gray-500 hover:bg-gray-100 cursor-pointer"
-                        )}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                      </button>
-                    </div>
+      {/* Toolbar */}
+      {hasAnyPosts && (
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 border-b border-rule">
+          <div className="flex shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
+            {TABS.map((tab, i) => {
+              const active = statusTab === tab
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setStatusTab(tab)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex items-center gap-[7px] px-[15px] py-[9px] font-sans text-[13px] transition-colors',
+                    i < TABS.length - 1 && 'border-r-[1.5px] border-ink',
+                    active
+                      ? 'bg-flame-tint text-ink font-semibold'
+                      : 'bg-paper text-ink-soft hover:bg-band'
                   )}
-                </div>
-              </div>
-            ) : undefined}
-          />
-        ) : (
-          // Nothing drafted yet. This used to fold the message into the <h1> and
-          // render null, which left the page as a single line of text with no
-          // explanation of where posts come from — Antwork is AI-first, so the
-          // answer ("ask your AI") is not self-evident from an empty table.
-          <div className="border border-rule bg-paper">
-            <AppEmptyState
-              icon={FileText}
-              title={t('noPosts.title')}
-              description={t('noPosts.description')}
-              action={
-                <RaisedButton
-                  variant="primary"
-                  onClick={() => router.push(`/workspace/${workspaceId}/connections`)}
-                  className="px-5 py-2.5 font-sans text-[13px] font-semibold"
                 >
-                  {t('noPosts.installCta')}
-                </RaisedButton>
-              }
+                  {t(`status.${tab}`)}
+                  <span
+                    className={cn(
+                      'font-mono text-[11px] font-semibold tabular-nums',
+                      active ? 'text-flame' : 'text-[#8C857D]'
+                    )}
+                  >
+                    {counts[tab]}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 w-[230px] max-w-full px-3 py-[7px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
+              <Search className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
+                className="w-full bg-transparent font-sans text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
+              />
+            </div>
+
+            <AccountFilter
+              accounts={socialAccounts}
+              value={accountId}
+              onChange={setAccountId}
+              allLabel={t('allAccounts')}
             />
           </div>
-        )}
+        </div>
+      )}
 
+      {/* Rows */}
+      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8">
+        {!isLoading && !hasAnyPosts ? (
+          <AppEmptyState
+            icon={FileText}
+            title={t('noPosts.title')}
+            description={t('noPosts.description')}
+            action={
+              <RaisedButton
+                variant="primary"
+                onClick={() => router.push(`/workspace/${workspaceId}/connections`)}
+                className="px-5 py-2.5 font-sans text-[13px] font-semibold"
+              >
+                {t('noPosts.installCta')}
+              </RaisedButton>
+            }
+          />
+        ) : (
+          <PostsTable
+            rows={pageRows}
+            now={now}
+            loading={isLoading}
+            onRowClick={setPreviewPost}
+            onPreviewClick={(row) => setPreviewRow(row)}
+            onEditPost={(post) =>
+              router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+            }
+            onReusePost={(post) =>
+              router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
+            }
+            onDeletePost={setPostToDelete}
+            onRefresh={refreshPosts}
+            empty={
+              <div className="py-14 text-center font-sans text-[13px] text-ink-muted">
+                {t('noMatches')}
+              </div>
+            }
+          />
+        )}
       </div>
 
-      {/* Mobile Preview Dialog */}
-      {mobilePreviewPost && (
+      {/* Footer */}
+      {hasAnyPosts && !isLoading && ordered.length > 0 && (
+        <footer className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 bg-band border-t border-[#D8D3C9]">
+          <span className="font-sans text-[13px] text-ink-soft">
+            {t('pagination.showingOf', {
+              shown: pageRows.length,
+              total: ordered.length,
+            })}
+          </span>
+          <div className="flex items-center gap-3">
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <PageStep
+                  label={t('pagination.previous')}
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                  direction="prev"
+                />
+                <span className="font-mono text-[12px] text-ink-soft tabular-nums min-w-[3.5ch] text-center">
+                  {currentPage}/{totalPages}
+                </span>
+                <PageStep
+                  label={t('pagination.next')}
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                  direction="next"
+                />
+              </div>
+            )}
+            <span className="font-mono text-[10px] font-semibold tracking-[0.11em] text-[#8C857D]">
+              {t('pagination.rows')}
+            </span>
+            <Select
+              value={String(rowsPerPage)}
+              onValueChange={(value) => setRowsPerPage(Number(value))}
+            >
+              <SelectTrigger
+                aria-label={t('pagination.rows')}
+                className="w-auto h-auto gap-2 px-[11px] py-[7px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-mono text-[12px] font-semibold text-ink"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[25, 50, 100, 200].map((n) => (
+                  <SelectItem key={n} value={String(n)}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </footer>
+      )}
+
+      {previewRow && (
         <MobilePreviewDialog
-          post={mobilePreviewPost}
-          platform={mobilePreviewPlatform}
-          account={mobilePreviewAccount}
-          platformAccounts={mobilePreviewPlatformAccounts || undefined}
-          open={!!mobilePreviewPost}
-          onOpenChange={(open) => {
-            if (!open) {
-              setMobilePreviewPost(null)
-              setMobilePreviewPlatform(null)
-              setMobilePreviewAccount(null)
-              setMobilePreviewPlatformAccounts(null)
-            }
+          post={previewRow.post}
+          platform={previewRow.platform}
+          account={previewRow.account}
+          platformAccounts={previewRow.platformAccounts}
+          open
+          onOpenChange={(open) => !open && setPreviewRow(null)}
+        />
+      )}
+
+      {previewPost && (
+        <PostPreviewModal
+          post={previewPost}
+          socialAccounts={socialAccounts}
+          open
+          onOpenChange={(open) => !open && setPreviewPost(null)}
+          onUpdate={async () => {
+            await refreshPosts()
           }}
         />
       )}
 
-      {/* Post Details Modal - Already exists below, removing duplicate */}
-
-      {/* Post Details Modal */}
-      {selectedPostForDetails && (
-        <PostPreviewModal
-          post={selectedPostForDetails}
-          socialAccounts={socialAccounts}
-          open={!!selectedPostForDetails}
-          onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
-          onUpdate={async () => { await refreshPosts() }}
-        />
-      )}
-
-      {/* Delete Confirmation Dialog */}
       <DeletePostConfirmationDialog
-        open={showDeleteConfirmation}
-        onOpenChange={(open) => {
-          setShowDeleteConfirmation(open)
-          if (!open) {
-            setPostToDelete(null)
-          }
-        }}
-        onConfirm={async (confirm) => {
-          await handleDeleteConfirm(confirm)
-          setShowDeleteConfirmation(false)
-        }}
+        open={!!postToDelete}
+        onOpenChange={(open) => !open && setPostToDelete(null)}
+        onConfirm={handleDeleteConfirm}
         isDeleting={isDeleting}
         post={postToDelete}
       />
-    </div>
+    </PageShell>
+  )
+}
+
+/**
+ * Filters by account, not by platform.
+ *
+ * A post is bound to exactly one account, and a workspace can hold two
+ * accounts on the same platform — a personal LinkedIn and a company one. A
+ * platform filter cannot separate those, which is the case the filter exists
+ * for.
+ */
+function AccountFilter({
+  accounts,
+  value,
+  onChange,
+  allLabel,
+}: {
+  accounts: SocialAccount[]
+  value: string
+  onChange: (value: string) => void
+  allLabel: string
+}) {
+  if (accounts.length === 0) return null
+
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        aria-label={allLabel}
+        className="w-auto h-auto gap-2 px-3 py-[7px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink-soft [&>svg:last-child]:hidden"
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
+        <SelectValue />
+        <ChevronDown className="w-3 h-3 shrink-0 text-[#8C857D]" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_ACCOUNTS}>{allLabel}</SelectItem>
+        {accounts.map((account) => (
+          <SelectItem key={account.id} value={account.id}>
+            {account.accountHandle || account.accountName || getPlatformDisplayName(account.platform)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function PageStep({
+  label,
+  disabled,
+  onClick,
+  direction,
+}: {
+  label: string
+  disabled: boolean
+  onClick: () => void
+  direction: 'prev' | 'next'
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={cn(
+        'w-7 h-7 flex items-center justify-center rounded-[3px] transition-colors',
+        disabled ? 'text-ink-faint cursor-not-allowed' : 'text-ink-soft hover:bg-paper hover:text-ink'
+      )}
+    >
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d={direction === 'prev' ? 'M15 19l-7-7 7-7' : 'M9 5l7 7-7 7'}
+        />
+      </svg>
+    </button>
   )
 }

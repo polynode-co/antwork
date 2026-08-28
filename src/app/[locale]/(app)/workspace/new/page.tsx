@@ -1,19 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { Layers } from 'lucide-react'
 import { reportHandledError } from '@/lib/error-reporting'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSubscription } from '@/hooks/use-subscription'
-import { getPlanLimits, resolveEntitledPlan } from '@/lib/plan-limits'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { RaisedButton } from '@/components/ui/raised-button'
-import { AppEmptyState } from '@/components/ui/app-surface'
-
-type LimitInfo = { plan: string; limit: number; used: number }
 
 /**
  * Provisions a workspace and drops the user into it.
@@ -21,17 +15,26 @@ type LimitInfo = { plan: string; limit: number; used: number }
  * Reached two ways: `/home` sends a brand-new account here to get its first
  * workspace, and the sidebar switcher's "Create workspace" sends everyone else.
  *
- * The second path used to do nothing visible. The page bounced anyone who
- * already had a workspace straight back into it, so a free user clicking
- * "Create workspace" landed where they started with no explanation — and the
- * server's perfectly good "your free plan includes 1 workspace" refusal was
- * never reached, because the request was never made.
+ * There is no refusal state, because no plan caps how many workspaces an
+ * account may hold. There used to be one, and it was reachable by exactly the
+ * people it should never have applied to: the browser's workspace list lags the
+ * server, so a brand-new account whose workspace already existed server-side
+ * was told "You've used your workspaces" as the very first screen of the
+ * product, having used none.
  *
- * Now the limit is what the user sees. It is checked twice on purpose: from the
- * cached subscription so the answer renders immediately rather than after a
- * round-trip, and from the server's 429, which is the authority — the client
- * copy can be stale, and `canCreateWorkspace()` in subscription-context is a
- * stub that returns true, so it cannot be trusted for this.
+ * **This page only ever provisions a FIRST workspace.** It used to serve the
+ * sidebar's "Create workspace" too, and that was the bug: arriving here with
+ * workspaces already in hand, it POSTed on mount with a generated name, so the
+ * click produced "Workspace 3" with no name, no website and no timezone and no
+ * screen in between where any of that could be said. Creating another now goes
+ * through `CreateWorkspaceModal`, which writes nothing until Create is pressed.
+ *
+ * The guard below is also what makes a double mount harmless. Re-entry was
+ * defended by a `useRef`, and a remount re-creates one — React's development
+ * double-mount alone was enough to create the workspace twice. The remaining
+ * path sends `provision: true`, which the API answers idempotently by returning
+ * the workspace the account already owns, so a second call can no longer make a
+ * second workspace however many times the effect runs.
  */
 export default function NewWorkspacePage() {
   const t = useTranslations('onboarding.workspaceSetup')
@@ -40,7 +43,6 @@ export default function NewWorkspacePage() {
   const { subscription, loading: subscriptionLoading } = useSubscription()
   const creatingRef = useRef(false)
   const navigatedRef = useRef(false)
-  const [limit, setLimit] = useState<LimitInfo | null>(null)
   // Resolved during render, not inside the effect: a string compares by value,
   // so it can join the dependency array without re-arming provisioning.
   const errorMessage = t('error')
@@ -51,16 +53,12 @@ export default function NewWorkspacePage() {
     if (!user?.uid) return
     if (creatingRef.current) return
 
-    // Entitled plan, not stored plan: a cancelled Pro subscription keeps its
-    // `plan` field, and this has to agree with what the server will decide.
-    const entitled = resolveEntitledPlan(
-      subscription?.plan,
-      subscription?.subscriptionStatus
-    )
-    const allowance = getPlanLimits(entitled).workspaces
-
-    if (allowance !== null && workspaces.length >= allowance) {
-      setLimit({ plan: entitled, limit: allowance, used: workspaces.length })
+    // Someone already has a workspace, so nothing here is theirs to do. Nothing
+    // links here in that state any more; this is the belt to that braces, and
+    // it is what stops the page ever silently creating again.
+    if (workspaces.length > 0) {
+      navigatedRef.current = true
+      window.location.href = `/workspace/${workspaces[0].id}/dashboard`
       return
     }
 
@@ -69,9 +67,9 @@ export default function NewWorkspacePage() {
 
     const provisionWorkspace = async () => {
       try {
-        // Server-side so the plan's workspace limit is actually enforced;
-        // Firestore rules cannot count documents, so a client write could never
-        // be checked.
+        // Server-side rather than a client Firestore write, so that both entry
+        // paths land on one implementation and the first-workspace case can be
+        // made idempotent against the MCP side creating it first.
         const createToken = await user.getIdToken()
         const createRes = await fetch('/api/workspaces', {
           method: 'POST',
@@ -79,28 +77,13 @@ export default function NewWorkspacePage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${createToken}`,
           },
-          body: JSON.stringify({
-            name: workspaces.length === 0 ? 'My brand' : `Workspace ${workspaces.length + 1}`,
-          }),
+          body: JSON.stringify({ name: 'My brand', provision: true }),
         })
 
         if (!createRes.ok) {
           // error-reporting: log-only — the throw below carries the failure;
           // this only decides whether we can name a reason in it.
           const failure = await createRes.json().catch(() => ({}))
-
-          // The authority. If the client's cached subscription said yes and the
-          // server says no, the server is right and the user still gets told
-          // why rather than a generic toast.
-          if (failure?.code === 'workspace_limit_reached') {
-            setLimit({
-              plan: String(failure.plan ?? 'free'),
-              limit: Number(failure.limit ?? 1),
-              used: Number(failure.used ?? workspaces.length),
-            })
-            creatingRef.current = false
-            return
-          }
           throw new Error(failure.error || 'Failed to create workspace')
         }
         const { workspaceId } = await createRes.json()
@@ -144,43 +127,6 @@ export default function NewWorkspacePage() {
     subscription,
     errorMessage,
   ])
-
-  if (limit) {
-    // Centred rather than page-topped: the (app) layout omits its chrome for
-    // this route, so this is the whole viewport, not a panel within a page.
-    return (
-      <div className="min-h-svh flex items-center justify-center bg-paper px-4">
-        <AppEmptyState
-          icon={Layers}
-          title={t('limitTitle')}
-          description={t('limitDescription', { plan: limit.plan, limit: limit.limit })}
-          action={
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <RaisedButton
-                variant="primary"
-                onClick={() => {
-                  window.location.href = '/pricing'
-                }}
-                className="px-5 py-2.5 font-sans text-[13px] font-semibold"
-              >
-                {t('limitUpgrade')}
-              </RaisedButton>
-              {workspaces.length > 0 && (
-                <RaisedButton
-                  onClick={() => {
-                    window.location.href = `/workspace/${workspaces[0].id}/analytics`
-                  }}
-                  className="px-5 py-2.5 font-sans text-[13px] font-medium"
-                >
-                  {t('limitBack')}
-                </RaisedButton>
-              )}
-            </div>
-          }
-        />
-      </div>
-    )
-  }
 
   return <BrandedLoading message={t('loading')} />
 }

@@ -1,4 +1,6 @@
 // Database types for Antwork hierarchy
+import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
+import type { ReachBasis } from '@/lib/metrics/metric-model';
 
 export interface PostMetrics {
   likes: number;
@@ -15,6 +17,27 @@ export interface PlatformMetrics {
   metrics: PostMetrics;
   fetchedAt: Date;
   platformPostId: string;
+  /**
+   * Counters carried forward from an earlier read because this one failed.
+   *
+   * Written by `applyMonotonicGuard` since it was introduced, and until now
+   * declared nowhere and read by nothing — so a stale number was displayed
+   * identically to a fresh measurement. The analytics read model surfaces these
+   * as `unreadable`, with the `fetchedAt` date, rather than as fact.
+   */
+  degradedFields?: CumulativeMetricField[];
+  /**
+   * Counters whose meaning changed on this read, so they are not comparable
+   * with the previous snapshot. Consumed by daily-rollup, which zeroes their
+   * delta for that day. See the Instagram views migration.
+   */
+  rebasedFields?: CumulativeMetricField[];
+  /**
+   * What this row's reach-family number actually counts, where it varies per
+   * read (X's scope, Facebook's object kind, a platform mid-migration).
+   * Absent means "use the static capability table".
+   */
+  basis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
 }
 
 export interface PlatformError {
@@ -31,6 +54,16 @@ export interface PlatformSuccess {
 }
 
 export interface User {
+  /**
+   * Which pricing world this user lives in. Absent means `legacy`.
+   *
+   * Stamped once at signup and never inferred — reading a missing value as
+   * `usage` would silently move a grandfathered user onto a model where
+   * connecting an account costs money.
+   */
+  billingModel?: 'legacy' | 'usage';
+  /** The per-account usage subscription, distinct from the legacy plan one. */
+  accountSubscriptionId?: string;
   id: string;
   email: string;
   displayName: string;
@@ -228,8 +261,40 @@ export interface SocialAccount {
   accountHandle: string; // @username or handle
   accountType?: 'personal' | 'organization' | 'page'; // Type of account (for LinkedIn, Facebook, etc.)
   profileImageUrl?: string;
+  /**
+   * Usable right now. Set false by a user disconnect AND, at ~18 other sites,
+   * automatically when a token dies — every platform publisher and token
+   * module under `src/lib/platforms`, plus the token-refresh and
+   * connection-health services. It is therefore NOT a billing signal: an expired token would
+   * stop the charge and a reconnect would restart it. Use `billingState`.
+   */
   isActive: boolean;
+  /**
+   * Whether this account occupies a paid slot. Written only by deliberate
+   * user action — connect, disconnect, delete — and never by a publisher or a
+   * token refresher.
+   *
+   * Absent on documents created before this field existed; treat missing as
+   * `billable` when `isActive`, which is what the backfill does.
+   *
+   *   pending_payment  connected, but the checkout for it has not completed.
+   *                    Holds the OAuth tokens so the connection survives the
+   *                    trip to Stripe, and MUST NOT be publishable.
+   *   billable         occupies a paid slot.
+   *   released         the user gave it back.
+   *   abandoned        the checkout expired; tokens are discarded.
+   */
+  billingState?: 'pending_payment' | 'billable' | 'released' | 'abandoned';
+  /** The Checkout session a `pending_payment` account is waiting on. */
+  pendingCheckoutSessionId?: string;
+  /**
+   * Rewritten on every reconnect, so it is "last connected", not "first".
+   * Kept as-is because the UI shows it; use `firstConnectedAt` for anything
+   * that needs a stable origin date.
+   */
   connectedAt: Date;
+  /** Set once and never rewritten, unlike `connectedAt`. */
+  firstConnectedAt?: Date;
   lastSyncAt?: Date;
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted

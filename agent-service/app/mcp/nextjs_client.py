@@ -88,6 +88,27 @@ def get_post_quota(user_id: str) -> dict[str, Any]:
     return _call(url, {})
 
 
+def get_performance(
+    workspace_id: str,
+    days: int = 30,
+    platform: str | None = None,
+    limit: int = 200,
+) -> dict[str, Any]:
+    """Read per-platform performance from Next.js.
+
+    Served by the app rather than computed here, for the same reason as
+    `get_post_quota`: the metric model — what each platform's numbers mean, and
+    which of them may be added together — lives in one place. Two
+    implementations of "engagement" is exactly what this replaces. The web page
+    and this tool now call the same function.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/performance"
+    payload: dict[str, Any] = {"days": days, "limit": limit}
+    if platform:
+        payload["platform"] = platform
+    return _call(url, payload)
+
+
 def publish_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to publish a post immediately via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/publish-post"

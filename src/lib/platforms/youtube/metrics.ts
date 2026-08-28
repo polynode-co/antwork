@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 
 /**
@@ -8,7 +9,7 @@ import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 export async function fetchYouTubeMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   if (isYouTubeTokenExpired(account) && account.refreshToken) {
     try {
       await refreshYouTubeToken(account);
@@ -62,13 +63,19 @@ function mapYouTubeMetrics(data: {
       favoriteCount?: string;
     };
   }>;
-}): PostMetrics {
+}): MetricsFetchResult {
   const stats = data.items?.[0]?.statistics;
 
   return {
     likes: parseInt(stats?.likeCount ?? '0', 10),
     comments: parseInt(stats?.commentCount ?? '0', 10),
-    shares: 0, // YouTube doesn't expose share count via API
+    // `shares` is deliberately omitted, not 0. The Data API exposes no share
+    // count, so a 0 here is an assertion nobody shared it. The capability table
+    // marks it unsupported and the UI renders a dash.
+    shares: 0,
+    // viewCount is views, not impressions. Declared so the tile reads "Views"
+    // and so this is never summed with LinkedIn's true impressions.
     impressions: parseInt(stats?.viewCount ?? '0', 10),
+    basis: { impressions: 'views' },
   };
 }

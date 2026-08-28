@@ -1,0 +1,101 @@
+import { readFileSync, readdirSync } from 'fs'
+import { join } from 'path'
+
+/**
+ * Every path that can refuse for the allowance must also be able to charge.
+ *
+ * A route that catches `SocialAccountLimitReachedError` but not
+ * `AccountPaymentRequiredError` fails closed — no account, no checkout, and a
+ * usage-billed user simply cannot connect. That is safe, but it is also broken,
+ * and it would be invisible: the failure is a redirect to an error page, not a
+ * 500, so nothing reaches error tracking.
+ */
+
+const DIR = 'src/app/api/socials'
+const HELPER = readFileSync(
+  join(process.cwd(), 'src/lib/socials/provision-over-allowance.ts'),
+  'utf8'
+)
+const TAB = readFileSync(
+  join(process.cwd(), 'src/components/workspace/socials-tab.tsx'),
+  'utf8'
+)
+
+const CALLBACKS = readdirSync(join(process.cwd(), DIR), { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => ({ platform: e.name, path: join(process.cwd(), DIR, e.name, 'callback/route.ts') }))
+  .filter(({ path }) => {
+    try {
+      return readFileSync(path, 'utf8').includes('checkSocialAccountLimit')
+    } catch {
+      return false
+    }
+  })
+  .map(({ platform, path }) => [platform, readFileSync(path, 'utf8')] as const)
+
+describe('account checkout wiring', () => {
+  it('finds the callbacks that enforce the allowance', () => {
+    expect(CALLBACKS.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it.each(CALLBACKS.map(([p, s]) => [p, s]))(
+    '%s can charge, not only refuse',
+    (_platform, source) => {
+      // Two shapes are legitimate. Seven callbacks hold one account payload and
+      // hand it straight to `provisionPaidAccount`. Facebook receives a BATCH of
+      // pages whose fields are only built later in its save loop, so it flags
+      // the purchase, parks every page with its real identity, and resolves them
+      // together through `resolveSelectionBilling` — the same path the pickers
+      // use. What must never happen is a callback that can only refuse.
+      const classifies =
+        source.includes('AccountPaymentRequiredError') ||
+        source.includes('classifyAccountLimitError')
+      const provisions =
+        source.includes('provisionPaidAccount') || source.includes('resolveSelectionBilling')
+      expect(classifies).toBe(true)
+      expect(provisions).toBe(true)
+    }
+  )
+
+  it('carries the payload on the error rather than in module state', () => {
+    // Threads' check runs inside a helper and propagates to the route's outer
+    // handler, which cannot see the account being built. A module-scoped stash
+    // would be shared across concurrent requests on the same instance — one
+    // user's connection billed onto another's checkout.
+    expect(HELPER).toContain('class AccountCheckoutNeeded')
+    const threads = readFileSync(
+      join(process.cwd(), 'src/app/api/socials/threads/callback/route.ts'),
+      'utf8'
+    )
+    expect(threads).toContain('new AccountCheckoutNeeded')
+    expect(threads).not.toMatch(/^let pending/m)
+  })
+
+  it('never leaves an account with no checkout to resolve it', () => {
+    // If the session cannot be created the row is deleted and the user is
+    // refused. An account parked forever is worse than a retry.
+    const fn = HELPER.slice(HELPER.indexOf('export async function provisionPaidAccount'))
+    expect(fn).toContain('await ref.delete()')
+  })
+
+  it('shows a pending account instead of hiding it', () => {
+    // Pending accounts are isActive:false, so the main query cannot see them.
+    // Without a second query the user connects something, pays nothing, and the
+    // page shows no trace of it.
+    expect(TAB).toContain("where('billingState', '==', 'pending_payment')")
+    expect(TAB).toContain('pendingAccounts.length > 0')
+    expect(TAB).toContain('resume-checkout')
+  })
+
+  it('ships the pending copy in both locales', () => {
+    for (const locale of ['en', 'es']) {
+      const messages = JSON.parse(
+        readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8')
+      )
+      const copy = messages.socials.pendingPayment
+      for (const key of ['title', 'body', 'cta', 'resuming', 'resumeError']) {
+        expect(typeof copy[key]).toBe('string')
+      }
+    }
+  })
+})

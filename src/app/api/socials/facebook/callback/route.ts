@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
-import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
+import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
-import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import {
+  newAccountBillingFields,
+  pendingAccountBillingFields,
+} from '@/lib/socials/account-billing';
+import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
+import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 
 const adminDb = getAdminDb();
 
@@ -77,9 +83,9 @@ export async function GET(request: NextRequest) {
       
       // Redirect with a more specific error that suggests the workaround
       const redirectUrl = isOnboarding
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=facebook_invalid_scope`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=facebook_invalid_scope`
         : workspaceId 
-          ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=facebook_invalid_scope`
+          ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=facebook_invalid_scope`
           : `${process.env.APP_URL}/home?error=facebook_invalid_scope`;
       
       return NextResponse.redirect(redirectUrl);
@@ -119,9 +125,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${redirectErrorCode}`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${redirectErrorCode}`
       : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${redirectErrorCode}`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${redirectErrorCode}`
         : `${process.env.APP_URL}/home?error=${redirectErrorCode}`;
     
     return NextResponse.redirect(redirectUrl);
@@ -261,8 +267,8 @@ export async function GET(request: NextRequest) {
     // If no pages were returned, redirect with error
     if (pages.length === 0) {
       const redirectUrl = isOnboarding
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_facebook_pages`
-        : `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_facebook_pages`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_facebook_pages`
+        : `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_facebook_pages`;
       return NextResponse.redirect(redirectUrl);
     }
 
@@ -277,35 +283,52 @@ export async function GET(request: NextRequest) {
     const existingAccountIds = new Set(existingFacebookAccounts.docs.map(doc => String(doc.data().accountId)));
     const newPagesCount = pages.filter((page: { id: string | number }) => !existingAccountIds.has(String(page.id))).length;
 
+    // Set when the batch crosses the allowance. NOT resolved here: unlike every
+    // other platform, this callback has no account payload yet — each page's
+    // fields are built inside the save loop below, which downloads and stores
+    // the profile image first. An earlier version parked a single
+    // `{ accountType: 'page' }` stub instead, which wrote an account with no
+    // name, no id and no tokens: it crashed the connections table on
+    // `getIcon(account.accountName)`, could never publish, and once a card was
+    // on file was created billable and charged for.
+    let pendingPayment = false;
+
     if (newPagesCount > 0) {
-      // Check total active social accounts
-      const allAccountsSnapshot = await adminDb
-        .collection('social_accounts')
-        .where('ownerId', '==', userId)
-        .where('isActive', '==', true)
-        .get();
-      
-      const currentCount = allAccountsSnapshot.size;
-      
-      // Get user's plan and subscription status to determine limit
-      const userDoc = await adminDb.collection('users').doc(userId).get();
-      const userData = userDoc.data();
-      const userPlan = (userData?.plan as PlanType) || 'pro';
-      // Check subscription status (single source of truth for onboarding completion)
-      const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-      const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
-
-      // null = unlimited (paid tier). `getPlanLimits` falls back to
-      // PLAN_LIMITS.pro for unknown plan strings — needed because legacy
-      // user docs can still hold pre-rename values like 'solo' (renamed
-      // to 'pro' in c97bbe53). Direct indexing would crash here.
-      const limit = hasSubscription ? getPlanLimits(userPlan).socialAccounts : 5;
-
-      if (limit !== null && currentCount + newPagesCount > limit) {
-        const redirectUrl = isOnboarding
-          ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=account_limit_reached`
-          : `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=account_limit_reached`;
-        return NextResponse.redirect(redirectUrl);
+      try {
+        await checkSocialAccountLimit(userId, newPagesCount);
+      } catch (error) {
+        // error-reporting: log-only — the two branches that do not rethrow are
+        // product outcomes, not defects: a refusal answered with a stable code
+        // the UI translates, and a purchase parked for checkout. Each emits its
+        // own event. Only an unclassifiable failure rethrows, to the outer
+        // handler that reports it.
+        const outcome = classifyAccountLimitError(error);
+        // Per-account billing: a batch of pages is a purchase, not a refusal.
+        // Every page Facebook returned was chosen by the user on Facebook's own
+        // consent screen, so all of them are parked and resolved together
+        // below — the user is never charged for a page they did not confirm.
+        if (outcome.kind === 'payment_required') {
+          pendingPayment = true;
+        }
+        if (outcome.kind === 'refused' && error instanceof SocialAccountLimitReachedError) {
+          await captureSocialConnectFailed({
+            userId,
+            workspaceId,
+            platform: 'facebook',
+            reason: 'account_limit_reached',
+          });
+          // The code, not the prose. `SocialsTab` translates it; see the
+          // connection-failure work in the same directory.
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${error.code}`
+          );
+        }
+        // The check itself failed. Bubble to the outer handler, which reports it
+        // and redirects — failing closed is right when we cannot prove there is
+        // room.
+        if (outcome.kind === 'unknown') {
+          throw error;
+        }
       }
     }
 
@@ -318,6 +341,7 @@ export async function GET(request: NextRequest) {
       platform: 'facebook',
     });
     let reauthConsumed = false;
+    const pendingAccountIds: string[] = [];
 
     // Save all selected pages directly to Firestore
     for (const page of pages) {
@@ -376,14 +400,20 @@ export async function GET(request: NextRequest) {
           connectedAt: admin.firestore.Timestamp.now(),
         });
       } else {
-        // Create new page
-        await adminDb.collection('social_accounts').add({
+        // Create new page. When the batch crossed the allowance it is parked
+        // inert with its real identity and tokens intact, so paying activates a
+        // usable account rather than a placeholder.
+        const created = await adminDb.collection('social_accounts').add({
           workspaceId,
           ownerId: userId,
           platform: 'facebook',
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
+          ...(pendingPayment ? pendingAccountBillingFields() : newAccountBillingFields()),
         });
+        if (pendingPayment) {
+          pendingAccountIds.push(created.id);
+        }
       }
     }
 
@@ -402,6 +432,27 @@ export async function GET(request: NextRequest) {
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
     })
+
+    // The batch is a purchase. Either a card is already on file and the pages
+    // activate silently with the quantity adjusted, or this hands back a
+    // checkout that activates them on payment.
+    if (pendingAccountIds.length > 0) {
+      const connections = `${process.env.APP_URL}/workspace/${workspaceId}/connections`;
+      const billing = await resolveSelectionBilling({
+        userId,
+        workspaceId,
+        platform: 'facebook',
+        pendingAccountIds,
+      });
+
+      if (billing.outcome === 'checkout') {
+        return NextResponse.redirect(billing.url);
+      }
+      if (billing.outcome === 'failed') {
+        return NextResponse.redirect(`${connections}?error=account_billing_unavailable`);
+      }
+      return NextResponse.redirect(`${connections}?success=account_added_to_subscription`);
+    }
 
     const redirectUrl = isOnboarding
       ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?success=facebook_connected`
@@ -436,9 +487,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
       : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
         : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

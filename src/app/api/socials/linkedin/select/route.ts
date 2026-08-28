@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { getPlanLimits, type PlanType } from '@/lib/plan-limits';
+import { checkSocialAccountLimit } from '@/lib/quota-helpers';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -86,7 +90,7 @@ export async function POST(request: NextRequest) {
     // Verify the authenticated user owns this session
     if (sessionData.userId !== authenticatedUserId) {
       return NextResponse.json(
-        { error: 'Unauthorized - session does not belong to authenticated user' },
+        { error: 'Unauthorized - session does not belong to authenticated user', code: 'session_owner_mismatch' },
         { status: 403 }
       );
     }
@@ -135,6 +139,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Set when the selection crosses the included allowance. The accounts are
+    // still written — as `pending_payment` — and a checkout is returned below.
+    let pendingPayment = false;
+    const pendingAccountIds: string[] = [];
+
     // Check social account limit before creating new accounts
     try {
       // Check if we're adding new accounts (not just reconnecting)
@@ -156,53 +165,50 @@ export async function POST(request: NextRequest) {
       // Check limit for each new account (the function checks total count)
       // We need to verify we have enough slots for all new accounts
       if (newAccounts.length > 0) {
-        const { getAdminDb } = await import('@/lib/firebase-admin');
-        const adminDbForCheck = getAdminDb();
-        
-        // Get current total count of active social accounts
-        const allAccountsSnapshot = await adminDbForCheck
-          .collection('social_accounts')
-          .where('ownerId', '==', userId)
-          .where('isActive', '==', true)
-          .get();
-        
-        const currentCount = allAccountsSnapshot.size;
-        
-        // Get user's plan and subscription status to determine limit
-        const userDoc = await adminDbForCheck.collection('users').doc(userId).get();
-        const userData = userDoc.data();
-        const userPlan = (userData?.plan as PlanType) || 'pro';
-        // Check subscription status (single source of truth for onboarding completion)
-        const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
-        const hasSubscription = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
-
-        // null = unlimited (paid tier).
-        // `getPlanLimits` falls back to PLAN_LIMITS.pro when the stored plan
-        // value isn't a known PlanType — necessary because legacy user docs
-        // can still hold pre-rename values like 'solo' (renamed to 'pro' in
-        // commit c97bbe53). Direct PLAN_LIMITS[userPlan] would crash with
-        // "Cannot read properties of undefined (reading 'socialAccounts')".
-        const limit = hasSubscription ? getPlanLimits(userPlan).socialAccounts : 5; // 5 during onboarding
-
-        if (limit !== null && currentCount + newAccounts.length > limit) {
-          const availableSlots = limit - currentCount;
-          const errorMessage = onboarding
-            ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`
-            : `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.`;
-          return NextResponse.json(
-            { error: errorMessage },
-            { status: 403 }
-          );
-        }
+        await checkSocialAccountLimit(userId, newAccounts.length);
       }
     } catch (error) {
-      // error-reporting: log-only — a plan-limit refusal answered with a 403 — a
-      // product outcome, not a defect
-      const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
-      return NextResponse.json(
-        { error: errorMessage },
-        { status: 403 }
-      );
+      // Per-account billing: the selection is a purchase. The URL goes back as
+      // JSON rather than a redirect, because this route answers a fetch — the
+      // select page navigates.
+      const outcome = classifyAccountLimitError(error);
+
+      // The refusal: a product outcome, answered 403 with a stable code the UI
+      // translates. Not an `$exception`.
+      if (outcome.kind === 'refused') {
+        return NextResponse.json(
+          { error: outcome.message, code: 'social_account_limit_reached' },
+          { status: 403 }
+        );
+      }
+
+      // The check itself failed, which is not the user being over the line.
+      // Still refuse — failing closed is right when we cannot prove there is
+      // room — but report it, because this branch used to swallow real bugs
+      // under a `limit_check_failed` 403 that looked like a plan refusal.
+      if (outcome.kind === 'unknown') {
+        await reportServerError(error, 'socials.linkedin_select.account_limit_check', {
+          distinctId: userId,
+        });
+        return NextResponse.json(
+          {
+            error: 'Could not verify your account limit. Please try again.',
+            code: 'limit_check_failed',
+          },
+          { status: 403 }
+        );
+      }
+
+      // Per-account billing: the selection is a purchase, not a refusal. The
+      // accounts are written below as `pending_payment` so paying does not
+      // throw away the selection — the user picked these deliberately and
+      // should not have to pick them again after a card form. They are inert
+      // until activation: `accountUsable` excludes `pending_payment`.
+      //
+      // LAST, and the only branch that does not return. Every branch above it
+      // exits, so this can no longer be reached by falling off the end of
+      // another one — which is exactly how it broke.
+      pendingPayment = true;
     }
 
     // Load all existing LinkedIn accounts for this owner/workspace once so we
@@ -281,7 +287,12 @@ export async function POST(request: NextRequest) {
             platform: 'linkedin',
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
+            ...newAccountBillingFields(),
+            ...(pendingPayment
+              ? { isActive: false, billingState: 'pending_payment' as const }
+              : {}),
           });
+          if (pendingPayment) pendingAccountIds.push(newAccountRef.id);
           console.log(`[LinkedIn Select] Successfully created account: ${accountId} (doc ID: ${newAccountRef.id})`);
         }
       } catch (accountError) {
@@ -311,6 +322,67 @@ export async function POST(request: NextRequest) {
       via: 'account_select',
       accountCount: selectedAccounts.length,
     });
+
+    // The selection crossed the allowance. The accounts are written and inert;
+
+    // hand back a checkout that activates them, so paying does not cost the
+
+    // user their picks. A failure to create the session releases them rather
+
+    // than leaving accounts nobody will ever resolve.
+
+    if (pendingPayment) {
+
+      const billing = await resolveSelectionBilling({
+
+        userId,
+
+        workspaceId,
+
+        platform: 'linkedin',
+
+        pendingAccountIds,
+
+      });
+
+      if (billing.outcome === 'failed') {
+
+        await Promise.all(
+
+          pendingAccountIds.map((id) =>
+
+            adminDb.collection('social_accounts').doc(id).delete()
+
+          )
+
+        );
+
+        return NextResponse.json(
+
+          { error: 'Could not start checkout. Please try again.', code: 'account_billing_unavailable' },
+
+          { status: 503 }
+
+        );
+
+      }
+
+      if (billing.outcome === 'checkout') {
+        return NextResponse.json(
+          {
+            code: 'account_payment_required',
+            checkoutUrl: billing.url,
+            pending: pendingAccountIds.length,
+          },
+          { status: 402 }
+        );
+      }
+      // Otherwise the user already had a card on file: the accounts are live
+      // and the quantity has moved. Falls through to the ordinary success
+      // response below, with no checkout in the way.
+
+    }
+
 
     return NextResponse.json({
       success: true,

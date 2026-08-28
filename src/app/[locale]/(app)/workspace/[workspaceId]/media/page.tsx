@@ -1,105 +1,208 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
-import { reportHandledError } from '@/lib/error-reporting';
-import { useTranslations, useLocale } from 'next-intl'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-import Image from 'next/image'
+import { toast } from 'sonner'
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  Download,
+  Grid2x2,
+  Image as ImageIcon,
+  LayoutGrid,
+  List,
+  Paperclip,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+
+import { reportHandledError } from '@/lib/error-reporting'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import {
-  Image as ImageIcon,
-  Upload,
-  Trash2,
-  Download,
-  FileVideo,
-  File
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
-import { PageShell, PageHeader } from '@/components/ui/app-page'
-import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
+import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
-import { Label } from '@/components/ui/label'
+import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selection-dialog'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import type { ScheduledPost } from '@/types/database'
+import { MediaCard, type MediaDensity } from '@/components/media/media-card'
 import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  formatBytes,
+  groupMediaByDate,
+  resolveMediaKind,
+  type MediaKind,
+} from '@/lib/media/media-display'
 import { cn } from '@/lib/utils'
 
 interface MediaFile {
   id: string
   url: string
   name: string
-  type: 'image' | 'video' | 'document' | 'other'
+  type: MediaKind
   size: number
   uploadedAt: Date
   uploadedBy: string
   usedInPosts: number
-  source?: 'uploaded' | 'post' // Track where media came from
-  tags?: string[] // Tags for organizing media
+  /** Where it came from: uploaded here, or discovered on a post. */
+  source?: 'uploaded' | 'post'
+  tags?: string[]
 }
 
+type TypeTab = 'all' | 'image' | 'video' | 'document' | 'unused'
+type SortKey = 'newest' | 'oldest' | 'largest' | 'name'
+
+const TYPE_TABS: TypeTab[] = ['all', 'image', 'video', 'document', 'unused']
+const SORTS: SortKey[] = ['newest', 'oldest', 'largest', 'name']
+
+const DENSITIES: Array<{ key: MediaDensity; Icon: typeof Grid2x2 }> = [
+  { key: 'comfortable', Icon: Grid2x2 },
+  { key: 'compact', Icon: LayoutGrid },
+  { key: 'list', Icon: List },
+]
+
+/** How many files render before "show more". Keeps a 500-file library cheap. */
+const PAGE_SIZE = 48
+
 export default function MediaPage() {
-  const locale = useLocale()
   const t = useTranslations('media')
-  const tFilters = useTranslations('media.filters')
-  const tPagination = useTranslations('media.pagination')
   const tEmpty = useTranslations('media.empty')
-  const tDetails = useTranslations('media.details')
-  const tBadge = useTranslations('media.badge')
-  const tActions = useTranslations('media.actions')
   const tToasts = useTranslations('media.toasts')
-  
+
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  
-  const { currentWorkspace, scheduledPosts } = useWorkspace()
+
+  const { currentWorkspace, scheduledPosts, refreshPosts } = useWorkspace()
+  const { socialAccounts } = useSocialAccounts()
   const { user } = useAuth()
-  
-  // State management
+
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([])
   const [loading, setLoading] = useState(true)
-  const [searchQuery] = useState('')
-  const [typeFilter] = useState<string[]>([])
-  const [sortBy] = useState<'date' | 'name' | 'size'>('date')
-  const [sortOrder] = useState<'asc' | 'desc'>('desc')
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null)
-  const [viewDialogOpen, setViewDialogOpen] = useState(false)
-  const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
-  const [previewMediaIndex, setPreviewMediaIndex] = useState<number>(0)
-  const [tagFilter] = useState<string[]>([])
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(25)
 
-  // Load media files
+  const [query, setQuery] = useState('')
+  const [typeTab, setTypeTab] = useState<TypeTab>('all')
+  const [sort, setSort] = useState<SortKey>('newest')
+  const [density, setDensity] = useState<MediaDensity>('compact')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [attaching, setAttaching] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [visible, setVisible] = useState(PAGE_SIZE)
+
+  /**
+   * Intrinsic sizes, learned as thumbnails load.
+   *
+   * We never stored width and height, so the caption would otherwise have
+   * nothing to show for a file whose byte size was also never recorded — which
+   * is every file discovered from a post rather than uploaded here.
+   */
+  const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({})
+
+  const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
+  const [previewMediaIndex, setPreviewMediaIndex] = useState(0)
+
+  const loadMediaFiles = useCallback(async () => {
+    try {
+      setLoading(true)
+
+      // 1. Uploaded media, from Firestore.
+      const token = await user?.getIdToken()
+      const response = await fetch(`/api/workspace/${workspaceId}/media`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const uploadedMediaFiles: MediaFile[] = []
+
+      if (response.ok) {
+        const { media } = await response.json()
+        media.forEach(
+          (m: {
+            id: string
+            url: string
+            name: string
+            type: MediaKind
+            size?: number
+            uploadedAt: string
+            uploadedBy: string
+            usedInPosts?: number
+            tags?: string[]
+          }) => {
+            uploadedMediaFiles.push({
+              id: m.id,
+              url: m.url,
+              name: m.name,
+              type: m.type,
+              size: m.size || 0,
+              uploadedAt: new Date(m.uploadedAt),
+              uploadedBy: m.uploadedBy,
+              usedInPosts: m.usedInPosts || 0,
+              source: 'uploaded',
+              tags: m.tags || [],
+            })
+          }
+        )
+      }
+
+      // 2. Media referenced by posts, so usage counts are real.
+      const workspacePosts = scheduledPosts.filter((p) => p.workspaceId === workspaceId)
+      const mediaUrlsMap = new Map<string, { count: number; post: (typeof scheduledPosts)[0] }>()
+
+      workspacePosts.forEach((post) => {
+        post.content?.mediaUrls?.forEach((url) => {
+          const existing = mediaUrlsMap.get(url)
+          if (existing) existing.count++
+          else mediaUrlsMap.set(url, { count: 1, post })
+        })
+      })
+
+      // 3. Apply those counts to the uploaded files.
+      uploadedMediaFiles.forEach((file) => {
+        const usage = mediaUrlsMap.get(file.url)
+        if (usage) {
+          file.usedInPosts = usage.count
+          mediaUrlsMap.delete(file.url)
+        }
+      })
+
+      // 4. Whatever is left is on a post but not in the library.
+      const postMediaFiles: MediaFile[] = []
+      for (const [url, data] of Array.from(mediaUrlsMap.entries())) {
+        try {
+          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+          const decodedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
+          const fileName = (decodedPath.split('/').pop() || 'unknown').split('?')[0]
+
+          postMediaFiles.push({
+            id: url,
+            url,
+            name: fileName,
+            type: resolveMediaKind({ name: fileName, url }),
+            size: 0,
+            uploadedAt: data.post.createdAt || new Date(),
+            uploadedBy: data.post.ownerId || data.post.createdBy || 'unknown',
+            usedInPosts: data.count,
+            source: 'post',
+          })
+        } catch (error) {
+          reportHandledError(error, 'media_page.load')
+        }
+      }
+
+      setMediaFiles([...uploadedMediaFiles, ...postMediaFiles])
+    } catch (error) {
+      reportHandledError(error, 'media_page.load_files')
+      toast.error(tToasts('loadError'))
+    } finally {
+      setLoading(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, scheduledPosts, user])
+
   useEffect(() => {
     if (currentWorkspace && scheduledPosts.length >= 0) {
       loadMediaFiles()
@@ -107,210 +210,106 @@ export default function MediaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWorkspace, scheduledPosts, workspaceId])
 
-  const loadMediaFiles = async () => {
-    try {
-      setLoading(true)
+  /** Counts label every tab, so they must come from the search-filtered set. */
+  const searched = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return mediaFiles
+    return mediaFiles.filter((file) => file.name.toLowerCase().includes(needle))
+  }, [mediaFiles, query])
 
-      // 1. Load uploaded media from Firestore
-      const token = await user?.getIdToken()
-      const response = await fetch(`/api/workspace/${workspaceId}/media`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      })
-      const uploadedMediaFiles: MediaFile[] = []
-      
-      if (response.ok) {
-        const { media } = await response.json()
-        media.forEach((m: {
-          id: string;
-          url: string;
-          name: string;
-          type: 'image' | 'video' | 'document' | 'other';
-          size?: number;
-          uploadedAt: string;
-          uploadedBy: string;
-          usedInPosts?: number;
-          tags?: string[];
-        }) => {
-          uploadedMediaFiles.push({
-            id: m.id,
-            url: m.url,
-            name: m.name,
-            type: m.type,
-            size: m.size || 0,
-            uploadedAt: new Date(m.uploadedAt),
-            uploadedBy: m.uploadedBy,
-            usedInPosts: m.usedInPosts || 0,
-            source: 'uploaded',
-            tags: m.tags || []
-          })
-        })
-      }
-      
-      // 2. Extract media URLs from posts to track usage
-      const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
-      const mediaUrlsMap = new Map<string, { count: number; post: typeof scheduledPosts[0] }>()
-      
-      workspacePosts.forEach(post => {
-        if (post.content?.mediaUrls) {
-          post.content.mediaUrls.forEach(url => {
-            const existing = mediaUrlsMap.get(url)
-            if (existing) {
-              existing.count++
-            } else {
-              mediaUrlsMap.set(url, { count: 1, post })
-            }
-          })
-        }
-      })
-
-      // 3. Update usage counts for uploaded media
-      uploadedMediaFiles.forEach(file => {
-        const usage = mediaUrlsMap.get(file.url)
-        if (usage) {
-          file.usedInPosts = usage.count
-          mediaUrlsMap.delete(file.url) // Remove from map so we don't duplicate
-        }
-      })
-
-      // 4. Add any remaining media from posts that wasn't in uploaded media
-      const postMediaFiles: MediaFile[] = []
-      const remainingMedia = Array.from(mediaUrlsMap.entries())
-      for (const [url, data] of remainingMedia) {
-        try {
-          // Extract filename from URL
-          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-          const decodedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : ''
-          let fileName = decodedPath.split('/').pop() || 'unknown'
-          // Strip any remaining query params from filename
-          fileName = fileName.split('?')[0]
-          
-          // Determine file type from URL or extension
-          let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
-          if (/\.pdf$/i.test(fileName)) {
-            fileType = 'document'
-          } else if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
-            fileType = 'image'
-          } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(fileName)) {
-            fileType = 'video'
-          }
-
-          postMediaFiles.push({
-            id: url,
-            url,
-            name: fileName,
-            type: fileType,
-            size: 0,
-            uploadedAt: data.post.createdAt || new Date(),
-            uploadedBy: data.post.ownerId || data.post.createdBy || 'unknown',
-            usedInPosts: data.count,
-            source: 'post'
-          })
-        } catch (error) {
-          reportHandledError(error, 'media_page.load');
-          console.error('Error processing media file:', error)
-        }
-      }
-
-      // 5. Combine both sources
-      const allFiles = [...uploadedMediaFiles, ...postMediaFiles]
-      setMediaFiles(allFiles)
-    } catch (error) {
-      reportHandledError(error, 'media_page.load_files')
-      toast.error(tToasts('loadError'))
-    } finally {
-      setLoading(false)
+  const counts = useMemo(() => {
+    const base: Record<TypeTab, number> = { all: 0, image: 0, video: 0, document: 0, unused: 0 }
+    for (const file of searched) {
+      base.all += 1
+      const kind = resolveMediaKind(file)
+      if (kind === 'image' || kind === 'video' || kind === 'document') base[kind] += 1
+      if (file.usedInPosts === 0) base.unused += 1
     }
-  }
+    return base
+  }, [searched])
 
-  // Filter and sort media
-  const getFilteredMedia = () => {
-    const filtered = mediaFiles.filter(file => {
-      // Search filter
-      if (searchQuery && !file.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false
-      }
-
-      // Type filter
-      if (typeFilter.length > 0 && !typeFilter.includes(file.type)) {
-        return false
-      }
-
-      // Tag filter
-      if (tagFilter.length > 0) {
-        const matchesTag = tagFilter.some(tag => file.tags?.includes(tag))
-        if (!matchesTag) return false
-      }
-
-      return true
+  const filtered = useMemo(() => {
+    const matching = searched.filter((file) => {
+      if (typeTab === 'all') return true
+      if (typeTab === 'unused') return file.usedInPosts === 0
+      return resolveMediaKind(file) === typeTab
     })
 
-    // Sort
-    filtered.sort((a, b) => {
-      let comparison = 0
-      
-      switch (sortBy) {
-        case 'date':
-          comparison = a.uploadedAt.getTime() - b.uploadedAt.getTime()
-          break
+    const sorted = [...matching]
+    sorted.sort((a, b) => {
+      switch (sort) {
+        case 'oldest':
+          return a.uploadedAt.getTime() - b.uploadedAt.getTime()
+        case 'largest':
+          return b.size - a.size
         case 'name':
-          comparison = a.name.localeCompare(b.name)
-          break
-        case 'size':
-          comparison = a.size - b.size
-          break
+          return a.name.localeCompare(b.name)
+        default:
+          return b.uploadedAt.getTime() - a.uploadedAt.getTime()
       }
-
-      return sortOrder === 'asc' ? comparison : -comparison
     })
+    return sorted
+  }, [searched, typeTab, sort])
 
-    return filtered
+  useEffect(() => {
+    setVisible(PAGE_SIZE)
+  }, [query, typeTab, sort])
+
+  const shown = useMemo(() => filtered.slice(0, visible), [filtered, visible])
+
+  /**
+   * Grouped only while sorted by date. Under "largest" or "name" the buckets
+   * would interleave arbitrarily and the headings would be lying about order.
+   */
+  const grouped = useMemo(() => {
+    if (sort !== 'newest' && sort !== 'oldest') return null
+    return groupMediaByDate(shown)
+  }, [shown, sort])
+
+  const totalBytes = useMemo(() => mediaFiles.reduce((sum, f) => sum + (f.size || 0), 0), [mediaFiles])
+
+  const selectedFiles = useMemo(
+    () => filtered.filter((file) => selected.has(file.id)),
+    [filtered, selected]
+  )
+
+  const toggleSelect = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   }
 
-  const filteredMedia = getFilteredMedia()
+  const measure = useCallback((id: string, size: { width: number; height: number }) => {
+    setDimensions((current) => (current[id] ? current : { ...current, [id]: size }))
+  }, [])
 
-  // Pagination calculations
-  const totalPages = Math.ceil(filteredMedia.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const paginatedMedia = filteredMedia.slice(startIndex, endIndex)
+  const handleUploadClick = () => fileInputRef.current?.click()
 
-  // Reset to page 1 when filters change or items per page changes
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [searchQuery, typeFilter, tagFilter, sortBy, sortOrder, itemsPerPage])
-
-  // Handle file upload - directly upload when files are selected
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
 
     // Reset the input so the same file can be selected again
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-
+    if (fileInputRef.current) fileInputRef.current.value = ''
     if (files.length === 0) return
 
-    // Validate files
-    const validFiles = files.filter(file => {
+    const validFiles = files.filter((file) => {
       const isImage = file.type.startsWith('image/')
       const isVideo = file.type.startsWith('video/')
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
       // PDFs allow up to 100MB (LinkedIn document post limit); images/videos 10MB
       const sizeLimit = isPdf ? 100 * 1024 * 1024 : 10 * 1024 * 1024
-      const isValidSize = file.size <= sizeLimit
 
       if (!isImage && !isVideo && !isPdf) {
         toast.error(tToasts('invalidFile', { filename: file.name }))
         return false
       }
-
-      if (!isValidSize) {
+      if (file.size > sizeLimit) {
         toast.error(tToasts('fileTooLarge', { filename: file.name }))
         return false
       }
-
       return true
     })
 
@@ -325,159 +324,105 @@ export default function MediaPage() {
     try {
       toast.info(tToasts('uploading', { count: validFiles.length }))
 
-      // Upload files to Firebase Storage and save metadata to Firestore
-      const uploadPromises = validFiles.map(async (file) => {
-        // Upload to storage
-        const url = await StorageService.uploadWorkspaceMedia(workspaceId, file)
+      await Promise.all(
+        validFiles.map(async (file) => {
+          const url = await StorageService.uploadWorkspaceMedia(workspaceId, file)
 
-        // Determine file type
-        let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
-        if (file.type.startsWith('image/')) {
-          fileType = 'image'
-        } else if (file.type.startsWith('video/')) {
-          fileType = 'video'
-        } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-          fileType = 'document'
-        }
+          let fileType: MediaKind = 'other'
+          if (file.type.startsWith('image/')) fileType = 'image'
+          else if (file.type.startsWith('video/')) fileType = 'video'
+          else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))
+            fileType = 'document'
 
-        // Save metadata to Firestore
-        const token = await user.getIdToken()
-        await fetch(`/api/workspace/${workspaceId}/media`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            url,
-            name: file.name,
-            type: fileType,
-            size: file.size,
-            userId: user.uid,
-            tags: []
+          const token = await user.getIdToken()
+          await fetch(`/api/workspace/${workspaceId}/media`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              url,
+              name: file.name,
+              type: fileType,
+              size: file.size,
+              userId: user.uid,
+              tags: [],
+            }),
           })
         })
-
-        return url
-      })
-
-      await Promise.all(uploadPromises)
+      )
 
       toast.success(tToasts('uploadSuccess'))
-
-      // Reload media files
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'media_page.file_select');
-      console.error('Error uploading media:', error)
+      reportHandledError(error, 'media_page.file_select')
       toast.error(tToasts('uploadError'))
     } finally {
       setUploading(false)
     }
   }
 
-  // Trigger file input click
-  const handleUploadClick = () => {
-    fileInputRef.current?.click()
+  const deleteOne = async (mediaFile: MediaFile) => {
+    await StorageService.deletePostMedia(mediaFile.url)
+    if (mediaFile.source === 'uploaded') {
+      const token = await user?.getIdToken()
+      await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    }
   }
 
-  const handleDelete = async (mediaFile: MediaFile) => {
-    if (mediaFile.usedInPosts > 0) {
-      toast.error(tToasts('cannotDelete', { count: mediaFile.usedInPosts }))
-      return
-    }
+  const handleDeleteSelected = async () => {
+    // A file on a post is not deletable: removing it would break the post that
+    // renders it. Refused per file rather than for the whole batch, so a mixed
+    // selection still deletes what it can.
+    const deletable = selectedFiles.filter((file) => file.usedInPosts === 0)
+    const blocked = selectedFiles.length - deletable.length
+
+    if (blocked > 0) toast.error(tToasts('cannotDeleteSome', { count: blocked }))
+    if (deletable.length === 0) return
 
     try {
-      // Delete from Firebase Storage
-      await StorageService.deletePostMedia(mediaFile.url)
-      
-      // Delete from Firestore if it's an uploaded media file
-      if (mediaFile.source === 'uploaded') {
-        const token = await user?.getIdToken()
-        await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        })
-      }
-      
+      await Promise.all(deletable.map(deleteOne))
       toast.success(tToasts('deleteSuccess'))
+      setSelected(new Set())
       await loadMediaFiles()
     } catch (error) {
-      reportHandledError(error, 'media_page.delete');
-      console.error('Error deleting media:', error)
+      reportHandledError(error, 'media_page.delete')
       toast.error(tToasts('deleteError'))
     }
   }
 
-  const getFileIcon = (type: string) => {
-    switch (type) {
-      case 'image':
-        return ImageIcon
-      case 'video':
-        return FileVideo
-      case 'document':
-        return File
-      default:
-        return File
-    }
+  const downloadOne = async (mediaFile: MediaFile) => {
+    const downloadUrl = `/api/workspace/${workspaceId}/media/download?mediaId=${encodeURIComponent(mediaFile.id)}`
+    const token = await user?.getIdToken()
+    const response = await fetch(downloadUrl, { headers: { Authorization: `Bearer ${token}` } })
+    if (!response.ok) throw new Error('Download failed')
+
+    const blob = await response.blob()
+    const blobUrl = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.download = mediaFile.name
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    setTimeout(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(blobUrl)
+    }, 100)
   }
 
-  // Older media docs (and some MCP/server paths) saved `type` as 'other' or
-  // omitted it entirely. Trust the filename/URL signals instead so PNG/JPG
-  // files still render as image thumbnails. Mirrors the detection logic the
-  // page already uses for media discovered via post mediaUrls.
-  const resolveMediaKind = (file: MediaFile): 'image' | 'video' | 'document' | 'other' => {
-    if (file.type === 'image' || file.type === 'video' || file.type === 'document') {
-      return file.type
-    }
-    const name = (file.name || '').toLowerCase()
-    const url = (file.url || '').toLowerCase()
-    if (/\.pdf(\?|$)/.test(name) || /\.pdf(\?|$)/.test(url)) return 'document'
-    if (/\.(mp4|mov|avi|webm|m4v)(\?|$)/.test(name) || /\.(mp4|mov|avi|webm|m4v)(\?|$)/.test(url)) return 'video'
-    if (/\.(jpe?g|png|gif|webp|avif|apng)(\?|$)/.test(name) || /\.(jpe?g|png|gif|webp|avif|apng)(\?|$)/.test(url)) return 'image'
-    return 'other'
-  }
-
-  const handleDownload = async (mediaFile: MediaFile) => {
+  const handleDownloadSelected = async () => {
     try {
       toast.info(tToasts('downloadPreparing'))
-
-      // Use server-side download proxy to force download
-      const downloadUrl = `/api/workspace/${workspaceId}/media/download?mediaId=${encodeURIComponent(mediaFile.id)}`
-
-      // Fetch the file with auth token
-      const token = await user?.getIdToken()
-      const response = await fetch(downloadUrl, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      })
-      
-      if (!response.ok) {
-        throw new Error('Download failed')
+      // Sequential: each one appends an anchor and clicks it, and browsers
+      // suppress a burst of simultaneous downloads as a popup.
+      for (const file of selectedFiles) {
+        await downloadOne(file)
       }
-      
-      // Get the blob
-      const blob = await response.blob()
-      
-      // Create a download link with the blob
-      const blobUrl = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = blobUrl
-      link.download = mediaFile.name
-      link.style.display = 'none'
-      document.body.appendChild(link)
-      link.click()
-      
-      // Cleanup
-      setTimeout(() => {
-        document.body.removeChild(link)
-        window.URL.revokeObjectURL(blobUrl)
-      }, 100)
-      
-      // Show success after download completes
       toast.success(tToasts('downloadSuccess'))
     } catch (error) {
       reportHandledError(error, 'media_page.download')
@@ -485,374 +430,342 @@ export default function MediaPage() {
     }
   }
 
+  /**
+   * Posts you can still add media to.
+   *
+   * Published is excluded on purpose: the platform already has the post, and
+   * appending a URL here would only make our copy disagree with theirs.
+   */
+  const attachablePosts = useMemo(
+    () =>
+      scheduledPosts.filter(
+        (post) => post.workspaceId === workspaceId && post.status !== 'published'
+      ),
+    [scheduledPosts, workspaceId]
+  )
+
+  const handleAttachToPost = async (post: ScheduledPost) => {
+    setPickerOpen(false)
+    setAttaching(true)
+    try {
+      const existing = post.content?.mediaUrls ?? []
+      // Appending, not replacing, and skipping anything already on the post —
+      // attaching the same file twice is never what was meant.
+      const additions = selectedFiles.map((file) => file.url).filter((url) => !existing.includes(url))
+
+      if (additions.length === 0) {
+        toast.info(tToasts('attachAlreadyThere'))
+        return
+      }
+
+      const token = await user?.getIdToken()
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          postId: post.id,
+          userId: user?.uid,
+          content: { ...post.content, mediaUrls: [...existing, ...additions] },
+        }),
+      })
+
+      // error-reporting: log-only — the body of a non-OK response may not be
+      // JSON; the empty object feeds the message fallback below
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.success) {
+        // The update route validates media against the bound platform, so a
+        // file that platform will not take comes back as a real message.
+        toast.error(data.error || tToasts('attachError'))
+        return
+      }
+
+      toast.success(tToasts('attachSuccess', { count: additions.length }))
+      setSelected(new Set())
+      await Promise.all([refreshPosts(), loadMediaFiles()])
+    } catch (error) {
+      reportHandledError(error, 'media_page.attach_to_post')
+      toast.error(tToasts('attachError'))
+    } finally {
+      setAttaching(false)
+    }
+  }
+
+  const openPreview = (file: MediaFile) => {
+    setPreviewMediaUrls([file.url])
+    setPreviewMediaIndex(0)
+  }
+
   if (!currentWorkspace) {
     return <BrandedLoading variant="inline" />
   }
 
-  return (
-    <>
-      <PageShell>
-        <PageHeader
-          title="Media library"
-          meta={filteredMedia.length > 0 ? `${filteredMedia.length}` : undefined}
-          actions={
-            <RaisedButton
-              variant="primary"
-              onClick={handleUploadClick}
-              disabled={uploading}
-              className="gap-2 px-4 py-2 font-sans text-[13px] font-semibold"
-            >
-              <Upload className="w-4 h-4" />
-              {uploading ? t('loading') : t('uploadMedia')}
-            </RaisedButton>
-          }
+  const hasAnyMedia = mediaFiles.length > 0
+  const countChip =
+    formatBytes(totalBytes) === null
+      ? t('countChip', { count: mediaFiles.length })
+      : t('countChipWithSize', { count: mediaFiles.length, size: formatBytes(totalBytes) as string })
+
+  const gridClass =
+    density === 'compact'
+      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4'
+      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'
+
+  const renderFiles = (files: MediaFile[]) => (
+    <div className={density === 'list' ? 'flex flex-col gap-2' : gridClass}>
+      {files.map((file) => (
+        <MediaCard
+          key={file.id}
+          file={file}
+          density={density}
+          selected={selected.has(file.id)}
+          dimensions={dimensions[file.id]}
+          unusedLabel={t('unused')}
+          usedLabel={t('usedInPosts')}
+          onOpen={() => openPreview(file)}
+          onToggleSelect={() => toggleSelect(file.id)}
+          onMeasure={(size) => measure(file.id, size)}
         />
+      ))}
+    </div>
+  )
 
-        {/* Media Grid */}
-        {loading ? (
-          <BrandedLoading variant="inline" message={t('loading')} />
-        ) : filteredMedia.length > 0 ? (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {paginatedMedia.map((file) => {
-              const kind = resolveMediaKind(file)
-              const Icon = getFileIcon(kind)
+  return (
+    <PageShell bleed>
+      {/* Topbar */}
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
+        <div className="flex items-center gap-3">
+          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
+            {t('title')}
+          </h1>
+          {hasAnyMedia && (
+            <span className="px-2 py-[5px] bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[10px] font-semibold tracking-[0.09em] text-ink-muted">
+              {countChip}
+            </span>
+          )}
+        </div>
 
+        <div className="flex items-center gap-2.5">
+          {hasAnyMedia && (
+            <div
+              role="group"
+              aria-label={t('density.label')}
+              className="flex border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden"
+            >
+              {DENSITIES.map(({ key, Icon }, i) => {
+                const active = density === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setDensity(key)}
+                    aria-pressed={active}
+                    aria-label={t(`density.${key}`)}
+                    title={t(`density.${key}`)}
+                    className={cn(
+                      'w-[34px] h-[34px] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
+                      i < DENSITIES.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
+                      active ? 'bg-flame-tint text-flame' : 'bg-paper text-[#8C857D] hover:text-ink'
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          <RaisedButton
+            variant="primary"
+            onClick={handleUploadClick}
+            disabled={uploading}
+            className="flex items-center gap-2 px-[17px] py-2.5 font-sans text-[13px] font-semibold"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            {uploading ? t('uploadingShort') : t('uploadMedia')}
+          </RaisedButton>
+        </div>
+      </header>
+
+      {/* Toolbar */}
+      {hasAnyMedia && (
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 border-b border-rule">
+          <div className="flex shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
+            {TYPE_TABS.map((tab, i) => {
+              const active = typeTab === tab
               return (
-                <Card
-                  key={file.id}
-                  className="border border-rule bg-paper overflow-hidden group cursor-pointer transition-colors hover:border-flame"
-                  onClick={() => {
-                    // Open preview dialog directly, like in posts table
-                    setPreviewMediaUrls([file.url])
-                    setPreviewMediaIndex(0)
-                  }}
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setTypeTab(tab)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex items-center gap-[7px] px-[14px] py-[9px] font-sans text-[13px] transition-colors',
+                    i < TYPE_TABS.length - 1 && 'border-r-[1.5px] border-ink',
+                    active
+                      ? 'bg-flame-tint text-ink font-semibold'
+                      : 'bg-paper text-ink-soft hover:bg-band'
+                  )}
                 >
-                  <div className="relative aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
-                    {kind === 'image' ? (
-                      (() => {
-                        // Check if it's already a proxy URL (old records)
-                        const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
-                        // Check if it's a Firebase Storage URL
-                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
-                        
-                        let imageUrl: string;
-                        if (isProxyUrl) {
-                          // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
-                          imageUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
-                        } else if (isFirebaseStorage) {
-                          // Direct Firebase Storage URL - wrap in proxy
-                          imageUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
-                        } else {
-                          // Other URL - use as-is
-                          imageUrl = file.url;
-                        }
-                        
-                        return (
-                          <Image 
-                            src={imageUrl} 
-                            alt={file.name}
-                            fill
-                            className="object-contain"
-                            unoptimized
-                            onError={(e) => {
-                              // Fallback if image fails to load
-                              const target = e.target as HTMLImageElement;
-                              target.style.display = 'none';
-                            }}
-                          />
-                        );
-                      })()
-                    ) : kind === 'video' ? (
-                      (() => {
-                        // Check if it's already a proxy URL (old records)
-                        const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
-                        // Check if it's a Firebase Storage URL
-                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
-
-                        let videoUrl: string;
-                        if (isProxyUrl) {
-                          // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
-                          videoUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
-                        } else if (isFirebaseStorage) {
-                          // Direct Firebase Storage URL - wrap in proxy
-                          videoUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
-                        } else {
-                          // Other URL - use as-is
-                          videoUrl = file.url;
-                        }
-
-                        return (
-                          <video
-                            src={videoUrl}
-                            className="w-full h-full object-cover"
-                            preload="metadata"
-                            muted
-                            playsInline
-                            autoPlay
-                            loop
-                            onError={(e) => {
-                              // Fallback if video fails to load
-                              const target = e.target as HTMLVideoElement;
-                              target.style.display = 'none';
-                            }}
-                          >
-                            <source src={videoUrl} type="video/mp4" />
-                          </video>
-                        );
-                      })()
-                    ) : kind === 'document' && /\.pdf$/i.test(file.name) ? (
-                      (() => {
-                        const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
-                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
-
-                        let pdfUrl: string;
-                        if (isProxyUrl) {
-                          pdfUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
-                        } else if (isFirebaseStorage) {
-                          pdfUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
-                        } else {
-                          pdfUrl = file.url;
-                        }
-
-                        return (
-                          <>
-                            <iframe
-                              src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
-                              className="absolute inset-0 w-full h-full pointer-events-none"
-                              title={file.name}
-                            />
-                            <div className="absolute inset-0" />
-                          </>
-                        );
-                      })()
-                    ) : (
-                      <Icon className="w-16 h-16 text-gray-400"/>
+                  {t(`typeTabs.${tab}`)}
+                  <span
+                    className={cn(
+                      'font-mono text-[11px] font-semibold tabular-nums',
+                      active ? 'text-flame' : 'text-[#8C857D]'
                     )}
-                    
-                    {/* Overlay on hover */}
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-white hover:bg-white/20"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleDownload(file)
-                        }}
-                        title={tActions('titleDownload')}
-                      >
-                        <Download className="h-4 w-4" />
-                      </Button>
-                      {file.usedInPosts === 0 && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-white hover:bg-white/20"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleDelete(file)
-                          }}
-                          title={tActions('titleDelete')}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  
-                  <CardContent className="p-3">
-                    <p className="text-sm font-medium text-palette-navy truncate mb-1">
-                      {file.name}
-                    </p>
-                    <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
-                      <span className="capitalize">{kind === 'image' ? tFilters('image') : kind === 'video' ? tFilters('video') : kind === 'document' ? 'PDF' : tFilters('other')}</span>
-                      {file.usedInPosts > 0 && (
-                        <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-band text-ink-muted border-rule">
-                          {tBadge('usedIn', { count: file.usedInPosts })}
-                        </Badge>
-                      )}
-                    </div>
-                    {file.tags && file.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {file.tags.slice(0, 2).map((tag, idx) => (
-                          <Badge key={idx} variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-flame-tint text-flame border-flame">
-                            {tag}
-                          </Badge>
-                        ))}
-                        {file.tags.length > 2 && (
-                          <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-[0.08em] bg-band text-ink-muted border-rule">
-                            +{file.tags.length - 2}
-                          </Badge>
-                        )}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                  >
+                    {counts[tab]}
+                  </span>
+                </button>
               )
             })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 w-[220px] max-w-full px-3 py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
+              <Search className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
+                className="w-full bg-transparent font-sans text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
+              />
             </div>
 
-            {/* Pagination - only show when there are more items than fit on one page */}
-            {!loading && filteredMedia.length > itemsPerPage && (
-              <div className="mt-6 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
-                    {tPagination('showing')} <span className="text-palette-navy font-semibold">{startIndex + 1}</span> {tPagination('to')} <span className="text-palette-navy font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> {tPagination('of')} <span className="text-palette-navy font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? tPagination('item') : tPagination('items')}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">{tPagination('itemsPerPage')}</span>
-                    <Select value={itemsPerPage.toString()} onValueChange={(value) => setItemsPerPage(Number(value))}>
-                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                        <SelectItem value="200">200</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                {totalPages > 1 && (
-                  <div className="flex items-center">
-                    <Pagination>
-                      <PaginationContent>
-                        <PaginationItem>
-                          <PaginationPrevious
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              if (currentPage > 1) setCurrentPage(currentPage - 1)
-                            }}
-                            className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                          />
-                        </PaginationItem>
-                        
-                        {(() => {
-                          const pages: (number | 'ellipsis')[] = []
-                          
-                          // Always show first page
-                          pages.push(1)
-                          
-                          // Add ellipsis if there's a gap after page 1
-                          if (currentPage > 3) {
-                            pages.push('ellipsis')
-                          }
-                          
-                          // Add pages around current page
-                          for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
-                            if (i !== 1 && i !== totalPages) {
-                              pages.push(i)
-                            }
-                          }
-                          
-                          // Add ellipsis if there's a gap before last page
-                          if (currentPage < totalPages - 2) {
-                            pages.push('ellipsis')
-                          }
-                          
-                          // Always show last page (if more than 1 page)
-                          if (totalPages > 1) {
-                            pages.push(totalPages)
-                          }
-                          
-                          // Remove duplicates
-                          const uniquePages: (number | 'ellipsis')[] = []
-                          let lastWasEllipsis = false
-                          pages.forEach((page) => {
-                            if (page === 'ellipsis') {
-                              if (!lastWasEllipsis) {
-                                uniquePages.push('ellipsis')
-                                lastWasEllipsis = true
-                              }
-                            } else {
-                              if (!uniquePages.includes(page)) {
-                                uniquePages.push(page)
-                                lastWasEllipsis = false
-                              }
-                            }
-                          })
-                          
-                          return uniquePages.map((page, idx) => {
-                            if (page === 'ellipsis') {
-                              return (
-                                <PaginationItem key={`ellipsis-${idx}`}>
-                                  <PaginationEllipsis />
-                                </PaginationItem>
-                              )
-                            }
-                            return (
-                              <PaginationItem key={page}>
-                                <PaginationLink
-                                  href="#"
-                                  onClick={(e) => {
-                                    e.preventDefault()
-                                    setCurrentPage(page)
-                                  }}
-                                  isActive={currentPage === page}
-                                  className={cn(
-                                    "cursor-pointer",
-                                    currentPage === page 
-                                      ? "bg-gray-200 text-gray-900 border-0 shadow-sm hover:bg-gray-300 font-semibold"
-                                      : "hover:bg-gray-100"
-                                  )}
-                                >
-                                  {page}
-                                </PaginationLink>
-                              </PaginationItem>
-                            )
-                          })
-                        })()}
-                        
-                        <PaginationItem>
-                          <PaginationNext
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              if (currentPage < totalPages) setCurrentPage(currentPage + 1)
-                            }}
-                            className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                          />
-                        </PaginationItem>
-                      </PaginationContent>
-                    </Pagination>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        ) : (
+            <div className="relative flex items-center gap-2 px-3 py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
+              <ArrowUpDown className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+                aria-label={t('sort.label')}
+                className="appearance-none bg-transparent pr-4 font-sans text-[13px] text-ink-soft focus:outline-none cursor-pointer"
+              >
+                {SORTS.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`sort.${key}`)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 w-3 h-3 text-[#8C857D]" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Selection bar */}
+      {selectedFiles.length > 0 && (
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[11px] bg-flame-tint border-b-[1.5px] border-flame">
+          <div className="flex items-center gap-[11px]">
+            <span className="flex h-[15px] w-[15px] items-center justify-center rounded-[3px] bg-flame">
+              <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+            </span>
+            <span className="font-sans text-[13px] font-semibold text-ink">
+              {t('selection.count', { count: selectedFiles.length })}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-[9px]">
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              disabled={attaching}
+              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
+            >
+              <Paperclip className="w-[13px] h-[13px]" />
+              {attaching ? t('selection.attaching') : t('selection.attach')}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadSelected}
+              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors"
+            >
+              <Download className="w-[13px] h-[13px]" />
+              {t('selection.download')}
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-[#B3261E] hover:bg-band transition-colors"
+            >
+              <Trash2 className="w-[13px] h-[13px]" />
+              {t('selection.delete')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelected(new Set())}
+              className="px-1 font-sans text-[12px] font-semibold text-ink-soft hover:text-ink transition-colors"
+            >
+              {t('selection.clear')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Library */}
+      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8">
+        {loading ? (
+          <BrandedLoading variant="inline" message={t('loading')} />
+        ) : filtered.length === 0 ? (
           <AppEmptyState
             icon={ImageIcon}
-            title={
-              searchQuery || typeFilter.length > 0
-                ? tEmpty('noMatches')
-                : tEmpty('noMedia')
-            }
+            title={hasAnyMedia ? tEmpty('noMatches') : tEmpty('noMedia')}
             description={
-              searchQuery || typeFilter.length > 0
-                ? tEmpty('noMatchesDescription')
-                : tEmpty('noMediaDescription')
+              hasAnyMedia ? tEmpty('noMatchesDescription') : tEmpty('noMediaDescription')
             }
             action={
-              !searchQuery && typeFilter.length === 0 ? (
+              hasAnyMedia ? undefined : (
                 <RaisedButton
                   variant="primary"
                   onClick={handleUploadClick}
-                  className="gap-2 px-5 py-2.5 font-sans text-[13px] font-semibold"
+                  disabled={uploading}
+                  className="gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
                 >
-                  <Upload className="w-4 h-4" />
+                  <Upload className="w-3.5 h-3.5" />
                   {tEmpty('uploadFirst')}
                 </RaisedButton>
-              ) : undefined
+              )
             }
           />
-        )}
-      </PageShell>
+        ) : (
+          <>
+            {grouped
+              ? grouped.map(({ key, files }) => (
+                  <section key={key}>
+                    <div className="flex items-center justify-between px-[2px] pt-[18px] pb-2.5">
+                      <h2 className="font-mono text-[9px] font-semibold tracking-[0.155em] text-ink">
+                        {t(`groups.${key}`)}
+                      </h2>
+                      <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
+                        {t('groupCount', { count: files.length })}
+                        {/* Unused is the reason to look at an old group at all —
+                            it is what you would clear out or finally use. */}
+                        {(() => {
+                          const unused = files.filter((file) => file.usedInPosts === 0).length
+                          return unused > 0 ? ` · ${t('groupUnused', { count: unused })}` : null
+                        })()}
+                      </span>
+                    </div>
+                    {renderFiles(files)}
+                  </section>
+                ))
+              : <div className="pt-[18px]">{renderFiles(shown)}</div>}
 
-      {/* Hidden file input for direct upload */}
+            {filtered.length > shown.length && (
+              <div className="flex justify-center pt-6">
+                <button
+                  type="button"
+                  onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                  className="px-4 py-2 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] font-semibold text-ink-soft hover:border-ink hover:text-ink transition-colors"
+                >
+                  {t('showMore', { count: filtered.length - shown.length })}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
       <input
         ref={fileInputRef}
         type="file"
@@ -862,98 +775,19 @@ export default function MediaPage() {
         className="hidden"
       />
 
-      {/* View Media Dialog - Details Only */}
-      {selectedMedia && (
-        <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="bg-white border-gray-300 max-w-3xl">
-            <DialogHeader>
-              <DialogTitle className="text-palette-navy">{tDetails('title')}</DialogTitle>
-            </DialogHeader>
-            
-            <div className="space-y-4 py-4">
-              {/* Details */}
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-sm text-gray-500">{tDetails('filename')}</Label>
-                  <p className="text-palette-navy font-medium">{selectedMedia.name}</p>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-sm text-gray-500">{tDetails('type')}</Label>
-                    <p className="text-palette-navy font-medium capitalize">{selectedMedia.type === 'image' ? tFilters('image') : selectedMedia.type === 'video' ? tFilters('video') : tFilters('other')}</p>
-                  </div>
-                  
-                  <div>
-                    <Label className="text-sm text-gray-500">{tDetails('usedInPosts')}</Label>
-                    <p className="text-palette-navy font-medium">{selectedMedia.usedInPosts} {selectedMedia.usedInPosts === 1 ? tDetails('post') : tDetails('posts')}</p>
-                  </div>
-                </div>
+      <DraftSelectionDialog
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        drafts={attachablePosts}
+        isLoading={false}
+        onSelectDraft={handleAttachToPost}
+        socialAccounts={socialAccounts}
+        title={t('attach.title', { count: selectedFiles.length })}
+        description={t('attach.description')}
+        emptyLabel={t('attach.empty')}
+      />
 
-                <div>
-                  <Label className="text-sm text-gray-500">{tDetails('uploaded')}</Label>
-                  <p className="text-palette-navy font-medium">
-                    {selectedMedia.uploadedAt.toLocaleDateString(locale, { 
-                      weekday: 'long', 
-                      year: 'numeric', 
-                      month: 'long', 
-                      day: 'numeric' 
-                    })}
-                  </p>
-                </div>
-
-                {selectedMedia.tags && selectedMedia.tags.length > 0 && (
-                  <div>
-                    <Label className="text-sm text-gray-500">{tDetails('tags')}</Label>
-                    <div className="flex flex-wrap gap-2 mt-1">
-                      {selectedMedia.tags.map((tag, idx) => (
-                        <Badge key={idx} variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter className="gap-2">
-              <Button
-                variant="outline"
-                onClick={() => handleDownload(selectedMedia)}
-                className="border-gray-300"
-              >
-                <Download className="h-4 w-4 mr-2" />
-                {tDetails('download')}
-              </Button>
-              
-              {selectedMedia.usedInPosts === 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={async () => {
-                    await handleDelete(selectedMedia)
-                    setViewDialogOpen(false)
-                  }}
-                  className="bg-red-600"
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  {tDetails('delete')}
-                </Button>
-              )}
-              
-              <Button
-                onClick={() => setViewDialogOpen(false)}
-                className="bg-palette-dark hover:bg-palette-dark/80"
-              >
-                {tDetails('close')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Media Preview Dialog */}
-      {previewMediaUrls && previewMediaUrls.length > 0 && (
+      {previewMediaUrls && (
         <MediaPreviewDialog
           mediaUrls={previewMediaUrls}
           initialIndex={previewMediaIndex}
@@ -961,7 +795,6 @@ export default function MediaPage() {
           onOpenChange={(open) => !open && setPreviewMediaUrls(null)}
         />
       )}
-    </>
+    </PageShell>
   )
 }
-

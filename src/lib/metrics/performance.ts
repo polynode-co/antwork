@@ -1,0 +1,362 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
+import type { PlatformMetrics, ScheduledPost, SocialAccount } from '@/types/database';
+import { buildMetricCells } from './build-cells';
+import { capabilityVariantFor, reachBasisFor } from './capabilities';
+import {
+  ENGAGEMENT_FIELDS,
+  isSummable,
+  sumCells,
+  supportsRate,
+  type MetricCell,
+  type ReachBasis,
+} from './metric-model';
+import { expandPostPlatforms, UNATTRIBUTED } from './resolve-platform';
+
+const adminDb = getAdminDb();
+
+export interface PerformanceRow {
+  postId: string;
+  platform: string;
+  text: string;
+  publishedAt: string | null;
+  accountId?: string;
+  campaignId?: string;
+  metrics: Record<CumulativeMetricField, MetricCell>;
+  /** likes + comments + shares, null when none of the three was measured. */
+  engagement: number | null;
+  /** Only where the denominator supports one. See `supportsRate`. */
+  rate: number | null;
+  degraded: CumulativeMetricField[];
+}
+
+export interface PlatformSummary {
+  platform: string;
+  postCount: number;
+  reachBasis?: ReachBasis;
+  /** Totals over `measured` cells only. `null` where nothing was measurable. */
+  totals: Partial<Record<CumulativeMetricField, number | null>>;
+  engagement: number | null;
+  rate: number | null;
+  /**
+   * Counters we expected to have and don't — a failed read carried forward, or
+   * a post never successfully measured.
+   *
+   * Deliberately NOT the count of cells missing from the totals. Half of those
+   * are `unsupported`: Pinterest has no likes endpoint and never will, and
+   * counting that as something "not measured" fills a LinkedIn card's
+   * "counters not measured" line with fields nobody could ever have supplied. A number the reader cannot act on
+   * reads as a fault report, so only the actionable gaps are counted here.
+   */
+  skipped: number;
+  /** Oldest `fetchedAt` contributing, so a card can say how current it is. */
+  asOf: string | null;
+}
+
+/**
+ * A connected account, as the filter needs it.
+ *
+ * Not restricted to accounts with posts in the window: a CONNECTED account that
+ * published nothing this period is exactly the case a reader wants to select
+ * and see stated, and dropping it turns "you posted nothing" into "this account
+ * does not exist".
+ *
+ * The one combination that is dropped is disconnected AND silent in the window.
+ * A disconnected account whose posts are still in view has to stay, or its
+ * numbers are in the totals with no way to isolate them; one with nothing in
+ * view is a dead row that only makes the list longer.
+ *
+ * Tokens and ids are not on this shape and must not be added — it crosses to
+ * the browser.
+ */
+export interface PerformanceAccount {
+  id: string;
+  platform: string;
+  name: string;
+  handle: string;
+  imageUrl?: string;
+  /** A disconnected account keeps its history, and the filter says so. */
+  isActive: boolean;
+  /** Posts by this account inside the window. */
+  postCount: number;
+}
+
+export interface WorkspacePerformance {
+  window: { from: string; to: string };
+  /** Everything the filter can offer. */
+  accounts: PerformanceAccount[];
+  platforms: PlatformSummary[];
+  rows: PerformanceRow[];
+  rowCount: number;
+  /** How many rows carry at least one carried-forward counter. */
+  degradedRows: number;
+  /**
+   * The same summaries over the preceding window of equal length, present only
+   * when `compare` was asked for. Platforms with no posts in that window are
+   * absent rather than zeroed — nothing published is not a score of nothing.
+   */
+  previous?: PlatformSummary[];
+}
+
+export interface PerformanceQuery {
+  from: Date;
+  to: Date;
+  platform?: string;
+  /** One connected account. Narrower than `platform`, and wins over it. */
+  accountId?: string;
+  limit?: number;
+  /**
+   * Also summarise the equally-long window immediately before `from`, so a card
+   * can say "+34% vs the previous 30 days".
+   *
+   * Done in one Firestore read over the doubled range rather than a second
+   * round trip, because the two cohorts have to be built by the same code from
+   * the same capability table or the delta compares two different definitions.
+   */
+  compare?: boolean;
+}
+
+/**
+ * Everything the analytics page and the MCP `get_performance` tool report.
+ *
+ * One implementation, two callers — today the web page reads `daily_metrics`
+ * deltas while the MCP tool reads lifetime `platformMetrics` of the 50 most
+ * recent posts, so the same question has two answers depending on where it is
+ * asked. Neither is wrong on its own; they simply measure different things
+ * under the same field names.
+ *
+ * The window selects POSTS BY `publishedAt`, and every number is that post's
+ * lifetime total as of its last successful read. That is a deliberate change of
+ * meaning from the daily rollup, and it buys three things the rollup cannot:
+ * the figures match what the user sees when they open the post on LinkedIn,
+ * the cards sum over exactly the rows the table lists, and nothing depends on a
+ * cron that is a day behind, lumpy by refresh tier, and blank past 30 days.
+ */
+export async function buildWorkspacePerformance(
+  workspaceId: string,
+  query: PerformanceQuery,
+): Promise<WorkspacePerformance> {
+  const limit = Math.min(Math.max(query.limit ?? 200, 1), 500);
+
+  // With `compare` the read spans both cohorts, so the cap has to cover both or
+  // the older one is silently truncated — and a truncated denominator is worse
+  // than no comparison, because it reads as a real decline.
+  const queryFrom = query.compare ? previousWindowStart(query.from, query.to) : query.from;
+  const readLimit = query.compare ? Math.min(limit * 2, 1000) : limit;
+
+  // Needs the (workspaceId, status, publishedAt DESC) composite index. At
+  // collection scope a missing composite errors; at group scope it returns
+  // zero rows silently, which is why this is deliberately a collection query.
+  const snapshot = await adminDb
+    .collection('posts')
+    .where('workspaceId', '==', workspaceId)
+    .where('status', '==', 'published')
+    .where('publishedAt', '>=', queryFrom)
+    .where('publishedAt', '<=', query.to)
+    .orderBy('publishedAt', 'desc')
+    .limit(readLimit)
+    .get();
+
+  const accountsSnapshot = await adminDb
+    .collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
+    .get();
+
+  const accounts = accountsSnapshot.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as Omit<SocialAccount, 'id'>),
+  }));
+
+  const rows: PerformanceRow[] = [];
+
+  for (const doc of snapshot.docs) {
+    const post = { id: doc.id, ...(doc.data() as Omit<ScheduledPost, 'id'>) };
+    // Soft-deleted posts keep their metrics_history for the rollup but must not
+    // appear in a report.
+    if (post.deletedAt) continue;
+
+    for (const platform of expandPostPlatforms(post, accounts)) {
+      const stored = post.platformMetrics?.[platform as keyof NonNullable<ScheduledPost['platformMetrics']>] as
+        | PlatformMetrics
+        | undefined;
+
+      const account = accounts.find((a) => a.id === post.accountId);
+      const variant =
+        platform === UNATTRIBUTED
+          ? undefined
+          : capabilityVariantFor(platform, account, {
+              impressions: stored?.metrics?.impressions,
+              reach: stored?.metrics?.reach,
+              basis: stored?.basis,
+            });
+
+      const metrics = buildMetricCells(platform, stored, variant);
+      const engagement = sumCells(ENGAGEMENT_FIELDS.map((f) => metrics[f])).total;
+      const reach = metrics.impressions;
+
+      rows.push({
+        postId: post.id,
+        platform,
+        text: post.content?.text ?? '',
+        publishedAt: toIso(post.publishedAt),
+        accountId: post.accountId,
+        campaignId: post.campaignId,
+        metrics,
+        engagement,
+        rate: rateFor(engagement, reach),
+        degraded: stored?.degradedFields ?? [],
+      });
+    }
+  }
+
+  // Account is the narrower filter, so it wins. Both are applied server-side
+  // rather than in the browser because `previous` arrives already aggregated —
+  // a client-side filter could not narrow the cohort it is compared against.
+  const filtered = query.accountId
+    ? rows.filter((r) => r.accountId === query.accountId)
+    : query.platform
+      ? rows.filter((r) => r.platform === query.platform)
+      : rows;
+
+  // `publishedAt` is null only for a post whose timestamp never got written.
+  // It cannot be placed in either cohort, so it stays in the current one, where
+  // the table can at least show it, and is excluded from the comparison.
+  const fromMs = query.from.getTime();
+  const inWindow = (r: PerformanceRow) => !r.publishedAt || Date.parse(r.publishedAt) >= fromMs;
+
+  const current = query.compare ? filtered.filter(inWindow) : filtered;
+  const previous = query.compare ? filtered.filter((r) => !inWindow(r)) : [];
+
+  return {
+    window: { from: query.from.toISOString(), to: query.to.toISOString() },
+    accounts: describeAccounts(accounts, current),
+    platforms: summarise(current),
+    rows: current,
+    rowCount: current.length,
+    degradedRows: current.filter((r) => r.degraded.length > 0).length,
+    ...(query.compare ? { previous: summarise(previous) } : {}),
+  };
+}
+
+/**
+ * The account list the filter renders, with how many posts each has in view.
+ *
+ * The count is taken from the CURRENT cohort only. Including the comparison
+ * window would make the filter promise posts that the page will not then show.
+ */
+function describeAccounts(
+  accounts: Array<{ id: string } & Partial<SocialAccount>>,
+  rows: PerformanceRow[],
+): PerformanceAccount[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (row.accountId) counts.set(row.accountId, (counts.get(row.accountId) ?? 0) + 1);
+  }
+
+  return accounts
+    .map((a) => ({
+      id: a.id,
+      platform: a.platform ?? '',
+      name: a.accountName ?? a.accountHandle ?? a.id,
+      handle: a.accountHandle ?? '',
+      imageUrl: a.profileImageUrl,
+      isActive: a.isActive !== false,
+      postCount: counts.get(a.id) ?? 0,
+    }))
+    .filter((a) => a.platform && (a.postCount > 0 || a.isActive))
+    .sort(
+      (a, b) =>
+        a.platform.localeCompare(b.platform) || b.postCount - a.postCount || a.name.localeCompare(b.name),
+    );
+}
+
+/** The start of the equally-long window immediately before `from`. */
+function previousWindowStart(from: Date, to: Date): Date {
+  return new Date(from.getTime() - (to.getTime() - from.getTime()));
+}
+
+/**
+ * Per-platform summaries. Deliberately no workspace-wide total.
+ *
+ * Summing a LinkedIn impression, a TikTok view and a Facebook reach produces a
+ * number with no unit, and it was the denominator of the headline engagement
+ * rate. There is no cross-platform figure on the page any more except the post
+ * count, which is the one thing that genuinely adds up.
+ */
+function summarise(rows: PerformanceRow[]): PlatformSummary[] {
+  const byPlatform = new Map<string, PerformanceRow[]>();
+  for (const row of rows) {
+    const list = byPlatform.get(row.platform) ?? [];
+    list.push(row);
+    byPlatform.set(row.platform, list);
+  }
+
+  const summaries: PlatformSummary[] = [];
+
+  for (const [platform, platformRows] of byPlatform) {
+    const totals: PlatformSummary['totals'] = {};
+
+    for (const field of Object.keys(platformRows[0].metrics) as CumulativeMetricField[]) {
+      totals[field] = sumCells(platformRows.map((r) => r.metrics[field])).total;
+    }
+
+    // Only the gaps that could close. `sumCells` reports every cell it left
+    // out, `unsupported` ones included, and those are permanent properties of
+    // the platform's API rather than a measurement we are still missing.
+    const skipped = platformRows
+      .flatMap((r) => Object.values(r.metrics))
+      .filter((c) => c.state === 'unreadable' || c.state === 'never_fetched').length;
+
+    const engagement = sumCells(
+      platformRows.flatMap((r) => ENGAGEMENT_FIELDS.map((f) => r.metrics[f])),
+    ).total;
+
+    const asOfValues = platformRows
+      .map((r) => r.metrics.impressions.asOf)
+      .filter((v): v is string => Boolean(v))
+      .sort();
+
+    const basis = platform === UNATTRIBUTED ? undefined : reachBasisFor(platform);
+
+    summaries.push({
+      platform,
+      postCount: new Set(platformRows.map((r) => r.postId)).size,
+      reachBasis: basis,
+      totals,
+      engagement,
+      rate: supportsRate(basis) ? ratio(engagement, totals.impressions ?? null) : null,
+      skipped,
+      asOf: asOfValues[0] ?? null,
+    });
+  }
+
+  // Biggest first, but `unattributed` always last — it is a residue, not a
+  // platform, and it should never head the list.
+  return summaries.sort((a, b) => {
+    if (a.platform === UNATTRIBUTED) return 1;
+    if (b.platform === UNATTRIBUTED) return -1;
+    return b.postCount - a.postCount;
+  });
+}
+
+/** A rate only where the denominator was measured AND means something. */
+function rateFor(engagement: number | null, reach: MetricCell): number | null {
+  if (!isSummable(reach) || !supportsRate(reach.basis)) return null;
+  return ratio(engagement, reach.value);
+}
+
+function ratio(numerator: number | null, denominator: number | null): number | null {
+  if (numerator == null || denominator == null || denominator === 0) return null;
+  return Math.round((numerator / denominator) * 1000) / 10;
+}
+
+function toIso(value: unknown): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object' && value !== null && 'toDate' in value) {
+    const d = (value as { toDate: () => Date }).toDate();
+    return d instanceof Date ? d.toISOString() : null;
+  }
+  return null;
+}

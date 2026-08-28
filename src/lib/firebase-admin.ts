@@ -1,4 +1,5 @@
 import admin from 'firebase-admin';
+import { GoogleAuth } from 'google-auth-library';
 import { getConfig } from './config';
 
 /**
@@ -12,23 +13,14 @@ export function initializeAdmin() {
 
   const config = getConfig();
 
-  // In production (Cloud Run), use Application Default Credentials
-  // In local dev, explicitly set projectId from environment config
-  let app: admin.app.App;
-  if (process.env.NODE_ENV === 'production') {
-    app = admin.initializeApp({
-      credential: admin.credential.applicationDefault(),
-      projectId: config.projectId,
-      storageBucket: config.firebase.storageBucket,
-    });
-  } else {
-    // Local development: use projectId from environment config
-    app = admin.initializeApp({
-      credential: admin.credential.applicationDefault(),
-      projectId: config.projectId,
-      storageBucket: config.firebase.storageBucket,
-    });
-  }
+  // Application Default Credentials everywhere: the service account on Cloud
+  // Run, whatever `gcloud auth application-default login` left behind locally.
+  // This used to branch on NODE_ENV into two identical initializeApp calls.
+  const app: admin.app.App = admin.initializeApp({
+    credential: admin.credential.applicationDefault(),
+    projectId: config.projectId,
+    storageBucket: config.firebase.storageBucket,
+  });
 
   // Tolerate undefined fields on writes — e.g. social-account callbacks that
   // construct documents from third-party OAuth responses where optional
@@ -67,28 +59,62 @@ export async function verifyIdToken(token: string) {
 }
 
 /**
- * Check if we have credentials that support URL signing
- * In local dev without service account credentials, this will return false
- * 
- * URL signing requires a service account key with client_email.
- * In production (Cloud Run), Application Default Credentials work with proper IAM roles.
- * In local dev, we need GOOGLE_APPLICATION_CREDENTIALS pointing to a service account key.
+ * The service-account identity `getSignedUrl` would sign as, or null.
+ *
+ * V4 signing needs a service account, one way or the other: a private key from
+ * a key file, or — with no key, which is the Cloud Run case — the IAM
+ * `signBlob` API, which still has to know WHICH service account it is signing
+ * as. Both paths come down to the credential exposing a `client_email`. A plain
+ * user credential from `gcloud auth application-default login` has none, so it
+ * can never sign.
+ *
+ * Cached only on success. A `null` is retried, because it is cheap to re-read a
+ * local credential file and because the fix for a null is to change the
+ * credentials — which should take effect without a restart.
  */
-export function canSignUrls(): boolean {
-  // In production, assume we have proper credentials (Cloud Run provides ADC)
-  if (process.env.NODE_ENV === 'production') {
-    return true;
-  }
-  
-  // In local dev, check if we have a service account key file
-  // This is the most reliable indicator that we can sign URLs
-  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    return true;
-  }
-  
-  // If neither condition is met, we likely can't sign URLs
-  // (local dev without service account credentials)
-  return false;
+let signingIdentity: Promise<string | null> | null = null;
+
+function getSigningIdentity(): Promise<string | null> {
+  if (signingIdentity) return signingIdentity;
+
+  const pending = new GoogleAuth({
+    scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+  })
+    .getCredentials()
+    .then((credentials) => credentials?.client_email ?? null)
+    // error-reporting: log-only — a failed credential lookup means "cannot
+    // sign", which the caller already handles: the upload route answers a clear
+    // 500 and the read route falls back to an unsigned URL. Unreachable on ADC,
+    // which resolves to an empty object rather than throwing; a metadata-server
+    // blip on Cloud Run is what would land here.
+    .catch(() => null);
+
+  signingIdentity = pending;
+  pending.then((email) => {
+    if (!email) signingIdentity = null;
+  });
+
+  return pending;
+}
+
+/**
+ * Whether this process can mint signed storage URLs.
+ *
+ * ASKS, rather than guessing. The previous version inferred it from the
+ * environment and got both cases wrong:
+ *
+ *   - `NODE_ENV === 'production'` returned true unconditionally, so a genuine
+ *     misconfiguration in a deployed environment surfaced as an opaque GCS
+ *     error instead of the clear message this gates.
+ *   - locally it required `GOOGLE_APPLICATION_CREDENTIALS`, which is set only
+ *     by the service-account key file route. Org policy
+ *     (`iam.disableServiceAccountKeyCreation`) forbids minting those keys, and
+ *     the supported alternative — ADC with `--impersonate-service-account` —
+ *     sets no such variable. So the one setup a developer is allowed to use was
+ *     also the one this reported as unavailable.
+ */
+export async function canSignUrls(): Promise<boolean> {
+  return (await getSigningIdentity()) !== null;
 }
 
 // Export convenience instances

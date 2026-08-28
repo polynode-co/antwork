@@ -10,6 +10,11 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useTranslations } from 'next-intl';
 import { trackFlowFailure } from '@/lib/analytics';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useSubscription } from '@/hooks/use-subscription';
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 
 type Platform = 'youtube' | 'facebook' | 'linkedin';
 type AccountType = 'personal' | 'organization' | 'page';
@@ -183,6 +188,48 @@ export default function SocialAccountSelectPage() {
 
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [selectedAccounts, setSelectedAccounts] = useState<Set<string>>(new Set());
+  const { subscription } = useSubscription();
+  const isUsageBilled = subscription?.billingModel === 'usage';
+  /**
+   * Accounts already connected anywhere. The allowance is per USER, not per
+   * platform, so a second platform starts where the first left off — pricing
+   * this page as if it were the user's first two would understate the cost.
+   */
+  const [existingAccountCount, setExistingAccountCount] = useState(0);
+  useEffect(() => {
+    if (!user?.uid || !isUsageBilled) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const snapshot = await getDocs(
+          query(
+            collection(db, 'social_accounts'),
+            where('ownerId', '==', user.uid),
+            where('isActive', '==', true)
+          )
+        );
+        if (!cancelled) setExistingAccountCount(snapshot.size);
+      } catch (error) {
+        // error-reporting: log-only — the count only drives a price hint. A
+        // failure shows the conservative "everything is billed" figure rather
+        // than blocking the page, and the server is the authority regardless.
+        console.error('Could not count existing accounts:', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.uid, isUsageBilled]);
+  /**
+   * How many of the ticked accounts fall inside the allowance, and how many are
+   * billed. `existingCount` is what the user already has connected elsewhere —
+   * the allowance is per user, not per platform, so a second platform starts
+   * where the first left off.
+   */
+  const includedRemaining = Math.max(0, FREE_ACCOUNT_ALLOWANCE - existingAccountCount);
+  const billedCount = isUsageBilled
+    ? Math.max(0, selectedAccounts.size - includedRemaining)
+    : 0;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -358,6 +405,23 @@ export default function SocialAccountSelectPage() {
         }),
       });
 
+      // 402: the selection is beyond the included accounts and is a purchase.
+      // Navigate to checkout rather than showing an error — the user picked
+      // these accounts deliberately and is being asked to pay, not refused.
+      if (response.status === 402) {
+        // error-reporting: log-only — an unparseable 402 body just means we
+        // fall through to the normal refusal below, which does report.
+        const body = (await response.json().catch(() => null)) as
+          | { checkoutUrl?: string | null; error?: string }
+          | null;
+        if (body?.checkoutUrl) {
+          window.location.href = body.checkoutUrl;
+          return;
+        }
+        // No URL means checkout could not be created. Fall through to the
+        // normal refusal so the user is told something rather than nothing.
+      }
+
       if (!response.ok) {
         // `apiResponseError` and not `(await response.json()).error`: a non-OK
         // response is not guaranteed to be JSON. When this route answered with
@@ -394,6 +458,13 @@ export default function SocialAccountSelectPage() {
         platform,
         sessionId,
         selectedCount: selectedAccounts.size,
+        // Carried on this event too, not just the one `reportClientFailure`
+        // emits. This is the half that knows `selectedCount`, and the pair
+        // "refused because the plan limit was hit / with 4 selected" is the
+        // whole answer — split across two events it is a join nobody runs.
+        ...(error instanceof ApiResponseError && error.code
+          ? { refusalCode: error.code }
+          : {}),
       });
       // Only a verdict our own API actually returned is fit to show. Anything
       // else reaching here is a network failure or a bug in this file, and its
@@ -503,7 +574,11 @@ export default function SocialAccountSelectPage() {
               >
                 <Plus className="w-3.5 h-3.5 text-[#FDFCF9]" />
                 <span className="font-sans text-[13px] font-semibold text-[#FDFCF9]">
-                  {saving ? 'Connecting…' : 'Connect selected'}
+                  {saving
+                    ? 'Connecting…'
+                    : billedCount > 0
+                      ? 'Continue to payment'
+                      : 'Connect selected'}
                 </span>
               </button>
             </div>
@@ -512,6 +587,25 @@ export default function SocialAccountSelectPage() {
           <p className="font-sans text-[13px] text-[#555555]">
             Select the accounts you want to connect. You can choose multiple profiles from each platform.
           </p>
+
+          {/* Priced HERE, where the quantity is chosen, rather than sprung on a
+              Stripe card form afterwards. The user is already deciding how many;
+              this is the only place the number is theirs to change. */}
+          {isUsageBilled && selectedAccounts.size > 0 && (
+            <p className="font-sans text-[13px] text-[#1A1A1A]">
+              {billedCount > 0 ? (
+                <>
+                  <span className="font-semibold">
+                    ${billedCount * ACCOUNT_PRICE_USD}/month
+                  </span>{' '}
+                  — {includedRemaining > 0 ? `${includedRemaining} included, ` : ''}
+                  {billedCount} billed at ${ACCOUNT_PRICE_USD} each.
+                </>
+              ) : (
+                <span className="text-[#555555]">Included — nothing to pay.</span>
+              )}
+            </p>
+          )}
         </div>
 
         {/* Account sections */}

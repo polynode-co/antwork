@@ -49,6 +49,15 @@ export interface InstallPanelProps {
   gridClassName?: string
   /** Hide the built-in "PICK YOURS TO INSTALL ↓" header (parent provides one). */
   hideHeader?: boolean
+  /**
+   * Drop the idle "listening for your AI client" strip.
+   *
+   * For hosts that already show that state themselves — the Connections page
+   * puts it in the step head, so the strip repeated it a few pixels lower.
+   * Only the IDLE state goes: "waiting for Claude", the success card and the
+   * stalled warning all say things a generic pill cannot.
+   */
+  hideIdleStatus?: boolean
 }
 
 export function InstallPanel({
@@ -57,6 +66,7 @@ export function InstallPanel({
   onContinue,
   gridClassName = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
   hideHeader = false,
+  hideIdleStatus = false,
 }: InstallPanelProps) {
   const t = useTranslations('aiNative.installPanel')
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -70,7 +80,17 @@ export function InstallPanel({
   // "I won't use an AI." Optimistic so the section responds to the click rather
   // than to a profile round-trip; the durable value is the field on the user.
   const [optOutPending, setOptOutPending] = useState<boolean | null>(null)
-  const optedOut = optOutPending ?? Boolean(userProfile?.aiOptOutAt)
+
+  // Authenticated only, and not because the public hero lacks the data — it has
+  // it, which is the bug. `aiOptOutAt` is an account preference set on the
+  // connections page, and the marketing hero was reading it back: one signed-in
+  // visitor saw "You've chosen not to connect an AI" where the grid of eight
+  // clients should be, on a page whose whole job is to show what you could
+  // install. The hero does not offer the opt-out either (the action below is
+  // already gated), so it was rendering a state with no way to reach it from
+  // here and no way out of it.
+  const optedOut =
+    mode === 'authenticated' && (optOutPending ?? Boolean(userProfile?.aiOptOutAt))
 
   // Nothing to listen for once the user has said they aren't connecting one.
   const connected = useConnectedClientsPolling(mode, !optedOut)
@@ -148,7 +168,12 @@ export function InstallPanel({
       {/* Live status only in authenticated mode — public landing skips the pill
           since the hero subhead already says "No signup needed." */}
       {mode === 'authenticated' && !optedOut && (
-        <ConnectionStatus fresh={fresh} attempt={attempt} onContinue={onContinue} />
+        <ConnectionStatus
+          fresh={fresh}
+          attempt={attempt}
+          onContinue={onContinue}
+          hideIdle={hideIdleStatus}
+        />
       )}
 
       {/* Instruction label */}
@@ -177,21 +202,6 @@ export function InstallPanel({
         </div>
       ) : (
       <>
-      {/* Reads as a lead-in to the grid rather than a footnote after it: the
-          point is "if yours isn't below, it still works", which is only useful
-          before you scan the list. */}
-      {mode === 'authenticated' && (
-        <p className="font-sans text-[12px] text-ink-muted max-w-[720px] -mb-2">
-          {t.rich('footerHelp', {
-            url: () => (
-              <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
-                {ANTWORK_MCP_URL}
-              </code>
-            ),
-          })}
-        </p>
-      )}
-
       {/* Client grid */}
       <div className={`grid gap-3 ${gridClassName}`}>
         {sortedClients.map((client) => {
@@ -240,19 +250,38 @@ export function InstallPanel({
         />
       )}
 
-      {/* Footer hint — authenticated only. On the public landing the hero
-          subhead already conveys the "any MCP client" message. */}
-      {/* The escape hatch, under the grid it applies to. Quiet on purpose —
-          connecting an AI is the product, so this should be findable rather
-          than inviting. */}
+      {/* The step's foot: what to do if your client isn't in the grid, and the
+          way out if you aren't going to connect one at all. Both used to sit
+          alone — the note above the grid, the opt-out below it — which read as
+          two unrelated asides bracketing the cards. One row, because they are
+          the same sentence: this works with anything, or with nothing.
+          Authenticated only; the public landing says both in its hero. */}
       {mode === 'authenticated' && (
-        <button
-          type="button"
-          onClick={() => void setAiOptOut(true)}
-          className="self-start font-sans text-[12px] text-ink-muted underline underline-offset-2 hover:text-ink transition-colors"
-        >
-          {t('optOut.action')}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+          <p className="font-sans text-[12px] text-ink-muted max-w-[720px]">
+            {t.rich('footerHelp', {
+              // `footerHelp` carries `<url></url>`, a TAG, not a `{url}`
+              // placeholder. next-intl only treats a function value as a tag
+              // handler; against a placeholder it substitutes the value
+              // verbatim, so the function itself lands in the output and React
+              // refuses it — "Functions are not valid as a React child", logged
+              // on every render of this panel. The tag is also the only shape
+              // `t.rich` types a function for.
+              url: () => (
+                <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
+                  {ANTWORK_MCP_URL}
+                </code>
+              ),
+            })}
+          </p>
+          <button
+            type="button"
+            onClick={() => void setAiOptOut(true)}
+            className="shrink-0 font-sans text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-flame transition-colors"
+          >
+            {t('optOut.action')}
+          </button>
+        </div>
       )}
       </>
       )}
@@ -504,10 +533,12 @@ function ConnectionStatus({
   fresh,
   attempt,
   onContinue,
+  hideIdle,
 }: {
   fresh: ConnectedClient[]
   attempt: InstallAttempt | null
   onContinue?: () => void
+  hideIdle?: boolean
 }) {
   const t = useTranslations('aiNative.installPanel')
   const [stalled, setStalled] = useState(false)
@@ -551,6 +582,11 @@ function ConnectionStatus({
   }
 
   if (!connectedNow) {
+    // The host already says this. Note the two branches above still render:
+    // naming the client you just clicked, and warning that it has stalled, are
+    // both more than "listening".
+    if (hideIdle) return null
+
     return (
       <div className="inline-flex items-center gap-3 px-5 py-3 bg-[#FAF7F1] border border-[#E5E2DC] self-start">
         <Loader2 className="w-4 h-4 text-[#FF6D1F] animate-spin" />

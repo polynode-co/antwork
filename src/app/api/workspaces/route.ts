@@ -2,23 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { checkWorkspaceLimit, WorkspaceLimitReachedError } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
 /**
  * POST /api/workspaces
  *
- * Creates a workspace for the authenticated user, subject to the plan's
- * workspace limit.
+ * Creates a workspace for the authenticated user. No plan caps how many they
+ * may have — see `PLAN_LIMITS` in `lib/plan-limits.ts` for why.
  *
- * This exists because the limit cannot be enforced anywhere else. The browser
- * used to create workspaces directly through the client SDK, and Firestore rules
- * cannot count documents, so there was no point at which "one workspace on free"
- * could be checked. `DatabaseService.createWorkspace` even carried a comment
- * claiming the check happened "server-side in the create workspace form/API" —
- * it did not, and `SubscriptionService.canCreateWorkspace` returned a hardcoded
- * `true`.
+ * `provision: true` marks the onboarding call, and makes this idempotent: if
+ * the user already owns an active workspace, that one is returned instead of a
+ * second being created. This matters because two independent code paths create
+ * workspaces — this route, and `agent_service/app/firestore/workspace.py` on
+ * the MCP side — and `/workspace/new` decides to call this from the browser's
+ * workspace list, which lags the server. Before the cap was removed that race
+ * surfaced as a spurious "limit reached" paywall; without the guard it would
+ * instead silently hand a brand-new account two workspaces, which is the same
+ * bug wearing different clothes.
+ *
+ * The sidebar's "Create workspace" omits the flag and always gets a new one.
  *
  * Deliberately not gated on an active subscription: this runs during onboarding,
  * before `activate-free-plan`, so requiring one would deadlock a new account.
@@ -37,28 +40,48 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A workspace name is required' }, { status: 400 });
     }
 
-    try {
-      await checkWorkspaceLimit(userId);
-    } catch (error) {
-      if (error instanceof WorkspaceLimitReachedError) {
-        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
-        // a product outcome, not a defect
-        return NextResponse.json(
-          {
-            error: `Your ${error.plan} plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}. Upgrade to create another.`,
-            code: 'workspace_limit_reached',
-            used: error.used,
-            limit: error.limit,
-          },
-          { status: 429 }
-        );
+    // Normalised here rather than trusted from the client: `website` is read
+    // back by the MCP side for drafting context, so a bare hostname and a
+    // fully-qualified URL must not become two different stored shapes.
+    let website: string | undefined;
+    if (typeof body.website === 'string' && body.website.trim()) {
+      const raw = body.website.trim();
+      const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.hostname.includes('.') && parsed.hostname.length > 2) {
+          website = parsed.toString();
+        }
+      } catch {
+        // error-reporting: log-only — an unparseable website is simply dropped;
+        // it is optional, and refusing the whole workspace over it is worse.
       }
-      throw error;
+    }
+
+    // Onboarding only. Ownership, not membership: being invited into someone
+    // else's workspace must not stop this account being given its own.
+    if (body.provision === true) {
+      const existing = await adminDb
+        .collection('workspaces')
+        .where('ownerId', '==', userId)
+        .where('isActive', '==', true)
+        .limit(1)
+        .get();
+
+      if (!existing.empty) {
+        const doc = existing.docs[0];
+        return NextResponse.json({
+          workspaceId: doc.id,
+          name: doc.get('name') ?? name,
+          adopted: true,
+        });
+      }
     }
 
     const now = admin.firestore.Timestamp.now();
     const workspaceRef = await adminDb.collection('workspaces').add({
       name,
+      ...(website ? { website } : {}),
       ownerId: userId,
       members: [userId],
       isActive: true,

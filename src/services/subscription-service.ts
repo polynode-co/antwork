@@ -14,6 +14,13 @@ export interface UserSubscription {
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
   plan: 'free' | 'pro';
+  /**
+   * Which pricing world this user is in. Surfaced to the client so the connect
+   * buttons can say what the NEXT account costs before the user starts an OAuth
+   * flow — being told the price after authorising, on a card form, reads as a
+   * bait and switch. Absent means legacy.
+   */
+  billingModel?: 'legacy' | 'usage';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -622,7 +629,14 @@ export class SubscriptionService {
         stripeCustomerId: admin.firestore.FieldValue.delete(),
         subscriptionId: admin.firestore.FieldValue.delete(),
         subscriptionStatus: 'canceled',
-        plan: 'pro', // Reset to paid tier
+        // `free`, not `pro`. The Stripe customer has been deleted, so there is
+        // no subscription and no entitlement — granting the paid tier here was
+        // the exact opposite of `downgradeToFreePlan`, which every other
+        // cancellation path uses. `resolveEntitledPlan` would have gated it on
+        // the `canceled` status anyway, but only until something set the status
+        // back; storing `pro` with no subscription is a trap for any later code
+        // that reads `plan` directly, which usage billing will.
+        plan: 'free',
         updatedAt: admin.firestore.Timestamp.now(),
       });
 
@@ -875,153 +889,4 @@ export class SubscriptionService {
     return plan.charAt(0).toUpperCase() + plan.slice(1);
   }
 
-  /**
-   * Check if subscription has usage-based AI credits subscription item
-   * Uses Stripe API to check subscription items
-   */
-  static async hasMeteredPriceItem(subscriptionId: string, meteredPriceId: string): Promise<boolean> {
-    try {
-      if (!process.env.STRIPE_SECRET_KEY) {
-        return false;
-      }
-
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-08-27.basil',
-      });
-
-      const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-        expand: ['items.data.price'],
-      });
-
-      return subscription.items.data.some(
-        (item) => item.price.id === meteredPriceId
-      );
-    } catch (error) {
-      // error-reporting: log-only — read against Stripe for a billing display;
-      // false hides an add-on line rather than changing what the user can do.
-      console.error('❌ Error checking metered price item:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Add metered price subscription item to subscription (if not already present)
-   * Uses Stripe API to add subscription item
-   */
-  static async addMeteredPriceItem(
-    subscriptionId: string,
-    meteredPriceId: string
-  ): Promise<Stripe.SubscriptionItem | null> {
-    try {
-      if (!process.env.STRIPE_SECRET_KEY) {
-        throw new Error('STRIPE_SECRET_KEY not configured');
-      }
-
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-08-27.basil',
-      });
-
-      // Check if item already exists
-      const hasItem = await this.hasMeteredPriceItem(subscriptionId, meteredPriceId);
-      if (hasItem) {
-        // Get existing item
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-        const existingItem = subscription.items.data.find(
-          (item) => item.price.id === meteredPriceId
-        );
-        return existingItem || null;
-      }
-
-      // Add metered price item to subscription
-      const subscriptionItem = await stripe.subscriptionItems.create({
-        subscription: subscriptionId,
-        price: meteredPriceId,
-      });
-
-      console.log(`✅ Added metered price item to subscription ${subscriptionId}`);
-      return subscriptionItem;
-    } catch (error) {
-      console.error('❌ Error adding metered price item:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Get current usage period for a subscription
-   * Returns the start and end dates of the current billing period
-   */
-  static async getCurrentUsagePeriod(
-    subscriptionId: string
-  ): Promise<{ start: Date; end: Date } | null> {
-    try {
-      if (!process.env.STRIPE_SECRET_KEY) {
-        return null;
-      }
-
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-08-27.basil',
-      });
-
-      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-
-      // Cast subscription to access period properties (Stripe uses snake_case in API responses)
-      const subscriptionData = subscription as unknown as {
-        current_period_start?: number;
-        current_period_end?: number;
-      };
-
-      if (!subscriptionData.current_period_start || !subscriptionData.current_period_end) {
-        return null;
-      }
-
-      return {
-        start: new Date(subscriptionData.current_period_start * 1000),
-        end: new Date(subscriptionData.current_period_end * 1000),
-      };
-    } catch (error) {
-      // error-reporting: log-only — callers render "unknown period" rather than
-      // acting on it.
-      console.error('❌ Error getting usage period:', error);
-      return null;
-    }
-  }
-
-  /**
-   * Record usage to Stripe Usage Records API
-   * This is called when users exceed their monthly allocation
-   */
-  static async recordUsageToStripe(
-    subscriptionItemId: string,
-    quantity: number,
-    timestamp?: number
-  ): Promise<void> {
-    try {
-      if (!process.env.STRIPE_SECRET_KEY) {
-        throw new Error('STRIPE_SECRET_KEY not configured');
-      }
-
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2025-08-27.basil',
-      });
-
-      // Type assertion needed as Stripe TypeScript types don't include usageRecords
-      const stripeWithUsageRecords = stripe as Stripe & {
-        usageRecords: {
-          create: (
-            subscriptionItemId: string,
-            params: { quantity: number; timestamp: number }
-          ) => Promise<unknown>;
-        };
-      };
-      await stripeWithUsageRecords.usageRecords.create(subscriptionItemId, {
-        quantity,
-        timestamp: timestamp || Math.floor(Date.now() / 1000),
-      });
-
-      console.log(`✅ Recorded ${quantity} units to Stripe usage records`);
-    } catch (error) {
-      console.error('❌ Error recording usage to Stripe:', error);
-      throw error;
-    }
-  }
 } 

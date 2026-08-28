@@ -1,0 +1,117 @@
+import {
+  formatBytes,
+  groupMediaByDate,
+  mediaDisplayUrl,
+  mediaGroupFor,
+  resolveMediaKind,
+} from '@/lib/media/media-display'
+
+/**
+ * The media library's display rules.
+ *
+ * All four were inline in a 967-line page component and therefore untestable.
+ * `mediaDisplayUrl` in particular existed TWICE, character for character — once
+ * on the image branch and once on the video branch — so a fix to one silently
+ * missed the other.
+ */
+describe('resolveMediaKind', () => {
+  it('trusts an explicit type', () => {
+    expect(resolveMediaKind({ type: 'video', name: 'x.png' })).toBe('video')
+  })
+
+  it('falls back to the filename when the type is missing or "other"', () => {
+    // Older docs, and some MCP and server paths, saved 'other' or nothing at
+    // all — which rendered PNGs as generic file icons.
+    expect(resolveMediaKind({ type: 'other', name: 'shot.PNG' })).toBe('image')
+    expect(resolveMediaKind({ name: 'clip.mp4' })).toBe('video')
+    expect(resolveMediaKind({ name: 'onepager.pdf' })).toBe('document')
+  })
+
+  it('reads through a query string', () => {
+    // Firebase Storage URLs always carry ?alt=media&token=…, so a `$` anchored
+    // extension test never matches.
+    expect(resolveMediaKind({ url: 'https://x/a.jpg?alt=media&token=abc' })).toBe('image')
+    expect(resolveMediaKind({ name: 'a.mov?v=2' })).toBe('video')
+  })
+
+  it('gives up rather than guessing', () => {
+    expect(resolveMediaKind({ name: 'notes' })).toBe('other')
+    expect(resolveMediaKind({})).toBe('other')
+  })
+})
+
+describe('mediaDisplayUrl', () => {
+  it('proxies a Firebase Storage URL', () => {
+    // The direct CDN links expire and start 403ing.
+    const url = 'https://firebasestorage.googleapis.com/v0/b/x/o/y.jpg?alt=media'
+    expect(mediaDisplayUrl(url)).toBe(`/api/image/proxy?url=${encodeURIComponent(url)}`)
+  })
+
+  it('never double-wraps a URL that is already proxied', () => {
+    // THE BUG THIS PREVENTS: a proxy of a proxy, which the endpoint cannot
+    // resolve, so the thumbnail silently fails to load.
+    const already = '/api/image/proxy?url=https%3A%2F%2Ffirebasestorage.googleapis.com%2Fa.jpg'
+    expect(mediaDisplayUrl(already)).toBe(already)
+    const external = '/api/image/proxy-external?url=https%3A%2F%2Fcdn.example.com%2Fa.png'
+    expect(mediaDisplayUrl(external)).toBe(external)
+    // And an absolute one, which is the other shape actually stored.
+    expect(mediaDisplayUrl('https://app.antwork.io/api/image/proxy?url=x')).toBe(
+      'https://app.antwork.io/api/image/proxy?url=x'
+    )
+  })
+
+  it('leaves anything else alone', () => {
+    expect(mediaDisplayUrl('https://cdn.example.com/a.png')).toBe('https://cdn.example.com/a.png')
+    expect(mediaDisplayUrl('')).toBe('')
+  })
+})
+
+describe('formatBytes', () => {
+  it('returns null for a size we never recorded', () => {
+    // Every file discovered from a post rather than uploaded here has size 0.
+    // Null lets the caller fall back instead of printing "0 B".
+    expect(formatBytes(0)).toBeNull()
+  })
+
+  it('scales to the largest sensible unit', () => {
+    expect(formatBytes(900)).toBe('900 B')
+    expect(formatBytes(1536)).toBe('1.5 KB')
+    expect(formatBytes(20 * 1024 * 1024)).toBe('20 MB')
+  })
+})
+
+describe('mediaGroupFor', () => {
+  const now = new Date(2026, 7, 27, 9, 0)
+
+  it('buckets by calendar day, not elapsed hours', () => {
+    // A file uploaded at 23:50 is "today" until midnight, not for 24 hours.
+    expect(mediaGroupFor(new Date(2026, 7, 27, 23, 50), now)).toBe('today')
+    expect(mediaGroupFor(new Date(2026, 7, 26, 23, 50), now)).toBe('thisWeek')
+  })
+
+  it('splits this week from earlier at seven days', () => {
+    expect(mediaGroupFor(new Date(2026, 7, 21), now)).toBe('thisWeek')
+    expect(mediaGroupFor(new Date(2026, 7, 20), now)).toBe('earlier')
+  })
+})
+
+describe('groupMediaByDate', () => {
+  const now = new Date(2026, 7, 27, 9, 0)
+
+  it('keeps display order and omits empty buckets', () => {
+    const files = [
+      { id: 'a', uploadedAt: new Date(2026, 6, 1) },
+      { id: 'b', uploadedAt: new Date(2026, 7, 27, 8) },
+    ]
+    expect(groupMediaByDate(files, now).map((g) => g.key)).toEqual(['today', 'earlier'])
+  })
+
+  it('loses nothing', () => {
+    const files = Array.from({ length: 9 }, (_, i) => ({
+      id: String(i),
+      uploadedAt: new Date(2026, 7, 27 - i),
+    }))
+    const total = groupMediaByDate(files, now).reduce((n, g) => n + g.files.length, 0)
+    expect(total).toBe(files.length)
+  })
+})

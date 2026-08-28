@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from '../common/metrics-fetch';
 
 const FB_API_VERSION = 'v21.0';
 
@@ -13,7 +14,7 @@ const FB_API_VERSION = 'v21.0';
 export async function fetchFacebookMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   if (!account.accessToken) {
     throw new Error(`No Facebook access token found for account: ${account.accountName}`);
   }
@@ -35,7 +36,7 @@ export async function fetchFacebookMetrics(
 async function fetchPagePostMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   let likes = 0;
   let reach = 0;
   let clicks = 0;
@@ -82,11 +83,19 @@ async function fetchPagePostMetrics(
 
   return {
     likes,
+    // The page-post insights call requests neither comments nor shares, so
+    // these were never measured. Marked unsupported in the capability table;
+    // the guard drops them and the UI shows a dash.
     comments: 0,
     shares: 0,
+    // `post_impressions_unique` is REACH — distinct people, not renders. It was
+    // being written into BOTH fields, so one number filled two columns of the
+    // breakdown table and inflated the workspace impression total. It is now
+    // reported once, as what it is.
     impressions: reach,
     reach,
     clicks,
+    basis: { reach: 'reach' },
   };
 }
 
@@ -98,7 +107,7 @@ async function fetchPagePostMetrics(
 async function fetchPhotoMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   let likes = 0;
   let comments = 0;
 
@@ -124,6 +133,9 @@ async function fetchPhotoMetrics(
   return {
     likes,
     comments,
+    // A plain photo/video object has no insights endpoint at all, so neither
+    // of these was ever read. Both are unsupported for this object kind rather
+    // than genuinely zero.
     shares: 0,
     impressions: 0,
   };

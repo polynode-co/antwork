@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshThreadsToken, isThreadsTokenExpired } from './token';
 
 /**
@@ -8,7 +9,7 @@ import { refreshThreadsToken, isThreadsTokenExpired } from './token';
 export async function fetchThreadsMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   if (isThreadsTokenExpired(account) && account.accessToken) {
     try {
       await refreshThreadsToken(account);
@@ -61,5 +62,8 @@ export async function fetchThreadsMetrics(
     comments,
     shares: reposts + quotes,
     impressions,
+    // The insights metric is literally named `views`. Declaring it keeps it out
+    // of any sum with a true-impressions platform.
+    basis: { impressions: 'views' },
   };
 }

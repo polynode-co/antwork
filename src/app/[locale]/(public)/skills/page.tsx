@@ -356,7 +356,7 @@ const CONTENT = {
         {
           question: 'Do I need a paid Antwork account?',
           answer:
-            'No. The free tier covers one workspace, two connected accounts and 20 posts per cycle, and there is no plan gate on MCP access. Paid plans lift the limits, not the capability.',
+            'No. Your first two connected accounts are free forever, with unlimited posts and workspaces, and there is no plan gate on MCP access. Beyond two accounts it is $5 per account per month — the limits change, not the capability.',
         },
         {
           question: 'Which assistants can use this?',
@@ -444,7 +444,7 @@ const CONTENT = {
         {
           question: '¿Necesito una cuenta de pago de Antwork?',
           answer:
-            'No. El plan gratuito incluye un espacio de trabajo, dos cuentas conectadas y 20 posts por ciclo, y el acceso por MCP no está limitado por plan. Los planes de pago suben los límites, no las capacidades.',
+            'No. Tus dos primeras cuentas conectadas son gratis para siempre, con publicaciones y espacios ilimitados, y el acceso por MCP no está limitado por plan. A partir de dos cuentas son 5 $ por cuenta al mes: cambian los límites, no las capacidades.',
         },
         {
           question: '¿Qué asistentes pueden usarlo?',

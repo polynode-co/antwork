@@ -5,6 +5,10 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
+import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import { accountLimitErrorCode } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
@@ -28,7 +32,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=pinterest_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=pinterest_auth_failed`
       : `${process.env.APP_URL}/home?error=pinterest_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -52,7 +56,7 @@ export async function GET(request: NextRequest) {
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=pinterest_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=pinterest_config_missing`
       );
     }
 
@@ -87,7 +91,7 @@ export async function GET(request: NextRequest) {
         redirectUri: redirectUri,
       });
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=token_exchange_failed`
       );
     }
 
@@ -100,7 +104,7 @@ export async function GET(request: NextRequest) {
     if (!access_token) {
       console.error('No access token in Pinterest response:', tokenData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_access_token`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_access_token`
       );
     }
 
@@ -130,7 +134,7 @@ export async function GET(request: NextRequest) {
       const errorText = await userResponse.text();
       console.error('Failed to fetch Pinterest user info:', errorText);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=user_info_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=user_info_fetch_failed`
       );
     }
 
@@ -261,10 +265,26 @@ export async function GET(request: NextRequest) {
       try {
         const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
         await checkSocialAccountLimit(userId);
-      } catch (error) {
+      } catch (limitError) {
+        // error-reporting: log-only — both branches below are product
+        // outcomes, not defects: either the user is billed for this account
+        // or they are refused, and each emits its own event.
+        //
+        // Per-account billing: the allowance is a price, not a wall. Park the
+        // account and send them to checkout instead of refusing.
+        if (limitError instanceof AccountPaymentRequiredError) {
+          return provisionPaidAccount({
+            userId,
+            workspaceId,
+            platform: 'pinterest',
+            accountFields: accountData,
+          });
+        }
         // error-reporting: log-only — a plan-limit refusal answered with a 403 —
         // a product outcome, not a defect
-        const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+        // A stable code, not the thrown prose. `SocialsTab` used to sniff this
+        // message for the substring "social account limit", which meant the
+        // refusal could never be translated without breaking the match.
         await captureSocialConnectFailed({
           userId,
           workspaceId,
@@ -272,7 +292,7 @@ export async function GET(request: NextRequest) {
           reason: 'account_limit_reached',
         });
         return NextResponse.redirect(
-          `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=${encodeURIComponent(errorMessage)}`
+          `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${accountLimitErrorCode(limitError)}`
         );
       }
 
@@ -285,6 +305,7 @@ export async function GET(request: NextRequest) {
         accountId: accountIdToStore, // Using user's Pinterest ID as accountId
         connectedAt: admin.firestore.Timestamp.now(),
         ...accountData,
+        ...newAccountBillingFields(),
       });
       accountDocId = newAccountRef.id;
       console.log(`✓ Created Pinterest account ${accountDocId} with expiresAt: ${expiresAt.toDate().toISOString()}`);
@@ -326,7 +347,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

@@ -6,7 +6,13 @@
  */
 
 import { getAdminDb } from './firebase-admin';
-import { type PlanType, getPlanLimits, resolveEntitledPlan } from './plan-limits';
+import {
+  type PlanType,
+  getPlanLimits,
+  resolveEntitledPlan,
+  SELF_SERVE_ACCOUNT_CEILING,
+} from './plan-limits';
+import { getBillingModel, isUsageBilled } from './billing/billing-model';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
 import { reportServerError } from './server-error-reporting';
@@ -65,6 +71,16 @@ function toDate(value: unknown): Date | null {
  * depended on which one you happened to ask.
  */
 export async function getEffectivePlan(userId: string): Promise<PlanType> {
+  // Per-account pricing is a billing MODEL, not a stored plan, so it is
+  // resolved here rather than in `resolveEntitledPlan` — nothing ever writes
+  // `usage` into the `plan` field, and `UserSubscription.plan` is the Stripe
+  // subscription's plan, which cannot be it.
+  //
+  // Its limits are all null except `socialAccounts`, which is the free
+  // allowance. Crossing that opens a checkout instead of refusing.
+  if (isUsageBilled(await getBillingModel(userId))) {
+    return 'usage';
+  }
   return planFromUser(await readUser(userId));
 }
 
@@ -223,7 +239,13 @@ export async function recordQuotaOutcome(input: {
   });
 }
 
-/** Active workspaces this user owns, and what their plan allows. */
+/**
+ * Active workspaces this user owns, and what their plan allows.
+ *
+ * No plan caps workspaces any more, so `limit` is null for every plan today and
+ * this returns without touching Firestore. Kept because the internal quota
+ * endpoint reports it alongside the meters that do bind (accounts, posts).
+ */
 export async function getWorkspaceQuota(
   userId: string
 ): Promise<{ plan: PlanType; used: number; limit: number | null; remaining: number | null }> {
@@ -248,100 +270,267 @@ export async function getWorkspaceQuota(
   return { plan, used, limit, remaining: Math.max(0, limit - used) };
 }
 
-export class WorkspaceLimitReachedError extends Error {
-  readonly plan: PlanType;
+/**
+ * Accounts allowed before the user has a subscription.
+ *
+ * Deliberately looser than any plan's allowance: a user connecting accounts
+ * during setup has not chosen a plan yet, and refusing them there is the worst
+ * possible moment to do it.
+ */
+export const ONBOARDING_ACCOUNT_LIMIT = 5;
+
+/**
+ * A social-account allowance is spent.
+ *
+ * Typed, rather than a bare Error, because the OAuth callbacks
+ * must tell a plan refusal (a product outcome, redirect with a code) from a real
+ * connection failure (an `$exception`). Threads used to let this throw reach its
+ * generic handler, which filed an exception for a refusal and degraded the user's
+ * message to `connection_failed`.
+ */
+export class SocialAccountLimitReachedError extends Error {
   readonly used: number;
   readonly limit: number;
+  /** Slots left. Zero when already at the limit; never negative. */
+  readonly available: number;
+  /**
+   * The `?error=` code the OAuth callbacks redirect with, so `socials-tab`
+   * can pick the copy. Carried on the error rather than chosen at each of the
+   * ten call sites, which is how the two refusals would drift into saying the
+   * same thing.
+   */
+  readonly code: string = 'social_account_limit_reached';
 
-  constructor(plan: PlanType, used: number, limit: number) {
-    super(
-      `Workspace limit reached (${used}/${limit}). The ${plan} plan allows ${limit} workspace${limit === 1 ? '' : 's'}.`
-    );
-    this.name = 'WorkspaceLimitReachedError';
-    this.plan = plan;
+  constructor(used: number, limit: number, message: string) {
+    super(message);
+    this.name = 'SocialAccountLimitReachedError';
     this.used = used;
     this.limit = limit;
+    this.available = Math.max(0, limit - used);
   }
 }
 
 /**
- * Check whether the user may own another workspace.
+ * How many accounts occupy a paid slot.
  *
- * @throws WorkspaceLimitReachedError when the allowance is spent.
+ * A union of two queries, on purpose, because this has to be right both before
+ * and after the `billingState` backfill has run in a given environment:
+ *
+ *   A. `billingState == 'billable'` — every migrated account, INCLUDING one
+ *      whose token has died. That is the fix: `isActive` goes false at ~11
+ *      publisher and token modules when a platform stops accepting a token, and
+ *      counting on it meant an expired token silently vacated a paid slot.
+ *
+ *   B. `isActive == true` AND no `billingState` — unmigrated documents only.
+ *      Without this leg, deploying ahead of the backfill would exclude every
+ *      legacy account, undershoot the count, and fail OPEN: the limit would
+ *      hand out accounts it should refuse.
+ *
+ * Leg B contributes only documents with the field ABSENT. A document explicitly
+ * marked `released` must never be resurrected by the `isActive` side — release
+ * writes both fields together, so this cannot happen today, but the guard is
+ * free and the failure would be silent.
+ *
+ * Once the backfill has been applied everywhere, leg B is dead weight and
+ * should be deleted along with this paragraph.
  */
-export async function checkWorkspaceLimit(userId: string): Promise<void> {
-  const { plan, used, limit } = await getWorkspaceQuota(userId);
-  if (limit === null || used < limit) return;
-
-  await recordQuotaOutcome({
-    userId,
-    quota: 'workspaces',
-    plan,
-    used,
-    limit,
-  });
-
-  throw new WorkspaceLimitReachedError(plan, used, limit);
-}
-
-/**
- * Check if user can create a new social account
- * @throws Error if limit is reached
- */
-export async function checkSocialAccountLimit(userId: string): Promise<void> {
+export async function countBillableAccounts(userId: string): Promise<number> {
   const adminDb = getAdminDb();
 
-  // Check if user has a subscription (single source of truth for onboarding completion)
-  const hasSubscription = await hasCompletedOnboarding(userId);
-
-  // During onboarding (before plan selection), allow up to 5 social accounts
-  // This matches the "starter" plan limit and allows users to connect accounts before choosing a plan
-  if (!hasSubscription) {
-    const accountsSnapshot = await adminDb
+  const [migrated, legacy] = await Promise.all([
+    adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('billingState', '==', 'billable')
+      .get(),
+    adminDb
       .collection('social_accounts')
       .where('ownerId', '==', userId)
       .where('isActive', '==', true)
-      .get();
+      .get(),
+  ]);
 
-    const currentCount = accountsSnapshot.size;
-    const onboardingLimit = 5; // Starter plan limit
-
-    if (currentCount >= onboardingLimit) {
-      throw new Error(
-        `Please complete onboarding to connect more accounts. You can connect up to ${onboardingLimit} accounts during setup.`
-      );
-    }
-    return;
+  const ids = new Set<string>();
+  for (const doc of migrated.docs) {
+    ids.add(doc.id);
   }
+  for (const doc of legacy.docs) {
+    if (doc.data().billingState === undefined) {
+      ids.add(doc.id);
+    }
+  }
+  return ids.size;
+}
 
-  // Get effective plan (starter for trial users, actual plan otherwise)
-  const plan = await getEffectivePlan(userId);
-
-  // After onboarding, enforce plan limits based on the user's effective plan
-  const accountsSnapshot = await adminDb
+/**
+ * The allowance is spent and the user is billed per account, so this is a price
+ * to accept rather than a limit to refuse.
+ *
+ * A SEPARATE type from `SocialAccountLimitReachedError` on purpose. A caller
+ * that has not been taught about per-account billing will not catch this, and
+ * will therefore fail closed — no account created — rather than treating a
+ * payable event as a plain success. Failing closed on an unhandled billing
+ * state is the only safe direction.
+ */
+/**
+ * How many accounts this user has parked awaiting payment.
+ *
+ * The authority on what a checkout should charge for. Counting the ids a caller
+ * happens to be holding under-prices the moment a user has abandoned an earlier
+ * checkout: they park a 3rd account and leave, park two Facebook pages and
+ * leave, park a 6th and leave, then click "4 accounts waiting on payment" — and
+ * that button opened a checkout for ONE, because it passed the one id it was
+ * clicked on.
+ */
+export async function countPendingAccounts(userId: string): Promise<number> {
+  const adminDb = getAdminDb();
+  const snapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
-    .where('isActive', '==', true)
+    .where('billingState', '==', 'pending_payment')
     .get();
+  return snapshot.size;
+}
 
-  const currentCount = accountsSnapshot.size;
-  const limit = getPlanLimits(plan).socialAccounts;
+export class AccountPaymentRequiredError extends Error {
+  readonly used: number;
+  readonly allowance: number;
+  readonly adding: number;
 
-  // null = unlimited
-  if (limit === null) return;
+  constructor(used: number, allowance: number, adding: number) {
+    super(
+      `Connecting ${adding === 1 ? 'this account' : `these ${adding} accounts`} goes beyond the ${allowance} included, so it needs a payment method.`
+    );
+    this.name = 'AccountPaymentRequiredError';
+    this.used = used;
+    this.allowance = allowance;
+    this.adding = adding;
+  }
+}
 
-  if (currentCount >= limit) {
-    // Reported so both quotas show up in the same insight.
+/**
+ * The single account-limit decision. Every connect path must route through here.
+ *
+ * There used to be three implementations of this rule and two paths with none:
+ *
+ *  - this function, called by the x / tiktok / pinterest / instagram / threads
+ *    callbacks;
+ *  - a hand-rolled copy in `facebook/callback`, `facebook/select`,
+ *    `linkedin/select` and `youtube/select`, which read `userData?.plan || 'pro'`
+ *    and therefore granted UNLIMITED accounts whenever the user doc was missing
+ *    or the plan field unset — it failed open, in the direction of giving away
+ *    the product;
+ *  - an advisory pre-check in all eight `<platform>/connect` routes;
+ *  - and nothing at all in `linkedin/callback` / `youtube/callback`, on the
+ *    single-account onboarding auto-connect branch.
+ *
+ * The copies were also the only batch-aware ones, which is why `adding` exists:
+ * a select page commits several accounts at once and must be refused as a set,
+ * not one at a time.
+ *
+ * @param adding how many accounts this action would create. Reconnects update an
+ *   existing doc and must not call this at all.
+ * @throws SocialAccountLimitReachedError when the allowance cannot cover `adding`.
+ */
+/**
+ * The self-serve ceiling is spent.
+ *
+ * Extends the plan refusal so the ten OAuth callbacks that already catch that
+ * type keep working unchanged — an unknown error type there would be reported
+ * as a connection failure, which this is not. The distinct `code` is what makes
+ * the user's message "talk to us" instead of "upgrade".
+ */
+export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
+  readonly code = 'social_account_ceiling_reached';
+
+  constructor(used: number, ceiling: number) {
+    super(
+      used,
+      ceiling,
+      `Connecting this account would take you past ${ceiling} connected accounts. Past that we set you up directly rather than through a checkout.`
+    );
+    this.name = 'AccountCeilingReachedError';
+  }
+}
+
+/**
+ * The `?error=` code for a caught connection refusal.
+ *
+ * The four callbacks that catch this branch generically bind an `unknown`, so
+ * they cannot read `.code` directly. Falling back to the plan-refusal code
+ * preserves what those catches did before there were two kinds of refusal.
+ */
+export function accountLimitErrorCode(error: unknown): string {
+  return error instanceof SocialAccountLimitReachedError
+    ? error.code
+    : 'social_account_limit_reached';
+}
+
+export async function checkSocialAccountLimit(userId: string, adding = 1): Promise<void> {
+  const adminDb = getAdminDb();
+
+  // Subscription presence is what "finished onboarding" means here; see
+  // `hasCompletedOnboarding`.
+  const subscribed = await hasCompletedOnboarding(userId);
+
+  const currentCount = await countBillableAccounts(userId);
+
+  // Checked before the payment branch on purpose: past the ceiling the answer
+  // is not "pay for it", it is "talk to us", and reaching a checkout first
+  // would sell something we then refuse to connect.
+  if (currentCount + adding > SELF_SERVE_ACCOUNT_CEILING) {
     await recordQuotaOutcome({
       userId,
       quota: 'social_accounts',
-      plan,
+      plan: await getEffectivePlan(userId),
       used: currentCount,
-      limit,
+      limit: SELF_SERVE_ACCOUNT_CEILING,
     });
-
-    throw new Error(
-      `Social account limit reached. Your ${plan} plan allows ${limit} social account${limit === 1 ? '' : 's'}. Please upgrade to connect more accounts.`
-    );
+    throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
+
+  // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED
+  // to `free` on an unknown plan or a lapsed status — the opposite of the
+  // `|| 'pro'` default in the copies this replaces.
+  const plan = await getEffectivePlan(userId);
+  const limit = subscribed ? getPlanLimits(plan).socialAccounts : ONBOARDING_ACCOUNT_LIMIT;
+
+  // null = unlimited
+  if (limit === null) return;
+  if (currentCount + adding <= limit) return;
+
+  // Under per-account pricing the allowance is a price boundary, not a wall.
+  // Crossing it is not a refusal — it is a purchase, and the caller is expected
+  // to open a checkout rather than show an error. Signalled with a distinct
+  // error type so a caller that has NOT been taught about billing keeps failing
+  // closed instead of silently letting the account through.
+  if (await isUsageBilledUser(userId)) {
+    throw new AccountPaymentRequiredError(currentCount, limit, adding);
+  }
+
+  // Recorded on BOTH branches now. The onboarding refusal used to emit nothing,
+  // so pre-subscription rejections were invisible in PostHog.
+  await recordQuotaOutcome({
+    userId,
+    quota: 'social_accounts',
+    plan,
+    used: currentCount,
+    limit,
+  });
+
+  const available = Math.max(0, limit - currentCount);
+  const message = subscribed
+    ? `Social account limit reached. Your ${plan} plan allows ${limit} social account${limit === 1 ? '' : 's'}. Please upgrade to connect more accounts.`
+    : `You can connect up to ${limit} accounts during setup. Complete onboarding to connect more.`;
+  const withSlots =
+    adding > 1
+      ? `${message} You can add ${available} more right now.`
+      : message;
+
+  throw new SocialAccountLimitReachedError(currentCount, limit, withSlots);
+}
+
+/** Whether this user is billed per connected account. */
+async function isUsageBilledUser(userId: string): Promise<boolean> {
+  return isUsageBilled(await getBillingModel(userId));
 }

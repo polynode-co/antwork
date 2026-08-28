@@ -3,7 +3,14 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
-import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import {
+  AccountCheckoutNeeded,
+  provisionPaidAccount,
+} from '@/lib/socials/provision-over-allowance';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +74,7 @@ export async function GET(request: NextRequest) {
         console.error('Failed to decode state:', e);
       }
       const redirectUrl = workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=threads_auth_failed`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`
         : `${process.env.APP_URL}/home?error=threads_auth_failed`;
       return NextResponse.redirect(redirectUrl);
     }
@@ -92,7 +99,7 @@ export async function GET(request: NextRequest) {
     
     if (!userId || !workspaceId) {
       console.error('Missing userId or workspaceId in state');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId || ''}/analytics?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId || ''}/connections?error=threads_auth_invalid`);
     }
 
     // Exchange code for access token
@@ -100,7 +107,7 @@ export async function GET(request: NextRequest) {
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`);
     }
 
     // Get user profile from Threads
@@ -108,7 +115,7 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`);
     }
 
     // Get app-scoped user ID for data deletion matching
@@ -143,6 +150,61 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
 
   } catch (error) {
+    // A plan refusal is a product outcome, not a defect: it must not reach
+    // `reportSocialCallbackError` (which files an `$exception`) and must not
+    // degrade to `connection_failed`, which tells the user nothing about why.
+    // Every other platform already handles this at the check; Threads runs the
+    // check inside `saveThreadsAccount`, so it is caught here instead.
+    // Per-account billing: park the account and send them to checkout.
+    if (error instanceof AccountCheckoutNeeded) {
+      let payUserId = '';
+      let payWorkspaceId = '';
+      try {
+        if (state) {
+          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
+          payUserId = decoded.userId || '';
+          payWorkspaceId = decoded.workspaceId || '';
+        }
+      } catch {
+        // error-reporting: log-only — state is only read to pick the redirect
+      }
+      if (payUserId && payWorkspaceId) {
+        return provisionPaidAccount({
+          userId: payUserId,
+          workspaceId: payWorkspaceId,
+          platform: 'threads',
+          accountFields: error.accountFields,
+        });
+      }
+    }
+
+    if (error instanceof SocialAccountLimitReachedError) {
+      // `userId` / `workspaceId` are scoped to the try above, so re-read them
+      // from state the same way the generic handler below does.
+      let limitUserId = '';
+      let limitWorkspaceId = '';
+      try {
+        if (state) {
+          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
+          limitUserId = decoded.userId || '';
+          limitWorkspaceId = decoded.workspaceId || '';
+        }
+      } catch {
+        // error-reporting: log-only — state is only read to pick a nicer redirect
+      }
+      await captureSocialConnectFailed({
+        userId: limitUserId,
+        workspaceId: limitWorkspaceId,
+        platform: 'threads',
+        reason: 'account_limit_reached',
+      });
+      return NextResponse.redirect(
+        limitWorkspaceId
+          ? `${process.env.APP_URL}/workspace/${limitWorkspaceId}/connections?error=${error.code}`
+          : `${process.env.APP_URL}/home?error=${error.code}`
+      );
+    }
+
     console.error('Threads OAuth callback error:', error);
     await reportSocialCallbackError({ error: error, platform: 'threads', stage: 'callback' });
     // Try to extract workspaceId from state for better error redirect
@@ -158,7 +220,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -355,11 +417,26 @@ async function saveThreadsAccount(
   const updateDocId = !existingQuery.empty ? existingQuery.docs[0].id : reauthTarget?.id ?? null;
 
   if (!updateDocId) {
-    // Check social account limit before creating new account
+    // Check social account limit before creating new account.
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-    await checkSocialAccountLimit(userId);
+    try {
+      await checkSocialAccountLimit(userId);
+    } catch (error) {
+      // Re-thrown carrying the payload, because the handler that can open a
+      // checkout is the route's outer catch and it cannot see `threadsAccount`.
+      if (error instanceof AccountPaymentRequiredError) {
+        throw new AccountCheckoutNeeded(threadsAccount as unknown as Record<string, unknown>);
+      }
+      throw error;
+    }
 
-    await db.collection('social_accounts').add(threadsAccount);
+    // Spread at the create only. `threadsAccount` is reused by the reconnect
+    // `update()` below, and stamping billing fields there would re-provision a
+    // released account for free, without passing the limit check.
+    await db.collection('social_accounts').add({
+      ...threadsAccount,
+      ...newAccountBillingFields(),
+    });
   } else {
     await db.collection('social_accounts').doc(updateDocId).update({
       ...threadsAccount,

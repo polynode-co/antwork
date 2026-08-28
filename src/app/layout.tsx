@@ -8,9 +8,17 @@ const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_E
 export const metadata: Metadata = {
   // Base metadata - locale-specific metadata is handled in [locale]/layout.tsx
   icons: {
-    icon: '/favicon.ico',
+    // SVG first for browsers that take it (it stays crisp at any tab density);
+    // favicon.ico is the fallback, and now carries the same mark rather than
+    // the silhouette it replaced.
+    icon: [
+      { url: '/logo.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '32x32' },
+    ],
     shortcut: '/favicon.ico',
-    apple: '/logo.svg',
+    // A real raster: iOS ignores SVG for the home-screen icon and would have
+    // fallen back to a screenshot of the page.
+    apple: '/apple-icon.png',
   },
   robots: {
     index: !isDev,

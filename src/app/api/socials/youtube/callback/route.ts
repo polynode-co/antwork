@@ -3,6 +3,13 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import {
+  AccountCheckoutNeeded,
+  provisionPaidAccount,
+} from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -26,7 +33,7 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=youtube_auth_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=youtube_auth_failed`
       : `${process.env.APP_URL}/home?error=youtube_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
@@ -50,7 +57,7 @@ export async function GET(request: NextRequest) {
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=youtube_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=youtube_config_missing`
       );
     }
 
@@ -73,7 +80,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('YouTube token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=token_exchange_failed`
       );
     }
 
@@ -94,7 +101,7 @@ export async function GET(request: NextRequest) {
       const errorText = await channelResponse.text();
       console.error('Failed to fetch YouTube channel:', errorText);
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=channel_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=channel_fetch_failed`
       );
     }
 
@@ -102,7 +109,7 @@ export async function GET(request: NextRequest) {
     
     if (!channelData.items || channelData.items.length === 0) {
       return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=no_channel_found`
+        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_channel_found`
       );
     }
 
@@ -207,6 +214,19 @@ export async function GET(request: NextRequest) {
             connectedAt: admin.firestore.Timestamp.now(),
           });
         } else {
+          // This branch had NO limit check. `youtube/select` enforced one, but
+          // the single-channel onboarding auto-connect bypassed it entirely.
+          try {
+            await checkSocialAccountLimit(userId);
+          } catch (limitError) {
+            // Re-thrown carrying the payload: the handler that can open a
+            // checkout is the outer catch, which cannot see `accountData`.
+            if (limitError instanceof AccountPaymentRequiredError) {
+              throw new AccountCheckoutNeeded(accountData as Record<string, unknown>);
+            }
+            throw limitError;
+          }
+
           // Create new account
           await adminDb.collection('social_accounts').add({
             workspaceId,
@@ -215,6 +235,7 @@ export async function GET(request: NextRequest) {
             accountId,
             ...accountData,
             connectedAt: admin.firestore.Timestamp.now(),
+            ...newAccountBillingFields(),
           });
         }
 
@@ -239,6 +260,36 @@ export async function GET(request: NextRequest) {
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?success=youtube_connected`);
       } catch (autoConnectError) {
+        // error-reporting: log-only — every branch below is a product outcome
+        // with its own event: billed, refused, or a retryable connect failure.
+        //
+        // Per-account billing: park the account and send them to checkout.
+        if (autoConnectError instanceof AccountCheckoutNeeded) {
+          return provisionPaidAccount({
+            userId,
+            workspaceId,
+            platform: 'youtube',
+            accountFields: autoConnectError.accountFields,
+          });
+        }
+        // error-reporting: log-only — both branches below emit
+        // `captureSocialConnectFailed`, which is the right tier: the user lands
+        // back with the account unconnected, an outcome to count rather than a
+        // defect to fix.
+        //
+        // A plan refusal is not a connection failure and must not be labelled
+        // as one — the reason feeds the funnel.
+        if (autoConnectError instanceof SocialAccountLimitReachedError) {
+          await captureSocialConnectFailed({
+            userId,
+            workspaceId,
+            platform: 'youtube',
+            reason: 'account_limit_reached',
+          });
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${autoConnectError.code}`
+          );
+        }
         // error-reporting: log-only — `captureSocialConnectFailed` below is the
         // product event for this, which is the right tier for a connection the
         // user can simply retry.
@@ -251,7 +302,7 @@ export async function GET(request: NextRequest) {
         })
 
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=youtube_connection_failed`);
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=youtube_connection_failed`);
       }
     }
 
@@ -287,9 +338,9 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
       : workspaceId
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/analytics?error=connection_failed`
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
         : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }

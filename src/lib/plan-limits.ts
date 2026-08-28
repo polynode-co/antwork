@@ -5,7 +5,7 @@
  * These limits are used for quota enforcement and usage tracking.
  */
 
-export type PlanType = 'free' | 'pro';
+export type PlanType = 'free' | 'pro' | 'usage';
 
 export interface PlanLimits {
   socialAccounts: number | null; // null means unlimited
@@ -13,18 +13,67 @@ export interface PlanLimits {
   workspaces: number | null; // null means unlimited
 }
 
+/**
+ * Social accounts a user gets before per-account billing starts.
+ *
+ * Lives in code, not as a Stripe graduated tier, because it is a product lever
+ * that will change — promotions, partner deals, grandfathering — and a Stripe
+ * tier can only be changed by migrating every subscription onto a new price.
+ *
+ * The billed quantity is `max(0, billableAccounts - FREE_ACCOUNT_ALLOWANCE)`.
+ */
+export const FREE_ACCOUNT_ALLOWANCE = 2;
+
+/**
+ * The most connected accounts a self-serve account may hold.
+ *
+ * Deliberately far above any real customer, because it is not a rationing device. It is the
+ * point at
+ * which an unattended card stops being the right way to buy: 3,000 accounts is
+ * $14,990/month, and nobody should reach that through a checkout nobody read.
+ * Crossing it stops the connection and sends the user to sales.
+ *
+ * A ceiling also bounds the blast radius of a compromised or runaway account,
+ * which is the other reason it exists at all.
+ */
+export const SELF_SERVE_ACCOUNT_CEILING = 3000;
+
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,
     postsPerCycle: 20,
-    // One workspace. Every free owner already has exactly one, so this codifies
-    // what the tier is rather than taking anything away.
-    workspaces: 1,
+    /**
+     * Uncapped, like every other plan. A workspace costs nothing to hold — the
+     * meters that matter are connected accounts and posts, and those are
+     * counted per user, not per workspace, so a second workspace grants no
+     * extra allowance to arbitrage.
+     *
+     * Capping it did real damage: `/workspace/new` is where a brand-new account
+     * is sent to be provisioned, and if the server saw a workspace the client's
+     * list had not loaded yet, the first screen of the product was a paywall
+     * reading "You've used your workspaces" to someone who had never used one.
+     * Nothing enforces a workspace count now, so that state cannot be reached.
+     */
+    workspaces: null,
   },
   pro: {
     socialAccounts: null, // unlimited
     postsPerCycle: null, // unlimited
     workspaces: null, // unlimited
+  },
+  /**
+   * Per-account pricing. Nothing is metered except connected accounts.
+   *
+   * `socialAccounts` is deliberately NOT null. It is the FREE ALLOWANCE, and
+   * `checkSocialAccountLimit` returns early on a null limit — so making it
+   * unlimited here would skip the payment branch entirely and give every
+   * account away. Crossing this number opens a checkout instead of refusing;
+   * that difference lives in the billing model, not in this number.
+   */
+  usage: {
+    socialAccounts: FREE_ACCOUNT_ALLOWANCE,
+    postsPerCycle: null, // unlimited — accounts are the only meter
+    workspaces: null, // unlimited — a multi-brand user is exactly who pays
   },
 };
 
@@ -86,10 +135,12 @@ const ENTITLED_STATUSES = ['active', 'trialing'] as const;
 export function resolveEntitledPlan(
   plan: string | null | undefined,
   subscriptionStatus: string | null | undefined
-): PlanType {
+): 'free' | 'pro' {
   if (!subscriptionStatus) return 'free';
   if (!ENTITLED_STATUSES.includes(subscriptionStatus as (typeof ENTITLED_STATUSES)[number])) {
     return 'free';
   }
-  return normalizePlan(plan);
+  // `normalizePlan` can only answer with a stored Stripe plan; `usage` is a
+  // billing model and is never stored in the `plan` field.
+  return normalizePlan(plan) as 'free' | 'pro';
 }

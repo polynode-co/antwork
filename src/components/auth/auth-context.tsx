@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { reportClientFailure } from '@/lib/client-failure';
 import {
   User,
@@ -151,7 +151,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
           // client cannot grant itself a paid plan), and writing it against an
           // existing doc is denied outright (#641). Never clobber the plan of a pre-existing
           // (possibly paying) doc we are only backfilling an email into.
-          ...(!docExists ? { plan: 'free', subscriptionStatus: 'active' } : {}),
+          // `billingModel` is stamped ONLY on creation, so an existing user is
+          // never moved onto per-account pricing by signing in again. Everyone
+          // who predates this field reads as `legacy`, which is what makes the
+          // switch safe to ship: it is off for every current user by
+          // construction rather than by a flag someone must remember to set.
+          ...(!docExists
+            ? { plan: 'free', subscriptionStatus: 'active', billingModel: 'usage' }
+            : {}),
           // Latch the signup BEFORE emitting, in the same write that creates
           // the profile. A later auth-state pass reads it and skips.
           ...(shouldTrackSignup ? { signupTrackedAt: createdAt } : {}),
@@ -181,6 +188,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
           const emailLocale = pathLocale === 'es' ? 'es' : 'en';
           fetch('/api/user/send-welcome-email', {
             method: 'POST',
+            // A new user lands on /workspace/new and often navigates away at
+            // once. Without `keepalive` the browser cancels this fire-and-forget
+            // request as `TypeError: Failed to fetch`, and the welcome email —
+            // the first-touch email for the signup — is silently lost.
+            keepalive: true,
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${token}`,
@@ -193,7 +205,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
               // every signup looked like a magic link — Google ones
               providerId: signupProviderId,
             }),
-          }).catch((err) => reportHandledError(err, 'auth.welcome_email'));
+            // A cancelled request is a network outcome, not our defect. Route it
+            // through the classifier so it counts as `client_flow_failed`
+            // instead of opening an issue the repair loop would close.
+          }).catch((err) => reportClientFailure(err, 'auth.welcome_email'));
         }
       } catch (error) {
         // Losing the create race is normal, not a failure.
@@ -350,7 +365,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Clear user profile first to prevent context issues
       setUserProfile(null);
       setUser(null);
-      // Reset PostHog identification before signing out
+      // Reset PostHog identification before signing out. Clearing the latch
+      // keeps the `onAuthStateChanged` null that follows from resetting a
+      // second time — `reset()` also drops the `app_env` super property, so
+      // fewer of them is strictly better.
+      hasIdentifiedUser.current = false;
       posthogAnalytics.reset();
       // Then sign out from Firebase
       await signOut(auth);
@@ -392,6 +411,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [user, refreshUserProfile]);
 
+  // Whether this page has ever seen a signed-in user, so the handler below can
+  // tell a real sign-OUT from "was never signed in".
+  //
+  // `posthogAnalytics.reset()` regenerates PostHog's anonymous distinct_id. This
+  // provider is mounted in the root locale layout, so it wraps the marketing
+  // site as well as the app, and `onAuthStateChanged` resolves to "no user" on
+  // every page load by every logged-out visitor. Resetting unconditionally there
+  // minted a brand-new anonymous person on every single page view:
+  //
+  //   - Anonymous persons tracked sessions rather than people, while a
+  //     signed-in user consolidated every event into a single person.
+  //   - It also defeats `person_profiles: 'always'`, which exists so PostHog can
+  //     stamp `$initial_referring_domain` / `$initial_utm_*` on the anonymous
+  //     person and carry them onto the identified one at signup. A distinct_id
+  //     that dies each page view makes "initial" mean "this page view", so an
+  //     identified user can carry an impossible first touch, such as our own
+  //     domain or the Stripe checkout.
+  //
+  // Sign-outs that never call `logout()` — token expiry, a revoked session, the
+  // allowlist `signOut` above — still need the reset, so the latch is the guard
+  // rather than deleting the call.
+  const hasIdentifiedUser = useRef(false);
+
   // Monitor authentication state. All sign-in methods now produce trusted,
   // verified identities (magic link, Google, GitHub), so there's no
   // email-verification gate — any signed-in user gets a profile.
@@ -431,6 +473,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             return undefined;
           };
 
+          hasIdentifiedUser.current = true;
           posthogAnalytics.identify(firebaseUser.uid, {
             email: firebaseUser.email,
             displayName: firebaseUser.displayName,
@@ -440,7 +483,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         } else {
           // User is signed out
           setUserProfile(null);
-          posthogAnalytics.reset();
+          // Only on a real signed-in -> signed-out transition. A logged-out
+          // visitor reaches this branch on every page load; see the latch above.
+          if (hasIdentifiedUser.current) {
+            hasIdentifiedUser.current = false;
+            posthogAnalytics.reset();
+          }
         }
       } catch (error) {
         reportHandledError(error, 'auth.state_handler');

@@ -88,7 +88,14 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
           via !important. Drop the `!` once we upgrade tailwind-merge. */}
       <SidebarProvider className="!min-h-0 h-full flex-1 overflow-hidden">
         <AppSidebar />
-        <SidebarInset className="bg-paper min-h-0 h-full overflow-auto">
+        {/* `overflow-hidden`, not `auto`: every workspace page declares its own
+            scroll container at its root — PageShell on media and connections,
+            `flex-1 overflow-auto` on analytics, `PageShell bleed` on posts,
+            `overflow-hidden` on the calendar and compose. Scrolling here as well gave the media page
+            two scrollbars side by side and let the outer one run on past the
+            content. SidebarInset is already `flex flex-col`, so a `flex-1`
+            child fills it exactly. */}
+        <SidebarInset className="bg-paper min-h-0 h-full overflow-hidden">
           {/* The only chrome on mobile, since the rail is desktop-only: this
               bar carries the sidebar opener (the sidebar becomes an off-canvas
               Sheet under 768px) and the account menu. The trigger has to live

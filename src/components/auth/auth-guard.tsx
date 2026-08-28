@@ -7,6 +7,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
 import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
+import { resolveRedirect } from '@/lib/auth-redirect';
 import { useTranslations } from 'next-intl';
 
 const DEBUG = process.env.NODE_ENV === 'development';
@@ -59,7 +60,25 @@ export function AuthGuard({ children }: AuthGuardProps) {
   } = useSubscription();
   const router = useRouter();
   const pathname = useSafePathname();
-  const isMountedRef = useRef(true);
+  /**
+   * The redirect this guard has already issued, so it cannot issue it twice.
+   *
+   * The effect below lists `router` as a dependency, and next-intl rebuilds its
+   * router object whenever the pathname changes
+   * (`useMemo(..., [curLocale, nextPathname, router])`). So the push *changed
+   * the dependency that triggered it*: navigation started, pathname changed,
+   * new router identity, effect re-ran, and `authState.status` was still
+   * `not_authenticated` because the guard stays mounted through the
+   * transition — so it pushed again. One visit to a protected route sent three
+   * consecutive requests to /login, and the nested updates eventually tripped
+   * React's "Maximum update depth exceeded", which surfaced in whatever the
+   * destination page happened to be rendering (the public route boundary,
+   * blaming `<LandingHeader>`).
+   *
+   * Cleared when the status stops asking for a redirect, so a later genuine
+   * one — session expiring mid-session, say — still fires.
+   */
+  const redirectedToRef = useRef<string | null>(null);
   const t = useTranslations('common');
 
   // During SSR, render children immediately (allows crawling; guards apply client-side)
@@ -149,32 +168,19 @@ export function AuthGuard({ children }: AuthGuardProps) {
     subscriptionStatus.isPastDue,
   ]);
 
-  // Handle redirects based on auth state
+  // Handle redirects based on auth state. Fires once per decision — see
+  // `redirectedToRef` for why re-running is not harmless here.
   useEffect(() => {
-    isMountedRef.current = true;
+    const { redirectTo, remember } = resolveRedirect(
+      authState.status,
+      redirectedToRef.current
+    );
+    redirectedToRef.current = remember;
 
-    const redirectMap: Partial<Record<AuthState['status'], string>> = {
-      not_authenticated: '/login',
-      email_not_verified: '/login',
-      // payment_required → /home, not /workspace/new. /home checks whether the
-      // user already has a workspace and routes them to it (free-plan users have
-      // no Stripe subscription but still own a workspace and should land in the
-      // inspector, not the workspace-creation form).
-      payment_required: '/home',
-      subscription_expired: '/billing',
-      subscription_past_due: '/billing',
-    };
+    if (!redirectTo) return;
 
-    const redirectPath = redirectMap[authState.status];
-
-    if (redirectPath && isMountedRef.current) {
-      debugLog(`🔒 AuthGuard: ${authState.status}, redirecting to ${redirectPath}`);
-      router.push(redirectPath);
-    }
-
-    return () => {
-      isMountedRef.current = false;
-    };
+    debugLog(`🔒 AuthGuard: ${authState.status}, redirecting to ${redirectTo}`);
+    router.push(redirectTo);
   }, [authState.status, router]);
 
   // Render based on auth state

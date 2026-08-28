@@ -1,4 +1,5 @@
-import type { SocialAccount, PostMetrics } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import type { MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshPinterestToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
 
@@ -13,7 +14,7 @@ import { isTokenExpired } from '../common/token-utils';
 export async function fetchPinterestMetrics(
   account: SocialAccount,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   // Pinterest tokens expire relatively quickly, refresh if within 5 minutes
   if (isTokenExpired(account, 5) && account.refreshToken) {
     try {
@@ -88,19 +89,29 @@ export async function fetchPinterestMetrics(
   }
 
   return {
+    // Pinterest API v5 exposes no likes, comments or shares. These stay 0 only
+    // because PostMetrics requires them; the capability table marks all three
+    // unsupported, applyMonotonicGuard drops them before they reach Firestore,
+    // and the UI renders a dash. Previously they were stored and displayed
+    // beside real counts from other platforms.
     likes: 0,
     comments: 0,
     shares: 0,
     impressions,
     saves,
     clicks,
+    // A ROLLING 30-DAY WINDOW, not a lifetime counter — it shrinks as a pin
+    // ages, which the monotonic guard then freezes at the running maximum,
+    // permanently zeroing later daily deltas. Named so nothing sums it with a
+    // lifetime metric and so no engagement rate is computed against it.
+    basis: { impressions: 'reach_30d' },
   };
 }
 
 async function fetchWithToken(
   accessToken: string,
   platformPostId: string
-): Promise<PostMetrics> {
+): Promise<MetricsFetchResult> {
   const headers = { 'Authorization': `Bearer ${accessToken}` };
 
   const pinResponse = await fetch(`https://api.pinterest.com/v5/pins/${platformPostId}`, {
@@ -122,5 +133,10 @@ async function fetchWithToken(
     shares: 0,
     impressions: 0,
     saves: pinData.pin_metrics?.save_count ?? 0,
+    // This path only fetches the pin, never the analytics endpoint, so it knows
+    // nothing about impressions or clicks. It used to return `impressions: 0`
+    // unconditionally — a fabricated zero written on every token refresh, which
+    // the rollup then read as a real day of zero reach.
+    unavailable: ['impressions', 'clicks'],
   };
 }

@@ -11,7 +11,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
 import { useSubscription } from '@/hooks/use-subscription';
 import {
@@ -25,14 +25,35 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
-import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
+import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
+import { PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import { apiResponseError } from '@/lib/client-failure';
+import { RaisedButton } from '@/components/ui/raised-button';
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
+import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 
 interface SocialsTabProps {
   workspaceId: string;
+  /**
+   * Reports the owner-wide account count and billing model up to the page.
+   *
+   * The billing strip lives in the step card's footer, outside this component's
+   * subtree, and it needs the same numbers this component already queries.
+   * Reporting them is cheaper than querying `social_accounts` a second time from
+   * the page — see the Firestore read budget; a duplicate owner-wide query on
+   * every mount buys nothing.
+   */
+  onAccountsChange?: (state: {
+    connectedCount: number;
+    usageBilled: boolean;
+    maxAccounts: number | null;
+  }) => void;
 }
 
-export function SocialsTab({ workspaceId }: SocialsTabProps) {
+export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tEmpty = useTranslations('socials.connectedAccounts.empty');
+  const tSection = useTranslations('socials.sections');
   const tActions = useTranslations('socials.actions');
   const tDialog = useTranslations('socials.dialog');
   const tToasts = useTranslations('socials.toasts');
@@ -40,10 +61,11 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const tFailedToasts = useTranslations('socials.toasts.connectionFailed');
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
+  const tPending = useTranslations('socials.pendingPayment');
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
-  const { getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
+  const { subscription, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -61,9 +83,28 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
   const planLimits = getSubscriptionLimits();
   const maxSocialAccounts = planLimits.maxSocialAccounts;
   const connectedCount = totalAccountCount;
-  const isLimitReached = (!subscriptionLoading && maxSocialAccounts) ? connectedCount >= maxSocialAccounts : false;
+  // Under per-account pricing nothing is "limit reached" — the allowance is a
+  // price boundary, so the buttons stay enabled and say what the next one costs.
+  const isUsageBilled = subscription?.billingModel === 'usage';
+  const isLimitReached =
+    !isUsageBilled && !subscriptionLoading && maxSocialAccounts
+      ? connectedCount >= maxSocialAccounts
+      : false;
+  /** What one more account costs. Null while inside the included allowance. */
+  const nextAccountPrice =
+    isUsageBilled && connectedCount >= FREE_ACCOUNT_ALLOWANCE ? ACCOUNT_PRICE_USD : null;
+
+  useEffect(() => {
+    onAccountsChange?.({
+      connectedCount,
+      usageBilled: isUsageBilled,
+      maxAccounts: maxSocialAccounts ?? null,
+    });
+  }, [connectedCount, isUsageBilled, maxSocialAccounts, onAccountsChange]);
 
   const processedParamsRef = useRef<string>('');
+  const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
+  const [resumingCheckout, setResumingCheckout] = useState(false);
 
   const loadSocialAccounts = useCallback(async () => {
     if (!user?.uid || !currentWorkspace?.id) return;
@@ -94,6 +135,25 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
       });
 
       setAccounts(accountsData);
+
+      // Accounts waiting on a checkout are `isActive: false`, so the query above
+      // cannot see them. Without this they are invisible: the user connected
+      // something, was sent to Stripe, came back, and nothing on the page
+      // acknowledges it exists.
+      //
+      // Keyed on (ownerId, billingState) so it uses the index that already
+      // exists; the workspace filter happens here rather than in the query.
+      const pendingQuery = query(
+        accountsRef,
+        where('ownerId', '==', user.uid),
+        where('billingState', '==', 'pending_payment')
+      );
+      const pendingSnapshot = await getDocs(pendingQuery);
+      setPendingAccounts(
+        pendingSnapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }) as SocialAccount)
+          .filter((a) => a.workspaceId === currentWorkspace.id)
+      );
 
       const totalQuery = query(
         accountsRef,
@@ -155,18 +215,37 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
         case 'pinterest_connected':
           toast.success(tConnectedToasts('pinterest'));
           break;
+        // A card was already on file, so the connection went through without a
+        // checkout. Says so explicitly: a silent charge the user was never told
+        // about is how a pay-per-use model earns a chargeback.
+        case 'account_added_to_subscription':
+          toast.success(tConnectedToasts('addedToSubscription'));
+          break;
         default:
           toast.success(tConnectedToasts('default'));
       }
       loadSocialAccounts();
     } else if (error) {
-      const decodedError = decodeURIComponent(error);
-
-      if (decodedError.toLowerCase().includes('social account limit') ||
-          decodedError.toLowerCase().includes('limit reached')) {
-        toast.error(decodedError, { duration: 6000 });
-      } else {
+      // Was a substring sniff on the English prose the callbacks passed through
+      // ("social account limit" / "limit reached"), which is why the refusal
+      // could never be translated: translating it broke the match. The callbacks
+      // now send the `social_account_limit_reached` code instead, so it joins
+      // the switch like every other outcome.
+      {
         switch (error) {
+          case 'social_account_limit_reached':
+            toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
+            break;
+          // Past the self-serve ceiling the answer is not "upgrade" — there is
+          // nothing above this to upgrade to. See SELF_SERVE_ACCOUNT_CEILING.
+          case 'social_account_ceiling_reached':
+            toast.error(
+              tErrorToasts('socialAccountCeilingReached', {
+                ceiling: SELF_SERVE_ACCOUNT_CEILING,
+              }),
+              { duration: 10000 }
+            );
+            break;
           case 'x_auth_failed':
             toast.error(tFailedToasts('x'));
             break;
@@ -230,11 +309,12 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
             toast.error(tErrorToasts('profileFetchFailed'));
             break;
           default:
-            if (decodedError.length > 50) {
-              toast.error(decodedError, { duration: 5000 });
-            } else {
-              toast.error(tErrorToasts('default'));
-            }
+            // Always the translated fallback. This used to show the raw query
+            // string when it was longer than 50 characters, which is how
+            // untranslated server prose reached the user. Every callback now
+            // sends a code; anything unrecognised is a bug to fix here, not
+            // text to forward.
+            toast.error(tErrorToasts('default'));
         }
       }
       const cleanParams = new URLSearchParams(window.location.search);
@@ -262,11 +342,22 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
     const { accountId } = pendingDisconnect;
 
     try {
-      const accountRef = doc(db, 'social_accounts', accountId);
-      await updateDoc(accountRef, {
-        isActive: false,
-        updatedAt: new Date(),
+      // Server-side, not a client `updateDoc`. Disconnecting releases a billing
+      // slot, and billing state must not be writable from a browser — the
+      // Firestore rule that currently allows it is closed in a follow-up, which
+      // it cannot be until every writer moves here.
+      if (!user) {
+        toast.error(tToasts('disconnectError'));
+        return;
+      }
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/socials/${accountId}/disconnect`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
       });
+      if (!response.ok) {
+        throw await apiResponseError(response, 'Failed to disconnect account');
+      }
 
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
       setTotalAccountCount(prev => Math.max(0, prev - 1));
@@ -379,29 +470,108 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
     window.location.href = url.toString();
   };
 
+  const resumeCheckout = async (accountId: string) => {
+    if (!user) return;
+    setResumingCheckout(true);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/socials/${accountId}/resume-checkout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw await apiResponseError(response, 'Could not resume checkout');
+      const result = (await response.json()) as { url?: string; activated?: boolean };
+      // The account was absorbed by an existing subscription rather than
+      // needing a card, so there is nowhere to navigate to. Reload the list
+      // instead — the pending banner has just stopped being true.
+      if (result.activated) {
+        toast.success(tPending('activated'));
+        setResumingCheckout(false);
+        await loadSocialAccounts();
+        return;
+      }
+      if (!result.url) throw new Error('Checkout response carried no url');
+      window.location.href = result.url;
+    } catch (error) {
+      reportClientFailure(error, 'socials_tab.resume_checkout');
+      toast.error(tPending('resumeError'));
+      setResumingCheckout(false);
+    }
+  };
+
   return (
     <>
+      {/* An account connected but not yet paid for. Without this the user sees
+          nothing at all: it is `isActive: false`, so it is absent from the list
+          below, and they are left with a platform that looks unconnected after
+          they just connected it. */}
+      {pendingAccounts.length > 0 && (
+        <div className="mb-6 border-[1.5px] border-ink bg-flame-tint p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="grow">
+            <p className="font-sans text-[13px] font-semibold text-ink">
+              {tPending('title', { count: pendingAccounts.length })}
+            </p>
+            <p className="font-sans text-[12px] text-ink-soft mt-0.5">
+              {tPending('body', {
+                accounts: pendingAccounts.map((a) => a.accountName || a.platform).join(', '),
+              })}
+            </p>
+          </div>
+          <RaisedButton
+            variant="primary"
+            className="px-4 py-2 text-[13px] font-semibold shrink-0"
+            disabled={resumingCheckout}
+            onClick={() => resumeCheckout(pendingAccounts[0].id)}
+          >
+            {resumingCheckout ? tPending('resuming') : tPending('cta')}
+          </RaisedButton>
+        </div>
+      )}
+
       {/* Platform Connect Strip */}
-      {/* Same grid as the AI client cards above — the two halves of Connections
-          do the same job and should read as one set. */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
-        <SocialIconButton platform="linkedin" onConnect={() => handleConnect('linkedin')} disabled={isLimitReached} />
-        <SocialIconButton platform="youtube" onConnect={() => handleConnect('youtube')} disabled={isLimitReached} />
-        <SocialIconButton platform="x" onConnect={() => handleConnect('x')} disabled={isLimitReached} />
-        <SocialIconButton platform="facebook" onConnect={() => handleConnect('facebook')} disabled={isLimitReached} />
-        <SocialIconButton platform="instagram" onConnect={() => handleConnect('instagram')} disabled={isLimitReached} />
-        <SocialIconButton platform="tiktok" onConnect={() => handleConnect('tiktok')} disabled={isLimitReached} />
-        <SocialIconButton platform="pinterest" onConnect={() => handleConnect('pinterest')} disabled={isLimitReached} />
-        <SocialIconButton platform="threads" onConnect={() => handleConnect('threads')} disabled={isLimitReached} />
+      {/* One flat row of eight, not a grid of raised cards. The picker is a
+          control; the connected list below it is the content, and the cards
+          made those two read the other way round. `id` is the scroll target for
+          the topbar's Connect account button and the billing strip's. */}
+      <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-3">
+        {tSection('add')}
+      </p>
+      <div
+        id="add-account"
+        className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-4 scroll-mt-24"
+      >
+        {PLATFORM_ORDER.map((platform) => (
+          <SocialIconButton
+            key={platform}
+            platform={platform}
+            onConnect={() => handleConnect(platform)}
+            disabled={isLimitReached}
+            nextAccountPrice={nextAccountPrice}
+          />
+        ))}
       </div>
 
       {/* Connected Accounts */}
+      {/* Labelled and counted. The allowance was only ever visible as a price
+          hint on a disabled connect button, which nobody reads until they are
+          already blocked. */}
+      <div className="flex items-center justify-between gap-3 pt-4 border-t border-rule mb-3">
+        <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+          {tSection('connected')}
+        </span>
+        <span className="font-sans text-[12px] text-ink-muted tabular-nums">
+          {connectedCount > FREE_ACCOUNT_ALLOWANCE
+            ? tSection('overAllowance', { count: connectedCount, free: FREE_ACCOUNT_ALLOWANCE })
+            : tSection('withinAllowance', { count: connectedCount, free: FREE_ACCOUNT_ALLOWANCE })}
+        </span>
+      </div>
+
       {accountsLoading ? (
         <div className="flex items-center justify-center py-12">
           <BrandedLoading />
         </div>
       ) : accounts.length > 0 ? (
-        <ConnectedAccountsTable
+        <ConnectedAccountsList
           accounts={accounts}
           onDisconnect={handleDisconnectAccount}
           onRefresh={handleRefreshAccount}
@@ -409,7 +579,7 @@ export function SocialsTab({ workspaceId }: SocialsTabProps) {
           onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
         />
       ) : (
-        <div className="border border-[#E5E2DC] bg-[#FAF7F1] py-16 text-center">
+        <div className="border border-[#D8D3C9] rounded-[4px] bg-band py-16 text-center">
           <Share2 className="w-8 h-8 text-[#999999] mx-auto mb-4" />
           <h3 className="text-[18px] font-semibold text-[#1A1A1A] mb-1.5">
             {tEmpty('title')}

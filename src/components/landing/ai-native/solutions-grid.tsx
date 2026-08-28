@@ -4,8 +4,12 @@
 //
 // The feature grid answers "what does it do"; this answers "is it for me",
 // which is the question that actually decides whether someone keeps reading.
-// Sits directly after the features so the two read as a pair, and carries the
-// same raised-card treatment rather than inventing a second card style.
+//
+// Numbered columns rather than cards. Three raised cards read as three products
+// to choose between; this is one audience split three ways, and a reader is
+// meant to find themselves in it and move on. The rules between columns do the
+// separating that the card borders were doing, without implying the columns are
+// alternatives.
 //
 // id="use-cases" is deliberate: Google still surfaces antwork.io/#use-cases as
 // a sitelink and the section that
@@ -15,14 +19,13 @@
 import React from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
-import { ArrowRight, Building2, Briefcase, PenTool, type LucideIcon } from 'lucide-react'
-import { raisedCardClass } from '@/components/ui/raised-button'
+import { ArrowRight } from 'lucide-react'
 
-const AUDIENCES: Array<{ key: string; slug: string; Icon: LucideIcon }> = [
-  { key: 'agencies', slug: 'agencies', Icon: Building2 },
-  { key: 'businesses', slug: 'businesses', Icon: Briefcase },
-  { key: 'creators', slug: 'content-creators', Icon: PenTool },
-]
+const AUDIENCES = [
+  { key: 'agencies', slug: 'agencies' },
+  { key: 'businesses', slug: 'businesses' },
+  { key: 'creators', slug: 'content-creators' },
+] as const
 
 export function SolutionsGrid() {
   const t = useTranslations('aiNative.solutionsGrid')
@@ -30,42 +33,60 @@ export function SolutionsGrid() {
   return (
     <section
       id="use-cases"
-      className="scroll-mt-24 px-6 md:px-12 lg:px-[72px] py-20 md:py-28 bg-[#FAF7F1] border-y border-[#E5E2DC]"
+      // Gutter matches the sections above and below rather than the 120px the
+      // canvas frame uses; the inner max-width carries the design's measure.
+      className="scroll-mt-24 px-6 md:px-12 lg:px-[72px] py-20 md:py-24 bg-band border-y border-rule"
     >
-      <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-12 md:gap-16">
-        <div className="flex flex-col items-center gap-5">
-          <h2 className="font-semibold text-[#1A1A1A] text-center text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] tracking-[-0.015em] max-w-[820px]">
-            {t('title')}
-          </h2>
-          <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.65] max-w-[620px]">
+      <div className="max-w-[1200px] mx-auto flex flex-col gap-10 md:gap-14">
+        {/* Headline left, standfirst right, aligned on their baselines — the
+            two halves of one sentence rather than a stacked centred block. */}
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 lg:gap-16">
+          <div className="flex flex-col gap-4 max-w-[660px]">
+            <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
+              {t('eyebrow')}
+            </span>
+            <h2 className="font-ibm-plex font-bold text-ink text-[32px] md:text-[40px] lg:text-[44px] leading-[1.09]">
+              {t('title')}
+            </h2>
+          </div>
+          <p className="font-sans text-[15px] leading-[25px] text-ink-soft lg:w-[380px] lg:shrink-0">
             {t('subtitle')}
           </p>
         </div>
 
-        <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6">
-          {AUDIENCES.map(({ key, slug, Icon }) => (
-            <Link
-              key={key}
-              href={`/solutions/${slug}` as never}
-              className={raisedCardClass('group flex flex-col gap-4 p-7 md:p-8')}
-            >
-              <span className="inline-flex items-center justify-center w-11 h-11 bg-[#FFF1E8] border-[1.5px] border-[#1A1A1A]">
-                <Icon className="w-5 h-5 text-[#FF6D1F]" strokeWidth={2} />
-              </span>
-              <h3 className="text-[22px] font-semibold text-[#1A1A1A] tracking-[-0.01em]">
-                {t(`items.${key}.title`)}
-              </h3>
-              <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">
-                {t(`items.${key}.description`)}
-              </p>
-              <span
-                className="mt-auto inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold pt-2"
-                style={{ color: '#FF6D1F' }}
+        <div className="flex flex-col md:flex-row md:items-stretch">
+          {AUDIENCES.map(({ key, slug }, i) => (
+            <React.Fragment key={key}>
+              {i > 0 && (
+                <div
+                  aria-hidden
+                  className="hidden md:block w-px shrink-0 self-stretch bg-[#D8D3C9]"
+                />
+              )}
+              {/* The whole column is the link. The canvas only marks "Learn
+                  more", but a three-line column with one 13px target is a
+                  needlessly small thing to hit. */}
+              <Link
+                href={`/solutions/${slug}` as never}
+                className={`group flex-1 flex flex-col gap-[18px] py-8 md:py-0 border-t border-rule md:border-t-0 first:border-t-0 first:pt-0 ${
+                  i === 0 ? 'md:pr-11' : i === AUDIENCES.length - 1 ? 'md:pl-11' : 'md:px-11'
+                }`}
               >
-                {t('learnMore')}
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </Link>
+                <span className="font-ibm-plex font-bold text-[38px] leading-[38px] text-flame tabular-nums">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h3 className="font-ibm-plex font-bold text-ink text-[21px] leading-[26px]">
+                  {t(`items.${key}.title`)}
+                </h3>
+                <p className="font-sans text-[15px] leading-[25px] text-ink-soft">
+                  {t(`items.${key}.description`)}
+                </p>
+                <span className="mt-auto inline-flex items-center gap-[7px] pt-1 font-sans text-[13px] font-semibold text-flame">
+                  {t('learnMore')}
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </span>
+              </Link>
+            </React.Fragment>
           ))}
         </div>
       </div>

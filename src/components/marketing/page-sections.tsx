@@ -293,43 +293,11 @@ export function ProblemPromise({
   )
 }
 
-// `answer` is a ReactNode rather than a string so a caller can put a link
-// inside one. Every other caller passes a plain translated string, which is
-// still valid — this only widens what is accepted.
-export function Faq({
-  title,
-  items,
-}: {
-  title: string
-  items: Array<{ question: string; answer: React.ReactNode }>
-}) {
-  return (
-    <div className="flex flex-col gap-8 w-full max-w-[900px] mx-auto">
-      <SectionHeading title={title} />
-      <div className="flex flex-col">
-        {items.map((item, i) => (
-          <details key={i} className="group border-b" style={{ borderColor: RULE }}>
-            <summary className="flex items-center justify-between gap-4 cursor-pointer list-none py-5">
-              <span className="font-sans text-[16px] font-semibold text-[#1A1A1A]">
-                {item.question}
-              </span>
-              <span
-                aria-hidden
-                className="shrink-0 font-sans text-[18px] leading-none transition-transform group-open:rotate-45"
-                style={{ color: ORANGE }}
-              >
-                +
-              </span>
-            </summary>
-            <p className="font-sans text-[15px] text-[#555555] leading-[1.65] pb-5 max-w-2xl">
-              {item.answer}
-            </p>
-          </details>
-        ))}
-      </div>
-    </div>
-  )
-}
+// Re-exported so the eleven `<Faq title items />` call sites across features,
+// solutions, tools, pricing and connect did not all have to change import. The
+// implementation is shared with the landing and compare pages now.
+export { FaqSection as Faq } from './faq-section'
+export type { FaqEntry } from './faq-section'
 
 /**
  * Cross-sell grid. Takes a full `href` per item rather than assuming

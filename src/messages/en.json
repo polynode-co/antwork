@@ -137,7 +137,13 @@
     "featureSchedulingDesc": "Schedule and visualize your content",
     "featureAiAgent": "AI Agent",
     "featureAiAgentDesc": "Chat with an AI that knows your brand",
-    "connections": "Connections"
+    "connections": "Connections",
+    "groups": {
+      "create": "Create",
+      "setup": "Setup"
+    },
+    "accountCount": "{count, plural, =0 {no accounts} one {# account} other {# accounts}}",
+    "account": "Account"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -526,61 +532,6 @@
       },
       "cta": "Start Free"
     },
-    "faq": {
-      "title": "Frequently Asked Questions",
-      "subtitle": "Common questions about Antwork",
-      "questions": [
-        {
-          "question": "What is an AI social media agent?",
-          "answer": "Unlike simple scheduling tools, Antwork is an AI agent that learns your brand from three sources: your website, your connected social accounts, and your post performance data. It uses this knowledge to draft on-brand content, adapt it per platform, and continuously improve based on what performs best.",
-          "popular": true
-        },
-        {
-          "question": "How does Antwork learn my brand voice?",
-          "answer": "When you enter your website URL and connect your social accounts, Antwork extracts your brand identity — colors, tone, audience, and key topics — in under 30 seconds. It also analyzes your existing social posts for style patterns. The more data it has, the more accurate the voice profile becomes over time.",
-          "popular": true
-        },
-        {
-          "question": "Will the content actually sound like my brand?",
-          "answer": "Yes. Antwork doesn't generate generic posts. It builds a unique voice profile from your website and social history, then uses it for every piece of content. You can review, edit, or refine anything before publishing — and every edit makes the agent smarter.",
-          "popular": true
-        },
-        {
-          "question": "Which platforms does Antwork support?",
-          "answer": "LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, TikTok, and Pinterest. The agent adapts each post to the platform's format, character limits, and best practices — so a single idea becomes 8 platform-optimized posts.",
-          "popular": true
-        },
-        {
-          "question": "How does it improve over time?",
-          "answer": "Antwork tracks engagement, reach, and interaction patterns across all your connected accounts. It learns which content resonates with your audience and adjusts its tone, topics, and timing recommendations accordingly — getting better with every post you publish.",
-          "popular": true
-        },
-        {
-          "question": "Do I keep full control over what gets published?",
-          "answer": "Always. Review, edit, or reject any post before it goes live. You can also chat with the AI agent to refine content in real time. Auto-posting is available but entirely optional.",
-          "popular": true
-        },
-        {
-          "question": "What if my website is simple or has little content?",
-          "answer": "Antwork can extract a brand profile from even a single landing page. You can also add brand information manually during setup. Once social accounts are connected, the agent uses your posting history to fill in the gaps."
-        },
-        {
-          "question": "Is Antwork good for agencies managing multiple brands?",
-          "answer": "Yes. Each brand gets its own workspace with a separate AI voice profile. You can manage multiple clients from one account, each with their own brand DNA, connected accounts, and content strategy.",
-          "popular": true
-        },
-        {
-          "question": "Is there a free plan?",
-          "answer": "Yes — Antwork has a free plan with 1 workspace, 2 social accounts and 20 posts/month. No credit card required. Upgrade anytime.",
-          "popular": true
-        },
-        {
-          "question": "How fast can I get started?",
-          "answer": "Under 5 minutes. Enter your website, connect at least one social account, and the agent extracts your brand and generates your first posts. You can be publishing on the same day.",
-          "popular": true
-        }
-      ]
-    },
     "websiteInputCta": {
       "button": "Start Free",
       "noSignup": "Free plan",
@@ -841,23 +792,6 @@
           "prioritySupport": "Faster response times from our support team"
         }
       },
-      "plans": {
-        "pro": {
-          "name": "Pro",
-          "description": "Everything, no limits",
-          "features": {
-            "socialAccounts": "Unlimited social accounts",
-            "scheduledPosts": "Unlimited scheduled posts",
-            "unlimitedWorkspaces": "Unlimited workspaces",
-            "brandDna": "Brand DNA & voice",
-            "aiAssistant": "AI assistant",
-            "aiImages": "AI-generated images",
-            "analytics": "Analytics",
-            "mediaLibrary": "Media library",
-            "contentCalendar": "Content calendar"
-          }
-        }
-      },
       "comparison": {
         "title": "All features",
         "subtitle": "See what's included in each plan",
@@ -937,28 +871,8 @@
         "title": "simple, usage-based pricing",
         "subtitle": "start free. upgrade when your agents need more power."
       },
-      "freeTier": {
-        "name": "free",
-        "price": "$0",
-        "desc": "for creators exploring the api.",
-        "cta": "Get started free",
-        "includes": "includes:",
-        "features": {
-          "socialAccounts": "2 social accounts",
-          "posts": "20 posts / month",
-          "workspaces": "1 workspace"
-        },
-        "stillFree": "still free :)"
-      },
       "planDescriptions": {
         "pro": "everything, no limits."
-      },
-      "planFeatures": {
-        "pro": {
-          "socialAccounts": "unlimited social accounts",
-          "posts": "unlimited posts",
-          "workspaces": "unlimited workspaces"
-        }
       },
       "tierLabels": {
         "pro": "pro"
@@ -2395,7 +2309,7 @@
       "more": "More"
     },
     "topPosts": {
-      "title": "Top Performing Posts",
+      "title": "Top posts",
       "description": "Posts with the highest engagement in this period",
       "noPosts": "No published posts with metrics yet",
       "post": "Post",
@@ -2403,7 +2317,16 @@
       "platform": "Platform",
       "total": "Total",
       "engRate": "eng %",
-      "viewLive": "View on platform"
+      "viewLive": "View on platform",
+      "subtitle": "BY ENGAGEMENT RATE",
+      "impr": "IMPR",
+      "eng": "ENG",
+      "untitled": "(no text)",
+      "unattributed": "Unattributed",
+      "empty": "No post in this window has a measurable engagement rate.",
+      "openPost": "Open this post",
+      "inSlot": "{day} {from}:00–{to}:00",
+      "emptyInSlot": "No post in this slot has a measurable engagement rate."
     },
     "platformDistribution": {
       "title": "Posts by Platform",
@@ -2810,7 +2733,158 @@
           }
         }
       }
-    }
+    },
+    "title": "Analytics",
+    "subtitle": "Posts published in this window, with their totals as of the last read.",
+    "asOf": "as of {date}",
+    "range": {
+      "label": "Period",
+      "custom": "Custom",
+      "from": "From",
+      "to": "To",
+      "lastDays": "{days, plural, =365 {Last year} other {Last # days}}"
+    },
+    "metric": {
+      "postsCount": "{count, plural, one {# post} other {# posts}}",
+      "impressions": "Impressions",
+      "views": "Views",
+      "reach": "Reach",
+      "reach30d": "Reach (30-day)",
+      "likes": "Likes",
+      "comments": "Comments",
+      "shares": "Shares",
+      "saves": "Saves",
+      "clicks": "Clicks",
+      "bookmarks": "Bookmarks",
+      "engagement": "Engagement",
+      "engagementRate": "Engagement rate",
+      "engagementPerView": "Engagement per view",
+      "engagementPerReach": "Engagement per person reached"
+    },
+    "unavailable": {
+      "short": "not reported",
+      "notExposed": "This platform's API does not report this metric.",
+      "requiresScope": "Needs elevated API access on the connected account.",
+      "notForType": "Not available for this kind of post.",
+      "notMeasuredYet": "Not measured yet.",
+      "carriedForward": "Carried forward from the last successful read on {date}.",
+      "skipped": "{count, plural, one {# counter not measured} other {# counters not measured}}"
+    },
+    "table": {
+      "title": "Posts",
+      "post": "Post",
+      "platform": "Platform",
+      "date": "Published",
+      "rate": "Rate",
+      "allPlatforms": "All",
+      "unattributed": "Unattributed",
+      "emptyPost": "Untitled post",
+      "prev": "Previous",
+      "next": "Next",
+      "pageRange": "{from}–{to} of {total}",
+      "mixedUnits": "This ordering mixes {units}. They are different measurements, so the ranking is not like-for-like — filter to one platform to compare directly.",
+      "and": "and"
+    },
+    "empty": {
+      "noAccounts": "No accounts connected",
+      "noAccountsBody": "Connect a social account and your published posts will be measured here.",
+      "noPublished": "Nothing published in this period",
+      "noPublishedBody": "Widen the period, or publish a post and its numbers will appear here."
+    },
+    "trend": {
+      "title": "Over time",
+      "description": "Are your posts doing better or worse? Each bar is the typical post in that period, so the answer does not just track how much you published.",
+      "metric": {
+        "rate": "Engagement rate",
+        "reach": "{metric} per post",
+        "engagement": "Engagement per post",
+        "posts": "Posts published"
+      },
+      "verdict": {
+        "up": "Up {pct}%",
+        "down": "Down {pct}%",
+        "flat": "Roughly flat"
+      },
+      "notEnough": "Not enough posts in this period to tell a direction yet.",
+      "medianNote": "Median post, so one viral post cannot move it.",
+      "totalReach": "{value} total",
+      "dominatedBySingle": "{pct}% of this period's reach came from one post.",
+      "filteredTo": "Showing only the posts in the period you selected.",
+      "clearFilter": "Show all posts again",
+      "vsPrevious": "vs prev.",
+      "vsPreviousTitle": "Change against the previous window of the same length. Hidden below three posts on either side.",
+      "points": "{value} pts",
+      "against": "against {earlier} earlier in this period"
+    },
+    "byPlatform": {
+      "title": "By platform",
+      "description": "Each platform on its own. Numbers are never added across platforms, because an impression and a view are not the same measurement."
+    },
+    "filter": {
+      "allAccounts": "All accounts",
+      "allOn": "All {platform} accounts",
+      "disconnected": "disconnected"
+    },
+    "syncedAt": "Synced {at}",
+    "kpi": {
+      "impressions": "IMPRESSIONS",
+      "engagements": "ENGAGEMENTS",
+      "rate": "ENGAGEMENT RATE",
+      "posts": "POSTS PUBLISHED",
+      "compare": "vs the preceding window",
+      "mixedBasis": "Sums {bases}, which platforms count differently. Per-platform figures are below.",
+      "basis": {
+        "impressions": "impressions",
+        "views": "views",
+        "reach": "reach",
+        "reach_30d": "30-day reach"
+      }
+    },
+    "daily": {
+      "title": "Impressions by day",
+      "subtitle": "Bars show days you published. Flat days are days you did not.",
+      "published": "Published",
+      "noPost": "No post",
+      "tooltip": "{impressions} impressions from {posts, plural, =1 {1 post} other {# posts}}",
+      "noPostThatDay": "Nothing published"
+    },
+    "donut": {
+      "title": "Engagement by platform",
+      "total": "TOTAL",
+      "empty": "No engagement recorded in this window.",
+      "unattributed": "Unattributed",
+      "filterTo": "Show only {name}",
+      "clearFilter": "Showing only {name} — click to clear"
+    },
+    "heatmap": {
+      "title": "When your audience shows up",
+      "subtitle": "Engagement rate by slot, over the selected window.",
+      "band": "{from}–{to}",
+      "cell": "{rate}% across {posts, plural, =1 {1 post} other {# posts}}",
+      "cellEmpty": "You have not published in this slot.",
+      "best": "{day} {from}:00–{to}:00 is your strongest slot.",
+      "notEnough": "Not enough history yet — a slot needs {count} posts before it means anything. {posts, plural, =0 {No posts} =1 {1 post} other {# posts}} measured so far.",
+      "day": {
+        "mon": "M",
+        "tue": "T",
+        "wed": "W",
+        "thu": "T",
+        "fri": "F",
+        "sat": "S",
+        "sun": "S"
+      },
+      "dayLong": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      },
+      "cellSelected": "{rate} across {posts, plural, =1 {1 post} other {# posts}} — click to clear"
+    },
+    "export": "Export"
   },
   "settings": {
     "title": "Settings",
@@ -3624,7 +3698,11 @@
       "showing": "Showing {start} to {end} of {total} {post}",
       "post": "post",
       "posts": "posts",
-      "rowsPerPage": "Rows per page:"
+      "rowsPerPage": "Rows per page:",
+      "showingOf": "Showing {shown} of {total} posts",
+      "rows": "ROWS",
+      "previous": "Previous page",
+      "next": "Next page"
     },
     "status": {
       "all": "All",
@@ -3666,7 +3744,14 @@
       "editPost": "Edit Post",
       "deletePost": "Delete Post",
       "platformOptimized": "Optimized",
-      "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms"
+      "platformOptimizedTooltip": "This post has platform-specific content for {count} platforms",
+      "when": "WHEN",
+      "post": "POST",
+      "state": "STATE",
+      "noDate": "No date",
+      "noContent": "No content",
+      "mediaCount": "{count, plural, one {# attachment} other {# attachments}}",
+      "viewOn": "View on {platform}"
     },
     "schedule": {
       "title": "Schedule Post",
@@ -3765,6 +3850,27 @@
       "characterCount": "Character count",
       "scheduledFor": "Scheduled for",
       "media": "Media"
+    },
+    "countChip": "{count, plural, one {# POST} other {# POSTS}}",
+    "newPost": "New post",
+    "refresh": "Refresh posts",
+    "searchPlaceholder": "Search posts",
+    "allAccounts": "All accounts",
+    "noMatches": "No posts match these filters.",
+    "groups": {
+      "attention": "NEEDS ATTENTION",
+      "nextUp": "NEXT UP",
+      "later": "LATER",
+      "drafts": "DRAFTS",
+      "published": "PUBLISHED",
+      "count": "{count, plural, one {# POST} other {# POSTS}}",
+      "noDateSet": "NO DATE SET"
+    },
+    "relative": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "inDays": "in {count} days",
+      "overdue": "{count, plural, one {# day late} other {# days late}}"
     }
   },
   "compose": {
@@ -3826,7 +3932,7 @@
       "campaign": "Campaign"
     },
     "actions": {
-      "publishingOptions": "When to Publish",
+      "publishingOptions": "Platform options",
       "reviewDecision": "Review Decision",
       "markedForApproval": "Marked for Approval",
       "saveAsDraft": "Draft",
@@ -3836,8 +3942,8 @@
       "approve": "Approve",
       "noAccountsConnected": "No social accounts connected yet. Connect your accounts to start publishing.",
       "goToSocials": "Connect social accounts",
-      "publishPost": "Publish Post",
-      "publishReelShort": "Publish Reel/Short",
+      "publishPost": "Posting as",
+      "publishReelShort": "Posting as (reel/short)",
       "chooseDateTime": "Choose Date/Time",
       "loadDraft": "Load Draft",
       "loading": "Loading...",
@@ -3845,6 +3951,8 @@
       "addEmoji": "Add Emoji",
       "schedule": "Schedule",
       "now": "Now",
+      "whenToPublish": "When to publish",
+      "oneAccountPerPost": "One account per post",
       "postNow": "Post Now",
       "pinterestBoard": "Pinterest Board",
       "loadingBoards": "Loading boards...",
@@ -3928,6 +4036,15 @@
     },
     "sidebar": {
       "preview": "Preview",
+      "livePreview": "Live preview",
+      "previewNow": "now",
+      "previewEmpty": "Your post will appear here.",
+      "previewActions": {
+        "like": "Like",
+        "comment": "Comment",
+        "repost": "Repost",
+        "send": "Send"
+      },
       "ai": "AI",
       "chat": "Chat",
       "aiEditor": "AI Editor",
@@ -3935,8 +4052,6 @@
       "schedule": "Schedule",
       "selectTargetPlatform": "Select a target platform",
       "choosePlatformToPreview": "Choose at least one platform to see the preview",
-      "clickToScroll": "Click to scroll",
-      "clickAgainToLock": "Click again to lock",
       "previewNotAvailable": "Preview not available for this platform",
       "aiNotAvailable": "AI Chat not available",
       "aiNotAvailableDesc": "Configure your workspace to use AI chat"
@@ -4041,6 +4156,11 @@
       "composeTitle": "Compose",
       "publish": "Publish now",
       "saveDraft": "Save draft",
+      "saving": "Saving…",
+      "statusDraft": "Draft",
+      "statusScheduled": "Scheduled",
+      "savedJustNow": "saved just now",
+      "savedMinutesAgo": "saved {count, plural, =1 {1 min} other {# min}} ago",
       "schedule": "Schedule",
       "media": {
         "addMedia": "Add media",
@@ -4200,10 +4320,10 @@
     }
   },
   "media": {
-    "title": "Media Library",
+    "title": "Media",
     "subtitle": "Manage media files for {workspace}",
-    "uploadMedia": "Upload Media",
-    "searchPlaceholder": "Search media by filename...",
+    "uploadMedia": "Upload",
+    "searchPlaceholder": "Search by name",
     "filters": {
       "type": "Type",
       "tags": "Tags",
@@ -4214,11 +4334,11 @@
       "other": "Other"
     },
     "sort": {
-      "sortBy": "Sort By",
-      "dateNewest": "Date (Newest)",
-      "dateOldest": "Date (Oldest)",
-      "nameAZ": "Name (A-Z)",
-      "nameZA": "Name (Z-A)"
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "largest": "Largest",
+      "name": "Name",
+      "label": "Sort"
     },
     "selected": "selected",
     "loading": "Loading media...",
@@ -4285,7 +4405,50 @@
       "deleteError": "Failed to delete media",
       "downloadPreparing": "Preparing download...",
       "downloadSuccess": "Download completed!",
-      "downloadError": "Failed to download file"
+      "downloadError": "Failed to download file",
+      "cannotDeleteSome": "{count, plural, =1 {1 file is used in a post and was not deleted} other {# files are used in posts and were not deleted}}",
+      "attachSuccess": "{count, plural, =1 {1 file attached} other {# files attached}}",
+      "attachError": "Could not attach to that post",
+      "attachAlreadyThere": "Already attached to that post"
+    },
+    "uploadingShort": "Uploading…",
+    "countChip": "{count, plural, =1 {1 FILE} other {# FILES}}",
+    "countChipWithSize": "{count, plural, =1 {1 FILE} other {# FILES}} · {size}",
+    "groupCount": "{count, plural, =1 {1 FILE} other {# FILES}}",
+    "unused": "UNUSED",
+    "usedInPosts": "posts using this file",
+    "showMore": "Show {count} more",
+    "typeTabs": {
+      "all": "All",
+      "image": "Images",
+      "video": "Video",
+      "document": "PDF",
+      "unused": "Unused"
+    },
+    "density": {
+      "label": "Layout density",
+      "comfortable": "Large grid",
+      "compact": "Small grid",
+      "list": "List"
+    },
+    "groups": {
+      "today": "TODAY",
+      "thisWeek": "EARLIER THIS WEEK",
+      "earlier": "EARLIER"
+    },
+    "selection": {
+      "count": "{count, plural, =1 {1 file selected} other {# files selected}}",
+      "download": "Download",
+      "delete": "Delete",
+      "clear": "Clear",
+      "attach": "Attach to post",
+      "attaching": "Attaching…"
+    },
+    "groupUnused": "{count, plural, =1 {1 UNUSED} other {# UNUSED}}",
+    "attach": {
+      "title": "{count, plural, =1 {Attach 1 file to a post} other {Attach # files to a post}}",
+      "description": "Pick a draft or scheduled post. Published posts are not listed — the platform already has them.",
+      "empty": "Nothing to attach to. Ask your AI to draft a post first."
     }
   },
   "socials": {
@@ -4395,7 +4558,8 @@
         "instagram": "Instagram account connected successfully!",
         "tiktok": "TikTok account connected successfully!",
         "pinterest": "Pinterest account connected successfully!",
-        "default": "Social account connected successfully!"
+        "default": "Social account connected successfully!",
+        "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed."
       },
       "connectionFailed": {
         "x": "Failed to connect X (Twitter) account. Please try again.",
@@ -4423,6 +4587,8 @@
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
+        "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade to connect more accounts.",
+        "socialAccountCeilingReached": "You've reached {ceiling} connected accounts, the most a self-serve account can hold. Get in touch and we'll set the rest up with you.",
         "default": "An error occurred while connecting your account."
       }
     },
@@ -4454,6 +4620,23 @@
         "loadFailed": "Failed to load account details.",
         "goBack": "Go Back"
       }
+    },
+    "pendingPayment": {
+      "title": "{count, plural, =1 {1 account is waiting on payment} other {# accounts are waiting on payment}}",
+      "body": "Finish setup to start posting from {accounts}. $5/month per account beyond the 2 included.",
+      "cta": "Finish setup",
+      "resuming": "Opening checkout…",
+      "resumeError": "Couldn't open checkout. Please try again.",
+      "activated": "Account connected and added to your subscription."
+    },
+    "connectPrice": {
+      "perMonth": "${price}/month"
+    },
+    "sections": {
+      "add": "Add an account",
+      "connected": "Connected",
+      "withinAllowance": "{count} of {free} free accounts used",
+      "overAllowance": "{count} connected · {free} free, the rest billed"
     }
   },
   "calendarPage": {
@@ -4482,22 +4665,13 @@
     },
     "viewModes": {
       "month": "Month",
-      "week": "Week"
-    },
-    "aggregationMode": {
-      "aggregated": "Aggregated",
-      "publications": "Posts"
-    },
-    "groupBy": {
-      "campaign": "Campaign",
-      "platform": "Platform"
+      "week": "Week",
+      "list": "List"
     },
     "weekOf": "Week of",
     "unknownCampaign": "Unknown Campaign",
     "noCampaign": "No Campaign",
     "noPlatform": "No Platform",
-    "clickToHide": "Click to hide",
-    "clickToShow": "Click to show",
     "platforms": {
       "x": "X (Twitter)",
       "linkedin": "LinkedIn",
@@ -4520,27 +4694,29 @@
       "published": "Published",
       "failed": "Failed"
     },
-    "statusFilter": {
-      "scheduled": "Show/hide scheduled posts",
-      "published": "Show/hide published posts",
-      "failed": "Show/hide failed posts"
+    "title": "Calendar",
+    "today": "Today",
+    "todayShort": "TODAY",
+    "schedulePost": "Schedule post",
+    "noCaption": "No caption",
+    "moreCount": "+{count} more",
+    "postCount": "{count, plural, one {# POST} other {# POSTS}}",
+    "nav": {
+      "previous": "Previous period",
+      "next": "Next period"
     },
-    "legend": {
-      "campaigns": "Campaigns",
-      "platforms": "Platforms",
-      "status": "Status",
-      "dotColorExplanation": "Dot color represents the campaign/platform. Ring color indicates status.",
-      "borderColorExplanation": "Border color indicates publication status."
+    "timezone": {
+      "title": "Times are shown in your own timezone"
+    },
+    "empty": {
+      "title": "Nothing scheduled",
+      "description": "No posts land in {period}. Ask your AI to draft something, or use the arrows to look at another month."
     }
   },
   "onboarding": {
     "workspaceSetup": {
       "loading": "Setting up your workspace",
-      "error": "Could not set up your workspace. Please try again.",
-      "limitTitle": "You've used your workspaces",
-      "limitDescription": "The {plan} plan includes {limit, plural, =1 {one workspace} other {# workspaces}}. Upgrade to run more than one brand from the same account.",
-      "limitUpgrade": "See plans",
-      "limitBack": "Back to my workspace"
+      "error": "Could not set up your workspace. Please try again."
     }
   },
   "onboardingSocials": {
@@ -4699,7 +4875,8 @@
       "failedCopyCode": "Failed to copy confirmation code",
       "allPlatformsDeselected": "Account deselected. Pick one before saving.",
       "deletePostsFromPostsPage": "Please delete posts from the posts page",
-      "accountNeedsReconnection": "Account needs reconnection: {accounts}. Please go to Social Connections to reconnect."
+      "accountNeedsReconnection": "Account needs reconnection: {accounts}. Please go to Social Connections to reconnect.",
+      "cannotReschedulePast": "You cannot schedule a post in the past."
     }
   },
   "subscription": {
@@ -4777,8 +4954,7 @@
       "cta": {
         "readyToContinue": "🚀 Ready to continue your journey?",
         "upgradeToAccess": "Upgrade to access {title} and all premium stages",
-        "upgradeNow": "Upgrade Now",
-        "startStarterPlan": "Start with our Starter plan at $19/month"
+        "upgradeNow": "Upgrade Now"
       }
     },
     "gates": {
@@ -5332,7 +5508,7 @@
           },
           {
             "question": "Is the AI social media post generator free?",
-            "answer": "Yes, Antwork has a free plan that includes access to the AI social media post generator with 20 posts per month across all 8 platforms. Paid plans start affordable and scale with your needs."
+            "answer": "Yes. Your first two connected accounts are free forever, with unlimited posts, and the AI post generator is included. Beyond two accounts it is $5 per account per month."
           },
           {
             "question": "How is this different from other social media content creation tools?",
@@ -6534,7 +6710,10 @@
   "sidebar": {
     "freePlan": "free plan",
     "freePlanUpgrade": "free plan — upgrade for more",
-    "upgrade": "upgrade"
+    "upgrade": "upgrade",
+    "usageOf": "{used} of {total}",
+    "nextAccountCost": "A third account adds ${price} / month.",
+    "addAccount": "Add account"
   },
   "aiNative": {
     "header": {
@@ -6549,9 +6728,10 @@
         "solutions": "Who it's for"
       },
       "signIn": "Sign in",
-      "connectYourAi": "Connect your AI",
+      "startFree": "Start free",
       "goToApp": "Go to app",
-      "toggleMenu": "Toggle menu"
+      "toggleMenu": "Toggle menu",
+      "language": "LANGUAGE"
     },
     "footer": {
       "sections": {
@@ -6603,15 +6783,21 @@
       },
       "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
+      "mcpBadge": "MCP server · live",
+      "worksWith": "Works with",
+      "worksWithNote": "Any MCP-compatible client. {platforms} platforms.",
+      "builtBy": "Built by Iker",
+      "signIn": "Sign in",
       "description": "Antwork is a social media manager that lives inside your AI. Draft in your own voice, schedule to eight platforms, and see what worked without leaving the chat.",
       "watermark": "You've finally made it down here."
     },
     "hero": {
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",
       "awardAlt": "Uneed Product of the Day: 1st place winner",
+      "awardWeekAlt": "Uneed Product of the Week: 1st place winner",
       "headline": "Manage your social media\nfrom your favorite AI.",
-      "subhead": "Antwork plugs into the AI tools you already use. Pick yours below and install in\none click.",
-      "ctaInstall": "Connect your AI",
+      "subhead": "Antwork plugs into the AI tools you already use. Draft, schedule and publish\nwithout leaving your chat.",
+      "ctaStartFree": "Start free",
       "ctaWatchDemo": "See demo (< 1 min)",
       "pickLabel": "PICK YOURS TO INSTALL",
       "postsToLabel": "POSTS TO",
@@ -6621,31 +6807,24 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "headline": "Simple pricing.\nStart free.",
-      "description": "No credit card to start. Upgrade when you outgrow the free tier.",
-      "perMonth": "/ month",
-      "popular": "MOST POPULAR",
-      "fullLink": "See full pricing & FAQ",
-      "free": {
-        "name": "Free",
-        "desc": "For creators exploring the platform.",
-        "cta": "Start free",
-        "f1": "2 social accounts",
-        "f2": "20 posts / month",
-        "f3": "1 workspace"
-      },
-      "pro": {
-        "name": "Pro",
-        "desc": "For teams and power users.",
-        "cta": "Go Pro",
-        "f1": "Unlimited social accounts",
-        "f2": "Unlimited posts",
-        "f3": "Unlimited workspaces",
-        "f4": "Cancel anytime"
-      }
+      "headline": "Two accounts free.\nThen $5 a month each.",
+      "description": "No tiers and no seats. The bill follows how many social accounts you connect — nothing else is metered.",
+      "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
-      "title": "From a message to a published post."
+      "eyebrow": "See it run",
+      "eyebrowWithLength": "See it run · {seconds} seconds",
+      "title": "From a message to a published post.",
+      "subtitle": "One prompt in your agent. Antwork reads the account, matches the voice, and schedules it. No tab switching.",
+      "source": "claude.ai · antwork mcp",
+      "play": "Play the demo",
+      "pause": "Pause the demo",
+      "chapters": {
+        "message": "Message",
+        "draft": "Draft",
+        "published": "Published"
+      },
+      "seek": "Seek in the demo"
     },
     "mcpApps": {
       "title": "Your AI renders the actual product.",
@@ -6659,6 +6838,14 @@
       }
     },
     "featureGrid": {
+      "eyebrow": "What it does",
+      "panels": {
+        "calendar": "Calendar",
+        "postCard": "Post card",
+        "media": "Media",
+        "accounts": "Accounts",
+        "analytics": "Analytics"
+      },
       "title": "More than a posting button.",
       "items": {
         "workspaces": {
@@ -6689,16 +6876,17 @@
       "learnMore": "Learn more"
     },
     "solutionsGrid": {
+      "eyebrow": "Who it is for",
       "title": "Built for whoever is doing the posting.",
       "subtitle": "What makes social hard depends on who is doing it. Pick the one that sounds like your situation rather than your job title.",
       "learnMore": "Learn more",
       "items": {
         "agencies": {
-          "title": "Agencies & community managers",
+          "title": "Agencies and community managers",
           "description": "Several clients, several voices, and sign-off from someone who is not you."
         },
         "businesses": {
-          "title": "Businesses & startups",
+          "title": "Businesses and startups",
           "description": "Social matters, but it is nobody’s main job and nobody has a whole week for it."
         },
         "creators": {
@@ -7127,12 +7315,12 @@
           "answer": "Yes. Queue posts per account and Antwork publishes them at the time you choose. You stay in control and can review before anything goes live."
         },
         {
-          "question": "Is there a free plan?",
-          "answer": "Yes. The free plan includes 1 workspace, 2 social accounts and 20 posts per month, no credit card required. Your first posts are on us."
+          "question": "What does it cost?",
+          "answer": "Your first 2 social accounts are free forever, with unlimited posts and workspaces and no card. Every account after that is $5 a month. Disconnect one and the bill drops."
         }
       ],
-      "ctaText": "Still have a question? Connect your AI and see for yourself.",
-      "cta": "Connect your AI — free"
+      "ctaText": "Still have a question? Start free and see for yourself.",
+      "cta": "Start free"
     },
     "chatDemo": {
       "connectedBadge": "ANTWORK CONNECTED",
@@ -7156,7 +7344,7 @@
     "installPanel": {
       "header": "PICK YOURS TO INSTALL",
       "connected": "Connected",
-      "footerHelp": "Don't see your AI tool? Any MCP-compatible client works with Antwork — paste {url} as an HTTP MCP server.",
+      "footerHelp": "Don't see your AI tool? Any MCP-compatible client works with Antwork — paste <url></url> as an HTTP MCP server.",
       "modalAriaLabel": "Install Antwork in {name}",
       "modalTitle": "Install in {name}",
       "listening": "Listening for your AI client to connect…",
@@ -7235,11 +7423,50 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING",
-      "headline": "Pay for what your AI does.\nNot for seats.",
-      "description": "Free forever for the basics. Upgrade when your AI ships more than five posts a week. No seats, no per-tab add-ons, no surprises.",
-      "trust": "No credit card required to install. Cancel any time.",
-      "faqEyebrow": "QUESTIONS",
+      "eyebrow": "PRICING · PER ACCOUNT",
+      "headline": "Two accounts free.\n$5 a month for each one after.",
+      "description": "No tiers to compare. Everything else — posts, workspaces, platforms, voice matched from your own posts — is unlimited from the first day.",
+      "trust": "No credit card required. The first {free} accounts stay free forever.",
+      "cta": "Start free",
+      "calculator": {
+        "label": "How many social accounts?",
+        "free": "free",
+        "priceEyebrow": "Your price",
+        "perMonth": "/month",
+        "formulaFree": "{free} accounts free",
+        "formulaPaid": "{count} × ${price}",
+        "formulaTotal": "${total} / month",
+        "cta": "Start with {free} free accounts",
+        "decrease": "One account fewer",
+        "increase": "One account more",
+        "more": "+{count, number} more",
+        "features": {
+          "posts": {
+            "title": "Unlimited posts",
+            "sub": "on every account you add"
+          },
+          "workspaces": {
+            "title": "Unlimited workspaces",
+            "sub": "one per brand or client"
+          },
+          "platforms": {
+            "title": "Every platform",
+            "sub": "and every new MCP tool"
+          }
+        }
+      },
+      "priceList": {
+        "eyebrow": "The entire price list",
+        "accounts": "{count, plural, =1 {1 account} other {# accounts}}",
+        "free": "Free",
+        "ceiling": "Above {ceiling, number} accounts",
+        "ceilingValue": "Talk to us",
+        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down. There is nothing else to cancel."
+      },
+      "strip": {
+        "drivenFrom": "Driven from",
+        "postedTo": "Posted to"
+      },
       "faqHeadline": "Things people ask\nbefore they install.",
       "faq": {
         "q1": {
@@ -7247,42 +7474,38 @@
           "a": "No. Add Antwork to your AI in one click — your account is created the first time your AI calls one of its tools. No form, no email verification dance."
         },
         "q2": {
-          "q": "What counts as a \"post\"?",
-          "a": "One published post on one platform. The same caption sent to LinkedIn and X is two posts. Drafts, scheduled posts that never publish, and replies don't count."
+          "q": "How does the pricing work?",
+          "a": "You pay per connected social account, per month. The first two are free and every account after that is $5/month. There are no plans to choose between and no seats — every feature applies to every account."
         },
         "q3": {
-          "q": "Can I switch AIs without losing my brand?",
-          "a": "Yes. Your Brand DNA, voice profiles, and history live in your Antwork workspace — not in any one AI. Install Antwork in Claude today and Cursor tomorrow; both pull from the same brand."
+          "q": "What counts as a connected account?",
+          "a": "One social profile connected to one workspace. A LinkedIn company page and a LinkedIn personal profile are two accounts. The same profile connected to two workspaces is also two."
         },
         "q4": {
-          "q": "What if I outgrow my plan mid-month?",
-          "a": "You'll get a heads-up at 80% of any limit. Upgrades are pro-rated. Downgrades and refunds are pro-rated too — we don't believe in lock-in."
+          "q": "Can I stop paying for an account?",
+          "a": "Yes. Disconnect it and it stops billing, prorated that day. No cancellation fee, no minimum term, and nothing to downgrade — the price simply follows what you have connected."
+        },
+        "q5": {
+          "q": "Can I switch AIs without losing my work?",
+          "a": "Yes. Your workspace, connected accounts and post history live in Antwork, not inside any one AI. Install it in Claude today and Cursor tomorrow; both read the same workspace."
+        },
+        "q6": {
+          "q": "Is there a limit on posts or workspaces?",
+          "a": "No. Posts, workspaces, campaigns and media are unlimited on every account. Connected social accounts are the only thing counted."
+        },
+        "q7": {
+          "q": "How do I pay?",
+          "a": "By card, through Stripe. Billing is monthly and follows the accounts you had connected during the period."
+        },
+        "q8": {
+          "q": "Do I need to be a developer?",
+          "a": "No. Antwork works from any MCP-aware AI client — Claude, ChatGPT, Cursor — and from the Antwork web app if you would rather not use an AI at all."
         }
       },
-      "popular": "MOST POPULAR",
-      "meters": {
-        "freeLabel": "EVERYTHING YOU NEED, UP TO A POINT",
-        "proLabel": "THE SAME THREE THINGS, WITH NO CEILING",
-        "ceilingRemoved": "CEILING REMOVED",
-        "unlimited": "Unlimited",
-        "freeStopsAt": "free stops at {limit}",
-        "rows": {
-          "socialAccounts": "Social accounts",
-          "posts": "Posts / month",
-          "workspaces": "Workspaces"
-        }
-      },
-      "everyPlan": {
-        "label": "EVERY PLAN INCLUDES",
-        "items": {
-          "platforms": "Every platform Antwork supports",
-          "voice": "Voice profiles per account",
-          "tools": "The full MCP tool catalogue"
-        }
-      },
-      "cta": {
-        "free": "Start free",
-        "pro": "Upgrade to Pro"
+      "closing": {
+        "headline": "Ready to get started?",
+        "sub": "{free} accounts free. No credit card required.",
+        "docs": "View documentation"
       }
     },
     "blogListingCta": {
@@ -7313,16 +7536,6 @@
       },
       "footerHint": "Drag to reschedule",
       "confirm": "Scheduled · Thu 15:00 · LinkedIn"
-    },
-    "connectAiScreen": {
-      "eyebrowIdle": "CONNECT YOUR AI",
-      "eyebrowConnected": "YOU'RE CONNECTED  ·  ADD ANOTHER?",
-      "headingIdle": "Pick the AI you<br></br>already use.",
-      "headingConnected": "Add another AI?",
-      "bodyIdle": "Antwork plugs into your AI as an MCP server. Once connected, you can post, schedule, and reply across every social platform — just by asking.",
-      "bodyConnected": "Antwork is already wired into your AI. Install it in another tool if you like — it works across all of them simultaneously.",
-      "actionDone": "Done",
-      "actionSkip": "Skip for now"
     }
   },
   "oauthConsent": {
@@ -7333,16 +7546,69 @@
   },
   "connections": {
     "title": "Connections",
-    "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to. Set both up here.",
+    "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to.",
+    "chip": "Setup · {done} of {total} done",
+    "docs": "MCP docs",
+    "connect": "Connect account",
     "ai": {
       "eyebrow": "Step 01",
       "title": "Your AI",
-      "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard."
+      "body": "Add Antwork to the AI you already use. Once connected you can draft, schedule and publish just by asking, without opening this dashboard.",
+      "listening": "Listening"
     },
     "socials": {
       "eyebrow": "Step 02",
       "title": "Your social accounts",
-      "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write."
+      "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write.",
+      "pricing": "First 2 free · $5/mo after"
+    },
+    "setup": {
+      "label": "Setup",
+      "ai": "Your AI",
+      "accounts": "Social accounts",
+      "waiting": "Waiting",
+      "connected": "Connected",
+      "accountsConnected": "{count, plural, =0 {none yet} one {# connected} other {# connected}}"
+    },
+    "billing": {
+      "within": "Your first {free} accounts are free. {remaining} still unused, then ${price} a month each.",
+      "atAllowance": "Your {free} free accounts are in use. The next one adds ${price} a month.",
+      "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",
+      "plan": "{count} of {max} accounts on your plan.",
+      "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
+      "add": "Add another account"
+    }
+  },
+  "workspace": {
+    "create": {
+      "eyebrow": "NEW WORKSPACE",
+      "title": "Add a brand",
+      "description": "Name a new workspace and create it.",
+      "close": "Close",
+      "logoLabel": "Workspace logo",
+      "logoHint": "PNG or SVG, at least 256×256. Optional.",
+      "logoUpload": "Upload",
+      "logoInvalidType": "Use a PNG, JPG, SVG, GIF or WebP file",
+      "logoTooLarge": "That logo is over 5 MB",
+      "logoFailed": "Workspace created, but the logo did not upload. Add it from workspace settings.",
+      "nameLabel": "WORKSPACE NAME",
+      "required": "REQUIRED",
+      "namePlaceholder": "Acme Coffee",
+      "nameHint": "Shown in the workspace switcher. Your AI uses it to tell this brand from the others.",
+      "websiteLabel": "WEBSITE",
+      "websitePlaceholder": "acmecoffee.example",
+      "websiteHint": "Optional. Antwork reads it for context when drafting.",
+      "websiteInvalid": "That does not look like a website address.",
+      "timezoneLabel": "TIMEZONE",
+      "timezoneHint": "Scheduled times are interpreted in this zone.",
+      "billingTitle": "Workspaces are free. Accounts are not.",
+      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Your first two accounts are free across all workspaces, then $5 a month each.",
+      "footerNote": "You can rename it later.",
+      "cancel": "Cancel",
+      "submit": "Create workspace",
+      "creating": "Creating…",
+      "created": "{name} is ready",
+      "failed": "Could not create that workspace"
     }
   }
 }
