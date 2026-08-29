@@ -5124,6 +5124,9 @@
     "empty": {
       "title": "Nada programado",
       "description": "No hay publicaciones en {period}. Pide a tu IA que redacte algo, o usa las flechas para ver otro mes."
+    },
+    "preview": {
+      "eyebrow": "Publicación programada"
     }
   },
   "onboarding": {

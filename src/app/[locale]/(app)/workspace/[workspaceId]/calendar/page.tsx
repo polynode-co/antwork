@@ -858,7 +858,7 @@ export default function WorkspaceCalendar() {
 
                   <div className="hidden md:flex flex-col gap-[5px] min-h-0" onClick={(e) => e.stopPropagation()}>
                     {visible.map((post) => (
-                      <PostHoverPreviewWrapper key={post.id} post={post}>
+                      <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
                         <EventCard
                           post={post}
                           status={getPostStatus(post)}

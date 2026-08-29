@@ -2,37 +2,20 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { renderBoldText } from '@/lib/utils'
+import { cn, renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { Calendar, Clock, FileText } from 'lucide-react'
+import { FileText, Play } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
-import { platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
+import { StatusChip, type PostStatus } from '@/components/ui/app-surface'
+import { useTranslations, useLocale } from 'next-intl'
 
-// Get platform logo path
-const getPlatformLogo = (platform: string): string | null => {
-  switch (platform) {
-    case 'linkedin':
-      return '/linkedin-logo.svg'
-    case 'x':
-      return '/x-logo.svg'
-    case 'facebook':
-      return '/facebook-logo.svg'
-    case 'threads':
-      return '/threads-logo.webp'
-    case 'youtube':
-      return '/youtube-logo.svg'
-    case 'instagram':
-      return '/instagram-logo.png'
-    case 'tiktok':
-      return '/tiktok-logo.svg'
-    case 'pinterest':
-      return '/pinterest-logo.svg'
-    default:
-      return null
-  }
-}
+/** Card geometry, shared by the placement maths and the rendered element. */
+const PREVIEW_WIDTH = 320
+const PREVIEW_HEIGHT = 400
+const EDGE_PADDING = 16
 
 // Single-account posts have exactly one bound platform. Returns it (or []).
 const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] = []): string[] => {
@@ -44,21 +27,34 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
   return []
 }
 
-// Wrapper component to make it easier to use
+/**
+ * The hover card behind a calendar event.
+ *
+ * Same vocabulary as the post details modal it previews: paper on an ink
+ * border with the hard offset shadow, a band header strip carrying the mono
+ * eyebrow and the status chip, and the caption on a flame rail. It floats and
+ * there is only ever one on screen, so unlike a month cell it earns the lift.
+ */
 interface PostHoverPreviewWrapperProps {
   post: ScheduledPost
+  /** The status the calendar already resolved — kept as one source of truth. */
+  status: PostStatus
   children: React.ReactNode
   className?: string
 }
 
 export function PostHoverPreviewWrapper({
   post,
+  status,
   children,
   className = ''
 }: PostHoverPreviewWrapperProps) {
   const { socialAccounts } = useSocialAccounts()
+  const t = useTranslations('calendarPage')
+  const tDetails = useTranslations('posts.details')
+  const locale = useLocale()
   const [isVisible, setIsVisible] = useState(false)
-  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: 384, showAbove: false })
+  const [position, setPosition] = useState({ top: 0, left: 0, maxHeight: PREVIEW_HEIGHT, showAbove: false })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -76,42 +72,37 @@ export function PostHoverPreviewWrapper({
 
     const rect = e.currentTarget.getBoundingClientRect()
 
-    const previewWidth = 320
-    const previewHeight = 400
-    const padding = 16
-    const bottomPadding = 16
-
     const dotTopInViewport = rect.top
     const dotBottomInViewport = rect.bottom
     const viewportHeight = window.innerHeight
     const viewportMidpoint = viewportHeight / 2
 
     let top: number
-    let maxHeight = previewHeight
+    let maxHeight = PREVIEW_HEIGHT
     let showAbove = false
     let left = rect.left + rect.width / 2
 
     if (dotTopInViewport < viewportMidpoint) {
       // Upper half - show below
-      top = dotBottomInViewport + padding
-      const availableSpace = viewportHeight - top - bottomPadding
-      maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
+      top = dotBottomInViewport + EDGE_PADDING
+      const availableSpace = viewportHeight - top - EDGE_PADDING
+      maxHeight = Math.max(200, Math.min(PREVIEW_HEIGHT, availableSpace))
     } else {
       // Lower half - show above: anchor bottom edge near the dot
       showAbove = true
-      top = dotTopInViewport - padding
-      const availableSpace = dotTopInViewport - padding
-      maxHeight = Math.max(200, Math.min(previewHeight, availableSpace))
+      top = dotTopInViewport - EDGE_PADDING
+      const availableSpace = dotTopInViewport - EDGE_PADDING
+      maxHeight = Math.max(200, Math.min(PREVIEW_HEIGHT, availableSpace))
     }
 
     // Check if preview would go off screen to the right
-    if (left + previewWidth / 2 > window.innerWidth) {
-      left = window.innerWidth - previewWidth / 2 - padding
+    if (left + PREVIEW_WIDTH / 2 > window.innerWidth) {
+      left = window.innerWidth - PREVIEW_WIDTH / 2 - EDGE_PADDING
     }
 
     // Check if preview would go off screen to the left
-    if (left - previewWidth / 2 < 0) {
-      left = previewWidth / 2 + padding
+    if (left - PREVIEW_WIDTH / 2 < 0) {
+      left = PREVIEW_WIDTH / 2 + EDGE_PADDING
     }
 
     setPosition({ top, left, maxHeight, showAbove })
@@ -135,8 +126,21 @@ export function PostHoverPreviewWrapper({
     setIsVisible(false)
   }
 
-  const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
-  const uniquePlatforms = getPostPlatforms(post, socialAccounts)
+  const mediaUrls = post.content?.mediaUrls ?? []
+  const hasMedia = mediaUrls.length > 0
+  const platform = getPostPlatforms(post, socialAccounts)[0]
+  const logoPath = platform ? getPlatformLogo(platform) : null
+  const caption = post.content?.text?.trim() || ''
+  const hashtags = post.content?.hashtags ?? []
+
+  const dayLabel = post.scheduledFor.toLocaleDateString(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+  const timeLabel = `${String(post.scheduledFor.getHours()).padStart(2, '0')}:${String(
+    post.scheduledFor.getMinutes()
+  ).padStart(2, '0')}`
 
   return (
     <>
@@ -160,136 +164,138 @@ export function PostHoverPreviewWrapper({
           onMouseEnter={handlePreviewMouseEnter}
           onMouseLeave={handlePreviewMouseLeave}
         >
-          <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 overflow-hidden flex flex-col" style={{ maxHeight: `${position.maxHeight}px` }}>
-            {/* Header */}
-            <div className="p-3 border-b border-gray-200 bg-gray-50">
-              {/* First row: Date, Time, and Link icon */}
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-4 text-xs text-gray-600">
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="h-3 w-3" />
-                    <span className="font-bold">
-                      {post.scheduledFor.toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric'
-                      })}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-3 w-3" />
-                    <span className="font-bold">
-                      {post.scheduledFor.toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true
-                      })}
-                    </span>
-                  </div>
-                </div>
+          <div
+            className="w-[320px] flex flex-col overflow-hidden bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]"
+            style={{ maxHeight: `${position.maxHeight}px` }}
+          >
+            {/* Header: what it is, where it goes, when */}
+            <div className="shrink-0 flex flex-col gap-[9px] px-3.5 py-3 bg-band border-b-[1.5px] border-ink">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
+                  {t('preview.eyebrow')}
+                </span>
+                <StatusChip status={status} label={t(`status.${status}`)} />
               </div>
 
-              {/* Second row: Platform icons */}
-              <div className="flex items-center gap-2 flex-wrap">
-                {uniquePlatforms.map((platform) => {
-                  const logoPath = getPlatformLogo(platform)
-                  return (
-                    <div
-                      key={platform}
-                      className="flex items-center justify-center"
-                      title={platform}
-                    >
-                      {logoPath ? (
-                        <div className="w-5 h-5 flex items-center justify-center">
-                          <Image
-                            src={logoPath}
-                            alt={platform}
-                            width={20}
-                            height={20}
-                            className={`object-contain w-full h-full ${platformLogoNeedsInvert(platform) ? '' : ''}`}
-                          />
-                        </div>
-                      ) : (
-                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded">
-                          {platform}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
+              <div className="flex items-center gap-[9px] min-w-0">
+                {logoPath && platform && (
+                  <span className="w-[22px] h-[22px] shrink-0 flex items-center justify-center bg-paper border border-[#D8D3C9] rounded-[3px]">
+                    <Image
+                      src={logoPath}
+                      alt={platform}
+                      width={12}
+                      height={12}
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </span>
+                )}
+                {platform && (
+                  <span className="font-sans text-[12.5px] font-semibold text-ink truncate">
+                    {getPlatformDisplayName(platform)}
+                  </span>
+                )}
+                <span className="ml-auto shrink-0 font-mono text-[10.5px] text-ink-muted tabular-nums whitespace-nowrap">
+                  {dayLabel} · {timeLabel}
+                </span>
               </div>
-
             </div>
 
-            {/* Content */}
-            <div className="p-3 flex-1 overflow-y-auto">
-              <p className="text-sm text-palette-navy whitespace-pre-wrap break-words mb-3">
-                {renderBoldText(post.content?.text || '')}
-              </p>
+            {/* Caption, tags, attachments */}
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 px-3.5 py-3">
+              <div className="pl-3 border-l-2 border-flame">
+                <p
+                  className={cn(
+                    'font-sans text-[13px] leading-[21px] whitespace-pre-wrap break-words',
+                    caption ? 'text-ink' : 'text-ink-faint'
+                  )}
+                >
+                  {caption ? renderBoldText(caption) : t('noCaption')}
+                </p>
+              </div>
 
-              {/* Hashtags */}
-              {post.content?.hashtags && post.content.hashtags.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {post.content.hashtags.map((tag, idx) => (
-                    <span key={idx} className="text-xs text-blue-600">
-                      {tag}
+              {hashtags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pl-3">
+                  {hashtags.map((tag, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft"
+                    >
+                      {tag.startsWith('#') ? tag : `#${tag}`}
                     </span>
                   ))}
                 </div>
               )}
 
-              {/* Media Preview */}
               {hasMedia && (
-                <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 ${
-                  post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
-                }`}>
-                  {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
-                    let path = url
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+                      {tDetails('mediaLabel')}
+                    </span>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+                      {tDetails('mediaCount', { count: mediaUrls.length })}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {mediaUrls.slice(0, 4).map((url, index) => {
+                      let path = url
 
-                    if (url.startsWith('/api/image/proxy?url=')) {
-                      const decodedUrl = decodeURIComponent(url.split('url=')[1] || '')
-                      path = decodedUrl
-                    }
+                      if (url.startsWith('/api/image/proxy?url=')) {
+                        const decodedUrl = decodeURIComponent(url.split('url=')[1] || '')
+                        path = decodedUrl
+                      }
 
-                    const pathMatch = path.match(/\/o\/(.+?)(\?|$)/) || path.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                    const extractedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : path
+                      const pathMatch = path.match(/\/o\/(.+?)(\?|$)/) || path.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                      const extractedPath = pathMatch ? decodeURIComponent(pathMatch[1]) : path
 
-                    const mediaType = detectMediaTypeFromPath(extractedPath) || detectMediaTypeFromPath(url)
-                    const isVideo = mediaType === 'video'
-                    const isImage = mediaType === 'image' || mediaType === 'gif'
+                      const mediaType = detectMediaTypeFromPath(extractedPath) || detectMediaTypeFromPath(url)
+                      const isVideo = mediaType === 'video'
+                      const isImage = mediaType === 'image' || mediaType === 'gif'
 
-                    const imageUrl = isImage ? getImageUrl(url) || url : url
+                      const imageUrl = isImage ? getImageUrl(url) || url : url
 
-                    return (
-                      <div key={index} className="relative bg-gray-100 aspect-square">
-                        {isVideo ? (
-                          <video
-                            src={url}
-                            controls
-                            className="w-full h-full object-cover"
-                            preload="metadata"
-                          />
-                        ) : isImage ? (
-                          <Image
-                            src={imageUrl}
-                            alt={`Post media ${index + 1}`}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 320px) 160px, 160px"
-                            unoptimized
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400">
-                            <FileText className="w-6 h-6" />
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
+                      return (
+                        <div
+                          key={index}
+                          className="relative aspect-square overflow-hidden bg-band border border-[#D8D3C9] rounded-[3px]"
+                        >
+                          {isVideo ? (
+                            <>
+                              <video
+                                src={url}
+                                className="w-full h-full object-cover"
+                                muted
+                                preload="metadata"
+                              />
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                                <span className="w-5 h-5 flex items-center justify-center bg-paper/95 rounded-full">
+                                  <Play className="w-2.5 h-2.5 text-ink ml-[1px]" />
+                                </span>
+                              </span>
+                            </>
+                          ) : isImage ? (
+                            <Image
+                              src={imageUrl}
+                              alt={`${tDetails('mediaLabel')} ${index + 1}`}
+                              fill
+                              className="object-cover"
+                              sizes="72px"
+                              unoptimized
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <span className="w-full h-full flex items-center justify-center text-[#8C857D]">
+                              <FileText className="w-4 h-4" />
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
             </div>

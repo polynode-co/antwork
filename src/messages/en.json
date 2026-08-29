@@ -4744,6 +4744,9 @@
     "empty": {
       "title": "Nothing scheduled",
       "description": "No posts land in {period}. Ask your AI to draft something, or use the arrows to look at another month."
+    },
+    "preview": {
+      "eyebrow": "Scheduled post"
     }
   },
   "onboarding": {
