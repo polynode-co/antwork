@@ -226,7 +226,8 @@ export default async function McpClientDocsPage({
         title={t('header.title', { client: client.name })}
         subtitle={t('header.subtitle', { client: client.name })}
         lastUpdated={t('header.lastUpdated')}
-        lastUpdatedLabel={locale === 'es' ? 'Última actualización' : 'Last updated'}
+        lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
+      breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbParent'), client.name]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
         sections={sections}
         contactEmail="iker.gonzalez@antwork.io"

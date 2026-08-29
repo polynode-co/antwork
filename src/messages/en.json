@@ -1484,7 +1484,25 @@
       "eyebrow": "Developer Docs",
       "title": "Antwork MCP Server",
       "subtitle": "Reference documentation for the Antwork Model Context Protocol server — setup, OAuth scopes, the full tool catalog, interactive MCP Apps, and troubleshooting.",
-      "lastUpdated": "May 13, 2026"
+      "lastUpdated": "May 13, 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "MCP Server",
+      "chips": {
+        "versionLabel": "Version",
+        "versionValue": "v1.0",
+        "toolsLabel": "Tools",
+        "authLabel": "Auth",
+        "authValue": "OAuth 2.1 · PKCE",
+        "statusLabel": "Status",
+        "statusValue": "Live"
+      },
+      "copyLabel": "Copy",
+      "copiedLabel": "Copied",
+      "quickStartCta": "Quick start",
+      "tocHelp": {
+        "title": "Stuck on something?",
+        "body": "Tool schemas are introspected live. Call tools/list from a connected client."
+      }
     },
     "crossLinks": {
       "cli": "Antwork CLI",
@@ -1507,7 +1525,7 @@
       "introLinkLabel": "Model Context Protocol",
       "whatYouCanDoTitle": "What you can do once connected",
       "capabilities": [
-        "Draft posts on-brand using your stored voice profile per platform.",
+        "Draft posts on-brand using the voice matched from each account's own history.",
         "Schedule or publish to LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok, and Pinterest.",
         "Read engagement metrics, post history, and per-day timeseries for any post.",
         "Manage drafts, scheduled posts, and the media library.",
@@ -1532,7 +1550,7 @@
         {
           "name": "read",
           "kind": "read",
-          "desc": "Read posts, social accounts, voice profiles, workspace settings, analytics. No mutations."
+          "desc": "Read posts, social accounts, workspace settings, analytics. No mutations."
         },
         {
           "name": "write",
@@ -1564,11 +1582,16 @@
         "`POST /oauth/register` — RFC 7591 dynamic client registration.",
         "`POST /oauth/token` — authorization-code and refresh-token grants. PKCE S256 required.",
         "`POST /oauth/revoke` — RFC 7009 token revocation."
-      ]
+      ],
+      "tableHeaders": {
+        "name": "Scope",
+        "kind": "Access",
+        "desc": "What it grants"
+      }
     },
     "tools": {
       "title": "Tool reference",
-      "intro": "Antwork exposes 35 MCP tools across seven categories. Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honor `destructiveHint` annotations.",
+      "intro": "Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honour the `destructiveHint` annotation. Two further tools are iframe-internal and are not listed here — the model is never meant to call them.",
       "categories": {
         "identity": {
           "title": "Identity & workspaces",
@@ -1608,10 +1631,11 @@
               "kind": "destructive",
               "desc": "Mutate workspace-level content guidelines and brand settings."
             }
-          ]
+          ],
+          "tab": "Identity"
         },
         "social": {
-          "title": "Social accounts & voice profiles",
+          "title": "Social accounts",
           "rows": [
             {
               "name": "list_social_accounts",
@@ -1629,25 +1653,21 @@
               "desc": "Revoke a connected social account; tokens are deleted server-side."
             },
             {
-              "name": "get_voice_profiles",
-              "kind": "read",
-              "desc": "Per-platform tone, vocabulary, and recurring phrases learned from existing content."
-            },
-            {
-              "name": "get_voice_profile",
-              "kind": "write",
-              "desc": "Get one voice profile and refresh it from the live account if stale."
-            },
-            {
               "name": "fetch_platform_posts",
               "kind": "read",
-              "desc": "Pull recent posts from a connected platform (used to refresh voice profiles)."
+              "desc": "Pull recent posts from a connected platform. These posts are the voice — the model reads them and matches them."
             }
-          ]
+          ],
+          "tab": "Social"
         },
         "postsRead": {
           "title": "Posts — read",
           "rows": [
+            {
+              "name": "get_post_context",
+              "kind": "read",
+              "desc": "One-call drafting bundle: workspace identity, the target account, and its recent posts with engagement. Call this before writing."
+            },
             {
               "name": "list_posts",
               "kind": "read",
@@ -1668,7 +1688,8 @@
               "kind": "read",
               "desc": "Per-day metric history for a published post — likes / comments / shares / impressions."
             }
-          ]
+          ],
+          "tab": "Posts · read"
         },
         "postsWrite": {
           "title": "Posts — write",
@@ -1693,7 +1714,8 @@
               "kind": "destructive",
               "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it."
             }
-          ]
+          ],
+          "tab": "Posts · write"
         },
         "publishing": {
           "title": "Posts — publishing",
@@ -1712,8 +1734,14 @@
               "name": "retry_failed_post",
               "kind": "destructive",
               "desc": "Retry a previously-failed publish — useful when a token was refreshed or rate limits cleared."
+            },
+            {
+              "name": "comment_post",
+              "kind": "destructive",
+              "desc": "Comment on a published LinkedIn post as the connected account."
             }
-          ]
+          ],
+          "tab": "Publishing"
         },
         "analytics": {
           "title": "Analytics & planning",
@@ -1743,7 +1771,8 @@
               "kind": "read",
               "desc": "Scheduled and published posts grouped by date. Renders as an interactive calendar in MCP App clients."
             }
-          ]
+          ],
+          "tab": "Analytics"
         },
         "media": {
           "title": "Media",
@@ -1772,9 +1801,29 @@
               "name": "delete_media",
               "kind": "destructive",
               "desc": "Soft-delete a media item; does not affect posts that already reference it."
+            },
+            {
+              "name": "request_upload_url",
+              "kind": "write",
+              "desc": "Mint a short-lived signed PUT URL for a direct upload. For hosts without a media picker."
+            },
+            {
+              "name": "register_uploaded_media",
+              "kind": "write",
+              "desc": "Validate a signed-PUT upload and register it in the workspace media library."
             }
-          ]
+          ],
+          "tab": "Media"
         }
+      },
+      "headMeta": "{tools} tools · {categories} categories",
+      "allLabel": "All",
+      "filterPlaceholder": "Filter tools",
+      "noMatches": "No tools match that filter.",
+      "tableHeaders": {
+        "name": "Tool",
+        "kind": "Access",
+        "desc": "What it does"
       }
     },
     "mcpApps": {
@@ -1871,6 +1920,13 @@
       "title": "Contact",
       "subtitle": "Questions, integration help, or bugs? Reach out.",
       "location": "Antwork · Spain · EU"
+    },
+    "toc": {
+      "clients": "{count} clients",
+      "scopes": "{count} scopes",
+      "tools": "{count} tools",
+      "panels": "{count} panels",
+      "issues": "{count} issues"
     }
   },
   "docsCli": {
@@ -1882,7 +1938,9 @@
       "eyebrow": "DOCS",
       "title": "Antwork CLI",
       "subtitle": "Draft, schedule and publish from a terminal, without opening an AI host. Sign in once through your browser, then script it.",
-      "lastUpdated": "August 24, 2026"
+      "lastUpdated": "August 24, 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "CLI"
     },
     "overview": {
       "title": "Overview",
@@ -2056,7 +2114,9 @@
       "eyebrow": "Developer Docs",
       "title": "Connect Antwork to {client}",
       "subtitle": "Add the Antwork MCP server to {client}, approve OAuth once, and draft, schedule and publish social posts without leaving the chat.",
-      "lastUpdated": "August 21, 2026"
+      "lastUpdated": "August 21, 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbParent": "MCP Server"
     },
     "install": {
       "title": "Install in {client}",

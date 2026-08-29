@@ -1484,7 +1484,25 @@
       "eyebrow": "Docs para desarrolladores",
       "title": "Servidor MCP de Antwork",
       "subtitle": "Documentación de referencia del servidor Model Context Protocol de Antwork — instalación, scopes OAuth, catálogo completo de tools, MCP Apps interactivas y solución de problemas.",
-      "lastUpdated": "13 de mayo de 2026"
+      "lastUpdated": "13 de mayo de 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "Servidor MCP",
+      "chips": {
+        "versionLabel": "Versión",
+        "versionValue": "v1.0",
+        "toolsLabel": "Tools",
+        "authLabel": "Auth",
+        "authValue": "OAuth 2.1 · PKCE",
+        "statusLabel": "Estado",
+        "statusValue": "Activo"
+      },
+      "copyLabel": "Copiar",
+      "copiedLabel": "Copiado",
+      "quickStartCta": "Empezar",
+      "tocHelp": {
+        "title": "¿Algo no encaja?",
+        "body": "Los esquemas de las tools se introspeccionan en vivo. Llama a tools/list desde un cliente conectado."
+      }
     },
     "crossLinks": {
       "cli": "CLI de Antwork",
@@ -1507,7 +1525,7 @@
       "introLinkLabel": "Model Context Protocol",
       "whatYouCanDoTitle": "Qué puedes hacer una vez conectado",
       "capabilities": [
-        "Crear borradores on-brand usando el voice profile guardado para cada plataforma.",
+        "Crear borradores on-brand con la voz que se deduce del historial de cada cuenta.",
         "Programar o publicar en LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok y Pinterest.",
         "Leer métricas de engagement, historial de posts y series temporales diarias de cualquier post.",
         "Gestionar borradores, posts programados y la biblioteca de medios.",
@@ -1532,7 +1550,7 @@
         {
           "name": "read",
           "kind": "read",
-          "desc": "Lee posts, cuentas sociales, voice profiles, configuración del workspace y analítica. Sin mutaciones."
+          "desc": "Leer posts, cuentas sociales, ajustes del workspace y analítica. Sin mutaciones."
         },
         {
           "name": "write",
@@ -1564,11 +1582,16 @@
         "`POST /oauth/register` — registro dinámico de clientes RFC 7591.",
         "`POST /oauth/token` — grants authorization-code y refresh-token. PKCE S256 requerido.",
         "`POST /oauth/revoke` — revocación de tokens RFC 7009."
-      ]
+      ],
+      "tableHeaders": {
+        "name": "Scope",
+        "kind": "Acceso",
+        "desc": "Qué concede"
+      }
     },
     "tools": {
       "title": "Referencia de tools",
-      "intro": "Antwork expone 35 tools MCP en siete categorías. Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en clientes que respetan la anotación `destructiveHint`.",
+      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`. Hay dos tools más, internas de los iframes, que no se listan aquí: el modelo nunca debe llamarlas.",
       "categories": {
         "identity": {
           "title": "Identidad y workspaces",
@@ -1608,10 +1631,11 @@
               "kind": "destructive",
               "desc": "Muta las content guidelines y settings de marca a nivel de workspace."
             }
-          ]
+          ],
+          "tab": "Identidad"
         },
         "social": {
-          "title": "Cuentas sociales y voice profiles",
+          "title": "Cuentas sociales",
           "rows": [
             {
               "name": "list_social_accounts",
@@ -1629,25 +1653,21 @@
               "desc": "Revoca una cuenta social conectada; los tokens se borran del servidor."
             },
             {
-              "name": "get_voice_profiles",
-              "kind": "read",
-              "desc": "Tono, vocabulario y frases recurrentes por plataforma, aprendidos del contenido existente."
-            },
-            {
-              "name": "get_voice_profile",
-              "kind": "write",
-              "desc": "Obtiene un voice profile y lo refresca desde la cuenta en vivo si está obsoleto."
-            },
-            {
               "name": "fetch_platform_posts",
               "kind": "read",
-              "desc": "Trae posts recientes de una plataforma conectada (usado para refrescar voice profiles)."
+              "desc": "Traer posts recientes de una plataforma conectada. Esos posts SON la voz: el modelo los lee y los imita."
             }
-          ]
+          ],
+          "tab": "Sociales"
         },
         "postsRead": {
           "title": "Posts — lectura",
           "rows": [
+            {
+              "name": "get_post_context",
+              "kind": "read",
+              "desc": "Bundle de contexto en una llamada: identidad del workspace, cuenta destino y sus posts recientes con engagement. Llámalo antes de escribir."
+            },
             {
               "name": "list_posts",
               "kind": "read",
@@ -1668,7 +1688,8 @@
               "kind": "read",
               "desc": "Histórico diario de métricas de un post publicado — likes / comentarios / shares / impressions."
             }
-          ]
+          ],
+          "tab": "Posts · lectura"
         },
         "postsWrite": {
           "title": "Posts — escritura",
@@ -1693,7 +1714,8 @@
               "kind": "destructive",
               "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta."
             }
-          ]
+          ],
+          "tab": "Posts · escritura"
         },
         "publishing": {
           "title": "Posts — publicación",
@@ -1712,8 +1734,14 @@
               "name": "retry_failed_post",
               "kind": "destructive",
               "desc": "Reintenta una publicación que falló — útil cuando un token se ha refrescado o se han limpiado rate limits."
+            },
+            {
+              "name": "comment_post",
+              "kind": "destructive",
+              "desc": "Comentar en un post de LinkedIn ya publicado con la cuenta conectada."
             }
-          ]
+          ],
+          "tab": "Publicación"
         },
         "analytics": {
           "title": "Analítica y planificación",
@@ -1743,7 +1771,8 @@
               "kind": "read",
               "desc": "Posts programados y publicados agrupados por fecha. Renderiza como calendario interactivo en clientes con MCP Apps."
             }
-          ]
+          ],
+          "tab": "Analítica"
         },
         "media": {
           "title": "Media",
@@ -1772,9 +1801,29 @@
               "name": "delete_media",
               "kind": "destructive",
               "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian."
+            },
+            {
+              "name": "request_upload_url",
+              "kind": "write",
+              "desc": "Generar una URL PUT firmada y de corta vida para subir directo. Para hosts sin selector de medios."
+            },
+            {
+              "name": "register_uploaded_media",
+              "kind": "write",
+              "desc": "Validar una subida por PUT firmado y registrarla en la biblioteca de medios del workspace."
             }
-          ]
+          ],
+          "tab": "Media"
         }
+      },
+      "headMeta": "{tools} tools · {categories} categorías",
+      "allLabel": "Todas",
+      "filterPlaceholder": "Filtrar tools",
+      "noMatches": "Ninguna tool coincide con ese filtro.",
+      "tableHeaders": {
+        "name": "Tool",
+        "kind": "Acceso",
+        "desc": "Qué hace"
       }
     },
     "mcpApps": {
@@ -1871,6 +1920,13 @@
       "title": "Contacto",
       "subtitle": "¿Preguntas, ayuda con la integración o bugs? Escríbenos.",
       "location": "Antwork · España · UE"
+    },
+    "toc": {
+      "clients": "{count} clientes",
+      "scopes": "{count} scopes",
+      "tools": "{count} tools",
+      "panels": "{count} paneles",
+      "issues": "{count} problemas"
     }
   },
   "docsCli": {
@@ -1882,7 +1938,9 @@
       "eyebrow": "DOCS",
       "title": "Antwork CLI",
       "subtitle": "Redacta, programa y publica desde la terminal, sin abrir un asistente de IA. Inicia sesión una vez en el navegador y automatiza el resto.",
-      "lastUpdated": "24 de agosto de 2026"
+      "lastUpdated": "24 de agosto de 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "CLI"
     },
     "overview": {
       "title": "Resumen",
@@ -2056,7 +2114,9 @@
       "eyebrow": "Documentación para desarrolladores",
       "title": "Conecta Antwork con {client}",
       "subtitle": "Añade el servidor MCP de Antwork a {client}, aprueba OAuth una vez y redacta, programa y publica sin salir del chat.",
-      "lastUpdated": "21 de agosto de 2026"
+      "lastUpdated": "21 de agosto de 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbParent": "Servidor MCP"
     },
     "install": {
       "title": "Instalación en {client}",

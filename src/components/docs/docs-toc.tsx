@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 export interface DocsTocItem {
   id: string
   title: string
+  /** Mono note on the right of the row — "35 tools", "4 scopes". */
+  meta?: string
   /** Optional nested entries (e.g. per-client subsections under "Quick start").
    *  Renders indented under the parent and participates in scroll-spy. */
   subItems?: { id: string; title: string }[]
@@ -15,10 +17,15 @@ interface DocsTocProps {
   items: DocsTocItem[]
   contactLabel?: string
   headerLabel?: string
+  help?: { title: string; body: string }
 }
 
 /**
- * The docs rail — a numbered mono index rather than legal's ruled list.
+ * The docs rail — a numbered index, one row per section.
+ *
+ * The active row is a flame-tint block on a flame left rail, the same marker
+ * the app sidebar and the calendar cards use, rather than the bolded mono the
+ * rail used to rely on. At 11px, weight alone was not a position indicator.
  *
  * Split from `LegalToc` rather than restyled in place: the scroll-spy is the
  * same, but legal and docs no longer share a look, and changing the legal
@@ -29,6 +36,7 @@ export function DocsToc({
   items,
   contactLabel = 'Contact',
   headerLabel = 'On this page',
+  help,
 }: DocsTocProps) {
   const [activeId, setActiveId] = useState(items[0]?.id || '')
 
@@ -62,33 +70,51 @@ export function DocsToc({
   const allItems: DocsTocItem[] = [...items, { id: 'contact', title: contactLabel }]
 
   return (
-    <aside className="hidden lg:flex w-[200px] shrink-0 h-fit sticky top-24 flex-col gap-3.5">
-      <span className="font-mono text-[11px] tracking-[0.12em] text-[#A8A29B] uppercase">
+    <aside className="hidden lg:flex w-[228px] shrink-0 h-fit sticky top-24 flex-col gap-3.5">
+      <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
         {headerLabel}
       </span>
-      <span className="h-px bg-[#EAE7E0]" />
-      <nav className="flex flex-col gap-3">
+      <span className="h-px bg-rule" />
+
+      <nav className="flex flex-col gap-px">
         {allItems.map((item, i) => {
           const active = activeId === item.id
           const childActive = item.subItems?.some((s) => s.id === activeId)
+          const on = active || childActive
           return (
-            <div key={item.id} className="flex flex-col gap-2">
-              {/* Number in its own column so a title that wraps stays in a
-                  block rather than running back under the digits. */}
+            <div key={item.id} className="flex flex-col">
               <a
                 href={`#${item.id}`}
+                aria-current={on ? 'true' : undefined}
                 className={cn(
-                  'flex gap-2.5 font-mono text-[11px] tracking-[0.12em] uppercase transition-colors',
-                  active || childActive
-                    ? 'text-[#1A1A1A] font-bold'
-                    : 'text-[#A8A29B] hover:text-[#1A1A1A]'
+                  'flex items-center gap-[11px] px-2.5 py-2 rounded-[3px] transition-colors',
+                  on ? 'bg-flame-tint border-l-2 border-flame' : 'hover:bg-band'
                 )}
               >
-                <span className="shrink-0">{String(i + 1).padStart(2, '0')}</span>
-                <span className="leading-[1.5]">{item.title}</span>
+                <span
+                  className={cn(
+                    'shrink-0 font-mono text-[10px] font-semibold tabular-nums',
+                    on ? 'text-flame' : 'text-[#D8D3C9]'
+                  )}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span
+                  className={cn(
+                    'flex-1 min-w-0 font-sans text-[13px] leading-[18px]',
+                    on ? 'font-semibold text-ink' : 'text-ink-soft'
+                  )}
+                >
+                  {item.title}
+                </span>
+                {item.meta && (
+                  <span className="shrink-0 font-mono text-[9px] text-[#8C857D] whitespace-nowrap">
+                    {item.meta}
+                  </span>
+                )}
               </a>
               {item.subItems && item.subItems.length > 0 ? (
-                <div className="flex flex-col gap-1.5 pl-6">
+                <div className="flex flex-col gap-1.5 py-1.5 pl-[34px]">
                   {item.subItems.map((sub) => (
                     <a
                       key={sub.id}
@@ -96,8 +122,8 @@ export function DocsToc({
                       className={cn(
                         'font-sans text-[12px] leading-[1.4] transition-colors',
                         activeId === sub.id
-                          ? 'text-[#FF6D1F]'
-                          : 'text-[#A8A29B] hover:text-[#1A1A1A]'
+                          ? 'text-flame font-semibold'
+                          : 'text-ink-muted hover:text-ink'
                       )}
                     >
                       {sub.title}
@@ -109,6 +135,13 @@ export function DocsToc({
           )
         })}
       </nav>
+
+      {help && (
+        <div className="flex flex-col gap-2 p-3.5 bg-band border border-[#D8D3C9] rounded-[4px]">
+          <span className="font-sans text-[12.5px] font-semibold text-ink">{help.title}</span>
+          <span className="font-sans text-[11.5px] leading-[17px] text-ink-muted">{help.body}</span>
+        </div>
+      )}
     </aside>
   )
 }

@@ -1,15 +1,22 @@
 import React from 'react'
 import { Link } from '@/i18n/routing'
-import { ArrowRight, Info } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { DocsToc } from '@/components/docs/docs-toc'
+import { CopyButton } from '@/components/docs/copy-button'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
+import { P } from '@/components/docs/docs-primitives'
+import { cn } from '@/lib/utils'
 
 export interface DocsSection {
   id: string
   title: string
   content: React.ReactNode
+  /** Right-aligned mono note on the section head — a count, a scope. */
+  headMeta?: string
+  /** Mono note beside this entry in the rail — "35 tools", "4 scopes". */
+  tocMeta?: string
   /** Optional nested TOC entries surfaced under this section in the sidebar.
    *  Each subItem id must correspond to an element rendered inside `content`. */
   subItems?: { id: string; title: string }[]
@@ -20,12 +27,25 @@ export interface DocsCrossLink {
   label: string
 }
 
+/** One `LABEL value` pill in the hero strip. `dot` marks a live signal. */
+export interface DocsMetaChip {
+  label: string
+  value: string
+  dot?: boolean
+}
+
 interface DocsPageLayoutProps {
   eyebrow?: string
   title: string
   subtitle: string
   lastUpdated?: string
   lastUpdatedLabel?: string
+  /** Docs-bar trail. The last entry is the current page and is not a link. */
+  breadcrumb?: string[]
+  metaChips?: DocsMetaChip[]
+  /** The one string a reader comes to copy, in the ink pill under the hero. */
+  heroUrl?: { value: string; copyLabel: string; copiedLabel: string }
+  heroCta?: { href: string; label: string }
   sections: DocsSection[]
   contactEmail: string
   contactTitle?: string
@@ -33,24 +53,25 @@ interface DocsPageLayoutProps {
   contactLocation?: string
   contactSectionLabel?: string
   tocHeaderLabel?: string
+  tocHelp?: { title: string; body: string }
   crossLinks?: DocsCrossLink[]
 }
 
 /**
  * Documentation page layout.
  *
- * Shares its vocabulary with the `/automate` cluster rather than with the legal
- * pages: mono numbered rail, one orange tick per section head, display type at
- * the top, and the raised treatment from `raised-button.tsx` on anything that
- * reads as a card. The two clusters link into each other constantly, and a
- * reader crossing from `/automate/cursor` to `/docs/mcp/cursor` should not feel
- * the seam.
+ * Rebuilt on the app's "automate" surface language rather than the older
+ * display-type treatment: paper and band, ink hairlines, mono eyebrows, and
+ * the flame accent used once per element. The page reads as a spec sheet,
+ * which is what it is — a docs bar naming where you are, a hero carrying the
+ * facts a reader came for (version, tool count, auth, the server URL), a
+ * numbered rail, and numbered section heads under an ink rule.
+ *
+ * Every prop past `subtitle` is optional, so `/docs/cli` and the per-client
+ * pages inherit the chrome without having to fill it.
  *
  * Legal keeps `LegalToc` and its own look; only the scroll-spy shape is shared,
  * deliberately duplicated in `DocsToc` so neither drags the other along.
- *
- * `eyebrow` is rendered here for the first time — both docs pages have always
- * passed it and the layout dropped it on the floor.
  */
 export function DocsPageLayout({
   eyebrow = 'Docs',
@@ -58,6 +79,10 @@ export function DocsPageLayout({
   subtitle,
   lastUpdated,
   lastUpdatedLabel = 'Last updated',
+  breadcrumb,
+  metaChips,
+  heroUrl,
+  heroCta,
   sections,
   contactEmail,
   contactTitle = 'Contact',
@@ -65,86 +90,183 @@ export function DocsPageLayout({
   contactLocation = 'Antwork · Spain · EU',
   contactSectionLabel = 'Contact',
   tocHeaderLabel,
+  tocHelp,
   crossLinks,
 }: DocsPageLayoutProps) {
+  // Capped at the header's own 1280, so a 1440 window renders the canvas
+  // exactly and a 27" one stops growing instead of stretching a paragraph to
+  // 200 characters. The footer is deliberately full-bleed and stays that way.
+  const gutter = 'w-full max-w-[1280px] mx-auto px-6 md:px-12 lg:px-[80px]'
+
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20 pb-12 md:pb-16">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-6">
-          <div className="flex items-baseline gap-4">
-            <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
-              {eyebrow}
+      {(breadcrumb?.length || lastUpdated) && (
+        <div className="bg-band border-b border-[#D8D3C9]">
+        <div
+          className={cn(gutter, 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3')}
+        >
+          {breadcrumb && breadcrumb.length > 0 ? (
+            <nav
+              aria-label={breadcrumb[0]}
+              className="flex items-center gap-[9px] min-w-0"
+            >
+              {breadcrumb.map((crumb, i) => (
+                <React.Fragment key={`${crumb}-${i}`}>
+                  {i > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="font-mono text-[10px] tracking-[0.12em] text-[#8C857D]"
+                    >
+                      /
+                    </span>
+                  )}
+                  <span
+                    className={cn(
+                      'font-mono text-[10px] tracking-[0.12em] uppercase truncate',
+                      i === breadcrumb.length - 1
+                        ? 'font-semibold text-ink'
+                        : 'text-[#8C857D]'
+                    )}
+                  >
+                    {crumb}
+                  </span>
+                </React.Fragment>
+              ))}
+            </nav>
+          ) : (
+            <span />
+          )}
+          {lastUpdated && (
+            <span className="font-mono text-[10px] tracking-[0.09em] uppercase text-ink-muted whitespace-nowrap">
+              {lastUpdatedLabel} {lastUpdated}
             </span>
-            <span className="grow h-px bg-[#EAE7E0]" />
-            {lastUpdated ? (
-              <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
-                {lastUpdatedLabel}: {lastUpdated}
-              </span>
-            ) : null}
-          </div>
-          <h1 className="text-[42px] md:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.035em] leading-[0.98] max-w-[16ch]">
+          )}
+        </div>
+        </div>
+      )}
+
+      <div className="border-b border-rule">
+      <section className={cn(gutter, 'flex flex-col gap-6 pt-10 md:pt-[54px] pb-9 md:pb-11')}>
+        <div className="flex flex-col gap-3.5">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+            {eyebrow}
+          </span>
+          <h1 className="font-ibm-plex text-[34px] md:text-[46px] font-bold leading-[1.05] tracking-[-0.01em] text-ink">
             {title}
           </h1>
-          <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[52ch]">
+          <p className="font-sans text-[16px] md:text-[17px] leading-[27px] text-ink-soft max-w-[640px]">
             {subtitle}
           </p>
         </div>
-      </section>
 
-      <div className="max-w-[1200px] mx-auto px-6 md:px-12 lg:px-[72px] pb-8 flex gap-12 lg:gap-[72px]">
+        {metaChips && metaChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-[9px]">
+            {metaChips.map((chip) => (
+              <span
+                key={chip.label}
+                className="inline-flex items-center gap-2 px-[11px] py-[7px] bg-paper border border-[#D8D3C9] rounded-[3px]"
+              >
+                {chip.dot && (
+                  <span aria-hidden="true" className="w-1.5 h-1.5 shrink-0 rounded-full bg-flame" />
+                )}
+                <span className="font-mono text-[9px] tracking-[0.11em] uppercase text-[#8C857D]">
+                  {chip.label}
+                </span>
+                <span className="font-mono text-[11px] font-semibold text-ink whitespace-nowrap">
+                  {chip.value}
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {(heroUrl || heroCta) && (
+          <div className="flex flex-wrap items-center gap-3">
+            {heroUrl && (
+              <span className="inline-flex items-center gap-3 max-w-full px-[14px] py-[11px] bg-ink rounded-[4px]">
+                <code className="font-mono text-[12px] md:text-[13px] text-paper break-all">
+                  {heroUrl.value}
+                </code>
+                <CopyButton
+                  value={heroUrl.value}
+                  label={heroUrl.copyLabel}
+                  copiedLabel={heroUrl.copiedLabel}
+                  iconOnly
+                  className="text-[#8C857D] hover:text-paper"
+                />
+              </span>
+            )}
+            {heroCta && (
+              <a
+                href={heroCta.href}
+                className={raisedClass(
+                  'primary',
+                  'gap-2 px-[17px] py-[11px] rounded-[4px] font-sans text-[14px] font-semibold'
+                )}
+              >
+                {heroCta.label}
+                <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+              </a>
+            )}
+          </div>
+        )}
+      </section>
+      </div>
+
+      <div className={cn(gutter, 'flex gap-10 lg:gap-16 pt-10 md:pt-11 pb-16 md:pb-[72px]')}>
         <DocsToc
-          items={sections.map((s) => ({ id: s.id, title: s.title, subItems: s.subItems }))}
+          items={sections.map((s) => ({
+            id: s.id,
+            title: s.title,
+            meta: s.tocMeta,
+            subItems: s.subItems,
+          }))}
           contactLabel={contactSectionLabel}
           headerLabel={tocHeaderLabel}
+          help={tocHelp}
         />
 
-        {/* Rules between sections are gone: the orange tick over each head does
-            that job, and stacked hairlines fought the rail for attention. */}
-        <main className="flex-1 min-w-0 max-w-[780px] flex flex-col gap-20 md:gap-24">
-          {sections.map((section) => (
-            <section key={section.id} id={section.id} className="scroll-mt-24 flex flex-col gap-7">
-              <SectionHead title={section.title} />
+        <main className="flex-1 min-w-0 flex flex-col gap-12 md:gap-14">
+          {sections.map((section, i) => (
+            <section key={section.id} id={section.id} className="scroll-mt-24 flex flex-col gap-5">
+              <SectionHead num={i + 1} title={section.title} meta={section.headMeta} />
               <div className="flex flex-col gap-4">{section.content}</div>
             </section>
           ))}
 
-          <section id="contact" className="scroll-mt-24 flex flex-col gap-7">
-            <SectionHead title={contactTitle} />
-            <p className="font-sans text-[15.5px] leading-[1.7] text-[#555555]">{contactSubtitle}</p>
-            <div className={raisedCardClass('bg-[#FDFCF9] p-6 flex flex-col gap-1.5')}>
+          <section id="contact" className="scroll-mt-24 flex flex-col gap-5">
+            <SectionHead num={sections.length + 1} title={contactTitle} />
+            <P>{contactSubtitle}</P>
+            <div className={raisedCardClass('rounded-[4px] p-5 flex flex-col gap-1.5')}>
               <a
                 href={`mailto:${contactEmail}`}
-                className="font-sans text-[16px] font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+                className="font-sans text-[15px] font-semibold text-ink hover:text-flame transition-colors"
               >
                 {contactEmail}
               </a>
-              <p className="font-mono text-[11px] tracking-[0.1em] text-[#A8A29B] uppercase">
+              <span className="font-mono text-[10px] tracking-[0.09em] uppercase text-ink-muted">
                 {contactLocation}
-              </p>
+              </span>
             </div>
           </section>
 
           {crossLinks && crossLinks.length > 0 ? (
-            <div className="flex flex-col gap-6">
-              <span className="h-px bg-[#EAE7E0]" />
-              <div className="flex flex-wrap gap-3.5">
+            <div className="flex flex-col gap-5">
+              <span className="h-px bg-rule" />
+              <div className="flex flex-wrap gap-2.5">
                 {crossLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
                     className={raisedClass(
                       'neutral',
-                      'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium'
+                      'gap-2 px-[15px] py-[10px] rounded-[4px] font-sans text-[13.5px] font-semibold'
                     )}
                   >
                     {link.label}
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="w-3.5 h-3.5 text-[#FF6D1F]"
-                      strokeWidth={2.5}
-                    />
+                    <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-flame" strokeWidth={2.5} />
                   </Link>
                 ))}
               </div>
@@ -153,135 +275,45 @@ export function DocsPageLayout({
         </main>
       </div>
 
-      <div className="h-20 md:h-24" />
-
       <LandingFooter />
     </div>
   )
 }
 
-/** The cluster's one motif: an orange tick over the heading. */
-function SectionHead({ title }: { title: string }) {
+/**
+ * The cluster's motif: a mono ordinal in flame, the title, and an ink rule.
+ *
+ * The rule replaced a floating orange tick. On a page of nine sections the
+ * tick read as decoration; a hard edge under the title is what tells a
+ * scrolling reader a new section started.
+ */
+function SectionHead({ num, title, meta }: { num: number; title: string; meta?: string }) {
   return (
-    <div className="flex flex-col gap-3.5">
-      <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
-      <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pb-1 border-b-[1.5px] border-ink">
+      <span className="font-mono text-[12px] font-semibold text-flame">
+        {String(num).padStart(2, '0')}
+      </span>
+      <h2 className="flex-1 min-w-0 font-ibm-plex text-[22px] md:text-[27px] font-bold leading-tight text-ink">
         {title}
       </h2>
+      {meta && (
+        <span className="font-mono text-[9px] tracking-[0.11em] uppercase text-[#8C857D] whitespace-nowrap">
+          {meta}
+        </span>
+      )}
     </div>
   )
 }
 
-/** Body paragraph */
-export function P({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-sans text-[15.5px] text-[#555555] leading-[1.75]">{children}</p>
-  )
-}
-
-/** Subsection heading */
-export function Sub({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="text-[20px] font-bold text-[#1A1A1A] tracking-[-0.015em] pt-4">{children}</h3>
-  )
-}
-
-/** Marker-style list — matches the legal pages' visual language. */
-export function List({ items }: { items: React.ReactNode[] }) {
-  return (
-    <ul className="flex flex-col gap-2.5">
-      {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-3">
-          <span className="font-mono text-[15px] text-[#FF6D1F] leading-[1.7]">›</span>
-          <span className="font-sans text-[15.5px] text-[#555555] leading-[1.75]">{item}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** Warning / heads-up callout. */
-export function Callout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-5 py-4">
-      <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
-      <span className="font-sans text-[14px] text-[#555555] leading-[1.65]">{children}</span>
-    </div>
-  )
-}
-
-/** Inline code (e.g. for tool names, paths). */
-export function Code({ children }: { children: React.ReactNode }) {
-  return (
-    <code className="font-mono text-[13px] bg-[#F4F1EA] text-[#1A1A1A] px-1.5 py-0.5 border border-[#EAE7E0]">
-      {children}
-    </code>
-  )
-}
-
-/** Block-level code (config snippets, URLs). */
-export function Pre({ children }: { children: React.ReactNode }) {
-  return (
-    <pre className={raisedCardClass('font-mono text-[13px] bg-[#1A1A1A] text-[#FDFCF9] p-5 leading-[1.75] whitespace-pre-wrap break-words')}>
-      {children}
-    </pre>
-  )
-}
-
-/** Splits a description on backticks so `tool_name` style fragments render
- *  as <Code> while keeping plain prose around them. */
-function renderDesc(text: string): React.ReactNode {
-  const parts = text.split(/(`[^`]+`)/g)
-  return parts.map((part, i) =>
-    part.startsWith('`') && part.endsWith('`') && part.length > 1 ? (
-      <Code key={i}>{part.slice(1, -1)}</Code>
-    ) : (
-      <React.Fragment key={i}>{part}</React.Fragment>
-    ),
-  )
-}
-
-/** Tool catalog table — one row per MCP tool, grouped by section above. */
-export function ToolTable({
-  rows,
-}: {
-  rows: Array<{ name: string; kind?: 'read' | 'write' | 'destructive'; desc: string }>
-}) {
-  const kindLabel = (k?: string) =>
-    k === 'read' ? 'Read' : k === 'destructive' ? 'Destructive' : k === 'write' ? 'Write' : ''
-  const kindClass = (k?: string) =>
-    k === 'destructive'
-      ? 'text-[#B8730A] bg-[#FFF6E5] border-[#F5D38B]'
-      : k === 'read'
-      ? 'text-[#3B5C3B] bg-[#EEF5EE] border-[#C9DDC9]'
-      : 'text-[#555555] bg-[#F4F1EA] border-[#E5E2DC]'
-  return (
-    <div className="overflow-x-auto border-t-[1.5px] border-[#1A1A1A]">
-      <table className="w-full text-left">
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.name} className="border-b border-[#EAE7E0]">
-              <td className="font-mono text-[13px] text-[#1A1A1A] pr-4 py-4 align-top whitespace-nowrap">
-                {row.name}
-              </td>
-              <td className="pr-4 py-4 align-top w-[110px]">
-                {row.kind ? (
-                  <span
-                    className={`inline-block font-mono text-[10px] font-bold tracking-[0.16em] uppercase px-1.5 py-0.5 border ${kindClass(
-                      row.kind,
-                    )}`}
-                  >
-                    {kindLabel(row.kind)}
-                  </span>
-                ) : null}
-              </td>
-              <td className="font-sans text-[14px] text-[#555555] leading-[1.65] py-4 align-top">
-                {renderDesc(row.desc)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+export {
+  P,
+  Sub,
+  List,
+  Callout,
+  Code,
+  Pre,
+  KindBadge,
+  ToolTable,
+  type ToolKind,
+  type ToolTableRow,
+} from '@/components/docs/docs-primitives'

@@ -253,7 +253,8 @@ export default async function CliDocsPage({
       title={t('header.title')}
       subtitle={t('header.subtitle')}
       lastUpdated={t('header.lastUpdated')}
-      lastUpdatedLabel={locale === 'es' ? 'Última actualización' : 'Last updated'}
+      lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
+      breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
       sections={sections}
       contactEmail="iker.gonzalez@antwork.io"

@@ -15,7 +15,9 @@ import {
   Pre,
   ToolTable,
 } from '@/components/docs/docs-page-layout'
+import { ToolCatalog, type ToolCategory } from '@/components/docs/tool-catalog'
 import { McpClientGrid } from '@/components/docs/mcp-client-grid'
+import { MCP_CLIENTS } from '@/lib/mcp-install'
 
 // Cache for an hour — docs change slowly.
 export const revalidate = 3600
@@ -90,6 +92,31 @@ export default async function McpDocsPage({
   const messages = getMessages(locale)
   const t = createTranslator(messages, 'docsMcp')
 
+  // One source for the catalog: the tables, the tab counts, the "TOOLS" chip
+  // and both "N tools" notes all read these rows, so a tool added to the
+  // message catalogue changes every number on the page at once.
+  const CATEGORY_IDS = [
+    'identity',
+    'social',
+    'postsRead',
+    'postsWrite',
+    'publishing',
+    'analytics',
+    'media',
+  ] as const
+
+  const toolCategories: ToolCategory[] = CATEGORY_IDS.map((id) => ({
+    id,
+    title: t(`tools.categories.${id}.title`),
+    tab: t(`tools.categories.${id}.tab`),
+    rows: t.raw(`tools.categories.${id}.rows`) as ToolRow[],
+  }))
+  const toolCount = String(toolCategories.reduce((sum, c) => sum + c.rows.length, 0))
+
+  const scopeRows = t.raw('authentication.scopes') as ScopeRow[]
+  const appRows = t.raw('mcpApps.apps') as AppRow[]
+  const troubleshootItems = t.raw('troubleshooting.items') as TroubleshootItem[]
+
   const sections: DocsSection[] = [
     {
       id: 'overview',
@@ -113,8 +140,14 @@ export default async function McpDocsPage({
           </P>
           <Sub>{t('overview.whatYouCanDoTitle')}</Sub>
           <List items={t.raw('overview.capabilities') as string[]} />
-          <Sub>{t('overview.serverUrlTitle')}</Sub>
-          <Pre>{SERVER_URL}</Pre>
+          <Pre
+            label={t('overview.serverUrlTitle')}
+            copyValue={SERVER_URL}
+            copyLabel={t('header.copyLabel')}
+            copiedLabel={t('header.copiedLabel')}
+          >
+            {SERVER_URL}
+          </Pre>
           <P>
             {t('overview.serverUrlNote1')}
             <a href="#authentication" className="text-[#FF6D1F] underline hover:no-underline">
@@ -128,6 +161,7 @@ export default async function McpDocsPage({
     {
       id: 'quick-start',
       title: t('quickStart.title'),
+      tocMeta: t('toc.clients', { count: String(MCP_CLIENTS.length) }),
       content: (
         <>
           <P>{t('quickStart.intro')}</P>
@@ -166,6 +200,7 @@ export default async function McpDocsPage({
     {
       id: 'authentication',
       title: t('authentication.title'),
+      tocMeta: t('toc.scopes', { count: String(scopeRows.length) }),
       content: (
         <>
           <P>{renderInlineCode(t('authentication.intro'))}</P>
@@ -173,10 +208,12 @@ export default async function McpDocsPage({
           <Sub>{t('authentication.scopesTitle')}</Sub>
           <P>{t('authentication.scopesIntro')}</P>
           <ToolTable
-            rows={(t.raw('authentication.scopes') as ScopeRow[]).map((s) => ({
-              ...s,
-              desc: s.desc, // backticks in desc are rendered via ToolTable's plain string — keep simple
-            }))}
+            rows={scopeRows}
+            headers={{
+              name: t('authentication.tableHeaders.name'),
+              kind: t('authentication.tableHeaders.kind'),
+              desc: t('authentication.tableHeaders.desc'),
+            }}
           />
 
           <Sub>{t('authentication.lifecycleTitle')}</Sub>
@@ -198,31 +235,25 @@ export default async function McpDocsPage({
     {
       id: 'tools',
       title: t('tools.title'),
+      headMeta: t('tools.headMeta', {
+        tools: toolCount,
+        categories: String(toolCategories.length),
+      }),
+      tocMeta: t('toc.tools', { count: toolCount }),
       content: (
         <>
           <P>{renderInlineCode(t('tools.intro'))}</P>
-
-          <Sub>{t('tools.categories.identity.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.identity.rows') as ToolRow[]} />
-
-          <Sub>{t('tools.categories.social.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.social.rows') as ToolRow[]} />
-
-          <Sub>{t('tools.categories.postsRead.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.postsRead.rows') as ToolRow[]} />
-
-          <Sub>{t('tools.categories.postsWrite.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.postsWrite.rows') as ToolRow[]} />
-
-          <Sub>{t('tools.categories.publishing.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.publishing.rows') as ToolRow[]} />
-
-          <Sub>{t('tools.categories.analytics.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.analytics.rows') as ToolRow[]} />
-
-          <Sub>{t('tools.categories.media.title')}</Sub>
-          <ToolTable rows={t.raw('tools.categories.media.rows') as ToolRow[]} />
-
+          <ToolCatalog
+            categories={toolCategories}
+            allLabel={t('tools.allLabel')}
+            filterPlaceholder={t('tools.filterPlaceholder')}
+            emptyLabel={t('tools.noMatches')}
+            headers={{
+              name: t('tools.tableHeaders.name'),
+              kind: t('tools.tableHeaders.kind'),
+              desc: t('tools.tableHeaders.desc'),
+            }}
+          />
           <Callout>{renderInlineCode(t('callouts.toolSchemas'))}</Callout>
         </>
       ),
@@ -230,6 +261,7 @@ export default async function McpDocsPage({
     {
       id: 'mcp-apps',
       title: t('mcpApps.title'),
+      tocMeta: t('toc.panels', { count: String(appRows.length) }),
       content: (
         <>
           <P>
@@ -245,7 +277,7 @@ export default async function McpDocsPage({
             {t('mcpApps.intro2')}
           </P>
           <List
-            items={(t.raw('mcpApps.apps') as AppRow[]).map((app, i) => (
+            items={appRows.map((app, i) => (
               <React.Fragment key={i}>
                 {renderInlineCode(app.tools)} → <strong>{app.name}</strong>: {app.desc}
               </React.Fragment>
@@ -258,9 +290,10 @@ export default async function McpDocsPage({
     {
       id: 'troubleshooting',
       title: t('troubleshooting.title'),
+      tocMeta: t('toc.issues', { count: String(troubleshootItems.length) }),
       content: (
         <>
-          {(t.raw('troubleshooting.items') as TroubleshootItem[]).map((item, i) => (
+          {troubleshootItems.map((item, i) => (
             <React.Fragment key={i}>
               <Sub>{item.title}</Sub>
               <P>{renderInlineCode(item.body)}</P>
@@ -315,8 +348,22 @@ export default async function McpDocsPage({
       title={t('header.title')}
       subtitle={t('header.subtitle')}
       lastUpdated={t('header.lastUpdated')}
-      lastUpdatedLabel={locale === 'es' ? 'Última actualización' : 'Last updated'}
+      lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
+      breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
+      metaChips={[
+        { label: t('header.chips.versionLabel'), value: t('header.chips.versionValue') },
+        { label: t('header.chips.toolsLabel'), value: toolCount },
+        { label: t('header.chips.authLabel'), value: t('header.chips.authValue') },
+        { label: t('header.chips.statusLabel'), value: t('header.chips.statusValue'), dot: true },
+      ]}
+      heroUrl={{
+        value: SERVER_URL,
+        copyLabel: t('header.copyLabel'),
+        copiedLabel: t('header.copiedLabel'),
+      }}
+      heroCta={{ href: '#quick-start', label: t('header.quickStartCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
+      tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
       contactEmail="iker.gonzalez@antwork.io"
       contactTitle={t('contact.title')}
