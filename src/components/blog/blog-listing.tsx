@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
+import { BlogCta } from '@/components/blog/blog-cta';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { BlogPost } from '@/lib/blog-shared';
@@ -39,10 +39,6 @@ function buildPageItems(current: number, total: number): (number | 'ellipsis')[]
 
 export function BlogListing({ featured, posts, totalPosts, page, totalPages, title, subtitle }: BlogListingProps) {
   const t = useTranslations('blogListing');
-  const tCta = useTranslations('aiNative.blogListingCta');
-  const ctaHeadlineLines = tCta('headline').split('\n');
-  const ctaDescriptionLines = tCta('description').split('\n');
-
   const pageItems = buildPageItems(page, totalPages);
   const hasPrev = page > 1;
   const hasNext = page < totalPages;
@@ -191,37 +187,11 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
               </section>
             )}
 
-            {/* Closing CTA — pulls the journal back to product */}
-            <section className="bg-ink px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
-              <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-6 text-center">
-                <h2 className="font-sans font-bold text-paper text-[30px] md:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.03em] max-w-[900px]">
-                  {ctaHeadlineLines.map((line, i) => (
-                    <React.Fragment key={i}>
-                      {line}
-                      {i < ctaHeadlineLines.length - 1 && <br className="hidden sm:block" />}
-                    </React.Fragment>
-                  ))}
-                </h2>
-                <p className="font-sans text-[#A8A29B] text-[15px] md:text-[16px] leading-[1.65] max-w-[640px]">
-                  {ctaDescriptionLines.map((line, i) => (
-                    <React.Fragment key={i}>
-                      {line}
-                      {i < ctaDescriptionLines.length - 1 && ' '}
-                    </React.Fragment>
-                  ))}
-                </p>
-                <div className="flex flex-col sm:flex-row items-center gap-3.5 pt-2">
-                  <Link
-                    href="/#install"
-                    className={raisedClass(
-                      'primary',
-                      'gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'
-                    )}
-                  >
-                    {tCta('button')}
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
+            {/* Closing CTA — pulls the journal back to product. Shared with
+                every article, so the journal has one closing move, not two. */}
+            <section className="px-6 md:px-12 lg:px-[72px] pb-20 md:pb-24">
+              <div className="max-w-[1280px] mx-auto">
+                <BlogCta />
               </div>
             </section>
           </>

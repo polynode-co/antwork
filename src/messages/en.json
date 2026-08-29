@@ -1935,27 +1935,12 @@
       "description": "Install the Antwork CLI to draft, schedule and publish social posts from the command line. Browser sign-in, no API keys, no runtime dependencies."
     },
     "header": {
-      "eyebrow": "Developer Docs",
+      "eyebrow": "DOCS",
       "title": "Antwork CLI",
       "subtitle": "Draft, schedule and publish from a terminal, without opening an AI host. Sign in once through your browser, then script it.",
       "lastUpdated": "August 24, 2026",
       "breadcrumbRoot": "Docs",
-      "breadcrumbCurrent": "CLI",
-      "chips": {
-        "versionLabel": "Version",
-        "commandsLabel": "Commands",
-        "nodeLabel": "Node",
-        "nodeValue": "20.9+",
-        "statusLabel": "Status",
-        "statusValue": "Early"
-      },
-      "copyLabel": "Copy",
-      "copiedLabel": "Copied",
-      "quickStartCta": "Quick start",
-      "tocHelp": {
-        "title": "Command not there yet?",
-        "body": "The raw passthrough reaches every server tool. Run antwork tools to list them."
-      }
+      "breadcrumbCurrent": "CLI"
     },
     "overview": {
       "title": "Overview",
@@ -2021,13 +2006,7 @@
         "`0` — success",
         "`1` — the operation failed (quota reached, account disconnected, bad id)",
         "`2` — you used it wrong (unknown flag, malformed `key=value`)"
-      ],
-      "tableHeaders": {
-        "name": "Command",
-        "kind": "Access",
-        "desc": "What it does"
-      },
-      "headMeta": "{count} commands"
+      ]
     },
     "toolsSection": {
       "title": "Calling tools directly",
@@ -2085,11 +2064,7 @@
           "name": "ANTWORK_DEBUG",
           "desc": "Print a stack trace when something fails."
         }
-      ],
-      "tableHeaders": {
-        "name": "Variable",
-        "desc": "What it does"
-      }
+      ]
     },
     "troubleshooting": {
       "title": "Troubleshooting",
@@ -2128,21 +2103,6 @@
       "automate": "What you can automate",
       "socials": "All supported platforms",
       "index": "All documentation"
-    },
-    "toc": {
-      "commands": "{count} commands",
-      "vars": "{count} vars",
-      "issues": "{count} issues"
-    },
-    "codeLabels": {
-      "install": "Install",
-      "verify": "Verify",
-      "fromSource": "From source",
-      "login": "Sign in",
-      "whoami": "Check the session",
-      "toolsList": "List the tools",
-      "toolCalls": "Tool calls",
-      "ssh": "Over SSH"
     }
   },
   "docsMcpClient": {
@@ -5530,7 +5490,6 @@
       "sending": "Sending...",
       "success": "Message sent successfully!",
       "error": "Failed to send message. Please try again.",
-      "rateLimited": "That's a few messages in a short time. Give it a few minutes and try again.",
       "successTitle": "Message Sent!",
       "successMessage": "Got it. I'll get back to you soon.",
       "privacyNote": "Goes straight to my inbox. Nothing else."
@@ -6840,14 +6799,21 @@
     "backToBlog": "Back to the journal",
     "relatedPosts": "Keep reading",
     "viewAll": "View all",
-    "ctaTitle": "Stop reading.\nLet your AI start posting.",
-    "ctaDescription": "Antwork installs into ChatGPT, Claude, Cursor and any MCP-compatible client in one click.",
-    "ctaButton": "Connect your AI",
     "keyTakeaways": "Key takeaways",
     "tableOfContents": "On this page",
     "sidebarTitle": "Your AI's social media co-pilot.",
     "sidebarDescription": "Drafts, schedules, replies — all from inside the AI tool you already use.",
     "sidebarButton": "Install Antwork"
+  },
+  "blogCta": {
+    "eyebrow": "READY WHEN YOU ARE",
+    "headline": "Two accounts free.\nStart in about a minute.",
+    "subhead": "Connect an account, point your agent at it, and let it post. No card, no trial clock, no plan to pick.",
+    "primary": "Start with 2 free accounts",
+    "secondary": "See the price list",
+    "proofNoCard": "No credit card",
+    "proofUnlimited": "Unlimited posts",
+    "proofCancel": "Cancel by disconnecting"
   },
   "verifyEmailPage": {
     "verifying": "Verifying your email...",
@@ -7660,12 +7626,6 @@
         "sub": "{free} accounts free. No credit card required.",
         "docs": "View documentation"
       }
-    },
-    "blogListingCta": {
-      "eyebrow": "WHILE YOU'RE HERE",
-      "headline": "Stop reading.\nLet your AI start posting.",
-      "description": "Antwork installs into ChatGPT, Claude, Cursor, and any MCP client in one click.",
-      "button": "Connect your AI"
     },
     "calendarDemo": {
       "title": "Calendar",
