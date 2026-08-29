@@ -48,35 +48,41 @@ export function MediaToolbar({
 }) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-4', className)}>
-      <div className="flex items-stretch border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] overflow-hidden">
-        {tabs.map((tab, i) => {
-          const active = tab === activeTab
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => onTabChange(tab)}
-              aria-pressed={active}
-              className={cn(
-                'flex items-center gap-[7px] px-[13px] py-[8px] font-sans text-[13px] transition-colors',
-                i < tabs.length - 1 && 'border-r-[1.5px] border-ink',
-                active
-                  ? 'bg-flame-tint text-ink font-semibold'
-                  : 'bg-paper text-ink-soft hover:bg-band'
-              )}
-            >
-              {labels.tab(tab)}
-              <span
+      {/* Five segments at their natural width are wider than a phone, and both
+          callers sit in a frame that clips, so the last tabs were unreachable.
+          The strip scrolls instead; the negative margin gives its hard shadow
+          back the 2px that `overflow-x` would otherwise clip. */}
+      <div className="min-w-0 max-w-full overflow-x-auto pb-[3px] -mb-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-max items-stretch border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] overflow-hidden">
+          {tabs.map((tab, i) => {
+            const active = tab === activeTab
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => onTabChange(tab)}
+                aria-pressed={active}
                 className={cn(
-                  'font-mono text-[10px] font-semibold tabular-nums',
-                  active ? 'text-flame' : 'text-[#8C857D]'
+                  'shrink-0 whitespace-nowrap flex items-center gap-[7px] px-[13px] py-[8px] font-sans text-[13px] transition-colors',
+                  i < tabs.length - 1 && 'border-r-[1.5px] border-ink',
+                  active
+                    ? 'bg-flame-tint text-ink font-semibold'
+                    : 'bg-paper text-ink-soft hover:bg-band'
                 )}
               >
-                {counts[tab]}
-              </span>
-            </button>
-          )
-        })}
+                {labels.tab(tab)}
+                <span
+                  className={cn(
+                    'font-mono text-[10px] font-semibold tabular-nums',
+                    active ? 'text-flame' : 'text-[#8C857D]'
+                  )}
+                >
+                  {counts[tab]}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">

@@ -222,35 +222,42 @@ export default function PostsPage() {
       {/* Toolbar */}
       {hasAnyPosts && (
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 border-b border-rule">
-          <div className="flex shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
-            {TABS.map((tab, i) => {
-              const active = statusTab === tab
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setStatusTab(tab)}
-                  aria-pressed={active}
-                  className={cn(
-                    'flex items-center gap-[7px] px-[15px] py-[9px] font-sans text-[13px] transition-colors',
-                    i < TABS.length - 1 && 'border-r-[1.5px] border-ink',
-                    active
-                      ? 'bg-flame-tint text-ink font-semibold'
-                      : 'bg-paper text-ink-soft hover:bg-band'
-                  )}
-                >
-                  {t(`status.${tab}`)}
-                  <span
+          {/* Five segments at their natural width are wider than a phone, and
+              the page frame is `overflow-hidden`, so Published and Failed sat
+              past the right edge with no way to reach them. The strip scrolls
+              instead; the negative margin gives its hard shadow back the 2px
+              that `overflow-x` would otherwise clip. */}
+          <div className="min-w-0 max-w-full overflow-x-auto pb-[3px] -mb-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex w-max shadow-[0_2px_0_0_theme(colors.lift)] border-[1.5px] border-ink rounded-[4px] overflow-hidden">
+              {TABS.map((tab, i) => {
+                const active = statusTab === tab
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setStatusTab(tab)}
+                    aria-pressed={active}
                     className={cn(
-                      'font-mono text-[11px] font-semibold tabular-nums',
-                      active ? 'text-flame' : 'text-[#8C857D]'
+                      'shrink-0 whitespace-nowrap flex items-center gap-[7px] px-[15px] py-[9px] font-sans text-[13px] transition-colors',
+                      i < TABS.length - 1 && 'border-r-[1.5px] border-ink',
+                      active
+                        ? 'bg-flame-tint text-ink font-semibold'
+                        : 'bg-paper text-ink-soft hover:bg-band'
                     )}
                   >
-                    {counts[tab]}
-                  </span>
-                </button>
-              )
-            })}
+                    {t(`status.${tab}`)}
+                    <span
+                      className={cn(
+                        'font-mono text-[11px] font-semibold tabular-nums',
+                        active ? 'text-flame' : 'text-[#8C857D]'
+                      )}
+                    >
+                      {counts[tab]}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
