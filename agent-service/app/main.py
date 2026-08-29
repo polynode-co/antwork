@@ -471,8 +471,19 @@ class MCPRoutingMiddleware:
                     )
             set_client_name(_CLIENT_NAME_CACHE.get(client_id))
 
-        # Replay body to the MCP handler. Single-shot: yield the buffered
-        # body, then `http.disconnect` so the handler doesn't await more.
+        # Replay body to the MCP handler: yield the buffered body once, then
+        # hand back the real `receive`.
+        #
+        # This used to return a synthetic `http.disconnect` after the replay.
+        # That is correct for every request/response method — the handler
+        # never polls again — but wrong for `subscriptions/listen`, whose
+        # response IS a long-lived SSE stream and which polls `receive` to
+        # notice the client going away. A disconnect on the first poll
+        # cancelled the stream before the acknowledgement was written, so the
+        # handler emitted nothing and uvicorn turned that into a 500.
+        #
+        # Delegating keeps real disconnects flowing through and lets a stream
+        # live as long as its client does.
         replayed = False
 
         async def replay_receive():
@@ -480,7 +491,7 @@ class MCPRoutingMiddleware:
             if not replayed:
                 replayed = True
                 return {"type": "http.request", "body": body, "more_body": False}
-            return {"type": "http.disconnect"}
+            return await receive()
 
         # Buffer the response only for `tools/call`, so we can tell a call that
         # worked from one that did not. Every other MCP method streams straight
