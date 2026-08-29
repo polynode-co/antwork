@@ -56,26 +56,30 @@ export function BlogTableOfContents() {
   if (headings.length === 0) return null;
 
   return (
-    <div>
-      <nav>
-        <ul className="flex flex-col gap-0.5">
-          {headings.map((heading) => (
-            <li key={heading.id}>
-              <a
-                href={`#${heading.id}`}
-                onClick={(e) => handleClick(e, heading.id)}
-                className={`block rounded-md px-3 py-2 font-sans text-[13px] leading-[1.4] transition-colors ${
-                  activeId === heading.id
-                    ? 'bg-[#FFF1E8] text-[#FF6D1F] font-semibold'
-                    : 'text-[#777777] font-medium hover:text-[#1A1A1A] hover:bg-[#FAF7F1]'
-                }`}
-              >
-                {heading.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
+    <nav aria-label={t('tableOfContents')}>
+      <div className="flex items-center gap-3 mb-4">
+        <span className="w-6 h-px bg-flame" aria-hidden />
+        <h2 className="font-sans text-[11px] font-bold tracking-[0.25em] text-flame uppercase">
+          {t('tableOfContents')}
+        </h2>
+      </div>
+      <ul className="flex flex-col border-l border-rule">
+        {headings.map((heading) => (
+          <li key={heading.id}>
+            <a
+              href={`#${heading.id}`}
+              onClick={(e) => handleClick(e, heading.id)}
+              className={`block -ml-px border-l-2 px-3 py-2 font-sans text-[13px] leading-[1.4] transition-colors ${
+                activeId === heading.id
+                  ? 'border-flame bg-flame-tint text-flame font-semibold'
+                  : 'border-transparent text-ink-muted font-medium hover:text-ink hover:bg-band'
+              }`}
+            >
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

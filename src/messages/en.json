@@ -1935,27 +1935,12 @@
       "description": "Install the Antwork CLI to draft, schedule and publish social posts from the command line. Browser sign-in, no API keys, no runtime dependencies."
     },
     "header": {
-      "eyebrow": "Developer Docs",
+      "eyebrow": "DOCS",
       "title": "Antwork CLI",
       "subtitle": "Draft, schedule and publish from a terminal, without opening an AI host. Sign in once through your browser, then script it.",
       "lastUpdated": "August 24, 2026",
       "breadcrumbRoot": "Docs",
-      "breadcrumbCurrent": "CLI",
-      "chips": {
-        "versionLabel": "Version",
-        "commandsLabel": "Commands",
-        "nodeLabel": "Node",
-        "nodeValue": "20.9+",
-        "statusLabel": "Status",
-        "statusValue": "Early"
-      },
-      "copyLabel": "Copy",
-      "copiedLabel": "Copied",
-      "quickStartCta": "Quick start",
-      "tocHelp": {
-        "title": "Command not there yet?",
-        "body": "The raw passthrough reaches every server tool. Run antwork tools to list them."
-      }
+      "breadcrumbCurrent": "CLI"
     },
     "overview": {
       "title": "Overview",
@@ -2021,13 +2006,7 @@
         "`0` — success",
         "`1` — the operation failed (quota reached, account disconnected, bad id)",
         "`2` — you used it wrong (unknown flag, malformed `key=value`)"
-      ],
-      "headMeta": "{count} commands",
-      "tableHeaders": {
-        "name": "Command",
-        "kind": "Access",
-        "desc": "What it does"
-      }
+      ]
     },
     "toolsSection": {
       "title": "Calling tools directly",
@@ -2085,11 +2064,7 @@
           "name": "ANTWORK_DEBUG",
           "desc": "Print a stack trace when something fails."
         }
-      ],
-      "tableHeaders": {
-        "name": "Variable",
-        "desc": "What it does"
-      }
+      ]
     },
     "troubleshooting": {
       "title": "Troubleshooting",
@@ -2128,21 +2103,6 @@
       "automate": "What you can automate",
       "socials": "All supported platforms",
       "index": "All documentation"
-    },
-    "toc": {
-      "commands": "{count} commands",
-      "vars": "{count} vars",
-      "issues": "{count} issues"
-    },
-    "codeLabels": {
-      "install": "Install",
-      "verify": "Verify",
-      "fromSource": "From source",
-      "login": "Sign in",
-      "whoami": "Check the session",
-      "toolsList": "List the tools",
-      "toolCalls": "Tool calls",
-      "ssh": "Over SSH"
     }
   },
   "docsMcpClient": {
@@ -6822,11 +6782,11 @@
     }
   },
   "blogListing": {
-    "label": "// BLOG",
+    "label": "Blog",
     "title": "Engineering the future\nof social media",
     "subtitle": "Insights on AI agents, API architecture, and scaling content across platforms.",
     "noPosts": "No posts yet. Check back soon!",
-    "latestPosts": "// LATEST POSTS",
+    "latestPosts": "Latest posts",
     "postCount": "{count} posts",
     "featured": "FEATURED",
     "pageOf": "Page {page} of {totalPages}",

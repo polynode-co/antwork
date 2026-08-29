@@ -9,6 +9,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { BlogPost } from '@/lib/blog-shared';
 import { raisedClass } from '@/components/ui/raised-button';
+import { DotGrid } from '@/components/marketing/page-sections';
 
 interface BlogListingProps {
   featured: BlogPost | null;
@@ -49,23 +50,30 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
   const pageHref = (n: number) => (n === 1 ? '/blog' : `/blog?page=${n}`);
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
       <main>
         {/* Hero */}
-        <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
-          <h1 className="font-sans font-bold text-[#1A1A1A] text-center text-[34px] sm:text-[44px] md:text-[54px] lg:text-[60px] leading-[1.08] tracking-[-0.035em] max-w-[1100px] whitespace-pre-line">
+        <section className="relative overflow-hidden px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
+          <DotGrid />
+          <div className="relative flex items-center gap-3">
+            <span className="w-6 h-px bg-flame" aria-hidden />
+            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-flame uppercase">
+              {t('label')}
+            </span>
+          </div>
+          <h1 className="font-sans font-bold text-ink text-center text-[34px] sm:text-[44px] md:text-[54px] lg:text-[60px] leading-[1.08] tracking-[-0.035em] max-w-[1100px] whitespace-pre-line relative">
             {title ?? t('title')}
           </h1>
-          <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
+          <p className="relative font-sans text-ink-soft text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
             {subtitle ?? t('subtitle')}
           </p>
         </section>
 
         {totalPosts === 0 ? (
           <section className="px-6 md:px-12 lg:px-[72px] py-24 text-center">
-            <p className="font-sans text-[16px] text-[#777777]">
+            <p className="font-sans text-[16px] text-ink-muted">
               {t('noPosts')}
             </p>
           </section>
@@ -83,10 +91,10 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
               <section className="px-6 md:px-12 lg:px-[72px] pb-16 md:pb-20">
                 <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
                   <div className="flex items-end justify-between gap-4">
-                    <h2 className="font-sans font-bold text-[24px] md:text-[27px] text-[#1A1A1A] tracking-[-0.02em]">
+                    <h2 className="font-sans font-bold text-[24px] md:text-[27px] text-ink tracking-[-0.02em]">
                       {t('latestPosts')}
                     </h2>
-                    <span className="font-sans text-[12px] text-[#777777]">
+                    <span className="font-sans text-[12px] text-ink-muted">
                       {totalPages > 1
                         ? t('pageOf', { page, totalPages })
                         : t('postCount', { count: totalPosts })}
@@ -106,7 +114,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                       {hasPrev ? (
                         <Link
                           href={pageHref(page - 1) as never}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[13px] font-medium hover:bg-[#FAF7F1] hover:border-[#FF6D1F] transition-colors"
+                          className={raisedClass('neutral', 'gap-1.5 px-4 py-2 font-sans text-[13px] font-semibold')}
                           aria-label={t('previous')}
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
@@ -115,7 +123,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                       ) : (
                         <span
                           aria-disabled="true"
-                          className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E5E2DC] bg-[#FDFCF9] text-[#999999] font-sans text-[13px] font-medium cursor-not-allowed"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 border-[1.5px] border-rule bg-paper text-ink-faint font-sans text-[13px] font-semibold cursor-not-allowed"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">{t('previous')}</span>
@@ -128,7 +136,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                             return (
                               <li
                                 key={`e-${i}`}
-                                className="font-sans text-[13px] text-[#999999] px-1.5 select-none"
+                                className="font-sans text-[13px] text-ink-faint px-1.5 select-none"
                                 aria-hidden="true"
                               >
                                 …
@@ -141,14 +149,14 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                               {isCurrent ? (
                                 <span
                                   aria-current="page"
-                                  className="inline-flex items-center justify-center min-w-[36px] h-9 px-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[13px] font-semibold"
+                                  className="inline-flex items-center justify-center min-w-[36px] h-9 px-3 bg-ink text-paper border-[1.5px] border-ink font-sans text-[13px] font-semibold"
                                 >
                                   {item}
                                 </span>
                               ) : (
                                 <Link
                                   href={pageHref(item) as never}
-                                  className="inline-flex items-center justify-center min-w-[36px] h-9 px-3 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[13px] font-medium hover:bg-[#FAF7F1] hover:border-[#FF6D1F] transition-colors"
+                                  className="inline-flex items-center justify-center min-w-[36px] h-9 px-3 border-[1.5px] border-rule bg-paper text-ink font-sans text-[13px] font-semibold hover:border-ink hover:bg-band transition-colors"
                                   aria-label={t('goToPage', { page: item })}
                                 >
                                   {item}
@@ -162,7 +170,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                       {hasNext ? (
                         <Link
                           href={pageHref(page + 1) as never}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E5E2DC] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[13px] font-medium hover:bg-[#FAF7F1] hover:border-[#FF6D1F] transition-colors"
+                          className={raisedClass('neutral', 'gap-1.5 px-4 py-2 font-sans text-[13px] font-semibold')}
                           aria-label={t('next')}
                         >
                           <span className="hidden sm:inline">{t('next')}</span>
@@ -171,7 +179,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                       ) : (
                         <span
                           aria-disabled="true"
-                          className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E5E2DC] bg-[#FDFCF9] text-[#999999] font-sans text-[13px] font-medium cursor-not-allowed"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 border-[1.5px] border-rule bg-paper text-ink-faint font-sans text-[13px] font-semibold cursor-not-allowed"
                         >
                           <span className="hidden sm:inline">{t('next')}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -184,9 +192,9 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
             )}
 
             {/* Closing CTA — pulls the journal back to product */}
-            <section className="bg-[#17151B] px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
+            <section className="bg-ink px-6 md:px-12 lg:px-[72px] py-24 md:py-28">
               <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-6 text-center">
-                <h2 className="font-sans font-bold text-[#FDFCF9] text-[30px] md:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.03em] max-w-[900px]">
+                <h2 className="font-sans font-bold text-paper text-[30px] md:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.03em] max-w-[900px]">
                   {ctaHeadlineLines.map((line, i) => (
                     <React.Fragment key={i}>
                       {line}
@@ -194,7 +202,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                     </React.Fragment>
                   ))}
                 </h2>
-                <p className="font-sans text-[#AAAAAA] text-[15px] md:text-[16px] leading-[1.65] max-w-[640px]">
+                <p className="font-sans text-[#A8A29B] text-[15px] md:text-[16px] leading-[1.65] max-w-[640px]">
                   {ctaDescriptionLines.map((line, i) => (
                     <React.Fragment key={i}>
                       {line}

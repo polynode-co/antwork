@@ -9,12 +9,12 @@ export function BlogCta() {
   const t = useTranslations('blogPost');
 
   return (
-    <section className="mt-20 md:mt-24 -mx-6 md:-mx-12 lg:-mx-[72px] bg-[#17151B] px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
+    <section className="mt-20 md:mt-24 -mx-6 md:-mx-12 lg:-mx-[72px] bg-ink px-6 md:px-12 lg:px-[72px] py-20 md:py-24">
       <div className="max-w-[900px] mx-auto flex flex-col items-center gap-6 text-center">
-        <h3 className="font-sans font-bold text-[#FDFCF9] text-[30px] md:text-[40px] leading-[1.1] tracking-[-0.025em] max-w-[800px]">
+        <h3 className="font-sans font-bold text-paper text-[30px] md:text-[40px] leading-[1.1] tracking-[-0.025em] max-w-[800px] whitespace-pre-line">
           {t('ctaTitle')}
         </h3>
-        <p className="font-sans text-[#AAAAAA] text-[15px] md:text-[16px] leading-[1.65] max-w-[560px]">
+        <p className="font-sans text-[#A8A29B] text-[15px] md:text-[16px] leading-[1.65] max-w-[560px]">
           {t('ctaDescription')}
         </p>
         <Link

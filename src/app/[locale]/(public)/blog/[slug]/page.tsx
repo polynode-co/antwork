@@ -157,7 +157,7 @@ export default async function BlogPostPage({
   ];
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <StructuredData data={structuredData} />
       <LandingHeader />
 
@@ -172,20 +172,20 @@ export default async function BlogPostPage({
           <header className="flex flex-col gap-5 pt-10 md:pt-14 pb-12 md:pb-16 max-w-[860px]">
             {primaryTag && (
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-px bg-[#FF6D1F]" />
-                <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#FF6D1F] uppercase">
+                <span className="w-6 h-px bg-flame" aria-hidden />
+                <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-flame uppercase">
                   {primaryTag}
                   {'  ·  '}{post.readingTime}
                 </span>
               </div>
             )}
 
-            <h1 className="font-sans font-bold text-[#1A1A1A] text-[34px] sm:text-[40px] md:text-[44px] leading-[1.1] tracking-[-0.03em]">
+            <h1 className="font-sans font-bold text-ink text-[34px] sm:text-[40px] md:text-[44px] leading-[1.1] tracking-[-0.03em]">
               {post.title}
             </h1>
 
             {post.description && (
-              <p className="font-sans text-[#555555] text-[18px] md:text-[19px] leading-[1.5]">
+              <p className="font-sans text-ink-soft text-[18px] md:text-[19px] leading-[1.5]">
                 {post.description}
               </p>
             )}
@@ -196,18 +196,18 @@ export default async function BlogPostPage({
                 alt="Iker G."
                 width={32}
                 height={32}
-                className="rounded-full object-cover object-top w-8 h-8"
+                className="object-cover object-top w-8 h-8 border-[1.5px] border-ink"
               />
               <Link
                 href="https://www.linkedin.com/in/ikgonzal/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
+                className="font-semibold text-ink hover:text-flame transition-colors"
               >
                 Iker G.
               </Link>
-              <span className="text-[#CCCCCC]">·</span>
-              <time dateTime={post.date} className="text-[#777777]">{dateLabel}</time>
+              <span className="w-3 h-px bg-rule" aria-hidden />
+              <time dateTime={post.date} className="text-ink-muted">{dateLabel}</time>
             </div>
           </header>
 
