@@ -2827,6 +2827,8 @@
       "disconnected": "disconnected"
     },
     "syncedAt": "Synced {at}",
+    "staleCounters": "Oldest counter {date}",
+    "staleCountersHint": "Metrics stop refreshing once a post ages out of the refresh window, so older posts in this range keep their last reading.",
     "kpi": {
       "impressions": "IMPRESSIONS",
       "engagements": "ENGAGEMENTS",

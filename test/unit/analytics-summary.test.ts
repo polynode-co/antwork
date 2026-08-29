@@ -17,7 +17,8 @@ const platform = (over: Partial<PlatformSummary>): PlatformSummary => ({
   engagement: null,
   rate: null,
   skipped: 0,
-  asOf: null,
+  syncedAt: null,
+  oldestAsOf: null,
   ...over,
 })
 

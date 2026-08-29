@@ -49,8 +49,25 @@ export interface PlatformSummary {
    * reads as a fault report, so only the actionable gaps are counted here.
    */
   skipped: number;
-  /** Oldest `fetchedAt` contributing, so a card can say how current it is. */
-  asOf: string | null;
+  /**
+   * Newest `fetchedAt` contributing: when this platform's numbers were last
+   * actually read. This is what "Synced" means to a reader.
+   */
+  syncedAt: string | null;
+  /**
+   * Oldest `fetchedAt` contributing — the staleness signal, reported alongside
+   * rather than instead of `syncedAt`.
+   *
+   * These used to be one field holding the oldest stamp, shown under a "Synced"
+   * label. That label claims a last-refresh time, and the oldest stamp is not
+   * one: the refresh cron only queries posts published within its `maxAgeDays`
+   * window, so a post's `fetchedAt` freezes for good once it ages out. Any
+   * range wider than that window therefore contains frozen posts, and the badge
+   * was pinned to the oldest of them and never moved. On prd's default 90-day
+   * range it read three months stale while the cron was refreshing on schedule
+   * every six hours.
+   */
+  oldestAsOf: string | null;
 }
 
 /**
@@ -283,7 +300,11 @@ function previousWindowStart(from: Date, to: Date): Date {
  * rate. There is no cross-platform figure on the page any more except the post
  * count, which is the one thing that genuinely adds up.
  */
-function summarise(rows: PerformanceRow[]): PlatformSummary[] {
+/**
+ * Roll rows up per platform. Exported for tests: it is pure, and the staleness
+ * arithmetic it does is the part that was wrong.
+ */
+export function summarise(rows: PerformanceRow[]): PlatformSummary[] {
   const byPlatform = new Map<string, PerformanceRow[]>();
   for (const row of rows) {
     const list = byPlatform.get(row.platform) ?? [];
@@ -311,8 +332,15 @@ function summarise(rows: PerformanceRow[]): PlatformSummary[] {
       platformRows.flatMap((r) => ENGAGEMENT_FIELDS.map((f) => r.metrics[f])),
     ).total;
 
+    // Every cell, not just `impressions`. All of a post's cells carry the same
+    // `fetchedAt` (`buildMetricCells` reads it once), so widening this changes
+    // nothing where impressions is supported — but where it is NOT, the
+    // impressions cell is `unsupported` and carries no stamp at all. Keying on
+    // it alone made Facebook and `x:basic` invisible here, so a platform that
+    // reports no impressions contributed no staleness and no sync time either.
     const asOfValues = platformRows
-      .map((r) => r.metrics.impressions.asOf)
+      .flatMap((r) => Object.values(r.metrics))
+      .map((c) => c.asOf)
       .filter((v): v is string => Boolean(v))
       .sort();
 
@@ -326,7 +354,8 @@ function summarise(rows: PerformanceRow[]): PlatformSummary[] {
       engagement,
       rate: supportsRate(basis) ? ratio(engagement, totals.impressions ?? null) : null,
       skipped,
-      asOf: asOfValues[0] ?? null,
+      syncedAt: asOfValues[asOfValues.length - 1] ?? null,
+      oldestAsOf: asOfValues[0] ?? null,
     });
   }
 
