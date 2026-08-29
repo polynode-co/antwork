@@ -79,7 +79,7 @@ export function Section({
 }) {
   return (
     <section
-      className={`px-6 md:px-12 lg:px-[72px] py-16 md:py-20 ${
+      className={`mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-16 md:py-20 ${
         tinted ? 'bg-[#FAF7F1] border-y border-[#E5E2DC]' : ''
       } ${className}`}
     >
@@ -136,7 +136,7 @@ export function PageHero({
 }) {
   const l = labelsFor(locale)
   return (
-    <section className="relative px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-16 md:pb-20 overflow-hidden">
+    <section className="relative mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-16 md:pb-20 overflow-hidden">
       <DotGrid />
       <div className="relative flex flex-col gap-6 items-start">
         <div className="flex items-center gap-3">

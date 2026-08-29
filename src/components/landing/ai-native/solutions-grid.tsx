@@ -35,8 +35,9 @@ export function SolutionsGrid() {
       id="use-cases"
       // Gutter matches the sections above and below rather than the 120px the
       // canvas frame uses; the inner max-width carries the design's measure.
-      className="scroll-mt-24 px-6 md:px-12 lg:px-[72px] py-20 md:py-24 bg-band border-y border-rule"
+      className="scroll-mt-24 px-[18px] md:px-10 py-20 md:py-24 bg-band border-y border-rule"
     >
+      <div className="mx-auto w-full max-w-[1280px]">
       <div className="max-w-[1200px] mx-auto flex flex-col gap-10 md:gap-14">
         {/* Headline left, standfirst right, aligned on their baselines — the
             two halves of one sentence rather than a stacked centred block. */}
@@ -89,6 +90,7 @@ export function SolutionsGrid() {
             </React.Fragment>
           ))}
         </div>
+      </div>
       </div>
     </section>
   )

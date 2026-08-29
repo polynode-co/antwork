@@ -30,7 +30,8 @@ export function McpAppsShowcase({ hideHeading = false }: { hideHeading?: boolean
   const t = useTranslations('aiNative.mcpApps')
 
   return (
-    <section className="px-6 md:px-12 lg:px-[72px] py-20 md:py-28 bg-[#FAF7F1]">
+    <section className="px-[18px] md:px-10 py-20 md:py-28 bg-[#FAF7F1]">
+      <div className="mx-auto w-full max-w-[1280px]">
       <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-10 md:gap-14">
         {/* Title + subhead */}
         {!hideHeading && (
@@ -64,6 +65,7 @@ export function McpAppsShowcase({ hideHeading = false }: { hideHeading?: boolean
             </figure>
           ))}
         </div>
+      </div>
       </div>
     </section>
   )

@@ -28,7 +28,8 @@ export function Pricing() {
   const headlineLines = t('headline').split('\n')
 
   return (
-    <section id="pricing" className="px-6 md:px-12 lg:px-[72px] py-24 md:py-28 border-t border-rule">
+    <section id="pricing" className="px-[18px] md:px-10 py-24 md:py-28 border-t border-rule">
+      <div className="mx-auto w-full max-w-[1280px]">
       <div className="flex flex-col items-center gap-5 mb-12 md:mb-14 text-center">
         <h2 className="font-ibm-plex font-bold text-ink text-[32px] md:text-[44px] lg:text-[52px] leading-[1.1] max-w-[820px]">
           {headlineLines.map((line, i) => (
@@ -57,6 +58,7 @@ export function Pricing() {
           {t('fullLink')}
           <ArrowRight className="w-4 h-4" />
         </Link>
+      </div>
       </div>
     </section>
   )

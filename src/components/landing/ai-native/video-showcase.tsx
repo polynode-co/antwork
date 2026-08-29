@@ -83,8 +83,9 @@ export function VideoShowcase() {
   return (
     <section
       id="demo"
-      className="scroll-mt-24 px-6 md:px-12 lg:px-[72px] py-16 md:py-20 bg-paper"
+      className="scroll-mt-24 px-[18px] md:px-10 py-16 md:py-20 bg-paper"
     >
+      <div className="mx-auto w-full max-w-[1280px]">
       <div className="max-w-[1200px] mx-auto flex flex-col items-center gap-8 md:gap-[34px]">
         <div className="flex flex-col items-center gap-3 md:gap-4">
           <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] text-center">
@@ -218,6 +219,7 @@ export function VideoShowcase() {
             </span>
           </div>
         </div>
+      </div>
       </div>
     </section>
   )

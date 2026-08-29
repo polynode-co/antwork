@@ -113,7 +113,7 @@ export default function DataDeletionRequestPage() {
   if (authLoading) {
     return (
       <Page>
-        <div className="px-6 md:px-12 lg:px-[72px] py-32 flex items-center justify-center">
+        <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-32 flex items-center justify-center">
           <Loader2 className="w-6 h-6 animate-spin text-[#FF6D1F]" />
         </div>
       </Page>
@@ -124,7 +124,7 @@ export default function DataDeletionRequestPage() {
   if (confirmationCode === 'VERIFICATION_REQUIRED') {
     return (
       <Page>
-        <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
             <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {t('verificationEmailSent')}
@@ -187,7 +187,7 @@ export default function DataDeletionRequestPage() {
   if (confirmationCode) {
     return (
       <Page>
-        <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
             <div className="flex items-center gap-2.5">
               <CheckCircle className="w-5 h-5 text-[#16A34A]" />
@@ -240,7 +240,7 @@ export default function DataDeletionRequestPage() {
   return (
     <Page>
       {/* Hero */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-12 md:pb-16">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-12 md:pb-16">
         <div className="max-w-4xl mx-auto flex flex-col gap-5 items-start">
           <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
             {t('title')}
@@ -252,7 +252,7 @@ export default function DataDeletionRequestPage() {
       </section>
 
       {/* Body */}
-      <section className="px-6 md:px-12 lg:px-[72px] pb-20 md:pb-24">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-20 md:pb-24">
         <div className="max-w-3xl mx-auto flex flex-col gap-8">
           {/* What will be deleted */}
           <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 sm:p-8 flex flex-col gap-4">

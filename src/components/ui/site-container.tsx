@@ -26,6 +26,23 @@ export const SITE_BAND = 'px-[18px] md:px-10'
 /** Inner cap. The 1280 the header has always used. */
 export const SITE_COLUMN = 'mx-auto w-full max-w-[1280px]'
 
+/**
+ * The same column on a single element, for a section with no full-bleed
+ * background of its own.
+ *
+ * `SITE_BAND` + `SITE_COLUMN` needs two elements because the background has to
+ * escape the cap. Where there is no background, one element does it — and it
+ * lands on exactly the same pixel:
+ *
+ *   nested:  40 + (W - 80 - 1280) / 2  =  (W - 1360) / 2 + 40
+ *   inline:  (W - 1360) / 2 + 40
+ *
+ * 1360 is 1280 plus the two 40px gutters, which is why the arithmetic closes.
+ * Do not "simplify" this to max-w-[1280px] with padding inside — that is the
+ * bug this file exists to end, and it indents the content another 80px.
+ */
+export const SITE_INLINE = 'mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10'
+
 /** Both at once: a full-width band whose contents sit in the site column. */
 export function Band({
   as: Tag = 'section',

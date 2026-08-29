@@ -59,7 +59,7 @@ export default async function ComparePage({
 
       <main>
         {/* Editorial hero */}
-        <section className="px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
           <h1 className="font-semibold text-[#1A1A1A] text-center text-[40px] sm:text-[56px] md:text-[68px] lg:text-[80px] leading-[1.04] tracking-[-0.025em] max-w-[1000px]">
             {heroTitle}
           </h1>
@@ -69,7 +69,7 @@ export default async function ComparePage({
         </section>
 
         {/* Grid */}
-        <section className="px-6 md:px-12 lg:px-[72px] pb-24 md:pb-28">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-24 md:pb-28">
           <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
             <div className="flex items-end justify-between">
               <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.02em]">

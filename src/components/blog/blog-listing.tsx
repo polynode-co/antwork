@@ -51,7 +51,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
 
       <main>
         {/* Hero */}
-        <section className="relative overflow-hidden px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
+        <section className="relative overflow-hidden mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
           <DotGrid />
           <div className="relative flex items-center gap-3">
             <span className="w-6 h-px bg-flame" aria-hidden />
@@ -68,7 +68,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
         </section>
 
         {totalPosts === 0 ? (
-          <section className="px-6 md:px-12 lg:px-[72px] py-24 text-center">
+          <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-24 text-center">
             <p className="font-sans text-[16px] text-ink-muted">
               {t('noPosts')}
             </p>
@@ -76,7 +76,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
         ) : (
           <>
             {featured && (
-              <section className="px-6 md:px-12 lg:px-[72px] pb-16 md:pb-20">
+              <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-16 md:pb-20">
                 <div className="max-w-[1280px] mx-auto">
                   <BlogCard post={featured} featured />
                 </div>
@@ -84,7 +84,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
             )}
 
             {posts.length > 0 && (
-              <section className="px-6 md:px-12 lg:px-[72px] pb-16 md:pb-20">
+              <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-16 md:pb-20">
                 <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
                   <div className="flex items-end justify-between gap-4">
                     <h2 className="font-sans font-bold text-[24px] md:text-[27px] text-ink tracking-[-0.02em]">
@@ -189,7 +189,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
 
             {/* Closing CTA — pulls the journal back to product. Shared with
                 every article, so the journal has one closing move, not two. */}
-            <section className="px-6 md:px-12 lg:px-[72px] pb-20 md:pb-24">
+            <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-20 md:pb-24">
               <div className="max-w-[1280px] mx-auto">
                 <BlogCta />
               </div>

@@ -88,7 +88,7 @@ export default async function DocsIndexPage({
       <LandingHeader />
 
       <main>
-        <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-20">
           <div className="flex items-baseline gap-4 mb-7">
             <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
               {isEs ? 'Documentación' : 'Docs'}
@@ -109,7 +109,7 @@ export default async function DocsIndexPage({
           </div>
         </section>
 
-        <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-16 pb-24 md:pb-28">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-16 pb-24 md:pb-28">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-[1000px]">
             {surfaces.map((s) => {
               const Icon = s.icon

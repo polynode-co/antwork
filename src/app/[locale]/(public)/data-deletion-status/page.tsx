@@ -66,7 +66,7 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
   if (!confirmationCode) {
     return (
       <Page>
-        <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-5 items-start">
             <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {String(t('title'))}
@@ -112,7 +112,7 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
   if (error || !deletionStatus) {
     return (
       <Page>
-        <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-20">
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
             <h1 className="text-[36px] md:text-[44px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.1]">
               {String(t('errorLoadingStatus'))}
@@ -228,7 +228,7 @@ export default async function DataDeletionStatusPage(props: DataDeletionStatusPa
 
   return (
     <Page>
-      <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-20">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-16 md:pt-24 pb-20">
         <div className="max-w-2xl mx-auto flex flex-col gap-6">
           {/* Editorial header */}
           <div className="flex items-start gap-4">

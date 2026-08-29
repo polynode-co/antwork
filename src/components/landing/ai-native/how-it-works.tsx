@@ -326,8 +326,9 @@ export function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="relative px-6 md:px-12 lg:px-[72px] py-24 md:py-28 bg-[#FDFCF9] overflow-hidden"
+      className="relative px-[18px] md:px-10 py-24 md:py-28 bg-[#FDFCF9] overflow-hidden"
     >
+      <div className="mx-auto w-full max-w-[1280px]">
       {/* Dot grid */}
       <div
         aria-hidden
@@ -461,6 +462,7 @@ export function HowItWorks() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </section>
   )

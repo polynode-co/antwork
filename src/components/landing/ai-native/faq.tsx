@@ -14,8 +14,9 @@ export function Faq() {
   return (
     <section
       id="faq"
-      className="scroll-mt-24 px-6 md:px-12 lg:px-[72px] py-24 md:py-28 border-t border-rule"
+      className="scroll-mt-24 px-[18px] md:px-10 py-24 md:py-28 border-t border-rule"
     >
+      <div className="mx-auto w-full max-w-[1280px]">
       <div className="max-w-[1200px] mx-auto flex flex-col gap-12 md:gap-14">
         {/* No header link here: this block already closes with the primary CTA
             below, and two competing invitations in one section split the click. */}
@@ -35,6 +36,7 @@ export function Faq() {
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
+      </div>
       </div>
     </section>
   )

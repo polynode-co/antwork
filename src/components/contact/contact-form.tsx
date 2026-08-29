@@ -178,7 +178,8 @@ export function ContactForm() {
     <div className="bg-paper">
       {/* Context bar. Says where you are and, more usefully, who answers —
           the one thing a visitor weighing "is it worth writing" wants to know. */}
-      <div className="bg-band border-b border-[#D8D3C9] px-6 md:px-12 lg:px-[80px] py-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <div className="bg-band border-b border-[#D8D3C9] px-[18px] md:px-10 py-3">
+        <div className="mx-auto w-full max-w-[1280px] flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <div className="flex items-center gap-[9px] font-mono text-[10px] tracking-[0.12em]">
           <span className="text-[#8C857D]">{t('breadcrumb.root')}</span>
           <span className="text-[#8C857D]" aria-hidden>/</span>
@@ -190,10 +191,12 @@ export function ContactForm() {
             {t('status')}
           </span>
         </div>
+        </div>
       </div>
 
       {/* Hero */}
-      <section className="border-b border-rule px-6 md:px-12 lg:px-[80px] pt-12 md:pt-16 pb-10 md:pb-[52px] flex flex-col gap-6">
+      <section className="border-b border-rule px-[18px] md:px-10 pt-12 md:pt-16 pb-10 md:pb-[52px]">
+        <div className="mx-auto w-full max-w-[1280px] flex flex-col gap-6">
         <div className="flex flex-col gap-3.5">
           <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#8C857D] uppercase">
             {t('hero.label')}
@@ -220,10 +223,11 @@ export function ContactForm() {
             </li>
           ))}
         </ul>
+        </div>
       </section>
 
       {/* Body */}
-      <section className="px-6 md:px-12 lg:px-[80px] pt-10 md:pt-14 pb-16 md:pb-[76px] flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-10 md:pt-14 pb-16 md:pb-[76px] flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
         {/* Form */}
         <div className="w-full lg:flex-1 min-w-0 bg-band border-[1.5px] border-[#D8D3C9] rounded-[4px] p-6 sm:p-[34px]">
           {submitted ? (

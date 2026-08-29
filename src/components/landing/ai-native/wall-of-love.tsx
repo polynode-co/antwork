@@ -90,8 +90,9 @@ export async function WallOfLove() {
   return (
     <section
       id="testimonials"
-      className="scroll-mt-24 px-6 md:px-12 lg:px-[72px] py-20 md:py-28 bg-[#FAF7F1]"
+      className="scroll-mt-24 px-[18px] md:px-10 py-20 md:py-28 bg-[#FAF7F1]"
     >
+      <div className="mx-auto w-full max-w-[1280px]">
       <div className="max-w-[1100px] mx-auto flex flex-col items-center gap-12 md:gap-16">
         <div className="flex flex-col items-center gap-5">
           <span className="font-sans text-[13px] font-semibold tracking-[0.12em] text-[#FF6D1F]">
@@ -110,6 +111,7 @@ export async function WallOfLove() {
             <Card key={testimonial.id} testimonial={testimonial} />
           ))}
         </div>
+      </div>
       </div>
     </section>
   )

@@ -162,7 +162,7 @@ export default async function BlogPostPage({
       <LandingHeader />
 
       <article className="pb-20">
-        <div className="max-w-[1280px] mx-auto px-6 md:px-12 lg:px-[72px]">
+        <div className="max-w-[1280px] mx-auto mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10">
           {/* Back link */}
           <div className="pt-10">
             <BlogBackLink />

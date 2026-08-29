@@ -123,7 +123,7 @@ export function Hero() {
   const subheadLines = t('subhead').split('\n')
 
   return (
-    <section className="relative isolate px-6 md:px-12 lg:px-[72px] flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
+    <section className="relative isolate mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
       <HeroGrid />
       <HeroDecorations />
 

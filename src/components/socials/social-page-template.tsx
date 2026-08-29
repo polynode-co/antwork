@@ -98,7 +98,7 @@ export function SocialPageTemplate({
 
       {/* Hero. Same shape as the /automate cluster: the claim on the left, the
           hard numbers on the right, so the page leads with something true. */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-20">
         <div className="flex flex-col gap-6">
           <div className="flex items-baseline gap-4">
             <Link
@@ -176,7 +176,7 @@ export function SocialPageTemplate({
         </div>
       </section>
 
-      <div className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
+      <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-20 md:pt-24">
         <div className="flex flex-col gap-20 md:gap-24">
           {/* Use cases — the heart of the page */}
           <section className="flex flex-col gap-7">
@@ -379,7 +379,7 @@ export function SocialPageTemplate({
       </div>
 
       {/* Final CTA */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-20 md:pb-24">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-20 md:pt-24 pb-20 md:pb-24">
         <div className="bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="flex flex-col gap-3 max-w-[640px]">
             <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">

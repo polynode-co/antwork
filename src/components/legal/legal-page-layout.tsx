@@ -29,7 +29,7 @@ export function LegalPageLayout({ title, subtitle, lastUpdated, sections, contac
       <LandingHeader />
 
       {/* Editorial hero */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-12 md:pb-16">
+      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-20 md:pt-24 pb-12 md:pb-16">
         <div className="max-w-[1200px] mx-auto flex flex-col gap-5">
           <h1 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] lg:text-[64px] leading-[1.04] tracking-[-0.025em] max-w-[900px]">
             {title}
@@ -48,7 +48,7 @@ export function LegalPageLayout({ title, subtitle, lastUpdated, sections, contac
       <div className="border-t border-[#E5E2DC]" />
 
       {/* Body: TOC + content */}
-      <div className="max-w-[1200px] mx-auto px-6 md:px-12 lg:px-[72px] py-12 flex gap-12 lg:gap-16">
+      <div className="max-w-[1200px] mx-auto mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-12 flex gap-12 lg:gap-16">
         <LegalToc items={sections.map((s) => ({ id: s.id, title: s.title }))} />
 
         <main className="flex-1 min-w-0 max-w-[760px]">
