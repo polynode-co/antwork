@@ -1,6 +1,10 @@
 #!/bin/sh
 #
-# Refuse commits made directly on dev or main.
+# Two guards, both about the same hazard: several sessions share this one
+# working tree.
+#
+#   1. Refuse commits made directly on dev or main.
+#   2. Refuse a commit that silently deletes another session's message keys.
 #
 # Why this exists: several Claude Code / Cursor sessions share this one working
 # tree and one HEAD. When any session runs `git checkout dev`, every other
@@ -49,5 +53,14 @@ EOF
     exit 1
     ;;
 esac
+
+# Guard 2: translation keys this commit removes.
+#
+# See scripts/check-message-keys.mjs for why. Short version: sessions rewrite
+# src/messages/*.json wholesale from a stale copy and revert each other, and
+# nothing downstream notices because a missing key renders as an empty string.
+if [ -f scripts/check-message-keys.mjs ] && command -v node >/dev/null 2>&1; then
+  node scripts/check-message-keys.mjs || exit 1
+fi
 
 exit 0
