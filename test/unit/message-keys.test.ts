@@ -4,23 +4,33 @@ import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 
 /**
- * Every message key a docs page reads must exist in both locales.
+ * Every message key a public surface reads must exist in both locales.
  *
  * `i18n-parity` compares en against es, so it passes when a key is dropped
  * from both at once — which is exactly what happens when a concurrent branch
- * rewrites `src/messages/*.json` from a stale base. #964 did that and took 28
- * `docsCli` keys with it; the CLI hero rendered four boxes with nothing in
- * them, and nothing in the gate noticed.
+ * rewrites `src/messages/*.json` from a stale base. This has now happened
+ * three times: #964 took 28 `docsCli` keys and the CLI hero rendered four
+ * empty boxes; #967 took `contact.form.rateLimited` two hours after #965 added
+ * it, so a rate-limited visitor would have been shown a raw key. Each time the
+ * clobbering branch was green, because nothing it touched was the thing it
+ * broke.
  *
- * `createTranslator` returns '' for a missing path rather than throwing, so
- * the page cannot fail loudly on its own. This test is the loud part.
+ * Neither translator fails loudly on a missing path — `createTranslator`
+ * returns '' — so this test is the loud part. It covers `useTranslations` as
+ * well as `createTranslator`, because the second regression was in a client
+ * component and the docs-only scan could not see it.
  */
 
 const PAGES = [
   'src/app/[locale]/(public)/docs/mcp/page.tsx',
   'src/app/[locale]/(public)/docs/mcp/[client]/page.tsx',
   'src/app/[locale]/(public)/docs/cli/page.tsx',
+  'src/components/contact/contact-form.tsx',
 ];
+
+/** Files that read fewer keys than the docs pages, so the scan-sanity floor
+ *  below would fail them for no reason. */
+const SMALL_SURFACES = new Set(['src/components/contact/contact-form.tsx']);
 
 /**
  * Keys built by interpolation, which the literal scan below cannot see.
@@ -72,12 +82,13 @@ function literalKeys(source: string): string[] {
 function namespacesOf(source: string): string[] {
   const found = [
     ...source.matchAll(/createTranslator\(\s*messages\s*,\s*'([A-Za-z0-9_.]+)'\s*\)/g),
+    ...source.matchAll(/useTranslations\(\s*'([A-Za-z0-9_.]+)'\s*\)/g),
   ].map((m) => m[1]);
-  if (found.length === 0) throw new Error('no createTranslator namespace found');
+  if (found.length === 0) throw new Error('no translator namespace found');
   return [...new Set(found)];
 }
 
-describe('docs message keys', () => {
+describe('public message keys', () => {
   const locales = { en, es };
 
   for (const page of PAGES) {
@@ -86,8 +97,10 @@ describe('docs message keys', () => {
       const namespaces = namespacesOf(source);
       const keys = literalKeys(source);
 
-      it('reads at least a dozen keys (the scan still matches this file)', () => {
-        expect(keys.length).toBeGreaterThan(12);
+      it('reads keys the scan can still see', () => {
+        // Guards the guard: a refactor that changes how keys are written would
+        // otherwise leave this file passing while checking nothing.
+        expect(keys.length).toBeGreaterThan(SMALL_SURFACES.has(page) ? 8 : 12);
       });
 
       for (const [locale, messages] of Object.entries(locales)) {

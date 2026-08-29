@@ -14,6 +14,7 @@
 import { POST } from '@/app/api/contact/route'
 import { EmailService } from '@/services/email-service'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
+import { CONTACT_LIMITS } from '@/lib/contact-limits'
 
 jest.mock('@/services/email-service', () => ({
   EmailService: { sendContactMessage: jest.fn() },
@@ -80,19 +81,36 @@ describe('POST /api/contact', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  // The `field` matters as much as the 400. A generic "Failed to send message,
+  // please try again" invites a retry of input that fails identically — which
+  // is how a 10-character minimum reads to a visitor as a broken form.
   it.each([
-    ['a missing name', { name: '' }],
-    ['a name past the limit', { name: 'x'.repeat(101) }],
-    ['an address that is not one', { email: 'not-an-address' }],
-    ['an address with no dot in the domain', { email: 'someone@localhost' }],
-    ['a missing subject', { subject: '' }],
-    ['a message too short to be one', { message: 'hi' }],
-    ['a message past the limit', { message: 'x'.repeat(5001) }],
-    ['a topic outside the offered set', { type: 'urgent-crypto-offer' }],
-  ])('refuses %s', async (_label, patch) => {
+    ['a missing name', { name: '' }, 'name'],
+    ['a name past the limit', { name: 'x'.repeat(101) }, 'name'],
+    ['an address that is not one', { email: 'not-an-address' }, 'email'],
+    ['an address with no dot in the domain', { email: 'someone@localhost' }, 'email'],
+    ['a missing subject', { subject: '' }, 'subject'],
+    ['a message too short to be one', { message: 'hi' }, 'message'],
+    ['a message past the limit', { message: 'x'.repeat(5001) }, 'message'],
+    ['a topic outside the offered set', { type: 'urgent-crypto-offer' }, 'type'],
+  ])('refuses %s and names the field', async (_label, patch, field) => {
     const res = await post({ ...VALID, ...patch })
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'invalid_fields', field })
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('accepts a message of exactly the minimum length', async () => {
+    // The boundary the reported bug sat one side of.
+    const res = await post({ ...VALID, message: 'x'.repeat(CONTACT_LIMITS.message.min) })
+    expect(res.status).toBe(200)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a message one character short of the minimum', async () => {
+    const res = await post({ ...VALID, message: 'x'.repeat(CONTACT_LIMITS.message.min - 1) })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ field: 'message' })
   })
 
   it('accepts an address with a plus tag and a long TLD', async () => {

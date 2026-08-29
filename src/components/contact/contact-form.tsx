@@ -6,6 +6,7 @@ import { Link } from '@/i18n/routing';
 import { toast } from 'sonner';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
+import { CONTACT_LIMITS } from '@/lib/contact-limits';
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Loader2, Mail } from 'lucide-react';
 
 /**
@@ -44,6 +45,24 @@ const FIELD =
   'w-full bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] px-[13px] py-[11px] ' +
   'font-sans text-[14px] text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] ' +
   'focus:outline-none focus:border-ink focus:shadow-[0px_2px_0px_0px_theme(colors.lift)]';
+
+/**
+ * Per-field rejection copy, keyed by the `field` the route names.
+ *
+ * `type` is deliberately absent: the page offers a fixed select, so a bad topic
+ * is not something a visitor can do or fix, and it falls back to the generic
+ * message.
+ */
+const FIELD_ERRORS = {
+  name: { key: 'form.errors.name', values: { max: CONTACT_LIMITS.name.max } },
+  email: { key: 'form.errors.email', values: {} },
+  subject: { key: 'form.errors.subject', values: { max: CONTACT_LIMITS.subject.max } },
+  // The limits come from the shared module, so the number the visitor is told
+  // is by construction the number the route enforces.
+  message: { key: 'form.errors.message', values: { min: CONTACT_LIMITS.message.min } },
+} as const;
+
+type FieldKey = keyof typeof FIELD_ERRORS;
 
 const CHANNELS = [
   { key: 'email', value: 'iker.gonzalez@antwork.io', href: 'mailto:iker.gonzalez@antwork.io', Icon: Mail, external: false },
@@ -89,8 +108,27 @@ export function ContactForm() {
         // Rate limiting and validation are outcomes, not defects: they get
         // their own message and no exception. The route already filed one for
         // anything that was actually our fault.
-        const reason = res.status === 429 ? 'rateLimited' : 'error';
-        toast.error(t(`form.${reason}`));
+        //
+        // A rejected field is named rather than generic. The browser normally
+        // catches these first from the `minLength`/`maxLength` below, so
+        // landing here means the two disagreed — and "Failed to send message,
+        // please try again" would then invite a retry of input that fails
+        // identically, which is how a 10-character minimum reads as a broken
+        // form.
+        if (res.status === 429) {
+          toast.error(t('form.rateLimited'));
+          return;
+        }
+        const field = await res
+          .json()
+          .then((b: { field?: string }) => b?.field)
+          // error-reporting: log-only — the 400 body is ours and is always
+          // JSON, but a proxy or an interstitial can return something else.
+          // Falling back to the generic message is the whole recovery; there
+          // is no line of our code anyone would change on the strength of it.
+          .catch(() => undefined);
+        const known = field && field in FIELD_ERRORS ? FIELD_ERRORS[field as FieldKey] : null;
+        toast.error(known ? t(known.key, known.values) : t('form.error'));
         return;
       }
 
@@ -262,6 +300,7 @@ export function ContactForm() {
                     onChange={handleChange}
                     placeholder={String(t('form.namePlaceholder'))}
                     className={FIELD}
+                    maxLength={CONTACT_LIMITS.name.max}
                     required
                   />
                 </div>
@@ -275,6 +314,7 @@ export function ContactForm() {
                     onChange={handleChange}
                     placeholder={String(t('form.emailPlaceholder'))}
                     className={FIELD}
+                    maxLength={CONTACT_LIMITS.email.max}
                     required
                   />
                 </div>
@@ -290,6 +330,7 @@ export function ContactForm() {
                   onChange={handleChange}
                   placeholder={String(t('form.subjectPlaceholder'))}
                   className={FIELD}
+                  maxLength={CONTACT_LIMITS.subject.max}
                   required
                 />
               </div>
@@ -303,6 +344,8 @@ export function ContactForm() {
                   onChange={handleChange}
                   placeholder={String(t('form.messagePlaceholder'))}
                   className={`${FIELD} h-[148px] resize-none leading-[22px]`}
+                  minLength={CONTACT_LIMITS.message.min}
+                  maxLength={CONTACT_LIMITS.message.max}
                   required
                 />
               </div>

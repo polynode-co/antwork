@@ -5533,7 +5533,13 @@
       "successTitle": "¡Mensaje enviado!",
       "successMessage": "Recibido. Te respondo pronto.",
       "privacyNote": "Va directo a mi bandeja de entrada. A ningún sitio más.",
-      "rateLimited": "Son varios mensajes en poco tiempo. Espera unos minutos e inténtalo de nuevo."
+      "rateLimited": "Son varios mensajes en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
+      "errors": {
+        "name": "Añade tu nombre, máximo {max} caracteres.",
+        "email": "Esa dirección de correo no parece válida.",
+        "subject": "Añade un asunto, máximo {max} caracteres.",
+        "message": "Tu mensaje necesita al menos {min} caracteres."
+      }
     },
     "info": {
       "email": "Email",

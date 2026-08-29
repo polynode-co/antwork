@@ -5533,7 +5533,13 @@
       "successTitle": "Message Sent!",
       "successMessage": "Got it. I'll get back to you soon.",
       "privacyNote": "Goes straight to my inbox. Nothing else.",
-      "rateLimited": "That's a few messages in a short time. Give it a few minutes and try again."
+      "rateLimited": "That's a few messages in a short time. Give it a few minutes and try again.",
+      "errors": {
+        "name": "Add your name, up to {max} characters.",
+        "email": "That email address doesn't look right.",
+        "subject": "Add a subject, up to {max} characters.",
+        "message": "Your message needs at least {min} characters."
+      }
     },
     "info": {
       "email": "Email",

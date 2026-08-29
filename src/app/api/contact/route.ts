@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { EmailService } from '@/services/email-service';
 import { callerIp, rateLimit } from '@/lib/rate-limit';
+import { CONTACT_LIMITS, CONTACT_TOPICS, type ContactField } from '@/lib/contact-limits';
 
 /**
  * Contact form delivery.
@@ -24,15 +25,7 @@ import { callerIp, rateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
-/** Mirrors the `contact.form.types` options the page offers. */
-const TOPICS = new Set(['general', 'sales', 'support', 'partnership']);
-
-const LIMITS = {
-  name: 100,
-  email: 254, // RFC 5321 maximum
-  subject: 200,
-  message: 5_000,
-} as const;
+const TOPICS = new Set<string>(CONTACT_TOPICS);
 
 /** Enough typing to be a person, low enough not to trip a fast real user. */
 const MIN_FILL_MS = 3_000;
@@ -59,6 +52,17 @@ type Body = {
 };
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+function firstInvalidField(f: {
+  name: string; email: string; subject: string; message: string; type: string;
+}): ContactField | null {
+  if (!f.name || f.name.length > CONTACT_LIMITS.name.max) return 'name';
+  if (!f.email || f.email.length > CONTACT_LIMITS.email.max || !EMAIL_SHAPE.test(f.email)) return 'email';
+  if (!f.subject || f.subject.length > CONTACT_LIMITS.subject.max) return 'subject';
+  if (f.message.length < CONTACT_LIMITS.message.min || f.message.length > CONTACT_LIMITS.message.max) return 'message';
+  if (!TOPICS.has(f.type)) return 'type';
+  return null;
+}
 
 export async function POST(request: NextRequest) {
   let body: Body;
@@ -88,14 +92,14 @@ export async function POST(request: NextRequest) {
   const message = str(body.message);
   const type = str(body.type) || 'general';
 
-  if (
-    !name || name.length > LIMITS.name ||
-    !email || email.length > LIMITS.email || !EMAIL_SHAPE.test(email) ||
-    !subject || subject.length > LIMITS.subject ||
-    message.length < 10 || message.length > LIMITS.message ||
-    !TOPICS.has(type)
-  ) {
-    return NextResponse.json({ error: 'invalid_fields' }, { status: 400 });
+  // Name the first field that failed. The page mirrors these rules as
+  // `minLength`/`maxLength` so the browser normally blocks a doomed submit
+  // before it costs a round trip — but when the two disagree (a stale bundle,
+  // scripting off, a direct POST) an unexplained "Failed to send message" is
+  // worse than useless: it invites a retry of input that will fail identically.
+  const invalid = firstInvalidField({ name, email, subject, message, type });
+  if (invalid) {
+    return NextResponse.json({ error: 'invalid_fields', field: invalid }, { status: 400 });
   }
 
   // 3. Rate limit. A caller we cannot identify is limited under its own key
