@@ -4,8 +4,50 @@ import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { toast } from 'sonner';
-import { Check, Loader2, Mail, ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Loader2, Mail } from 'lucide-react';
 
+/**
+ * LinkedIn and X marks, inline.
+ *
+ * lucide-react dropped its brand glyphs, and the `/linkedin-logo.svg` and
+ * `/x-logo.svg` assets the footer uses carry their own fixed colours — these
+ * rows want the flame tint the rest of the channel list uses, so the paths
+ * are inlined with `currentColor` and inherit it.
+ */
+type BrandIconProps = { className?: string };
+
+const LinkedInMark = ({ className }: BrandIconProps) => (
+  <svg viewBox="0 0 14 14" className={className} fill="currentColor" aria-hidden focusable="false">
+    <path d="M2.15674 0.60156q-0.51953 0.04102-0.93311 0.38623-0.41016 0.3418-0.56396 0.86133-0.18457 0.64258 0.10937 1.25781 0.15381 0.32471 0.44092 0.56397 0.28711 0.23584 0.65283 0.34863 0.11279 0.02734 0.18116 0.03418 0.06836 0.00684 0.28027 0.02051 0.25293 0 0.3623-0.02051 0.11279-0.02051 0.32471-0.10596 0.30762-0.12646 0.55713-0.37597 0.25293-0.25293 0.37939-0.56055 0.08545-0.21191 0.10596-0.32129 0.02051-0.11279 0.02051-0.36572-0.01367-0.2085-0.02051-0.27686-0.00684-0.07178-0.03418-0.18457-0.11279-0.36572-0.35205-0.64599-0.23584-0.28027-0.56055-0.44776-0.29395-0.14014-0.56054-0.16748l-0.18116-0.01367q-0.05469 0-0.20849 0.01367z m0.42041 1.20313q0.33496 0.15381 0.33496 0.5332 0 0.2666-0.21191 0.44092-0.2085 0.17432-0.46143 0.11963-0.18115-0.02734-0.30762-0.15381-0.16748-0.15381-0.17431-0.38281-0.00684-0.23242 0.14697-0.417 0.11279-0.14014 0.30762-0.17431 0.19824-0.03418 0.36572 0.03418z m6.49414 2.29687q-0.57422 0.02734-1.1416 0.23926-0.56738 0.2085-1.05615 0.56055-0.15381 0.12305-0.37256 0.33496-0.21533 0.2085-0.3418 0.34863-0.56055 0.70068-0.78272 1.55518l-0.01367 0.05468q-0.05811 0.23926-0.07177 0.3794-0.02734 0.19482-0.02735 0.67334l0 4.15625 0.04102 0.09912q0.11279 0.2085 0.3247 0.29395 0.06836 0.02734 0.24952 0.02734l1.12109 0 1.12109 0q0.18115 0 0.24952-0.02734 0.21191-0.08545 0.3247-0.29395l0.04102-0.09912 0.02734-4.38184 0.02735-0.08545q0.07178-0.15381 0.21191-0.24951 0.14014-0.09912 0.34863-0.09912 0.16748 0 0.30078 0.09229 0.1333 0.08887 0.21875 0.25634l0.04102 0.09912 0.01367 4.38184 0.04102 0.08545q0.04443 0.06836 0.12646 0.15381 0.08545 0.08203 0.15381 0.12646l0.08545 0.04102 2.46435 0q0.18115 0 0.25635-0.03418 0.07861-0.0376 0.16748-0.11963 0.09229-0.08545 0.15039-0.18115l0.04102-0.1128 0-4.10156q-0.01367-0.47852-0.02734-0.67334-0.01367-0.14014-0.08545-0.37597l-0.01367-0.05811q-0.19482-0.81006-0.70753-1.47656-0.50928-0.6665-1.23046-1.07666-0.72119-0.41357-1.54834-0.49903-0.33496-0.04102-0.72803-0.01367z m-8.09033 0.60156q-0.23926 0.08545-0.35205 0.33838l-0.04102 0.08204 0 7.25292 0.04102 0.1128q0.05811 0.0957 0.14697 0.18115 0.09229 0.08203 0.16748 0.11963 0.07861 0.03418 0.25977 0.03418l2.46435 0 0.08545-0.04102q0.06836-0.04443 0.15039-0.12646 0.08545-0.08545 0.12988-0.15381l0.04102-0.08545 0-7.33496-0.04102-0.08545q-0.09912-0.16748-0.28027-0.2666l-0.08545-0.05469-1.31592 0q-1.31592 0-1.3706 0.02735z m8.79101 0.5879q0.46143 0.05811 0.875 0.27685 0.41357 0.21533 0.74854 0.53662 0.62891 0.64258 0.81347 1.58252 0.02734 0.15381 0.04102 2.07129l0 1.91748-1.17578 0-0.01367-3.59912q0-0.26318-0.02735-0.34863-0.25293-0.81348-0.96728-1.14844-0.16748-0.08203-0.31446-0.10938-0.14697-0.03076-0.37255-0.03759-0.22217-0.00684-0.37598 0.02051-0.57422 0.11279-0.95361 0.5332-0.37598 0.42041-0.44776 0.99463-0.02734 0.15381-0.02734 1.91748l0 1.77734-1.14844 0 0-1.86279q0-1.49707 0.01367-1.81836 0.01367-0.32129 0.08545-0.58789 0.18115-0.67334 0.65625-1.19629 0.47852-0.52637 1.13477-0.7793 0.34863-0.12646 0.81347-0.16748 0.08203-0.01367 0.31104 0 0.23242 0.01367 0.33154 0.02735z m-6.84619 3.45898l0 2.92578-1.17578 0 0-5.85156 1.17578 0 0 2.92578z" />
+  </svg>
+);
+
+const XMark = ({ className }: BrandIconProps) => (
+  // The design's channel row carried lucide's old Twitter bird under an "X"
+  // label. The footer on this same site already ships the current mark, so a
+  // bird here would be the one place the brand is a rename behind.
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden focusable="false">
+    <path d="M13.4193 10.6974 21.0317 2h-1.8038l-6.6106 7.5533L7.34 2H1.25l7.9825 11.5148L1.25 22h1.8038l6.9797-7.9773L15.66 22h6.09l-8.3307-11.3026zm-2.4713 2.8241-.8088-1.1497L3.7033 3.3H6.474l5.1953 7.3856.8087 1.1497 6.7513 9.5977h-2.7708l-5.5093-7.8315z" />
+  </svg>
+);
+
+/** Mono eyebrow, the design language's signature label. */
+const EYEBROW = 'font-mono text-[10px] font-semibold tracking-[0.12em] text-[#8C857D] uppercase';
+
+/**
+ * Inputs carry the resting rule; focus swaps it for ink plus the hard offset
+ * shadow, which is how every other pressable surface in this language reads.
+ */
+const FIELD =
+  'w-full bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] px-[13px] py-[11px] ' +
+  'font-sans text-[14px] text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] ' +
+  'focus:outline-none focus:border-ink focus:shadow-[0px_2px_0px_0px_theme(colors.lift)]';
+
+const CHANNELS = [
+  { key: 'email', value: 'iker.gonzalez@antwork.io', href: 'mailto:iker.gonzalez@antwork.io', Icon: Mail, external: false },
+  { key: 'linkedin', value: '@ikgonzal', href: 'https://www.linkedin.com/in/ikgonzal/', Icon: LinkedInMark, external: true },
+  { key: 'x', value: '@ikerbuilds', href: 'https://x.com/ikerbuilds', Icon: XMark, external: true },
+] as const;
 
 export function ContactForm() {
   const t = useTranslations('contact');
@@ -28,6 +70,12 @@ export function ContactForm() {
       // visitor sends is silently dropped and they are shown a success toast.
       // No amount of error reporting can surface that — the catch below cannot
       // execute, because nothing in this block can throw.
+      //
+      // The redesign makes this worse, not better: `form.privacyNote` now tells
+      // the visitor the message "goes straight to my inbox", which is a promise
+      // the code does not keep. Wiring it needs an API route over
+      // `src/services/email-service.ts` plus rate limiting and spam handling,
+      // because it would be a public unauthenticated send path.
       await new Promise((resolve) => setTimeout(resolve, 1000));
       console.log('Form submitted:', formData);
       setSubmitted(true);
@@ -51,57 +99,106 @@ export function ContactForm() {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const labelClass = 'block font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase mb-2';
-  const inputClass =
-    'w-full px-4 py-3 bg-[#FDFCF9] border border-[#E5E2DC] text-[#1A1A1A] font-sans text-[14px] focus:outline-none focus:border-[#FF6D1F] transition-colors placeholder:text-[#999999]';
+  const chips = (['general', 'sales', 'support'] as const).map((k) => ({
+    key: k,
+    label: t(`chips.${k}.label`),
+    value: t(`chips.${k}.value`),
+  }));
+
+  const quickLinks = [
+    { href: '/pricing', label: t('quickLinks.pricing') },
+    { href: '/#features', label: t('quickLinks.features') },
+    { href: '/socials', label: t('quickLinks.platforms') },
+    { href: '/docs/mcp', label: t('quickLinks.mcp') },
+    { href: '/privacy', label: t('quickLinks.privacy') },
+    { href: '/terms', label: t('quickLinks.terms') },
+  ];
 
   return (
-    <div className="bg-[#FDFCF9]">
+    <div className="bg-paper">
+      {/* Context bar. Says where you are and, more usefully, who answers —
+          the one thing a visitor weighing "is it worth writing" wants to know. */}
+      <div className="bg-band border-b border-[#D8D3C9] px-6 md:px-12 lg:px-[80px] py-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <div className="flex items-center gap-[9px] font-mono text-[10px] tracking-[0.12em]">
+          <span className="text-[#8C857D]">{t('breadcrumb.root')}</span>
+          <span className="text-[#8C857D]" aria-hidden>/</span>
+          <span className="font-semibold text-ink">{t('breadcrumb.current')}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" aria-hidden />
+          <span className="font-mono text-[10px] tracking-[0.09em] text-ink-muted uppercase">
+            {t('status')}
+          </span>
+        </div>
+      </div>
+
       {/* Hero */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-24 pb-12 md:pb-16">
-        <div className="max-w-4xl mx-auto flex flex-col gap-5 items-start">
-          <h1 className="text-[40px] sm:text-[52px] md:text-[64px] font-semibold text-[#1A1A1A] tracking-[-0.025em] leading-[1.05] max-w-3xl">
+      <section className="border-b border-rule px-6 md:px-12 lg:px-[80px] pt-12 md:pt-16 pb-10 md:pb-[52px] flex flex-col gap-6">
+        <div className="flex flex-col gap-3.5">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#8C857D] uppercase">
+            {t('hero.label')}
+          </span>
+          <h1 className="font-ibm-plex text-[40px] sm:text-[48px] md:text-[56px] font-bold text-ink leading-[1.02]">
             {t('hero.title')}
           </h1>
-          <p className="font-sans text-[16px] md:text-[17px] text-[#555555] leading-[1.65] max-w-2xl">
+          <p className="font-sans text-[16px] md:text-[17px] text-ink-soft leading-[27px] max-w-[600px]">
             {t('hero.description')}
           </p>
         </div>
+        {/* Response times as chips rather than a list: three short numbers read
+            faster side by side, and they answer the question the page raises. */}
+        <ul className="flex flex-wrap items-center gap-[9px] list-none p-0 m-0">
+          {chips.map((c) => (
+            <li
+              key={c.key}
+              className="flex items-center gap-2 bg-paper border border-[#D8D3C9] rounded-[3px] px-[11px] py-[7px]"
+            >
+              <span className="font-mono text-[9px] tracking-[0.1em] text-[#8C857D] uppercase">
+                {c.label}
+              </span>
+              <span className="font-mono text-[11px] font-semibold text-ink">{c.value}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Body */}
-      <section className="px-6 md:px-12 lg:px-[72px] pb-20 md:pb-24">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10 lg:gap-14">
-          {/* Form */}
-          <div className="bg-[#FAF7F1] border border-[#E5E2DC] p-6 sm:p-10">
-            {submitted ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
-                <div className="w-12 h-12 bg-[#FF6D1F]/10 flex items-center justify-center">
-                  <Check className="w-6 h-6 text-[#FF6D1F]" />
-                </div>
-                <h3 className="text-[22px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
-                  {t('form.successTitle')}
-                </h3>
-                <p className="font-sans text-[14px] text-[#555555] max-w-sm leading-[1.6]">
-                  {t('form.successMessage')}
-                </p>
+      <section className="px-6 md:px-12 lg:px-[80px] pt-10 md:pt-14 pb-16 md:pb-[76px] flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
+        {/* Form */}
+        <div className="w-full lg:flex-1 min-w-0 bg-band border-[1.5px] border-[#D8D3C9] rounded-[4px] p-6 sm:p-[34px]">
+          {submitted ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
+              <div className="w-12 h-12 bg-flame-tint flex items-center justify-center rounded-[4px]">
+                <Check className="w-6 h-6 text-flame" />
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                <div className="flex flex-col gap-3 mb-2">
-                  <h2 className="text-[24px] md:text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
-                    {t('form.headline') || t('hero.title')}
-                  </h2>
-                </div>
+              <h2 className="font-ibm-plex text-[22px] font-bold text-ink">
+                {t('form.successTitle')}
+              </h2>
+              <p className="font-sans text-[14px] text-ink-soft max-w-sm leading-[1.6]">
+                {t('form.successMessage')}
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
+              <div className="flex flex-col gap-[7px]">
+                <span className={EYEBROW}>{t('form.label')}</span>
+                <h2 className="font-ibm-plex text-[24px] md:text-[26px] font-bold text-ink leading-[30px]">
+                  {t('form.headline')}
+                </h2>
+              </div>
 
-                {/* Type */}
-                <div>
-                  <label className={labelClass}>{t('form.type')}</label>
+              <div className="flex flex-col gap-[7px]">
+                <label htmlFor="contact-type" className={EYEBROW}>{t('form.type')}</label>
+                {/* `appearance-none` plus our own chevron, so the control matches
+                    the other fields; still a native select, so it stays keyboard
+                    and screen-reader operable. */}
+                <div className="relative">
                   <select
+                    id="contact-type"
                     name="type"
                     value={formData.type}
                     onChange={handleChange}
-                    className={inputClass}
+                    className={`${FIELD} appearance-none pr-10 cursor-pointer`}
                     required
                   >
                     <option value="general">{t('form.types.general')}</option>
@@ -109,69 +206,75 @@ export function ContactForm() {
                     <option value="support">{t('form.types.support')}</option>
                     <option value="partnership">{t('form.types.partnership')}</option>
                   </select>
+                  <ChevronDown
+                    className="w-3.5 h-3.5 text-[#8C857D] absolute right-[13px] top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden
+                  />
                 </div>
+              </div>
 
-                {/* Name + Email row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className={labelClass}>{t('form.name')}</label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder={String(t('form.namePlaceholder'))}
-                      className={inputClass}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>{t('form.email')}</label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder={String(t('form.emailPlaceholder'))}
-                      className={inputClass}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Subject */}
-                <div>
-                  <label className={labelClass}>{t('form.subject')}</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-[7px]">
+                  <label htmlFor="contact-name" className={EYEBROW}>{t('form.name')}</label>
                   <input
+                    id="contact-name"
                     type="text"
-                    name="subject"
-                    value={formData.subject}
+                    name="name"
+                    value={formData.name}
                     onChange={handleChange}
-                    placeholder={String(t('form.subjectPlaceholder'))}
-                    className={inputClass}
+                    placeholder={String(t('form.namePlaceholder'))}
+                    className={FIELD}
                     required
                   />
                 </div>
-
-                {/* Message */}
-                <div>
-                  <label className={labelClass}>{t('form.message')}</label>
-                  <textarea
-                    name="message"
-                    value={formData.message}
+                <div className="flex flex-col gap-[7px]">
+                  <label htmlFor="contact-email" className={EYEBROW}>{t('form.email')}</label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    name="email"
+                    value={formData.email}
                     onChange={handleChange}
-                    placeholder={String(t('form.messagePlaceholder'))}
-                    rows={6}
-                    className={`${inputClass} resize-none`}
+                    placeholder={String(t('form.emailPlaceholder'))}
+                    className={FIELD}
                     required
                   />
                 </div>
+              </div>
 
-                {/* Submit */}
+              <div className="flex flex-col gap-[7px]">
+                <label htmlFor="contact-subject" className={EYEBROW}>{t('form.subject')}</label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  placeholder={String(t('form.subjectPlaceholder'))}
+                  className={FIELD}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col gap-[7px]">
+                <label htmlFor="contact-message" className={EYEBROW}>{t('form.message')}</label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  placeholder={String(t('form.messagePlaceholder'))}
+                  className={`${FIELD} h-[148px] resize-none leading-[22px]`}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <p className="font-sans text-[12.5px] text-ink-muted">{t('form.privacyNote')}</p>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-3.5 px-5 inline-flex items-center justify-center gap-2 font-sans text-[14px] font-semibold bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 bg-flame text-white border-[1.5px] border-ink rounded-[4px] px-5 py-3 shadow-[0px_3px_0px_0px_theme(colors.lift)] font-sans text-[14px] font-semibold transition-[transform,box-shadow] hover:translate-y-[1px] hover:shadow-[0px_2px_0px_0px_theme(colors.lift)] disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-y-0"
                 >
                   {isSubmitting ? (
                     <>
@@ -181,102 +284,82 @@ export function ContactForm() {
                   ) : (
                     <>
                       {t('form.send')}
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-[15px] h-[15px]" />
                     </>
                   )}
                 </button>
-              </form>
-            )}
-          </div>
-
-          {/* Sidebar info */}
-          <div className="flex flex-col gap-6">
-            {/* Direct contact */}
-            <div className="flex flex-col gap-4 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <a
-                href="mailto:iker.gonzalez@antwork.io"
-                className="group flex items-center gap-3 -mx-1 px-3 py-3 hover:bg-[#FAF7F1] transition-colors"
-              >
-                <Mail className="w-4 h-4 text-[#FF6D1F] shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
-                    {t('info.email')}
-                  </p>
-                  <p className="font-sans text-[13px] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors truncate">
-                    iker.gonzalez@antwork.io
-                  </p>
-                </div>
-              </a>
-              <a
-                href="https://www.linkedin.com/in/ikgonzal/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-3 -mx-1 px-3 py-3 hover:bg-[#FAF7F1] transition-colors"
-              >
-                <span className="font-sans text-[12px] font-bold tracking-tight text-[#FF6D1F] shrink-0">in</span>
-                <div className="min-w-0">
-                  <p className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
-                    {t('info.linkedin')}
-                  </p>
-                  <p className="font-sans text-[13px] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
-                    @ikgonzal
-                  </p>
-                </div>
-              </a>
-              <a
-                href="https://x.com/ikerbuilds"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-3 -mx-1 px-3 py-3 hover:bg-[#FAF7F1] transition-colors"
-              >
-                <span className="font-sans text-[14px] font-bold text-[#FF6D1F] shrink-0">𝕏</span>
-                <div className="min-w-0">
-                  <p className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#777777] uppercase">
-                    X / Twitter
-                  </p>
-                  <p className="font-sans text-[13px] text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
-                    @ikerbuilds
-                  </p>
-                </div>
-              </a>
-            </div>
-
-            {/* Response times */}
-            <div className="flex flex-col gap-4 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
-                {t('response.description')}
-              </p>
-              <ul className="flex flex-col gap-2 mt-1">
-                {[t('response.general'), t('response.sales'), t('response.support')].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <span className="mt-1.5 w-3 h-px bg-[#FF6D1F] shrink-0" />
-                    <span className="font-sans text-[13px] text-[#1A1A1A]">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Quick links */}
-            <div className="flex flex-col gap-3 p-6 bg-[#FDFCF9] border border-[#E5E2DC]">
-              {[
-                { href: '/pricing', label: t('quickLinks.pricing') },
-                { href: '/#features', label: t('quickLinks.features') },
-                { href: '/socials', label: t('quickLinks.platforms') },
-                { href: '/privacy', label: t('quickLinks.privacy') },
-                { href: '/terms', label: t('quickLinks.terms') },
-              ].map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href as never}
-                  className="group flex items-center justify-between font-sans text-[13px] text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
-                >
-                  {l.label}
-                  <ArrowRight className="w-3.5 h-3.5 text-[#777777] group-hover:text-[#FF6D1F] group-hover:translate-x-0.5 transition-all" />
-                </Link>
-              ))}
-            </div>
-          </div>
+              </div>
+            </form>
+          )}
         </div>
+
+        {/* Rail */}
+        <aside className="w-full lg:w-[340px] shrink-0 flex flex-col gap-[34px]">
+          <div>
+            <span className={EYEBROW}>{t('info.label')}</span>
+            <ul className="list-none p-0 m-0 pt-3.5">
+              {CHANNELS.map(({ key, value, href, Icon, external }, i) => (
+                <li
+                  key={key}
+                  className={`border-t border-rule ${i === CHANNELS.length - 1 ? 'border-b' : ''}`}
+                >
+                  <a
+                    href={href}
+                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    className="group flex items-center gap-3 py-[13px]"
+                  >
+                    <Icon className="w-[15px] h-[15px] text-flame shrink-0" aria-hidden />
+                    <span className="flex-1 min-w-0 flex flex-col gap-[3px]">
+                      <span className="font-mono text-[9px] tracking-[0.1em] text-[#8C857D] uppercase">
+                        {t(`info.${key}`)}
+                      </span>
+                      <span className="font-sans text-[13.5px] text-ink truncate group-hover:text-flame transition-colors">
+                        {value}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      className="w-3.5 h-3.5 text-[#D8D3C9] shrink-0 group-hover:text-flame transition-colors"
+                      aria-hidden
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* The one tinted card on the page: it is the only thing here asking
+              the visitor NOT to write, so it has to outrank its neighbours. */}
+          <div className="bg-flame-tint border-[1.5px] border-flame rounded-[4px] p-5 flex flex-col gap-2.5">
+            <span className="font-mono text-[9px] font-semibold tracking-[0.12em] text-flame uppercase">
+              {t('faq.label')}
+            </span>
+            <p className="font-sans text-[13px] text-ink leading-5">{t('faq.description')}</p>
+            <Link
+              href={'/#faq' as never}
+              className="group inline-flex items-center gap-[7px] font-sans text-[13px] font-semibold text-ink w-fit"
+            >
+              {t('faq.link')}
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          </div>
+
+          <div>
+            <span className={EYEBROW}>{t('quickLinks.label')}</span>
+            <ul className="list-none p-0 m-0 pt-3">
+              {quickLinks.map((l) => (
+                <li key={l.href} className="border-b border-rule">
+                  <Link
+                    href={l.href as never}
+                    className="group flex items-center justify-between py-2.5 font-sans text-[13px] text-ink hover:text-flame transition-colors"
+                  >
+                    {l.label}
+                    <ArrowRight className="w-[13px] h-[13px] text-[#D8D3C9] group-hover:text-flame group-hover:translate-x-0.5 transition-all" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
       </section>
     </div>
   );

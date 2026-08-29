@@ -5505,51 +5505,45 @@
     },
     "hero": {
       "label": "Contact",
-      "title": "Let's Talk",
-      "description": "Questions? Feedback? Just want to chat about the product? I'm here."
+      "title": "Let's talk.",
+      "description": "Questions, feedback, or you just want to poke at the product. One founder on the other end, so the answer is a real one."
     },
     "form": {
       "label": "Send a message",
-      "headline": "Send me a message",
-      "title": "Send Me a Message",
-      "type": "What's up?",
+      "headline": "Write to me directly",
+      "type": "What can I help with?",
       "types": {
-        "general": "General Inquiry",
-        "sales": "Sales & Pricing",
-        "support": "Technical Support",
-        "partnership": "Partnership Opportunity"
+        "general": "General enquiry",
+        "sales": "Sales & pricing",
+        "support": "Technical support",
+        "partnership": "Partnership opportunity"
       },
       "name": "Your Name",
-      "namePlaceholder": "John Doe",
+      "namePlaceholder": "Marta Ruiz",
       "email": "Email Address",
-      "emailPlaceholder": "john@company.com",
+      "emailPlaceholder": "marta@estudio.example",
       "subject": "Subject",
       "subjectPlaceholder": "What's this about?",
       "message": "Message",
-      "messagePlaceholder": "Tell us more about your inquiry...",
-      "send": "Send Message",
+      "messagePlaceholder": "Tell me more about what you need…",
+      "send": "Send message",
       "sending": "Sending...",
       "success": "Message sent successfully!",
       "error": "Failed to send message. Please try again.",
       "successTitle": "Message Sent!",
-      "successMessage": "Got it. I'll get back to you soon."
+      "successMessage": "Got it. I'll get back to you soon.",
+      "privacyNote": "Goes straight to my inbox. Nothing else."
     },
     "info": {
-      "title": "Reach Me Directly",
       "email": "Email",
-      "linkedin": "LinkedIn"
-    },
-    "response": {
-      "title": "When You'll Hear Back",
-      "description": "I typically respond:",
-      "general": "General stuff: 24-48 hours",
-      "sales": "Thinking about buying: 12-24 hours",
-      "support": "Something's broken: 4-8 hours (weekdays)"
+      "linkedin": "LinkedIn",
+      "label": "Or reach me directly",
+      "x": "X"
     },
     "faq": {
-      "title": "Already Answered",
-      "description": "Check the FAQ first, might already be there.",
-      "link": "See FAQ"
+      "description": "Pricing, platforms and how the MCP connection works are covered in the FAQ. Worth a look before you write.",
+      "link": "Read the FAQ",
+      "label": "Already answered"
     },
     "quickLinks": {
       "label": "Quick links",
@@ -5557,7 +5551,27 @@
       "features": "Features",
       "platforms": "Platforms",
       "privacy": "Privacy",
-      "terms": "Terms"
+      "terms": "Terms",
+      "mcp": "MCP docs"
+    },
+    "breadcrumb": {
+      "root": "ANTWORK",
+      "current": "CONTACT"
+    },
+    "status": "Replies come from Iker, not a helpdesk",
+    "chips": {
+      "general": {
+        "label": "General",
+        "value": "24–48h"
+      },
+      "sales": {
+        "label": "Sales",
+        "value": "12–24h"
+      },
+      "support": {
+        "label": "Something broke",
+        "value": "4–8h"
+      }
     }
   },
   "features": {

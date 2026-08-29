@@ -5505,13 +5505,12 @@
     },
     "hero": {
       "label": "Contacto",
-      "title": "Hablemos",
-      "description": "¿Preguntas? ¿Comentarios? ¿Solo quieres charlar sobre el producto? Aquí estoy."
+      "title": "Hablemos.",
+      "description": "Preguntas, comentarios, o simplemente quieres trastear con el producto. Al otro lado hay un fundador, así que la respuesta es de verdad."
     },
     "form": {
       "label": "Envía un mensaje",
-      "headline": "Escríbeme un mensaje",
-      "title": "Escríbeme un Mensaje",
+      "headline": "Escríbeme directamente",
       "type": "¿En qué puedo ayudarte?",
       "types": {
         "general": "Consulta general",
@@ -5520,36 +5519,31 @@
         "partnership": "Oportunidad de colaboración"
       },
       "name": "Tu nombre",
-      "namePlaceholder": "Juan Pérez",
+      "namePlaceholder": "Marta Ruiz",
       "email": "Correo electrónico",
-      "emailPlaceholder": "juan@empresa.com",
+      "emailPlaceholder": "marta@estudio.example",
       "subject": "Asunto",
       "subjectPlaceholder": "¿De qué se trata?",
       "message": "Mensaje",
-      "messagePlaceholder": "Cuéntame más sobre tu consulta...",
+      "messagePlaceholder": "Cuéntame más sobre lo que necesitas…",
       "send": "Enviar mensaje",
       "sending": "Enviando...",
       "success": "¡Mensaje enviado!",
       "error": "Error al enviar el mensaje. Por favor inténtalo de nuevo.",
       "successTitle": "¡Mensaje enviado!",
-      "successMessage": "Recibido. Te respondo pronto."
+      "successMessage": "Recibido. Te respondo pronto.",
+      "privacyNote": "Va directo a mi bandeja de entrada. A ningún sitio más."
     },
     "info": {
-      "title": "Contáctame directamente",
       "email": "Email",
-      "linkedin": "LinkedIn"
-    },
-    "response": {
-      "title": "Cuándo recibirás respuesta",
-      "description": "Suelo responder en:",
-      "general": "Consultas generales: 24-48 horas",
-      "sales": "Si estás pensando en comprar: 12-24 horas",
-      "support": "Si algo se rompió: 4-8 horas (días laborables)"
+      "linkedin": "LinkedIn",
+      "label": "O contáctame directamente",
+      "x": "X"
     },
     "faq": {
-      "title": "Ya respondidas",
-      "description": "Échale un ojo a las FAQ primero, puede que ya esté ahí.",
-      "link": "Ver FAQ"
+      "description": "Los precios, las plataformas y cómo funciona la conexión MCP están en las FAQ. Merece la pena mirarlas antes de escribir.",
+      "link": "Leer las FAQ",
+      "label": "Ya respondido"
     },
     "quickLinks": {
       "label": "Enlaces rápidos",
@@ -5557,7 +5551,27 @@
       "features": "Funcionalidades",
       "platforms": "Plataformas",
       "privacy": "Privacidad",
-      "terms": "Términos"
+      "terms": "Términos",
+      "mcp": "Documentación MCP"
+    },
+    "breadcrumb": {
+      "root": "ANTWORK",
+      "current": "CONTACTO"
+    },
+    "status": "Las respuestas las escribe Iker, no un servicio de soporte",
+    "chips": {
+      "general": {
+        "label": "General",
+        "value": "24–48 h"
+      },
+      "sales": {
+        "label": "Ventas",
+        "value": "12–24 h"
+      },
+      "support": {
+        "label": "Algo se ha roto",
+        "value": "4–8 h"
+      }
     }
   },
   "features": {
