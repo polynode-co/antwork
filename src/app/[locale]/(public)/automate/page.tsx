@@ -1,14 +1,19 @@
 import React from 'react'
 import { Metadata } from 'next'
-import Image from 'next/image'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight } from 'lucide-react'
-import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import {
+  AutomateHero,
+  CardLink,
+  ClosingCta,
+  ContextBar,
+  GUTTER,
+  OnwardLinks,
+  Section,
+} from '@/components/automate/automate-chrome'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   CLIENT_ANGLE,
@@ -106,198 +111,89 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   })
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
-        <div className="flex items-baseline gap-4 mb-7">
-          <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
-            {t.eyebrow}
-          </span>
-          <span className="grow h-px bg-[#EAE7E0]" />
-          <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
-            {t.counts(clients.length, platformCount)}
-          </span>
-        </div>
+      <ContextBar
+        crumbs={[{ label: 'Antwork', href: '/' }, { label: t.eyebrow }]}
+        note={t.counts(clients.length, platformCount)}
+      />
 
-        <div className="flex flex-col gap-6 max-w-[900px]">
-          <h1 className="text-[42px] md:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.035em] leading-[0.98]">
-            {t.h1a} <span className="text-[#FF6D1F]">{t.h1b}</span>
-          </h1>
-          <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[52ch]">
-            {t.lede}
-          </p>
-        </div>
-      </section>
+      <AutomateHero
+        eyebrow={t.eyebrow}
+        title={
+          <>
+            {t.h1a} <span className="text-flame">{t.h1b}</span>
+          </>
+        }
+        lede={t.lede}
+      />
 
       {/* Client grid */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-16 md:pt-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <Section title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>
+        <div className={GRID_4}>
           {clients.map((c) => (
-            <Link
+            <CardLink
               key={c.id}
-              href={c.href as never}
-              className={raisedCardClass('group bg-[#FDFCF9] p-6 flex flex-col gap-4')}
-            >
-              <div className="flex items-center gap-3">
-                {c.mark ? (
-                  <Image
-                    src={c.mark.src}
-                    alt=""
-                    aria-hidden
-                    width={24}
-                    height={24}
-                    className={`w-6 h-6 shrink-0 object-contain ${
-                      c.mark.invert ? 'brightness-0' : ''
-                    }`}
-                  />
-                ) : null}
-                <span className="text-[19px] font-bold tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
-                  {c.name}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1.5 font-mono text-[11px] text-[#A8A29B]">
-                <span className="uppercase tracking-[0.14em]">{t.installKind[c.installKind]}</span>
-                <span className="uppercase tracking-[0.14em]">
-                  {t.platformsCount(c.platforms)}
-                </span>
-                {/* Stated on the card because it is the single biggest
-                    difference between these clients: a terminal shows the tool
-                    result as text, Claude draws the post card. */}
-                {c.rendersPanels ? (
-                  <span className="uppercase tracking-[0.14em] text-[#FF6D1F]">{t.panels}</span>
-                ) : null}
-              </div>
-
-              <span className="mt-auto inline-flex items-center gap-2 font-sans text-[13.5px] font-semibold text-[#FF6D1F]">
-                {t.readMore}
-                <ArrowRight
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"
-                  strokeWidth={2.5}
-                />
-              </span>
-            </Link>
+              href={c.href}
+              name={c.name}
+              mark={c.mark}
+              lines={[t.installKind[c.installKind], t.platformsCount(c.platforms)]}
+              /* Stated on the card because it is the single biggest difference
+                 between these clients: a terminal shows the tool result as
+                 text, Claude draws the post card. */
+              accentLine={c.rendersPanels ? t.panels : undefined}
+              cta={t.readMore}
+            />
           ))}
         </div>
-      </section>
+      </Section>
 
       {/* What you can ask for. The client grid above says which assistants
           work; this says what the job actually looks like once one is
           connected, which is the question the grid cannot answer. */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <div className="flex flex-col gap-3.5 mb-7">
-          <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
-          <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
-            {t.asksTitle}
-          </h2>
-        </div>
-        <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[62ch] mb-8">
-          {t.asksIntro}
-        </p>
-        <div className="flex flex-col gap-5">
+      <Section title={t.asksTitle} intro={t.asksIntro}>
+        <div className="flex flex-col">
           {t.asks.map((a, i) => (
             <article
               key={i}
-              className={raisedCardClass(
-                'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6 md:gap-10 p-6 md:p-8 bg-[#FDFCF9]'
-              )}
+              className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4 md:gap-10 py-6 border-b border-rule last:border-b-0"
             >
-              <p className="text-[18px] md:text-[20px] leading-[1.45] font-medium">
+              <p className="font-ibm-plex text-[17px] md:text-[19px] leading-[1.4] font-semibold text-ink">
                 &ldquo;{a.prompt}&rdquo;
               </p>
-              <div className="flex items-start gap-3">
-                <span className="mt-2.5 w-4 h-0.5 bg-[#FF6D1F] shrink-0" aria-hidden="true" />
-                <p className="font-sans text-[15px] leading-[1.7] text-[#555555]">{a.body}</p>
-              </div>
+              <p className="font-sans text-[14.5px] leading-[24px] text-ink-soft">{a.body}</p>
             </article>
           ))}
         </div>
-      </section>
+      </Section>
 
       {/* Platforms. The leaves link down to a single platform page; the index
           never reached them, so /socials/<platform> had one contextual way in. */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <div className="flex flex-col gap-3.5 mb-7">
-          <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
-          <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
-            {t.platformsTitle}
-          </h2>
-        </div>
-        <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[62ch] mb-8">
-          {t.platformsIntro}
-        </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+      <Section title={t.platformsTitle} intro={t.platformsIntro}>
+        <div className={GRID_4}>
           {platforms.map((p) => (
-            <Link
+            <CardLink
               key={p.slug}
-              href={p.href as never}
-              className={raisedCardClass('group bg-[#FDFCF9] p-5 flex flex-col gap-3')}
-            >
-              <div className="flex items-center gap-2.5">
-                {p.mark ? (
-                  <Image
-                    src={p.mark.src}
-                    alt=""
-                    aria-hidden
-                    width={20}
-                    height={20}
-                    className={`w-5 h-5 shrink-0 object-contain ${
-                      p.mark.invert ? 'brightness-0' : ''
-                    }`}
-                    unoptimized
-                  />
-                ) : null}
-                <span className="text-[15.5px] font-bold tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
-                  {p.name}
-                </span>
-              </div>
-              <div className="flex flex-col gap-1 font-mono text-[11px] text-[#A8A29B] uppercase tracking-[0.14em]">
-                <span>{t.charsLine(num(p.textLimit))}</span>
-                <span>{t.mediaLine(p.maxTotalItems)}</span>
-              </div>
-            </Link>
+              href={p.href}
+              name={p.name}
+              mark={p.mark}
+              lines={[t.charsLine(num(p.textLimit)), t.mediaLine(p.maxTotalItems)]}
+            />
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* Onward */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <div className="flex items-center gap-4 mb-6">
-          <span className="font-mono text-[11px] font-bold tracking-[0.24em] text-[#A8A29B] uppercase">
-            {t.keepGoing}
-          </span>
-          <span className="grow h-px bg-[#EAE7E0]" />
-        </div>
-        <div className="flex flex-wrap gap-3.5">
-          <OnwardLink href="/docs/mcp" label={t.linkDocs} />
-          <OnwardLink href="/socials" label={t.linkSocials} />
-          <OnwardLink href="/skills" label={t.linkSkills} />
-        </div>
-      </section>
+      <OnwardLinks
+        label={t.keepGoing}
+        links={[
+          { href: '/docs/mcp', label: t.linkDocs },
+          { href: '/socials', label: t.linkSocials },
+          { href: '/skills', label: t.linkSkills },
+        ]}
+      />
 
-      {/* Closing CTA */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-20 md:pb-24">
-        <div className="bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div className="flex flex-col gap-3 max-w-[640px]">
-            <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">
-              {t.ctaTitle}
-            </h2>
-            <p className="font-sans text-[16px] leading-[1.6] text-[#FDFCF9]/70">{t.ctaBody}</p>
-          </div>
-          <Link
-            href="/connect"
-            className={raisedClass(
-              'primary',
-              'shrink-0 gap-2.5 px-7 py-4 font-sans text-[16px] font-semibold border-[#FDFCF9]'
-            )}
-          >
-            {t.ctaButton}
-            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-          </Link>
-        </div>
-      </section>
+      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.ctaButton} />
 
       <LandingFooter />
 
@@ -311,17 +207,8 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   )
 }
 
-function OnwardLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href as never}
-      className={raisedClass('neutral', 'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium')}
-    >
-      {label}
-      <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
-    </Link>
-  )
-}
+/** Both eight-up grids on this page share one shape. */
+const GRID_4 = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5'
 
 /* -------------------------------------------------------------------------- */
 /* Locale-static chrome                                                        */
@@ -330,6 +217,7 @@ function OnwardLink({ href, label }: { href: string; label: string }) {
 const LABELS = {
   en: {
     eyebrow: 'Automate',
+    clientsTitle: 'Every assistant that can drive it.',
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
     lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same eight platforms whichever one you pick.',
@@ -383,6 +271,7 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
+    clientsTitle: 'Los asistentes que pueden manejarlo.',
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
     lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas ocho plataformas elijas el que elijas.',

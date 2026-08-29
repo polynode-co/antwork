@@ -5,11 +5,22 @@ import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import { ArrowRight, Info } from 'lucide-react'
 import { Link } from '@/i18n/routing'
+import { cn } from '@/lib/utils'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import {
+  AutomateHero,
+  InstallBlock,
+  ClosingCta,
+  CommandSlab,
+  ContextBar,
+  GUTTER,
+  Mark,
+  OnwardLinks,
+  Section,
+} from '@/components/automate/automate-chrome'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   CLIENT_ANGLE,
@@ -125,184 +136,123 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const platformCount = Object.keys(PLATFORM_TEXT_LIMITS).length
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      {/* Hero */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-14 md:pt-20">
-        <div className="flex items-baseline gap-4 mb-7">
-          <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase">
-            {t.eyebrow}
-          </span>
-          <span className="grow h-px bg-[#EAE7E0]" />
-          <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
-            {client}
-          </span>
-        </div>
+      <ContextBar
+        crumbs={[
+          { label: 'Antwork', href: '/' },
+          { label: t.eyebrow, href: '/automate' },
+          { label: c.name },
+        ]}
+        note={t.liveCount(platforms.length)}
+      />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          <div className="lg:col-span-7 flex flex-col gap-6">
-            {clientMark ? (
-              <span className="inline-flex items-center justify-center w-[52px] h-[52px] bg-white border-[1.5px] border-[#1A1A1A]">
-                <Image
-                  src={clientMark.src}
-                  alt=""
-                  aria-hidden
-                  width={26}
-                  height={26}
-                  className={`w-[26px] h-[26px] object-contain ${
-                    clientMark.invert ? 'brightness-0' : ''
-                  }`}
-                />
-              </span>
-            ) : null}
-            <h1 className="text-[42px] md:text-[62px] lg:text-[78px] font-extrabold tracking-[-0.035em] leading-[0.98]">
-              {t.h1Lead}{' '}
-              <span className="text-[#FF6D1F]">{c.name}</span>
-            </h1>
-            <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[38ch]">
-              {clientAngle.lede}
-            </p>
-          </div>
-
-          <div className="lg:col-span-5 flex flex-col gap-5">
+      <AutomateHero
+        eyebrow={t.eyebrow}
+        title={
+          <>
+            {t.h1Lead} <span className="text-flame">{c.name}</span>
+          </>
+        }
+        lede={clientAngle.lede}
+        mark={<Mark mark={clientMark} label={c.name} size="lg" />}
+        chips={[
+          { label: t.statPlatforms, value: String(platformCount) },
+          { label: t.statKeys, value: '0' },
+          { label: t.statFree, value: t.statFreeValue, accent: true },
+        ]}
+        aside={
+          <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
-
             {clientAngle.prerequisite ? (
-              <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-4 py-3">
-                <Info aria-hidden="true" className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5" strokeWidth={2} />
-                <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">
+              <div className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]">
+                <Info
+                  aria-hidden="true"
+                  className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame"
+                  strokeWidth={2}
+                />
+                <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">
                   {clientAngle.prerequisite}
                 </p>
               </div>
             ) : null}
-
-            <div className="flex gap-6">
-              <HeroStat value={String(platformCount)} label={t.statPlatforms} />
-              <span className="w-px bg-[#EAE7E0]" />
-              <HeroStat value="0" label={t.statKeys} />
-              <span className="w-px bg-[#EAE7E0]" />
-              <HeroStat value={t.statFreeValue} label={t.statFree} />
-            </div>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* Quick start — the same three steps the leaves carry, so the hub is a
           real starting point rather than a directory. */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <SectionHead title={t.quickStart} />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-7">
+      <Section title={t.quickStart}>
+        <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {clientAngle.steps.map((step, i) => (
-            <div key={step.title} className={raisedCardClass('bg-[#FDFCF9] p-6 flex flex-col gap-3')}>
-              <span className="font-mono text-[26px] font-bold text-[#FF6D1F] leading-none">
+            <li
+              key={step.title}
+              className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
+            >
+              <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span className="font-sans text-[17px] font-semibold">{step.title}</span>
-              <span className="font-sans text-[14.5px] leading-[1.65] text-[#555555]">
+              <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
+              <span className="font-sans text-[14px] leading-[23px] text-ink-soft">
                 {step.body}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
-      </section>
+        </ol>
+      </Section>
 
       {/* Spoke grid. The single link every leaf gets, and the reason the footer
           points here instead of at a leaf. */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHead title={t.platformsTitle(c.name)} />
-          <span className="font-mono text-[11px] tracking-[0.14em] text-[#A8A29B] uppercase pb-1.5">
-            {t.liveCount(platforms.length)}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
+      <Section title={t.platformsTitle(c.name)} meta={t.liveCount(platforms.length)}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {platforms.map((p) => (
             <Link
               key={p.href}
               href={p.href as never}
-              className={raisedCardClass(
-                // A lone card in a three-column grid reads as a broken layout,
-                // so while there is one it takes the width of two.
-                // No min-height: grid items already stretch to the tallest in
-                // the row, and a floor left the single card hollow.
-                `group bg-[#FDFCF9] p-6 flex flex-col gap-3.5 ${
-                  platforms.length === 1 ? 'md:col-span-2' : ''
-                }`
+              /* A lone card in a three-column grid reads as a broken layout,
+                 so while there is one it takes the width of two. No
+                 min-height: grid items already stretch to the tallest in the
+                 row, and a floor left the single card hollow. */
+              className={cn(
+                'group flex flex-col gap-3 p-5 bg-paper border border-rule rounded-[4px] hover:border-ink transition-colors',
+                platforms.length === 1 && 'md:col-span-2'
               )}
             >
-              <div className="flex items-center gap-3">
-                {p.mark ? (
-                  <Image
-                    src={p.mark.src}
-                    alt=""
-                    aria-hidden
-                    width={22}
-                    height={22}
-                    className={`w-[22px] h-[22px] shrink-0 object-contain ${
-                      p.mark.invert ? 'brightness-0' : ''
-                    }`}
-                  />
-                ) : null}
-                <span className="text-[21px] font-bold tracking-[-0.015em] group-hover:text-[#FF6D1F] transition-colors">
+              <span className="flex items-center gap-2.5">
+                <Mark mark={p.mark} label={p.displayName} size="md" />
+                <span className="font-sans text-[16px] font-semibold text-ink group-hover:text-flame transition-colors">
                   {p.displayName}
                 </span>
-                <span className="ml-auto font-mono text-[10px] tracking-[0.16em] text-[#A8A29B]">
+                <span className="ml-auto font-mono text-[10px] tracking-[0.1em] text-[#8C857D] tabular-nums">
                   {p.limit}
                 </span>
-              </div>
-              <p className="font-sans text-[14.5px] leading-[1.65] text-[#555555]">{p.lede}</p>
-              <span className="mt-auto inline-flex items-center gap-2 font-sans text-[13.5px] font-semibold text-[#FF6D1F]">
+              </span>
+              <p className="font-sans text-[14px] leading-[23px] text-ink-soft">{p.lede}</p>
+              <span className="mt-auto inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-flame">
                 {t.readMore}
                 <ArrowRight
                   aria-hidden="true"
-                  className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"
+                  className="w-3 h-3 group-hover:translate-x-0.5 transition-transform"
                   strokeWidth={2.5}
                 />
               </span>
             </Link>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* Onward links */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24">
-        <div className="flex items-center gap-4 mb-6">
-          <span className="font-mono text-[11px] font-bold tracking-[0.24em] text-[#A8A29B] uppercase">
-            {t.keepGoing}
-          </span>
-          <span className="grow h-px bg-[#EAE7E0]" />
-        </div>
-        <div className="flex flex-wrap gap-3.5">
-          <OnwardLink href="/automate" label={t.linkIndex} />
-          <OnwardLink href={`/docs/mcp/${client}`} label={t.linkClientDocs(c.name)} />
-          <OnwardLink href="/socials" label={t.linkSocials} />
-          <OnwardLink href="/skills" label={t.linkSkills} />
-        </div>
-      </section>
+      <OnwardLinks
+        label={t.keepGoing}
+        links={[
+          { href: '/automate', label: t.linkIndex },
+          { href: `/docs/mcp/${client}`, label: t.linkClientDocs(c.name) },
+          { href: '/socials', label: t.linkSocials },
+          { href: '/skills', label: t.linkSkills },
+        ]}
+      />
 
-      {/* Closing CTA */}
-      <section className="px-6 md:px-12 lg:px-[72px] pt-20 md:pt-24 pb-20 md:pb-24">
-        <div className="bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div className="flex flex-col gap-3 max-w-[640px]">
-            <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">
-              {t.ctaTitle}
-            </h2>
-            <p className="font-sans text-[16px] leading-[1.6] text-[#FDFCF9]/70">{t.ctaBody}</p>
-          </div>
-          <Link
-            href="/connect"
-            className={raisedClass(
-              'primary',
-              'shrink-0 gap-2.5 px-7 py-4 font-sans text-[16px] font-semibold border-[#FDFCF9]'
-            )}
-          >
-            {t.ctaButton}
-            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-          </Link>
-        </div>
-      </section>
+      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.ctaButton} />
 
       <LandingFooter />
 
@@ -321,92 +271,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-/** Same three install shapes the leaf renders — see the note there. */
-function InstallBlock({
-  facts,
-  labels,
-}: {
-  facts: ReturnType<typeof getClientFacts>
-  labels: (typeof LABELS)['en'] | (typeof LABELS)['es']
-}) {
-  if (facts.installKind === 'deeplink') {
-    return (
-      <div className={raisedCardClass('bg-[#1A1A1A] p-6 flex flex-col gap-4')}>
-        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
-          {labels.oneClick}
-        </span>
-        <a
-          href={facts.deeplinkUrl}
-          className={raisedClass(
-            'primary',
-            'self-start gap-2.5 px-5 py-3 font-sans text-[14.5px] font-semibold'
-          )}
-        >
-          {labels.installButton(facts.name)}
-          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
-        </a>
-        <span className="font-mono text-[11px] leading-[1.6] text-[#A8A29B]">
-          {labels.deeplinkNote}
-        </span>
-      </div>
-    )
-  }
 
-  return (
-    <div className={raisedCardClass('bg-[#1A1A1A] p-6')}>
-      <div className="flex items-center justify-between mb-4">
-        <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-[#FF6D1F] uppercase">
-          {facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}
-        </span>
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-          <span className="w-[7px] h-[7px] rounded-full bg-[#525252]" />
-          <span className="w-[7px] h-[7px] rounded-full bg-[#FF6D1F]" />
-        </span>
-      </div>
-      <pre className="font-mono text-[13px] leading-[1.75] text-[#FDFCF9] whitespace-pre-wrap break-all">
-        <code>
-          {facts.installKind === 'command' ? <span className="text-[#FF6D1F]">$ </span> : null}
-          {facts.install}
-        </code>
-      </pre>
-    </div>
-  )
-}
 
-function SectionHead({ title }: { title: string }) {
-  return (
-    <div className="flex flex-col gap-3.5">
-      <span className="w-7 h-0.5 bg-[#FF6D1F]" aria-hidden="true" />
-      <h2 className="text-[28px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.1]">
-        {title}
-      </h2>
-    </div>
-  )
-}
 
-function HeroStat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="font-mono text-[22px] font-bold leading-tight">{value}</span>
-      <span className="font-mono text-[10px] tracking-[0.16em] text-[#A8A29B] uppercase">
-        {label}
-      </span>
-    </div>
-  )
-}
-
-function OnwardLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href as never}
-      className={raisedClass('neutral', 'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium')}
-    >
-      {label}
-      <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
-    </Link>
-  )
-}
 
 /* -------------------------------------------------------------------------- */
 /* Locale-static chrome                                                        */

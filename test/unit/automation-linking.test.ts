@@ -88,8 +88,15 @@ describe('/automate link graph', () => {
     // link at all, only the sitewide footer, which is the weakest kind. The
     // cluster's own pages have to point back up to its head.
     it('hubs and leaves link up to the index', () => {
-      expect(read(HUB_ROUTE)).toContain('href="/automate"')
-      expect(read(LEAF_ROUTE)).toContain('href="/automate"')
+      // Either shape counts. The onward row moved from inline JSX to a list of
+      // `{ href, label }` handed to a shared component, so the link is now an
+      // object property on these pages rather than an attribute — the same
+      // form the footer assertion above already matches. What matters is that
+      // the edge exists, not how the route file spells it.
+      const linksUp = (source: string) =>
+        source.includes('href="/automate"') || source.includes("href: '/automate'")
+      expect(linksUp(read(HUB_ROUTE))).toBe(true)
+      expect(linksUp(read(LEAF_ROUTE))).toBe(true)
     })
 
     it('the index route exists', () => {

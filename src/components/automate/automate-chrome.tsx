@@ -1,0 +1,520 @@
+import React from 'react'
+import Image from 'next/image'
+import { Link } from '@/i18n/routing'
+import { ArrowRight } from 'lucide-react'
+import { raisedClass } from '@/components/ui/raised-button'
+import { cn } from '@/lib/utils'
+
+/**
+ * Shared chrome for the `/automate` cluster.
+ *
+ * The cluster is one index, eight client hubs and sixty-four leaves, and every
+ * one of them is somebody's first page on this site. Before this module each
+ * of the three route files carried its own copy of the hero, the section head,
+ * the onward links and the closing panel, which is how the hub ended up with a
+ * 74px headline and the leaves with 78px.
+ *
+ * The vocabulary is the marketing half of the "automate" surface language, the
+ * same one `/contact` and `/docs/*` were rebuilt on: paper and band, ink
+ * hairlines, mono eyebrows, IBM Plex for display, and the flame accent spent
+ * once per element.
+ *
+ * One rule worth stating because this cluster is where it bites. `app-surface`
+ * reserves the hard offset shadow for a primary action or a top-level card in
+ * a grid of six or fewer. Both grids here hold eight, so the cards are flat
+ * ink-ruled panels and the lift is spent on the buttons. Eight lifted cards
+ * read as texture, not as eight things you can press.
+ */
+
+/** One horizontal rhythm for every band on these pages. */
+export const GUTTER = 'px-6 md:px-12 lg:px-[80px]'
+
+/* -------------------------------------------------------------------------- */
+/* Bands                                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The strip under the header: where you are, and one fact worth carrying above
+ * the fold. The last crumb is the current page and is not a link.
+ */
+export function ContextBar({
+  crumbs,
+  note,
+}: {
+  crumbs: { label: string; href?: string }[]
+  note?: string
+}) {
+  return (
+    <div className="bg-band border-b border-[#D8D3C9]">
+      <div
+        className={cn(
+          GUTTER,
+          'flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3'
+        )}
+      >
+        <nav aria-label={crumbs[0]?.label} className="flex items-center gap-[9px] min-w-0">
+          {crumbs.map((crumb, i) => (
+            <React.Fragment key={`${crumb.label}-${i}`}>
+              {i > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="font-mono text-[10px] tracking-[0.12em] text-[#8C857D]"
+                >
+                  /
+                </span>
+              )}
+              {crumb.href && i < crumbs.length - 1 ? (
+                <Link
+                  href={crumb.href as never}
+                  className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#8C857D] hover:text-ink transition-colors truncate"
+                >
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span
+                  className={cn(
+                    'font-mono text-[10px] tracking-[0.12em] uppercase truncate',
+                    i === crumbs.length - 1 ? 'font-semibold text-ink' : 'text-[#8C857D]'
+                  )}
+                >
+                  {crumb.label}
+                </span>
+              )}
+            </React.Fragment>
+          ))}
+        </nav>
+        {note && (
+          <span className="font-mono text-[10px] tracking-[0.09em] uppercase text-ink-muted whitespace-nowrap">
+            {note}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** A `LABEL value` pill. `accent` marks the one fact that differentiates. */
+export interface Chip {
+  label: string
+  value: string
+  accent?: boolean
+}
+
+export function ChipRow({ chips }: { chips: Chip[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-[9px]">
+      {chips.map((chip) => (
+        <span
+          key={`${chip.label}-${chip.value}`}
+          className="inline-flex items-center gap-2 px-[11px] py-[7px] bg-paper border border-[#D8D3C9] rounded-[3px]"
+        >
+          {chip.accent && (
+            <span aria-hidden="true" className="w-1.5 h-1.5 shrink-0 rounded-full bg-flame" />
+          )}
+          <span className="font-mono text-[9px] tracking-[0.11em] uppercase text-[#8C857D]">
+            {chip.label}
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-ink whitespace-nowrap">
+            {chip.value}
+          </span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The hero.
+ *
+ * One size across the whole cluster on purpose. These are sixty-four separate
+ * landing pages; each is an arrival, so ranking a leaf below its hub with type
+ * size would only mean the visitor who landed on the leaf got the smaller
+ * welcome.
+ */
+export function AutomateHero({
+  eyebrow,
+  title,
+  lede,
+  chips,
+  mark,
+  aside,
+}: {
+  eyebrow: string
+  title: React.ReactNode
+  lede: string
+  chips?: Chip[]
+  /** Identity marker above the eyebrow — the client logo, or client × platform. */
+  mark?: React.ReactNode
+  /** Optional right-hand column — the install block on a leaf. */
+  aside?: React.ReactNode
+}) {
+  return (
+    <div className="border-b border-rule">
+      <section
+        className={cn(GUTTER, 'flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-14 pt-10 md:pt-[54px] pb-9 md:pb-12')}
+      >
+        <div className="flex-1 min-w-0 flex flex-col gap-6">
+          {mark}
+          <div className="flex flex-col gap-3.5">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+              {eyebrow}
+            </span>
+            <h1 className="font-ibm-plex text-[34px] md:text-[46px] font-bold leading-[1.05] tracking-[-0.01em] text-ink max-w-[19ch]">
+              {title}
+            </h1>
+            <p className="font-sans text-[16px] md:text-[17px] leading-[27px] text-ink-soft max-w-[62ch]">
+              {lede}
+            </p>
+          </div>
+          {chips && chips.length > 0 && <ChipRow chips={chips} />}
+        </div>
+        {aside && <div className="w-full lg:w-[420px] shrink-0">{aside}</div>}
+      </section>
+    </div>
+  )
+}
+
+/**
+ * Section head: the title over an ink rule, with an optional mono note.
+ *
+ * No ordinal. `/docs/mcp` numbers its sections because it is a reference read
+ * top to bottom; these pages are read in whatever order the visitor scrolls,
+ * and a number on a marketing section implies a sequence that is not there.
+ */
+export function SectionHead({
+  title,
+  meta,
+}: {
+  title: string
+  meta?: string
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-1.5 border-b-[1.5px] border-ink">
+      <h2 className="flex-1 min-w-0 font-ibm-plex text-[22px] md:text-[27px] font-bold leading-tight text-ink">
+        {title}
+      </h2>
+      {meta && (
+        <span className="font-mono text-[9px] tracking-[0.11em] uppercase text-[#8C857D] whitespace-nowrap">
+          {meta}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** A titled band of the page: head, optional intro, then whatever follows. */
+export function Section({
+  title,
+  meta,
+  intro,
+  children,
+  className,
+}: {
+  title: string
+  meta?: string
+  intro?: string
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn(GUTTER, 'flex flex-col gap-5 pt-12 md:pt-16', className)}>
+      <SectionHead title={title} meta={meta} />
+      {intro && (
+        <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[74ch]">{intro}</p>
+      )}
+      {children}
+    </section>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Marks and cards                                                             */
+/* -------------------------------------------------------------------------- */
+
+export interface MarkAsset {
+  src: string
+  invert: boolean
+}
+
+/**
+ * One logo in a ruled tile. Falls back to the first letter so a missing asset
+ * leaves a deliberate-looking initial rather than a gap.
+ */
+export function Mark({
+  mark,
+  label,
+  size = 'md',
+}: {
+  mark: MarkAsset | null
+  label: string
+  size?: 'sm' | 'md' | 'lg'
+}) {
+  const box = { sm: 'w-[26px] h-[26px]', md: 'w-[34px] h-[34px]', lg: 'w-[52px] h-[52px]' }[size]
+  const glyph = { sm: 15, md: 20, lg: 28 }[size]
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center justify-center shrink-0 bg-paper border border-[#D8D3C9] rounded-[3px]',
+        box
+      )}
+      title={label}
+    >
+      {mark ? (
+        <Image
+          src={mark.src}
+          alt=""
+          aria-hidden
+          width={glyph}
+          height={glyph}
+          className={cn('object-contain', mark.invert && 'brightness-0')}
+          style={{ width: glyph, height: glyph }}
+          unoptimized
+        />
+      ) : (
+        <span className="font-mono text-[12px] font-semibold text-ink">{label.charAt(0)}</span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * A card in one of the eight-up grids. Flat by the `app-surface` rule; the
+ * flame edge on hover is the whole affordance, and it is enough because the
+ * arrow moves with it.
+ */
+export function CardLink({
+  href,
+  name,
+  mark,
+  lines,
+  accentLine,
+  cta,
+}: {
+  href: string
+  name: string
+  mark: MarkAsset | null
+  lines: string[]
+  accentLine?: string
+  cta?: string
+}) {
+  return (
+    <Link
+      href={href as never}
+      className="group flex flex-col gap-3.5 p-5 bg-paper border border-rule rounded-[4px] hover:border-ink transition-colors"
+    >
+      <span className="flex items-center gap-2.5">
+        <Mark mark={mark} label={name} size="md" />
+        <span className="font-sans text-[15.5px] font-semibold text-ink group-hover:text-flame transition-colors">
+          {name}
+        </span>
+      </span>
+
+      <span className="flex flex-col gap-1">
+        {lines.map((line) => (
+          <span
+            key={line}
+            className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#8C857D]"
+          >
+            {line}
+          </span>
+        ))}
+        {accentLine && (
+          <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-flame">
+            {accentLine}
+          </span>
+        )}
+      </span>
+
+      {cta && (
+        <span className="mt-auto inline-flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-flame">
+          {cta}
+          <ArrowRight
+            aria-hidden="true"
+            className="w-3 h-3 group-hover:translate-x-0.5 transition-transform"
+            strokeWidth={2.5}
+          />
+        </span>
+      )}
+    </Link>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Terminal slab                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The ink slab that holds a command or a value to paste.
+ *
+ * Band header naming what the thing is, ink body holding it — the same shape
+ * `/docs` uses for a code block, so a reader crossing from `/automate/cursor`
+ * to `/docs/mcp/cursor` does not meet a second treatment of the same idea.
+ */
+export function CommandSlab({
+  label,
+  children,
+  footnote,
+}: {
+  label: string
+  children: React.ReactNode
+  footnote?: string
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="border-[1.5px] border-ink rounded-[4px] overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-band border-b border-[#D8D3C9]">
+          <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
+            {label}
+          </span>
+          <span className="flex gap-1.5" aria-hidden="true">
+            <span className="w-[6px] h-[6px] rounded-full bg-[#D8D3C9]" />
+            <span className="w-[6px] h-[6px] rounded-full bg-[#D8D3C9]" />
+            <span className="w-[6px] h-[6px] rounded-full bg-flame" />
+          </span>
+        </div>
+        <pre className="px-4 py-3.5 bg-ink font-mono text-[12.5px] leading-[21px] text-paper whitespace-pre-wrap break-all">
+          <code>{children}</code>
+        </pre>
+      </div>
+      {footnote && (
+        <span className="font-sans text-[11.5px] leading-[17px] text-ink-muted">{footnote}</span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Three install shapes, three renderings.
+ *
+ * A `command` is a terminal line, a `paste` is a value you copy, and a
+ * `deeplink` is a button. Folding the third into the second is what produced a
+ * `cursor://...<base64>` string sitting behind a `$` prompt as though it were
+ * something to type.
+ *
+ * The client hub and every leaf under it rendered their own copy of this. They
+ * had already drifted — same markup, different labels object — so it lives
+ * here now and takes the labels it needs as a typed shape.
+ */
+export interface InstallLabels {
+  oneCommand: string
+  onePaste: string
+  oneClick: string
+  installButton: (client: string) => string
+  deeplinkNote: string
+}
+
+export function InstallBlock({
+  facts,
+  labels,
+}: {
+  facts: {
+    name: string
+    installKind: 'command' | 'paste' | 'deeplink'
+    install: string
+    deeplinkUrl?: string
+  }
+  labels: InstallLabels
+}) {
+  if (facts.installKind === 'deeplink') {
+    return (
+      <div className="flex flex-col gap-3 p-5 bg-band border-[1.5px] border-ink rounded-[4px]">
+        <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
+          {labels.oneClick}
+        </span>
+        <a
+          href={facts.deeplinkUrl}
+          className={raisedClass(
+            'primary',
+            'self-start gap-2 px-[17px] py-[11px] rounded-[4px] font-sans text-[14px] font-semibold'
+          )}
+        >
+          {labels.installButton(facts.name)}
+          <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
+        </a>
+        <span className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
+          {labels.deeplinkNote}
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <CommandSlab label={facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}>
+      {facts.installKind === 'command' ? <span className="text-flame">$ </span> : null}
+      {facts.install}
+    </CommandSlab>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Footers of a page                                                           */
+/* -------------------------------------------------------------------------- */
+
+export function OnwardLinks({
+  label,
+  links,
+}: {
+  label: string
+  links: { href: string; label: string }[]
+}) {
+  return (
+    <section className={cn(GUTTER, 'flex flex-col gap-4 pt-12 md:pt-16')}>
+      <div className="flex items-center gap-4">
+        <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+          {label}
+        </span>
+        <span className="grow h-px bg-rule" />
+      </div>
+      <div className="flex flex-wrap gap-2.5">
+        {links.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href as never}
+            className={raisedClass(
+              'neutral',
+              'gap-2 px-[15px] py-[10px] rounded-[4px] font-sans text-[13.5px] font-semibold'
+            )}
+          >
+            {link.label}
+            <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-flame" strokeWidth={2.5} />
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function ClosingCta({
+  title,
+  body,
+  button,
+  href = '/connect',
+}: {
+  title: string
+  body: string
+  button: string
+  href?: string
+}) {
+  return (
+    <section className={cn(GUTTER, 'pt-12 md:pt-16 pb-16 md:pb-20')}>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-7 px-7 md:px-11 py-9 md:py-11 bg-ink rounded-[4px]">
+        <div className="flex flex-col gap-2.5 max-w-[620px]">
+          <h2 className="font-ibm-plex text-[26px] md:text-[34px] font-bold leading-[1.1] text-paper">
+            {title}
+          </h2>
+          <p className="font-sans text-[15px] leading-[24px] text-paper/70">{body}</p>
+        </div>
+        <Link
+          href={href as never}
+          className={raisedClass(
+            'primary',
+            'shrink-0 gap-2 px-[22px] py-[13px] rounded-[4px] border-paper font-sans text-[15px] font-semibold'
+          )}
+        >
+          {button}
+          <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+        </Link>
+      </div>
+    </section>
+  )
+}
