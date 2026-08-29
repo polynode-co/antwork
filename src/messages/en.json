@@ -1506,7 +1506,6 @@
     },
     "crossLinks": {
       "cli": "Antwork CLI",
-      "marketing": "Connect your AI (marketing)",
       "privacy": "Privacy policy",
       "terms": "Terms of service",
       "automate": "What you can automate",
@@ -2123,7 +2122,6 @@
     },
     "crossLinks": {
       "mcp": "MCP server reference",
-      "connect": "Connect an AI assistant",
       "terms": "Terms of service",
       "automate": "What you can automate",
       "socials": "All supported platforms",
@@ -2205,7 +2203,6 @@
     "crossLinks": {
       "reference": "Full MCP server reference",
       "skills": "Agent skills",
-      "marketing": "Connect your AI",
       "privacy": "Privacy policy"
     },
     "contact": {
@@ -7499,13 +7496,6 @@
       "twitterStatus": "SCHEDULED ON X  ·  Tomorrow, 09:00 CET",
       "twitterLink": "Edit",
       "twitterPreview": "quick one — we finally shipped the thing six months of quiet weekends were about. a thread 🧵"
-    },
-    "connectPage": {
-      "eyebrow": "GET STARTED",
-      "headline": "Pick the AI you\nalready use.",
-      "description": "Antwork plugs into your AI as an MCP server. Installing it from your AI tool is how you sign up — no separate account creation, no dashboard to learn.",
-      "alreadyHaveAccount": "Already have an account?",
-      "signIn": "Sign in"
     },
     "installPanel": {
       "header": "PICK YOURS TO INSTALL",

@@ -1506,7 +1506,6 @@
     },
     "crossLinks": {
       "cli": "CLI de Antwork",
-      "marketing": "Conecta tu IA (marketing)",
       "privacy": "Política de privacidad",
       "terms": "Términos de servicio",
       "automate": "Qué puedes automatizar",
@@ -2123,7 +2122,6 @@
     },
     "crossLinks": {
       "mcp": "Referencia del servidor MCP",
-      "connect": "Conectar un asistente de IA",
       "terms": "Términos del servicio",
       "automate": "Qué puedes automatizar",
       "socials": "Todas las plataformas",
@@ -2205,7 +2203,6 @@
     "crossLinks": {
       "reference": "Referencia completa del servidor MCP",
       "skills": "Skills para agentes",
-      "marketing": "Conecta tu IA",
       "privacy": "Política de privacidad"
     },
     "contact": {
@@ -7499,13 +7496,6 @@
       "twitterStatus": "PROGRAMADO EN X  ·  Mañana, 09:00 CET",
       "twitterLink": "Editar",
       "twitterPreview": "rápido — por fin lanzamos lo que llevaba seis meses de fines de semana silenciosos. un hilo 🧵"
-    },
-    "connectPage": {
-      "eyebrow": "EMPIEZA AQUÍ",
-      "headline": "Elige la IA\nque ya usas.",
-      "description": "Antwork se conecta a tu IA como servidor MCP. Instalarlo desde tu herramienta de IA es lo que crea tu cuenta — sin registro aparte, sin panel que aprender.",
-      "alreadyHaveAccount": "¿Ya tienes cuenta?",
-      "signIn": "Iniciar sesión"
     },
     "installPanel": {
       "header": "ELIGE LA TUYA PARA INSTALAR",

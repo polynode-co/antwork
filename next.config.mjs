@@ -184,30 +184,48 @@ const nextConfig = {
   // Redirects for renamed routes
   async redirects() {
     return [
-      // /connect-ai was the original installer page; /connect replaced it and
-      // the redirect was never written, unlike every other retired URL below.
-      // It has 404'd ever since.
+      // The installer-page lineage, all of it now landing on /automate.
+      //
+      // /connect-ai was the original, /connect replaced it, and /connect is
+      // retired here (2026-08-29). The funnel goes to signup and then to the
+      // workspace connections tab, which is members-only, so there is no public
+      // page whose job is "connect your AI" any more. /automate is the heir:
+      // same question, same client grid, and its CTA goes to signup.
+      //
+      // These URLs can still be reached from old links, bookmarks and earlier
+      // emails. Each hop below points at
+      // the destination directly rather than chaining through the last name.
+      {
+        source: '/connect',
+        destination: '/automate',
+        permanent: true,
+      },
+      {
+        source: '/:locale/connect',
+        destination: '/:locale/automate',
+        permanent: true,
+      },
       {
         source: '/connect-ai',
-        destination: '/connect',
+        destination: '/automate',
         permanent: true,
       },
       {
         source: '/:locale/connect-ai',
-        destination: '/:locale/connect',
+        destination: '/:locale/automate',
         permanent: true,
       },
-      // Retired 2026-08-13. Connecting an AI is the setup step, not a feature —
-      // its body moved to /connect, the canonical installer. Media folded into
-      // drafting. The /features index is gone; the landing grid is the list.
+      // Retired 2026-08-13. Connecting an AI is the setup step, not a feature.
+      // Media folded into drafting. The /features index is gone; the landing
+      // grid is the list.
       {
         source: '/features/connect-your-ai',
-        destination: '/connect',
+        destination: '/automate',
         permanent: true,
       },
       {
         source: '/:locale/features/connect-your-ai',
-        destination: '/:locale/connect',
+        destination: '/:locale/automate',
         permanent: true,
       },
       {
@@ -365,26 +383,31 @@ const nextConfig = {
         destination: '/blog/best-ai-social-media-content-management-tools-2026',
         permanent: true,
       },
-      // Marketing pivot (2026-04-23): /signup → /connect, /features/ai-agent → /features/connect-your-ai.
       // Old blog posts and external backlinks still point at the pre-pivot URLs.
+      //
+      // /signup used to land on /connect, an install-instructions page with no
+      // way to create an account on it. It is the one URL in this file whose
+      // visitor has already stated the intent the whole funnel is built around,
+      // and it was the only one not being sent to signup.
       {
         source: '/signup',
-        destination: '/connect',
+        destination: '/login',
         permanent: true,
       },
       {
         source: '/:locale/signup',
-        destination: '/:locale/connect',
+        destination: '/:locale/login',
         permanent: true,
       },
+      // Was a two-hop chain through /features/connect-your-ai.
       {
         source: '/features/ai-agent',
-        destination: '/features/connect-your-ai',
+        destination: '/automate',
         permanent: true,
       },
       {
         source: '/:locale/features/ai-agent',
-        destination: '/:locale/features/connect-your-ai',
+        destination: '/:locale/automate',
         permanent: true,
       },
       // Blog tag archives removed (2026-08-12): thin, half of them orphaned, and
