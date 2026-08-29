@@ -5490,6 +5490,7 @@
       "sending": "Sending...",
       "success": "Message sent successfully!",
       "error": "Failed to send message. Please try again.",
+      "rateLimited": "That's a few messages in a short time. Give it a few minutes and try again.",
       "successTitle": "Message Sent!",
       "successMessage": "Got it. I'll get back to you soon.",
       "privacyNote": "Goes straight to my inbox. Nothing else."

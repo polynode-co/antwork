@@ -48,6 +48,15 @@ export interface DataDeletionConfirmationData {
   statusUrl: string;
 }
 
+export interface ContactMessageData {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  /** One of the `contact.form.types` keys the page offers. */
+  type: string;
+}
+
 export interface WelcomeEmailData {
   email: string;
   displayName: string;
@@ -130,6 +139,54 @@ export class EmailService {
       // error-reporting: log-only — an internal heads-up to ourselves. The
       // signup it announces is already recorded as a product event.
       console.error('❌ Failed to send admin notification:', error);
+    }
+  }
+
+  /**
+   * Deliver a contact-form message to the admin inbox.
+   *
+   * Sent in every environment, unlike `sendNewUserNotification`. That one is a
+   * heads-up about something already recorded elsewhere, so skipping dev costs
+   * nothing; this one IS the delivery, and a dev deploy where the contact form
+   * silently drops messages is exactly the state this method exists to end.
+   * The environment is stamped in the body instead.
+   *
+   * `text`, never `html`: the body is a stranger's prose going into our inbox,
+   * and plain text has nowhere for markup to execute. `TemplateEngine.render`
+   * does not re-scan what it substitutes, so a message containing `{{email}}`
+   * stays literal.
+   *
+   * `replyTo` is the visitor, which is the point — answering is a reply, not a
+   * copy-paste. The address has already been shape-checked by the route, and it
+   * travels as a JSON field rather than a raw header, so it cannot inject one.
+   *
+   * Throws on failure. The caller turns that into an `$exception` and tells the
+   * visitor their message did not send, which is the opposite of what the old
+   * console.log did.
+   */
+  static async sendContactMessage(data: ContactMessageData): Promise<void> {
+    const resend = this.getResendClient();
+
+    const { error } = await resend.emails.send({
+      from: this.fromEmail,
+      replyTo: data.email,
+      to: this.adminEmail,
+      subject: `✉️ Contact form: ${data.subject}`,
+      text: TemplateEngine.render('contact-message', {
+        name: data.name,
+        email: data.email,
+        topic: data.type,
+        subject: data.subject,
+        message: data.message,
+        env: process.env.NEXT_PUBLIC_ENV || 'dev',
+        timestamp: new Date().toISOString(),
+      }),
+    });
+
+    // The SDK reports a refused send in the result rather than by throwing, so
+    // a bad key or an unverified domain would otherwise look like success.
+    if (error) {
+      throw new Error(`Resend refused the contact message: ${error.message}`);
     }
   }
 

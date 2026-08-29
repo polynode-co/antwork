@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { toast } from 'sonner';
+import { trackEvent } from '@/lib/analytics';
+import { EVENTS } from '@/lib/events';
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Loader2, Mail } from 'lucide-react';
 
 /**
@@ -61,32 +63,52 @@ export function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  /**
+   * When this form mounted. The route rejects a submit that arrives too soon
+   * after it, which costs a script something and a person nothing.
+   */
+  const mountedAt = React.useRef(Date.now());
+  /** Honeypot. Rendered off-screen; a human never fills it, a bot does. */
+  const [company, setCompany] = useState('');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      // TODO: this form does not submit anywhere. The "await" below is a fake
-      // delay and the payload is logged to the console, so every message a
-      // visitor sends is silently dropped and they are shown a success toast.
-      // No amount of error reporting can surface that — the catch below cannot
-      // execute, because nothing in this block can throw.
-      //
-      // The redesign makes this worse, not better: `form.privacyNote` now tells
-      // the visitor the message "goes straight to my inbox", which is a promise
-      // the code does not keep. Wiring it needs an API route over
-      // `src/services/email-service.ts` plus rate limiting and spam handling,
-      // because it would be a public unauthenticated send path.
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log('Form submitted:', formData);
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          company,
+          elapsedMs: Date.now() - mountedAt.current,
+        }),
+      });
+
+      if (!res.ok) {
+        // Rate limiting and validation are outcomes, not defects: they get
+        // their own message and no exception. The route already filed one for
+        // anything that was actually our fault.
+        const reason = res.status === 429 ? 'rateLimited' : 'error';
+        toast.error(t(`form.${reason}`));
+        return;
+      }
+
       setSubmitted(true);
       toast.success(t('form.success'));
+      // After the send is confirmed, not on submit: an attempt that failed is
+      // not a lead.
+      trackEvent(EVENTS.CONTACT_MESSAGE_SENT, { topic: formData.type });
       setTimeout(() => {
         setFormData({ name: '', email: '', subject: '', message: '', type: 'general' });
+        mountedAt.current = Date.now();
         setSubmitted(false);
       }, 3000);
     } catch {
-      // error-reporting: log-only — unreachable today; see the TODO above.
-      // Reporting here claimed coverage the code cannot deliver.
+      // error-reporting: log-only — this catch is a dropped connection or an
+      // offline tab, which is the visitor's network and not a defect here. A
+      // send that reached the route and failed there is reported by the route,
+      // with frames.
       toast.error(t('form.error'));
     } finally {
       setIsSubmitting(false);
@@ -185,6 +207,22 @@ export function ContactForm() {
                 <h2 className="font-ibm-plex text-[24px] md:text-[26px] font-bold text-ink leading-[30px]">
                   {t('form.headline')}
                 </h2>
+              </div>
+
+              {/* Honeypot. Off-screen rather than `display:none`, which some
+                  bots check for, and taken out of the tab order and the
+                  accessibility tree so a real visitor never meets it. */}
+              <div aria-hidden className="absolute w-px h-px -left-[9999px] overflow-hidden">
+                <label htmlFor="contact-company">Company</label>
+                <input
+                  id="contact-company"
+                  type="text"
+                  name="company"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
               </div>
 
               <div className="flex flex-col gap-[7px]">

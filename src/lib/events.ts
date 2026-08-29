@@ -19,6 +19,14 @@ export const EVENTS = {
   // Acquisition
   SIGN_UP: 'sign_up',
 
+  // Contact form. Fired by the browser once the send is confirmed, not on
+  // submit: an attempt that failed is not a lead. Browser-side deliberately —
+  // the sender is anonymous, so the server has no distinct id to attribute
+  // this to, while the browser already holds one along with the acquisition
+  // properties that make it worth counting. Email remains the ground truth for
+  // "did a message arrive"; this event only answers "how many, and from where".
+  CONTACT_MESSAGE_SENT: 'contact_message_sent',
+
   // Sign-in funnel. The one gate to the product had no instrumentation at all:
   // both failure handlers in login/page.tsx discarded the Firebase error into a
   // toast, so a drop between /login and /home could not be attributed.

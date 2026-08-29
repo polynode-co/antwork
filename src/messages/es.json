@@ -5490,6 +5490,7 @@
       "sending": "Enviando...",
       "success": "¡Mensaje enviado!",
       "error": "Error al enviar el mensaje. Por favor inténtalo de nuevo.",
+      "rateLimited": "Son varios mensajes en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
       "successTitle": "¡Mensaje enviado!",
       "successMessage": "Recibido. Te respondo pronto.",
       "privacyNote": "Va directo a mi bandeja de entrada. A ningún sitio más."
