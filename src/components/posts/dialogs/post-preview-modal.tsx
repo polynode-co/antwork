@@ -1,38 +1,31 @@
 'use client'
 
 import React, { useState, useMemo } from 'react'
+import Image from 'next/image'
 import { reportClientFailure } from '@/lib/client-failure';
-import { reportHandledError } from '@/lib/error-reporting';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
 import {
-  Calendar,
-  Clock,
   Heart,
   MessageCircle,
   Repeat2,
-  Eye,
   Bookmark,
   ExternalLink,
-  ChevronDown,
   Lightbulb,
   Play,
-  CheckCircle2,
-  XCircle,
   AlertCircle,
   Pencil,
   Trash2,
   MousePointerClick,
   Users,
   Film,
+  Copy,
   X,
   Send,
 } from 'lucide-react'
 import {
   getPostPlatformAccounts,
-  getPlatformStatus,
   getPublishedUrl,
   getPostOverallStatus,
   formatMetricNumber,
@@ -41,7 +34,7 @@ import { getImageUrl } from '@/lib/image-utils'
 import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
-import { canEditOrDeletePost } from '@/lib/utils'
+import { canDeletePost, canEditOrDeletePost } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -66,6 +59,37 @@ const toDate = (timestamp: Date | string | { toDate: () => Date; seconds?: numbe
   return new Date()
 }
 
+/** A mono section label — the same one the compose panels and settings use. */
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+      {children}
+    </span>
+  )
+}
+
+/** The small mono figure opposite a section label: a count, a sync time. */
+function SectionMeta({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+      {children}
+    </span>
+  )
+}
+
+/** One row of the timeline: dot, what happened, when. */
+function TimelineRow({ label, value, active }: { label: string; value: string; active?: boolean }) {
+  return (
+    <div className="flex items-center gap-[11px]">
+      <span className={cn('w-[6px] h-[6px] shrink-0 rounded-full', active ? 'bg-flame' : 'bg-[#D8D3C9]')} />
+      <span className={cn('flex-1 min-w-0 font-sans text-[12.5px]', active ? 'font-semibold text-ink' : 'text-ink-soft')}>
+        {label}
+      </span>
+      <span className="font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap">{value}</span>
+    </div>
+  )
+}
+
 export function PostPreviewModal({
   post,
   socialAccounts = [],
@@ -81,30 +105,31 @@ export function PostPreviewModal({
   const t = useTranslations('posts.errors')
   const tDetails = useTranslations('posts.details')
   const tDelete = useTranslations('posts.delete')
-  const [selectedPlatformIndex, setSelectedPlatformIndex] = useState<number>(0)
-  const [expandedErrors, setExpandedErrors] = useState<Set<string>>(new Set())
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set())
+  const [avatarFailed, setAvatarFailed] = useState(false)
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [commentText, setCommentText] = useState('')
   const [isCommenting, setIsCommenting] = useState(false)
 
-  const toggleError = (platform: string) => {
-    setExpandedErrors(prev => {
-      const updated = new Set(prev)
-      if (updated.has(platform)) updated.delete(platform)
-      else updated.add(platform)
-      return updated
-    })
-  }
-
   const canEdit = post ? canEditOrDeletePost(post) : false
+  const canDelete = post ? canDeletePost(post) : false
 
   const handleEdit = () => {
     if (!post || !canEdit) return
     onOpenChange(false)
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  }
+
+  /**
+   * Both "Duplicate" and "Post again" land here. The compose page already has
+   * a reuse flow (`?reuse=true`): it loads the content and drops the post id,
+   * so what gets saved is a new draft rather than an edit of this one.
+   */
+  const handleReuse = () => {
+    if (!post) return
+    onOpenChange(false)
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
   }
 
   const handleDelete = async (confirm?: { deleteFromPlatforms: string[] }) => {
@@ -178,12 +203,16 @@ export function PostPreviewModal({
     return overall === 'success' ? 'published' : overall
   }, [post])
 
-  const selectedContentText = useMemo(() => {
-    // Single-account: each post has one text, no per-platform variants.
-    return post?.content.text || ''
-  }, [post])
+  const contentText = post?.content.text || ''
 
   if (!post) return null
+
+  // Single-account model: one platform, one account, one published URL.
+  const platform = platformAccounts[0]?.platform || post.platform || ''
+  const account = platformAccounts[0]?.account || null
+  const platformName = platform ? getPlatformDisplayName(platform) : ''
+  const platformLogo = platform ? getPlatformLogo(platform) : null
+  const publishedUrl = platform ? getPublishedUrl(post, platform, account) : null
 
   // Commenting is LinkedIn-only and needs a published post URN to target.
   const linkedinStatus = post.platformStatus?.linkedin
@@ -194,6 +223,16 @@ export function PostPreviewModal({
   const canComment =
     post.platform === 'linkedin' && computedStatus === 'published' && !!linkedinPostUrn
 
+  // The one platform's failure, shown inline. There is no second account to
+  // collapse it against, so hiding it behind a chevron only costs a click.
+  const boundStatus = platform
+    ? post.platformStatus?.[platform as keyof typeof post.platformStatus]
+    : undefined
+  const errorDetails =
+    typeof boundStatus === 'object' && boundStatus !== null && 'status' in boundStatus && boundStatus.status === 'failed'
+      ? translatePlatformError(boundStatus as PlatformError, t)
+      : null
+
   const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[], clickedIndex: number) => {
     e.stopPropagation()
     if (mediaUrls && mediaUrls.length > 0) {
@@ -202,457 +241,435 @@ export function PostPreviewModal({
   }
 
   const dateLocale = locale === 'es' ? 'es-ES' : 'en-US'
-  const scheduledDate = toDate(post.scheduledFor).toLocaleDateString(dateLocale, {
-    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-  })
-  const scheduledTime = toDate(post.scheduledFor).toLocaleTimeString(dateLocale, {
-    hour: '2-digit', minute: '2-digit', hour12: true,
-  })
-
-  const getStatusIcon = (status: string, size: string = 'h-3.5 w-3.5') => {
-    switch (status) {
-      case 'published':
-      case 'success':
-        return <CheckCircle2 className={`${size} text-[#16A34A]`} />
-      case 'failed':
-        return <XCircle className={`${size} text-[#DC2626]`} />
-      case 'scheduled':
-        return <Clock className={`${size} text-[#FF6D1F]`} />
-      default:
-        return <AlertCircle className={`${size} text-[#777777]`} />
-    }
+  const stamp = (value: Parameters<typeof toDate>[0]) => {
+    const d = toDate(value)
+    const date = d.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })
+    const time = d.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })
+    return `${date} · ${time}`
+  }
+  const longStamp = (value: Parameters<typeof toDate>[0]) => {
+    const d = toDate(value)
+    const date = d.toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    const time = d.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
+    return `${date} · ${time}`
   }
 
-  const statusBadgeStyle = computedStatus === 'published'
-    ? 'bg-[#F1F8F4] text-[#16A34A] border-[#BBE3C9]'
-    : computedStatus === 'failed'
-    ? 'bg-[#FCEFEF] text-[#DC2626] border-[#F5C2C2]'
-    : computedStatus === 'scheduled'
-    ? 'bg-[#FFF1E6] text-[#FF6D1F] border-[#F7D6C1]'
-    : 'bg-[#FAF7F1] text-[#777777] border-[#E5E2DC]'
+  // The dialog opens on a list where every row says "Post details", so the
+  // title is the post itself: its first line, which is the hook the user wrote.
+  const title = contentText.split('\n').map(l => l.trim()).find(Boolean) || tDetails('untitled')
 
-  const accentColor = computedStatus === 'published'
-    ? 'bg-[#16A34A]'
-    : computedStatus === 'failed'
-    ? 'bg-[#DC2626]'
-    : computedStatus === 'scheduled'
-    ? 'bg-[#FF6D1F]'
-    : 'bg-[#999999]'
+  const statusKey = `status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as
+    'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed'
+  const statusChipStyle =
+    computedStatus === 'published' ? 'bg-flame'
+    : computedStatus === 'failed' ? 'bg-danger'
+    : computedStatus === 'scheduled' ? 'bg-ink'
+    : 'bg-[#8C857D]'
+
+  const whenLine =
+    computedStatus === 'published'
+      ? tDetails('whenPublished', { datetime: longStamp(post.publishedAt || post.scheduledFor) })
+      : computedStatus === 'failed'
+      ? tDetails('whenFailed', { datetime: longStamp(post.scheduledFor) })
+      : computedStatus === 'draft'
+      ? tDetails('whenDraft', { datetime: longStamp(post.createdAt) })
+      : tDetails('whenScheduled', { datetime: longStamp(post.scheduledFor) })
+
+  // Metrics live under the bound platform. Posts written before the
+  // single-account migration can carry them under a different key, so the
+  // first entry stands in rather than showing a card full of dashes.
+  const metricsEntry =
+    (platform ? post.platformMetrics?.[platform as keyof typeof post.platformMetrics] : undefined) ||
+    Object.values(post.platformMetrics || {})[0]
+  const metrics = metricsEntry?.metrics
+  const isPinterest = platform === 'pinterest'
+  const secondaryMetrics = metrics
+    ? [
+        ...(!isPinterest
+          ? [
+              { key: 'likes', icon: Heart, value: metrics.likes ?? 0, label: tDetails('metricsLikes') },
+              { key: 'comments', icon: MessageCircle, value: metrics.comments ?? 0, label: tDetails('metricsComments') },
+              { key: 'shares', icon: Repeat2, value: metrics.shares ?? 0, label: tDetails('metricsShares') },
+            ]
+          : []),
+        ...(metrics.saves != null ? [{ key: 'saves', icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves') }] : []),
+        ...(metrics.clicks != null ? [{ key: 'clicks', icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks') }] : []),
+        ...(metrics.reach != null ? [{ key: 'reach', icon: Users, value: metrics.reach, label: tDetails('metricsReach') }] : []),
+        ...(metrics.bookmarks != null ? [{ key: 'bookmarks', icon: Bookmark, value: metrics.bookmarks, label: tDetails('metricsBookmarks') }] : []),
+      ]
+    : []
+  const impressions = metrics?.impressions ?? 0
+  const hasEngagement = secondaryMetrics.some(m => m.value > 0) || impressions > 0
+  const showPerformance = computedStatus === 'published'
+
+  const mediaUrls = post.content.mediaUrls || []
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[90vh] overflow-hidden flex flex-col !p-0 !gap-0 bg-[#FDFCF9] border border-[#E5E2DC] !rounded-none sm:!max-w-[620px] [&>button[class*='absolute']]:hidden"
-        style={{ maxWidth: '620px', width: '95vw' }}
+        className={cn(
+          'w-[880px] max-w-[calc(100vw-2rem)] sm:max-w-[880px] max-h-[90vh] overflow-y-auto',
+          'p-0 gap-0 bg-paper border-[1.5px] border-ink rounded-[4px]',
+          'shadow-[0_6px_0_0_theme(colors.lift)]',
+          // DialogContent always appends its own close button. The design puts
+          // one in the header instead, so the built-in is hidden.
+          '[&>button]:hidden'
+        )}
       >
-        {/* Status accent line */}
-        <div className={cn('h-[2px] w-full shrink-0', accentColor)} />
-
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-[#E5E2DC]">
-          <DialogHeader className="!space-y-0">
-            <DialogTitle className="font-sans text-[16px] font-semibold text-[#1A1A1A] tracking-[-0.005em] flex items-center gap-2.5">
-              {tDetails('title')}
-              <span className={cn('font-sans text-[11px] font-medium px-2 py-0.5 border', statusBadgeStyle)}>
-                {tDetails(`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed')}
-              </span>
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex items-center gap-1">
-            {canEdit && (
-              <>
-                <button
-                  onClick={handleEdit}
-                  title={tDetails('edit')}
-                  className="p-1.5 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={() => setShowDeleteConfirmation(true)}
-                  title={tDetails('delete')}
-                  className="p-1.5 text-[#777777] hover:text-[#DC2626] hover:bg-[#FCEFEF] transition-colors"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </>
-            )}
-            <button
-              onClick={() => onOpenChange(false)}
-              className="p-1.5 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] transition-colors"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Schedule bar */}
-        <div className="flex items-center gap-5 px-5 py-2.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-          <span className="flex items-center gap-1.5 font-sans text-[12px] text-[#555555]">
-            <Calendar className="h-3 w-3 text-[#777777]" />
-            {scheduledDate}
-          </span>
-          <span className="flex items-center gap-1.5 font-sans text-[12px] text-[#555555]">
-            <Clock className="h-3 w-3 text-[#777777]" />
-            {scheduledTime}
-          </span>
-        </div>
-
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-auto px-5 py-4 flex flex-col gap-4">
-
-          {/* ── TARGET PLATFORMS ── */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('targetPlatforms')}</h3>
-              <span className="font-sans text-[10px] font-medium text-[#777777] bg-[#F0EBE0] px-1.5 py-0.5">{platformAccounts.length}</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {platformAccounts.map(({ platform, account }, index) => {
-                const platformStatus = getPlatformStatus(post, platform)
-                const platformLogo = getPlatformLogo(platform)
-                const publishedUrl = getPublishedUrl(post, platform, account)
-                const platformStatusValue = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-                let errorDetails: (Omit<PlatformError, 'actionableAdvice'> & { actionableAdvice?: string }) | null = null
-                if (platformStatus === 'failed' && typeof platformStatusValue === 'object' && platformStatusValue !== null && 'status' in platformStatusValue && platformStatusValue.status === 'failed') {
-                  errorDetails = translatePlatformError(platformStatusValue as PlatformError, t)
-                }
-                const hasError = !!errorDetails
-                const isErrorExpanded = expandedErrors.has(platform)
-                const isSelected = selectedPlatformIndex === index
-
-                return (
-                  <div key={`${platform}-${account?.id || index}`} className="relative">
-                    <div
-                      onClick={() => setSelectedPlatformIndex(index)}
-                      className={cn(
-                        'flex items-center gap-2.5 pl-2 pr-3 py-2 border transition-colors cursor-pointer',
-                        platformStatus === 'success'
-                          ? 'bg-[#F1F8F4] border-[#BBE3C9]'
-                          : platformStatus === 'failed'
-                          ? 'bg-[#FCEFEF] border-[#F5C2C2]'
-                          : 'bg-[#FAF7F1] border-[#E5E2DC]',
-                        isSelected && 'border-[#FF6D1F]'
-                      )}
-                    >
-                      {/* Avatar with platform badge */}
-                      <div className="relative shrink-0">
-                        <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F0EBE0] flex items-center justify-center">
-                          {account?.profileImageUrl && !failedImages.has(account.id) ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={account.profileImageUrl}
-                              alt={account.accountName || platform}
-                              className="object-cover w-full h-full"
-                              referrerPolicy="no-referrer"
-                              onError={() => { setFailedImages(prev => new Set(prev).add(account.id)) }}
-                            />
-                          ) : (
-                            <span className="font-sans text-[11px] font-semibold text-[#777777]">
-                              {(account?.accountName || platform).charAt(0).toUpperCase()}
-                            </span>
-                          )}
-                        </div>
-                        {platformLogo && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-[16px] h-[16px] rounded-full bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={platformLogo} alt={platform} className={`w-2 h-2 object-contain ${platformLogoNeedsInvert(platform) ? 'brightness-0' : ''}`} />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Info */}
-                      <div className="min-w-0">
-                        <p className="font-sans text-[12px] font-semibold text-[#1A1A1A] truncate leading-tight">
-                          {getPlatformDisplayName(platform)}
-                        </p>
-                        {account && (
-                          <p className="font-sans text-[11px] text-[#777777] truncate leading-tight mt-0.5">
-                            @{(account.accountHandle || account.accountName).replace(/^@/, '')}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Status / Links */}
-                      <div className="ml-auto flex items-center gap-1.5 pl-2">
-                        {getStatusIcon(platformStatus)}
-                        {publishedUrl && (
-                          <a
-                            href={publishedUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#FF6D1F] hover:text-[#FF6D1F]/80 transition-colors"
-                            title={tDetails('viewPublishedPost')}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                        {hasError && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); toggleError(platform) }}
-                            className="text-[#DC2626] transition-colors"
-                          >
-                            <ChevronDown className={cn('h-3 w-3 transition-transform duration-200', isErrorExpanded && 'rotate-180')} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Error details */}
-                    {hasError && errorDetails && (
-                      <Collapsible open={isErrorExpanded}>
-                        <CollapsibleContent>
-                          <div className="mt-1.5 p-3 bg-[#FCEFEF] border border-[#F5C2C2] text-[12px] space-y-2">
-                            <div className="flex items-start gap-2">
-                              <AlertCircle className="h-3.5 w-3.5 text-[#DC2626] shrink-0 mt-0.5" />
-                              <p className="text-[#9B1C1C] leading-relaxed">{errorDetails.errorMessage}</p>
-                            </div>
-                            {errorDetails.actionableAdvice && (
-                              <div className="flex items-start gap-2 pt-2 border-t border-[#F5C2C2]">
-                                <Lightbulb className="h-3.5 w-3.5 text-[#D97706] shrink-0 mt-0.5" />
-                                <p className="text-[#92400E] leading-relaxed">{errorDetails.actionableAdvice}</p>
-                              </div>
-                            )}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* ── PERFORMANCE ── */}
-          {(computedStatus === 'published' || computedStatus === 'failed') && post.platformStatus && (() => {
-            const publishedPlatforms = Object.entries(post.platformStatus).filter(([, status]) => {
-              if (status === 'success') return true
-              if (typeof status === 'object' && status !== null && 'status' in status && status.status === 'success') return true
-              return false
-            }).map(([platform]) => platform)
-
-            if (publishedPlatforms.length === 0) return null
-
-            return (
-              <div className="flex flex-col gap-2">
-                <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('performance')}</h3>
-                <div className="flex flex-col gap-2">
-                  {publishedPlatforms.map((platform) => {
-                    const pm = post.platformMetrics?.[platform as keyof typeof post.platformMetrics]
-                    const metrics = pm?.metrics || { likes: 0, comments: 0, shares: 0, impressions: 0 }
-                    const platformLogo = getPlatformLogo(platform)
-                    const isPinterest = platform === 'pinterest'
-                    const metricItems = [
-                      ...(!isPinterest ? [
-                        { icon: Heart, value: metrics.likes, label: tDetails('metricsLikes'), color: 'text-[#EC4899]' },
-                        { icon: MessageCircle, value: metrics.comments, label: tDetails('metricsComments'), color: 'text-[#3B82F6]' },
-                        { icon: Repeat2, value: metrics.shares, label: tDetails('metricsShares'), color: 'text-[#16A34A]' },
-                      ] : []),
-                      { icon: Eye, value: metrics.impressions, label: tDetails('metricsImpressions'), color: 'text-[#777777]' },
-                      ...(metrics.saves != null ? [{ icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves'), color: 'text-[#D97706]' }] : []),
-                      ...(metrics.clicks != null ? [{ icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks'), color: 'text-[#6366F1]' }] : []),
-                      ...(metrics.reach != null ? [{ icon: Users, value: metrics.reach, label: tDetails('metricsReach'), color: 'text-[#14B8A6]' }] : []),
-                      ...(metrics.bookmarks != null ? [{ icon: Bookmark, value: metrics.bookmarks, label: tDetails('metricsBookmarks'), color: 'text-[#A855F7]' }] : []),
-                    ]
-
-                    return (
-                      <div key={platform} className="bg-[#FAF7F1] p-3 border border-[#E5E2DC]">
-                        <div className="flex items-center gap-2 mb-2">
-                          {platformLogo && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={platformLogo} alt={platform} className={`w-3.5 h-3.5 object-contain ${platformLogoNeedsInvert(platform) ? 'brightness-0' : ''}`} />
-                          )}
-                          <span className="font-sans text-[12px] font-semibold text-[#1A1A1A]">{getPlatformDisplayName(platform)}</span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          {metricItems.map(({ icon: Icon, value, label, color }) => (
-                            <div key={label} className="flex items-center gap-1">
-                              <Icon className={`h-3.5 w-3.5 ${color}`} />
-                              <span className="font-sans text-[12px] font-medium text-[#1A1A1A] tabular-nums">{formatMetricNumber(value)}</span>
-                              <span className="font-sans text-[10px] text-[#777777]">{label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )
-                  })}
-                  {post.metricsUpdatedAt && (
-                    <p className="font-sans text-[10px] text-[#999999]">
-                      {tDetails('metricsLastUpdated', {
-                        time: toDate(post.metricsUpdatedAt).toLocaleString(dateLocale, {
-                          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-                        })
-                      })}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )
-          })()}
-
-          {/* Metrics coming soon */}
-          {computedStatus === 'published' && (!post.platformMetrics || Object.keys(post.platformMetrics).length === 0) && (
-            <div className="flex flex-col gap-2">
-              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('performance')}</h3>
-              <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC] text-center">
-                <p className="font-sans text-[12px] text-[#777777]">{tDetails('metricsComingSoon')}</p>
-              </div>
-            </div>
-          )}
-
-          {/* ── ADD COMMENT (LinkedIn, published) ── */}
-          {canComment && (
-            <div className="flex flex-col gap-2">
-              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('commentSectionTitle')}</h3>
-              <div className="bg-[#FAF7F1] p-3 border border-[#E5E2DC] flex flex-col gap-2">
-                <textarea
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder={tDetails('commentPlaceholder')}
-                  rows={3}
-                  disabled={isCommenting}
-                  className="w-full resize-none bg-[#FDFCF9] border border-[#E5E2DC] p-2.5 font-sans text-[13px] text-[#1A1A1A] placeholder:text-[#999999] focus:outline-none focus:border-[#FF6D1F] disabled:opacity-60"
-                />
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-sans text-[10px] text-[#999999]">{tDetails('commentHint')}</p>
-                  <button
-                    onClick={handleComment}
-                    disabled={isCommenting || !commentText.trim()}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 font-sans text-[12px] font-medium bg-[#FF6D1F] text-white hover:bg-[#FF6D1F]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <Send className="h-3 w-3" />
-                    {isCommenting ? tDetails('commenting') : tDetails('commentSubmit')}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ── CONTENT ── */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('content')}</h3>
-              {platformAccounts.length > 0 && (
-                <span className="font-sans text-[11px] text-[#999999]">
-                  — {getPlatformDisplayName(platformAccounts[selectedPlatformIndex]?.platform || '')}
-                  {platformAccounts[selectedPlatformIndex]?.account && (
-                    <> @{(platformAccounts[selectedPlatformIndex].account!.accountHandle || platformAccounts[selectedPlatformIndex].account!.accountName).replace(/^@/, '')}</>
-                  )}
+        <div className="flex items-start justify-between gap-4 px-[22px] py-[17px] border-b-[1.5px] border-ink">
+          <div className="flex flex-col items-start gap-[7px] min-w-0">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
+              {tDetails('eyebrow')}
+            </span>
+            <div className="flex items-center gap-[11px] min-w-0">
+              <DialogTitle className="font-ibm-plex text-[20px] font-bold leading-tight text-ink truncate max-w-[560px]">
+                {title}
+              </DialogTitle>
+              <span className={cn('shrink-0 flex items-center gap-[6px] px-[9px] py-1 rounded-[3px]', statusChipStyle)}>
+                <span className="w-[5px] h-[5px] rounded-full bg-white" />
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
+                  {tDetails(statusKey)}
                 </span>
-              )}
+              </span>
             </div>
+            <DialogDescription className="sr-only">{tDetails('title')}</DialogDescription>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label={tDetails('close')}
+            className="w-[31px] h-[31px] shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors"
+          >
+            <X className="w-[15px] h-[15px]" />
+          </button>
+        </div>
 
-            {/* Platform content tabs */}
-            {platformAccounts.length > 1 && (
-              <div className="flex gap-1.5 flex-wrap">
-                {platformAccounts.map(({ platform }, index) => (
-                  <button
-                    key={platform}
-                    onClick={() => setSelectedPlatformIndex(index)}
-                    className={cn(
-                      'font-sans text-[11px] font-medium px-2.5 py-1 border transition-colors',
-                      selectedPlatformIndex === index
-                        ? 'bg-[#FFF1E6] text-[#FF6D1F] border-[#F7D6C1]'
-                        : 'text-[#555555] bg-[#FDFCF9] border-[#E5E2DC] hover:border-[#D6D2CA]'
-                    )}
-                  >
-                    {getPlatformDisplayName(platform)}
-                  </button>
-                ))}
-              </div>
+        {/* Identity — who posted it, when, and where to read it */}
+        <div className="flex flex-wrap items-center gap-3 px-[22px] py-[14px] bg-band border-b border-rule">
+          <span className="w-[34px] h-[34px] shrink-0 flex items-center justify-center overflow-hidden bg-paper border border-[#D8D3C9] rounded-[4px]">
+            {account?.profileImageUrl && !avatarFailed ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={account.profileImageUrl}
+                alt=""
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : platformLogo ? (
+              <Image
+                src={platformLogo}
+                alt=""
+                width={15}
+                height={15}
+                className={cn('w-[15px] h-[15px] object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')}
+              />
+            ) : (
+              <span className="font-mono text-[11px] font-semibold text-ink-muted">
+                {(account?.accountName || platform || '?').charAt(0).toUpperCase()}
+              </span>
             )}
+          </span>
+          <div className="flex-1 min-w-[140px] flex flex-col gap-[2px]">
+            <span className="font-sans text-[14px] font-semibold text-ink truncate">
+              {account
+                ? `@${(account.accountHandle || account.accountName).replace(/^@/, '')}`
+                : platformName || tDetails('noPlatforms')}
+            </span>
+            <span className="font-mono text-[10.5px] text-ink-muted">{whenLine}</span>
+          </div>
+          {publishedUrl && (
+            <a
+              href={publishedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 flex items-center gap-[7px] px-[13px] py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors"
+            >
+              {tDetails('viewOn', { platform: platformName })}
+              <ExternalLink className="w-[13px] h-[13px]" />
+            </a>
+          )}
+        </div>
 
-            <div className="bg-[#FAF7F1] p-4 border border-[#E5E2DC] flex flex-col gap-3">
-              <p className="font-sans text-[13px] text-[#1A1A1A] leading-relaxed whitespace-pre-wrap break-words">
-                {selectedContentText}
-              </p>
-
-              {/* Hashtags & Mentions */}
-              {((post.content.hashtags && post.content.hashtags.length > 0) || (post.content.mentions && post.content.mentions.length > 0)) && (
-                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E5E2DC]">
+        {/* Body */}
+        <div className="flex flex-col lg:flex-row gap-6 px-[22px] pt-[22px] pb-6">
+          {/* Left: what was posted */}
+          <div className="flex-1 min-w-0 flex flex-col gap-[22px]">
+            {/* Content */}
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <SectionLabel>{tDetails('content')}</SectionLabel>
+                <SectionMeta>{tDetails('charactersCount', { count: contentText.length })}</SectionMeta>
+              </div>
+              <div className="pl-4 py-0.5 border-l-2 border-flame">
+                <p className="font-sans text-[13.5px] leading-[22px] text-ink whitespace-pre-wrap break-words">
+                  {contentText}
+                </p>
+              </div>
+              {((post.content.hashtags && post.content.hashtags.length > 0) ||
+                (post.content.mentions && post.content.mentions.length > 0)) && (
+                <div className="flex flex-wrap gap-1.5 pl-4">
                   {post.content.hashtags?.map((tag, idx) => (
-                    <span key={idx} className="inline-flex items-center px-2 py-0.5 font-sans text-[11px] font-medium bg-[#FDFCF9] text-[#555555] border border-[#E5E2DC]">
+                    <span
+                      key={`tag-${idx}`}
+                      className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft"
+                    >
                       #{tag}
                     </span>
                   ))}
                   {post.content.mentions?.map((mention, idx) => (
-                    <span key={idx} className="inline-flex items-center px-2 py-0.5 font-sans text-[11px] font-medium bg-[#FFF1E6] text-[#FF6D1F] border border-[#F7D6C1]">
+                    <span
+                      key={`mention-${idx}`}
+                      className="px-2 py-0.5 bg-flame-tint border border-[#F7D6C1] rounded-[3px] font-mono text-[10.5px] text-flame"
+                    >
                       @{mention}
                     </span>
                   ))}
                 </div>
               )}
             </div>
+
+            {/* Why it failed */}
+            {errorDetails && (
+              <div className="flex flex-col gap-2.5">
+                <SectionLabel>{tDetails('failureLabel')}</SectionLabel>
+                <div className="flex flex-col gap-2 p-3.5 bg-[#FCEFEF] border border-[#F5C2C2] rounded-[4px]">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-danger" />
+                    <p className="font-sans text-[12.5px] leading-[18px] text-[#9B1C1C]">{errorDetails.errorMessage}</p>
+                  </div>
+                  {errorDetails.actionableAdvice && (
+                    <div className="flex items-start gap-2 pt-2 border-t border-[#F5C2C2]">
+                      <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#D97706]" />
+                      <p className="font-sans text-[12.5px] leading-[18px] text-[#92400E]">{errorDetails.actionableAdvice}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Media */}
+            {mediaUrls.length > 0 && (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <SectionLabel>{tDetails('mediaLabel')}</SectionLabel>
+                  <SectionMeta>{tDetails('mediaCount', { count: mediaUrls.length })}</SectionMeta>
+                </div>
+                <div className="flex flex-wrap gap-[11px]">
+                  {mediaUrls.map((url, idx) => {
+                    const hasVideoExt = /\.(mp4|mov|avi|webm)$/i.test(url)
+                    const hasImageExt = /\.(jpg|jpeg|png|gif|webp)$/i.test(url)
+                    const isVideo = hasVideoExt || /video\//i.test(url)
+                    const isImage = !isVideo && (hasImageExt || url.includes('generated-image') || url.includes('firebasestorage'))
+                    const imageUrl = getImageUrl(url) || url
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => handleMediaClick(e, mediaUrls, idx)}
+                        aria-label={tDetails('viewMedia', { index: idx + 1 })}
+                        className="w-[104px] h-[70px] shrink-0 relative flex items-center justify-center overflow-hidden bg-band border-[1.5px] border-[#D8D3C9] rounded-[4px] hover:border-ink transition-colors"
+                      >
+                        {isImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={imageUrl}
+                            alt=""
+                            className="w-full h-full object-cover"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                          />
+                        ) : isVideo ? (
+                          <>
+                            <video src={imageUrl} className="w-full h-full object-cover" muted preload="metadata" />
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                              <span className="w-7 h-7 flex items-center justify-center bg-paper/95 rounded-full">
+                                <Play className="w-3.5 h-3.5 text-ink ml-0.5" />
+                              </span>
+                            </span>
+                          </>
+                        ) : (
+                          <span className="flex flex-col items-center gap-1">
+                            <Film className="w-5 h-5 text-[#8C857D]" />
+                            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
+                              {tDetails('mediaFile')}
+                            </span>
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Comment (LinkedIn, published) */}
+            {canComment && (
+              <div className="flex flex-col gap-2.5">
+                <SectionLabel>{tDetails('commentSectionTitle')}</SectionLabel>
+                <textarea
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={tDetails('commentPlaceholder')}
+                  rows={3}
+                  disabled={isCommenting}
+                  className="w-full resize-none px-3 py-2.5 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink placeholder:text-[#8C857D] focus:outline-none focus:border-flame disabled:opacity-60"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-sans text-[11.5px] text-ink-muted">{tDetails('commentHint')}</span>
+                  <button
+                    type="button"
+                    onClick={handleComment}
+                    disabled={isCommenting || !commentText.trim()}
+                    className="shrink-0 flex items-center gap-[7px] px-[13px] py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Send className="w-[13px] h-[13px]" />
+                    {isCommenting ? tDetails('commenting') : tDetails('commentSubmit')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* ── MEDIA ── */}
-          {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="font-sans text-[11px] font-semibold text-[#777777]">{tDetails('media', { count: post.content.mediaUrls.length })}</h3>
-                <span className="font-sans text-[10px] font-medium text-[#777777] bg-[#F0EBE0] px-1.5 py-0.5">{post.content.mediaUrls.length}</span>
-              </div>
-              <div className={cn(
-                'grid gap-2',
-                post.content.mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'
-              )}>
-                {post.content.mediaUrls.map((url, idx) => {
-                  const hasVideoExt = /\.(mp4|mov|avi|webm)$/i.test(url)
-                  const hasImageExt = /\.(jpg|jpeg|png|gif|webp)$/i.test(url)
-                  const isVideo = hasVideoExt || /video\//i.test(url)
-                  const isImage = !isVideo && (hasImageExt || url.includes('generated-image') || url.includes('firebasestorage'))
-                  const imageUrl = getImageUrl(url) || url
-
-                  return (
-                    <div
-                      key={idx}
-                      className={cn(
-                        'relative overflow-hidden border border-[#E5E2DC] bg-[#F0EBE0] cursor-pointer group transition-colors hover:border-[#FF6D1F]',
-                        post.content.mediaUrls!.length === 1 ? 'aspect-video max-h-[260px]' : 'aspect-square'
-                      )}
-                      onClick={(e) => handleMediaClick(e, post.content.mediaUrls || [], idx)}
-                    >
-                      {isImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={imageUrl}
-                          alt={`Media ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                        />
-                      ) : isVideo ? (
-                        <div className="relative w-full h-full">
-                          <video src={imageUrl} className="w-full h-full object-cover" muted preload="metadata" />
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                            <div className="w-9 h-9 rounded-full bg-[#FDFCF9]/95 flex items-center justify-center">
-                              <Play className="h-4 w-4 text-[#1A1A1A] ml-0.5" />
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-1">
-                          <Film className="h-6 w-6 text-[#999999]" />
-                          <span className="font-sans text-[10px] text-[#777777]">media</span>
-                        </div>
+          {/* Right: how it did, and when it happened */}
+          <div className="w-full lg:w-[308px] shrink-0 flex flex-col gap-5">
+            {showPerformance && (
+              <div className="bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
+                <div className="flex items-center justify-between gap-3 px-4 py-3 bg-band border-b-[1.5px] border-ink">
+                  <SectionLabel>{tDetails('performance')}</SectionLabel>
+                  {post.metricsUpdatedAt && (
+                    <SectionMeta>{tDetails('syncedAt', { time: stamp(post.metricsUpdatedAt) })}</SectionMeta>
+                  )}
+                </div>
+                <div className="flex flex-col gap-4 p-[18px]">
+                  <div className="flex items-end gap-3">
+                    <span className="font-ibm-plex text-[38px] leading-[38px] font-bold text-ink tabular-nums">
+                      {formatMetricNumber(impressions)}
+                    </span>
+                    <div className="flex-1 min-w-0 flex flex-col gap-[2px]">
+                      <span className="font-sans text-[14px] font-semibold text-ink">
+                        {tDetails('metricsImpressions')}
+                      </span>
+                      {!hasEngagement && (
+                        <span className="font-sans text-[11.5px] leading-4 text-ink-muted">
+                          {tDetails('noEngagementYet', { platform: platformName })}
+                        </span>
                       )}
                     </div>
-                  )
-                })}
+                  </div>
+
+                  {secondaryMetrics.length > 0 && (
+                    <>
+                      <div className="w-full h-px bg-rule" />
+                      <div className="grid grid-cols-4 gap-y-4">
+                        {secondaryMetrics.map(({ key, icon: Icon, value, label }) => (
+                          <div
+                            key={key}
+                            className="flex flex-col gap-[5px] px-3 [&:nth-child(4n+1)]:pl-0 border-r border-rule [&:nth-child(4n)]:border-r-0 last:border-r-0"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <Icon className="w-3 h-3 shrink-0 text-[#8C857D]" />
+                              <span className="font-mono text-[9px] tracking-[0.06em] text-[#8C857D] truncate">{label}</span>
+                            </span>
+                            <span
+                              className={cn(
+                                'font-mono text-[16px] font-semibold tabular-nums',
+                                value > 0 ? 'text-ink' : 'text-[#D8D3C9]'
+                              )}
+                            >
+                              {formatMetricNumber(value)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {!metrics && (
+                    <span className="font-sans text-[11.5px] leading-4 text-ink-muted">
+                      {tDetails('metricsComingSoon')}
+                    </span>
+                  )}
+                </div>
               </div>
+            )}
+
+            {showPerformance && <div className="w-full h-px bg-rule" />}
+
+            <div className="flex flex-col gap-2.5">
+              <SectionLabel>{tDetails('timeline')}</SectionLabel>
+              <TimelineRow label={tDetails('timelineCreated')} value={stamp(post.createdAt)} />
+              {computedStatus === 'published' ? (
+                <TimelineRow
+                  label={tDetails('timelinePublished')}
+                  value={stamp(post.publishedAt || post.scheduledFor)}
+                  active
+                />
+              ) : (
+                <TimelineRow
+                  label={tDetails('timelineScheduled')}
+                  value={stamp(post.scheduledFor)}
+                  active={computedStatus === 'scheduled'}
+                />
+              )}
+              {post.metricsUpdatedAt && (
+                <TimelineRow label={tDetails('timelineSynced')} value={stamp(post.metricsUpdatedAt)} />
+              )}
             </div>
-          )}
+          </div>
         </div>
 
-        {/* ── FOOTER ── */}
-        <div className="flex items-center gap-3 px-5 py-2.5 border-t border-[#E5E2DC] bg-[#FAF7F1] font-sans text-[10px]">
-          <span className="text-[#777777]">
-            Created <span className="text-[#555555] tabular-nums">{toDate(post.createdAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-          </span>
-          <span className="text-[#D6D2CA]">·</span>
-          <span className="text-[#777777]">
-            Updated <span className="text-[#555555] tabular-nums">{toDate(post.updatedAt).toLocaleString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-          </span>
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-[22px] py-[14px] bg-band border-t-[1.5px] border-ink">
+          <div className="flex items-center gap-[9px]">
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirmation(true)}
+                disabled={isDeleting}
+                className="flex items-center gap-[7px] px-[13px] py-[9px] bg-paper border-[1.5px] border-danger rounded-[4px] font-sans text-[12.5px] font-semibold text-danger hover:bg-[#FCEFEF] transition-colors disabled:opacity-50"
+              >
+                <Trash2 className="w-[13px] h-[13px]" />
+                {tDetails('delete')}
+              </button>
+            )}
+          </div>
+          {/* Duplicate and "Post again" are the same act — the compose reuse
+              flow — so only one of them is ever on screen. An editable post
+              gets Edit as its primary and Duplicate beside it; a published one
+              cannot be edited, and reusing it IS posting it again. */}
+          <div className="flex items-center gap-[9px]">
+            {canEdit ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleReuse}
+                  className="flex items-center gap-[7px] px-[14px] py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors"
+                >
+                  <Copy className="w-[13px] h-[13px]" />
+                  {tDetails('duplicate')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleEdit}
+                  className="flex items-center gap-[7px] px-[15px] py-[9px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  <Pencil className="w-[13px] h-[13px]" />
+                  {tDetails('editPost')}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleReuse}
+                className="flex items-center gap-[7px] px-[15px] py-[9px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                <Repeat2 className="w-[13px] h-[13px]" />
+                {tDetails('postAgain')}
+              </button>
+            )}
+          </div>
         </div>
       </DialogContent>
 
