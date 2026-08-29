@@ -163,8 +163,14 @@ NO_WORKSPACE_MSG = (
     "calls won't need workspace_id again."
 )
 
-NO_ACCOUNT_MSG = (
-    "No Antwork account found for this user. Sign up at https://antwork.io to get started."
+# Reaching this means the user authenticated through OAuth, so an account
+# always exists — the old copy ("No Antwork account found… Sign up") told a
+# user who had signed up seconds earlier to go sign up again. Zero workspaces
+# is the only thing this state actually proves.
+NO_WORKSPACE_YET_MSG = (
+    "This account has no workspace yet. A workspace holds the connected social "
+    "accounts and posts. Create one with `create_workspace`, or finish setup at "
+    "https://antwork.io."
 )
 
 
@@ -174,7 +180,7 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     if not wid:
         workspaces = await get_user_workspaces()
         if not workspaces:
-            return {"error": NO_ACCOUNT_MSG}
+            return {"error": NO_WORKSPACE_YET_MSG}
         if workspace_id:
             return {"error": "Workspace not found or access denied."}
         # Embed the workspace list directly in the error so the model can
