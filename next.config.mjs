@@ -184,6 +184,19 @@ const nextConfig = {
   // Redirects for renamed routes
   async redirects() {
     return [
+      // /connect-ai was the original installer page; /connect replaced it and
+      // the redirect was never written, unlike every other retired URL below.
+      // It has 404'd ever since.
+      {
+        source: '/connect-ai',
+        destination: '/connect',
+        permanent: true,
+      },
+      {
+        source: '/:locale/connect-ai',
+        destination: '/:locale/connect',
+        permanent: true,
+      },
       // Retired 2026-08-13. Connecting an AI is the setup step, not a feature —
       // its body moved to /connect, the canonical installer. Media folded into
       // drafting. The /features index is gone; the landing grid is the list.
