@@ -14,6 +14,31 @@ import {
   Pre,
   ToolTable,
 } from '@/components/docs/docs-page-layout'
+import cliPackage from '../../../../../../packages/cli/package.json'
+
+// The one string a reader comes to this page to copy.
+const INSTALL_COMMAND = 'npm install -g antwork'
+
+// Hoisted so each block's copy button and its rendered text are the same
+// string — a copy control that hands over something other than what is on
+// screen is worse than none.
+const FROM_SOURCE = [
+  'git clone https://github.com/polynode-co/antwork.git',
+  'cd antwork.io && npm ci',
+  'npm run cli:build',
+  'cd packages/cli && npm link',
+]
+
+const TOOL_EXAMPLES = [
+  'antwork tool list_posts status=draft limit=20',
+  'antwork tool get_post_context platform=linkedin',
+  'antwork tool attach_media post_id=abc123 media_urls=@media.json',
+]
+
+const SSH_FORWARD = [
+  'ssh -L 51337:127.0.0.1:51337 your-host',
+  'ANTWORK_CALLBACK_PORT=51337 antwork login',
+]
 
 // Cache for an hour — docs change slowly. Same as /docs/mcp.
 export const revalidate = 3600
@@ -84,6 +109,15 @@ export default async function CliDocsPage({
   const messages = getMessages(locale)
   const t = createTranslator(messages, 'docsCli')
 
+  // Same rule as /docs/mcp: every count on the page reads the rows, so adding
+  // a command changes the chip, the head note and the rail entry at once.
+  const commandRows = t.raw('commands.rows') as CommandRow[]
+  const envRows = t.raw('environment.rows') as CommandRow[]
+  const troubleshootItems = t.raw('troubleshooting.items') as TroubleshootItem[]
+  const commandCount = String(commandRows.length)
+
+  const copy = { copyLabel: t('header.copyLabel'), copiedLabel: t('header.copiedLabel') }
+
   const sections: DocsSection[] = [
     {
       id: 'overview',
@@ -108,19 +142,22 @@ export default async function CliDocsPage({
       content: (
         <>
           <P>{renderInlineCode(t('install.intro'))}</P>
-          <Pre>npm install -g antwork</Pre>
+          <Pre label={t('codeLabels.install')} copyValue={INSTALL_COMMAND} {...copy}>
+            {INSTALL_COMMAND}
+          </Pre>
           <Sub>{t('install.verifyTitle')}</Sub>
-          <Pre>{'antwork --version'}</Pre>
+          <Pre label={t('codeLabels.verify')} copyValue="antwork --version" {...copy}>
+            antwork --version
+          </Pre>
           <P>{renderInlineCode(t('install.verifyNote'))}</P>
           <Sub>{t('install.fromSourceTitle')}</Sub>
           <P>{renderInlineCode(t('install.fromSourceBody'))}</P>
-          <Pre>
-            {[
-              'git clone https://github.com/polynode-co/antwork.git',
-              'cd antwork.io && npm ci',
-              'npm run cli:build',
-              'cd packages/cli && npm link',
-            ].join('\n')}
+          <Pre
+            label={t('codeLabels.fromSource')}
+            copyValue={FROM_SOURCE.join('\n')}
+            {...copy}
+          >
+            {FROM_SOURCE.join('\n')}
           </Pre>
         </>
       ),
@@ -131,13 +168,19 @@ export default async function CliDocsPage({
       content: (
         <>
           <Sub>{t('quickStart.step1Title')}</Sub>
-          <Pre>antwork login</Pre>
+          <Pre label={t('codeLabels.login')} copyValue="antwork login" {...copy}>
+            antwork login
+          </Pre>
           <P>{t('quickStart.step1Body')}</P>
           <Sub>{t('quickStart.step2Title')}</Sub>
-          <Pre>antwork whoami</Pre>
+          <Pre label={t('codeLabels.whoami')} copyValue="antwork whoami" {...copy}>
+            antwork whoami
+          </Pre>
           <P>{t('quickStart.step2Body')}</P>
           <Sub>{t('quickStart.step3Title')}</Sub>
-          <Pre>antwork tools</Pre>
+          <Pre label={t('codeLabels.toolsList')} copyValue="antwork tools" {...copy}>
+            antwork tools
+          </Pre>
           <P>{t('quickStart.step3Body')}</P>
         </>
       ),
@@ -145,10 +188,19 @@ export default async function CliDocsPage({
     {
       id: 'commands',
       title: t('commands.title'),
+      headMeta: t('commands.headMeta', { count: commandCount }),
+      tocMeta: t('toc.commands', { count: commandCount }),
       content: (
         <>
           <P>{renderInlineCode(t('commands.intro'))}</P>
-          <ToolTable rows={t.raw('commands.rows') as CommandRow[]} />
+          <ToolTable
+            rows={commandRows}
+            headers={{
+              name: t('commands.tableHeaders.name'),
+              kind: t('commands.tableHeaders.kind'),
+              desc: t('commands.tableHeaders.desc'),
+            }}
+          />
           <Sub>{t('commands.outputTitle')}</Sub>
           <P>{renderInlineCode(t('commands.outputBody'))}</P>
           <List
@@ -165,12 +217,12 @@ export default async function CliDocsPage({
       content: (
         <>
           <P>{renderInlineCode(t('toolsSection.intro'))}</P>
-          <Pre>
-            {[
-              'antwork tool list_posts status=draft limit=20',
-              'antwork tool get_post_context platform=linkedin',
-              'antwork tool attach_media post_id=abc123 media_urls=@media.json',
-            ].join('\n')}
+          <Pre
+            label={t('codeLabels.toolCalls')}
+            copyValue={TOOL_EXAMPLES.join('\n')}
+            {...copy}
+          >
+            {TOOL_EXAMPLES.join('\n')}
           </Pre>
           <Sub>{t('toolsSection.typingTitle')}</Sub>
           <P>{t('toolsSection.typingBody')}</P>
@@ -205,10 +257,8 @@ export default async function CliDocsPage({
       content: (
         <>
           <P>{t('remote.intro')}</P>
-          <Pre>
-            {['ssh -L 51337:127.0.0.1:51337 your-host', 'ANTWORK_CALLBACK_PORT=51337 antwork login'].join(
-              '\n',
-            )}
+          <Pre label={t('codeLabels.ssh')} copyValue={SSH_FORWARD.join('\n')} {...copy}>
+            {SSH_FORWARD.join('\n')}
           </Pre>
           <P>{t('remote.note')}</P>
         </>
@@ -229,14 +279,24 @@ export default async function CliDocsPage({
     {
       id: 'environment',
       title: t('environment.title'),
-      content: <ToolTable rows={t.raw('environment.rows') as CommandRow[]} />,
+      tocMeta: t('toc.vars', { count: String(envRows.length) }),
+      content: (
+        <ToolTable
+          rows={envRows}
+          headers={{
+            name: t('environment.tableHeaders.name'),
+            desc: t('environment.tableHeaders.desc'),
+          }}
+        />
+      ),
     },
     {
       id: 'troubleshooting',
       title: t('troubleshooting.title'),
+      tocMeta: t('toc.issues', { count: String(troubleshootItems.length) }),
       content: (
         <>
-          {(t.raw('troubleshooting.items') as TroubleshootItem[]).map((item) => (
+          {troubleshootItems.map((item) => (
             <React.Fragment key={item.title}>
               <Sub>{item.title}</Sub>
               <P>{renderInlineCode(item.body)}</P>
@@ -255,7 +315,16 @@ export default async function CliDocsPage({
       lastUpdated={t('header.lastUpdated')}
       lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
       breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
+      metaChips={[
+        { label: t('header.chips.versionLabel'), value: `v${cliPackage.version}` },
+        { label: t('header.chips.commandsLabel'), value: commandCount },
+        { label: t('header.chips.nodeLabel'), value: t('header.chips.nodeValue') },
+        { label: t('header.chips.statusLabel'), value: t('header.chips.statusValue'), dot: true },
+      ]}
+      heroUrl={{ value: INSTALL_COMMAND, ...copy }}
+      heroCta={{ href: '#quick-start', label: t('header.quickStartCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
+      tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
       contactEmail="iker.gonzalez@antwork.io"
       contactTitle={t('contact.title')}

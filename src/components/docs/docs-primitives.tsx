@@ -25,21 +25,38 @@ export function Sub({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Capability list.
+ * Item list.
  *
- * A flame tick rather than the old mono chevron: every item here is something
- * the reader gets, and a check says that without a legend.
+ * `marker="check"` is for a capability list only — things the reader gets.
+ * A tick is an assertion, so on a list of endpoints it means nothing and on
+ * the CLI's "what this is not" it means the opposite of the sentence. The
+ * default chevron makes no claim, which is right for everything else.
  */
-export function List({ items }: { items: React.ReactNode[] }) {
+export function List({
+  items,
+  marker = 'chevron',
+}: {
+  items: React.ReactNode[]
+  marker?: 'chevron' | 'check'
+}) {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map((item, i) => (
         <li key={i} className="flex items-start gap-[11px]">
-          <Check
-            aria-hidden="true"
-            className="w-3.5 h-3.5 shrink-0 mt-[5px] text-flame"
-            strokeWidth={2.5}
-          />
+          {marker === 'check' ? (
+            <Check
+              aria-hidden="true"
+              className="w-3.5 h-3.5 shrink-0 mt-[5px] text-flame"
+              strokeWidth={2.5}
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="shrink-0 font-mono text-[13px] leading-[23px] text-flame"
+            >
+              ›
+            </span>
+          )}
           <span className="flex-1 min-w-0 font-sans text-[14.5px] leading-[23px] text-ink-soft">
             {item}
           </span>
@@ -185,22 +202,29 @@ export function ToolTable({
   headers,
 }: {
   rows: ToolTableRow[]
-  headers?: { name: string; kind: string; desc: string }
+  /** `kind` may be omitted for a table whose rows carry no access level. */
+  headers?: { name: string; kind?: string; desc: string }
 }) {
   const head = headers ?? { name: 'Tool', kind: 'Access', desc: 'What it does' }
+  // An environment-variable table has no access level, and a blank column
+  // under an "ACCESS" header reads as missing data rather than absent data.
+  const showKind = rows.some((r) => r.kind)
+  const columns = showKind
+    ? [head.name, head.kind ?? 'Access', head.desc]
+    : [head.name, head.desc]
   return (
     <div className="border-[1.5px] border-ink rounded-[4px] overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left border-collapse">
           <thead>
             <tr className="bg-band border-b-[1.5px] border-ink">
-              {[head.name, head.kind, head.desc].map((label, i) => (
+              {columns.map((label, i) => (
                 <th
                   key={label}
                   className={cn(
                     'px-4 py-2.5 font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]',
                     i === 0 && 'w-[214px]',
-                    i === 1 && 'w-[118px]'
+                    showKind && i === 1 && 'w-[118px]'
                   )}
                 >
                   {label}
@@ -214,9 +238,11 @@ export function ToolTable({
                 <td className="px-4 py-3 align-top font-mono text-[12.5px] text-ink whitespace-nowrap">
                   {row.name}
                 </td>
-                <td className="px-4 py-3 align-top">
-                  {row.kind ? <KindBadge kind={row.kind} /> : null}
-                </td>
+                {showKind && (
+                  <td className="px-4 py-3 align-top">
+                    {row.kind ? <KindBadge kind={row.kind} /> : null}
+                  </td>
+                )}
                 <td className="px-4 py-3 align-top font-sans text-[13.5px] leading-[22px] text-ink-soft">
                   {renderDesc(row.desc)}
                 </td>

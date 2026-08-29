@@ -1935,12 +1935,27 @@
       "description": "Instala la CLI de Antwork para redactar, programar y publicar en redes sociales desde la línea de comandos. Inicio de sesión en el navegador, sin claves de API ni dependencias."
     },
     "header": {
-      "eyebrow": "DOCS",
+      "eyebrow": "Docs para desarrolladores",
       "title": "Antwork CLI",
       "subtitle": "Redacta, programa y publica desde la terminal, sin abrir un asistente de IA. Inicia sesión una vez en el navegador y automatiza el resto.",
       "lastUpdated": "24 de agosto de 2026",
       "breadcrumbRoot": "Docs",
-      "breadcrumbCurrent": "CLI"
+      "breadcrumbCurrent": "CLI",
+      "chips": {
+        "versionLabel": "Versión",
+        "commandsLabel": "Comandos",
+        "nodeLabel": "Node",
+        "nodeValue": "20.9+",
+        "statusLabel": "Estado",
+        "statusValue": "Temprano"
+      },
+      "copyLabel": "Copiar",
+      "copiedLabel": "Copiado",
+      "quickStartCta": "Empezar",
+      "tocHelp": {
+        "title": "¿Falta un comando?",
+        "body": "El passthrough en crudo llega a todas las tools del servidor. Ejecuta antwork tools para listarlas."
+      }
     },
     "overview": {
       "title": "Resumen",
@@ -2006,7 +2021,13 @@
         "`0` — correcto",
         "`1` — la operación falló (cuota agotada, cuenta desconectada, id incorrecto)",
         "`2` — uso incorrecto (opción desconocida, `key=value` mal formado)"
-      ]
+      ],
+      "headMeta": "{count} comandos",
+      "tableHeaders": {
+        "name": "Comando",
+        "kind": "Acceso",
+        "desc": "Qué hace"
+      }
     },
     "toolsSection": {
       "title": "Llamar a herramientas",
@@ -2064,7 +2085,11 @@
           "name": "ANTWORK_DEBUG",
           "desc": "Muestra la traza completa cuando algo falla."
         }
-      ]
+      ],
+      "tableHeaders": {
+        "name": "Variable",
+        "desc": "Qué hace"
+      }
     },
     "troubleshooting": {
       "title": "Resolución de problemas",
@@ -2103,6 +2128,21 @@
       "automate": "Qué puedes automatizar",
       "socials": "Todas las plataformas",
       "index": "Toda la documentación"
+    },
+    "toc": {
+      "commands": "{count} comandos",
+      "vars": "{count} vars",
+      "issues": "{count} problemas"
+    },
+    "codeLabels": {
+      "install": "Instalación",
+      "verify": "Verificar",
+      "fromSource": "Desde el código",
+      "login": "Iniciar sesión",
+      "whoami": "Comprobar la sesión",
+      "toolsList": "Listar las tools",
+      "toolCalls": "Llamadas a tools",
+      "ssh": "Por SSH"
     }
   },
   "docsMcpClient": {

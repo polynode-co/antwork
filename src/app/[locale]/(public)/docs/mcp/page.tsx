@@ -139,7 +139,7 @@ export default async function McpDocsPage({
             ))}
           </P>
           <Sub>{t('overview.whatYouCanDoTitle')}</Sub>
-          <List items={t.raw('overview.capabilities') as string[]} />
+          <List marker="check" items={t.raw('overview.capabilities') as string[]} />
           <Pre
             label={t('overview.serverUrlTitle')}
             copyValue={SERVER_URL}
