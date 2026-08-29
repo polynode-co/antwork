@@ -157,7 +157,7 @@ export default async function ComparePostPage({
       <LandingHeader />
 
       <article className="pb-20">
-        <div className="max-w-[1280px] mx-auto mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10">
+        <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10">
           {/* Back link */}
           <div className="pt-10">
             <Link

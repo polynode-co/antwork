@@ -166,7 +166,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
         }
         cta={{
-          href: '/connect',
+          href: '/login',
           label: t.ctaButton,
           secondary: { href: '#connect', label: t.heroSecondary },
         }}

@@ -1514,7 +1514,7 @@
       "index": "All documentation"
     },
     "callouts": {
-      "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/connect (free plan available) before adding the connector.",
+      "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/login (free plan available) before adding the connector.",
       "signupFirstStrong": "Sign up first.",
       "toolSchemas": "Tool argument schemas are introspected from the server live — connect a client and call tools/list to see the canonical JSON Schemas with required fields and types.",
       "rawOutput": "Clients that don't support MCP Apps still get the raw tool output — the UI is purely a presentation layer."

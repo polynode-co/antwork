@@ -513,7 +513,16 @@ export function ClosingCta({
   title,
   body,
   button,
-  href = '/connect',
+  /**
+   * Signup, not /connect.
+   *
+   * /connect hands a visitor the config to paste and never mentions that the
+   * OAuth consent needs an Antwork account, so following it dead-ends. It drew
+   * real connect attempt happened in the workspace. Signup is also where the
+   * journey already works: /login lands on /home, and /home opens a workspace
+   * on its connections tab.
+   */
+  href = '/login',
 }: {
   title: string
   body: string

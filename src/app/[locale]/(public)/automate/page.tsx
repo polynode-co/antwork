@@ -134,7 +134,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           { label: t.chipStart, value: t.chipStartValue, accent: true },
         ]}
         cta={{
-          href: '/connect',
+          href: '/login',
           label: t.ctaButton,
           secondary: { href: '#clients', label: t.heroSecondary },
         }}

@@ -85,7 +85,7 @@ export default async function ConnectPage({
       <LandingHeader />
 
       <main className="flex-1">
-        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-16 md:py-24 max-w-[1100px] mx-auto w-full flex flex-col gap-12">
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-16 md:py-24 flex flex-col gap-12">
           <div className="flex flex-col gap-5 max-w-[760px]">
             <h1 className="font-semibold text-[#1A1A1A] text-[40px] md:text-[56px] leading-[1.05] tracking-[-0.015em]">
               {headlineLines.map((line, i) => (

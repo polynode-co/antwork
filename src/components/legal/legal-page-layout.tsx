@@ -48,7 +48,7 @@ export function LegalPageLayout({ title, subtitle, lastUpdated, sections, contac
       <div className="border-t border-[#E5E2DC]" />
 
       {/* Body: TOC + content */}
-      <div className="max-w-[1200px] mx-auto mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-12 flex gap-12 lg:gap-16">
+      <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 py-12 flex gap-12 lg:gap-16">
         <LegalToc items={sections.map((s) => ({ id: s.id, title: s.title }))} />
 
         <main className="flex-1 min-w-0 max-w-[760px]">
