@@ -127,10 +127,21 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           </>
         }
         lede={t.lede}
+        chips={[
+          { label: t.chipClients, value: String(clients.length) },
+          { label: t.chipPlatforms, value: String(platformCount) },
+          { label: t.chipKeys, value: '0' },
+          { label: t.chipStart, value: t.chipStartValue, accent: true },
+        ]}
+        cta={{
+          href: '/connect',
+          label: t.ctaButton,
+          secondary: { href: '#clients', label: t.heroSecondary },
+        }}
       />
 
       {/* Client grid */}
-      <Section title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>
+      <Section id="clients" title={t.clientsTitle} meta={t.counts(clients.length, platformCount)}>
         <div className={GRID_4}>
           {clients.map((c) => (
             <CardLink
@@ -218,6 +229,12 @@ const LABELS = {
   en: {
     eyebrow: 'Automate',
     clientsTitle: 'Every assistant that can drive it.',
+    chipClients: 'Clients',
+    chipPlatforms: 'Platforms',
+    chipKeys: 'API keys',
+    chipStart: 'To start',
+    chipStartValue: 'free',
+    heroSecondary: 'See the clients',
     h1a: 'Automate your socials from',
     h1b: 'the AI you already use',
     lede: 'Antwork connects over MCP, so drafting, scheduling and publishing happen in the assistant you already work in. One consent screen, no API key, and the same eight platforms whichever one you pick.',
@@ -272,6 +289,12 @@ const LABELS = {
   es: {
     eyebrow: 'Automatiza',
     clientsTitle: 'Los asistentes que pueden manejarlo.',
+    chipClients: 'Clientes',
+    chipPlatforms: 'Plataformas',
+    chipKeys: 'Claves API',
+    chipStart: 'Empezar',
+    chipStartValue: 'gratis',
+    heroSecondary: 'Ver los clientes',
     h1a: 'Automatiza tus redes desde',
     h1b: 'la IA que ya usas',
     lede: 'Antwork se conecta por MCP, así que redactar, programar y publicar ocurre en el asistente en el que ya trabajas. Una pantalla de consentimiento, sin claves de API, y las mismas ocho plataformas elijas el que elijas.',

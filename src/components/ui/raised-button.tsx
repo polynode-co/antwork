@@ -2,6 +2,7 @@ import React from 'react'
 import { cn } from '@/lib/utils'
 
 type Variant = 'primary' | 'neutral'
+export type RaisedSize = 'sm' | 'md' | 'lg'
 
 /**
  * The raised look on its own: ink border, hard offset shadow, and the
@@ -18,8 +19,39 @@ const variants: Record<Variant, string> = {
   neutral: 'bg-paper text-ink',
 }
 
-export function raisedClass(variant: Variant = 'neutral', className?: string) {
-  return cn(base, variants[variant], className)
+/**
+ * Three sizes, and only three.
+ *
+ * Before this there were six geometries across the public site — 13/2, 15/9,
+ * 15/10, 17/11, 18/11 and 22/13 — for what a reader sees as small, default and
+ * large. Nothing chose between them; each call site invented its own padding,
+ * so the same button was a different size on the header, the docs rail and the
+ * closing panel of a marketing page.
+ *
+ * `md` is the header's at-rest button, because that is the one button on every
+ * page and the one everything else is compared against.
+ */
+const sizes: Record<RaisedSize, string> = {
+  sm: 'gap-[7px] px-[13px] py-2 rounded-[4px] font-sans text-[13px] font-semibold',
+  md: 'gap-2 px-[18px] py-[11px] rounded-[4px] font-sans text-[14px] font-semibold',
+  lg: 'gap-2 px-[22px] py-[13px] rounded-[4px] font-sans text-[15px] font-semibold',
+}
+
+export function raisedClass(
+  variant: Variant = 'neutral',
+  className?: string,
+  size?: RaisedSize
+) {
+  return cn(base, variants[variant], size && sizes[size], className)
+}
+
+/** Sized shorthand, so a call site names a size instead of typing padding. */
+export function raisedButtonClass(
+  variant: Variant = 'neutral',
+  size: RaisedSize = 'md',
+  className?: string
+) {
+  return cn(base, variants[variant], sizes[size], className)
 }
 
 /**

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
-import { raisedClass } from '@/components/ui/raised-button'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { useAuth } from '@/components/auth/auth-context'
 
 type FooterLink = { label: string; href: string; external?: boolean }
@@ -156,7 +156,8 @@ export function LandingFooter() {
 
   return (
     <footer className="bg-band border-t border-[#D8D3C9]">
-      <div className="px-6 md:px-12 lg:px-[80px] pt-14 md:pt-[58px] pb-[34px] flex flex-col gap-11">
+      <div className="px-[18px] md:px-10">
+        <div className="mx-auto w-full max-w-[1280px] pt-14 md:pt-[58px] pb-[34px] flex flex-col gap-11">
         <div className="flex flex-col xl:flex-row gap-10 xl:gap-14">
           {/* Brand */}
           <div className="flex flex-col gap-4 xl:w-[352px] xl:shrink-0">
@@ -206,9 +207,11 @@ export function LandingFooter() {
             </div>
           ))}
         </div>
+        </div>
       </div>
 
-      <div className="bg-paper border-t border-[#D8D3C9] px-6 md:px-12 lg:px-[80px] py-[18px] flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="bg-paper border-t border-[#D8D3C9] px-[18px] md:px-10">
+        <div className="mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex items-center gap-4">
           <span className="font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
           <span className="hidden sm:block w-px h-3.5 bg-[#D8D3C9]" />
@@ -241,11 +244,12 @@ export function LandingFooter() {
             something can answer the question. */}
         <Link
           href={isAuthed ? '/home' : '/login'}
-          className={raisedClass('neutral', 'gap-[7px] px-[13px] py-2 rounded-[4px] font-sans text-[13px] font-semibold')}
+          className={raisedButtonClass('neutral', 'sm')}
         >
           {isAuthed ? tHeader('goToApp') : t('signIn')}
           <ArrowRight className="w-[13px] h-[13px]" />
         </Link>
+        </div>
       </div>
     </footer>
   )

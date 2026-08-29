@@ -162,6 +162,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           { label: t.statKeys, value: '0' },
           { label: t.statFree, value: t.statFreeValue, accent: true },
         ]}
+        cta={{
+          href: '/connect',
+          label: t.ctaButton,
+          secondary: { href: '#connect', label: t.heroSecondary },
+        }}
         aside={
           <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
@@ -183,7 +188,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       {/* Quick start — the same three steps the leaves carry, so the hub is a
           real starting point rather than a directory. */}
-      <Section title={t.quickStart}>
+      <Section id="connect" title={t.quickStart}>
         <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {clientAngle.steps.map((step, i) => (
             <li
@@ -285,6 +290,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 const LABELS = {
   en: {
     eyebrow: 'Automate',
+    heroSecondary: 'Connect it',
     h1Lead: 'Automate your socials with',
     oneCommand: 'One command',
     onePaste: 'One value to paste',
@@ -311,6 +317,7 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
+    heroSecondary: 'Cómo conectarlo',
     h1Lead: 'Automatiza tus redes con',
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',

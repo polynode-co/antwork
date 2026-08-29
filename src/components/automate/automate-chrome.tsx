@@ -2,7 +2,8 @@ import React from 'react'
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { ArrowRight } from 'lucide-react'
-import { raisedClass } from '@/components/ui/raised-button'
+import { raisedButtonClass } from '@/components/ui/raised-button'
+import { Band, SITE_BAND, SITE_COLUMN } from '@/components/ui/site-container'
 import { cn } from '@/lib/utils'
 
 /**
@@ -26,8 +27,11 @@ import { cn } from '@/lib/utils'
  * read as texture, not as eight things you can press.
  */
 
-/** One horizontal rhythm for every band on these pages. */
-export const GUTTER = 'px-6 md:px-12 lg:px-[80px]'
+/**
+ * One horizontal rhythm for every band on these pages, and it is the site's,
+ * not this cluster's. See `site-container.tsx`.
+ */
+export const GUTTER = cn(SITE_BAND, SITE_COLUMN)
 
 /* -------------------------------------------------------------------------- */
 /* Bands                                                                       */
@@ -45,13 +49,12 @@ export function ContextBar({
   note?: string
 }) {
   return (
-    <div className="bg-band border-b border-[#D8D3C9]">
-      <div
-        className={cn(
-          GUTTER,
-          'flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3'
-        )}
-      >
+    <Band
+      as="div"
+      outerClassName="bg-band border-b border-[#D8D3C9]"
+      className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3"
+    >
+      <>
         <nav aria-label={crumbs[0]?.label} className="flex items-center gap-[9px] min-w-0">
           {crumbs.map((crumb, i) => (
             <React.Fragment key={`${crumb.label}-${i}`}>
@@ -88,8 +91,8 @@ export function ContextBar({
             {note}
           </span>
         )}
-      </div>
-    </div>
+      </>
+    </Band>
   )
 }
 
@@ -137,6 +140,7 @@ export function AutomateHero({
   lede,
   chips,
   mark,
+  cta,
   aside,
 }: {
   eyebrow: string
@@ -145,14 +149,24 @@ export function AutomateHero({
   chips?: Chip[]
   /** Identity marker above the eyebrow — the client logo, or client × platform. */
   mark?: React.ReactNode
+  /**
+   * The primary action, under the chips.
+   *
+   * `/docs/mcp` puts one here and these pages had none: every route in the
+   * cluster argued for connecting an assistant and then made the reader scroll
+   * past four sections to a closing panel to do it. `secondary` is the quiet
+   * in-page jump beside it.
+   */
+  cta?: { href: string; label: string; secondary?: { href: string; label: string } }
   /** Optional right-hand column — the install block on a leaf. */
   aside?: React.ReactNode
 }) {
   return (
-    <div className="border-b border-rule">
-      <section
-        className={cn(GUTTER, 'flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-14 pt-10 md:pt-[54px] pb-9 md:pb-12')}
-      >
+    <Band
+      outerClassName="border-b border-rule"
+      className="flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-14 pt-10 md:pt-[54px] pb-9 md:pb-12"
+    >
+      <>
         <div className="flex-1 min-w-0 flex flex-col gap-6">
           {mark}
           <div className="flex flex-col gap-3.5">
@@ -167,10 +181,24 @@ export function AutomateHero({
             </p>
           </div>
           {chips && chips.length > 0 && <ChipRow chips={chips} />}
+          {cta && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={cta.href as never} className={raisedButtonClass('primary', 'md')}>
+                {cta.label}
+                <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+              </Link>
+              {cta.secondary && (
+                <a href={cta.secondary.href} className={raisedButtonClass('neutral', 'md')}>
+                  {cta.secondary.label}
+                  <ArrowRight aria-hidden="true" className="w-[15px] h-[15px] text-flame" strokeWidth={2.5} />
+                </a>
+              )}
+            </div>
+          )}
         </div>
         {aside && <div className="w-full lg:w-[420px] shrink-0">{aside}</div>}
-      </section>
-    </div>
+      </>
+    </Band>
   )
 }
 
@@ -204,12 +232,15 @@ export function SectionHead({
 
 /** A titled band of the page: head, optional intro, then whatever follows. */
 export function Section({
+  id,
   title,
   meta,
   intro,
   children,
   className,
 }: {
+  /** Anchor target, so a hero CTA can jump straight to the section. */
+  id?: string
   title: string
   meta?: string
   intro?: string
@@ -217,13 +248,13 @@ export function Section({
   className?: string
 }) {
   return (
-    <section className={cn(GUTTER, 'flex flex-col gap-5 pt-12 md:pt-16', className)}>
+    <Band id={id} className={cn('flex flex-col gap-5 pt-12 md:pt-16 scroll-mt-24', className)}>
       <SectionHead title={title} meta={meta} />
       {intro && (
         <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[74ch]">{intro}</p>
       )}
       {children}
-    </section>
+    </Band>
   )
 }
 
@@ -423,10 +454,7 @@ export function InstallBlock({
         </span>
         <a
           href={facts.deeplinkUrl}
-          className={raisedClass(
-            'primary',
-            'self-start gap-2 px-[17px] py-[11px] rounded-[4px] font-sans text-[14px] font-semibold'
-          )}
+          className={raisedButtonClass('primary', 'md', 'self-start')}
         >
           {labels.installButton(facts.name)}
           <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -458,7 +486,7 @@ export function OnwardLinks({
   links: { href: string; label: string }[]
 }) {
   return (
-    <section className={cn(GUTTER, 'flex flex-col gap-4 pt-12 md:pt-16')}>
+    <Band className="flex flex-col gap-4 pt-12 md:pt-16">
       <div className="flex items-center gap-4">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
           {label}
@@ -470,17 +498,14 @@ export function OnwardLinks({
           <Link
             key={link.href}
             href={link.href as never}
-            className={raisedClass(
-              'neutral',
-              'gap-2 px-[15px] py-[10px] rounded-[4px] font-sans text-[13.5px] font-semibold'
-            )}
+            className={raisedButtonClass('neutral', 'sm')}
           >
             {link.label}
             <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-flame" strokeWidth={2.5} />
           </Link>
         ))}
       </div>
-    </section>
+    </Band>
   )
 }
 
@@ -496,7 +521,7 @@ export function ClosingCta({
   href?: string
 }) {
   return (
-    <section className={cn(GUTTER, 'pt-12 md:pt-16 pb-16 md:pb-20')}>
+    <Band className="pt-12 md:pt-16 pb-16 md:pb-20">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-7 px-7 md:px-11 py-9 md:py-11 bg-ink rounded-[4px]">
         <div className="flex flex-col gap-2.5 max-w-[620px]">
           <h2 className="font-ibm-plex text-[26px] md:text-[34px] font-bold leading-[1.1] text-paper">
@@ -506,15 +531,12 @@ export function ClosingCta({
         </div>
         <Link
           href={href as never}
-          className={raisedClass(
-            'primary',
-            'shrink-0 gap-2 px-[22px] py-[13px] rounded-[4px] border-paper font-sans text-[15px] font-semibold'
-          )}
+          className={raisedButtonClass('primary', 'lg', 'shrink-0 border-paper')}
         >
           {button}
           <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
         </Link>
       </div>
-    </section>
+    </Band>
   )
 }

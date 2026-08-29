@@ -165,6 +165,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <Mark mark={platformMark} label={p.displayName} size="lg" />
           </div>
         }
+        cta={{
+          href: '/connect',
+          label: t.ctaButton,
+          secondary: { href: '#connect', label: t.heroSecondary },
+        }}
         aside={
           <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
@@ -434,6 +439,7 @@ function sectionIdsFor(rendersPanels: boolean): SectionId[] {
 const LABELS = {
   en: {
     eyebrow: 'Automate',
+    heroSecondary: 'Connect it',
     h1Lead: (p: string) => `Automate ${p} with`,
     oneCommand: 'One command',
     onePaste: 'One value to paste',
@@ -486,6 +492,7 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
+    heroSecondary: 'Cómo conectarlo',
     h1Lead: (p: string) => `Automatiza ${p} con`,
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',

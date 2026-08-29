@@ -3,7 +3,8 @@ import { Link } from '@/i18n/routing'
 import { ArrowRight } from 'lucide-react'
 import { DocsToc } from '@/components/docs/docs-toc'
 import { CopyButton } from '@/components/docs/copy-button'
-import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import { raisedButtonClass, raisedCardClass } from '@/components/ui/raised-button'
+import { Band } from '@/components/ui/site-container'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { P } from '@/components/docs/docs-primitives'
@@ -93,20 +94,17 @@ export function DocsPageLayout({
   tocHelp,
   crossLinks,
 }: DocsPageLayoutProps) {
-  // Capped at the header's own 1280, so a 1440 window renders the canvas
-  // exactly and a 27" one stops growing instead of stretching a paragraph to
-  // 200 characters. The footer is deliberately full-bleed and stays that way.
-  const gutter = 'w-full max-w-[1280px] mx-auto px-6 md:px-12 lg:px-[80px]'
-
   return (
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
       {(breadcrumb?.length || lastUpdated) && (
-        <div className="bg-band border-b border-[#D8D3C9]">
-        <div
-          className={cn(gutter, 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3')}
+        <Band
+          as="div"
+          outerClassName="bg-band border-b border-[#D8D3C9]"
+          className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3"
         >
+          <>
           {breadcrumb && breadcrumb.length > 0 ? (
             <nav
               aria-label={breadcrumb[0]}
@@ -143,12 +141,14 @@ export function DocsPageLayout({
               {lastUpdatedLabel} {lastUpdated}
             </span>
           )}
-        </div>
-        </div>
+          </>
+        </Band>
       )}
 
-      <div className="border-b border-rule">
-      <section className={cn(gutter, 'flex flex-col gap-6 pt-10 md:pt-[54px] pb-9 md:pb-11')}>
+      <Band
+        outerClassName="border-b border-rule"
+        className="flex flex-col gap-6 pt-10 md:pt-[54px] pb-9 md:pb-11"
+      >
         <div className="flex flex-col gap-3.5">
           <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
             {eyebrow}
@@ -201,10 +201,7 @@ export function DocsPageLayout({
             {heroCta && (
               <a
                 href={heroCta.href}
-                className={raisedClass(
-                  'primary',
-                  'gap-2 px-[17px] py-[11px] rounded-[4px] font-sans text-[14px] font-semibold'
-                )}
+                className={raisedButtonClass('primary', 'md')}
               >
                 {heroCta.label}
                 <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
@@ -212,10 +209,9 @@ export function DocsPageLayout({
             )}
           </div>
         )}
-      </section>
-      </div>
+      </Band>
 
-      <div className={cn(gutter, 'flex gap-10 lg:gap-16 pt-10 md:pt-11 pb-16 md:pb-[72px]')}>
+      <Band as="div" className="flex gap-10 lg:gap-16 pt-10 md:pt-11 pb-16 md:pb-[72px]">
         <DocsToc
           items={sections.map((s) => ({
             id: s.id,
@@ -260,10 +256,7 @@ export function DocsPageLayout({
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={raisedClass(
-                      'neutral',
-                      'gap-2 px-[15px] py-[10px] rounded-[4px] font-sans text-[13.5px] font-semibold'
-                    )}
+                    className={raisedButtonClass('neutral', 'sm')}
                   >
                     {link.label}
                     <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 text-flame" strokeWidth={2.5} />
@@ -273,7 +266,7 @@ export function DocsPageLayout({
             </div>
           ) : null}
         </main>
-      </div>
+      </Band>
 
       <LandingFooter />
     </div>
