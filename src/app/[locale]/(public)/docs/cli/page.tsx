@@ -14,7 +14,7 @@ import {
   Pre,
   ToolTable,
 } from '@/components/docs/docs-page-layout'
-import cliPackage from '../../../../../../packages/cli/package.json'
+import { CLI_VERSION } from '@/lib/cli-version'
 
 // The one string a reader comes to this page to copy.
 const INSTALL_COMMAND = 'npm install -g antwork'
@@ -316,7 +316,7 @@ export default async function CliDocsPage({
       lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
       breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
       metaChips={[
-        { label: t('header.chips.versionLabel'), value: `v${cliPackage.version}` },
+        { label: t('header.chips.versionLabel'), value: `v${CLI_VERSION}` },
         { label: t('header.chips.commandsLabel'), value: commandCount },
         { label: t('header.chips.nodeLabel'), value: t('header.chips.nodeValue') },
         { label: t('header.chips.statusLabel'), value: t('header.chips.statusValue'), dot: true },
