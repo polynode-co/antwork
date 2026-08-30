@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -10,9 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { PlatformError, PlatformSuccess, ScheduledPost } from '@/types/database'
 
 export interface DeletePostConfirmResult {
@@ -64,6 +65,8 @@ export function DeletePostConfirmationDialog({
   isDeleting = false,
   post,
 }: DeletePostConfirmationDialogProps) {
+  const t = useTranslations('posts.delete')
+  const tCommon = useTranslations('common')
   const isPublished = post?.status === 'published'
   const publishedPlatforms = getPublishedPlatforms(post?.platformStatus)
   const deletablePublishedPlatforms = publishedPlatforms.filter(p => (DELETABLE_PLATFORMS as readonly string[]).includes(p))
@@ -94,66 +97,63 @@ export function DeletePostConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="bg-white border border-gray-300">
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
-            <Trash2 className="h-5 w-5 text-red-600"/>
-            Delete Post
+          <AlertDialogTitle className="flex items-center gap-2.5">
+            <Trash2 className="h-[18px] w-[18px] shrink-0 text-danger" />
+            {t('title')}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-gray-600 pt-2">
-            {isPublished && publishedPlatforms.length > 0 ? (
-              <>
-                This removes the post from Antwork. It will remain live on{' '}
-                {publishedPlatforms.map(p => PLATFORM_LABELS[p] || p).join(', ')} unless you also
-                delete it there.
-              </>
-            ) : (
-              <>Are you sure you want to delete this post? This action cannot be undone.</>
-            )}
+          <AlertDialogDescription>
+            {isPublished && publishedPlatforms.length > 0
+              ? t('publishedMessage', {
+                  platforms: publishedPlatforms.map(p => PLATFORM_LABELS[p] || p).join(', '),
+                })
+              : t('message')}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         {isPublished && deletablePublishedPlatforms.length > 0 && (
-          <div className="mt-1 space-y-2 rounded-md border border-gray-200 bg-gray-50 p-3">
-            <p className="text-xs font-medium text-palette-navy">
-              Also delete from:
+          <div className="flex flex-col gap-2.5 px-4 py-3 bg-band border border-rule rounded-[4px]">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-muted">
+              {t('alsoDeleteFrom')}
             </p>
             {deletablePublishedPlatforms.map(platform => (
               <label
                 key={platform}
-                className="flex items-center gap-2 text-sm text-palette-dark cursor-pointer"
+                className="flex items-center gap-2.5 font-sans text-[13px] text-ink cursor-pointer"
               >
                 <Checkbox
                   checked={selectedPlatforms.has(platform)}
                   onCheckedChange={() => togglePlatform(platform)}
                   disabled={isDeleting}
+                  className="rounded-[2px] border-ink shadow-none data-[state=checked]:bg-flame data-[state=checked]:border-ink data-[state=checked]:text-white"
                 />
                 {PLATFORM_LABELS[platform] || platform}
               </label>
             ))}
             {nonDeletablePublishedPlatforms.length > 0 && (
-              <p className="pt-1 text-xs text-gray-500">
-                {nonDeletablePublishedPlatforms.map(p => PLATFORM_LABELS[p] || p).join(', ')} must
-                be removed from the platform&apos;s own app.
+              <p className="font-sans text-[12px] text-ink-muted leading-[1.5]">
+                {t('notDeletableNote', {
+                  platforms: nonDeletablePublishedPlatforms
+                    .map(p => PLATFORM_LABELS[p] || p)
+                    .join(', '),
+                })}
               </p>
             )}
           </div>
         )}
 
         <AlertDialogFooter>
-          <AlertDialogCancel
-            disabled={isDeleting}
-            className="border-gray-300 hover:bg-gray-50 text-palette-dark"
-          >
-            Cancel
-          </AlertDialogCancel>
-          <Button
+          <AlertDialogCancel disabled={isDeleting}>{tCommon('cancel')}</AlertDialogCancel>
+          {/* Not the default close-on-click: the delete is async and the dialog
+              has to stay up, disabled, until it resolves. */}
+          <AlertDialogAction
+            variant="destructive"
             onClick={handleConfirm}
             disabled={isDeleting}
-            className="bg-red-600 text-white focus:ring-red-600"
           >
-            {isDeleting ? 'Deleting...' : 'Delete Post'}
-          </Button>
+            {isDeleting ? t('deleting') : t('title')}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

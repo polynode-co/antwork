@@ -651,12 +651,12 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
         </form>
 
         <AlertDialog open={deleteOpen} onOpenChange={(v) => !deleting && setDeleteOpen(v)}>
-          <AlertDialogContent className="rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_6px_0_0_theme(colors.lift)]">
+          <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle className="font-ibm-plex text-[20px] font-bold text-ink">
+              <AlertDialogTitle>
                 {t('deleteDialogTitle')}
               </AlertDialogTitle>
-              <AlertDialogDescription className="font-sans text-[13px] text-ink-soft leading-[1.55]">
+              <AlertDialogDescription>
                 {t('deleteDialogDescription', { name: currentWorkspace?.name ?? '' })}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -676,14 +676,12 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
               />
             </div>
 
-            <AlertDialogFooter className="gap-2.5">
-              <AlertDialogCancel
-                disabled={deleting}
-                className="px-[17px] py-[11px] h-auto bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink hover:bg-band"
-              >
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>
                 {t('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction
+                variant="destructive"
                 onClick={(e) => {
                   e.preventDefault()
                   handleDelete()
@@ -693,7 +691,6 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                   !currentWorkspace ||
                   deleteConfirmText.trim() !== (currentWorkspace?.name ?? '').trim()
                 }
-                className="px-[18px] py-[11px] h-auto bg-danger border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white hover:bg-danger/90"
               >
                 {deleting ? t('deleteConfirming') : t('deleteShort')}
               </AlertDialogAction>

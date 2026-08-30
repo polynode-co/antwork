@@ -26,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { useTranslations } from 'next-intl'
 import { activation } from '@/lib/analytics'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
@@ -1774,20 +1774,22 @@ export default function ComposePage() {
 
       {/* Unsaved Changes Confirmation Dialog */}
       <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
-        <AlertDialogContent className="bg-paper border-2 border-rule max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
+        <AlertDialogContent className="max-w-xl w-[calc(100%-2rem)] sm:max-w-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
-              <Save className="h-5 w-5 text-palette-navy flex-shrink-0" />
+            <AlertDialogTitle className="flex items-center gap-2.5">
+              <Save className="h-[18px] w-[18px] shrink-0 text-flame" />
               <span>{tUnsaved('title')}</span>
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-palette-navy/70 pt-2">
+            <AlertDialogDescription>
               {tUnsaved('description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-2 sm:justify-end">
-            <AlertDialogCancel 
+          {/* Three ways out, so the order is set explicitly: on a phone the
+              primary sits on top, on a wide footer it sits on the right. */}
+          <AlertDialogFooter className="flex-col sm:flex-row sm:justify-end">
+            <AlertDialogCancel
               disabled={isSaving}
-              className="border-rule hover:bg-band w-full sm:w-auto order-3 sm:order-1"
+              className="w-full sm:w-auto order-3 sm:order-1 justify-center"
               onClick={() => {
                 setShowUnsavedChangesDialog(false)
                 setPendingDraftToLoad(null)
@@ -1795,21 +1797,30 @@ export default function ComposePage() {
             >
               {tUnsaved('cancel')}
             </AlertDialogCancel>
-            <Button
+            <button
+              type="button"
               onClick={handleDiscardAndLoadDraft}
               disabled={isSaving}
-              variant="outline"
-              className="border-rule hover:bg-band w-full sm:w-auto order-2 whitespace-normal sm:whitespace-nowrap"
+              className={raisedButtonClass(
+                'neutral',
+                'sm',
+                'w-full sm:w-auto order-2 justify-center whitespace-normal sm:whitespace-nowrap'
+              )}
             >
               {tUnsaved('discardAndLoad')}
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={handleSaveAndLoadDraft}
               disabled={isSaving}
-              className="bg-palette-navy text-white hover:bg-palette-navy/90 w-full sm:w-auto order-1 sm:order-3 whitespace-normal sm:whitespace-nowrap"
+              className={raisedButtonClass(
+                'primary',
+                'sm',
+                'w-full sm:w-auto order-1 sm:order-3 justify-center whitespace-normal sm:whitespace-nowrap'
+              )}
             >
               {isSaving ? tUnsaved('saving') : tUnsaved('saveAndLoad')}
-            </Button>
+            </button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

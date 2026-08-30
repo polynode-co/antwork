@@ -3826,7 +3826,10 @@
       "title": "Eliminar publicación",
       "message": "¿Estás seguro de que deseas eliminar esta publicación? Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "deleting": "Eliminando..."
+      "deleting": "Eliminando...",
+      "publishedMessage": "Esto elimina la publicación de Antwork. Seguirá publicada en {platforms} a menos que también la elimines allí.",
+      "alsoDeleteFrom": "Eliminar también de",
+      "notDeletableNote": "{platforms} debe eliminarse desde la propia aplicación de la plataforma."
     },
     "pagination": {
       "showing": "Mostrando {start} a {end} de {total} {post}",

@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { RaisedButton, raisedClass } from '@/components/ui/raised-button'
+import { RaisedButton } from '@/components/ui/raised-button'
 import { useRouter, usePathname } from '@/i18n/routing'
 import { useLocale, useTranslations } from 'next-intl'
 import { localeConfig, locales } from '@/i18n/config'
@@ -405,12 +405,12 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                         {isDeleting ? tDeleteAccount('deleting') : tDeleteAccount('delete')}
                       </button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="bg-paper border-[1.5px] border-ink rounded-[4px] max-w-lg">
+                    <AlertDialogContent className="max-w-lg">
                       <AlertDialogHeader>
-                        <AlertDialogTitle className="font-ibm-plex text-[18px] font-bold text-ink">
+                        <AlertDialogTitle className="text-[18px]">
                           {tDeleteAccount('confirmTitle')}
                         </AlertDialogTitle>
-                        <AlertDialogDescription className="font-sans text-[13px] text-ink-soft leading-relaxed">
+                        <AlertDialogDescription>
                           {tDeleteAccount('confirmQuestion')}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
@@ -430,19 +430,14 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                       <p className="font-sans text-[12.5px] font-semibold text-danger">
                         {tDeleteAccount('cannotUndone')}
                       </p>
-                      <AlertDialogFooter className="gap-2.5">
-                        <AlertDialogCancel
-                          className={raisedClass(
-                            'neutral',
-                            'px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold'
-                          )}
-                        >
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>
                           {tDeleteAccount('cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
+                          variant="destructive"
                           onClick={handleDeleteAccount}
                           disabled={isDeleting}
-                          className="px-4 py-2.5 bg-danger text-white border-[1.5px] border-danger rounded-[4px] font-sans text-[13px] font-semibold hover:bg-[#991B1B]"
                         >
                           {isDeleting
                             ? tDeleteAccount('deletingConfirm')

@@ -598,23 +598,20 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
       {/* Disconnect Confirmation Dialog */}
       <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
-        <AlertDialogContent className="rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_6px_0_0_theme(colors.lift)]">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-ibm-plex text-[20px] font-bold text-ink">
+            <AlertDialogTitle>
               {tDialog('disconnectTitle')}
             </AlertDialogTitle>
-            <AlertDialogDescription className="font-sans text-[13px] text-ink-soft leading-[1.55]">
+            <AlertDialogDescription>
               {tDialog('disconnectDescription', { accountName: pendingDisconnect?.accountName || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2.5">
-            <AlertDialogCancel className="px-[17px] py-[11px] h-auto bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink hover:bg-band">
+          <AlertDialogFooter>
+            <AlertDialogCancel>
               {tDialog('cancel')}
             </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDisconnect}
-              className="px-[18px] py-[11px] h-auto bg-danger border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white hover:bg-danger/90"
-            >
+            <AlertDialogAction variant="destructive" onClick={confirmDisconnect}>
               {tActions('disconnect')}
             </AlertDialogAction>
           </AlertDialogFooter>
