@@ -7559,13 +7559,13 @@
         "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
       },
       "chatgpt": {
-        "step1": "Abre ChatGPT → Ajustes → Apps y conectores → Ajustes avanzados y activa el Modo Desarrollador.",
-        "step2": "Vuelve a Apps y conectores y pulsa Crear app. Pon el nombre \"antwork\", pega la URL del servidor MCP de abajo y elige OAuth como conexión.",
-        "step3": "Marca \"I understand and want to continue\" y pulsa Create.",
-        "step4": "Activa el toggle \"Reference memories and chats\" para que ChatGPT recuerde tu voz de marca entre chats, e inicia sesión para autorizar Antwork.",
+        "step1": "En ChatGPT, abre Ajustes → Apps y conectores → Ajustes avanzados y activa el Modo Desarrollador. Sin él, el siguiente paso no aparece.",
+        "step2": "En la barra lateral izquierda, abre Plugins y pulsa el + de la esquina superior derecha.",
+        "step3": "Pon el nombre \"antwork\" y pega abajo la URL del servidor MCP como URL de conexión. El logo es opcional.",
+        "step4": "Marca la confirmación \"I understand\", crea la conexión e inicia sesión para autorizar Antwork.",
         "description": "URL del servidor MCP",
-        "prereqLabel": "Requiere un plan de ChatGPT de pago",
-        "prereqDetail": "Los conectores personalizados y el Modo Desarrollador solo están disponibles en ChatGPT Plus, Pro, Business, Enterprise o Edu. En el plan gratuito no verás los ajustes que se indican abajo."
+        "prereqLabel": "Primero hay que activar el Modo Desarrollador",
+        "prereqDetail": "Los conectores personalizados están detrás del Modo Desarrollador de ChatGPT, así que actívalo antes que nada. OpenAI lo documenta para Plus, Pro, Business, Enterprise y Edu, pero la disponibilidad cambia según plan y región — merece la pena intentarlo en cualquier plan, y si no ves el ajuste, esa es la razón."
       },
       "windsurf": {
         "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",

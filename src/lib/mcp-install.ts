@@ -131,16 +131,16 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       url: ANTWORK_MCP_URL,
       descriptionKey: 'aiNative.mcpInstall.chatgpt.description',
     },
-    attachInstallAfterStep: 2,
-    // Developer mode is named in step1, but the plan requirement behind it was
-    // not stated anywhere: custom connectors are a paid-tier feature, so a Free
-    // user follows all four steps and finds no such setting. This is the same
-    // amber gate Claude already has, and it belongs above the steps rather than
-    // inside one.
+    attachInstallAfterStep: 3,
+    // The gate is Developer mode, not the plan. The steps used to send people to
+    // Apps & Connectors → Create app and warn that Free could not do this at all;
+    // both were wrong. The connector is added from Plugins in the left sidebar,
+    // and a Free account was observed completing the flow, so the prerequisite
+    // names the toggle and treats the documented plan list as advisory.
     prerequisite: {
       labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
       detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
-      learnMoreUrl: 'https://platform.openai.com/docs/mcp',
+      learnMoreUrl: 'https://developers.openai.com/api/docs/guides/developer-mode',
     },
   },
   {
