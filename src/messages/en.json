@@ -7692,10 +7692,68 @@
     }
   },
   "oauthConsent": {
+    "eyebrow": "Authorization request",
+    "title": "Authorize {client}",
+    "subtitle": "It will be able to act on your Antwork workspace with the permissions below.",
+    "permissions": "Permissions",
+    "permissionsCount": "{count} requested",
+    "goesPublic": "Goes public",
+    "scopes": {
+      "read": {
+        "label": "Read",
+        "description": "Your posts, connected accounts and analytics."
+      },
+      "write": {
+        "label": "Write",
+        "description": "Create and edit drafts. Does not publish."
+      },
+      "publish": {
+        "label": "Publish",
+        "description": "Post and schedule to your live social accounts."
+      },
+      "media": {
+        "label": "Media",
+        "description": "Upload and delete items in your media library."
+      },
+      "unknown": {
+        "description": "Custom scope requested by the application."
+      }
+    },
+    "authorizingAs": "Authorizing as",
+    "switchAccount": "Switch account",
+    "switching": "Switching…",
+    "userFallback": "User",
+    "deny": "Deny",
+    "authorize": "Authorize",
+    "authorizing": "Authorizing",
+    "trustMeta": "OAuth 2.1 · PKCE · Revocable",
+    "trustCopy": "Revoke any time from Settings → Connected apps.",
+    "authorizedEyebrow": "Authorized",
+    "authorizedTitle": "Connection live.",
+    "authorizedBody": "<name>{client}</name> can now talk to your Antwork workspace. You can close this tab and head back to the app.",
     "firstPromptLabel": "Try this first",
     "firstPromptExample": "Draft a LinkedIn post about the project I'm working on right now",
     "copyPrompt": "Copy prompt",
     "copiedPrompt": "Copied",
+    "signInToContinue": "Sign in to continue",
+    "emailPlaceholder": "Email",
+    "sendLink": "Email me a sign-in link",
+    "sendingLink": "Sending link",
+    "checkInbox": "Check your inbox",
+    "checkInboxBody": "We sent a sign-in link to <name>{email}</name>. Open it in this browser to return here and authorize.",
+    "useDifferentEmail": "Use a different email",
+    "or": "or",
+    "continueWithGoogle": "Continue with Google",
+    "newToAntwork": "New to Antwork?",
+    "createAccount": "Create an account",
+    "errorGeneric": "Something went wrong",
+    "errorAuthFailed": "Authorization failed",
+    "errorNoRedirect": "No redirect URI received",
+    "errorSwitch": "Could not switch account",
+    "errorSignIn": "Sign in failed",
+    "errorSendLink": "Could not send sign-in link",
+    "errorTooMany": "Too many attempts. Try again in a moment.",
+    "errorInvalidEmail": "Please enter a valid email address.",
     "invalid": {
       "eyebrow": "Connection not started",
       "title": "This link is missing its code.",

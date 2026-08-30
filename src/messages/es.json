@@ -7692,10 +7692,68 @@
     }
   },
   "oauthConsent": {
+    "eyebrow": "Solicitud de autorización",
+    "title": "Autorizar {client}",
+    "subtitle": "Podrá actuar sobre tu espacio de Antwork con los permisos siguientes.",
+    "permissions": "Permisos",
+    "permissionsCount": "{count} solicitados",
+    "goesPublic": "Se publica",
+    "scopes": {
+      "read": {
+        "label": "Lectura",
+        "description": "Tus publicaciones, cuentas conectadas y analíticas."
+      },
+      "write": {
+        "label": "Escritura",
+        "description": "Crear y editar borradores. No publica."
+      },
+      "publish": {
+        "label": "Publicación",
+        "description": "Publicar y programar en tus cuentas sociales reales."
+      },
+      "media": {
+        "label": "Multimedia",
+        "description": "Subir y eliminar archivos de tu biblioteca."
+      },
+      "unknown": {
+        "description": "Permiso personalizado solicitado por la aplicación."
+      }
+    },
+    "authorizingAs": "Autorizas como",
+    "switchAccount": "Cambiar de cuenta",
+    "switching": "Cambiando…",
+    "userFallback": "Usuario",
+    "deny": "Denegar",
+    "authorize": "Autorizar",
+    "authorizing": "Autorizando",
+    "trustMeta": "OAuth 2.1 · PKCE · Revocable",
+    "trustCopy": "Revócalo cuando quieras en Ajustes → Aplicaciones conectadas.",
+    "authorizedEyebrow": "Autorizado",
+    "authorizedTitle": "Conexión activa.",
+    "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
     "firstPromptLabel": "Prueba esto primero",
     "firstPromptExample": "Redacta una publicación de LinkedIn sobre el proyecto en el que estoy trabajando ahora mismo",
     "copyPrompt": "Copiar prompt",
     "copiedPrompt": "Copiado",
+    "signInToContinue": "Inicia sesión para continuar",
+    "emailPlaceholder": "Correo electrónico",
+    "sendLink": "Enviarme un enlace de acceso",
+    "sendingLink": "Enviando enlace",
+    "checkInbox": "Revisa tu bandeja de entrada",
+    "checkInboxBody": "Hemos enviado un enlace de acceso a <name>{email}</name>. Ábrelo en este navegador para volver aquí y autorizar.",
+    "useDifferentEmail": "Usar otro correo",
+    "or": "o",
+    "continueWithGoogle": "Continuar con Google",
+    "newToAntwork": "¿Nuevo en Antwork?",
+    "createAccount": "Crear una cuenta",
+    "errorGeneric": "Algo ha salido mal",
+    "errorAuthFailed": "No se pudo completar la autorización",
+    "errorNoRedirect": "No se recibió ninguna URI de redirección",
+    "errorSwitch": "No se pudo cambiar de cuenta",
+    "errorSignIn": "No se pudo iniciar sesión",
+    "errorSendLink": "No se pudo enviar el enlace de acceso",
+    "errorTooMany": "Demasiados intentos. Vuelve a intentarlo en un momento.",
+    "errorInvalidEmail": "Introduce una dirección de correo válida.",
     "invalid": {
       "eyebrow": "Conexión no iniciada",
       "title": "A este enlace le falta el código.",
