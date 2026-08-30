@@ -124,19 +124,24 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       'aiNative.mcpInstall.chatgpt.step1',
       'aiNative.mcpInstall.chatgpt.step2',
       'aiNative.mcpInstall.chatgpt.step3',
-      'aiNative.mcpInstall.chatgpt.step4',
     ],
     install: {
       kind: 'paste-url',
       url: ANTWORK_MCP_URL,
       descriptionKey: 'aiNative.mcpInstall.chatgpt.description',
     },
-    attachInstallAfterStep: 3,
+    attachInstallAfterStep: 2,
     // The gate is Developer mode, not the plan. The steps used to send people to
     // Apps & Connectors → Create app and warn that Free could not do this at all;
     // both were wrong. The connector is added from Plugins in the left sidebar,
     // and a Free account was observed completing the flow, so the prerequisite
     // names the toggle and treats the documented plan list as advisory.
+    //
+    // Developer mode is not step one. It was, asserting a Settings → Apps &
+    // Connectors → Advanced settings path that nobody here has confirmed and
+    // that contradicted the very next step's "left sidebar → Plugins". It is a
+    // precondition, which is what the requirement block above the steps is for,
+    // so the numbered list now starts where the user actually starts clicking.
     prerequisite: {
       labelKey: 'aiNative.mcpInstall.chatgpt.prereqLabel',
       detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',

@@ -7566,13 +7566,12 @@
         "prereqDetail": "Custom connectors are not available on the free Claude plan."
       },
       "chatgpt": {
-        "step1": "In ChatGPT, open Settings → Apps & Connectors → Advanced settings and turn on Developer mode. The next step does not appear without it.",
-        "step2": "In the main left sidebar, open Plugins, then click the + in the top-right corner.",
-        "step3": "Set the name to \"antwork\" and paste the MCP server URL below as the connection URL. The logo is optional.",
-        "step4": "Tick the \"I understand\" confirmation, create the connection, then sign in to authorize Antwork.",
+        "step1": "In the main left sidebar, open Plugins, then click the + in the top-right corner.",
+        "step2": "Set the name to \"antwork\" and paste the MCP server URL below as the connection URL. The logo is optional.",
+        "step3": "Tick the \"I understand\" confirmation, create the connection, then sign in to authorize Antwork.",
         "description": "MCP server URL",
         "prereqLabel": "Developer mode must be on first",
-        "prereqDetail": "Custom connectors live behind ChatGPT's Developer mode, so turn it on before anything else. OpenAI documents it for Plus, Pro, Business, Enterprise and Edu, but availability moves around by plan and region — it is worth trying on any plan, and if the setting is missing, that is why."
+        "prereqDetail": "Custom connectors live behind ChatGPT's Developer mode, so turn it on in ChatGPT's settings before you start — without it there is no connector to add. OpenAI documents it for Plus, Pro, Business, Enterprise and Edu, but availability moves around by plan and region — it is worth trying on any plan, and if the setting is missing, that is why."
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",
