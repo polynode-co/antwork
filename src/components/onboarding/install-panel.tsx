@@ -397,6 +397,46 @@ async function runPoll() {
   if (listeners.size > 0) schedule(delay)
 }
 
+/**
+ * One immediate fetch, regardless of tab visibility or where the backoff is.
+ *
+ * The loop above deliberately does nothing while the tab is hidden and backs
+ * off to 30s while nothing is connected. Both are right for keeping a snapshot
+ * fresh enough to *render*, and both make the snapshot useless for asserting
+ * that something has NOT happened — which is exactly what the stall check does.
+ *
+ * Connecting an AI means leaving this tab for the client's OAuth screen, so at
+ * the moment the stall deadline lands the tab has usually been hidden for the
+ * whole wait and the snapshot predates the handoff. On 2026-08-30 that reported
+ * a stall for a ChatGPT connection that had succeeded 22 seconds earlier.
+ *
+ * Returns the current list, or null if it could not be read.
+ */
+async function fetchClientsOnce(): Promise<ConnectedClient[] | null> {
+  if (!fetchToken) return null
+  try {
+    const token = await fetchToken()
+    const res = await fetch('/api/user/mcp-clients', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    const next: ConnectedClient[] = data.clients || []
+    // Publish it: this is a real observation, and a stall check that has just
+    // learned a client landed should also let the UI say so.
+    if (!sameClients(snapshot, next)) {
+      snapshot = next
+      delay = POLL_FAST_MS
+      emit()
+    }
+    return next
+  } catch {
+    // error-reporting: log-only — the caller treats null as "could not verify"
+    // and stays silent rather than reporting a stall it cannot stand behind.
+    return null
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   if (listeners.size === 1) {
@@ -555,15 +595,43 @@ function ConnectionStatus({
 
   // Reported once per attempt, and never once the client has landed — a slow
   // but successful connect is not a stall.
+  //
+  // `connectedNow` alone is not enough to say that. It reads the shared poller,
+  // which stops entirely while the tab is hidden and backs off to 30s
+  // otherwise — and the user spends this whole window in the client's OAuth
+  // screen with this tab in the background, so at the deadline the snapshot is
+  // routinely older than the handoff. Absence in a stale snapshot is not
+  // absence. Confirm against the server before claiming the handoff failed.
+  //
+  // `reportedFor` is claimed BEFORE the await, so the effect re-running while
+  // the check is in flight cannot fire a second one.
   useEffect(() => {
     if (!stalled || !attempt || connectedNow) return
     if (reportedFor.current === attempt.at) return
     reportedFor.current = attempt.at
-    activation.aiConnectStalled(
-      attempt.clientId,
-      attempt.method,
-      Math.round(STALL_AFTER_MS / 1000)
-    )
+
+    let cancelled = false
+    void (async () => {
+      const live = await fetchClientsOnce()
+      if (cancelled) return
+      // Null means we could not verify. Silence beats a stall we cannot stand
+      // behind: this event is the denominator for handoffs that never come
+      // back, so a false one corrupts the exact number it exists to produce.
+      if (live === null) return
+      // Match the client the user actually went to install, not "any client".
+      // Someone with Claude already connected who then tries ChatGPT and gives
+      // up HAS stalled, and a bare `length > 0` would swallow it.
+      if (live.some((c) => matchMcpClient(c.clientName)?.id === attempt.clientId)) return
+      activation.aiConnectStalled(
+        attempt.clientId,
+        attempt.method,
+        Math.round(STALL_AFTER_MS / 1000)
+      )
+    })()
+
+    return () => {
+      cancelled = true
+    }
   }, [stalled, attempt, connectedNow])
 
   if (!connectedNow && attempt && stalled) {
