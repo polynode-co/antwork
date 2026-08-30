@@ -598,21 +598,22 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
       {/* Disconnect Confirmation Dialog */}
       <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
-        <AlertDialogContent className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-none !p-0 !gap-0 sm:max-w-[420px] shadow-lg overflow-hidden">
-          <div className="h-[2px] w-full bg-[#DC2626]" />
-          <AlertDialogHeader className="px-5 pt-4 pb-0">
-            <AlertDialogTitle className="font-sans text-[15px] font-semibold text-[#1A1A1A] tracking-[-0.005em]">{tDialog('disconnectTitle')}</AlertDialogTitle>
-            <AlertDialogDescription className="font-sans text-[13px] text-[#555555] leading-relaxed pt-2">
+        <AlertDialogContent className="rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_6px_0_0_theme(colors.lift)]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-ibm-plex text-[20px] font-bold text-ink">
+              {tDialog('disconnectTitle')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-sans text-[13px] text-ink-soft leading-[1.55]">
               {tDialog('disconnectDescription', { accountName: pendingDisconnect?.accountName || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="px-5 pb-4 pt-5 flex-row gap-2 sm:justify-end">
-            <AlertDialogCancel className="border border-[#E5E2DC] bg-[#FDFCF9] text-[#555555] hover:text-[#1A1A1A] hover:bg-[#F5F0E5] hover:border-[#D6D2CA] rounded-none font-sans text-[13px] font-medium px-3 py-2">
+          <AlertDialogFooter className="gap-2.5">
+            <AlertDialogCancel className="px-[17px] py-[11px] h-auto bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-ink hover:bg-band">
               {tDialog('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDisconnect}
-              className="bg-[#DC2626] hover:bg-[#B91C1C] text-[#FDFCF9] rounded-none font-sans text-[13px] font-semibold px-3.5 py-2"
+              className="px-[18px] py-[11px] h-auto bg-danger border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold text-white hover:bg-danger/90"
             >
               {tActions('disconnect')}
             </AlertDialogAction>
