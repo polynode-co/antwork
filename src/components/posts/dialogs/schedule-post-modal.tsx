@@ -3,14 +3,16 @@
 import React, { useState, useEffect } from 'react'
 import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import { X } from 'lucide-react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DateTimePicker } from '@/components/workspace/compose/date-time-picker'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { format } from 'date-fns'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
+import { cn } from '@/lib/utils'
 
 interface SchedulePostModalProps {
   post: ScheduledPost | null
@@ -27,6 +29,7 @@ export function SchedulePostModal({
 }: SchedulePostModalProps) {
   const { user } = useAuth()
   const t = useTranslations('posts.schedule')
+  const locale = useLocale()
   // Date stored as 'YYYY-MM-DD' to match DateTimePicker contract
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [selectedTime, setSelectedTime] = useState<string>('12:00')
@@ -112,18 +115,37 @@ export function SchedulePostModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px] bg-[#0A0A0A] border border-[#222] rounded-none">
-        <DialogHeader>
-          <DialogTitle className="font-[family-name:var(--font-mono-mono)] text-[#FAFAFA] text-lg font-bold">
+      {/* The floating close DialogContent renders itself is dropped for the
+          bordered one in the header, the same way the settings modal does it. */}
+      <DialogContent
+        className={cn(
+          'sm:max-w-[420px] p-0 gap-0 overflow-hidden',
+          'bg-paper border-[1.5px] border-ink rounded-[4px]',
+          'shadow-[0_3px_0_0_theme(colors.lift)]',
+          '[&>button:last-child]:hidden'
+        )}
+      >
+        <div className="h-[2px] w-full bg-flame" />
+
+        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b-[1.5px] border-ink">
+          <DialogTitle className="font-ibm-plex text-[18px] font-bold text-ink">
             {t('title')}
           </DialogTitle>
-        </DialogHeader>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label={t('cancel')}
+            className="shrink-0 flex items-center justify-center w-[28px] h-[28px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] hover:border-ink transition-colors"
+          >
+            <X className="w-[14px] h-[14px] text-[#8C857D]" />
+          </button>
+        </div>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] font-[family-name:var(--font-mono-mono)]">
+        <div className="flex flex-col gap-4 px-5 py-5">
+          <div className="flex flex-col gap-3">
+            <span className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-muted">
               {t('date')} / {t('time')}
-            </label>
+            </span>
             <DateTimePicker
               date={selectedDate}
               time={selectedTime}
@@ -133,33 +155,40 @@ export function SchedulePostModal({
           </div>
 
           {previewDate && selectedTime && (
-            <div className="p-3 bg-[#0F0F0F] border border-[#222]">
-              <p className="text-[10px] uppercase tracking-wider text-[#6B7280] font-[family-name:var(--font-mono-mono)] mb-1">
+            <div className="bg-band border border-rule px-3 py-2.5">
+              <p className="font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-muted mb-1">
                 {t('scheduledFor')}
               </p>
-              <p className="text-sm font-medium text-[#FAFAFA] font-[family-name:var(--font-mono-mono)]">
-                {format(previewDate, 'EEEE, MMMM d, yyyy')} at {selectedTime}
+              <p className="font-sans text-[13px] font-semibold text-ink">
+                {previewDate.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}{' '}
+                <span className="tabular-nums">{selectedTime}</span>
               </p>
             </div>
           )}
         </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
+        <div className="flex items-center justify-end gap-2.5 px-5 py-4 border-t border-rule bg-band">
+          <button
+            type="button"
             onClick={() => onOpenChange(false)}
-            className="bg-[#0F0F0F] border border-[#222] text-[#9CA3AF] hover:bg-[#1a1a1a] hover:text-[#FAFAFA] hover:border-[#333] font-[family-name:var(--font-mono-mono)] rounded-none"
+            className={raisedButtonClass('neutral', 'sm')}
           >
             {t('cancel')}
-          </Button>
-          <Button
+          </button>
+          <button
+            type="button"
             onClick={handleSchedule}
             disabled={!selectedDate || !selectedTime || isScheduling}
-            className="bg-palette-orange hover:bg-palette-orange/90 text-[#0A0A0A] font-bold font-[family-name:var(--font-mono-mono)] rounded-none disabled:opacity-50"
+            className={raisedButtonClass('primary', 'sm')}
           >
             {isScheduling ? t('scheduling') : t('schedule')}
-          </Button>
-        </DialogFooter>
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   )

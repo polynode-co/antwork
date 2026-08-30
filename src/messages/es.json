@@ -26,6 +26,8 @@
     "popular": "Popular",
     "selectDate": "Seleccionar fecha",
     "selectTime": "Seleccionar hora",
+    "reset": "Restablecer",
+    "apply": "Aplicar",
     "search": "Buscar",
     "searchPlaceholder": "Buscar posts, campañas, medios...",
     "submit": "Enviar",
