@@ -121,6 +121,29 @@ def schedule_post(workspace_id: str, post_id: str, scheduled_for: str) -> dict[s
     return _call(url, {"postId": post_id, "scheduledFor": scheduled_for})
 
 
+def post_metrics(workspace_id: str, post_id: str) -> dict[str, Any]:
+    """Ask Next.js what one post's engagement actually says.
+
+    Same reasoning as `get_performance`: the metric model — which counters a
+    platform can report at all, and which stored zeros are fabrications — lives
+    in one place. This returns already-interpreted cells so the post-card can
+    render numbers without owning a second copy of that judgement.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-metrics"
+    return _call(url, {"postId": post_id})
+
+
+def unschedule_post(workspace_id: str, post_id: str) -> dict[str, Any]:
+    """Call Next.js to move a scheduled post back to draft.
+
+    Goes through Next.js rather than writing the status here because the
+    Cloud Task has to be cancelled in the same breath — a status flip alone
+    leaves the queued publish alive.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/unschedule-post"
+    return _call(url, {"postId": post_id})
+
+
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"

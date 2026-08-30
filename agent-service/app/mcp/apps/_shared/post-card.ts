@@ -44,6 +44,26 @@ export interface PostPayload {
   /** Server-normalized per-platform publish result. Single-account posts
    *  carry one entry: { status, postId?, publishedUrl?, errorMessage?, ... }. */
   platformStatus?: Record<string, PlatformStatusEntry>;
+  /** Interpreted engagement, attached by `get_post` for a published post.
+   *  Already run through the metric model server-side — see `metricCell`. */
+  metricCells?: Record<string, MetricCell>;
+  /** When those counters were last read, ISO. */
+  metricsFetchedAt?: string | null;
+}
+
+/**
+ * One engagement number, or the reason there isn't one.
+ *
+ * Mirrors `src/lib/metrics/metric-model.ts`, which the iframe cannot import.
+ * Deliberately read-only here: the card never builds a cell, it only renders
+ * `measured` ones, so it has no way to put a fabricated zero on screen.
+ */
+export interface MetricCell {
+  value: number | null;
+  state: "measured" | "unsupported" | "unreadable" | "never_fetched";
+  basis?: string;
+  reason?: string;
+  asOf?: string;
 }
 
 export interface PlatformStatusEntry {
@@ -403,6 +423,9 @@ export function mountPostCard(
   // (drafted with AI, didn't fully review, fat-fingered). Reset on cancelEdit,
   // on confirm, on confirm-row Cancel.
   let awaitingPublishConfirm = false;
+  // Unschedule runs straight from the read-only bar, so it needs its own
+  // in-flight flag; the others all pass through isSaving / isPublishing.
+  let isUnscheduling = false;
   // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
   // so the author block renders the real avatar/name/handle on first paint.
   // The async list_social_accounts call below still runs to keep us fresh.
@@ -1122,6 +1145,48 @@ export function mountPostCard(
   const ICON_PENCIL_D = "M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z";
   const ICON_CLOSE_D = "M18 6L6 18M6 6l12 12";
   const ICON_UPLOAD_D = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12";
+  const ICON_CALENDAR_D =
+    "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
+  const ICON_SEND_D = "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z";
+  const ICON_EYE_D = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
+  const ICON_HEART_D =
+    "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.7 1.1-1a5.5 5.5 0 0 0 0-7.8z";
+  const ICON_REPEAT_D = "M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3";
+  const ICON_COMMENT_D = "M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.9-.9L3 21l1.9-5a8.4 8.4 0 0 1-.9-3.9 8.4 8.4 0 0 1 8.4-9 8.4 8.4 0 0 1 8.6 8.4z";
+
+  /**
+   * Which counters the card shows, in order.
+   *
+   * Reach first because it is the denominator the others are read against,
+   * then the three engagement fields. Anything past four turns the bar into a
+   * dashboard, which the analytics page already is.
+   */
+  const METRIC_ROW: Array<{ field: string; icon: string; label: string }> = [
+    { field: "impressions", icon: ICON_EYE_D, label: "Reach" },
+    { field: "likes", icon: ICON_HEART_D, label: "Likes" },
+    { field: "comments", icon: ICON_COMMENT_D, label: "Comments" },
+    { field: "shares", icon: ICON_REPEAT_D, label: "Shares" },
+  ];
+
+  /** 4812 -> "4,812". Thousands separators only; no lossy k/M rounding. */
+  function formatCount(n: number): string {
+    return n.toLocaleString();
+  }
+
+  /** A labelled button for the read-only action bar. */
+  function actionButton(
+    label: string,
+    iconPath: string | null,
+    onClick: () => void,
+    disabled: boolean,
+  ): HTMLButtonElement {
+    const btn = el("button", { class: "btn", type: "button" }) as HTMLButtonElement;
+    if (iconPath) btn.appendChild(svgIcon(iconPath));
+    btn.appendChild(document.createTextNode(label));
+    btn.disabled = disabled;
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
 
   function renderHeaderActions() {
     headerActions.innerHTML = "";
@@ -1187,10 +1252,48 @@ export function mountPostCard(
     const when =
       formatWhen(post.publishedAt, "Published") ||
       formatWhen(post.scheduledFor, "Scheduled");
-    if (!when) return null;
+    const metrics = renderMetrics();
+    if (!when && !metrics) return null;
     const readout = el("div", { class: "action-readout" });
-    readout.appendChild(el("span", { class: "action-when" }, when));
+    if (metrics) readout.appendChild(metrics);
+    else if (when) readout.appendChild(el("span", { class: "action-when" }, when));
     return readout;
+  }
+
+  /**
+   * Engagement, for a published post.
+   *
+   * Renders a counter only when the server marked it `measured`. Everything
+   * else is dropped rather than shown as a zero: a platform that has no
+   * shares endpoint (YouTube), no likes at all (Pinterest), or a token
+   * without the scope to see impressions (X on a basic token) must not read
+   * as a post nobody engaged with. That judgement is made once, in
+   * `build-cells.ts`, and arrives here already made.
+   */
+  function renderMetrics(): HTMLElement | null {
+    const cells = post.metricCells;
+    if (!cells) return null;
+    const shown = METRIC_ROW.filter((m) => {
+      const cell = cells[m.field];
+      return cell && cell.state === "measured" && cell.value !== null;
+    });
+    if (shown.length === 0) return null;
+
+    const row = el("div", { class: "metric-row" });
+    for (const m of shown) {
+      const cell = cells[m.field]!;
+      const item = el("span", { class: "metric" });
+      item.appendChild(svgIcon(m.icon));
+      item.appendChild(
+        el("span", { class: "metric-value" }, formatCount(cell.value as number)),
+      );
+      // The label is the reach basis where there is one — "views" and
+      // "impressions" are not the same measurement and the tooltip is the
+      // only place that fits saying so.
+      item.title = cell.basis ? `${m.label} (${cell.basis})` : m.label;
+      row.appendChild(item);
+    }
+    return row;
   }
 
   /** Repaint just the meter, for every keystroke in the editor. */
@@ -1208,17 +1311,49 @@ export function mountPostCard(
     if (readout) actionsEl.appendChild(readout);
 
     if (!isEditing) {
-      // Read-only: the only commitment on offer is following the post to the
-      // platform it published to. With neither that nor a readout the bar is
-      // an empty band, so it collapses instead.
-      const linkHost = el("div", { class: "action-links" });
-      renderPublishLinks(linkHost, activePlatform || "linkedin");
-      const hasLinks = linkHost.childElementCount > 0;
-      if (hasLinks) {
-        actionsEl.appendChild(el("span", { class: "foot-spacer" }));
-        actionsEl.appendChild(linkHost);
+      // Read-only: the bar offers what the post's own state allows. Every one
+      // of these routes into a path that already exists — the two that alter
+      // the schedule open the editor, where the datetime lives and where the
+      // Post-now confirm gate is, rather than committing from here.
+      const controls = el("div", { class: "action-links" });
+      renderPublishLinks(controls, activePlatform || "linkedin");
+
+      const status = (post.status || "draft").toLowerCase();
+      if (canEdit()) {
+        if (status === "scheduled") {
+          controls.appendChild(
+            actionButton("Reschedule", ICON_CALENDAR_D, startEdit, isUnscheduling),
+          );
+          controls.appendChild(
+            actionButton(
+              isUnscheduling ? "Unscheduling…" : "Unschedule",
+              null,
+              () => void unschedule(),
+              isUnscheduling,
+            ),
+          );
+        } else if (status === "draft") {
+          controls.appendChild(
+            actionButton("Schedule", ICON_CALENDAR_D, startEdit, false),
+          );
+          // Straight into the editor's confirm step: it names the account the
+          // post is about to land on, which a bare button in this bar cannot.
+          const publish = actionButton("Publish now", ICON_SEND_D, () => {
+            startEdit();
+            awaitingPublishConfirm = true;
+            render();
+          }, false);
+          publish.classList.add("btn-primary");
+          controls.appendChild(publish);
+        }
       }
-      actionsEl.style.display = readout || hasLinks ? "" : "none";
+
+      const hasControls = controls.childElementCount > 0;
+      if (hasControls) {
+        actionsEl.appendChild(el("span", { class: "foot-spacer" }));
+        actionsEl.appendChild(controls);
+      }
+      actionsEl.style.display = readout || hasControls ? "" : "none";
       return;
     }
     actionsEl.style.display = "";
@@ -2538,6 +2673,45 @@ export function mountPostCard(
       if (accounts.find((a) => a.id === entry)) return entry;
     }
     return null;
+  }
+
+  // ── Unschedule ──────────────────────────────────────────────────────
+  // Back to draft. Goes through update_post rather than a status write of
+  // its own, because the server has to cancel the Cloud Task minted when the
+  // post was scheduled — without that the post publishes at its old time
+  // regardless of what the card says.
+  async function unschedule() {
+    const id = postId();
+    if (!id || isUnscheduling || isSaving || isPublishing) return;
+    isUnscheduling = true;
+    saveError = null;
+    render();
+    try {
+      const result = await callServerTool<unknown>("update_post", {
+        post_id: id,
+        status: "draft",
+      });
+      const err = readToolError(result);
+      if (err) throw new Error(err);
+      // update_post echoes the persisted post, so the usual case needs no
+      // second round-trip; the refetch is the fallback for a thin response.
+      let fresh = extractPost(result);
+      if (!fresh) {
+        const refetch = await callServerTool<unknown>("get_post", { post_id: id });
+        fresh = extractPost(refetch);
+      }
+      const next: PostPayload = fresh ?? { ...post, status: "draft", scheduledFor: "" };
+      applyData(next);
+      opts.onSaved?.(next);
+    } catch (e) {
+      // error-reporting: log-only — same reasoning as publishNow: the MCP tool
+      // already filed this server-side with real frames, and saveError is what
+      // the user needs.
+      saveError = e instanceof Error ? e.message : String(e);
+    } finally {
+      isUnscheduling = false;
+      render();
+    }
   }
 
   // ── Post now ────────────────────────────────────────────────────────

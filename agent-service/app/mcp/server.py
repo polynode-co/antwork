@@ -2287,6 +2287,21 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     # different capabilities and ChatGPT has only the first.
     post["hostSupportsUi"] = host_supports_ui()
     post["hostSupportsUiActions"] = host_supports_ui_actions()
+    # Interpreted engagement, for a post that has any. `platformMetrics` above
+    # is the raw Firestore row, where a 0 can mean "measured zero" or "this
+    # platform has no such field" — the fetchers write both. Next.js owns the
+    # table that tells them apart, so the card is handed cells rather than
+    # counters and renders only the ones already marked `measured`.
+    if post.get("status") == "published":
+        try:
+            result = await asyncio.to_thread(nextjs_client.post_metrics, user_wid, post_id)
+            if isinstance(result, dict) and result.get("metrics"):
+                post["metricCells"] = result["metrics"]
+                post["metricsFetchedAt"] = result.get("fetchedAt")
+        except Exception:
+            # error-reporting: log-only — best-effort enrichment. The post
+            # itself is the answer; missing metrics render as no metrics.
+            logger.warning("[MCP get_post] metric enrichment failed", exc_info=True)
     return await _stamp_connections(post, user_wid, with_accounts=True)
 
 
@@ -2743,6 +2758,13 @@ async def update_post_tool(
     # Cloud Task. Both live behind the Next.js schedule endpoint, so route there
     # even when the time did not move. Writing it directly here used to skip both,
     # producing a post that showed as scheduled and never published.
+    # Moving a scheduled post back to draft is not a plain status write: the
+    # Cloud Task minted when it was scheduled is still queued, and a status
+    # flip alone leaves it to publish at the old time anyway. Route through
+    # Next.js, which cancels the task and clears `cloudTaskName` — the same
+    # sequence the web app's own "Move to draft" has always run.
+    unschedules_post = status == "draft" and post.get("status") == "scheduled"
+
     commits_post = status in ("scheduled", "published")
     if commits_post and not reschedule_needed:
         stored_iso = post.get("scheduledFor") if isinstance(post, dict) else None
@@ -2791,9 +2813,27 @@ async def update_post_tool(
             campaign_id=campaign_id,
             hashtags=hashtags,
             goal=goal,
-            status=None if (commits_post or reschedule_needed) else status,
+            status=None if (commits_post or reschedule_needed or unschedules_post) else status,
             scheduled_for=None,
         )
+
+        if unschedules_post:
+            try:
+                await asyncio.to_thread(nextjs_client.unschedule_post, wid, post_id)
+            except nextjs_client.InternalRefusal as refusal:
+                # error-reporting: log-only — refusal tier, same as the
+                # reschedule path below.
+                return {**refusal.payload, "postId": post_id}
+            except Exception as task_err:
+                logger.error(
+                    "[MCP update_post] Unschedule failed: %s", task_err, exc_info=True
+                )
+                return {
+                    "error": (
+                        "Updated other fields but failed to unschedule: "
+                        f"{task_err}"
+                    )
+                }
 
         # Only round-trip through the Next.js schedule endpoint when the time
         # actually moved — otherwise we'd recreate identical Cloud Tasks on
