@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.responses import PlainTextResponse
+from starlette.responses import Response as StarletteResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
@@ -436,6 +437,58 @@ class MCPRoutingMiddleware:
             rpc_method or "?",
             _is_notification_only(parsed_body),
         )
+
+        # Decline `subscriptions/listen` instead of streaming it.
+        #
+        # This is the same call the GET branch above already refuses, arriving
+        # by a different door: an OPTIONAL listening channel whose response is
+        # a long-lived SSE stream carrying server-initiated notifications. We
+        # are stateless and emit none — no tool, resource or prompt list ever
+        # changes at runtime — so the stream carries zero bytes for its entire
+        # life and then dies.
+        #
+        # #954 made it a real stream to stop uvicorn turning a cancelled one
+        # into a 500. But a stream nothing writes to just sits there until Cloud
+        # Run's 300s request timeout, and reconnects: a client holding one keeps
+        # an instance busy, so the service cannot scale to zero while it is
+        # connected, and every such request lands in
+        # `run.googleapis.com/request_latencies` at the timeout, skewing the
+        # latency percentiles.
+        #
+        # Refusing with a well-formed JSON-RPC error is what the 500 should
+        # have been. Clients treat -32601 as "server doesn't do this" and stop
+        # asking; nothing degrades, because there was never anything to
+        # deliver. Keep the refusal here rather than reverting #954: that fix
+        # is still what keeps real disconnects flowing through `receive` for
+        # every other method.
+        #
+        # Batches fall through deliberately. No client sends this method in
+        # one, and answering half a batch here would be worse than streaming.
+        if isinstance(parsed_body, dict) and rpc_method == "subscriptions/listen":
+            request_id = parsed_body.get("id")
+            if request_id is None:
+                # Sent as a notification: no reply is allowed at all.
+                response = StarletteResponse(status_code=202)
+            else:
+                response = StarletteJSONResponse(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": request_id,
+                        "error": {
+                            "code": -32601,
+                            "message": (
+                                "This MCP server is stateless and sends no "
+                                "server-initiated notifications; "
+                                "subscriptions/listen is not supported."
+                            ),
+                        },
+                    },
+                    # A JSON-RPC error is still a successful HTTP exchange.
+                    # A 4xx/5xx here would make clients retry the transport.
+                    status_code=200,
+                )
+            await response(scope, receive, send)
+            return
 
         # Capture/refresh client name. `initialize` carries the canonical
         # name; cache it by OAuth client_id so subsequent `tools/call`
