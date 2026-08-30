@@ -51,6 +51,10 @@ export default function OAuthConsentPage() {
   const scope = searchParams.get('scope') || 'read write'
   const clientLogoParam = searchParams.get('client_logo') || ''
 
+  // Both are required to render a real request; see the invalid-link screen
+  // below and the `had_params` property on `mcp_consent_viewed`.
+  const hasRequestParams = Boolean(code && clientId)
+
   const scopes = scope.split(' ').filter(Boolean)
   const clientInitial = (clientName || '?')[0].toUpperCase()
   // Server-side sanitizes logo_uri to https only, but re-validate here so a
@@ -77,6 +81,16 @@ export default function OAuthConsentPage() {
   // `was_signed_in` splits the two populations that behave completely
   // differently here: an existing user just clicks approve, while a new one has
   // to get through a signup first.
+  //
+  // `had_params` is false when the link arrived without its `code` and
+  // `client_id`, i.e. the visitor got the invalid-link screen rather than a
+  // real authorization request. Those two are the same event and were
+  // previously indistinguishable: `client_name` falls back to 'Unknown App'
+  // on that path, which is also what a client that registered without a name
+  // sends. The prd case on 2026-08-30 could only be found by reading Cloud Run
+  // logs next to PostHog by hand. Split out, `had_params: false` is the rate
+  // at which authorization links reach us stripped, and it belongs in the
+  // denominator of neither the consent funnel nor the abandonment gap.
   const consentViewTracked = useRef(false)
   useEffect(() => {
     if (authLoading || consentViewTracked.current) return
@@ -84,8 +98,9 @@ export default function OAuthConsentPage() {
     trackEvent(EVENTS.MCP_CONSENT_VIEWED, {
       client_name: clientName,
       was_signed_in: isAuthenticated,
+      had_params: hasRequestParams,
     })
-  }, [authLoading, isAuthenticated, clientName])
+  }, [authLoading, isAuthenticated, clientName, hasRequestParams])
 
   // Validate URL params first — no point making the user wait on auth state
   // for a malformed link.
@@ -99,7 +114,7 @@ export default function OAuthConsentPage() {
   // params, and the browser still arrived here with no query string at all.
   // Nothing server-side was broken and nothing server-side could be fixed, so
   // the screen carries the cause and two ways back in instead of a dead end.
-  if (!code || !clientId) {
+  if (!hasRequestParams) {
     const clientLabel = matchMcpClient(rawClientName)?.name || rawClientName || t('invalid.clientFallback')
     return (
       <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4 py-12">
