@@ -17,12 +17,19 @@ import { cn } from '@/lib/utils'
  */
 export function SetupStatus({
   aiConnected,
+  aiOptedOut,
   accountCount,
 }: {
   aiConnected: boolean
+  aiOptedOut: boolean
   accountCount: number
 }) {
   const t = useTranslations('connections.setup')
+
+  // Opting out settles the row. It is not a connection, so it does not claim
+  // one, but it is an answer — and a checklist that keeps an item open after
+  // the user has answered it is just wrong about what is left to do.
+  const aiSettled = aiConnected || aiOptedOut
 
   return (
     <div className="w-full lg:w-[330px] shrink-0 flex flex-col bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
@@ -33,9 +40,9 @@ export function SetupStatus({
       </div>
 
       <Row
-        done={aiConnected}
+        done={aiSettled}
         label={t('ai')}
-        state={aiConnected ? t('connected') : t('waiting')}
+        state={aiConnected ? t('connected') : aiOptedOut ? t('notUsing') : t('waiting')}
       />
       <Row
         done={accountCount > 0}

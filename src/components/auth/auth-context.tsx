@@ -205,10 +205,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
               // every signup looked like a magic link — Google ones
               providerId: signupProviderId,
             }),
-            // A cancelled request is a network outcome, not our defect. Route it
-            // through the classifier so it counts as `client_flow_failed`
-            // instead of opening an issue the repair loop would close.
-          }).catch((err) => reportClientFailure(err, 'auth.welcome_email'));
+            // Deliberately not reported, and not merely downgraded.
+            //
+            // `keepalive` keeps the REQUEST alive across the navigation off
+            // /workspace/new; it does not keep the promise alive. The page
+            // unloads, this rejects, and the rejection says nothing about
+            // whether the route ran. On 2026-08-30 a signup emitted
+            // `client_flow_failed / network` here 154ms AFTER the server had
+            // already sent both emails and latched `sign_up` — the only event
+            // named after signup health, and it was reporting a success as a
+            // failure.
+            //
+            // The browser cannot observe this outcome by construction, so it
+            // should not claim to. The server records it instead:
+            // `welcomeEmailSentAt` on the user document is written by the route
+            // after both sends return, so a profile with an email and no stamp
+            // is a genuinely lost welcome email — and unlike a browser event,
+            // absence is the signal rather than a report nobody sent.
+          }).catch(() => {
+            // error-reporting: log-only — the rejection carries no information.
+            // It fires on unload whether or not the route ran, so reporting it
+            // would be reporting the navigation. `welcomeEmailSentAt` is where
+            // this outcome is actually recorded.
+          });
         }
       } catch (error) {
         // Losing the create race is normal, not a failure.

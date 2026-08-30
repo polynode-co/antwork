@@ -20,9 +20,9 @@ import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 /**
  * Connections — the two things a workspace has to wire up before content
  * flows: the AI that drafts posts, and the accounts they publish to. This is
- * where a brand-new account lands after signup (`workspace/new` sends anyone
- * without an `onboardingCompletedAt` stamp straight here), so it has to answer
- * "what do I do first" without a wizard on top of it.
+ * where a brand-new account lands after signup, and where `/home` opens every
+ * workspace afterwards, so it has to answer "what do I do first" without a
+ * wizard on top of it.
  *
  * Both halves are the existing surfaces, not new ones: `InstallPanel` is the
  * same MCP client grid the public `/connect` page renders, and `SocialsTab` is
@@ -38,10 +38,28 @@ export default function ConnectionsPage() {
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('connections')
 
+  // "I won't be using an AI", read straight off the profile rather than lifted
+  // out of `InstallPanel`. The panel keeps its own optimistic copy so the click
+  // feels instant, but the durable answer is `aiOptOutAt` on the user document,
+  // which is what makes the choice survive a reload and a second device. The
+  // panel awaits `refreshUserProfile()` after saving, so this catches up a beat
+  // later without any state plumbed between the two.
+  const aiOptedOut = Boolean(userProfile?.aiOptOutAt)
+
   // The same refcounted loop `InstallPanel` runs — the hook shares one poller
   // across every consumer, so reading it here costs no extra requests.
-  const connectedClients = useConnectedClientsPolling('authenticated')
+  //
+  // Disabled once the user has opted out, matching the panel: there is nothing
+  // to listen for, and leaving it running was the page polling forever for a
+  // client the user has said is never coming.
+  const connectedClients = useConnectedClientsPolling('authenticated', !aiOptedOut)
   const aiConnected = (connectedClients?.length ?? 0) > 0
+
+  // The AI step is satisfied either way. Connecting a client is the happy path;
+  // saying you will not use one is a deliberate, durable answer to the same
+  // question, and a step you have answered is a step that is done. Only silence
+  // leaves it open.
+  const aiSettled = aiConnected || aiOptedOut
 
   // Billing is owner-wide; `socialAccounts` above is this workspace only. The
   // accounts step already queries both, so it reports rather than us asking
@@ -108,10 +126,25 @@ export default function ConnectionsPage() {
     // deps are what flips that early return.
   }, [loading, currentWorkspace])
 
-  // Graduation. Until this stamp exists, `/home` and `workspace/new` both land
-  // the user here; once it does they get the dashboard. A connected social
-  // account is the condition because it is the one hard prerequisite — an AI
-  // with nowhere to publish still cannot post.
+  // The funnel stamp: when this account finished setting up, and on what.
+  //
+  // Purely analytics now. `/home` and `workspace/new` both land on this page
+  // for every account rather than only unfinished ones, so nothing routes on
+  // the stamp and writing it later cannot strand anyone.
+  //
+  // Both steps, not just the social account. A connected account was the only
+  // condition until 2026-08-30, which meant the page declared `completed` with
+  // `steps_done: ["social"]` the instant the first account landed and never
+  // mentioned the AI again. The newest signup that day connected two accounts,
+  // was marked finished, and only found the AI grid 22 minutes later by
+  // wandering back here; a setup could finish without the user having
+  // connected a client at all. Antwork drafts from the AI, so a setup marked
+  // complete without one describes a workspace that cannot do the thing it was
+  // bought for.
+  //
+  // The opt-out is the other half: a user who genuinely will not connect an AI
+  // answers the step in one click, and the stamp records that they answered it
+  // rather than waiting on a client that is never coming.
   //
   // The endpoint is idempotent (it returns `alreadyRecorded` and refuses to
   // re-stamp), so the ref here is only to avoid firing the same request twice
@@ -119,9 +152,10 @@ export default function ConnectionsPage() {
   const stampedRef = useRef(false)
   const alreadyStamped = Boolean(userProfile?.onboardingCompletedAt)
   const hasSocial = socialAccounts.length > 0
+  const canGraduate = hasSocial && aiSettled
 
   useEffect(() => {
-    if (stampedRef.current || alreadyStamped || !hasSocial || !user) return
+    if (stampedRef.current || alreadyStamped || !canGraduate || !user) return
     stampedRef.current = true
 
     void (async () => {
@@ -133,7 +167,15 @@ export default function ConnectionsPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ outcome: 'completed', stepsDone: ['social'] }),
+          // `ai` lands in `steps_done` when a client is connected and in
+          // `steps_skipped` when the user opted out. Both graduate, and the
+          // outcome stays `completed` either way — the split is what makes
+          // "finished setup without an AI" countable instead of inferable.
+          body: JSON.stringify({
+            outcome: 'completed',
+            stepsDone: aiConnected ? ['ai', 'social'] : ['social'],
+            stepsSkipped: aiConnected ? [] : ['ai'],
+          }),
         })
       } catch {
         // error-reporting: log-only — the stamp is a routing convenience. If it
@@ -141,7 +183,7 @@ export default function ConnectionsPage() {
         // and self-corrects on the next visit.
       }
     })()
-  }, [alreadyStamped, hasSocial, user])
+  }, [alreadyStamped, canGraduate, aiConnected, user])
 
   if (loading || !currentWorkspace) {
     return (
@@ -151,7 +193,7 @@ export default function ConnectionsPage() {
     )
   }
 
-  const stepsDone = (aiConnected ? 1 : 0) + (hasSocial ? 1 : 0)
+  const stepsDone = (aiSettled ? 1 : 0) + (hasSocial ? 1 : 0)
 
   return (
     <PageShell bleed>
@@ -199,7 +241,11 @@ export default function ConnectionsPage() {
             <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
               {t('subtitle')}
             </p>
-            <SetupStatus aiConnected={aiConnected} accountCount={socialAccounts.length} />
+            <SetupStatus
+              aiConnected={aiConnected}
+              aiOptedOut={aiOptedOut}
+              accountCount={socialAccounts.length}
+            />
           </div>
 
           <StepCard
@@ -208,10 +254,18 @@ export default function ConnectionsPage() {
             description={t('ai.body')}
             status={
               <StepPill
-                icon={aiConnected ? Check : Loader}
-                label={aiConnected ? t('setup.connected') : t('ai.listening')}
-                tone={aiConnected ? 'done' : 'pending'}
-                spin={!aiConnected}
+                icon={aiSettled ? Check : Loader}
+                label={
+                  aiConnected
+                    ? t('setup.connected')
+                    : aiOptedOut
+                      ? t('setup.notUsing')
+                      : t('ai.listening')
+                }
+                tone={aiSettled ? 'done' : 'pending'}
+                // A spinner is a promise that something is still coming. Once
+                // the user has said they are not connecting one, nothing is.
+                spin={!aiSettled}
               />
             }
           >

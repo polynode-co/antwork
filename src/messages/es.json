@@ -7718,6 +7718,7 @@
       "accounts": "Cuentas sociales",
       "waiting": "Esperando",
       "connected": "Conectada",
+      "notUsing": "Sin IA",
       "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
     },
     "billing": {

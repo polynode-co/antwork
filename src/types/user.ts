@@ -55,6 +55,21 @@ export interface UserProfile {
   signupTrackedAt?: Date;
 
   /**
+   * Set by `/api/user/send-welcome-email` once both sends have returned.
+   *
+   * Two jobs. It makes the route idempotent, so a reload during the fire-and-
+   * forget window cannot welcome the same account twice. And it is the only
+   * place the outcome is recorded at all: the caller uses `keepalive` and
+   * navigates away immediately, so the browser's promise rejects on unload
+   * whether or not the route ran, and cannot be used to tell. A profile with an
+   * `email` and no `welcomeEmailSentAt` is a welcome email that was lost.
+   *
+   * Released again if a send throws, so the stamp never claims an email that
+   * did not go out.
+   */
+  welcomeEmailSentAt?: Date;
+
+  /**
    * Set once the user has been through the post-signup setup sequence, either
    * by finishing it or by skipping out of it.
    *
