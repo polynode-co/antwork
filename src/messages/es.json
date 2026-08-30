@@ -1918,6 +1918,7 @@
     "contact": {
       "title": "Contacto",
       "subtitle": "¿Preguntas, ayuda con la integración o bugs? Escríbenos.",
+      "formCta": "Enviar un mensaje",
       "location": "Antwork · España · UE"
     },
     "toc": {
@@ -2118,6 +2119,7 @@
     "contact": {
       "title": "Contacto",
       "subtitle": "¿Errores, comandos que faltan o algo que debería ser más fácil? Cuéntamelo.",
+      "formCta": "Enviar un mensaje",
       "location": "Antwork · España · UE"
     },
     "crossLinks": {
@@ -2208,6 +2210,7 @@
     "contact": {
       "title": "Contacto",
       "subtitle": "¿Dudas, ayuda con la integración o errores? Escríbenos.",
+      "formCta": "Enviar un mensaje",
       "location": "Antwork · España · UE"
     }
   },

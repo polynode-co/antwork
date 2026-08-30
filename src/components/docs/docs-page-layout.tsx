@@ -49,6 +49,11 @@ interface DocsPageLayoutProps {
   heroCta?: { href: string; label: string }
   sections: DocsSection[]
   contactEmail: string
+  /**
+   * Label for the contact-form button. Optional so the three docs pages that
+   * pass it stay the only ones that have to know about it.
+   */
+  contactFormLabel?: string
   contactTitle?: string
   contactSubtitle?: string
   contactLocation?: string
@@ -86,6 +91,7 @@ export function DocsPageLayout({
   heroCta,
   sections,
   contactEmail,
+  contactFormLabel = 'Send a message',
   contactTitle = 'Contact',
   contactSubtitle = 'Questions, integration help, or bugs? Reach out.',
   contactLocation = 'Antwork · Spain · EU',
@@ -235,16 +241,39 @@ export function DocsPageLayout({
           <section id="contact" className="scroll-mt-24 flex flex-col gap-5">
             <SectionHead num={sections.length + 1} title={contactTitle} />
             <P>{contactSubtitle}</P>
-            <div className={raisedCardClass('rounded-[4px] p-5 flex flex-col gap-1.5')}>
-              <a
-                href={`mailto:${contactEmail}`}
-                className="font-sans text-[15px] font-semibold text-ink hover:text-flame transition-colors"
+            {/* The form is the primary action, and deliberately not the email.
+                A bare `mailto:` is the only support affordance a stuck reader
+                had here, and on Android Chrome with no mail app registered it
+                does nothing at all — no handler, no error, no feedback. On
+                2026-08-30 a signup who could not attach media reached this
+                section, tapped the address four times in six seconds
+                (`$rageclick`), and gave up; no mail ever arrived.
+
+                The address stays, because on a desktop with a mail client it
+                is the faster path and some readers want to see who they are
+                writing to. It is just no longer the only way out. */}
+            <div className={raisedCardClass('rounded-[4px] p-5 flex flex-col gap-3.5')}>
+              {/* `self-start` because the card is a flex column: without it the
+                  button stretches edge to edge and reads as a banner rather
+                  than the button the rest of the site uses. */}
+              <Link
+                href="/contact"
+                className={raisedButtonClass('primary', 'sm', 'self-start')}
               >
-                {contactEmail}
-              </a>
-              <span className="font-mono text-[10px] tracking-[0.09em] uppercase text-ink-muted">
-                {contactLocation}
-              </span>
+                {contactFormLabel}
+                <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
+              </Link>
+              <div className="flex flex-col gap-1.5">
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="font-sans text-[15px] font-semibold text-ink hover:text-flame transition-colors"
+                >
+                  {contactEmail}
+                </a>
+                <span className="font-mono text-[10px] tracking-[0.09em] uppercase text-ink-muted">
+                  {contactLocation}
+                </span>
+              </div>
             </div>
           </section>
 

@@ -231,6 +231,7 @@ export default async function McpClientDocsPage({
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
         sections={sections}
         contactEmail="iker.gonzalez@antwork.io"
+        contactFormLabel={t('contact.formCta')}
         contactTitle={t('contact.title')}
         contactSubtitle={t('contact.subtitle')}
         contactLocation={t('contact.location')}

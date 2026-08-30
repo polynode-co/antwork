@@ -327,6 +327,7 @@ export default async function CliDocsPage({
       tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
       contactEmail="iker.gonzalez@antwork.io"
+      contactFormLabel={t('contact.formCta')}
       contactTitle={t('contact.title')}
       contactSubtitle={t('contact.subtitle')}
       contactLocation={t('contact.location')}

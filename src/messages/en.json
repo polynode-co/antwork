@@ -1918,6 +1918,7 @@
     "contact": {
       "title": "Contact",
       "subtitle": "Questions, integration help, or bugs? Reach out.",
+      "formCta": "Send a message",
       "location": "Antwork · Spain · EU"
     },
     "toc": {
@@ -2118,6 +2119,7 @@
     "contact": {
       "title": "Contact",
       "subtitle": "Bugs, missing commands, or something that should be easier? Tell me.",
+      "formCta": "Send a message",
       "location": "Antwork · Spain · EU"
     },
     "crossLinks": {
@@ -2208,6 +2210,7 @@
     "contact": {
       "title": "Contact",
       "subtitle": "Questions, integration help, or bugs? Reach out.",
+      "formCta": "Send a message",
       "location": "Antwork · Spain · EU"
     }
   },
