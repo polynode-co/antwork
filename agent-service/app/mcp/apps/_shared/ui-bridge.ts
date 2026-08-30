@@ -54,6 +54,21 @@ function sendRequest<T = unknown>(method: string, params?: Record<string, unknow
   });
 }
 
+// A rejected request (a failed `tools/call`, a `ui/initialize` error, …) comes
+// back as a JSON-RPC error object `{ code, message, data? }`, not an `Error`.
+// Reject the pending promise with a real `Error` built from it: the raw object
+// coerces to "[object Object]" in `reportUiError` and carries no stack, and the
+// same object read straight into a user-facing string drops the real reason.
+function rpcError(err: unknown): Error {
+  if (err instanceof Error) return err;
+  if (err && typeof err === "object") {
+    const { code, message } = err as { code?: unknown; message?: unknown };
+    const text = typeof message === "string" && message ? message : "request failed";
+    return new Error(typeof code === "number" ? `${text} (JSON-RPC ${code})` : text);
+  }
+  return new Error(String(err ?? "request failed"));
+}
+
 window.addEventListener("message", (e) => {
   const msg = (e.data ?? null) as { jsonrpc?: string; id?: number; method?: string; params?: unknown; result?: unknown; error?: unknown } | null;
   if (!msg || msg.jsonrpc !== "2.0") return;
@@ -62,7 +77,7 @@ window.addEventListener("message", (e) => {
   if (typeof msg.id === "number" && _pending.has(msg.id)) {
     const p = _pending.get(msg.id)!;
     _pending.delete(msg.id);
-    if (msg.error) p.reject(msg.error);
+    if (msg.error) p.reject(rpcError(msg.error));
     else p.resolve(msg.result);
     return;
   }
@@ -402,6 +417,27 @@ const _reportCounts = new Map<string, number>();
 // was reproduced here one layer out.
 const _suppressedCounts = new Map<string, number>();
 
+// Coerce any thrown value to a readable message. `String(err)` on a plain
+// object gives "[object Object]", so read `message`/`error` off it first and
+// only then fall back to a JSON dump. The `rpcError` wrapper above means most
+// throws already arrive as `Error`; this is the defensive net for the rest.
+function describeError(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  if (err && typeof err === "object") {
+    const o = err as { message?: unknown; error?: unknown };
+    if (typeof o.message === "string" && o.message) return o.message;
+    if (typeof o.error === "string" && o.error) return o.error;
+    try {
+      return JSON.stringify(err);
+    } catch {
+      // error-reporting: log-only — a circular value only blocks the dump; the
+      // String() fallback below still yields a message.
+    }
+  }
+  return String(err ?? "unknown");
+}
+
 /**
  * Report a caught error to PostHog via the server.
  *
@@ -431,7 +467,7 @@ export function reportUiError(
 
   _reporting = true;
   try {
-    const message = err instanceof Error ? err.message : String(err ?? "unknown");
+    const message = describeError(err);
     const stack = err instanceof Error ? err.stack ?? "" : "";
     console.error(`[mcp-app ${_appName}] ${scope}:`, err);
 
