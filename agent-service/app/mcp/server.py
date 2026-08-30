@@ -814,44 +814,21 @@ _CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" /
 
 
 def _serve_app_html(path: Path) -> str:
-    """Read an MCP-App iframe HTML and patch its CSP to allow the current
-    Next.js origin.
+    """Read an MCP-App iframe HTML.
 
-    The dist HTML ships with a hard-coded `connect-src` that allows the
-    production hosts plus `http://localhost:*`. In dev we usually serve the
-    Next.js app through an HTTPS tunnel (ngrok / Cloudflare / etc.) whose
-    hostname can't be predicted at build time. Without this rewrite, the
-    iframe's fetches into the Next.js app are blocked by CSP and surface as
-    a generic "Failed to fetch" in the picker.
+    The iframes make no network requests of their own: every read and write
+    goes to the host over the MCP postMessage bridge (`ui-bridge.ts`), images
+    arrive inlined as `data:` URLs, and the raw HTTPS URLs the lightbox opens
+    are `<img src>` loads, not fetches. So each app ships `connect-src 'none'`
+    and there is nothing to patch at serve time.
 
-    Production is unaffected: `https://antwork.io` is already in the baked-in
-    allowlist, so the rewrite is a no-op there.
+    This used to splice the runtime Next.js origin into `connect-src` for
+    tunnelled dev hosts, from a time when the picker fetched the Next.js app
+    directly. That call is gone; the splice outlived it and was producing
+    `connect-src <origin> 'none'`, which browsers only accept because they
+    ignore `'none'` when it appears alongside other sources.
     """
-    from urllib.parse import urlparse
-
-    from app.config import NEXTJS_PUBLIC_URL
-
-    html = path.read_text()
-    if not NEXTJS_PUBLIC_URL:
-        return html
-
-    parsed = urlparse(NEXTJS_PUBLIC_URL)
-    if not parsed.scheme or not parsed.hostname:
-        return html
-    origin = f"{parsed.scheme}://{parsed.netloc}"
-
-    # connect-src is the only directive that needs the runtime host. We splice
-    # the origin in right after the literal `connect-src` token so the rest of
-    # the directive (existing sources) stays intact. Idempotent: if the host
-    # is already in the directive we skip.
-    if origin in html:
-        return html
-    marker = "connect-src "
-    idx = html.find(marker)
-    if idx == -1:
-        return html
-    insert_at = idx + len(marker)
-    return html[:insert_at] + origin + " " + html[insert_at:]
+    return path.read_text()
 
 
 # ChatGPT Apps SDK iframe metadata. `openai/widgetDomain` is required to be
@@ -860,8 +837,18 @@ def _serve_app_html(path: Path) -> str:
 # the allowlist of hosts the iframe may fetch from (connect_domains) and
 # load <img>/<script>/<style> from (resource_domains). All widgets share the
 # same CSP today since the iframe code lives in `_shared/`.
+#
+# Keep this in step with the <meta> CSP each app ships in its own
+# `mcp-app.html`: the host applies this one to the iframe on top of that one,
+# and the stricter of the two wins. A domain listed only here still fails.
+# `resource_domains` is what the lightbox needs — it is the one place an app
+# points <img src> at a raw HTTPS URL instead of an inlined `data:` preview.
 _WIDGET_CSP = {
-    "connect_domains": ["https://antwork.io"],
+    # Empty on purpose: the iframes never open a connection. Tool calls ride
+    # the MCP postMessage bridge, which is not subject to `connect-src`, and
+    # `connect-src 'none'` in each app's own <meta> CSP says the same thing.
+    # Grant a domain here only alongside real fetch/XHR/WebSocket code.
+    "connect_domains": [],
     "resource_domains": [
         "https://antwork.io",
         "https://firebasestorage.googleapis.com",
