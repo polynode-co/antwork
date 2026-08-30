@@ -538,52 +538,52 @@ function RowActions({
         >
           <MoreVertical className="w-4 h-4" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuContent align="end" className="w-56">
           {canEdit && (
             <DropdownMenuItem onClick={() => onEditPost!(post)}>
-              <FileText className="w-4 h-4 mr-2" />
+              <FileText />
               {t('editPost')}
             </DropdownMenuItem>
           )}
           {canPreview && (
             <DropdownMenuItem onClick={(e) => onPreviewClick!(row, e as unknown as React.MouseEvent)}>
-              <Eye className="w-4 h-4 mr-2" />
+              <Eye />
               {t('previewPost')}
             </DropdownMenuItem>
           )}
           {canSchedule && (
             <DropdownMenuItem onClick={() => onSchedule(post)}>
-              <Clock className="w-4 h-4 mr-2" />
+              <Clock />
               {t('schedulePost')}
             </DropdownMenuItem>
           )}
           {canPostNow && (
             <DropdownMenuItem onClick={handlePostNow} disabled={busy === 'postNow'}>
-              <Send className="w-4 h-4 mr-2" />
+              <Send />
               {busy === 'postNow' ? t('postingNow') : t('postNow')}
             </DropdownMenuItem>
           )}
           {canMoveToDraft && (
             <DropdownMenuItem onClick={handleUnschedule} disabled={busy === 'unschedule'}>
-              <FileText className="w-4 h-4 mr-2" />
+              <FileText />
               {busy === 'unschedule' ? t('movingToDraft') : t('moveToDraft')}
             </DropdownMenuItem>
           )}
           {canRetry && (
             <DropdownMenuItem onClick={() => onEditPost!(post)}>
-              <RotateCw className="w-4 h-4 mr-2" />
+              <RotateCw />
               {t('retryEditPost')}
             </DropdownMenuItem>
           )}
           {canReuse && (
             <DropdownMenuItem onClick={() => onReusePost!(post)}>
-              <Copy className="w-4 h-4 mr-2" />
+              <Copy />
               {t('reusePost')}
             </DropdownMenuItem>
           )}
           {canDelete && (
-            <DropdownMenuItem onClick={() => onDeletePost!(post)} className="text-danger focus:text-danger">
-              <Trash2 className="w-4 h-4 mr-2" />
+            <DropdownMenuItem onClick={() => onDeletePost!(post)} variant="destructive">
+              <Trash2 />
               {t('deletePost')}
             </DropdownMenuItem>
           )}

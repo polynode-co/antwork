@@ -99,7 +99,7 @@ export function AccountFilterPicker({
         {byPlatform.map(([platform, platformAccounts]) => (
           <React.Fragment key={platform}>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="font-sans text-[10px] uppercase tracking-wide text-ink-faint">
+            <DropdownMenuLabel>
               {getPlatformDisplayName(platform)}
             </DropdownMenuLabel>
 
@@ -154,7 +154,7 @@ function FilterRow({
       <span className="shrink-0 w-4 flex justify-center">{icon}</span>
       <span className="flex-1 min-w-0 truncate font-sans text-[12px]">{label}</span>
       {meta && <span className="shrink-0 font-sans text-[10px] text-ink-faint tabular-nums">{meta}</span>}
-      {selected && <Check size={13} className="shrink-0 text-flame" />}
+      {selected && <Check size={13} className="shrink-0 !text-flame" />}
     </DropdownMenuItem>
   )
 }

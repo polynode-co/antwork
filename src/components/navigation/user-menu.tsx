@@ -61,11 +61,11 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
     }
   }
 
-  // Hover lands on #F0ECE3 rather than #FAF7F1 so items still read as distinct
-  // from the identity block above them, which now uses #FAF7F1 itself. The icon
-  // picks up the orange accent on hover to match the rest of the app.
-  const itemClasses =
-    'cursor-pointer rounded-none px-3 py-2.5 gap-2.5 font-sans text-[13px] text-[#1A1A1A] focus:bg-[#F0ECE3] hover:bg-[#F0ECE3] transition-colors [&_svg]:size-3.5 [&_svg]:text-[#6B6B6B] [&_svg]:transition-colors [&_svg]:hover:text-[#FF6D1F] [&_svg]:focus:text-[#FF6D1F]'
+  // Everything else about a row is the DropdownMenuItem default now. The one
+  // override left is the hover: it lands on `shell` rather than the default
+  // `band`, so rows still read as distinct from the identity block above them,
+  // which is itself `band`.
+  const itemClasses = 'hover:bg-shell focus:bg-shell'
 
   return (
     <>
@@ -114,28 +114,28 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
           align={isCard ? 'start' : 'end'}
           side={isCard ? 'top' : 'bottom'}
           sideOffset={6}
-          className="w-64 rounded-none border-[1.5px] border-[#1A1A1A] bg-[#FDFCF9] p-0 shadow-[0_3px_0_0_#525252] overflow-hidden"
+          className="w-64 p-0 overflow-hidden"
         >
           {/* Accent strip — same device the destructive dialogs use, in brand
               orange. Gives the panel an edge instead of a plain rectangle. */}
-          <div aria-hidden className="h-[2px] w-full bg-[#FF6D1F]" />
+          <div aria-hidden className="h-[2px] w-full bg-flame" />
           {/* The card trigger already prints the name and the email, so the
               panel repeating them back would be the same two lines twice. */}
           {!isCard && (
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2.5 px-3 py-3 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-                <Avatar className="h-9 w-9 border border-[#E5E2DC]">
+              <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule bg-band">
+                <Avatar className="h-9 w-9 border border-rule">
                   {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                  <AvatarFallback className="bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[10px] font-semibold">
+                  <AvatarFallback className="bg-ink text-paper font-sans text-[10px] font-semibold">
                     {getInitials(displayName)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0 leading-tight">
-                  <div className="truncate font-sans text-[13px] font-semibold text-[#1A1A1A]">
+                  <div className="truncate font-sans text-[13px] font-semibold text-ink">
                     {displayName}
                   </div>
                   {userEmail && (
-                    <div className="truncate font-sans text-[11px] text-[#777777]">{userEmail}</div>
+                    <div className="truncate font-sans text-[11px] text-ink-muted">{userEmail}</div>
                   )}
                 </div>
               </div>
@@ -151,14 +151,12 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
               {tNav('billing')}
             </DropdownMenuItem>
           </DropdownMenuGroup>
-          <DropdownMenuSeparator className="bg-[#E5E2DC] my-0" />
+          <DropdownMenuSeparator className="my-0" />
           <DropdownMenuItem
             onClick={handleLogout}
             disabled={logoutLoading}
-            className={cn(
-              itemClasses,
-              'my-1.5 hover:!text-[#B91C1C] focus:!text-[#B91C1C] [&_svg]:hover:!text-[#B91C1C] [&_svg]:focus:!text-[#B91C1C]'
-            )}
+            variant="destructive"
+            className={cn(itemClasses, 'my-1.5')}
           >
             <LogOut />
             {logoutLoading ? tNav('loggingOut') : tNav('signOut')}

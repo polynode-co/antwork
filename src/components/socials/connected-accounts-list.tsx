@@ -187,19 +187,15 @@ export function ConnectedAccountsList({
                       <MoreVertical className="w-4 h-4 text-[#8C857D]" />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="bg-paper border-rule rounded-none shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)]"
-                  >
+                  <DropdownMenuContent align="end" className="w-52">
                     {canRefresh && (
                       <DropdownMenuItem
                         onClick={(event) => {
                           event.stopPropagation();
                           onRefresh?.(account.id, account.accountName, account.platform);
                         }}
-                        className="cursor-pointer font-sans text-[12px] text-ink hover:!bg-band hover:!text-ink"
                       >
-                        <RefreshCw className="w-3 h-3 mr-2" />
+                        <RefreshCw />
                         {tActions('refreshConnection')}
                       </DropdownMenuItem>
                     )}
@@ -209,25 +205,24 @@ export function ConnectedAccountsList({
                           event.stopPropagation();
                           onReauthenticate(account.id, account.accountName, account.platform);
                         }}
-                        className="cursor-pointer font-sans text-[12px] text-ink hover:!bg-band hover:!text-ink"
                       >
-                        <KeyRound className="w-3 h-3 mr-2" />
+                        <KeyRound />
                         {tActions('reauthenticate')}
                       </DropdownMenuItem>
                     )}
                     {onDisconnect && (
                       <>
                         {(canRefresh || onReauthenticate) && (
-                          <DropdownMenuSeparator className="bg-rule" />
+                          <DropdownMenuSeparator />
                         )}
                         <DropdownMenuItem
                           onClick={(event) => {
                             event.stopPropagation();
                             onDisconnect(account.id, account.accountName, account.platform);
                           }}
-                          className="cursor-pointer font-sans text-[12px] text-danger hover:!bg-band hover:!text-danger"
+                          variant="destructive"
                         >
-                          <Unlink className="w-3 h-3 mr-2" />
+                          <Unlink />
                           {tActions('disconnect')}
                         </DropdownMenuItem>
                       </>

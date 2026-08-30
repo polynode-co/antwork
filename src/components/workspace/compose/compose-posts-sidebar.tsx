@@ -148,7 +148,7 @@ function StatusGroup({
                             onClonePost(post.id)
                           }}
                         >
-                          <Copy className="h-3.5 w-3.5 mr-2" />
+                          <Copy />
                           {t('clonePost')}
                         </DropdownMenuItem>
                       )}
@@ -158,9 +158,9 @@ function StatusGroup({
                             e.stopPropagation()
                             onDeletePost(post.id)
                           }}
-                          className="text-red-600 focus:text-red-600"
+                          variant="destructive"
                         >
-                          <Trash2 className="h-3.5 w-3.5 mr-2" />
+                          <Trash2 />
                           {t('deletePost')}
                         </DropdownMenuItem>
                       )}

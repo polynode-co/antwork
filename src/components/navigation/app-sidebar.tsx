@@ -303,7 +303,7 @@ function WorkspaceSwitcher({
       <DropdownMenuContent
         align="start"
         sideOffset={6}
-        className="w-64 rounded-none border-[1.5px] border-ink bg-paper p-0 shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden"
+        className="w-64 p-0 overflow-hidden"
       >
         <div aria-hidden className="h-[2px] w-full bg-flame" />
         <div className="py-1.5 max-h-[320px] overflow-y-auto">
@@ -311,27 +311,25 @@ function WorkspaceSwitcher({
             <DropdownMenuItem
               key={ws.id}
               onClick={() => void handleSwitch(ws)}
-              className="cursor-pointer rounded-none px-3 py-2 gap-2.5 font-sans text-[13px] text-ink focus:bg-band hover:bg-band transition-colors"
+              className="py-2"
             >
               <WorkspaceMark name={ws.name} logoUrl={ws.logoUrl} className="w-5 h-5 text-[10px]" />
               <span className="flex-1 min-w-0 truncate">{ws.name}</span>
               {ws.id === currentWorkspace.id && (
-                <Check className="w-3.5 h-3.5 shrink-0 text-flame" strokeWidth={2.5} />
+                <Check className="w-3.5 h-3.5 shrink-0 !text-flame" strokeWidth={2.5} />
               )}
             </DropdownMenuItem>
           ))}
         </div>
-        <DropdownMenuSeparator className="bg-rule my-0" />
+        <DropdownMenuSeparator className="my-0" />
         <DropdownMenuItem
           onClick={onCreateWorkspace}
-          className="cursor-pointer rounded-none px-3 py-2.5 gap-2.5 font-sans text-[13px] text-ink focus:bg-band hover:bg-band transition-colors [&_svg]:size-3.5 [&_svg]:text-ink-muted"
         >
           <Plus />
           {t("createWorkspace")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={onOpenSettings}
-          className="cursor-pointer rounded-none px-3 py-2.5 gap-2.5 font-sans text-[13px] text-ink focus:bg-band hover:bg-band transition-colors [&_svg]:size-3.5 [&_svg]:text-ink-muted"
         >
           <Settings />
           {t("workspaceSettings")}
