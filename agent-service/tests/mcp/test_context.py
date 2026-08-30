@@ -65,6 +65,59 @@ class TestHostSupportsUi:
         assert context.host_supports_ui() is False
 
 
+class TestObservedProductionClients:
+    """The client names sent in `mcp_session_started`.
+
+    The previous lists were built from spellings nobody sends. `claude.ai`,
+    `claude-ai` and `Anthropic/ClaudeAI` have never once appeared; every
+    Anthropic app reports the bare string `Claude`, which matched none of them.
+    Testing hypothetical names is what let that survive, so these cases are
+    pinned to observed traffic.
+    """
+
+    # (client name, expects_ui, expects_ui_actions)
+    OBSERVED = [
+        ("Claude", True, True),                   # the busiest
+        ("ChatGPT", True, False),                 # renders widgets, inert buttons
+        ("Claude Code (antwork)", False, False),  # terminal: shell, no iframe
+        ("claude-code", False, False),
+        ("Cursor", False, False),
+        ("Antwork CLI", False, False),
+        ("Glama", False, False),
+    ]
+
+    @pytest.mark.parametrize("name,ui,actions", OBSERVED)
+    def test_observed_client(self, name, ui, actions):
+        context.set_client_name(name)
+        assert context.host_supports_ui() is ui
+        assert context.host_supports_ui_actions() is actions
+
+    def test_claude_is_ui_capable(self):
+        """The regression. `Claude` must not fall through to the no-UI path.
+
+        When it did, the model was told the post card had not rendered — it
+        had — and routed to the signed-URL flow, which needs a shell the
+        Claude apps do not have. Real users uploaded through the card's
+        picker during exactly that window; the picker works because it tags
+        its own calls `from_ui_bridge=True` and skips this check entirely.
+        """
+        context.set_client_name("Claude")
+        assert context.host_supports_ui() is True
+        assert context.host_supports_ui_actions() is True
+
+    def test_claude_code_is_not_dragged_in_by_the_claude_prefix(self):
+        """`claude` is a prefix of `claudecode`; the exclusion has to win.
+
+        Claude Code has a shell and no iframe, so it wants the signed-URL
+        flow. Classifying it as UI would send it to a button that is not
+        there.
+        """
+        for name in ("Claude Code", "claude-code", "Claude Code (antwork)"):
+            context.set_client_name(name)
+            assert context.host_supports_ui() is False, name
+            assert context.host_supports_ui_actions() is False, name
+
+
 class TestHostSupportsUiActions:
     """Rendering a panel and being able to press a button in it are different.
 

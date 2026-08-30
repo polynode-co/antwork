@@ -636,7 +636,8 @@ mcp = MCPServer(
         "phrasing screams 'local file'. The response carries TWO flags, "
         "`hostSupportsUi` (a panel rendered) and `hostSupportsUiActions` "
         "(its buttons can call back). Read the SECOND one to route:\n"
-        "    * `hostSupportsUiActions: true` (Claude.ai) — the post-card "
+        "    * `hostSupportsUiActions: true` (the Claude apps — web and "
+        "desktop) — the post-card "
         "iframe just rendered with a working **Add media** button. Tell "
         "the user one short sentence: 'Click Add media on the card above "
         "and drop your file.' The picker uploads + calls `update_post` to "
@@ -3899,7 +3900,8 @@ async def request_upload_url(
 
     On `hostSupportsUi: true` hosts, check `hostSupportsUiActions` to see
     what to do instead:
-      - `true` (Claude.ai): use the post-card's Add media button —
+      - `true` (the Claude apps, web and desktop): use the post-card's
+        Add media button —
         `get_post(post_id)` renders the card and its picker uploads +
         auto-attaches via `update_post` in one step.
       - `false` (ChatGPT): the card's buttons cannot call back either, so

@@ -65,10 +65,31 @@ def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
 # `ChatGPT`, `openai/chatgpt-connectors` → all normalize to contain "openai"
 # or "chatgpt".
 _UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
-    "claudeai",   # claude.ai, claude-ai, Anthropic/ClaudeAI → all contain this
+    # The one every Anthropic app actually sends.
+    # None of the spellings this list was built from
+    # — `claude.ai`, `claude-ai`, `Anthropic/ClaudeAI` — has EVER appeared.
+    #
+    # So "claudeai" matched nothing and every Claude user was classified
+    # no-UI: told the post card had not rendered when it had, and routed to
+    # the signed-URL flow, which needs a shell they do not have. The picker
+    # worked the whole time — it tags its own calls `from_ui_bridge=True` and
+    # so bypasses this check — but nothing ever told the model it existed.
+    # Two real inline uploads came through that bridge from client "Claude"
+    # (2026-08-18, 2026-08-26), which is what proves the iframe renders and
+    # its postMessage channel reaches us.
+    "claude",
     "claudeweb",  # anthropic-claude-web (historical) → "anthropicclaudeweb"
     "openai",     # openai-mcp, openai/chatgpt-connectors, etc.
     "chatgpt",    # ChatGPT, chatgpt-desktop, etc.
+)
+
+# Checked BEFORE the allowlist, because "claude" is now a prefix of a client
+# that must not match it. `Claude Code (antwork)` normalizes to
+# `claudecodeantwork`; it is a terminal with a shell and no iframe, so the
+# signed-URL flow is both available and the better path there. Substring
+# matching cannot express "claude but not claude code" on its own.
+_NOT_UI_NORMALIZED_SUBSTRINGS = (
+    "claudecode",  # Claude Code, claude-code, Claude Code (antwork)
 )
 
 # Hosts whose rendered iframe can also CALL BACK into the server — see
@@ -77,7 +98,7 @@ _UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
 # implements. ChatGPT is deliberately absent; it renders the widget through the
 # Apps SDK, which our bridge does not speak, so its buttons never fire.
 _UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS = (
-    "claudeai",
+    "claude",
     "claudeweb",
 )
 
@@ -101,6 +122,23 @@ def get_client_name() -> str | None:
     return _client_name.get()
 
 
+def _matches(allowed: tuple[str, ...]) -> bool:
+    """Substring-match the current client name, minus the explicit exclusions.
+
+    Missing context is False for both callers: we never claim a panel rendered
+    on a host we cannot identify.
+    """
+    raw = _client_name.get()
+    if not raw:
+        return False
+    normalized = _normalize_client_name(raw)
+    if not normalized:
+        return False
+    if any(s in normalized for s in _NOT_UI_NORMALIZED_SUBSTRINGS):
+        return False
+    return any(s in normalized for s in allowed)
+
+
 def host_supports_ui() -> bool:
     """True iff the MCP host renders MCP-App iframe resources.
 
@@ -110,13 +148,7 @@ def host_supports_ui() -> bool:
     "the panel above" text for a working alternative (URL, plaintext
     rendering, etc.).
     """
-    raw = _client_name.get()
-    if not raw:
-        return False
-    normalized = _normalize_client_name(raw)
-    if not normalized:
-        return False
-    return any(s in normalized for s in _UI_CAPABLE_NORMALIZED_SUBSTRINGS)
+    return _matches(_UI_CAPABLE_NORMALIZED_SUBSTRINGS)
 
 
 def host_supports_ui_actions() -> bool:
@@ -144,13 +176,7 @@ def host_supports_ui_actions() -> bool:
 
     Add a host here only once `ui-bridge.ts` actually speaks its protocol.
     """
-    raw = _client_name.get()
-    if not raw:
-        return False
-    normalized = _normalize_client_name(raw)
-    if not normalized:
-        return False
-    return any(s in normalized for s in _UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS)
+    return _matches(_UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS)
 
 
 def get_user_id() -> str:
