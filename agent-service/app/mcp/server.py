@@ -17,9 +17,11 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
+from pydantic import BaseModel
 
 from app import analytics
 from app.analytics import errors, events
@@ -653,17 +655,21 @@ mcp = MCPServer(
         "extremely slow.\n"
         "    * `hostSupportsUiActions: false` BUT `hostSupportsUi: true` "
         "(ChatGPT) — the card rendered but its buttons cannot reach the "
-        "server, and you have no shell. BOTH flows above are dead ends "
-        "here; `request_upload_url` hands you a URL you cannot PUT to. "
-        "Instead: for a file the user attached in chat, call "
-        "`upload_media_inline(image_base64=..., mime_type=...)` directly "
-        "— it is the one path that works on this host, and small images "
-        "are what it is for. For anything already on the web, "
-        "`upload_media(image_url=...)`. For a large file, or if you "
-        "cannot read the attachment's bytes, do not guess: tell the user "
-        "to drop it on the workspace's Media page in the antwork.io web "
-        "app, then `list_media` + `attach_media` to put it on the "
-        "post.\n"
+        "server, and you have no shell. `request_upload_url` is a dead "
+        "end here: ChatGPT's runtime cannot reach `storage.googleapis."
+        "com`, so the PUT can never complete. For a file the user "
+        "attached to the conversation, call `attach_chatgpt_file(file=..., "
+        "attach_to_post_id=<id>)` — ChatGPT fills `file` in for you and "
+        "Antwork downloads the bytes server-side, so size costs you no "
+        "context. For anything already on the web, "
+        "`upload_media(image_url=...)`. `upload_media_inline` still works "
+        "for a small image you already hold as base64, but prefer "
+        "`attach_chatgpt_file` for anything the user attached: it does "
+        "not put the bytes through the transcript. If ChatGPT sends no "
+        "usable file (its mobile apps do not), the tool says so — then "
+        "tell the user to add the file on the Media page of the "
+        "antwork.io web app and finish with `list_media` + "
+        "`attach_media`.\n"
         "  Calling `request_upload_url` first is a common mistake: it is "
         "useless on every host that renders a panel, AND on hosts where "
         "the service account lacks signing perms. `get_post` first costs "
@@ -3445,6 +3451,195 @@ async def attach_media(
         return {"error": f"Failed to attach media to post {post_id}."}
 
 
+# Hosts ChatGPT serves conversation attachments from. `download_url` arrives as
+# a tool argument, so without an allowlist this tool would be a general-purpose
+# "fetch any URL from our Cloud Run egress" gadget driven by whatever the model
+# was told to pass. `upload_media` is deliberately open (its whole purpose is a
+# user-supplied public URL); this one has exactly one legitimate source.
+_CHATGPT_FILE_HOSTS = ("files.oaiusercontent.com", "oaiusercontent.com")
+
+
+def _is_chatgpt_file_url(url: str) -> bool:
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        # error-reporting: log-only — a string the model passed that does not
+        # parse as a URL is the answer to this function, not a fault. Returning
+        # False routes it to the same actionable refusal as the mobile
+        # placeholder.
+        return False
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    return any(host == h or host.endswith("." + h) for h in _CHATGPT_FILE_HOSTS)
+
+
+class ChatGptFile(BaseModel):
+    """A file ChatGPT passes from the conversation.
+
+    The four fields, the two that are required, and the snake_case spelling are
+    all fixed by the Apps SDK reference: a parameter named in
+    `_meta["openai/fileParams"]` must declare exactly these and require exactly
+    `download_url` and `file_id`. Do not add fields — the tool stops receiving
+    files if the schema drifts from that shape.
+
+    Extra keys are ignored rather than rejected (Pydantic's default), because
+    ChatGPT has been observed sending `size` alongside these and a stricter
+    model would fail the whole call over a field we do not need.
+    """
+
+    download_url: str
+    file_id: str
+    # Plain `str` with an empty default rather than `str | None`. Optional
+    # fields typed as unions render as `anyOf: [string, null]` in the JSON
+    # schema, and the Apps SDK reference documents these two as plain strings.
+    # We cannot exercise ChatGPT's schema validator from here, so the shape
+    # stays as literal as it can be — a rejected schema means the tool
+    # silently never receives a file, which is the failure this tool exists
+    # to remove. Empty means absent; both are read with `or`.
+    mime_type: str = ""
+    file_name: str = ""
+
+
+@mcp.tool(
+    name="attach_chatgpt_file",
+    annotations=_annot("Attach a file from the chat"),
+    meta={"openai/fileParams": ["file"]},
+)
+@requires("media")
+async def attach_chatgpt_file(
+    file: ChatGptFile,
+    attach_to_post_id: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Put a file the user attached in ChatGPT into the workspace library.
+
+    THE local-file path on ChatGPT, and the only one that works there. The
+    signed-URL flow cannot: ChatGPT's tool runtime cannot reach or resolve
+    `storage.googleapis.com`, so the PUT never completes no matter how the
+    model holds it. `upload_media_inline` works but carries the bytes through
+    the transcript, which is fine for a screenshot and hopeless for video.
+
+    Antwork downloads the file server-side from `download_url`, so the bytes
+    never enter the conversation and a 100 MB video costs the same context as
+    a 10 KB one.
+
+    Pass `attach_to_post_id` to land it on a draft in the same step.
+
+    Size caps are the store's own: 10 MB for images, 100 MB for video and PDF.
+
+    KNOWN LIMITATION — the ChatGPT mobile apps do not send a real file object
+    here. They send a placeholder string with no URL, which is an OpenAI bug
+    (openai/openai-apps-sdk-examples#185), not something this server can work
+    around. On mobile, tell the user to add the file from the Media page in the
+    antwork.io web app and then use `list_media` + `attach_media`.
+
+    Args:
+        file: The attachment, supplied by ChatGPT. Do not synthesize this —
+            it only arrives when the user actually attached a file.
+        attach_to_post_id: Draft to attach to, if there is one.
+        workspace_id: Workspace ID or name. Optional if the user has only one.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    if not _is_chatgpt_file_url(file.download_url):
+        # The mobile placeholder lands here: `download_url` is a bare token
+        # like "chat_upload", which is a valid string and so passes schema
+        # validation, but is not a URL and never will be.
+        logger.warning(
+            "[MCP attach_chatgpt_file] unusable download_url (client=%r, file_id=%r)",
+            get_client_name(), file.file_id,
+        )
+        return {
+            "error": (
+                "ChatGPT did not send a downloadable file. The mobile apps send "
+                "a placeholder instead of a real file reference "
+                "(openai/openai-apps-sdk-examples#185); the web and desktop "
+                "apps send a working one. Ask the user to either retry from "
+                "ChatGPT on the web, or add the file on the Media page of the "
+                "antwork.io web app — then call `list_media` and `attach_media` "
+                "to put it on the post."
+            ),
+            "recoverable": True,
+        }
+
+    try:
+        logger.info(
+            "[MCP attach_chatgpt_file] workspace=%s file_id=%s mime=%s",
+            wid, file.file_id, file.mime_type,
+        )
+        try:
+            url = await asyncio.wait_for(
+                asyncio.to_thread(upload_from_url, wid, file.download_url, prefix="upload"),
+                timeout=120,
+            )
+        except asyncio.TimeoutError:
+            # error-reporting: log-only — no `exc_info`, so the bridge in
+            # `analytics/errors.py` leaves it alone. A slow fetch from
+            # OpenAI's file host is their latency, not a line of our code.
+            logger.error("[MCP attach_chatgpt_file] download timed out after 120s")
+            return {"error": "Downloading the file from ChatGPT timed out after 120 seconds."}
+
+        if not url:
+            # `upload_from_url` returns None for both "too big" and "fetch
+            # failed", and the caps are the interesting half of that.
+            return {
+                "error": (
+                    "Could not store the file. It may exceed the size limit "
+                    "(10 MB for images, 100 MB for video and PDF), or the "
+                    "download link from ChatGPT may have expired — those are "
+                    "short-lived, so ask the user to re-attach and try again."
+                )
+            }
+
+        media_id, media_type = await asyncio.to_thread(
+            register_media_record,
+            wid,
+            url,
+            mime_type=file.mime_type or "application/octet-stream",
+            url_hint=file.file_name or None,
+        )
+
+        response: dict[str, Any] = {
+            "success": True,
+            "url": url,
+            "mediaId": media_id,
+            "type": media_type,
+            "fileName": file.file_name,
+        }
+
+        if attach_to_post_id:
+            post = await asyncio.to_thread(get_post_by_id, attach_to_post_id)
+            if not post or post.get("workspaceId") != wid:
+                response["attached"] = False
+                response["attachError"] = (
+                    f"Post {attach_to_post_id} not found in workspace {wid}. The "
+                    "file is in the library; call `attach_media` with the right "
+                    "post_id to finish."
+                )
+                return response
+            try:
+                await asyncio.to_thread(
+                    attach_media_to_post, attach_to_post_id, [url], get_user_id()
+                )
+                response["attached"] = True
+                response["postId"] = attach_to_post_id
+            except Exception as e:
+                logger.error("[MCP attach_chatgpt_file] attach failed: %s", e, exc_info=True)
+                response["attached"] = False
+                response["attachError"] = (
+                    "File stored but attaching it to the post failed. Call "
+                    "`attach_media` to retry."
+                )
+
+        return response
+    except Exception as e:
+        logger.error("[MCP attach_chatgpt_file] Error: %s", e, exc_info=True)
+        return {"error": "Failed to attach the file from ChatGPT."}
+
+
 @mcp.tool(annotations=_annot("Upload media from URL"))
 @requires("media")
 async def upload_media(
@@ -3805,12 +4000,15 @@ async def request_upload_url(
                 "renders panels but their buttons cannot call back "
                 "(`hostSupportsUi: true`, `hostSupportsUiActions: false`), so "
                 "there is no Add media picker AND no shell to curl with. "
-                "Working paths, in order: `upload_media_inline(image_base64=…, "
-                "mime_type=…)` for a file the user attached in chat; "
-                "`upload_media(image_url=…)` for anything already on the web; "
-                "otherwise tell the user to drop the file on the workspace's "
-                "Media page in the antwork.io web app and finish with "
-                "`list_media` + `attach_media`. Do not retry this tool."
+                "Working paths, in order: `attach_chatgpt_file(file=…, "
+                "attach_to_post_id=…)` for a file the user attached to the "
+                "conversation — ChatGPT supplies `file` and Antwork downloads "
+                "it server-side; `upload_media(image_url=…)` for anything "
+                "already on the web; `upload_media_inline(image_base64=…)` for "
+                "a small image you already hold. Failing all three, tell the "
+                "user to drop the file on the workspace's Media page in the "
+                "antwork.io web app and finish with `list_media` + "
+                "`attach_media`. Do not retry this tool."
             )
             if ui
             else (
