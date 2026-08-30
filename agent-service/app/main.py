@@ -693,13 +693,17 @@ class MCPRoutingMiddleware:
                             "mcp_last_tool_name": tool_name,
                         },
                     )
-                    # `tool_reported` is excluded on purpose. That failure was
-                    # raised, caught and logged inside the tool, so the bridge in
+                    # `tool_reported` and `tool` are both excluded on purpose.
+                    # Each was raised or caught inside the tool, so the bridge in
                     # `analytics/errors.py` has already filed it — with real stack
                     # frames, which a payload-synthesized exception cannot have.
-                    # Filing here as well would give one defect two issues under
-                    # two fingerprints, and split its occurrence count in half.
-                    if not outcome.ok and outcome.kind != "tool_reported":
+                    # `tool_reported` is a `{"error": ...}` the tool returned;
+                    # `tool` is an `isError` response the SDK synthesized after the
+                    # tool raised. Filing either here as well would give one defect
+                    # two issues under two fingerprints, and split its occurrence
+                    # count in half. `transport` and `protocol` stay reported —
+                    # nothing in-process saw those.
+                    if not outcome.ok and outcome.kind not in ("tool_reported", "tool"):
                         await analytics.capture_exception_async(
                             token_data["userId"],
                             mcp_results.exception_for(outcome, tool_name),
