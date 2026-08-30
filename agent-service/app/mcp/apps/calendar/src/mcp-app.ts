@@ -6,7 +6,7 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, reportUiError } from "../../_shared/ui-bridge";
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
-import { mountPostCard, extractPost, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
+import { mountPostCard, extractPost, PLATFORM_SVG, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
 
 // Pre-load social accounts so the post-card detail modal can show the
 // real author block on first paint (no "Your account" placeholder flash).
@@ -101,18 +101,6 @@ interface CalendarData {
   workspaceId?: string;
 }
 
-// Event chips are uniform across platforms (matches the rest of the
-// workspace UI). Status differentiation comes from the colored dot
-// (.dot-draft / .dot-scheduled / .dot-published); platform identity
-// shows in the detail popup. Using CSS vars so the chip flips with
-// prefers-color-scheme via design-tokens.css.
-const EVENT_CHIP_BG = "var(--bg-3)";
-const EVENT_CHIP_TEXT = "var(--text)";
-
-function getColor(_platform: string) {
-  return { bg: EVENT_CHIP_BG, text: EVENT_CHIP_TEXT };
-}
-
 // ── Calendar rendering ───────────────────────────────────────────────
 
 type ViewMode = "week" | "month";
@@ -144,6 +132,10 @@ let currentYear = 0;
 let currentMonth = 0;
 let currentWeekStart: Date = new Date();
 let calendarData: CalendarData | null = null;
+/** Day the user clicked in the grid, so the cell stays marked after a
+ *  re-render. Null until they click one — landing on a highlighted day
+ *  nobody chose would read as a selection the user did not make. */
+let selectedDate: string | null = null;
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = [
@@ -198,247 +190,218 @@ function shortPlatform(p: string): string {
   return p.slice(0, 2).toUpperCase();
 }
 
+function renderMeta(dates: string[]) {
+  const counts = new Map<string, number>();
+  for (const d of dates) {
+    for (const p of calendarData!.calendar[d] || []) {
+      const s = (p.status || "draft").toLowerCase();
+      counts.set(s, (counts.get(s) || 0) + 1);
+    }
+  }
+  const rangeEl = document.getElementById("cal-range")!;
+  const first = new Date(dates[0] + "T00:00:00");
+  const last = new Date(dates[dates.length - 1] + "T00:00:00");
+  rangeEl.textContent = `${shortDate(first)} — ${shortDate(last)}`;
+
+  // Order the tiers rather than iterating insertion order, so the strip reads
+  // the same from one month to the next.
+  const parts: string[] = [];
+  for (const s of ["published", "scheduled", "draft", "failed"]) {
+    const n = counts.get(s);
+    if (n) parts.push(`${n} ${s}`);
+  }
+  document.getElementById("cal-count")!.textContent =
+    parts.length > 0 ? parts.join(" · ") : "Nothing scheduled";
+}
+
+/** Every date in the current period, whether or not it holds posts. */
+function periodDates(): string[] {
+  const out: string[] = [];
+  if (viewMode === "week") {
+    for (let i = 0; i < 7; i++) out.push(isoDate(addDays(currentWeekStart, i)));
+    return out;
+  }
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  for (let day = 1; day <= daysInMonth; day++) {
+    out.push(`${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`);
+  }
+  return out;
+}
+
+/** The cells the grid draws: the period's own days, plus — in month view —
+ *  the leading and trailing days that square the weeks off. */
+function gridCells(): Array<{ date: string; outside: boolean }> {
+  const cells: Array<{ date: string; outside: boolean }> = [];
+  if (viewMode === "week") {
+    for (const date of periodDates()) cells.push({ date, outside: false });
+    return cells;
+  }
+  const first = new Date(currentYear, currentMonth, 1);
+  const startOffset = (first.getDay() + 6) % 7;
+  for (let i = startOffset; i > 0; i--) {
+    cells.push({ date: isoDate(addDays(first, -i)), outside: true });
+  }
+  for (const date of periodDates()) cells.push({ date, outside: false });
+  const last = new Date(currentYear, currentMonth + 1, 0);
+  const trailing = (7 - (cells.length % 7)) % 7;
+  for (let i = 1; i <= trailing; i++) {
+    cells.push({ date: isoDate(addDays(last, i)), outside: true });
+  }
+  return cells;
+}
+
+// A day's dots are density, not status: the grid answers "which days are
+// busy", the agenda answers "with what". Four is where 84px of column runs
+// out, and past four the answer is the same either way — read the list.
+const MAX_DOTS = 4;
+
 function renderGrid() {
   if (!calendarData) return;
 
-  const container = document.getElementById("calendar-container")!;
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-
-  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
-  const startOffset = firstDay === 0 ? 6 : firstDay - 1;
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-
-  document.getElementById("cal-title")!.textContent = `${MONTHS[currentMonth]} ${currentYear}`;
-  // Range hint: "May 1 \u2014 May 31" in mono
-  const rangeStart = new Date(currentYear, currentMonth, 1).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const rangeEnd = new Date(currentYear, currentMonth, daysInMonth).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const rangeEl = document.getElementById("cal-range");
-  if (rangeEl) rangeEl.textContent = `${rangeStart} \u2014 ${rangeEnd}`;
+  const todayStr = isoDate(new Date());
+  const cells = gridCells();
+  const lastRowStart = cells.length - 7;
 
   let html = "";
   for (const d of DAYS) {
-    html += `<div class="day-header">${d}</div>`;
-  }
-  for (let i = 0; i < startOffset; i++) {
-    html += `<div class="day-cell empty"></div>`;
+    html += `<div class="cal-weekday">${d}</div>`;
   }
 
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
-    const posts = calendarData.calendar[dateStr] || [];
-    const isToday = dateStr === todayStr;
-    const dow = (new Date(currentYear, currentMonth, day).getDay() + 6) % 7;
-    const isWeekend = dow >= 5;
+  cells.forEach((cell, i) => {
+    const posts = calendarData!.calendar[cell.date] || [];
+    const cls = ["cal-cell"];
+    if (cell.outside) cls.push("outside");
+    if (cell.date === todayStr) cls.push("today");
+    if (posts.length > 0) cls.push("has-posts");
+    if (i >= lastRowStart) cls.push("row-last");
+    if (cell.date === selectedDate) cls.push("selected");
 
-    const cellCls = ["day-cell"];
-    if (isToday) cellCls.push("today");
-    else if (isWeekend) cellCls.push("weekend");
-
-    html += `<div class="${cellCls.join(" ")}">`;
-    html += `<div class="day-row">`;
-    html += `<span class="day-num">${day}</span>`;
-    if (isToday) html += `<span class="today-pill">TODAY</span>`;
-    html += `</div>`;
-
-    // Compact single-line pills \u2014 colored status dot + time + truncated caption.
-    // Denser than the two-line stack so 4 events fit per cell at desktop widths
-    // before the overflow link kicks in.
-    const maxShow = 4;
-    for (let i = 0; i < Math.min(posts.length, maxShow); i++) {
-      const p = posts[i];
-      const status = (p.status || "draft").toLowerCase();
-      const time = p.time ? p.time.slice(0, 5) : "\u2014";
-      const label = p.text
-        ? p.text.substring(0, 40) + (p.text.length > 40 ? "\u2026" : "")
-        : "(no text)";
-
-      html += `<div class="event event-pill s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
-      html += `<span class="event-pill-dot"></span>`;
-      html += `<span class="event-pill-time">${escapeHtml(time)}</span>`;
-      html += `<span class="event-pill-text">${escapeHtml(label)}</span>`;
-      html += `</div>`;
+    html += `<div class="${cls.join(" ")}" data-date="${cell.date}">`;
+    // Squaring-off cells stay blank. A greyed "29 30 31" from the previous
+    // month reads as this month's dates at a glance, and there is nothing to
+    // click there — the agenda below only covers the period.
+    if (!cell.outside) {
+      html += `<span class="cal-date">${Number(cell.date.slice(8, 10))}</span>`;
     }
-
-    if (posts.length > maxShow) {
-      html += `<div class="more-link">+${posts.length - maxShow} more</div>`;
+    if (posts.length > 0) {
+      html += `<span class="cal-dots">`;
+      html += `<span class="cal-dot"></span>`.repeat(Math.min(posts.length, MAX_DOTS));
+      html += `</span>`;
     }
     html += `</div>`;
-  }
+  });
 
-  const totalCells = startOffset + daysInMonth;
-  const remainder = totalCells % 7;
-  if (remainder > 0) {
-    for (let i = 0; i < 7 - remainder; i++) {
-      html += `<div class="day-cell empty"></div>`;
-    }
-  }
-
+  const container = document.getElementById("cal-grid")!;
   container.innerHTML = html;
 
-  container.querySelectorAll(".event[data-id]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const id = el.getAttribute("data-id")!;
-      const date = el.getAttribute("data-date")!;
-      const posts = calendarData?.calendar[date] || [];
-      const post = posts.find((p) => p.id === id);
-      if (post) showDetail(post, date);
-    });
+  container.querySelectorAll<HTMLElement>(".cal-cell.has-posts").forEach((el) => {
+    el.addEventListener("click", () => selectDate(el.dataset.date!));
   });
 }
 
-function renderAgenda() {
+/** Focus a day: mark its cell and bring its agenda section into view. This is
+ *  the whole point of a grid with no captions — it is how you get from "the
+ *  12th looks busy" to reading what is on the 12th. */
+function selectDate(date: string) {
+  selectedDate = date;
+  document.querySelectorAll(".cal-cell.selected").forEach((el) => el.classList.remove("selected"));
+  document.querySelector(`.cal-cell[data-date="${date}"]`)?.classList.add("selected");
+  const section = document.querySelector(`.agenda-head[data-date="${date}"]`);
+  if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function platformBadge(platform: string): string {
+  const glyph = PLATFORM_SVG[(platform || "").toLowerCase()];
+  const label = escapeHtml(platform || "unknown");
+  const inner = glyph || escapeHtml(shortPlatform(platform || ""));
+  return `<span class="agenda-platform" title="${label}" aria-label="${label}">${inner}</span>`;
+}
+
+const CHEVRON_RIGHT =
+  '<svg class="agenda-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>';
+
+function statusLabel(status: string): string {
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function renderAgenda(dates: string[]) {
   if (!calendarData) return;
 
-  const container = document.getElementById("agenda-container")!;
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const container = document.getElementById("cal-agenda")!;
+  const empty = document.getElementById("cal-empty")!;
+  const todayStr = isoDate(new Date());
+  const withPosts = dates.filter((d) => (calendarData!.calendar[d] || []).length > 0);
 
-  // Filter to days in the current month that have posts, sorted chronologically.
-  const monthPrefix = `${currentYear}-${pad(currentMonth + 1)}-`;
-  const dates = Object.keys(calendarData.calendar)
-    .filter((d) => d.startsWith(monthPrefix) && calendarData!.calendar[d].length > 0)
-    .sort();
-
-  if (dates.length === 0) {
-    container.innerHTML = `<div class="agenda-empty">No posts scheduled in ${MONTHS[currentMonth]} ${currentYear}.</div>`;
+  if (withPosts.length === 0) {
+    container.innerHTML = "";
+    empty.classList.add("visible");
+    document.getElementById("cal-empty-title")!.textContent =
+      viewMode === "week"
+        ? "Nothing lands this week"
+        : `Nothing lands in ${MONTHS[currentMonth]}`;
     return;
   }
+  empty.classList.remove("visible");
 
   let html = "";
-  for (const dateStr of dates) {
+  for (const dateStr of withPosts) {
     const d = new Date(dateStr + "T00:00:00");
-    const dayName = DAYS[(d.getDay() + 6) % 7];
-    const dayNum = d.getDate();
-    const isToday = dateStr === todayStr;
-    const dateLabel = isToday
-      ? `Today &middot; ${dayName} ${dayNum}`
-      : `${dayName} ${dayNum}`;
+    const head = d
+      .toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
+      .toUpperCase();
 
-    html += `<div class="agenda-day">`;
-    html += `<div class="agenda-date${isToday ? " today" : ""}">${dateLabel}</div>`;
+    html += `<div class="agenda-head" data-date="${dateStr}">`;
+    html += `<span>${escapeHtml(head)}</span>`;
+    if (dateStr === todayStr) html += `<span class="agenda-today-tag">Today</span>`;
+    html += `</div>`;
 
-    const posts = calendarData.calendar[dateStr];
-    for (const p of posts) {
+    for (const p of calendarData.calendar[dateStr]) {
       const status = (p.status || "draft").toLowerCase();
-      const text = p.text
-        ? p.text.substring(0, 120) + (p.text.length > 120 ? "…" : "")
-        : "(no text)";
-      const platforms = p.platform
-        ? `<span class="agenda-platform">${escapeHtml(p.platform)}</span>`
-        : "";
-
-      html += `<div class="agenda-event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
-      html += `<div class="agenda-event-bar"></div>`;
-      html += `<div class="agenda-event-time">${(p.time || "--:--").slice(0, 5)}</div>`;
-      html += `<div class="agenda-event-body">`;
-      html += `<div class="agenda-event-text">${escapeHtml(text)}</div>`;
-      if (platforms) {
-        html += `<div class="agenda-event-meta">${platforms}</div>`;
-      }
-      html += `</div></div>`;
+      const text = p.text || "(no text)";
+      html += `<div class="agenda-row s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
+      html += `<span class="agenda-time">${escapeHtml((p.time || "--:--").slice(0, 5))}</span>`;
+      html += platformBadge(p.platform);
+      // Full text in the DOM, one line by CSS ellipsis — a JS substring would
+      // truncate at a fixed character count regardless of the width it got.
+      html += `<span class="agenda-title" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
+      html += `<span class="agenda-state">`;
+      html += `<span class="agenda-state-dot"></span>`;
+      html += `<span class="agenda-state-label">${escapeHtml(statusLabel(status))}</span>`;
+      html += `</span>`;
+      html += CHEVRON_RIGHT;
+      html += `</div>`;
     }
-    html += `</div>`;
   }
 
   container.innerHTML = html;
 
-  container.querySelectorAll(".agenda-event[data-id]").forEach((el) => {
+  container.querySelectorAll<HTMLElement>(".agenda-row[data-id]").forEach((el) => {
     el.addEventListener("click", () => {
-      const id = el.getAttribute("data-id")!;
-      const date = el.getAttribute("data-date")!;
-      const posts = calendarData?.calendar[date] || [];
-      const post = posts.find((p) => p.id === id);
-      if (post) showDetail(post, date);
-    });
-  });
-}
-
-function renderWeek() {
-  if (!calendarData) return;
-  const container = document.getElementById("week-container")!;
-  const todayStr = isoDate(new Date());
-
-  const days: Date[] = [];
-  for (let i = 0; i < 7; i++) days.push(addDays(currentWeekStart, i));
-
-  document.getElementById("cal-title")!.textContent = `Week of ${shortDate(days[0])}`;
-  const rangeEl = document.getElementById("cal-range");
-  if (rangeEl) rangeEl.textContent = `${shortDate(days[0])} — ${shortDate(days[6])}`;
-
-  let html = "";
-  for (const d of days) {
-    const dateStr = isoDate(d);
-    const posts = calendarData.calendar[dateStr] || [];
-    const isToday = dateStr === todayStr;
-    const dayName = DAYS[(d.getDay() + 6) % 7];
-    const dayNum = d.getDate();
-
-    const cls = ["week-day"];
-    if (isToday) cls.push("today");
-    if (posts.length === 0) cls.push("empty");
-
-    html += `<div class="${cls.join(" ")}">`;
-    html += `<div class="week-day-header">`;
-    html += `<span class="week-day-name">${isToday ? "Today" : dayName}</span>`;
-    html += `<span class="week-day-num">${dayNum}</span>`;
-    html += `</div>`;
-    html += `<div class="week-day-events">`;
-    if (posts.length === 0) {
-      html += `<div class="week-day-empty">No posts</div>`;
-    } else {
-      for (const p of posts) {
-        const status = (p.status || "draft").toLowerCase();
-        const platform = p.platform || "";
-        const time = p.time ? p.time.slice(0, 5) : "—";
-        const label = p.text
-          ? p.text.substring(0, 100) + (p.text.length > 100 ? "…" : "")
-          : "(no text)";
-
-        html += `<div class="event s-${status}" data-id="${p.id}" data-date="${dateStr}">`;
-        html += `<div class="event-bar"></div>`;
-        html += `<div class="event-body">`;
-        html += `<div class="event-time">${escapeHtml(time)} · ${escapeHtml(shortPlatform(platform))}</div>`;
-        html += `<div class="event-text">${escapeHtml(label)}</div>`;
-        html += `</div></div>`;
-      }
-    }
-    html += `</div></div>`;
-  }
-  container.innerHTML = html;
-
-  container.querySelectorAll(".event[data-id]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const id = el.getAttribute("data-id")!;
-      const date = el.getAttribute("data-date")!;
-      const dayPosts = calendarData?.calendar[date] || [];
-      const post = dayPosts.find((p) => p.id === id);
+      const date = el.dataset.date!;
+      const post = (calendarData?.calendar[date] || []).find((p) => p.id === el.dataset.id);
       if (post) showDetail(post, date);
     });
   });
 }
 
 function applyViewVisibility() {
-  const week = document.getElementById("week-container")!;
-  const month = document.getElementById("calendar-container")!;
-  if (viewMode === "week") {
-    week.style.display = "flex";
-    month.style.display = "none";
-  } else {
-    week.style.display = "none";
-    month.style.display = "grid";
-  }
-  document.getElementById("btn-view-week")!.classList.toggle("active", viewMode === "week");
-  document.getElementById("btn-view-month")!.classList.toggle("active", viewMode === "month");
-  document.getElementById("btn-view-week")!.setAttribute("aria-selected", String(viewMode === "week"));
-  document.getElementById("btn-view-month")!.setAttribute("aria-selected", String(viewMode === "month"));
+  const week = viewMode === "week";
+  document.getElementById("btn-view-week")!.classList.toggle("active", week);
+  document.getElementById("btn-view-month")!.classList.toggle("active", !week);
+  document.getElementById("btn-view-week")!.setAttribute("aria-selected", String(week));
+  document.getElementById("btn-view-month")!.setAttribute("aria-selected", String(!week));
 }
 
 function rerender() {
   applyViewVisibility();
-  if (viewMode === "week") renderWeek();
-  else renderGrid();
-  renderAgenda();
+  document.getElementById("cal-title")!.textContent =
+    viewMode === "week"
+      ? `Week of ${shortDate(currentWeekStart)}`
+      : `${MONTHS[currentMonth]} ${currentYear}`;
+  const dates = periodDates();
+  renderMeta(dates);
+  renderGrid();
+  renderAgenda(dates);
 }
 
 function setViewMode(next: ViewMode) {
@@ -578,6 +541,7 @@ function initFromData(data: CalendarData) {
   currentMonth = now.getMonth();
   currentWeekStart = startOfWeek(now);
 
+  selectedDate = null;
   document.getElementById("loading")!.style.display = "none";
   document.getElementById("calendar-wrapper")!.style.display = "block";
   rerender();

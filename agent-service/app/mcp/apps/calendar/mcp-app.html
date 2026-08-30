@@ -6,6 +6,19 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'none'" />
     <title>Antwork Calendar</title>
     <style>
+      /* The grid navigates, the list reads.
+       *
+       * Seven columns inside a 640px card gives each day ~84px — enough for a
+       * date and a density dot, never enough for a post title. So the month
+       * grid carries no captions at all: it is a map you click, and every post
+       * is read in the agenda underneath it. That split is why the cells can be
+       * 46px tall instead of the 90px the old caption pills needed, and why a
+       * whole month plus its agenda fits the shared MCP-app height.
+       *
+       * Card chrome (1.5px ink edge, 4px radius, hard 3px lift instead of a
+       * blur) is the same idiom as the shared post-card — see post-card.css.
+       */
+
       * { margin: 0; padding: 0; box-sizing: border-box; }
 
       body {
@@ -15,275 +28,284 @@
         padding: 16px;
       }
 
-      /* Capped to the shared MCP-app footprint so the calendar (month grid /
-         week stack) scrolls inside the iframe instead of stretching it tall.
-         Short months stay short (max-height, not height). */
-      #calendar-wrapper { display: none; max-width: 880px; width: 100%; margin: 0 auto; box-sizing: border-box; max-height: var(--app-max-height); overflow-y: auto; }
+      /* The card. Capped to the shared MCP-app footprint so a long agenda
+         scrolls inside the iframe instead of stretching it; the meta strip and
+         nav stick to the top of that scroll so paging stays reachable. */
+      #calendar-wrapper {
+        display: none;
+        max-width: 640px;
+        width: 100%;
+        margin: 0 auto;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 0 3px 0 0 var(--lift);
+        max-height: var(--app-max-height);
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
 
-      /* Toolbar — title + range, nav pills on the right (mono, terminal-style). */
-      .toolbar {
+      /* ── Meta strip ─────────────────────────────────────────────────
+         Range on the left, status counts on the right. The workspace name
+         the design puts here lives in the shared workspace header directly
+         above instead: its switcher opens an absolutely-positioned dropdown,
+         which this card's scroll container would clip. */
+      .cal-meta {
+        position: sticky;
+        top: 0;
+        z-index: 3;
         display: flex;
         align-items: center;
         gap: 10px;
-        height: 24px;
-        margin-bottom: 14px;
-      }
-      .toolbar h2 { font-size: 13px; font-weight: 600; }
-      .toolbar .range {
+        padding: 9px 12px;
+        background: var(--bg);
+        border-bottom: 1.5px solid var(--border-2);
         font-family: var(--font-mono);
-        font-size: 11px;
-        color: var(--text-mute);
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
       }
-      .toolbar-spacer { flex: 1; }
-      .toolbar-nav { display: flex; gap: 4px; align-items: center; }
-      .view-toggle {
+      .cal-meta-range { font-weight: 600; color: var(--text-meta); white-space: nowrap; }
+      .cal-meta-spacer { flex: 1; }
+      .cal-meta-count { color: var(--text-dim); white-space: nowrap; }
+
+      /* ── Nav ───────────────────────────────────────────────────────── */
+      .cal-nav {
+        position: sticky;
+        top: 31px; /* height of .cal-meta */
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 12px 12px 14px;
+        background: var(--bg-2);
+        border-bottom: 1px solid var(--border);
+      }
+      .cal-nav h2 {
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .cal-nav-spacer { flex: 1; }
+
+      /* Segmented controls — view toggle, paging, refresh. One ink-bordered
+         pill each, hairlines between the segments. */
+      .seg {
         display: inline-flex;
-        border: 1px solid var(--border);
+        align-items: center;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
         border-radius: 4px;
         overflow: hidden;
-        height: 22px;
-      }
-      .view-toggle-btn {
-        background: var(--bg-2);
-        color: var(--text-dim);
-        border: 0;
-        padding: 0 10px;
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        cursor: pointer;
-      }
-      .view-toggle-btn + .view-toggle-btn {
-        border-left: 1px solid var(--border);
-      }
-      .view-toggle-btn.active {
-        background: var(--text);
-        color: var(--bg-2);
-      }
-      @media (prefers-color-scheme: dark) {
-        .view-toggle-btn.active { background: var(--accent); color: #fff; }
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .view-toggle-btn:not(.active):hover { color: var(--text); }
-      }
-      .nav-btn {
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        color: var(--text-dim);
-        font-size: 12px;
-        width: 22px;
-        height: 22px;
-        border-radius: 3px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: var(--font-sans);
-      }
-      .today-btn {
-        background: var(--text);
-        color: var(--bg-2);
-        border: 1px solid var(--text);
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 3px;
-        cursor: pointer;
-      }
-      @media (prefers-color-scheme: dark) {
-        .today-btn {
-          background: var(--accent);
-          color: #fff;
-          border-color: var(--accent);
-        }
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .nav-btn:hover { color: var(--text); border-color: var(--border-2); }
-      }
-      /* Manual refresh — matches the posts-table affordance so the two
-         apps' toolbars read the same. MCP hosts open a fresh iframe per
-         tool call, so this iframe never auto-rehydrates when posts get
-         created/scheduled elsewhere in the chat. */
-      #refresh {
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        color: var(--text-mute);
-        width: 22px;
-        height: 22px;
-        border-radius: 3px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        margin-left: 6px;
         flex: 0 0 auto;
       }
-      #refresh svg { width: 12px; height: 12px; display: block; }
+      .seg > button {
+        appearance: none;
+        background: var(--bg-2);
+        border: 0;
+        color: var(--text-meta);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 10px;
+        height: 28px;
+      }
+      .seg > button + button { border-left: 1.5px solid var(--ink); }
+      .seg > button.icon { width: 28px; padding: 0; color: var(--text); }
+      .seg > button svg { width: 14px; height: 14px; display: block; }
+      .seg > button.active { background: var(--ink); color: var(--bg-2); }
+      @media (prefers-color-scheme: dark) {
+        /* --ink is a hairline grey on dark, so the filled state would sit at
+           near-zero contrast. Fill with the brand instead — same as the old
+           toolbar did. */
+        .seg > button.active { background: var(--accent); color: #fff; }
+      }
       @media (hover: hover) and (pointer: fine) {
-        #refresh:hover { color: var(--text); border-color: var(--border-2); }
+        .seg > button:not(.active):hover { background: var(--bg-3); color: var(--text); }
       }
-      #refresh:disabled { cursor: progress; opacity: 0.6; }
+      .seg > button:disabled { cursor: progress; opacity: 0.6; }
       #refresh.refreshing svg { animation: spin 0.7s linear infinite; }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
+      @keyframes spin { to { transform: rotate(360deg); } }
 
-      /* Grid */
-      #calendar-container {
+      /* ── Month / week grid ─────────────────────────────────────────── */
+      #cal-grid {
         display: grid;
-        /* `minmax(0, 1fr)` — without the explicit 0 minimum, each track
-           inherits an `auto` minimum equal to its largest intrinsic
-           content. A single long unwrappable event caption then forces
-           the column wider than the wrapper, clipping Sat/Sun off the
-           right edge in narrow iframes. */
+        /* `minmax(0, 1fr)` — an `auto` minimum would let a track grow to its
+           content and push Sat/Sun off the right edge in a narrow iframe. */
         grid-template-columns: repeat(7, minmax(0, 1fr));
-        gap: 1px;
-        background: var(--border);
-        border: 1px solid var(--border);
-        width: 100%;
+        background: var(--bg-2);
       }
-
-      .day-header {
-        text-align: left;
+      .cal-weekday {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 0;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border-2);
         font-family: var(--font-mono);
         font-size: 9px;
-        font-weight: 700;
-        text-transform: uppercase;
         letter-spacing: 0.1em;
-        color: var(--text-mute);
-        padding: 8px 10px;
-        background: var(--bg-2);
+        text-transform: uppercase;
+        color: var(--text-meta);
       }
-
-      .day-cell {
-        min-height: 90px;
+      .cal-cell {
+        position: relative;
+        height: 46px;
         min-width: 0;
-        padding: 8px;
-        background: var(--bg-2);
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        overflow: hidden;
-      }
-      .day-cell.empty { background: var(--bg); opacity: 0.5; }
-      .day-cell.weekend { background: var(--bg); }
-      .day-cell.today {
-        background: var(--accent-tint);
-        outline: 1px solid var(--accent);
-        outline-offset: -1px;
-        z-index: 1;
-      }
-
-      .day-row { display: flex; align-items: center; gap: 6px; }
-      .day-num {
-        font-family: var(--font-sans);
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--text);
-      }
-      .day-cell.empty .day-num,
-      .day-cell.weekend .day-num { color: var(--text-mute); font-weight: 600; }
-      .day-cell.today .day-num { color: var(--accent); }
-      .today-pill {
-        font-family: var(--font-mono);
-        font-size: 8px;
-        font-weight: 800;
-        letter-spacing: 0.05em;
-        background: var(--accent);
-        color: #fff;
-        padding: 1px 5px;
-        border-radius: 2px;
-      }
-
-      /* Event pills — left status bar + time/platform + caption stacked. */
-      .event {
-        display: flex;
-        background: var(--bg-3);
-        border: 1px solid var(--border);
-        border-radius: 3px;
-        cursor: pointer;
-        overflow: hidden;
-      }
-      .event-bar { width: 3px; flex-shrink: 0; }
-      .event.s-scheduled .event-bar { background: var(--accent); }
-      .event.s-published .event-bar { background: var(--green); }
-      .event.s-draft     .event-bar { background: var(--text-mute); }
-      .event.s-failed    .event-bar { background: var(--red); }
-      .event.s-scheduled { border-color: var(--accent-border); background: var(--bg-2); }
-      .event-body { display: flex; flex-direction: column; gap: 2px; padding: 4px 6px; min-width: 0; flex: 1; }
-      .event-time {
-        font-family: var(--font-mono);
-        font-size: 9px;
-        font-weight: 700;
-        color: var(--text);
-      }
-      .event-text {
-        font-size: 10px;
-        color: var(--text-dim);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .event.s-scheduled .event-text { color: var(--text); font-weight: 500; }
-
-      @media (hover: hover) and (pointer: fine) {
-        .event:hover { filter: brightness(0.97); }
-      }
-
-      /* Month-grid pill — single-line dot + time + caption. Replaces the
-         two-line stack so 4 events fit per day at desktop widths before
-         the overflow "+N more" link kicks in. Week view keeps the base
-         .event stack (event-bar + event-body) for vertical scanning. */
-      .event-pill {
-        flex-direction: row;
         align-items: center;
         gap: 5px;
-        padding: 3px 6px;
-        min-height: 18px;
+        padding-top: 7px;
+        background: var(--bg-2);
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
       }
-      .event-pill-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        flex-shrink: 0;
+      .cal-cell:nth-child(7n) { border-right: 0; }
+      .cal-cell.row-last { border-bottom: 0; }
+      /* Squaring-off cells for the weeks either side of the month: a surface,
+         not a date. See renderGrid. */
+      .cal-cell.outside { background: var(--bg); }
+      .cal-cell.has-posts { cursor: pointer; }
+      @media (hover: hover) and (pointer: fine) {
+        .cal-cell.has-posts:hover { background: var(--bg-3); }
       }
-      .event-pill.s-scheduled .event-pill-dot { background: var(--accent); }
-      .event-pill.s-published .event-pill-dot { background: var(--green); }
-      .event-pill.s-draft     .event-pill-dot { background: var(--text-mute); }
-      .event-pill.s-failed    .event-pill-dot { background: var(--red); }
-      .event-pill.s-scheduled { background: var(--accent-tint); border-color: var(--accent-border); }
-      .event-pill.s-published { background: var(--green-tint); border-color: var(--green-border); }
-      .event-pill.s-failed    { background: var(--red-tint); border-color: var(--red-border); }
-      .event-pill-time {
+      /* Outline, not border: a 1.5px border would be laid out and shove the
+         whole row sideways. */
+      .cal-cell.today {
+        background: var(--accent-tint);
+        outline: 1.5px solid var(--accent);
+        outline-offset: -1.5px;
+        z-index: 1;
+      }
+      .cal-cell.selected {
+        box-shadow: inset 0 0 0 1.5px var(--ink);
+        z-index: 1;
+      }
+      .cal-date {
         font-family: var(--font-mono);
-        font-size: 9.5px;
-        font-weight: 700;
-        color: var(--text-dim);
-        flex-shrink: 0;
-        letter-spacing: 0.02em;
+        font-size: 12px;
+        color: var(--text);
+        line-height: 1;
       }
-      .event-pill-text {
-        font-size: 11px;
+      .cal-cell.today .cal-date { font-weight: 700; color: var(--accent); }
+      .cal-dots { display: flex; align-items: center; gap: 3px; }
+      .cal-dot {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--border-2);
+      }
+      .cal-cell.today .cal-dot { background: var(--accent); }
+
+      /* ── Agenda ────────────────────────────────────────────────────── */
+      .agenda-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 13px 14px 7px;
+        background: var(--bg);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-meta);
+      }
+      .agenda-today-tag {
+        background: var(--accent);
+        color: #fff;
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        padding: 3px 6px;
+        border-radius: 2px;
+      }
+      .agenda-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 14px;
+        background: var(--bg-2);
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+      }
+      .agenda-row:last-child { border-bottom: 0; }
+      @media (hover: hover) and (pointer: fine) {
+        .agenda-row:hover { background: var(--bg-3); }
+      }
+      .agenda-time {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--text-dim);
+        width: 38px;
+        flex: 0 0 auto;
+      }
+      .agenda-platform {
+        width: 20px;
+        height: 20px;
+        flex: 0 0 auto;
+        border: 1.2px solid var(--ink);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 8px;
+        font-weight: 700;
+      }
+      .agenda-platform svg { width: 10px; height: 10px; fill: currentColor; display: block; }
+      .agenda-title {
+        flex: 1;
+        min-width: 0;
+        font-size: 13.5px;
         color: var(--text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        min-width: 0;
-        flex: 1;
       }
-
-      .more-link {
+      .agenda-state {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
+      .agenda-state-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-mute); }
+      .s-scheduled .agenda-state-dot { background: var(--accent); }
+      .s-published .agenda-state-dot { background: var(--green); }
+      .s-failed    .agenda-state-dot { background: var(--red); }
+      .agenda-state-label {
         font-family: var(--font-mono);
-        font-size: 10px;
-        color: var(--text-mute);
-        padding: 2px 4px;
+        font-size: 9.5px;
+        letter-spacing: 0.09em;
+        color: var(--text-dim);
       }
+      .agenda-open { width: 13px; height: 13px; flex: 0 0 auto; display: block; color: var(--border-2); }
 
-      /* Detail overlay */
+      /* ── Empty state ───────────────────────────────────────────────── */
+      #cal-empty {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+        padding: 26px 30px 28px;
+        background: var(--bg);
+        border-top: 1.5px solid var(--border-2);
+      }
+      #cal-empty.visible { display: flex; }
+      #cal-empty svg { width: 20px; height: 20px; color: var(--border-2); }
+      .empty-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+      .empty-copy { font-size: 13px; line-height: 20px; color: var(--text-dim); text-align: center; }
+
+      /* ── Detail overlay ────────────────────────────────────────────── */
       #detail-overlay {
         display: none;
         position: fixed;
@@ -303,12 +325,11 @@
         border: 1px solid var(--border);
         max-width: 640px;
         width: 100%;
-        /* FIXED height, not just a cap: calendar events carry only a 120-char
-           text snippet and no media, so the card mounts small and re-renders
-           taller ~1-2s later when get_post lands. With content-driven height
-           the panel visibly stretched at that moment. A fixed frame opens at
-           its final size on first paint; content scrolls inside. Also keeps
-           the iframe height stable across open/close. */
+        /* FIXED height, not just a cap: calendar events carry only a text
+           snippet and no media, so the card mounts small and re-renders taller
+           ~1-2s later when get_post lands. With content-driven height the
+           panel visibly stretched at that moment. A fixed frame opens at its
+           final size on first paint; content scrolls inside. */
         height: var(--app-max-height);
         max-height: var(--app-max-height);
         overflow: auto;
@@ -327,7 +348,8 @@
         overflow: visible;
         padding: 0;
       }
-      /* Loading */
+
+      /* ── Loading ───────────────────────────────────────────────────── */
       #loading {
         text-align: center;
         color: var(--text-mute);
@@ -343,160 +365,16 @@
         animation: spin 0.8s linear infinite;
         margin-bottom: 8px;
       }
-      @keyframes spin { to { transform: rotate(360deg); } }
-
-      /* Agenda view — only shown on very narrow viewports (<400px). */
-      #agenda-container { display: none; }
-      .agenda-day { margin-bottom: 14px; }
-      .agenda-date {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        color: var(--text-mute);
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        padding: 0 0 6px;
-        border-bottom: 1px solid var(--border);
-        margin-bottom: 8px;
-      }
-      .agenda-date.today { color: var(--accent); }
-      .agenda-event {
-        display: flex;
-        gap: 0;
-        padding: 0;
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        margin-bottom: 6px;
-        min-height: 44px;
-        cursor: pointer;
-        overflow: hidden;
-      }
-      .agenda-event-bar { width: 3px; }
-      .agenda-event.s-scheduled .agenda-event-bar { background: var(--accent); }
-      .agenda-event.s-published .agenda-event-bar { background: var(--green); }
-      .agenda-event.s-draft     .agenda-event-bar { background: var(--text-mute); }
-      .agenda-event.s-failed    .agenda-event-bar { background: var(--red); }
-      .agenda-event-time {
-        font-family: var(--font-mono);
-        font-size: 11px;
-        font-weight: 700;
-        color: var(--text);
-        padding: 12px 10px 12px 10px;
-        min-width: 56px;
-        flex-shrink: 0;
-      }
-      .agenda-event-body { flex: 1; min-width: 0; padding: 12px 10px 12px 0; }
-      .agenda-event-text {
-        font-size: 13px;
-        color: var(--text);
-        line-height: 1.4;
-        word-break: break-word;
-      }
-      .agenda-event-meta {
-        margin-top: 6px;
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
-      .agenda-platform {
-        font-family: var(--font-mono);
-        font-size: 9px;
-        font-weight: 700;
-        text-transform: uppercase;
-        padding: 2px 6px;
-        border-radius: 3px;
-        background: var(--bg-3);
-        color: var(--text-dim);
-        border: 1px solid var(--border);
-      }
-      .agenda-empty {
-        text-align: center;
-        color: var(--text-mute);
-        padding: 24px 12px;
-        font-size: 13px;
-      }
-
-      /* Week view — vertical stack of 7 day cards. Each row holds the
-         day label on the left and any events stacked on the right. Lots
-         of horizontal room for full caption previews, no grid clipping
-         on narrow iframes. */
-      #week-container {
-        display: none;
-        flex-direction: column;
-        gap: 6px;
-        width: 100%;
-      }
-      .week-day {
-        display: flex;
-        gap: 14px;
-        padding: 10px 12px;
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        align-items: flex-start;
-      }
-      .week-day.today {
-        border-color: var(--accent);
-        background: var(--accent-tint);
-      }
-      .week-day.empty { opacity: 0.55; }
-      .week-day-header {
-        flex: 0 0 78px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .week-day-name {
-        font-family: var(--font-mono);
-        font-size: 9px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--text-mute);
-      }
-      .week-day.today .week-day-name { color: var(--accent); }
-      .week-day-num {
-        font-family: var(--font-sans);
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--text);
-      }
-      .week-day.today .week-day-num { color: var(--accent); }
-      .week-day-events {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .week-day-empty {
-        font-size: 11px;
-        color: var(--text-mute);
-        font-style: italic;
-      }
-      /* Allow wrapping for the longer caption preview the week view
-         shows. Month grid keeps its single-line ellipsis via the base
-         .event-text rule. */
-      .week-day-events .event-text {
-        white-space: normal;
-        text-overflow: clip;
-        overflow: visible;
-      }
-
-      @media (max-width: 399px) {
-        #calendar-container { display: none !important; }
-        #agenda-container { display: block; }
-      }
 
       @media (max-width: 560px) {
         body { padding: 10px; }
-        .toolbar { gap: 8px; height: auto; flex-wrap: wrap; margin-bottom: 12px; }
-        .toolbar h2 { font-size: 14px; }
-        .day-header { font-size: 9px; padding: 6px 8px; }
-        .day-cell { min-height: 70px; padding: 6px; }
-        .day-num { font-size: 12px; }
-        .event-time { font-size: 9px; }
-        .event-text { font-size: 10px; }
+        .cal-nav { flex-wrap: wrap; gap: 8px; padding: 10px; }
+        .cal-nav h2 { font-size: 17px; }
+        /* The nav wraps to two rows below this width, so a fixed sticky offset
+           would leave a gap or overlap. Let both strips scroll away instead. */
+        .cal-meta, .cal-nav { position: static; }
+        .agenda-state-label { display: none; }
+        .agenda-title { font-size: 13px; }
 
         #detail-panel {
           width: 100%;
@@ -516,29 +394,56 @@
     </div>
 
     <div id="calendar-wrapper">
-      <div class="toolbar">
-        <h2 id="cal-title"></h2>
-        <span class="range" id="cal-range"></span>
-        <span class="toolbar-spacer"></span>
-        <div class="view-toggle" role="tablist" aria-label="Calendar view">
-          <button class="view-toggle-btn" id="btn-view-week" role="tab" aria-selected="true">Week</button>
-          <button class="view-toggle-btn" id="btn-view-month" role="tab" aria-selected="false">Month</button>
-        </div>
-        <div class="toolbar-nav">
-          <button class="nav-btn" id="btn-prev" aria-label="Previous">‹</button>
-          <button class="today-btn" id="btn-today">today</button>
-          <button class="nav-btn" id="btn-next" aria-label="Next">›</button>
-        </div>
-        <button id="refresh" type="button" aria-label="Refresh calendar" title="Refresh">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-3-6.7" />
-            <polyline points="21 4 21 9 16 9" />
-          </svg>
-        </button>
+      <div class="cal-meta">
+        <span class="cal-meta-range" id="cal-range"></span>
+        <span class="cal-meta-spacer"></span>
+        <span class="cal-meta-count" id="cal-count"></span>
       </div>
-      <div id="week-container"></div>
-      <div id="calendar-container"></div>
-      <div id="agenda-container"></div>
+
+      <div class="cal-nav">
+        <h2 id="cal-title"></h2>
+        <span class="cal-nav-spacer"></span>
+        <div class="seg" role="tablist" aria-label="Calendar view">
+          <button type="button" id="btn-view-week" role="tab" aria-selected="true">Week</button>
+          <button type="button" id="btn-view-month" role="tab" aria-selected="false">Month</button>
+        </div>
+        <div class="seg">
+          <button type="button" class="icon" id="btn-prev" aria-label="Previous">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+          </button>
+          <button type="button" id="btn-today">Today</button>
+          <button type="button" class="icon" id="btn-next" aria-label="Next">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+          </button>
+        </div>
+        <!-- MCP hosts open a fresh iframe per tool call, so this one never
+             auto-rehydrates when a post is created or published elsewhere in
+             the chat. Manual refresh is the only way back to current. -->
+        <div class="seg">
+          <button type="button" class="icon" id="refresh" aria-label="Refresh calendar" title="Refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-3-6.7" />
+              <polyline points="21 4 21 9 16 9" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="cal-grid"></div>
+      <div id="cal-agenda"></div>
+
+      <div id="cal-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.18 4.18A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18" />
+          <path d="M21 15.5V6a2 2 0 0 0-2-2H9.5" />
+          <path d="M16 2v4" />
+          <path d="M3 10h7" />
+          <path d="M21 10h-5.5" />
+          <line x1="2" y1="2" x2="22" y2="22" />
+        </svg>
+        <div class="empty-title" id="cal-empty-title"></div>
+        <div class="empty-copy">Ask me to draft something and it will show up here.</div>
+      </div>
     </div>
 
     <div id="detail-overlay" data-mcp-modal>

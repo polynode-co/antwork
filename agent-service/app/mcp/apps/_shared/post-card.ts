@@ -153,7 +153,11 @@ const PLATFORM_LABEL: Record<string, string> = {
 // connections-panel iframe — kept inline here so both apps stay
 // self-contained without a shared icon bundle. The 24×24 viewBox plus
 // fill via currentColor lets us recolor per badge background in CSS.
-const PLATFORM_SVG: Record<string, string> = {
+//
+// Exported for the calendar app's agenda rows, which already bundle this
+// module for the detail card — importing the map is free there, whereas a
+// third copy of the paths would not be.
+export const PLATFORM_SVG: Record<string, string> = {
   linkedin:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>',
   x:
