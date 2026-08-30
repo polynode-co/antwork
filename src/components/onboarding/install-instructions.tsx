@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Copy, Check, ExternalLink, AlertTriangle } from 'lucide-react'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import type { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
 
 /** Called when the user takes the action that hands them to the AI client.
@@ -42,13 +43,53 @@ function CopyButton({
       title={copied ? t('copied') : label}
       className={
         iconOnly
-          ? 'inline-flex items-center justify-center w-8 h-8 border border-[#3A3A3A] hover:border-[#FDFCF9] bg-[#1A1A1A]/80 hover:bg-[#1A1A1A] text-[#FDFCF9] transition-colors'
-          : 'inline-flex items-center gap-2 px-3 py-2 border border-[#E5E2DC] hover:border-[#1A1A1A] bg-[#FDFCF9] text-[#1A1A1A] font-sans text-[12px] font-semibold transition-colors'
+          ? 'inline-flex items-center justify-center w-8 h-8 border border-[#3A3A3A] hover:border-paper bg-ink/80 hover:bg-ink text-paper transition-colors'
+          : 'inline-flex items-center gap-[7px] self-stretch px-[13px] py-2.5 border-l-[1.5px] border-rule-strong bg-paper hover:bg-band text-ink font-sans text-[12.5px] font-semibold transition-colors'
       }
     >
-      {copied ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+      {copied ? (
+        <Check className="w-[13px] h-[13px] text-ok" />
+      ) : (
+        <Copy className="w-[13px] h-[13px] text-ink-warm" />
+      )}
       {!iconOnly && (copied ? t('copied') : label)}
     </button>
+  )
+}
+
+/** Mono caption above a value the user has to paste somewhere. */
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+      {children}
+    </span>
+  )
+}
+
+/** A value plus its copy affordance, as one bordered row. The button is flush
+ *  to the right edge and divided by the same rule as the border, so the row
+ *  reads as a single input rather than a box with a button parked next to it. */
+function CopyField({
+  label,
+  value,
+  copyLabel,
+  onCopied,
+}: {
+  label: string
+  value: string
+  copyLabel: string
+  onCopied?: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 w-full">
+      <FieldLabel>{label}</FieldLabel>
+      <div className="flex items-stretch rounded-[4px] border-[1.5px] border-rule-strong bg-band overflow-hidden">
+        <code className="flex-1 min-w-0 pl-[13px] py-2.5 self-center font-mono text-[12.5px] text-ink overflow-x-auto">
+          {value}
+        </code>
+        <CopyButton value={value} label={copyLabel} onCopied={onCopied} />
+      </div>
+    </div>
   )
 }
 
@@ -69,9 +110,9 @@ function InstallAction({
       <a
         href={install.url}
         onClick={() => onAttempt?.('deeplink')}
-        className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors self-start"
+        className={raisedButtonClass('primary', 'md', 'self-start')}
       >
-        <ExternalLink className="w-4 h-4" />
+        <ExternalLink className="w-3.5 h-3.5" />
         {tMessages(install.labelKey)}
       </a>
     )
@@ -83,12 +124,10 @@ function InstallAction({
 
   if (install.kind === 'command') {
     return (
-      <div className="flex flex-col gap-2">
-        <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777]">
-          {tMessages(install.descriptionKey).toUpperCase()}
-        </span>
-        <div className="border border-[#E5E2DC] bg-[#1A1A1A] relative">
-          <pre className="px-4 py-3 pr-14 font-mono text-[12.5px] text-[#FDFCF9] overflow-x-auto whitespace-pre">
+      <div className="flex flex-col gap-1.5 w-full">
+        <FieldLabel>{tMessages(install.descriptionKey)}</FieldLabel>
+        <div className="rounded-[4px] border-[1.5px] border-rule-strong bg-ink relative">
+          <pre className="px-4 py-3 pr-14 font-mono text-[12.5px] text-paper overflow-x-auto whitespace-pre">
             <code>$ {install.command}</code>
           </pre>
           <div className="absolute top-2 right-2">
@@ -106,34 +145,21 @@ function InstallAction({
 
   if (install.kind === 'paste-url') {
     return (
-      <div className="flex flex-col gap-2">
-        <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777]">
-          {tMessages(install.descriptionKey).toUpperCase()}
-        </span>
-        <div className="flex items-stretch gap-0 border border-[#E5E2DC] bg-[#FAF7F1]">
-          <code className="flex-1 px-4 py-3 font-mono text-[13px] text-[#1A1A1A] overflow-x-auto">
-            {install.url}
-          </code>
-          <div className="border-l border-[#E5E2DC] flex items-center px-2 bg-[#FDFCF9]">
-            <CopyButton
-              value={install.url}
-              label={t('copyUrl')}
-              onCopied={() => onAttempt?.('paste-url')}
-            />
-          </div>
-        </div>
-      </div>
+      <CopyField
+        label={tMessages(install.descriptionKey)}
+        value={install.url}
+        copyLabel={t('copyUrl')}
+        onCopied={() => onAttempt?.('paste-url')}
+      />
     )
   }
 
   if (install.kind === 'paste-config') {
     return (
-      <div className="flex flex-col gap-2">
-        <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777]">
-          {tMessages(install.descriptionKey).toUpperCase()}
-        </span>
-        <div className="border border-[#E5E2DC] bg-[#1A1A1A] relative">
-          <pre className="px-4 py-3 font-mono text-[12px] leading-[1.5] text-[#FDFCF9] overflow-x-auto">
+      <div className="flex flex-col gap-1.5 w-full">
+        <FieldLabel>{tMessages(install.descriptionKey)}</FieldLabel>
+        <div className="rounded-[4px] border-[1.5px] border-rule-strong bg-ink relative">
+          <pre className="px-4 py-3 font-mono text-[12px] leading-[1.5] text-paper overflow-x-auto">
             <code>{install.config}</code>
           </pre>
           <div className="absolute top-2 right-2">
@@ -186,9 +212,9 @@ function DeeplinkCopyAction({
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleClick}
-        className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 bg-[#FF6D1F] text-[#1A1A1A] font-sans text-[14px] font-semibold hover:bg-[#FF6D1F]/90 transition-colors self-start"
+        className={raisedButtonClass('primary', 'md', 'self-start')}
       >
-        <ExternalLink className="w-4 h-4" />
+        <ExternalLink className="w-3.5 h-3.5" />
         {tMessages(install.labelKey)}
       </a>
       {copied && (
@@ -198,19 +224,12 @@ function DeeplinkCopyAction({
         </span>
       )}
       {install.fields.map((field) => (
-        <div key={field.labelKey} className="flex flex-col gap-2">
-          <span className="font-sans text-[10px] font-bold tracking-[0.2em] text-[#777777]">
-            {tMessages(field.labelKey).toUpperCase()}
-          </span>
-          <div className="flex items-stretch gap-0 border border-[#E5E2DC] bg-[#FAF7F1]">
-            <code className="flex-1 px-4 py-3 font-mono text-[13px] text-[#1A1A1A] overflow-x-auto">
-              {field.value}
-            </code>
-            <div className="border-l border-[#E5E2DC] flex items-center px-2 bg-[#FDFCF9]">
-              <CopyButton value={field.value} label={t('copy')} />
-            </div>
-          </div>
-        </div>
+        <CopyField
+          key={field.labelKey}
+          label={tMessages(field.labelKey)}
+          value={field.value}
+          copyLabel={t('copy')}
+        />
       ))}
     </div>
   )
@@ -229,15 +248,18 @@ export function InstallInstructions({
   const attachAfter = client.attachInstallAfterStep ?? 1
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-[18px]">
       {prerequisite && (
-        <div className="flex gap-3 px-4 py-3 bg-[#FFF6E5] border border-[#F5D38B]">
-          <AlertTriangle className="w-4 h-4 text-[#B8730A] shrink-0 mt-0.5" />
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="font-sans text-[13px] font-semibold text-[#1A1A1A] leading-snug">
+        <div className="flex gap-[11px] pl-3.5 pr-[15px] pt-3.5 pb-[15px] rounded-[3px] bg-flame-tint border-l-2 border-flame">
+          <AlertTriangle className="w-[15px] h-[15px] text-flame shrink-0 mt-0.5" />
+          <div className="flex flex-col gap-[5px] min-w-0">
+            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.11em] text-flame">
+              {t('requirementTag')}
+            </span>
+            <span className="font-sans text-[14px] font-semibold text-ink leading-[19px]">
               {tMessages(prerequisite.labelKey)}
             </span>
-            <span className="font-sans text-[12.5px] text-[#5C4A1F] leading-[1.5]">
+            <span className="font-sans text-[13px] text-ink-soft leading-5">
               {tMessages(prerequisite.detailKey)}
               {prerequisite.learnMoreUrl && (
                 <>
@@ -246,7 +268,7 @@ export function InstallInstructions({
                     href={prerequisite.learnMoreUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 font-semibold text-[#B8730A] underline-offset-2 hover:underline"
+                    className="inline-flex items-center gap-0.5 font-semibold text-flame underline-offset-2 hover:underline"
                   >
                     {t('learnMore')}
                     <ExternalLink className="w-3 h-3" />
@@ -258,22 +280,22 @@ export function InstallInstructions({
         </div>
       )}
 
-      <ol className="flex flex-col gap-4">
+      <ol className="flex flex-col gap-[18px]">
         {stepKeys.map((stepKey, i) => (
-          <li key={i} className="flex flex-col gap-3">
-            <div className="flex gap-3">
-              <span className="font-semibold text-[#FF6D1F] text-[16px] leading-none mt-0.5">
-                {(i + 1).toString().padStart(2, '0')}
-              </span>
-              <span className="font-sans text-[14px] leading-[1.6] text-[#1A1A1A]">
+          <li key={i} className="flex gap-3.5">
+            <span className="w-6 shrink-0 font-mono text-[13px] font-bold leading-5 text-flame">
+              {(i + 1).toString().padStart(2, '0')}
+            </span>
+            {/* min-w-0 so a long unbroken URL inside the action scrolls in its
+                own field instead of widening the step and the modal with it. */}
+            <div className="flex flex-col gap-[13px] flex-1 min-w-0">
+              <span className="font-sans text-[14.5px] leading-[22px] text-ink">
                 {tMessages(stepKey)}
               </span>
-            </div>
-            {attachAfter === i + 1 && (
-              <div className="ml-7">
+              {attachAfter === i + 1 && (
                 <InstallAction install={install} onAttempt={onAttempt} />
-              </div>
-            )}
+              )}
+            </div>
           </li>
         ))}
       </ol>

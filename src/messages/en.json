@@ -7525,14 +7525,18 @@
         "action": "I won't use an AI",
         "state": "You've chosen not to connect an AI. You can still write, schedule and publish posts from Antwork.",
         "undo": "Connect one after all"
-      }
+      },
+      "transport": "Streamable HTTP · OAuth 2.1 · No API key",
+      "listeningFor": "Listening for {name} to connect…",
+      "troubleshoot": "Troubleshoot"
     },
     "installInstructions": {
       "copy": "Copy",
       "copyUrl": "Copy URL",
       "copied": "Copied",
       "learnMore": "Learn more",
-      "urlCopied": "URL copied — paste it into the Remote MCP server URL field."
+      "urlCopied": "URL copied — paste it into the Remote MCP server URL field.",
+      "requirementTag": "Requirement"
     },
     "mcpInstall": {
       "cursor": {

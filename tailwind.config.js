@@ -47,12 +47,14 @@ module.exports = {
         rule: {
           DEFAULT: surfaceColors.rule,
           soft: surfaceColors.ruleSoft,
+          strong: surfaceColors.ruleStrong,
         },
         ink: {
           DEFAULT: surfaceColors.ink,
           soft: surfaceColors.inkSoft,
           muted: surfaceColors.inkMuted,
           faint: surfaceColors.inkFaint,
+          warm: surfaceColors.inkWarm,
         },
         flame: {
           DEFAULT: surfaceColors.flame,

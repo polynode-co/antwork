@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowRight, ArrowDown, ChevronRight, CheckCircle2, Loader2, X, AlertTriangle, ExternalLink } from 'lucide-react'
+import { ArrowRight, ArrowDown, ArrowUpRight, ChevronRight, CheckCircle2, Loader2, X, AlertTriangle, ExternalLink } from 'lucide-react'
 import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions, type OnInstallAttempt } from './install-instructions'
 import { RaisedButton } from '@/components/ui/raised-button'
@@ -247,6 +247,7 @@ export function InstallPanel({
           client={selectedClient}
           onClose={() => setSelectedId(null)}
           onAttempt={handleAttempt(selectedClient)}
+          live={mode === 'authenticated'}
         />
       )}
 
@@ -506,12 +507,25 @@ export function InstallModal({
   client,
   onClose,
   onAttempt,
+  live = false,
 }: {
   client: McpClientMeta
   onClose: () => void
   onAttempt?: OnInstallAttempt
+  /** Poll for this client landing and say so in the footer. Authenticated hosts
+   *  only — the public landing has nobody to listen for, and a pulsing
+   *  "listening…" there would be describing a loop that isn't running. */
+  live?: boolean
 }) {
   const t = useTranslations('aiNative.installPanel')
+
+  // The modal covers the panel's own status strip, so while it is open this
+  // footer is the only place a connection can be reported. Without it the user
+  // finishes in Claude, comes back, and the dialog still reads as step one.
+  const connectedClients = useConnectedClientsPolling(live ? 'authenticated' : 'public', live)
+  const isConnected = Boolean(
+    connectedClients?.some((c) => matchMcpClient(c.clientName)?.id === client.id)
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -528,39 +542,79 @@ export function InstallModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 bg-[#1A1A1A]/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t('modalAriaLabel', { name: client.name })}
     >
+      {/* The dialog itself does not scroll — the body does. A single scroll
+          container put the header and the live footer out of reach on a short
+          viewport, which are the two things that stay useful while you are in
+          another app pasting the URL. */}
       <div
-        className="relative w-full max-w-[560px] max-h-[calc(100svh-4rem)] overflow-y-auto bg-[#FDFCF9] border border-[#E5E2DC] shadow-[0_20px_60px_-20px_rgba(20,15,10,0.4)]"
+        className="relative flex flex-col w-full max-w-[600px] max-h-[calc(100svh-4rem)] rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('closeLabel')}
-          className="absolute top-4 right-4 inline-flex items-center justify-center w-8 h-8 text-[#777777] hover:text-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
-        <div className="p-6 md:p-8">
-          <div className="flex items-center gap-3 mb-6 pr-10">
+        <div className="flex items-start gap-3.5 shrink-0 pt-6 px-[26px] pb-5 border-b border-rule">
+          <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-[4px] bg-band border-[1.5px] border-ink">
             <Image
               src={client.logo}
-              alt={client.name}
-              width={28}
-              height={28}
+              alt=""
+              width={20}
+              height={20}
               className={`object-contain ${client.invert ? 'brightness-0' : ''}`}
               unoptimized
             />
-            <h3 className="font-semibold text-[22px] md:text-[24px] text-[#1A1A1A]">
+          </span>
+          <div className="flex flex-col gap-[5px] flex-1 min-w-0">
+            <h3 className="font-ibm-plex text-[24px] font-bold leading-7 text-ink">
               {t('modalTitle', { name: client.name })}
             </h3>
+            <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-ink-warm">
+              {t('transport')}
+            </span>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('closeLabel')}
+            className="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-[3px] border border-rule-strong text-ink-warm hover:text-ink hover:bg-band transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto pt-[22px] px-[26px] pb-6">
           <InstallInstructions client={client} onAttempt={onAttempt} />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 shrink-0 pt-[15px] px-[26px] pb-4 bg-band border-t-[1.5px] border-rule-strong rounded-b-[3px]">
+          {live ? (
+            <span className="flex items-center gap-2.5 flex-1 min-w-0 font-sans text-[13px] text-ink-soft">
+              {isConnected ? (
+                <>
+                  <CheckCircle2 className="w-[15px] h-[15px] shrink-0 text-ok" />
+                  {t('connectedFrom', { name: client.name })}
+                </>
+              ) : (
+                <>
+                  <span className="w-[7px] h-[7px] shrink-0 rounded-full bg-flame animate-pulse" />
+                  {t('listeningFor', { name: client.name })}
+                </>
+              )}
+            </span>
+          ) : (
+            <span className="flex-1" />
+          )}
+          <Link
+            href="/docs/mcp"
+            target="_blank"
+            className="group inline-flex items-center gap-1.5 shrink-0 font-sans text-[13px] font-semibold text-ink hover:text-flame transition-colors"
+          >
+            {t('troubleshoot')}
+            <ArrowUpRight className="w-[13px] h-[13px] text-ink-warm group-hover:text-flame transition-colors" />
+          </Link>
         </div>
       </div>
     </div>

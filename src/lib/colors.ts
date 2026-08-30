@@ -59,6 +59,9 @@ export const surfaceColors = {
   rule: '#E5E2DC',
   /** Softer rule, used where a divider should recede. */
   ruleSoft: '#EAE7E0',
+  /** Heavier rule, for edges that must read as an input: field borders, the
+   *  footer that closes a panel. A hairline disappears against `band`. */
+  ruleStrong: '#D8D3C9',
   /** Primary text and borders. */
   ink: '#1A1A1A',
   /** Body copy. */
@@ -67,6 +70,10 @@ export const surfaceColors = {
   inkMuted: '#777777',
   /** Quietest text. */
   inkFaint: '#999999',
+  /** Warm counterpart to `inkMuted`, for mono meta labels set on `band` —
+   *  field captions, transport lines, icon affordances. Neutral grey goes
+   *  slightly cold against the tinted ground; this sits in the same family. */
+  inkWarm: '#8C857D',
   /** The one accent. */
   flame: '#FF6D1F',
   /** Accent tint, used behind icon tiles. */

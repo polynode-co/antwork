@@ -7525,14 +7525,18 @@
         "action": "No voy a usar una IA",
         "state": "Has elegido no conectar una IA. Puedes seguir escribiendo, programando y publicando posts desde Antwork.",
         "undo": "Conectar una de todos modos"
-      }
+      },
+      "transport": "Streamable HTTP · OAuth 2.1 · Sin API key",
+      "listeningFor": "Esperando a que {name} se conecte…",
+      "troubleshoot": "Solucionar problemas"
     },
     "installInstructions": {
       "copy": "Copiar",
       "copyUrl": "Copiar URL",
       "copied": "Copiado",
       "learnMore": "Saber más",
-      "urlCopied": "URL copiada — pégala en el campo Remote MCP server URL."
+      "urlCopied": "URL copiada — pégala en el campo Remote MCP server URL.",
+      "requirementTag": "Requisito"
     },
     "mcpInstall": {
       "cursor": {
