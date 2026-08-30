@@ -71,6 +71,16 @@ _UI_CAPABLE_NORMALIZED_SUBSTRINGS = (
     "chatgpt",    # ChatGPT, chatgpt-desktop, etc.
 )
 
+# Hosts whose rendered iframe can also CALL BACK into the server — see
+# `host_supports_ui_actions()`. Strictly a subset of the list above: it is the
+# set of hosts that speak the MCP Apps postMessage protocol our bridge
+# implements. ChatGPT is deliberately absent; it renders the widget through the
+# Apps SDK, which our bridge does not speak, so its buttons never fire.
+_UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS = (
+    "claudeai",
+    "claudeweb",
+)
+
 
 def _normalize_client_name(raw: str) -> str:
     """Lowercase + drop all non-alphanumerics. Tolerates `.`/`-`/`/`/space drift."""
@@ -107,6 +117,40 @@ def host_supports_ui() -> bool:
     if not normalized:
         return False
     return any(s in normalized for s in _UI_CAPABLE_NORMALIZED_SUBSTRINGS)
+
+
+def host_supports_ui_actions() -> bool:
+    """True iff a rendered iframe can call tools back through the bridge.
+
+    Narrower than `host_supports_ui()`, and the distinction is load-bearing.
+    Rendering a panel and being able to *press a button in it* are different
+    capabilities, and ChatGPT has the first without the second.
+
+    `apps/_shared/ui-bridge.ts` implements exactly one protocol: the MCP Apps
+    postMessage JSON-RPC handshake (`ui/initialize` →
+    `ui/notifications/initialized`, then `tools/call`). ChatGPT's Apps SDK
+    speaks `window.openai` instead and never answers `ui/initialize`, so in
+    ChatGPT the widget paints but `connect()` never resolves and every
+    `callServerTool` sits in the bridge's pre-init queue forever. The post
+    card's **Add media** button is inert there — it is not slow, it does
+    nothing at all.
+
+    So "the panel above" copy stays correct for ChatGPT (the panel really does
+    render, which is why `host_supports_ui()` includes it) while any
+    instruction to *interact* with that panel must gate on this instead. Told
+    to press a button that cannot work, a model has no way to discover the
+    failure and no path left: on 2026-08-30 a ChatGPT user was routed here for
+    a local file, ran out of options, and deleted the draft.
+
+    Add a host here only once `ui-bridge.ts` actually speaks its protocol.
+    """
+    raw = _client_name.get()
+    if not raw:
+        return False
+    normalized = _normalize_client_name(raw)
+    if not normalized:
+        return False
+    return any(s in normalized for s in _UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS)
 
 
 def get_user_id() -> str:

@@ -95,9 +95,10 @@ _FIX_HINT = (
     "Attach media first, then retry: use `list_media` to find something already "
     "in the workspace and `attach_media(post_id, media_urls)`, or `upload_media"
     "(image_url=...)` for a public URL. For a local file, follow the flow in "
-    "`get_post`'s response (`hostSupportsUi` decides between the post card's Add "
-    "media button and the request_upload_url → curl → register_uploaded_media "
-    "signed-URL flow). Do NOT retry publishing until the post has media — the "
+    "`get_post`'s response (`hostSupportsUiActions` and `hostSupportsUi` pick "
+    "between the post card's Add media button, the request_upload_url → curl → "
+    "register_uploaded_media signed-URL flow, and a direct "
+    "`upload_media_inline`). Do NOT retry publishing until the post has media — the "
     "platform will reject it every time."
 )
 

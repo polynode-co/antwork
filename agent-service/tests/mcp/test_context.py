@@ -65,6 +65,57 @@ class TestHostSupportsUi:
         assert context.host_supports_ui() is False
 
 
+class TestHostSupportsUiActions:
+    """Rendering a panel and being able to press a button in it are different.
+
+    `ui-bridge.ts` speaks only the MCP Apps postMessage protocol, so a host
+    that renders our widget through some other mechanism gets an inert card.
+    """
+
+    @pytest.mark.parametrize(
+        "name",
+        ["claude.ai", "claude-ai", "Anthropic/ClaudeAI", "anthropic-claude-web"],
+    )
+    def test_mcp_apps_hosts_can_act(self, name):
+        context.set_client_name(name)
+        assert context.host_supports_ui_actions() is True
+
+    @pytest.mark.parametrize(
+        "name",
+        ["openai-mcp", "ChatGPT", "openai/chatgpt-connectors"],
+    )
+    def test_chatgpt_renders_but_cannot_act(self, name):
+        """The regression this exists to prevent.
+
+        ChatGPT renders the widget via the Apps SDK, which our bridge does not
+        speak, so its Add media button never reaches the server. Routing media
+        on `host_supports_ui()` alone sent it to that button and left it with
+        no upload path at all.
+        """
+        context.set_client_name(name)
+        assert context.host_supports_ui() is True
+        assert context.host_supports_ui_actions() is False
+
+    @pytest.mark.parametrize(
+        "name",
+        ["Claude Code", "claude-code", "mcp", "cursor", "Some Random Client"],
+    )
+    def test_non_ui_hosts_cannot_act(self, name):
+        context.set_client_name(name)
+        assert context.host_supports_ui_actions() is False
+
+    def test_missing_or_empty_is_false(self):
+        for name in (None, "", "---"):
+            context.set_client_name(name)
+            assert context.host_supports_ui_actions() is False
+
+    def test_action_capable_is_a_subset_of_ui_capable(self):
+        """A host that can act must also be one we believe renders at all."""
+        assert set(context._UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS).issubset(
+            set(context._UI_CAPABLE_NORMALIZED_SUBSTRINGS)
+        )
+
+
 
 def _async_return(value):
     async def _f(*_a, **_k):

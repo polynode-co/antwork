@@ -61,6 +61,7 @@ from app.mcp.context import (
     get_user_id,
     get_user_workspaces,
     host_supports_ui,
+    host_supports_ui_actions,
     peek_social_accounts,
     resolve_workspace_id,
 )
@@ -630,28 +631,43 @@ mcp = MCPServer(
         "A POST, your FIRST tool call is always `get_post(post_id)` for "
         "an existing post, or `create_post(...)` for a new draft. NEVER "
         "call `request_upload_url` before this — even when the user "
-        "phrasing screams 'local file'. The response carries "
-        "`hostSupportsUi: bool`, which decides the rest of the flow:\n"
-        "    * `hostSupportsUi: true` — the post-card iframe just "
-        "rendered with an **Add media** button. Tell the user one short "
-        "sentence: 'Click Add media on the card above and drop your "
-        "file.' The picker uploads + calls `update_post` to attach in "
-        "one step; `update_post` is host-visible so the attach appears "
-        "in your next turn and you're done. STOP HERE on UI hosts — do "
-        "NOT fall back to signed-URL.\n"
-        "    * `hostSupportsUi: false` (Claude Code / Cursor / other "
-        "shell-having CLI clients) — the post-card iframe didn't render. "
-        "Use the signed-URL flow: (1) `request_upload_url(mime_type, "
-        "byte_size)` → `{signedUrl, gcsPath}`; (2) `curl -X PUT --upload-"
-        "file <path> -H 'Content-Type: <mime>' '<signedUrl>'`; (3) "
-        "`register_uploaded_media(gcs_path, mime_type, byte_size, "
-        "attach_to_post_id=<id>)` to finalize + attach in one step. DO "
-        "NOT read the file with `base64`/`cat`/Read — that bloats the "
-        "transcript and is extremely slow.\n"
-        "  Calling `request_upload_url` first is a common mistake: it "
-        "fails on UI hosts (no shell to curl with) AND on hosts where the "
-        "service account lacks signing perms. `get_post` first costs you "
-        "nothing — its response is data you'd want anyway.\n"
+        "phrasing screams 'local file'. The response carries TWO flags, "
+        "`hostSupportsUi` (a panel rendered) and `hostSupportsUiActions` "
+        "(its buttons can call back). Read the SECOND one to route:\n"
+        "    * `hostSupportsUiActions: true` (Claude.ai) — the post-card "
+        "iframe just rendered with a working **Add media** button. Tell "
+        "the user one short sentence: 'Click Add media on the card above "
+        "and drop your file.' The picker uploads + calls `update_post` to "
+        "attach in one step; `update_post` is host-visible so the attach "
+        "appears in your next turn and you're done. STOP HERE — do NOT "
+        "fall back to signed-URL.\n"
+        "    * `hostSupportsUiActions: false` AND `hostSupportsUi: false` "
+        "(Claude Code / Cursor / other shell-having CLI clients) — no "
+        "iframe, but you have a shell. Use the signed-URL flow: (1) "
+        "`request_upload_url(mime_type, byte_size)` → `{signedUrl, "
+        "gcsPath}`; (2) `curl -X PUT --upload-file <path> -H 'Content-"
+        "Type: <mime>' '<signedUrl>'`; (3) `register_uploaded_media("
+        "gcs_path, mime_type, byte_size, attach_to_post_id=<id>)` to "
+        "finalize + attach in one step. DO NOT read the file with "
+        "`base64`/`cat`/Read — that bloats the transcript and is "
+        "extremely slow.\n"
+        "    * `hostSupportsUiActions: false` BUT `hostSupportsUi: true` "
+        "(ChatGPT) — the card rendered but its buttons cannot reach the "
+        "server, and you have no shell. BOTH flows above are dead ends "
+        "here; `request_upload_url` hands you a URL you cannot PUT to. "
+        "Instead: for a file the user attached in chat, call "
+        "`upload_media_inline(image_base64=..., mime_type=...)` directly "
+        "— it is the one path that works on this host, and small images "
+        "are what it is for. For anything already on the web, "
+        "`upload_media(image_url=...)`. For a large file, or if you "
+        "cannot read the attachment's bytes, do not guess: tell the user "
+        "to drop it on the workspace's Media page in the antwork.io web "
+        "app, then `list_media` + `attach_media` to put it on the "
+        "post.\n"
+        "  Calling `request_upload_url` first is a common mistake: it is "
+        "useless on every host that renders a panel, AND on hosts where "
+        "the service account lacks signing perms. `get_post` first costs "
+        "you nothing — its response is data you'd want anyway.\n"
         "- PUBLIC URL: `upload_media(image_url=...)` downloads a public "
         "HTTPS URL server-side and stores it (good for AI-generated "
         "images already hosted somewhere). Follow up with `attach_media` "
@@ -660,8 +676,10 @@ mcp = MCPServer(
         "supported MCP flow — tell the user to use the antwork.io web "
         "app's library page.\n"
         "- The post-card's picker handles the file bytes internally via "
-        "the `upload_media_inline` tool — that tool is iframe-only, "
-        "NEVER call it directly from chat.\n"
+        "the `upload_media_inline` tool. Do NOT call that tool from chat "
+        "on a host that has a working picker or a shell — both are "
+        "cheaper. It is the correct call on a host that has neither "
+        "(`hostSupportsUi: true`, `hostSupportsUiActions: false`).\n"
         "- Use `attach_media` to add existing library URLs (or any "
         "Firebase Storage URL from the workspace) to a post.\n\n"
         "Analytics:\n"
@@ -1854,10 +1872,12 @@ async def get_post_context(
         },
         "recentPosts": recent_posts,
         # True when the host renders MCP-App iframes (claude.ai etc). Lets the
-        # model pick the right media-attach path without trial-and-error: on
-        # UI hosts, prefer `get_post(post_id)` + post-card Add media; on CLI
-        # hosts with shell access, use the signed-URL flow instead.
+        # model pick the right media-attach path without trial-and-error.
+        # `hostSupportsUi` says a panel renders; `hostSupportsUiActions` says
+        # its buttons can call back. ChatGPT is the host where those differ,
+        # and routing on the first alone left it with no working path at all.
         "hostSupportsUi": host_supports_ui(),
+        "hostSupportsUiActions": host_supports_ui_actions(),
     }
 
 
@@ -2219,9 +2239,11 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     # Surface host UI capability so callers attaching media can pick the right
-    # path without a wasted `request_upload_url` round-trip on iframe-capable
-    # hosts (where the post-card's Add media button is the better default).
+    # path without a wasted `request_upload_url` round-trip. Two flags, because
+    # rendering the card and being able to press its Add media button are
+    # different capabilities and ChatGPT has only the first.
     post["hostSupportsUi"] = host_supports_ui()
+    post["hostSupportsUiActions"] = host_supports_ui_actions()
     return await _stamp_connections(post, user_wid, with_accounts=True)
 
 
@@ -3506,17 +3528,27 @@ async def upload_media_inline(
     thumbnail_base64: str | None = None,
     from_ui_bridge: bool = False,
 ) -> dict[str, Any]:
-    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
+    """Upload file bytes directly. Prefer any other path that works.
 
-    Used by the post-card "Add media" picker to send file bytes over the
-    MCP RPC channel (postMessage → tools/call) without touching the LLM's
-    transcript.
+    Primarily used by the post-card "Add media" picker, which sends bytes
+    over the MCP RPC channel (postMessage → tools/call) without touching
+    the LLM's transcript.
 
-    The LLM must NEVER call this tool. Passing a large base64 string as a
-    tool argument balloons the conversation context and is orders of
-    magnitude slower than the proper local-file flow. For local files in
-    chat, use `request_upload_url` + `curl PUT` + `register_uploaded_media`
-    instead — that streams bytes LLM→GCS direct.
+    Do NOT call this from chat when the host has a cheaper path, because a
+    large base64 tool argument balloons the conversation context and is
+    orders of magnitude slower:
+      - `hostSupportsUiActions: true` → the post-card picker already does
+        this for you; just tell the user to click Add media.
+      - `hostSupportsUi: false` → you have a shell; use
+        `request_upload_url` + `curl PUT` + `register_uploaded_media`,
+        which streams bytes LLM→GCS direct.
+
+    DO call it from chat on a host with neither (`hostSupportsUi: true`,
+    `hostSupportsUiActions: false` — ChatGPT). There the picker cannot
+    call back and there is no shell, so this is the only way a
+    chat-attached file reaches the workspace. Keep it to reasonably sized
+    images; for anything large, send the user to the web app's Media page
+    and finish with `list_media` + `attach_media`.
 
     Args:
         image_base64: Base64-encoded file payload (no `data:` prefix).
@@ -3527,20 +3559,25 @@ async def upload_media_inline(
             over the postMessage RPC bridge — never by the LLM. Marks the call
             as iframe-originated so it's accepted regardless of host name.
     """
-    # This tool is iframe-internal: the post-card Add media picker calls it
-    # over the postMessage bridge (bytes never touch the LLM transcript). The
-    # only other way it gets reached is the LLM ignoring the "iframe-only"
-    # rule and base64-shoving a chat-attached image through it.
+    # Two callers: the post-card Add media picker over the postMessage bridge
+    # (bytes never touch the LLM transcript), and the LLM from chat.
     #
-    # We can't tell those two apart from the JSON-RPC alone — the host
-    # forwards iframe `tools/call`s indistinguishably from LLM ones — so the
-    # iframe tags its calls with `from_ui_bridge=True`. We accept on that
-    # marker (works on EVERY iframe-rendering host: Claude.ai, Claude
-    # Desktop, the desktop-embedded Claude Code, future hosts — no client-name
-    # allowlist to drift). `host_supports_ui()` is kept as a back-compat
-    # allow so older iframe bundles that predate the marker still upload on
-    # Claude.ai. Bare LLM-from-chat calls (no marker, non-UI host) are still
-    # refused + redirected to the efficient signed-URL flow.
+    # We can't tell those apart from the JSON-RPC alone — the host forwards
+    # iframe `tools/call`s indistinguishably from LLM ones — so the iframe tags
+    # its calls with `from_ui_bridge=True`. We accept on that marker (works on
+    # EVERY iframe-rendering host: Claude.ai, Claude Desktop, the
+    # desktop-embedded Claude Code, future hosts — no client-name allowlist to
+    # drift).
+    #
+    # `host_supports_ui()` is the second allow, and it now carries weight
+    # beyond back-compat for pre-marker iframe bundles: on a host that renders
+    # panels whose buttons cannot call back (ChatGPT — see
+    # `host_supports_ui_actions`), a direct call from chat is the ONLY way a
+    # chat-attached file reaches the workspace. Refusing it there is what left
+    # that host with no upload path at all.
+    #
+    # Bare LLM-from-chat calls on a no-UI host keep the refusal: those hosts
+    # have a shell, so the signed-URL flow is strictly better.
     if not from_ui_bridge and not host_supports_ui():
         logger.warning(
             "[MCP upload_media_inline] refused on non-UI host (client=%r, base64_len=%d)",
@@ -3662,13 +3699,22 @@ async def request_upload_url(
 
     PREREQUISITE: do NOT call this until you have a tool response showing
     `hostSupportsUi: false` (typically from a prior `get_post(post_id)` or
-    `get_post_context` call). On UI hosts (claude.ai web / desktop, where
-    `hostSupportsUi: true`), this flow needs a shell to `curl` with — and
-    the host doesn't give the model one. Use the post-card's Add media
-    button on those hosts instead: `get_post(post_id)` renders the card,
-    its Add media picker uploads + auto-attaches via `update_post` in one
-    step. Skipping that check and firing this tool first is a common
-    mistake that wastes a round-trip and confuses the user.
+    `get_post_context` call). This flow needs a shell to `curl` with, and
+    no host that renders a panel gives the model one.
+
+    On `hostSupportsUi: true` hosts, check `hostSupportsUiActions` to see
+    what to do instead:
+      - `true` (Claude.ai): use the post-card's Add media button —
+        `get_post(post_id)` renders the card and its picker uploads +
+        auto-attaches via `update_post` in one step.
+      - `false` (ChatGPT): the card's buttons cannot call back either, so
+        there is no picker AND no shell. Use `upload_media_inline` for a
+        chat-attached file, `upload_media` for a public URL, or send the
+        user to the web app's Media page and finish with `list_media` +
+        `attach_media`.
+
+    Skipping that check and firing this tool first is a common mistake
+    that wastes a round-trip and confuses the user.
 
     LLM-on-CLI path (hostSupportsUi=false, shell available):
     call this, then run
@@ -3716,6 +3762,7 @@ async def request_upload_url(
         }
 
     ui = host_supports_ui()
+    ui_actions = host_supports_ui_actions()
 
     result = await asyncio.to_thread(mint_signed_upload_url, wid, mime_type, byte_size)
     if result is None:
@@ -3723,10 +3770,13 @@ async def request_upload_url(
             "error": (
                 "Failed to mint signed upload URL. The agent service may lack "
                 "signing capability (needs roles/iam.serviceAccountTokenCreator "
-                "on the Cloud Run SA). For UI-capable hosts, fall back to "
-                "`get_post(post_id)` + the post-card's Add media button."
+                "on the Cloud Run SA). Fall back to `get_post(post_id)` + the "
+                "post-card's Add media button when `hostSupportsUiActions` is "
+                "true, or to `upload_media_inline` / `upload_media` when it is "
+                "false but `hostSupportsUi` is true."
             ),
             "hostSupportsUi": ui,
+            "hostSupportsUiActions": ui_actions,
         }
     signed_url, gcs_path, ttl_seconds = result
     logger.info("[MCP request_upload_url] workspace=%s gcs_path=%s mime=%s size=%d", wid, gcs_path, mime_type, byte_size)
@@ -3734,17 +3784,33 @@ async def request_upload_url(
         "signedUrl": signed_url,
         "gcsPath": gcs_path,
         "expiresInSeconds": ttl_seconds,
-        # Surface host capability so the model can self-correct: on UI hosts
-        # the signed URL is unusable (no shell to curl with), so the right
-        # move is to abandon this flow and call `get_post(post_id)` instead.
+        # Surface host capability so the model can self-correct. On any host
+        # that renders a panel the signed URL is unusable (no shell to curl
+        # with); `hostSupportsUiActions` then says whether the fallback is the
+        # card's Add media button or, on ChatGPT, a direct upload tool.
         "hostSupportsUi": ui,
+        "hostSupportsUiActions": ui_actions,
         "instruction": (
             (
-                "You are on a UI host (`hostSupportsUi: true`) — discard this "
-                "signed URL and call `get_post(post_id)` (or `create_post`) "
-                "instead. The post-card's Add media button uploads + attaches "
-                "in one step, no shell required. Calling this tool here was a "
-                "routing mistake; the user does not see a usable URL."
+                "You are on a UI host with a working picker "
+                "(`hostSupportsUiActions: true`) — discard this signed URL and "
+                "call `get_post(post_id)` (or `create_post`) instead. The "
+                "post-card's Add media button uploads + attaches in one step, "
+                "no shell required. Calling this tool here was a routing "
+                "mistake; the user does not see a usable URL."
+            )
+            if ui_actions
+            else (
+                "Discard this signed URL — you cannot PUT to it. This host "
+                "renders panels but their buttons cannot call back "
+                "(`hostSupportsUi: true`, `hostSupportsUiActions: false`), so "
+                "there is no Add media picker AND no shell to curl with. "
+                "Working paths, in order: `upload_media_inline(image_base64=…, "
+                "mime_type=…)` for a file the user attached in chat; "
+                "`upload_media(image_url=…)` for anything already on the web; "
+                "otherwise tell the user to drop the file on the workspace's "
+                "Media page in the antwork.io web app and finish with "
+                "`list_media` + `attach_media`. Do not retry this tool."
             )
             if ui
             else (
