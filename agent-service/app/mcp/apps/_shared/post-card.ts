@@ -13,6 +13,7 @@
 import "./post-card.css";
 import { callServerTool, getHostCapabilities, openLink, reportUiError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
+import { textLimitFor } from "./platform-text-limits";
 
 export interface PostPayload {
   id?: string;
@@ -455,12 +456,18 @@ export function mountPostCard(
   const errorHost = el("div", { class: "error-host" });
   errorHost.style.display = "none";
   const actionsEl = el("div", { class: "actions footer-actions" });
-  root.appendChild(metaBar);
-  root.appendChild(platformPickerEl);
-  root.appendChild(tabsEl);
-  root.appendChild(cardHost);
-  root.appendChild(errorHost);
-  root.appendChild(actionsEl);
+  // One bordered shell holds the whole card, so the meta strip is its top
+  // band and the action bar its bottom one — rather than three stacked
+  // elements each drawing its own edge. `cardHost` keeps the per-platform
+  // content, so `renderCard()` can still blow it away on every render.
+  const shell = el("div", { class: "card-shell" });
+  shell.appendChild(metaBar);
+  shell.appendChild(platformPickerEl);
+  shell.appendChild(tabsEl);
+  shell.appendChild(cardHost);
+  shell.appendChild(errorHost);
+  shell.appendChild(actionsEl);
+  root.appendChild(shell);
   container.appendChild(root);
 
   function targetPlatforms(): Platform[] {
@@ -553,9 +560,13 @@ export function mountPostCard(
     statusEl.innerHTML = "";
     statusEl.appendChild(el("span", { class: "dot" }));
     statusEl.appendChild(document.createTextNode(status));
-    whenEl.textContent =
-      formatWhen(post.publishedAt, "Published") ||
-      formatWhen(post.scheduledFor, "Scheduled") || "";
+    // The when moved into the action bar, where it sits next to the buttons
+    // that would change it. Kept in the strip only while editing, when the
+    // action bar is carrying the character meter instead.
+    whenEl.textContent = isEditing
+      ? (formatWhen(post.publishedAt, "Published") ||
+         formatWhen(post.scheduledFor, "Scheduled") || "")
+      : "";
     const id = postId();
     idEl.textContent = id ? "#" + id.slice(0, 8) : "";
   }
@@ -972,7 +983,6 @@ export function mountPostCard(
     // silently changes the copy on every other platform too.
     const editPerPlatform = editing && (hasPerPlatform || targetPlatforms().length > 1);
 
-    let charSpan: HTMLElement | null = null;
 
     if (editing) {
       const initialText = editPerPlatform
@@ -988,7 +998,7 @@ export function mountPostCard(
         if (editPerPlatform) draft!.platformTexts[platform] = ta.value;
         else draft!.text = ta.value;
         autosize(ta);
-        if (charSpan) charSpan.textContent = `${ta.value.length} chars`;
+        renderCharMeter();
       });
       body.appendChild(ta);
       requestAnimationFrame(() => autosize(ta));
@@ -1022,16 +1032,11 @@ export function mountPostCard(
     }
 
     renderMedia(body);
-    if (!editing) renderPublishLinks(body, platform);
     card.appendChild(body);
 
-    // Foot
+    // Foot — schedule picker only. The character readout lives in the action
+    // bar now, beside the buttons that commit the text it is counting.
     const foot = el("div", { class: "card-foot" });
-    const currentText = editing
-      ? (hasPerPlatform ? (draft!.platformTexts[platform] || draft!.text || "") : draft!.text)
-      : platformText(platform);
-    charSpan = el("span", {}, `${currentText.length} chars`);
-    foot.appendChild(charSpan);
 
     // Per-platform variants are a legacy concept; single-account posts always
     // render the base text. (Pre-migration docs that still carry platformTexts
@@ -1064,8 +1069,8 @@ export function mountPostCard(
         });
         foot.appendChild(clear);
       }
+      card.appendChild(foot);
     }
-    card.appendChild(foot);
     cardHost.appendChild(card);
   }
 
@@ -1136,16 +1141,88 @@ export function mountPostCard(
     }
   }
 
+  /** The text the counter is counting: the live draft while editing. */
+  function currentPlatformText(): string {
+    const platform = activePlatform || "linkedin";
+    if (isEditing && editDraft) {
+      const hasPerPlatform =
+        !!post.platformTexts && Object.keys(post.platformTexts).length > 0;
+      return hasPerPlatform
+        ? (editDraft.platformTexts[platform] || editDraft.text || "")
+        : editDraft.text;
+    }
+    return platformText(platform);
+  }
+
+  /**
+   * The left half of the action bar.
+   *
+   * While editing it is a character meter against the target platform's real
+   * limit, so the bar you commit from is the bar that tells you the text
+   * fits. Otherwise it states when the post went out, or is going out.
+   */
+  function renderReadout(): HTMLElement | null {
+    if (isEditing) {
+      const platform = activePlatform || "linkedin";
+      const used = currentPlatformText().length;
+      const limit = textLimitFor(platform);
+      const readout = el("div", { class: "action-readout" });
+      if (limit) {
+        const ratio = Math.min(used / limit, 1);
+        const over = used > limit;
+        const meter = el("span", { class: "char-meter" + (over ? " over" : "") });
+        const fill = el("span", { class: "char-meter-fill" });
+        fill.style.width = `${Math.round(ratio * 100)}%`;
+        meter.appendChild(fill);
+        readout.appendChild(meter);
+        readout.appendChild(
+          el("span", { class: "char-count" + (over ? " over" : "") },
+            `${used} / ${limit}`),
+        );
+      } else {
+        readout.appendChild(el("span", { class: "char-count" }, `${used} chars`));
+      }
+      return readout;
+    }
+    const when =
+      formatWhen(post.publishedAt, "Published") ||
+      formatWhen(post.scheduledFor, "Scheduled");
+    if (!when) return null;
+    const readout = el("div", { class: "action-readout" });
+    readout.appendChild(el("span", { class: "action-when" }, when));
+    return readout;
+  }
+
+  /** Repaint just the meter, for every keystroke in the editor. */
+  function renderCharMeter() {
+    const existing = actionsEl.querySelector(".action-readout");
+    if (!existing) return;
+    const next = renderReadout();
+    if (next) existing.replaceWith(next);
+  }
+
   function renderActions() {
     actionsEl.innerHTML = "";
+
+    const readout = renderReadout();
+    if (readout) actionsEl.appendChild(readout);
+
     if (!isEditing) {
-      // Hide the footer entirely when idle — utility actions moved to the
-      // header zone. Keeping an empty row would still consume vertical
-      // space via `margin-top`, so toggle display instead.
-      actionsEl.style.display = "none";
+      // Read-only: the only commitment on offer is following the post to the
+      // platform it published to. With neither that nor a readout the bar is
+      // an empty band, so it collapses instead.
+      const linkHost = el("div", { class: "action-links" });
+      renderPublishLinks(linkHost, activePlatform || "linkedin");
+      const hasLinks = linkHost.childElementCount > 0;
+      if (hasLinks) {
+        actionsEl.appendChild(el("span", { class: "foot-spacer" }));
+        actionsEl.appendChild(linkHost);
+      }
+      actionsEl.style.display = readout || hasLinks ? "" : "none";
       return;
     }
     actionsEl.style.display = "";
+    actionsEl.appendChild(el("span", { class: "foot-spacer" }));
 
     // Post-now confirmation step. First Post-now click flips into this row
     // so the user has to deliberately confirm before content goes live to
@@ -1209,7 +1286,11 @@ export function mountPostCard(
         : "Save draft";
     const scheduleBtn = el(
       "button",
-      { class: hasSchedule ? "btn btn-primary" : "btn btn-secondary", type: "button" },
+      // Filled accent once a datetime is picked — that is the deliberate path
+      // and the primary commitment. With no datetime it is a neutral save, so
+      // it drops to the plain button rather than competing with Post now,
+      // which both used to wear the same tint.
+      { class: hasSchedule ? "btn btn-primary" : "btn", type: "button" },
       scheduleLabel,
     ) as HTMLButtonElement;
     scheduleBtn.disabled = isSaving || isPublishing;

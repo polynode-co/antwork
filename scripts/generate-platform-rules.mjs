@@ -19,8 +19,15 @@
  * paths and fires both triggers. `test_platform_rules_sync.py` fails the build
  * if someone edits the canonical file and forgets to run this.
  *
+ * A second artifact goes to `agent-service/app/mcp/apps/_shared/`, for the same
+ * reason one level deeper: the mcp-apps Docker stage copies `app/mcp/apps/`
+ * alone (agent-service/Dockerfile), so the iframes cannot import the JSON
+ * mirror sitting in `app/mcp/` above them. The post card needs `textLimits` to
+ * draw its character meter, and a hand-copied table would be a third place the
+ * limits live.
+ *
  * Usage:
- *   node scripts/generate-platform-rules.mjs           # write the mirror
+ *   node scripts/generate-platform-rules.mjs           # write the mirrors
  *   node scripts/generate-platform-rules.mjs --check   # exit 1 if it is stale
  *
  * Zero dependencies on purpose — it has to run in a bare `node:20` Cloud Build
@@ -33,6 +40,10 @@ import { fileURLToPath } from 'node:url'
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CANONICAL = join(repoRoot, 'src/lib/platforms/common/platform-rules.json')
 const MIRROR = join(repoRoot, 'agent-service/app/mcp/platform_rules.json')
+const APPS_LIMITS = join(
+  repoRoot,
+  'agent-service/app/mcp/apps/_shared/platform-text-limits.ts'
+)
 
 const HEADER_NOTE =
   'GENERATED FILE — do not edit. Source: src/lib/platforms/common/platform-rules.json. ' +
@@ -42,30 +53,64 @@ const HEADER_NOTE =
 // that differs, and so the note is attached to the data itself — a Python
 // reader of this file has no other way to learn it is generated.
 const canonical = JSON.parse(readFileSync(CANONICAL, 'utf8'))
-const expected = JSON.stringify({ _generated: HEADER_NOTE, ...canonical }, null, 2) + '\n'
+
+const limitEntries = Object.entries(canonical.textLimits || {})
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([platform, limit]) => `  ${platform}: ${limit},`)
+  .join('\n')
+
+const outputs = [
+  {
+    path: MIRROR,
+    // Re-serialise rather than copying bytes so formatting can never be the
+    // thing that differs, and so the note is attached to the data itself — a
+    // Python reader of this file has no other way to learn it is generated.
+    contents:
+      JSON.stringify({ _generated: HEADER_NOTE, ...canonical }, null, 2) + '\n',
+  },
+  {
+    path: APPS_LIMITS,
+    contents:
+      `/* ${HEADER_NOTE} */\n\n` +
+      'export const PLATFORM_TEXT_LIMITS: Record<string, number> = {\n' +
+      `${limitEntries}\n` +
+      '};\n\n' +
+      '/** The limit for a platform, or null when it has none we enforce. */\n' +
+      'export function textLimitFor(platform: string): number | null {\n' +
+      '  return PLATFORM_TEXT_LIMITS[platform] ?? null;\n' +
+      '}\n',
+  },
+]
 
 const check = process.argv.includes('--check')
-let actual = null
-try {
-  actual = readFileSync(MIRROR, 'utf8')
-} catch {
-  // Missing mirror is a stale mirror; the branches below handle it.
-}
+const stale = outputs.filter((out) => {
+  let actual = null
+  try {
+    actual = readFileSync(out.path, 'utf8')
+  } catch {
+    // Missing is stale.
+  }
+  return actual !== out.contents
+})
 
-if (actual === expected) {
-  if (!check) console.log('platform rules mirror already up to date')
+if (stale.length === 0) {
+  if (!check) console.log('platform rules mirrors already up to date')
   process.exit(0)
 }
 
 if (check) {
   console.error(
-    `${MIRROR} is stale.\n` +
-      'The canonical rules changed without regenerating the agent-service copy, ' +
-      'which would deploy the two services with different rules.\n' +
-      'Fix: npm run platform-rules && git add agent-service/app/mcp/platform_rules.json'
+    `${stale.map((out) => out.path).join('\n')}\n` +
+      'is stale. The canonical rules changed without regenerating the ' +
+      'agent-service copies, which would deploy the two services with ' +
+      'different rules.\n' +
+      'Fix: npm run platform-rules && git add ' +
+      outputs.map((out) => out.path.replace(repoRoot + '/', '')).join(' ')
   )
   process.exit(1)
 }
 
-writeFileSync(MIRROR, expected, 'utf8')
-console.log(`wrote ${MIRROR}`)
+for (const out of stale) {
+  writeFileSync(out.path, out.contents, 'utf8')
+  console.log(`wrote ${out.path}`)
+}

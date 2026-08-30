@@ -385,48 +385,62 @@
   background: var(--danger, #c0392b);
 }
 
+/* One bordered shell for the whole card: ink edge, 4px corner and the hard
+   offset the workspace UI uses in place of a blur. The meta strip and the
+   action bar are its top and bottom bands, so the card reads as a single
+   object in the chat column rather than three stacked ones. */
+.post-card-root .card-shell {
+  background: var(--bg-2);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 3px 0 0 var(--lift);
+  overflow: hidden;
+}
+
 .post-card-root .meta-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  padding: 9px 12px;
+  background: var(--bg);
+  border-bottom: 1.5px solid var(--border-2);
   font-size: 12px;
   color: var(--text-dim);
 }
 .post-card-root .status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 9px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 3px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--border);
+  letter-spacing: 0.11em;
+  padding: 5px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--border-2);
 }
-.post-card-root .status .dot { width: 6px; height: 6px; border-radius: 50%; }
+.post-card-root .status .dot { width: 5px; height: 5px; border-radius: 50%; }
 /* Solid-color status pills matching the workspace UI palette. The bg/border
    tokens flip to dark-mode-safe variants via design-tokens.css. */
-.post-card-root .status-draft { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
-.post-card-root .status-draft .dot { background: var(--text-mute); }
+.post-card-root .status-draft { color: var(--text-meta); background: var(--bg-2); border-color: var(--border-2); }
+.post-card-root .status-draft .dot { background: var(--text-meta); }
 .post-card-root .status-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
 .post-card-root .status-scheduled .dot { background: var(--accent); }
-.post-card-root .status-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
-.post-card-root .status-published .dot { background: var(--green); }
+.post-card-root .status-published { color: var(--bg-2); background: var(--ink); border-color: var(--ink); }
+.post-card-root .status-published .dot { background: var(--bg-2); }
 .post-card-root .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
 .post-card-root .status-failed .dot { background: var(--red); }
 .post-card-root .meta-id {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--text-mute);
+  font-size: 11px;
+  color: var(--text-dim);
 }
 .post-card-root .meta-when {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-mute);
+  color: var(--text-meta);
 }
 
 /* Top-right utility-action zone (edit, close). Lives at the end of the
@@ -439,26 +453,26 @@
   gap: 2px;
 }
 .post-card-root .icon-btn {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--text-mute);
+  border: 1px solid var(--border-2);
+  border-radius: 3px;
+  color: var(--text-meta);
   cursor: pointer;
   padding: 0;
   font-family: inherit;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-.post-card-root .icon-btn svg { width: 16px; height: 16px; }
+.post-card-root .icon-btn svg { width: 12px; height: 12px; }
 @media (hover: hover) and (pointer: fine) {
   .post-card-root .icon-btn:hover {
-    background: var(--bg-3);
+    background: var(--bg-2);
     color: var(--text);
-    border-color: var(--border);
+    border-color: var(--ink);
   }
 }
 .post-card-root .icon-btn:focus-visible {
@@ -495,16 +509,16 @@
 }
 .post-card-root .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 
+/* The shell draws the outer edge; the card is just the content group. */
 .post-card-root .card {
   background: var(--bg-2);
-  border: 1px solid var(--border);
   overflow: hidden;
 }
 .post-card-root .card-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 11px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border);
 }
 /* Card-head avatar — restructured into a 36 px positioning container
@@ -514,7 +528,7 @@
    identity as the picker chips above it. */
 .post-card-root .avatar {
   position: relative;
-  width: 36px; height: 36px;
+  width: 34px; height: 34px;
   flex-shrink: 0;
 }
 .post-card-root .avatar-pic {
@@ -537,12 +551,12 @@
 }
 .post-card-root .avatar-platform-badge {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
+  right: -4px;
+  bottom: -4px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid var(--bg, #fff);
+  border: 1.5px solid var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -566,13 +580,17 @@
 .post-card-root .avatar-platform-badge[data-platform="youtube"]   { background: #FF0000; }
 .post-card-root .avatar-platform-badge[data-platform="pinterest"] { background: #E60023; }
 
-.post-card-root .author { font-size: 13px; font-weight: 600; color: var(--text); }
-.post-card-root .author-sub { font-size: 11.5px; color: var(--text-mute); }
+.post-card-root .author { font-size: 14px; font-weight: 600; color: var(--text); }
+.post-card-root .author-sub {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
 
-.post-card-root .card-body { padding: 14px; }
+.post-card-root .card-body { padding: 15px 16px; }
 .post-card-root .body-text {
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 14.5px;
+  line-height: 23px;
   white-space: pre-wrap;
   word-wrap: break-word;
   color: var(--text);
@@ -583,6 +601,21 @@
 /* "View on <platform>" link row — one entry per account that successfully
    published. Buttons because iframe sandboxes block real anchor targets;
    the JS routes the URL through the host's ui/open-link capability. */
+.post-card-root .action-links .publish-link {
+  background: var(--bg-2);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 0 var(--lift);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .action-links .publish-link:hover { background: var(--bg-3); }
+}
+
 .post-card-root .publish-links {
   margin-top: 12px;
   display: flex;
@@ -820,48 +853,109 @@
 }
 
 .post-card-root .card-foot {
-  padding: 8px 14px;
-  border-top: 1px solid var(--border);
+  padding: 8px 16px 12px;
   font-size: 11.5px;
-  color: var(--text-mute);
+  color: var(--text-meta);
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
+/* Bottom band of the shell. Readout on the left, commitments on the right. */
 .post-card-root .footer-actions {
-  margin-top: 14px;
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px 12px;
+  background: var(--bg);
+  border-top: 1.5px solid var(--border-2);
 }
-.post-card-root .btn {
-  background: var(--bg-3);
-  border: 1px solid var(--border-2);
+
+.post-card-root .action-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.post-card-root .action-when {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 7px 14px;
-  border-radius: 3px;
+}
+.post-card-root .action-links { display: inline-flex; gap: 8px; }
+
+/* Character meter. The track is the platform limit; the fill is what the
+   draft spends of it, so "nearly full" is legible before the number is
+   read. Turns danger once the text no longer fits. */
+.post-card-root .char-meter {
+  display: block;
+  width: 54px;
+  height: 4px;
+  flex-shrink: 0;
+  background: var(--border-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.post-card-root .char-meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 120ms ease;
+}
+.post-card-root .char-meter.over .char-meter-fill { background: var(--red); }
+.post-card-root .char-count {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.post-card-root .char-count.over { color: var(--red); font-weight: 700; }
+
+/* Raised buttons — the same ink edge and hard offset as the web app, so a
+   commitment in the chat looks like a commitment in the dashboard. */
+.post-card-root .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg-2);
+  border: 1.5px solid var(--ink);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 0 var(--lift);
   cursor: pointer;
   font-family: inherit;
+  transition: transform 100ms ease, box-shadow 100ms ease, background 120ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .post-card-root .btn:hover { background: var(--bg-4); border-color: var(--border-2); }
+  .post-card-root .btn:hover {
+    background: var(--bg-3);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 0 var(--lift);
+  }
 }
-.post-card-root .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.post-card-root .btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 var(--lift);
+}
+.post-card-root .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 2px 0 0 var(--lift);
+}
 .post-card-root .btn-primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: #fff;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  box-shadow: 0 3px 0 0 var(--lift);
 }
 @media (hover: hover) and (pointer: fine) {
-  .post-card-root .btn-primary:hover { background: #ff8033; border-color: #ff8033; }
+  .post-card-root .btn-primary:hover { background: #ff8033; box-shadow: 0 4px 0 0 var(--lift); }
 }
+.post-card-root .btn-primary:disabled { box-shadow: 0 3px 0 0 var(--lift); }
 
 /* Outlined accent variant — paired with .btn-primary's filled fill.
    Both share the same mono-cased typography so they read as a set, but
@@ -869,18 +963,13 @@
    the primary. Used for "Post now" (less-deliberate path, gated by a
    confirm step) and "Save draft" (no datetime picked, neutral persist). */
 .post-card-root .btn-secondary {
-  background: transparent;
-  border-color: var(--accent);
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background: var(--accent-tint, rgba(255,109,31,0.08));
+  color: var(--text);
 }
 @media (hover: hover) and (pointer: fine) {
   .post-card-root .btn-secondary:hover {
     background: var(--accent-tint, rgba(255,109,31,0.08));
-    border-color: var(--accent);
+    filter: brightness(0.97);
   }
 }
 
@@ -896,7 +985,7 @@
 }
 
 /* Inline edit — fields stay on the card; no card→form swap. */
-.post-card-root .card.editing { box-shadow: 0 0 0 2px var(--accent-tint); }
+.post-card-root .card-shell:has(.card.editing) { border-color: var(--accent); }
 .post-card-root .body-text-edit,
 .post-card-root .hashtags-edit {
   display: block;
