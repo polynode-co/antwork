@@ -1895,7 +1895,7 @@
       "title": "Limits & quotas",
       "items": [
         "Tool calls: 60 / minute / workspace (soft limit; HTTP 429 with `Retry-After`).",
-        "Media upload: 25 MB per file. Images, video (mp4/mov/webm), PDFs accepted.",
+        "Media upload: 10 MB per image, 100 MB per video or PDF. Images, video (mp4/mov/webm), PDFs accepted.",
         "Posts: no Antwork-side cap; downstream platforms enforce their own (LinkedIn ~150/day, X ~300/3h, others vary).",
         "Scheduled posts: 1 year max horizon.",
         "OAuth tokens: access token 5 min TTL, refresh token revocable any time."
@@ -4533,7 +4533,7 @@
       "uploadError": "Failed to upload media files",
       "uploading": "Uploading {count} file(s)...",
       "invalidFile": "{filename} is not a valid image or video file",
-      "fileTooLarge": "{filename} exceeds 10MB size limit",
+      "fileTooLarge": "{filename} exceeds the {limit} size limit",
       "mustBeLoggedIn": "You must be logged in to upload media",
       "selectFiles": "Please select files to upload",
       "cannotDelete": "Cannot delete media used in {count} post(s)",

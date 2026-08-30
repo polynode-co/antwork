@@ -42,6 +42,7 @@ import {
   type MediaKind,
 } from '@/lib/media/media-display'
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
+import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
 
 type MediaFile = LibraryMediaFile
@@ -164,15 +165,26 @@ export default function MediaPage() {
       const isImage = file.type.startsWith('image/')
       const isVideo = file.type.startsWith('video/')
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-      // PDFs allow up to 100MB (LinkedIn document post limit); images/videos 10MB
-      const sizeLimit = isPdf ? 100 * 1024 * 1024 : 10 * 1024 * 1024
+      // Video used to be held to the image cap here, which refused any clip
+      // over 10 MB while agent-service accepted the same file at up to 100 MB
+      // and the docs advertised 25. `uploadCapForFile` is the one the store
+      // actually enforces.
+      const sizeLimit = uploadCapForFile(file)
 
       if (!isImage && !isVideo && !isPdf) {
         toast.error(tToasts('invalidFile', { filename: file.name }))
         return false
       }
       if (file.size > sizeLimit) {
-        toast.error(tToasts('fileTooLarge', { filename: file.name }))
+        // Name the limit that applied. The message hardcoded "10MB", so a
+        // refused video reported the image cap and the number the user was
+        // told to aim for was wrong for the file they had.
+        toast.error(
+          tToasts('fileTooLarge', {
+            filename: file.name,
+            limit: formatUploadCap(sizeLimit),
+          })
+        )
         return false
       }
       return true

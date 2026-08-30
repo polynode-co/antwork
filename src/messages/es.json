@@ -1895,7 +1895,7 @@
       "title": "Límites y cuotas",
       "items": [
         "Llamadas a tools: 60 / minuto / workspace (soft limit; HTTP 429 con `Retry-After`).",
-        "Subida de media: 25 MB por fichero. Se aceptan imágenes, vídeo (mp4/mov/webm) y PDFs.",
+        "Subida de media: 10 MB por imagen, 100 MB por vídeo o PDF. Se aceptan imágenes, vídeo (mp4/mov/webm) y PDFs.",
         "Posts: sin tope en Antwork; las plataformas downstream aplican los suyos (LinkedIn ~150/día, X ~300/3h, otras varían).",
         "Posts programados: horizonte máximo de 1 año.",
         "Tokens OAuth: access token con TTL de 5 min, refresh token revocable en cualquier momento."
@@ -4533,7 +4533,7 @@
       "uploadError": "Error al subir archivos multimedia",
       "uploading": "Subiendo {count} archivo(s)...",
       "invalidFile": "{filename} no es un archivo de imagen o video válido",
-      "fileTooLarge": "{filename} excede el límite de tamaño de 10MB",
+      "fileTooLarge": "{filename} supera el límite de {limit}",
       "mustBeLoggedIn": "Debes iniciar sesión para subir medios",
       "selectFiles": "Por favor selecciona archivos para subir",
       "cannotDelete": "No se puede eliminar medios usados en {count} post(s)",
