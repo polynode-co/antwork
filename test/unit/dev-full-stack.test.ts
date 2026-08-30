@@ -77,6 +77,19 @@ describe('dev:full', () => {
     expect(next).toMatch(/spawn\(\s*'next'/)
   })
 
+  it('opens the app tunnel, not whichever ngrok returns first', () => {
+    // Two tunnels are live under dev:full and ngrok orders them itself —
+    // observed agent-first, which opened the agent origin and landed on
+    // {"detail":"Not Found"}. The agent has no `/` route, so that 404 is
+    // correct behaviour and reads exactly like a broken tunnel.
+    const open = read('scripts/open-ngrok.js')
+    expect(open).toContain("endsWith(':3000')")
+    // Selecting by index is the bug; it must not come back. Strip comments
+    // first — the one explaining this fix names `tunnels[0]` deliberately.
+    const code = open.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(code).not.toMatch(/tunnels\[0\]/)
+  })
+
   it('documents the env vars it depends on', () => {
     const example = read('.env.example')
     expect(example).toContain('AGENT_URL=')

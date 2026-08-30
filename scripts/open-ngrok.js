@@ -70,11 +70,29 @@ function getNgrokUrl() {
         try {
           const json = JSON.parse(data);
           const tunnels = json.tunnels || [];
-          
-          // Find the first HTTPS tunnel (preferred) or HTTP tunnel
-          const httpsTunnel = tunnels.find(t => t.proto === 'https');
-          const tunnel = httpsTunnel || tunnels.find(t => t.proto === 'http');
-          
+
+          // Pick the tunnel that fronts NEXT, not just the first one.
+          //
+          // This used to take `tunnels[0]` because dev:ngrok only ever opened
+          // one. dev:full opens two, and ngrok returns them in its own order —
+          // observed agent-first — so the browser opened the agent origin and
+          // landed on `{"detail":"Not Found"}`. The agent has no `/` route;
+          // it serves /health, /mcp, /oauth/* and /.well-known/*, so that 404
+          // is correct behaviour and reads exactly like a broken tunnel.
+          //
+          // `config.addr` is the discriminator that works in both modes: the
+          // tunnel name is ours only under dev:full (`app` / `agent`), while
+          // dev:ngrok gets an ngrok-generated one.
+          const forPort3000 = (t) => String(t.config?.addr || '').endsWith(':3000');
+          const https = tunnels.filter((t) => t.proto === 'https');
+          const http = tunnels.filter((t) => t.proto === 'http');
+          const tunnel =
+            https.find(forPort3000) ||
+            http.find(forPort3000) ||
+            https.find((t) => t.name === 'app') ||
+            https[0] ||
+            http[0];
+
           if (tunnel && tunnel.public_url) {
             resolve(tunnel.public_url);
           } else {
