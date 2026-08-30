@@ -476,8 +476,25 @@ def get_workspace_media(
     media_type: str | None = None,
     limit: int = 50,
     cursor_id: str | None = None,
+    inline_previews: bool = True,
 ) -> tuple[list[dict[str, Any]], str | None]:
     """Retrieve media from the workspace media library.
+
+    `inline_previews` controls `previewDataUrl` — a base64 thumbnail per item,
+    present so the media-gallery iframe can show a grid. Sandbox iframes are
+    origin-isolated and cannot load external images, so inlining is the only
+    way that grid renders.
+
+    Pass False when nothing will render it. This is the largest payload the
+    MCP server produces: one prd `list_media` call on 2026-08-30 inlined 48
+    thumbnails totalling 1.5 MB, which ships twice — once in the JSON text
+    block, once in `structuredContent` — for a host that cannot display any
+    of it. `limit` goes to 100, so it scales from there.
+
+    Skipping the inlining also skips its side effect: video and PDF
+    thumbnails are persisted back to the media doc on first extraction. That
+    only ever happens on a host that renders the gallery, which is the host
+    that benefits from the cache.
 
     Returns `(items, next_cursor_id)`. `next_cursor_id` is the doc ID of the
     last ORDERED item when the ordered page is full (i.e. more pages exist),
@@ -660,7 +677,7 @@ def get_workspace_media(
         return None
 
     # Fan out inlining in parallel. The helper's TTL cache makes repeats free.
-    jobs = [(kind, url) for _, url, kind, _ in raw_items if url and kind]
+    jobs = [(kind, url) for _, url, kind, _ in raw_items if url and kind] if inline_previews else []
     inlined: dict[tuple[str, str], str | None] = {}
     if jobs:
         with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
@@ -777,8 +794,12 @@ def get_post_metrics_history(
     return rows
 
 
-def get_media_by_id(media_id: str) -> dict[str, Any] | None:
-    """Retrieve a single media item by ID."""
+def get_media_by_id(media_id: str, *, inline_previews: bool = True) -> dict[str, Any] | None:
+    """Retrieve a single media item by ID.
+
+    `inline_previews` as in `get_workspace_media`: the base64 thumbnail is
+    only useful to a host that renders the gallery iframe.
+    """
     from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
 
     doc = get_db().collection("media").document(media_id).get()
@@ -796,7 +817,7 @@ def get_media_by_id(media_id: str) -> dict[str, Any] | None:
         "source": data.get("source", ""),
         "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
     }
-    if (item["type"] or "").lower() == "image":
+    if inline_previews and (item["type"] or "").lower() == "image":
         inline = to_inline_data_url(raw_url)
         if inline:
             item["previewDataUrl"] = inline

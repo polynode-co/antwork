@@ -104,3 +104,40 @@ class TestInlineAvatarsFlag:
         assert param.kind is inspect.Parameter.KEYWORD_ONLY
         # Defaults to the old behaviour, so a non-MCP caller is unaffected.
         assert param.default is True
+
+
+class TestInlinePreviewsFlag:
+    """The media library carries the same weight as avatars, eight times over.
+
+    One prd `list_media` on 2026-08-30 inlined 48 thumbnails totalling 1.5 MB,
+    for a ChatGPT session that cannot render the gallery iframe at all.
+    """
+
+    def test_workspace_media_accepts_the_flag_keyword_only(self):
+        import inspect
+
+        from app.firestore.posts import get_workspace_media
+
+        param = inspect.signature(get_workspace_media).parameters["inline_previews"]
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        assert param.default is True
+
+    def test_media_by_id_accepts_the_flag_keyword_only(self):
+        import inspect
+
+        from app.firestore.posts import get_media_by_id
+
+        param = inspect.signature(get_media_by_id).parameters["inline_previews"]
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        assert param.default is True
+
+    def test_one_predicate_decides_both_kinds(self):
+        """Avatars and media previews must not drift apart.
+
+        They are the same question — does an iframe render here — and were
+        fixed a commit apart. A second predicate is how they diverge.
+        """
+        from app.mcp import server
+
+        assert server._inline_previews_for_host.__module__ == server.__name__
+        assert not hasattr(server, "_inline_avatars_for_host")

@@ -294,7 +294,7 @@ async def _stamp_connections(
     if cached_accounts is None and with_accounts:
         try:
             cached_accounts = await asyncio.to_thread(
-                get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+                get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
             )
             cache_social_accounts(wid, cached_accounts)
         except Exception as e:
@@ -914,13 +914,14 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
 
 
-def _inline_avatars_for_host() -> bool:
-    """Whether `profileImageDataUrl` is worth its weight on this host.
+def _inline_previews_for_host() -> bool:
+    """Whether inlined base64 previews are worth their weight on this host.
 
-    Only an MCP-app iframe consumes it, and only a host whose iframe can
-    actually talk to us renders one. Everywhere else it is the largest field
-    in the payload — shipped twice, in the text block and in
-    `structuredContent` — bought for nothing.
+    Covers both kinds: `profileImageDataUrl` on social accounts and
+    `previewDataUrl` on media items. Only an MCP-app iframe consumes either,
+    and only a host whose iframe can actually talk to us renders one.
+    Everywhere else they are the largest fields in the payload — shipped
+    twice, in the text block and in `structuredContent` — bought for nothing.
     """
     return host_supports_ui_actions()
 
@@ -1302,7 +1303,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         return wid
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+        get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
     )
     cache_social_accounts(wid, accounts)
 
@@ -1462,7 +1463,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+        get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
     )
     cache_social_accounts(wid, accounts)
     connected = {a["platform"] for a in accounts}
@@ -1553,7 +1554,7 @@ async def fetch_platform_posts(
     max_posts = min(max(1, max_posts), 25)
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+        get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
     )
     cache_social_accounts(wid, accounts)
     if platform:
@@ -3412,6 +3413,7 @@ async def list_media(
         media_type=normalized_type,
         limit=clamped,
         cursor_id=cursor or None,
+        inline_previews=_inline_previews_for_host(),
     )
     return {
         "media": items,
@@ -4157,7 +4159,9 @@ async def get_media(media_id: str, workspace_id: str | None = None) -> dict[str,
         media_id: The media item ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    item = await asyncio.to_thread(get_media_by_id, media_id)
+    item = await asyncio.to_thread(
+        get_media_by_id, media_id, inline_previews=_inline_previews_for_host()
+    )
     if not item:
         return {"error": "Media not found."}
     # Verify the user has access to the workspace this media belongs to
@@ -4179,7 +4183,9 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
         media_id: The media item ID to delete.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    item = await asyncio.to_thread(get_media_by_id, media_id)
+    item = await asyncio.to_thread(
+        get_media_by_id, media_id, inline_previews=_inline_previews_for_host()
+    )
     if not item:
         return {"error": "Media not found."}
     # Verify the user has access to the workspace this media belongs to
