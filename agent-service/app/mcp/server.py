@@ -4,8 +4,10 @@ Runs as a Streamable HTTP transport mounted on the FastAPI app at /mcp.
 Authenticates via OAuth Bearer token. The token is user-scoped — a single
 token grants access to all workspaces the user belongs to.
 
-If the user has one workspace, it's auto-selected. If multiple, the agent
-should call list_workspaces first and pass workspace_id to other tools.
+If the user has one workspace, it's auto-selected. If multiple, the resolution
+ladder in `_resolve_wid` handles it and every workspace-scoped result carries
+the workspace list inline (`workspaceHeader`), so `list_workspaces` is a tool
+of last resort rather than a required first step.
 """
 
 from __future__ import annotations
@@ -196,18 +198,23 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
 
 
 async def _stamp_connections(
-    payload: dict, wid: str, *, with_accounts: bool = False
+    payload: dict, wid: str, *, with_avatars: bool = False
 ) -> dict[str, Any]:
     """Annotate a tool response with workspace-context freshness signals.
 
-    `with_accounts=True` loads the workspace's social accounts when this
-    request hasn't already, instead of only peeking. Pass it from tools whose
-    iframe renders a platform picker (post-card, posts-table): peeking alone
-    can only ever hit when the same request already called
-    `list_social_accounts` — i.e. exactly when the iframe didn't need the
-    piggyback — so the payload was always absent for the tools that mount UI,
-    and every mount paid a full `list_social_accounts` round-trip instead.
-    One Firestore read here replaces an entire extra MCP call.
+    The account list rides on EVERY workspace-scoped result, not just the ones
+    whose iframe needs it. It used to be peek-only unless a caller opted in,
+    which meant it was absent from about two thirds of results — and the model
+    is told to read it instead of calling `list_social_accounts`, so an absence
+    sends it straight back to the tool. One Firestore query here replaces an
+    entire MCP round-trip the user waits for.
+
+    `with_avatars=True` additionally inlines `profileImageDataUrl`, which only
+    an iframe can render. It is off by default because it is not free: it
+    fetches and base64s every avatar, and the resulting weight is what pushed
+    `list_social_accounts` past ChatGPT's tool-result cap on 2026-08-30 — the
+    tool succeeded, the model received nothing, and it re-called in a loop.
+    The `workspaceAccounts` projection below drops avatars anyway.
 
     Adds:
       - `connectionsModifiedAt`: workspace's social-account mutation stamp
@@ -291,12 +298,22 @@ async def _stamp_connections(
     # didn't already owe. Kept lean (no tokens, no avatars) because this rides
     # on results the model reads too.
     cached_accounts = peek_social_accounts(wid)
-    if cached_accounts is None and with_accounts:
+    if cached_accounts is None:
         try:
-            cached_accounts = await asyncio.to_thread(
-                get_workspace_social_accounts, wid, inline_avatars=_inline_previews_for_host()
-            )
-            cache_social_accounts(wid, cached_accounts)
+            if with_avatars:
+                cached_accounts = await asyncio.to_thread(
+                    get_workspace_social_accounts,
+                    wid,
+                    inline_avatars=_inline_previews_for_host(),
+                )
+                # Only the avatar-bearing list is worth caching for the rest of
+                # the request; the lean one is loaded at the end of the tool
+                # and has no second reader.
+                cache_social_accounts(wid, cached_accounts)
+            else:
+                cached_accounts = await asyncio.to_thread(
+                    get_workspace_social_accounts, wid, inline_avatars=False
+                )
         except Exception as e:
             # error-reporting: log-only — same contract as the header above.
             # The iframe falls back to fetching, which is what it did before
@@ -489,6 +506,24 @@ mcp = MCPServer(
         "- `workspace_id` accepts IDs and names, but IDs are exact; prefer "
         "the IDs returned by `list_workspaces` over names that might match "
         "multiple workspaces.\n\n"
+        "The answer is usually already in your hand (READ THIS FIRST):\n"
+        "- Every workspace-scoped tool result carries `workspaceHeader.workspaces` "
+        "— the user's full workspace list with `id`, `name` and `isDefault`. "
+        "That is the same data `list_workspaces` returns. If you already have a "
+        "result from this turn or the previous one, READ IT. Do not call "
+        "`list_workspaces` to learn something the last response already told you.\n"
+        "- Every workspace-scoped tool result also carries `workspaceAccounts` "
+        "— the workspace's connected accounts as `{id, platform, accountName, "
+        "isActive}`. That is what you need to pick an `account_id`. Read it "
+        "instead of calling `list_social_accounts` for the ID.\n"
+        "- Call `list_workspaces` only when you have no recent result to read, "
+        "or when the user asks for workspace detail those two fields omit "
+        "(logos, counts). Call `list_social_accounts` only when you need a "
+        "field `workspaceAccounts` omits (handles, token health, avatars), or "
+        "when the freshness rule below says the stamp moved.\n"
+        "- These two often open a conversation, and a repeat call "
+        "can re-ask a question answered minutes "
+        "earlier. Every one of them costs the user a round-trip they wait for.\n\n"
         "Workspace switches (IMPORTANT — read this once and apply it):\n"
         "- The user can switch their active workspace at any time via the "
         "header on any rendered Antwork iframe (post-card, calendar, "
@@ -515,17 +550,17 @@ mcp = MCPServer(
         "list_social_accounts can go stale silently.\n"
         "- Every workspace-scoped tool result includes `connectionsModifiedAt` "
         "(unix seconds, bumped whenever an account is connected or "
-        "disconnected). Compare it to the value you saw in your LAST "
-        "list_social_accounts call. If the value is HIGHER, connection state "
-        "changed — call list_social_accounts AGAIN before answering questions "
-        "about which accounts are connected, who the user is, or what "
-        "platforms are available. Don't trust prior turns' account lists when "
-        "the stamp has moved.\n"
-        "- If you have no prior list_social_accounts result this session and "
-        "the user asks anything account-specific (whose account is this? what "
-        "accounts do I have? what's my linkedin handle?), call "
-        "list_social_accounts first. It is TEXT-ONLY and fast — use it to READ "
-        "/ confirm connections. Do NOT call it just to show the user a UI.\n"
+        "disconnected) AND the current `workspaceAccounts` list. They travel "
+        "together, so a result whose stamp has moved is already carrying the "
+        "fresh list — the stamp tells you to distrust the account list from "
+        "EARLIER turns, not to fetch a new one. Re-read `workspaceAccounts` "
+        "from the newest result instead.\n"
+        "- Call `list_social_accounts` when the newest result has no "
+        "`workspaceAccounts`, or when the user asks about a field it omits "
+        "(handles, token health, avatars). It is TEXT-ONLY and fast, so "
+        "reaching for it is cheap — but not free, and answering from the "
+        "payload you already have is faster still. Do NOT call it just to "
+        "show the user a UI.\n"
         "- When the user wants to MANAGE connections — connect a new account, "
         "reconnect / re-auth a stale one, or see the connect options — call "
         "`get_connection_urls`. THAT is what renders the connections panel "
@@ -1043,7 +1078,12 @@ async def whoami() -> dict[str, Any]:
 async def list_workspaces() -> dict[str, Any]:
     """List all workspaces the authenticated user belongs to.
 
-    Call this first if you need to know which workspaces are available.
+    USUALLY UNNECESSARY. Every workspace-scoped tool result already carries
+    `workspaceHeader.workspaces` — the same list, with `id`, `name` and
+    `isDefault`. Read that from the newest result you have instead of calling
+    this. Reach for this tool only when you have no recent result to read, or
+    when you specifically need `logoData`, which the piggybacked list omits.
+
     If the user has only one workspace, other tools auto-select it.
     Each entry is flagged with `isDefault: true` when it matches the
     user's persisted default workspace — that's the one any tool will
@@ -1281,7 +1321,7 @@ async def list_posts(
     clamped_limit = min(max(1, limit), 50)
     posts = await asyncio.to_thread(get_workspace_posts, wid, limit=clamped_limit, status=status)
     return await _stamp_connections(
-        {"posts": posts, "totalCount": len(posts)}, wid, with_accounts=True
+        {"posts": posts, "totalCount": len(posts)}, wid, with_avatars=True
     )
 
 
@@ -1289,6 +1329,12 @@ async def list_posts(
 @requires("read")
 async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any]:
     """List the social media accounts currently connected to the workspace.
+
+    USUALLY UNNECESSARY for picking an `account_id`. Every workspace-scoped
+    tool result already carries `workspaceAccounts` — `{id, platform,
+    accountName, isActive}` for each connected account. Read that from the
+    newest result you have. Call this when you need a field it omits (handles,
+    token health, avatars), or when nothing recent carries the list.
 
     Text-only and fast — this does NOT render the connections panel iframe.
     Use it to answer account questions and to confirm target platforms are
@@ -2302,7 +2348,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
             # error-reporting: log-only — best-effort enrichment. The post
             # itself is the answer; missing metrics render as no metrics.
             logger.warning("[MCP get_post] metric enrichment failed", exc_info=True)
-    return await _stamp_connections(post, user_wid, with_accounts=True)
+    return await _stamp_connections(post, user_wid, with_avatars=True)
 
 
 _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
@@ -2653,7 +2699,7 @@ async def create_post(
             "that account, delete it (delete_post) and redraft. Voice is "
             "per-account — never reuse one account's voice for another."
         )
-        return await _stamp_connections(result, wid, with_accounts=True)
+        return await _stamp_connections(result, wid, with_avatars=True)
     except Exception as e:
         logger.error("[MCP create_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to create post."}
@@ -2889,7 +2935,7 @@ async def update_post_tool(
         )
         if title_notice:
             response["derivedTitle"] = title_notice
-        return await _stamp_connections(response, wid, with_accounts=True)
+        return await _stamp_connections(response, wid, with_avatars=True)
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to update post."}
@@ -3423,7 +3469,7 @@ async def duplicate_post(
         "campaignId": new_campaign_id,
         **_char_limit_info(platform, new_text),
     }
-    return await _stamp_connections(result, wid, with_accounts=True)
+    return await _stamp_connections(result, wid, with_avatars=True)
 
 
 # ---------------------------------------------------------------------------
@@ -4386,7 +4432,7 @@ async def search_posts(
     return await _stamp_connections(
         {"posts": results, "totalCount": len(results), "query": query},
         wid,
-        with_accounts=True,
+        with_avatars=True,
     )
 
 
@@ -4459,7 +4505,7 @@ async def get_calendar(
             "workspaceId": wid,
         },
         wid,
-        with_accounts=True,
+        with_avatars=True,
     )
 
 
