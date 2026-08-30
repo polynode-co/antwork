@@ -4,13 +4,14 @@ import React, { useEffect, useRef, useState } from 'react'
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
+import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { matchMcpClient } from '@/lib/mcp-install'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
-import { Check, X, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy } from 'lucide-react'
+import { Check, X, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, ArrowRight } from 'lucide-react'
 
 interface ScopeInfo {
   label: string
@@ -45,7 +46,8 @@ export default function OAuthConsentPage() {
 
   const code = searchParams.get('code') || ''
   const clientId = searchParams.get('client_id') || ''
-  const clientName = searchParams.get('client_name') || 'Unknown App'
+  const rawClientName = searchParams.get('client_name') || ''
+  const clientName = rawClientName || 'Unknown App'
   const scope = searchParams.get('scope') || 'read write'
   const clientLogoParam = searchParams.get('client_logo') || ''
 
@@ -87,16 +89,94 @@ export default function OAuthConsentPage() {
 
   // Validate URL params first — no point making the user wait on auth state
   // for a malformed link.
+  //
+  // Without a `code` this page can do nothing except explain itself, so the
+  // explanation is the whole product. The old copy said "return to the
+  // application that sent you here", which for a ChatGPT or Claude connector
+  // means deleting and re-adding the connector — the user has no way to know
+  // that is what is being asked. Hit on 2026-08-30: a ChatGPT connector
+  // re-registered, `/oauth/authorize` issued a correct 302 carrying both
+  // params, and the browser still arrived here with no query string at all.
+  // Nothing server-side was broken and nothing server-side could be fixed, so
+  // the screen carries the cause and two ways back in instead of a dead end.
   if (!code || !clientId) {
+    const clientLabel = matchMcpClient(rawClientName)?.name || rawClientName || t('invalid.clientFallback')
     return (
-      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4">
-        <div className="w-full max-w-md text-center space-y-3 border border-[#E5E2DC] bg-[#FAF7F1] px-8 py-12">
-          <p className="font-sans text-[10px] font-bold tracking-[0.25em] uppercase text-[#FF6D1F]">
-            Invalid request
-          </p>
-          <p className="text-sm text-[#1A1A1A]">Missing required parameters.</p>
-          <p className="text-xs text-[#777777]">
-            This authorization link is malformed. Return to the application that sent you here and try again.
+      <div className="min-h-screen bg-[#FDFCF9] flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[460px]">
+          <div className="relative bg-[#FAF7F1] border border-[#E5E2DC] overflow-hidden">
+            <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF6D1F] to-transparent" />
+
+            <div className="px-8 pt-10 pb-7 text-center">
+              {/* The authorization card's handshake, broken: same two marks,
+                  same dotted run, with the link missing from the middle. */}
+              <div className="flex items-center justify-center gap-5 mb-7">
+                <div className="relative">
+                  <span className="absolute -inset-2 rounded-full bg-[#FF6D1F]/8" />
+                  <div className="relative w-14 h-14 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
+                    <Image src="/logo.svg" alt="Antwork" width={28} height={28} priority />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5" aria-hidden>
+                  <span className="w-1 h-1 rounded-full bg-[#FF6D1F]/40" />
+                  <span className="w-1 h-1 rounded-full bg-[#FF6D1F]/70" />
+                  <Unlink className="w-4 h-4 text-[#C9C4B8]" strokeWidth={2} />
+                  <span className="w-1 h-1 rounded-full bg-[#D5D0C5]" />
+                  <span className="w-1 h-1 rounded-full bg-[#D5D0C5]" />
+                </div>
+
+                <div className="relative">
+                  <span className="absolute -inset-2 rounded-full bg-[#1A1A1A]/5" />
+                  <div className="relative w-14 h-14 bg-[#FDFCF9] border border-dashed border-[#D5D0C5] flex items-center justify-center text-[22px] font-semibold text-[#B5B0A5]">
+                    ?
+                  </div>
+                </div>
+              </div>
+
+              <p className="font-sans text-[10px] font-bold tracking-[0.28em] uppercase text-[#FF6D1F] mb-2">
+                {t('invalid.eyebrow')}
+              </p>
+              <h1 className="text-[28px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-tight">
+                {t('invalid.title')}
+              </h1>
+              <p className="font-sans text-[13.5px] text-[#555555] mt-3 leading-relaxed max-w-[360px] mx-auto">
+                {t('invalid.body')}
+              </p>
+            </div>
+
+            <div className="px-8 pb-7">
+              <div className="text-left border border-[#E5E2DC] bg-[#FDFCF9] px-4 py-3">
+                <p className="font-sans text-[10px] font-bold tracking-[0.2em] uppercase text-[#999999] mb-1.5">
+                  {t('invalid.causeLabel')}
+                </p>
+                <p className="text-[12.5px] text-[#555555] leading-relaxed">
+                  {t('invalid.cause', { client: clientLabel })}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-[1fr_1.4fr] gap-3 p-6 border-t border-[#E5E2DC] bg-[#FDFCF9]">
+              <Link
+                href="/home"
+                className="flex items-center justify-center gap-2 h-11 border border-[#E5E2DC] text-[#777777] font-sans text-[12.5px] font-semibold tracking-[0.12em] uppercase hover:text-[#1A1A1A] hover:border-[#1A1A1A] hover:bg-[#FAF7F1] transition-colors"
+              >
+                {t('invalid.ctaApp')}
+              </Link>
+              <Link
+                href="/automate"
+                className="flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[12.5px] font-bold tracking-[0.12em] uppercase hover:bg-[#FF6D1F] transition-colors"
+              >
+                {t('invalid.ctaSetup')}
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+              </Link>
+            </div>
+          </div>
+
+          <p className="text-center text-[12px] text-[#777777] mt-5">
+            <Link href="/docs/mcp" className="text-[#FF6D1F] font-semibold hover:underline">
+              {t('invalid.docsLink')} →
+            </Link>
           </p>
         </div>
       </div>

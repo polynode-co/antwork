@@ -7692,7 +7692,18 @@
     "firstPromptLabel": "Try this first",
     "firstPromptExample": "Draft a LinkedIn post about the project I'm working on right now",
     "copyPrompt": "Copy prompt",
-    "copiedPrompt": "Copied"
+    "copiedPrompt": "Copied",
+    "invalid": {
+      "eyebrow": "Connection not started",
+      "title": "This link is missing its code.",
+      "body": "An authorization link carries a one-time code that ties the request to your Antwork account. This one arrived without it, so there is nothing here to approve.",
+      "causeLabel": "Why this happens",
+      "cause": "The link was reopened from history, a bookmark, or a restored tab, or the window that started it closed before it finished loading. The code only works on the very first open, straight from {client}. Start the connection again from there and it will work.",
+      "clientFallback": "the app you were connecting",
+      "ctaApp": "Go to Antwork",
+      "ctaSetup": "Setup steps",
+      "docsLink": "Read the MCP docs"
+    }
   },
   "connections": {
     "title": "Connections",

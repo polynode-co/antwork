@@ -7692,7 +7692,18 @@
     "firstPromptLabel": "Prueba esto primero",
     "firstPromptExample": "Redacta una publicación de LinkedIn sobre el proyecto en el que estoy trabajando ahora mismo",
     "copyPrompt": "Copiar prompt",
-    "copiedPrompt": "Copiado"
+    "copiedPrompt": "Copiado",
+    "invalid": {
+      "eyebrow": "Conexión no iniciada",
+      "title": "A este enlace le falta el código.",
+      "body": "Un enlace de autorización lleva un código de un solo uso que vincula la solicitud con tu cuenta de Antwork. Este ha llegado sin él, así que aquí no hay nada que aprobar.",
+      "causeLabel": "Por qué ocurre",
+      "cause": "El enlace se abrió de nuevo desde el historial, un marcador o una pestaña restaurada, o la ventana que lo inició se cerró antes de terminar de cargar. El código solo funciona la primera vez que se abre, directamente desde {client}. Vuelve a iniciar la conexión desde ahí y funcionará.",
+      "clientFallback": "la aplicación que estabas conectando",
+      "ctaApp": "Ir a Antwork",
+      "ctaSetup": "Cómo configurarlo",
+      "docsLink": "Ver la documentación de MCP"
+    }
   },
   "connections": {
     "title": "Conexiones",
