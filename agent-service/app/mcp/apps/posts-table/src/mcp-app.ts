@@ -1,14 +1,17 @@
 // Antwork posts-table MCP App. Compact list for both list_posts and
-// search_posts: status pill, platform icons (SVG, no text labels), caption
-// preview, schedule/publish timestamp. Clicking a row fetches the post via
-// `get_post` over the bridge and shows it in a detail modal — no need for a
-// separate `_meta["ui/resourceUri"]` round-trip through the host.
+// search_posts. Each row is a title with a meta line under it — platform,
+// status, length against the platform limit, campaign — a 3px status bar at
+// the leading edge, and the schedule/publish stamp on the right. Clicking a
+// row fetches the post via `get_post` over the bridge and shows it in a detail
+// modal — no need for a separate `_meta["ui/resourceUri"]` round-trip through
+// the host.
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { mountWorkspaceHeader } from "../../_shared/workspace-header";
+import { textLimitFor } from "../../_shared/platform-text-limits";
 
 // External-link glyph for the "view on platform" affordance on published rows.
 // Stroke-based so it inherits color from currentColor.
@@ -29,49 +32,6 @@ async function openPublishedUrl(url: string) {
   }
 }
 
-// Lucide-style outline icons for the engagement metrics row. Same icons as
-// the web app's MetricsDisplay component (Heart / MessageCircle / Repeat2 /
-// Eye) so the two surfaces read the same. Stroke-based — color comes from
-// the chip class's `color` property.
-const ICON_HEART =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></svg>';
-const ICON_MESSAGE_CIRCLE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
-const ICON_REPEAT2 =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 3-3 3 3"/><path d="M13 18H7a2 2 0 0 1-2-2V6"/><path d="m22 15-3 3-3-3"/><path d="M11 6h6a2 2 0 0 1 2 2v10"/></svg>';
-const ICON_EYE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
-
-/** Build a chip with a colored icon + compact value. */
-function metricChip(svg: string, kind: string, value: number, label: string): HTMLElement {
-  const chip = el("span", { class: `m-chip m-${kind}`, title: `${label}: ${value.toLocaleString()}` });
-  chip.innerHTML = `${svg}<span class="m-num">${compactNumber(value)}</span>`;
-  return chip;
-}
-
-/** Engagement row for published posts. Renders all four chips (likes, comments,
- *  shares, impressions) using the same icons + colors as the web app's
- *  MetricsDisplay. Returns null if the post has no metrics object at all —
- *  callers should fall back to the word-count meta text in that case. */
-function buildMetricsRow(metrics: PostRow["metrics"]): HTMLElement | null {
-  if (!metrics) return null;
-  const likes = metrics.likes ?? 0;
-  const comments = metrics.comments ?? 0;
-  const shares = metrics.shares ?? 0;
-  const impressions = metrics.impressions ?? 0;
-  // Render nothing if every metric is zero — let the caller paint the word
-  // count instead. Days-old posts whose metrics haven't been refreshed yet
-  // shouldn't show "0 0 0 0" — that reads as "no engagement" when it really
-  // means "we haven't fetched yet."
-  if (likes === 0 && comments === 0 && shares === 0 && impressions === 0) return null;
-  const row = el("div", { class: "metrics-row" });
-  row.appendChild(metricChip(ICON_HEART, "likes", likes, "Likes"));
-  row.appendChild(metricChip(ICON_MESSAGE_CIRCLE, "comments", comments, "Comments"));
-  row.appendChild(metricChip(ICON_REPEAT2, "shares", shares, "Shares"));
-  row.appendChild(metricChip(ICON_EYE, "impressions", impressions, "Impressions"));
-  return row;
-}
-
 /** Last workspace ID we rendered for — used by the refresh button to refetch
  *  the same workspace's posts without depending on the visible rows (which
  *  could be empty in a filtered "no posts match" state). */
@@ -88,10 +48,8 @@ async function refetchPosts(workspaceId: string | undefined, resetState: boolean
     posts = [];
     activeFilter = "all";
     currentPage = 1;
-    // Switching workspace invalidates the cached accounts — clear them and
-    // hide initials placeholders until the new workspace's accounts arrive.
+    // Switching workspace invalidates the cached accounts.
     accountsById = new Map();
-    accountsLoaded = false;
   }
   $("wrapper").style.display = "none";
   $("loading").style.display = "block";
@@ -134,6 +92,8 @@ interface PostRow {
   /** @deprecated legacy multi-platform; kept for any pre-migration server still emitting it. */
   platforms?: string[];
   status?: string;
+  /** Opaque grouping id shared by the variants of one announcement. */
+  campaignId?: string;
   scheduledFor?: string;
   publishedAt?: string;
   createdAt?: string;
@@ -166,11 +126,6 @@ let posts: PostRow[] = [];
 let activeFilter: "all" | "draft" | "scheduled" | "published" | "failed" = "all";
 const detailCache = new Map<string, PostPayload>();
 let accountsById = new Map<string, SocialAccount>();
-/** True once a list_social_accounts call has returned (success OR empty).
- *  Used by the avatar chip to know whether to show an initials placeholder
- *  yet — without this flag, a brief "IG" flash appears between the first
- *  row render and the social-accounts fetch resolving. */
-let accountsLoaded = false;
 // Client-side pagination: keep the iframe a predictable height regardless of
 // how many posts the server returned. The host's iframe-size reporter only
 // grows iframes — without a cap on visible rows we'd get permanently-tall
@@ -200,72 +155,32 @@ const PLATFORM_ICONS: Record<string, string> = {
     '<path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.77 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.097.118.112.221.085.343-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.748-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12.017 24c6.624 0 11.99-5.367 11.99-11.987C24.007 5.367 18.641.001 12.017.001z"/>',
 };
 
-function platformBadge(platform: string): HTMLElement {
-  const badge = document.createElement("span");
-  badge.className = "badge";
-  badge.setAttribute("data-p", platform);
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "currentColor");
-  svg.setAttribute("aria-label", platform);
-  const path = PLATFORM_ICONS[platform];
-  svg.innerHTML = path || '<circle cx="12" cy="12" r="6"/>';
-  badge.appendChild(svg);
-  return badge;
-}
-
-function initialsOf(label: string): string {
-  return label
-    .split(/\s+/)
-    .map((s) => s[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
-/** Single-account chip: profile avatar + small platform badge. Falls back to
- *  a platform-only chip if the post hasn't been bound to an account yet, or
- *  if the account isn't in the loaded `accountsById` cache yet.
+/** The 15px platform mark that opens the meta line.
  *
- *  Until the social-accounts fetch resolves, we render an EMPTY avatar
- *  placeholder rather than initials — the brief letter-flash that the user
- *  saw before the profile pic arrived was confusing. Once accounts load we
- *  either swap in the real avatar (preferred) or fall back to initials. */
-function accountChip(p: PostRow): HTMLElement {
+ *  The row used to lead with an avatar chip — a 30px profile picture with the
+ *  platform on a corner badge. At 15px only one of the two survives, and the
+ *  platform is the one the eye is scanning for; the account lands in the title
+ *  attribute so "which of my two LinkedIn accounts" is still a hover away.
+ */
+function platformMark(p: PostRow): HTMLElement {
   const account = p.accountId ? accountsById.get(p.accountId) : undefined;
   const platform = (account?.platform || p.platform || (p.platforms || [])[0] || "").toLowerCase();
-  const label = account?.accountName || account?.accountHandle || platform || "?";
+  const label = account?.accountName || account?.accountHandle || platform || "unknown";
 
-  const chip = document.createElement("span");
-  chip.className = "account-chip";
-  chip.title = label + (platform ? ` · ${platform}` : "");
-
-  const avatar = document.createElement("span");
-  avatar.className = "avatar";
-  const src = account?.profileImageDataUrl || account?.profileImageUrl;
-  if (src) {
-    const img = document.createElement("img");
-    img.src = src;
-    img.alt = label;
-    img.referrerPolicy = "no-referrer";
-    img.onerror = () => {
-      avatar.innerHTML = "";
-      avatar.textContent = initialsOf(label) || "?";
-    };
-    avatar.appendChild(img);
-  } else if (accountsLoaded) {
-    // We have a definitive answer (accounts loaded, this post's account has
-    // no avatar image OR no longer exists) — show initials.
-    avatar.textContent = initialsOf(label) || "?";
+  const mark = el("span", { class: "platform" });
+  mark.title = platform ? `${label} · ${platform}` : label;
+  const path = PLATFORM_ICONS[platform];
+  if (path) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "currentColor");
+    svg.setAttribute("aria-label", platform);
+    svg.innerHTML = path;
+    mark.appendChild(svg);
+  } else {
+    mark.textContent = (platform || "?").slice(0, 2).toUpperCase();
   }
-  // Otherwise: accounts still loading. Leave the avatar empty (just the
-  // background circle) so we don't flash initials only to swap them for
-  // the real avatar moments later.
-  chip.appendChild(avatar);
-
-  if (platform) chip.appendChild(platformBadge(platform));
-  return chip;
+  return mark;
 }
 
 // ── DOM helpers ──────────────────────────────────────────────────────
@@ -288,7 +203,7 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node 
 }
 
 function fmtAbs(iso: string | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "no date";
   try {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "—";
@@ -304,10 +219,13 @@ function fmtAbs(iso: string | undefined): string {
   }
 }
 
+/** The relative half of the timestamp column — and only that.
+ *
+ *  This used to answer "saved" for a draft and "retry" for a failure, which
+ *  put the status in the time slot at the moment the row already states it on
+ *  the meta line, and — for a failure — right beside a button that says Retry.
+ *  A row with no date says so with a dash. */
 function fmtRel(p: PostRow): string {
-  const status = statusOf(p);
-  if (status === "draft") return "saved";
-  if (status === "failed") return "retry";
   const iso = p.publishedAt || p.scheduledFor;
   if (!iso) return "—";
   const d = new Date(iso);
@@ -350,35 +268,32 @@ function metricsMeta(metrics: PostRow["metrics"]): string {
   if (likes > 0) parts.push(`${compactNumber(likes)} likes`);
   if (comments > 0) parts.push(`${compactNumber(comments)} comments`);
   if (shares > 0) parts.push(`${compactNumber(shares)} shares`);
-  return parts.join(" · ");
+  // The meta line is one line, and it still owes room to the campaign tag.
+  // Reach is the headline and likes is the one people ask about; the rest is
+  // in the post card.
+  return parts.slice(0, 2).join(" · ");
 }
 
-function captionMeta(p: PostRow): string {
-  const status = statusOf(p);
-  // Published posts swap word count for engagement when any metric is non-zero.
-  // Falls back to word count for first-day posts whose metrics haven't refreshed
-  // yet (Firestore's aggregated platformMetrics may still be empty).
-  if (status === "published") {
+/** The middle slot of the meta line.
+ *
+ *  Length against the platform's own limit for anything not yet out the door —
+ *  it is the number that decides whether the post can publish at all. Once it
+ *  has published, the limit stops mattering and engagement takes the slot.
+ */
+function metaFigure(p: PostRow): string {
+  if (statusOf(p) === "published") {
     const m = metricsMeta(p.metrics);
     if (m) return m;
   }
-  const parts: string[] = [];
-  const txt = (p.text || "").trim();
-  const wordCount = txt ? txt.split(/\s+/).length : 0;
-  if (status === "draft") parts.push(`draft · ${wordCount} word${wordCount === 1 ? "" : "s"}`);
-  else if (wordCount > 0) parts.push(`${wordCount} word${wordCount === 1 ? "" : "s"}`);
-  return parts.join(" · ");
+  const len = (p.text || "").length;
+  const platform = (p.platform || (p.platforms || [])[0] || "").toLowerCase();
+  const limit = platform ? textLimitFor(platform) : null;
+  if (limit) return `${len} / ${limit}`;
+  return `${len} chars`;
 }
 
 function statusOf(p: PostRow): string {
   return (p.status || "draft").toLowerCase();
-}
-
-function statusPill(status: string): HTMLElement {
-  const st = el("span", { class: "status status-" + status });
-  st.appendChild(el("span", { class: "dot" }));
-  st.appendChild(document.createTextNode(status));
-  return st;
 }
 
 // ── Filter + render ──────────────────────────────────────────────────
@@ -391,15 +306,26 @@ function applyFilter(all: PostRow[]): PostRow[] {
 function renderFilters() {
   const filters = $("filters");
   filters.innerHTML = "";
-  const present = new Set(posts.map(statusOf));
+  const counts = new Map<string, number>();
+  for (const p of posts) {
+    const s = statusOf(p);
+    counts.set(s, (counts.get(s) || 0) + 1);
+  }
   const opts: Array<typeof activeFilter> = ["all", "scheduled", "published", "draft", "failed"];
   for (const o of opts) {
-    if (o !== "all" && !present.has(o)) continue;
-    const pill = el("button",
-      { class: "pill" + (activeFilter === o ? " active" : "") },
-      o,
-    );
-    pill.addEventListener("click", () => {
+    const n = o === "all" ? posts.length : counts.get(o) || 0;
+    // A status with nothing in it is a segment that can only ever show an
+    // empty list. Drop it rather than paying width for it.
+    if (o !== "all" && n === 0) continue;
+    const seg = el("button", {
+      class: "seg" + (activeFilter === o ? " active" : ""),
+      type: "button",
+      role: "tab",
+      "aria-selected": String(activeFilter === o),
+    });
+    seg.appendChild(el("span", {}, o));
+    seg.appendChild(el("span", { class: "n" }, String(n)));
+    seg.addEventListener("click", () => {
       activeFilter = o;
       // Filter change can collapse the visible set — reset to page 1 so the
       // user lands on actual content instead of "no posts on this page."
@@ -407,20 +333,84 @@ function renderFilters() {
       renderFilters();
       renderRows();
     });
-    filters.appendChild(pill);
+    filters.appendChild(seg);
   }
+}
+
+const CHEVRON_RIGHT =
+  '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>';
+
+const ICON_RETRY =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7" /><polyline points="21 4 21 9 16 9" /></svg>';
+
+/** The armed retry, if any. Only one at a time, and a re-render disarms it. */
+let armedRetry: { btn: HTMLButtonElement; timer: number } | null = null;
+
+function disarmRetry() {
+  if (!armedRetry) return;
+  window.clearTimeout(armedRetry.timer);
+  armedRetry.btn.classList.remove("armed");
+  armedRetry.btn.innerHTML = ICON_RETRY + "<span>Retry</span>";
+  armedRetry = null;
+}
+
+/** Retry button for a failed row.
+ *
+ *  Arms on the first click and publishes on the second, within ~4s. A retry
+ *  puts content on a real platform, and `window.confirm` is blocked in the MCP
+ *  sandbox, so the confirmation has to live in the button — same affordance
+ *  the connections panel uses for disconnect.
+ */
+function retryButton(p: PostRow): HTMLButtonElement {
+  const btn = el("button", { class: "retry", type: "button" }) as HTMLButtonElement;
+  btn.innerHTML = ICON_RETRY + "<span>Retry</span>";
+  btn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (btn.disabled) return;
+
+    if (!armedRetry || armedRetry.btn !== btn) {
+      disarmRetry();
+      btn.classList.add("armed");
+      btn.innerHTML = ICON_RETRY + "<span>Publish now?</span>";
+      const timer = window.setTimeout(() => {
+        if (armedRetry?.btn === btn) disarmRetry();
+      }, 4000);
+      armedRetry = { btn, timer };
+      return;
+    }
+
+    window.clearTimeout(armedRetry.timer);
+    armedRetry = null;
+    btn.classList.remove("armed");
+    btn.classList.add("retrying");
+    btn.disabled = true;
+    btn.innerHTML = ICON_RETRY + "<span>Retrying…</span>";
+    try {
+      await callServerTool<unknown>("retry_failed_post", { post_id: p.id || p.postId });
+      // The row's status is decided server-side by the publish attempt, so
+      // refetch rather than guessing at it here.
+      await refetchPosts(lastWorkspaceId, /* resetState= */ false);
+    } catch (err) {
+      reportUiError(err, "posts_table.retry_failed_post");
+      btn.classList.remove("retrying");
+      btn.disabled = false;
+      btn.innerHTML = ICON_RETRY + "<span>Retry</span>";
+    }
+  });
+  return btn;
 }
 
 function renderRows() {
   const host = $("rows");
   host.innerHTML = "";
+  disarmRetry();
   const visible = applyFilter(posts);
   if (visible.length === 0) {
-    $("empty").style.display = "block";
+    $("empty").classList.add("visible");
     renderPagination(0, 0);
     return;
   }
-  $("empty").style.display = "none";
+  $("empty").classList.remove("visible");
 
   // Clamp current page in case the underlying set shrank (e.g. status filter
   // change). Render the slice for the current page.
@@ -436,50 +426,52 @@ function renderRows() {
     const row = el("div", { class: "row s-" + status });
     row.appendChild(el("div", { class: "accent" }));
 
-    // Status column: pill, plus an external-link button when the post is
-    // published AND the host can open links. The button bypasses the row's
-    // openDetail handler so users can jump straight to the live post.
-    const statusCol = el("div", { class: "status-cell" });
-    statusCol.appendChild(statusPill(status));
-    if (status === "published" && p.publishedUrl && hostCanOpenLinks) {
-      const url = p.publishedUrl;
-      const linkBtn = el(
-        "button",
-        { class: "row-open-external", type: "button", title: "View on platform" },
-      ) as HTMLButtonElement;
-      linkBtn.innerHTML = ICON_OPEN_EXTERNAL;
-      linkBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        void openPublishedUrl(url);
-      });
-      statusCol.appendChild(linkBtn);
-    }
-    row.appendChild(statusCol);
+    const body = el("div", { class: "body" });
+    const text = (p.text || "").trim();
+    const title = el("div", { class: "title" }, text || "(no caption)");
+    if (text) title.title = text;
+    body.appendChild(title);
 
-    const plats = el("div", { class: "platforms" });
-    plats.appendChild(accountChip(p));
-    row.appendChild(plats);
-
-    const text = el("div", { class: "text-cell" });
-    text.appendChild(el("div", { class: "caption" }, (p.text || "(no caption)").trim() || "(no caption)"));
-    // Published posts with engagement → icon-chip metrics row (matches the
-    // web app's MetricsDisplay). Fall back to the text-meta line otherwise
-    // (draft/scheduled word count, or published-but-no-metrics-yet).
-    const metricsEl = status === "published" ? buildMetricsRow(p.metrics) : null;
-    if (metricsEl) {
-      text.appendChild(metricsEl);
-    } else {
-      const meta = captionMeta(p);
-      if (meta) text.appendChild(el("div", { class: "meta" }, meta));
+    const meta = el("div", { class: "meta" });
+    meta.appendChild(platformMark(p));
+    meta.appendChild(el("span", { class: "state" }, status));
+    meta.appendChild(el("span", { class: "sep" }, "·"));
+    meta.appendChild(el("span", {}, metaFigure(p)));
+    if (p.campaignId) {
+      meta.appendChild(el("span", { class: "sep" }, "·"));
+      meta.appendChild(el("span", { class: "campaign" }, p.campaignId));
     }
-    row.appendChild(text);
+    body.appendChild(meta);
+    row.appendChild(body);
 
     const when = el("div", { class: "when" });
     when.appendChild(el("div", { class: "rel" }, fmtRel(p)));
     when.appendChild(el("div", { class: "abs" }, fmtAbs(p.publishedAt || p.scheduledFor || p.createdAt)));
     row.appendChild(when);
 
-    row.appendChild(el("div", { class: "chevron" }, "›"));
+    // A published row's live URL is a one-click shortcut past the detail card.
+    if (status === "published" && p.publishedUrl && hostCanOpenLinks) {
+      const url = p.publishedUrl;
+      const linkBtn = el("button", {
+        class: "row-open-external",
+        type: "button",
+        title: "View on platform",
+      }) as HTMLButtonElement;
+      linkBtn.innerHTML = ICON_OPEN_EXTERNAL;
+      linkBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void openPublishedUrl(url);
+      });
+      row.appendChild(linkBtn);
+    }
+
+    if (status === "failed") {
+      row.appendChild(retryButton(p));
+    } else {
+      const chev = document.createElement("span");
+      chev.innerHTML = CHEVRON_RIGHT;
+      row.appendChild(chev.firstElementChild!);
+    }
 
     row.addEventListener("click", () => openDetail(p));
     host.appendChild(row);
@@ -490,14 +482,17 @@ function renderRows() {
 
 function renderPagination(totalItems: number, totalPages: number) {
   const wrap = $("pagination");
-  if (totalItems === 0 || totalPages <= 1) {
-    wrap.style.display = "none";
+  if (totalItems === 0) {
+    wrap.classList.remove("visible");
     return;
   }
-  wrap.style.display = "flex";
+  // Shown even on a single page: the range is the card's answer to "how much
+  // of the list am I looking at", which a one-page list still has.
+  wrap.classList.add("visible");
   const start = (currentPage - 1) * PAGE_SIZE + 1;
   const end = Math.min(currentPage * PAGE_SIZE, totalItems);
-  $("page-info").textContent = `${start}–${end} of ${totalItems} · page ${currentPage} / ${totalPages}`;
+  $("page-range").textContent = `${start}–${end} of ${totalItems}`;
+  $("page-info").textContent = `page ${currentPage} / ${totalPages}`;
 
   const prev = $("page-prev") as HTMLButtonElement;
   const next = $("page-next") as HTMLButtonElement;
@@ -676,7 +671,7 @@ function applyResult(raw: unknown) {
   // Make sure we've loaded accounts for THIS workspace. The mount-time call
   // covers the default-workspace case; if the posts came back for a
   // different workspace, refetch. Skip otherwise — no point doubling up.
-  if (!accountsLoaded) void loadAccounts(wid);
+  if (accountsById.size === 0) void loadAccounts(wid);
 }
 
 async function loadAccounts(workspaceId: string | undefined) {
@@ -715,10 +710,8 @@ async function loadAccounts(workspaceId: string | undefined) {
     // error-reporting: log-only — the flag below still flips, so rows fall
     // back to initials placeholders rather than an empty column.
   }
-  // Either way, we now have a definitive answer about which accounts exist
-  // in this workspace. Flip the flag so accountChip stops hiding initials
-  // behind an empty placeholder, and re-render any already-rendered rows.
-  accountsLoaded = true;
+  // Re-render whatever is already on screen: the account name only reaches
+  // the platform mark's tooltip once this resolves.
   if (posts.length > 0) renderRows();
 }
 

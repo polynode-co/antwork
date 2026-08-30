@@ -6,7 +6,18 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'none'" />
     <title>Antwork Posts</title>
     <style>
-      /* Surface + brand tokens come from _shared/design-tokens.css. */
+      /* The row gives its width to the title.
+       *
+       * Status used to cost a bordered pill in its own column, repeated eight
+       * times down the list, plus an avatar chip beside it — so the caption,
+       * the only part that differs between rows, got what was left. Status is
+       * now a 3px bar and one mono word on the meta line, and the title owns
+       * the rest of the row.
+       *
+       * Card chrome (1.5px ink edge, 4px radius, hard 3px lift instead of a
+       * blur) is the same idiom as the shared post-card — see post-card.css.
+       * Surface + brand tokens come from _shared/design-tokens.css.
+       */
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
         font-family: var(--font-sans);
@@ -14,350 +25,357 @@
         color: var(--text);
         padding: 16px;
       }
-      /* Capped to the shared MCP-app footprint; long post lists scroll inside
-         the iframe instead of stretching it. Short lists stay short. */
-      #wrapper { display: none; max-width: 880px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
 
-      .header {
+      /* The card. Capped to the shared MCP-app footprint; long lists scroll
+         inside the iframe instead of stretching it, with the meta strip and
+         filters stuck to the top of that scroll. */
+      #wrapper {
+        display: none;
+        max-width: 640px;
+        width: 100%;
+        margin: 0 auto;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 0 3px 0 0 var(--lift);
+        max-height: var(--app-max-height);
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      /* ── Meta strip ─────────────────────────────────────────────────
+         What the list is on the left, how many on the right. The workspace
+         name the design puts here lives in the shared workspace header
+         directly above instead: its switcher opens an absolutely-positioned
+         dropdown, which this card's scroll container would clip. */
+      .meta-strip {
+        position: sticky;
+        top: 0;
+        z-index: 3;
         display: flex;
         align-items: center;
         gap: 10px;
-        margin-bottom: 10px;
-        height: 24px;
+        padding: 9px 12px;
+        background: var(--bg);
+        border-bottom: 1.5px solid var(--border-2);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
       }
-      .header h2 { font-size: 13px; font-weight: 600; }
-      .count { font-family: var(--font-mono); font-size: 11px; color: var(--text-mute); }
-      .header-spacer { flex: 1; }
+      .meta-strip .label { font-weight: 600; color: var(--text-meta); white-space: nowrap; }
+      .meta-strip .spacer { flex: 1; }
+      .meta-strip .count { color: var(--text-dim); white-space: nowrap; }
 
+      /* ── Filters ────────────────────────────────────────────────────
+         One ink-bordered segmented control across the full width, each
+         segment carrying its own count. The counts are the reason it earns
+         the width: they say what the list holds before you scroll it. */
       .filter-row {
         display: flex;
-        gap: 6px;
-      }
-
-      #refresh {
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
         background: var(--bg-2);
-        border: 1px solid var(--border);
-        color: var(--text-mute);
-        width: 26px;
-        height: 26px;
-        border-radius: 3px;
-        cursor: pointer;
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 31px; /* height of .meta-strip */
+        z-index: 2;
+      }
+      #filters {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      #filters .seg {
+        appearance: none;
+        flex: 1 1 0;
+        min-width: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 0;
-        margin-left: 6px;
-        flex: 0 0 auto;
+        gap: 6px;
+        padding: 7px 4px;
+        background: var(--bg-2);
+        border: 0;
+        cursor: pointer;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--text-meta);
       }
-      #refresh svg { width: 13px; height: 13px; display: block; }
+      #filters .seg + .seg { border-left: 1.5px solid var(--ink); }
+      #filters .seg .n { color: var(--text-dim); letter-spacing: 0; }
+      #filters .seg.active { background: var(--ink); color: var(--bg-2); }
+      #filters .seg.active .n { color: var(--bg-2); }
+      @media (prefers-color-scheme: dark) {
+        /* --ink is a hairline grey on dark, so the filled state would sit at
+           near-zero contrast. Fill with the brand instead. */
+        #filters .seg.active { background: var(--accent); color: #fff; }
+        #filters .seg.active .n { color: #fff; }
+      }
       @media (hover: hover) and (pointer: fine) {
-        #refresh:hover { color: var(--text); border-color: var(--border-2); }
+        #filters .seg:not(.active):hover { background: var(--bg-3); color: var(--text); }
+      }
+
+      /* Refresh — MCP hosts open a fresh iframe per tool call, so this one
+         never auto-rehydrates when a post is created or published elsewhere
+         in the chat. Manual refresh is the only way back to current. */
+      #refresh {
+        appearance: none;
+        flex: 0 0 auto;
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        color: var(--text);
+        cursor: pointer;
+        padding: 0;
+      }
+      #refresh svg { width: 14px; height: 14px; display: block; }
+      @media (hover: hover) and (pointer: fine) {
+        #refresh:hover { background: var(--bg-3); }
       }
       #refresh:disabled { cursor: progress; opacity: 0.6; }
       #refresh.refreshing svg { animation: spin 0.7s linear infinite; }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
-      .pill {
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        color: var(--text-dim);
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 500;
-        padding: 3px 8px;
-        border-radius: 3px;
-        cursor: pointer;
-        text-transform: lowercase;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .pill:hover { color: var(--text); border-color: var(--border-2); }
-      }
-      .pill.active {
-        background: var(--text);
-        color: var(--bg-2);
-        border-color: var(--text);
-        font-weight: 700;
-      }
-      @media (prefers-color-scheme: dark) {
-        .pill.active {
-          background: var(--accent);
-          color: #fff;
-          border-color: var(--accent);
-        }
-      }
+      @keyframes spin { to { transform: rotate(360deg); } }
 
-      .table {
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        overflow: hidden;
-      }
-
-      .pagination {
+      /* ── Rows ───────────────────────────────────────────────────────── */
+      .row {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 8px 12px;
-        font-family: var(--font-mono);
-        font-size: 11px;
-        color: var(--text-mute);
+        gap: 12px;
+        padding: 11px 12px 11px 0;
         background: var(--bg-2);
-        border: 1px solid var(--border);
-        border-top: none;
-      }
-      .pagination .page-info { white-space: nowrap; }
-      .pagination .page-nav { display: flex; gap: 4px; }
-      .pagination button {
-        background: transparent;
-        border: 1px solid var(--border);
-        color: var(--text-mute);
-        width: 24px;
-        height: 24px;
-        border-radius: 3px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        font-family: inherit;
-        font-size: 12px;
-        line-height: 1;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .pagination button:hover:not(:disabled) {
-          color: var(--text);
-          border-color: var(--border-2);
-        }
-      }
-      .pagination button:disabled {
-        opacity: 0.35;
-        cursor: not-allowed;
-      }
-      .row {
-        display: grid;
-        grid-template-columns: 3px 130px 60px minmax(0, 1fr) 100px 16px;
-        align-items: center;
-        gap: 14px;
-        padding: 12px 14px 12px 0;
         border-bottom: 1px solid var(--border);
-        font-size: 13px;
         cursor: pointer;
-        transition: background .12s;
       }
-      .row:last-child { border-bottom: none; }
+      .row:last-child { border-bottom: 0; }
       @media (hover: hover) and (pointer: fine) {
         .row:hover { background: var(--bg-3); }
       }
 
-      /* The 3px vertical accent bar — color-coded per status. */
-      .row .accent { width: 3px; height: 28px; border-radius: 0 2px 2px 0; }
+      /* Status, part one: a 3px bar at the row's leading edge. Fixed height
+         rather than full-bleed so it reads as a marker, not a border. */
+      .row .accent { width: 3px; height: 40px; flex: 0 0 auto; }
       .row.s-scheduled .accent { background: var(--accent); }
-      .row.s-published .accent { background: var(--green); }
-      .row.s-draft     .accent { background: var(--text-mute); }
+      .row.s-published .accent { background: var(--border-2); }
+      .row.s-draft     .accent { background: var(--text-meta); }
       .row.s-failed    .accent { background: var(--red); }
 
-      .status {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        padding: 3px 8px;
-        border-radius: 4px;
-        border: 1px solid var(--border);
-        white-space: nowrap;
-        justify-self: start;
-      }
-      .status .dot { width: 6px; height: 6px; border-radius: 50%; }
-      .status-draft     { color: var(--text-mute); background: var(--bg-3); border-color: var(--border); }
-      .status-draft     .dot { background: var(--text-mute); }
-      .status-scheduled { color: var(--accent); background: var(--accent-tint); border-color: var(--accent-border); }
-      .status-scheduled .dot { background: var(--accent); }
-      .status-published { color: var(--green); background: var(--green-tint); border-color: var(--green-border); }
-      .status-published .dot { background: var(--green); }
-      .status-failed    { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
-      .status-failed    .dot { background: var(--red); }
-
-      /* Status column wrapper — holds the pill + optional "view on platform"
-         icon for published rows side by side. The pill alone keeps the same
-         visual size; the icon only renders when the post has a publishedUrl
-         AND the host can open links. */
-      .status-cell {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        justify-self: start;
-        min-width: 0;
-      }
-      .row-open-external {
-        background: transparent;
-        border: 0;
-        padding: 0;
-        color: var(--text-mute);
-        cursor: pointer;
-        width: 18px;
-        height: 18px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 3px;
-        flex: 0 0 auto;
-        opacity: 0.7;
-        transition: color 0.12s, background 0.12s, opacity 0.12s;
-      }
-      .row-open-external svg { width: 12px; height: 12px; display: block; }
-      @media (hover: hover) and (pointer: fine) {
-        .row-open-external:hover {
-          color: var(--green);
-          background: var(--bg-3);
-          opacity: 1;
-        }
-      }
-
-      /* Single-account chip: round avatar (account profile pic, initials
-         fallback) with a small platform badge in the bottom-right. Matches
-         the connections panel + the Next.js posts table cell. */
-      .platforms { display: flex; gap: 5px; align-items: center; }
-      .account-chip {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-      }
-      .account-chip .avatar {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: var(--bg-2, #f3f3f3);
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: var(--font-mono);
-        font-size: 9px;
-        font-weight: 700;
-        color: var(--text-mute);
-      }
-      .account-chip .avatar img { width: 100%; height: 100%; object-fit: cover; }
-      .account-chip .badge {
-        position: absolute;
-        bottom: -2px;
-        right: -2px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--bg, #fff);
-        border: 1px solid var(--border, #e5e2dc);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        color: #FFFFFF;
-      }
-      .account-chip .badge svg { width: 9px; height: 9px; display: block; }
-      .account-chip .badge[data-p="linkedin"]  { background: #0A66C2; }
-      .account-chip .badge[data-p="x"]         { background: #1A1A1A; }
-      .account-chip .badge[data-p="instagram"] { background: linear-gradient(45deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888); }
-      .account-chip .badge[data-p="facebook"]  { background: #1877F2; }
-      .account-chip .badge[data-p="threads"]   { background: #1A1A1A; }
-      .account-chip .badge[data-p="tiktok"]    { background: #1A1A1A; }
-      .account-chip .badge[data-p="youtube"]   { background: #FF0000; }
-      .account-chip .badge[data-p="pinterest"] { background: #E60023; }
-      @media (prefers-color-scheme: dark) {
-        .account-chip .badge {
-          background: var(--bg);
-          border-color: var(--border-2);
-        }
-      }
-
-      .text-cell {
+      .row .body {
+        flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 2px;
-      }
-      .text-cell .caption {
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--text);
-        line-height: 1.4;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .text-cell .meta {
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        color: var(--text-mute);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      /* Engagement chips for published rows. Same icons + colors as the
-         web app's MetricsDisplay (Heart pink-500, MessageCircle blue-500,
-         Repeat2 green-500, Eye neutral). Mono numbers stay dim so the
-         colored icon does the visual signalling. */
-      .text-cell .metrics-row {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: nowrap;
-        overflow: hidden;
-      }
-      .m-chip {
-        display: inline-flex;
-        align-items: center;
         gap: 4px;
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        color: var(--text-dim);
-        line-height: 1;
-        flex-shrink: 0;
+        padding-left: 9px;
       }
-      .m-chip svg { width: 12px; height: 12px; display: block; flex-shrink: 0; }
-      .m-likes svg       { color: #ec4899; }
-      .m-comments svg    { color: #3b82f6; }
-      .m-shares svg      { color: #22c55e; }
-      .m-impressions svg { color: var(--text-mute); }
-      .m-num { font-variant-numeric: tabular-nums; }
+      .row .title {
+        font-size: 14px;
+        line-height: 18px;
+        color: var(--text);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      /* The one row you are meant to act on gets the weight. */
+      .row.s-failed .title { font-weight: 600; }
 
-      .when {
+      .row .meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        overflow: hidden;
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        color: var(--text-dim);
+      }
+      .row .meta .sep { color: var(--border-2); }
+      /* Status, part two: the word. Only failed is coloured — the rest read
+         as labels, and a list where every row shouts says nothing. */
+      .row .state { font-weight: 600; letter-spacing: 0.08em; }
+      .row.s-failed .state { color: var(--red); }
+      .row .campaign {
+        color: var(--text-meta);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      /* Platform mark. The account behind it is in the title attribute — at
+         15px there is room for the platform or a face, not both. */
+      .row .platform {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-2);
+        border: 1px solid var(--ink);
+        border-radius: 50%;
+        color: var(--text);
+        font-size: 7px;
+        font-weight: 700;
+      }
+      .row .platform svg { width: 8px; height: 8px; fill: currentColor; display: block; }
+
+      .row .when {
+        flex: 0 0 auto;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 1px;
+        gap: 3px;
+        font-family: var(--font-mono);
+      }
+      .row .when .rel { font-size: 11.5px; font-weight: 600; color: var(--text-dim); }
+      .row .when .abs { font-size: 10px; color: var(--text-dim); opacity: 0.8; }
+      /* Only the future is accented: "in 1d" is the row's own deadline. */
+      .row.s-scheduled .when .rel { color: var(--accent); }
+
+      .row .chevron { width: 14px; height: 14px; flex: 0 0 auto; display: block; color: var(--border-2); }
+
+      /* Published rows keep a shortcut straight to the live post, one step
+         ahead of the chevron. The detail card carries the same link, but this
+         is the row you clicked to go somewhere else. */
+      .row-open-external {
+        appearance: none;
+        flex: 0 0 auto;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        background: none;
+        border: 0;
+        color: var(--text-meta);
+        cursor: pointer;
+      }
+      .row-open-external svg { width: 13px; height: 13px; display: block; }
+      @media (hover: hover) and (pointer: fine) {
+        .row-open-external:hover { color: var(--text); }
+      }
+
+      /* Retry — the only in-row write in this app, so it arms before it
+         fires. Same two-click affordance the connections panel uses for
+         disconnect, and for the same reason: an iframe cannot open a
+         confirm() dialog, so the confirmation has to live in the button. */
+      .row .retry {
+        appearance: none;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 0 2px 0 0 var(--lift);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .row .retry svg { width: 12px; height: 12px; display: block; }
+      @media (hover: hover) and (pointer: fine) {
+        .row .retry:hover { background: var(--bg-3); }
+      }
+      .row .retry.armed { background: var(--red); border-color: var(--red); color: #fff; }
+      .row .retry:disabled { opacity: 0.6; cursor: progress; }
+      .row .retry.retrying svg { animation: spin 0.7s linear infinite; }
+
+      /* ── Pagination ─────────────────────────────────────────────────── */
+      .pagination {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px 11px 14px;
+        background: var(--bg);
+        border-top: 1.5px solid var(--border-2);
+        font-family: var(--font-mono);
+      }
+      .pagination.visible { display: flex; }
+      .pagination .range { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+      .pagination .spacer { flex: 1; }
+      .pagination .page {
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--text-dim);
         white-space: nowrap;
       }
-      .when .rel  { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
-      .when .abs  { font-family: var(--font-mono); font-size: 10px;  color: var(--text-mute); }
-      .row.s-scheduled .when .rel { color: var(--accent); }
-      .row.s-published .when .rel { color: var(--green); }
-      .row.s-draft     .when .rel { color: var(--text-mute); font-weight: 500; }
-      .row.s-failed    .when .rel { color: var(--red); }
-
-      .chevron {
-        color: var(--text-mute);
-        font-size: 14px;
-        line-height: 1;
-        text-align: center;
+      .page-nav {
+        display: inline-flex;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        overflow: hidden;
+        flex: 0 0 auto;
       }
+      .page-nav button {
+        appearance: none;
+        width: 28px;
+        height: 26px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg-2);
+        border: 0;
+        color: var(--text);
+        cursor: pointer;
+        padding: 0;
+      }
+      .page-nav button + button { border-left: 1.5px solid var(--ink); }
+      .page-nav button svg { width: 13px; height: 13px; display: block; }
+      @media (hover: hover) and (pointer: fine) {
+        .page-nav button:not(:disabled):hover { background: var(--bg-3); }
+      }
+      .page-nav button:disabled { color: var(--border-2); cursor: default; }
 
-      .empty-state, #loading {
+      /* ── Empty + loading ────────────────────────────────────────────── */
+      .empty-state {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+        padding: 26px 30px 28px;
+        background: var(--bg);
+        border-top: 1.5px solid var(--border-2);
+      }
+      .empty-state.visible { display: flex; }
+      .empty-state svg { width: 20px; height: 20px; color: var(--border-2); }
+      .empty-state .t { font-size: 14.5px; font-weight: 600; color: var(--text); }
+      .empty-state .c { font-size: 13px; line-height: 20px; color: var(--text-dim); text-align: center; }
+
+      #loading {
         text-align: center;
         padding: 40px 16px;
         color: var(--text-mute);
         font-size: 13px;
       }
 
-      /* Detail overlay — renders centered on top of the table when a row is
-         clicked. The card has a fixed max-height matching the list's natural
-         footprint, so opening / closing the modal NEVER changes the iframe
-         height (long content scrolls inside the card). */
+      /* ── Detail overlay ─────────────────────────────────────────────
+         Renders centered on top of the list when a row is clicked. The card
+         has a fixed height matching the list's natural footprint, so opening
+         / closing the modal NEVER changes the iframe height. */
       #detail {
         display: none;
         position: fixed;
@@ -374,10 +392,6 @@
         border: 1px solid var(--border);
         max-width: 640px;
         width: calc(100% - 32px);
-        /* Sized to match the no-modal iframe content (~8 rows + header +
-           pagination ≈ 620px). The +32px margin the size reporter adds for
-           modal content keeps max(docHeight, modalHeight+32) ≈ docHeight,
-           so the iframe height doesn't twitch when the modal opens/closes. */
         /* FIXED height, not just a cap: the card mounts optimistically from
            slim row data and re-renders taller ~1-2s later when get_post lands
            (full text, hashtags, publish links). With content-driven height
@@ -403,61 +417,25 @@
       }
       .detail-card:has(.post-card-root.picker-open) .detail-body { padding: 0; }
 
-      /* Phones — collapse the row into a stacked card and enlarge tap targets. */
       @media (max-width: 560px) {
         body { padding: 12px; }
+        /* The filter row wraps below this width, so a fixed sticky offset
+           would leave a gap or overlap. Let both strips scroll away. */
+        .meta-strip, .filter-row { position: static; }
+        .filter-row { flex-wrap: wrap; }
+        #filters { flex-basis: 100%; }
+        #filters .seg { font-size: 8.5px; gap: 4px; min-height: 32px; }
+        #refresh { margin-left: auto; }
 
-        .header { gap: 8px; height: auto; flex-wrap: wrap; margin-bottom: 12px; }
-        .header-spacer { display: none; }
-        .filter-row { width: 100%; gap: 6px; }
-        .pill {
-          min-height: 32px;
-          font-size: 11px;
-          padding: 6px 10px;
-          display: inline-flex;
-          align-items: center;
-        }
+        .row { padding: 12px 12px 12px 0; gap: 10px; }
+        .row .title { font-size: 13.5px; }
+        /* The absolute stamp is the one that survives: at this width the row
+           has room for a date or a countdown, and "31 Aug · 18:00" answers
+           more questions than "in 1d". */
+        .row .when .rel { display: none; }
+        .row .campaign { display: none; }
 
-        .row {
-          grid-template-columns: 3px auto 1fr auto;
-          grid-template-areas:
-            "a status   .       when"
-            "a text     text    text"
-            "a plats    plats   plats";
-          row-gap: 8px;
-          column-gap: 10px;
-          padding: 14px 14px 14px 0;
-          font-size: 14px;
-          min-height: 44px;
-        }
-        .row > .accent { grid-area: a; height: 100%; }
-        .row > .status { grid-area: status; }
-        .row > .platforms { grid-area: plats; }
-        .row > .text-cell { grid-area: text; }
-        .row > .when { grid-area: when; align-items: flex-end; }
-        .row > .chevron { display: none; }
-
-        .text-cell .caption {
-          white-space: normal;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-          line-height: 1.4;
-        }
-
-        .platforms { gap: 5px; }
-        .account-chip, .account-chip .avatar { width: 26px; height: 26px; }
-        .account-chip .badge { width: 13px; height: 13px; }
-        .account-chip .badge svg { width: 8px; height: 8px; }
-
-        /* On phones edge-to-edge looks better than a centered card, but
-           we still anchor at the row's y so the modal doesn't appear off
-           screen on long lists. */
         .detail-card {
-          left: 0;
-          right: 0;
-          transform: none;
           border-radius: 0;
           border-left: none;
           border-right: none;
@@ -470,31 +448,51 @@
   </head>
   <body>
     <div id="loading">Loading posts…</div>
+
     <div id="wrapper">
-      <div class="header">
-        <h2 id="title">Posts</h2>
-        <span id="count" class="count"></span>
-        <span class="header-spacer"></span>
-        <div id="filters" class="filter-row"></div>
+      <div class="meta-strip">
+        <span class="label" id="title">Posts</span>
+        <span class="spacer"></span>
+        <span class="count" id="count"></span>
+      </div>
+
+      <div class="filter-row">
+        <div id="filters" role="tablist" aria-label="Filter by status"></div>
         <button id="refresh" type="button" aria-label="Refresh posts" title="Refresh">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-3-6.7" />
             <polyline points="21 4 21 9 16 9" />
           </svg>
         </button>
       </div>
-      <div class="table">
-        <div id="rows"></div>
+
+      <div id="rows"></div>
+
+      <div id="empty" class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="9" y1="15" x2="15" y2="15" />
+        </svg>
+        <div class="t" id="empty-title">No posts match</div>
+        <div class="c" id="empty-copy">Try another status, or ask me to draft something.</div>
       </div>
-      <div id="pagination" class="pagination" style="display:none;">
-        <span class="page-info" id="page-info"></span>
+
+      <div id="pagination" class="pagination">
+        <span class="range" id="page-range"></span>
+        <span class="spacer"></span>
+        <span class="page" id="page-info"></span>
         <div class="page-nav">
-          <button id="page-prev" type="button" aria-label="Previous page" title="Previous page">‹</button>
-          <button id="page-next" type="button" aria-label="Next page" title="Next page">›</button>
+          <button id="page-prev" type="button" aria-label="Previous page" title="Previous page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+          </button>
+          <button id="page-next" type="button" aria-label="Next page" title="Next page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+          </button>
         </div>
       </div>
-      <div id="empty" class="empty-state" style="display:none;">No posts match.</div>
     </div>
+
     <div id="detail" data-mcp-modal>
       <div class="detail-card">
         <div id="detail-body" class="detail-body"></div>
