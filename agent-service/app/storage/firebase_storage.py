@@ -78,6 +78,19 @@ def _attach_download_token(blob) -> str | None:
 _THUMBNAIL_MAX_DIM = 512   # Width/height cap for inlined thumbnails.
 _THUMBNAIL_QUALITY = 75    # JPEG quality (good balance for web previews).
 _RAW_DOWNLOAD_CAP = 12 * 1024 * 1024  # Refuse to download absurd files.
+# Hard ceiling on an encoded preview, enforced rather than hoped for.
+#
+# The docstring below has always promised "~30-80 KB". Nothing measured it. A
+# LinkedIn avatar with an alpha channel took the PNG branch and came out at
+# 231 KB (2026-08-30, prd) — and every account-aware tool carries one of these
+# per connected account, twice over, since the result ships as both a JSON
+# text block and `structuredContent`. Two accounts was enough to push
+# `list_social_accounts` past ChatGPT's tool-result cap, so the model received
+# nothing at all and re-called the tool in a loop.
+_THUMBNAIL_MAX_BYTES = 80 * 1024
+# Quality ladder for the JPEG fallback. Each step is tried in order and the
+# first result under budget wins.
+_THUMBNAIL_FALLBACK_QUALITIES = (70, 55, 40)
 
 
 def _encode_image_bytes(raw: bytes, source_label: str) -> str | None:
@@ -93,20 +106,57 @@ def _encode_image_bytes(raw: bytes, source_label: str) -> str | None:
         img = Image.open(BytesIO(raw))
         img.load()
         has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
-        out_format = "PNG" if has_alpha else "JPEG"
-        if out_format == "JPEG" and img.mode != "RGB":
-            img = img.convert("RGB")
 
+        # Thumbnail BEFORE choosing a format, so both branches measure the
+        # same pixels.
+        if has_alpha and img.mode != "RGBA":
+            img = img.convert("RGBA")
+        elif not has_alpha and img.mode != "RGB":
+            img = img.convert("RGB")
         img.thumbnail((_THUMBNAIL_MAX_DIM, _THUMBNAIL_MAX_DIM), Image.Resampling.LANCZOS)
 
-        buf = BytesIO()
-        if out_format == "JPEG":
-            img.save(buf, format="JPEG", quality=_THUMBNAIL_QUALITY, optimize=True)
-            mime = "image/jpeg"
-        else:
-            img.save(buf, format="PNG", optimize=True)
-            mime = "image/png"
-        thumb_bytes = buf.getvalue()
+        def _as_png(im: "Image.Image") -> bytes:
+            buf = BytesIO()
+            im.save(buf, format="PNG", optimize=True)
+            return buf.getvalue()
+
+        def _as_jpeg(im: "Image.Image", quality: int) -> bytes:
+            buf = BytesIO()
+            im.save(buf, format="JPEG", quality=quality, optimize=True)
+            return buf.getvalue()
+
+        # Transparency is worth keeping when it is cheap — most logos are flat
+        # colour and compress to a few KB as PNG. A photograph with an alpha
+        # channel is not cheap, and that is the case that broke the budget.
+        thumb_bytes = None
+        mime = ""
+        if has_alpha:
+            candidate = _as_png(img)
+            if len(candidate) <= _THUMBNAIL_MAX_BYTES:
+                thumb_bytes, mime = candidate, "image/png"
+            else:
+                # Flatten onto white and go to JPEG. This loses transparency,
+                # which is a real cost — but only for images that could not
+                # be delivered at all otherwise.
+                flat = Image.new("RGB", img.size, (255, 255, 255))
+                flat.paste(img, mask=img.split()[-1])
+                img = flat
+        if thumb_bytes is None:
+            for quality in (_THUMBNAIL_QUALITY, *_THUMBNAIL_FALLBACK_QUALITIES):
+                candidate = _as_jpeg(img, quality)
+                if len(candidate) <= _THUMBNAIL_MAX_BYTES:
+                    thumb_bytes, mime = candidate, "image/jpeg"
+                    break
+            else:
+                # Nothing fit. Returning None is the correct answer, not a
+                # failure: every caller falls back to the plain HTTPS URL,
+                # which costs a few dozen bytes instead of a few hundred KB.
+                logger.info(
+                    "to_inline_data_url: %s exceeds %d B at every quality; "
+                    "falling back to the plain URL",
+                    source_label, _THUMBNAIL_MAX_BYTES,
+                )
+                return None
     except Exception as exc:
         # error-reporting: log-only — a preview that cannot decode recovers by
         # design (return None, caller renders a placeholder). No line of our
@@ -211,8 +261,10 @@ def to_inline_data_url(url: str) -> str | None:
         userprofile, etc.).
 
     Pillow downscales raster images to <=512px on the longest edge and
-    re-encodes as JPEG (or PNG when alpha is present), keeping each
-    preview ~30–80 KB. SVGs are passed through unchanged.
+    re-encodes as JPEG (or PNG when alpha is present AND the PNG fits the
+    budget). Previews are capped at `_THUMBNAIL_MAX_BYTES`; anything that
+    cannot be squeezed under it returns None so the caller falls back to the
+    plain URL. SVGs are passed through unchanged.
 
     Returns None for empty input, non-image content, oversized originals
     (>12 MB), or any fetch/decode failure. Callers should fall back to the

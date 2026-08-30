@@ -293,7 +293,9 @@ async def _stamp_connections(
     cached_accounts = peek_social_accounts(wid)
     if cached_accounts is None and with_accounts:
         try:
-            cached_accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+            cached_accounts = await asyncio.to_thread(
+                get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+            )
             cache_social_accounts(wid, cached_accounts)
         except Exception as e:
             # error-reporting: log-only — same contract as the header above.
@@ -912,6 +914,17 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
 
 
+def _inline_avatars_for_host() -> bool:
+    """Whether `profileImageDataUrl` is worth its weight on this host.
+
+    Only an MCP-app iframe consumes it, and only a host whose iframe can
+    actually talk to us renders one. Everywhere else it is the largest field
+    in the payload — shipped twice, in the text block and in
+    `structuredContent` — bought for nothing.
+    """
+    return host_supports_ui_actions()
+
+
 def _to_tabular(
     fields: list[tuple[str, str]],
     rows: list[dict[str, Any]],
@@ -1288,7 +1301,9 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     if isinstance(wid, dict):
         return wid
 
-    accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    accounts = await asyncio.to_thread(
+        get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+    )
     cache_social_accounts(wid, accounts)
 
     # Attach a per-account reauth URL so the connections panel can offer a
@@ -1446,7 +1461,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     qs = urlencode({"workspaceId": wid, "userId": user_id, "mcpToken": mcp_token})
     urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
 
-    accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    accounts = await asyncio.to_thread(
+        get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+    )
     cache_social_accounts(wid, accounts)
     connected = {a["platform"] for a in accounts}
 
@@ -1535,7 +1552,9 @@ async def fetch_platform_posts(
 
     max_posts = min(max(1, max_posts), 25)
 
-    accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
+    accounts = await asyncio.to_thread(
+        get_workspace_social_accounts, wid, inline_avatars=_inline_avatars_for_host()
+    )
     cache_social_accounts(wid, accounts)
     if platform:
         accounts = [a for a in accounts if a.get("platform") == platform]
@@ -1707,7 +1726,8 @@ def _connected_platforms_error(wid: str) -> dict:
     picks one and retries in a single hop, instead of losing a round trip to a
     schema validation failure on a missing required argument.
     """
-    accounts = get_workspace_social_accounts(wid)
+    # Names only — never worth an avatar fetch on any host.
+    accounts = get_workspace_social_accounts(wid, inline_avatars=False)
     platforms = sorted({a.get("platform", "") for a in accounts if a.get("platform")})
     if not accounts:
         return {

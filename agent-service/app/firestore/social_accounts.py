@@ -10,8 +10,26 @@ from .client import get_db
 from .posts import _timestamp_to_iso
 
 
-def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
-    """Retrieve active social accounts for a workspace."""
+def get_workspace_social_accounts(
+    workspace_id: str, *, inline_avatars: bool = True
+) -> list[dict[str, Any]]:
+    """Retrieve active social accounts for a workspace.
+
+    `inline_avatars` controls the `profileImageDataUrl` field — a base64
+    `data:` URL of each avatar, present so MCP-app iframes can show one.
+    Sandbox iframes are origin-isolated and cannot load external images, so
+    inlining is the only way that panel gets a picture.
+
+    Pass False when nothing will render it. The field is by far the largest
+    thing in the payload, and it ships twice — once in the JSON text block,
+    once in `structuredContent`. On a host that cannot use it, that is pure
+    weight, and on 2026-08-30 it was enough weight to push
+    `list_social_accounts` past ChatGPT's tool-result cap: the tool succeeded,
+    the model received nothing, and it re-called in a loop.
+
+    `profileImageUrl` is always present either way, so a host that can fetch
+    an HTTPS image loses nothing.
+    """
     from concurrent.futures import ThreadPoolExecutor
 
     from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
@@ -46,7 +64,7 @@ def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
         }
         raw_entries.append((entry, raw_avatar))
 
-    if raw_entries:
+    if raw_entries and inline_avatars:
         with ThreadPoolExecutor(max_workers=min(8, len(raw_entries))) as pool:
             inline_results = list(pool.map(lambda u: to_inline_data_url(u), [u for _, u in raw_entries]))
         for (entry, _), inline in zip(raw_entries, inline_results):
