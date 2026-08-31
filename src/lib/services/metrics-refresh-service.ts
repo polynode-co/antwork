@@ -247,6 +247,15 @@ async function refreshOnePost(
   const metricsUpdate: Record<string, unknown> = {};
   const degradedByPlatform: Record<string, CumulativeMetricField[]> = {};
   const rebasedByPlatform: Record<string, CumulativeMetricField[]> = {};
+  /**
+   * What each platform's reach number actually counts, per snapshot.
+   *
+   * Already persisted on the post itself, but the history row did not carry it
+   * — so `daily-rollup` had no way to know that LinkedIn's `impressions` and
+   * TikTok's `views` are different quantities, and summed them into one daily
+   * total anyway. Recording it here is what lets the rollup refuse that sum.
+   */
+  const basisByPlatform: Record<string, Record<string, string>> = {};
 
   if (!post.platformStatus) {
     return { status: 'skipped', platformMetrics, errors };
@@ -313,6 +322,9 @@ async function refreshOnePost(
         // `views` read books the post's entire lifetime as one day.
         ...(rebasedFields.length ? { rebasedFields } : {}),
       };
+      if (metrics.basis) {
+        basisByPlatform[platform] = metrics.basis as Record<string, string>;
+      }
       platformMetrics[platform] = collected;
       anyUpdated = true;
     } catch (error) {
@@ -364,6 +376,10 @@ async function refreshOnePost(
           // row is not comparable with yesterday's. daily-rollup zeroes their
           // delta for the day rather than booking the whole jump as engagement.
           rebased: Object.keys(rebasedByPlatform).length ? rebasedByPlatform : null,
+          // What each platform's reach counter counts on this row. The rollup
+          // reads it to decide whether a cross-platform impressions total is a
+          // real quantity or an addition of unlike things.
+          basis: Object.keys(basisByPlatform).length ? basisByPlatform : null,
         },
         { merge: true },
       );
@@ -483,6 +499,23 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
   const accountsByWorkspace = new Map<string, SocialAccount[]>();
 
   for (const post of posts) {
+    /**
+     * Soft-deleted posts still match the query and were still being fetched
+     * every tick — burning platform quota on content the user removed, and
+     * appending `metrics_history` rows for it.
+     *
+     * Filtered HERE and not in the query on purpose. `.where('deletedAt', '==',
+     * null)` looks equivalent and is a trap: Firestore does not index absent
+     * fields, so that predicate matches only documents where `deletedAt` is
+     * EXPLICITLY null and silently drops every post that was never deleted —
+     * which is all of them. Same reasoning as the read path in
+     * `src/lib/metrics/performance.ts`.
+     */
+    if ((post as ScheduledPost & { deletedAt?: unknown }).deletedAt) {
+      result.skipped++;
+      continue;
+    }
+
     // Skip posts whose tier does not want a refresh yet. Cheap check, and it is
     // what turns ~120 fetches per post lifetime into ~29.
     if (!isRefreshDue(post.publishedAt, post.metricsUpdatedAt, now)) {
@@ -522,6 +555,8 @@ interface RefreshByIdsResult {
   results: Array<{
     postId: string;
     status: 'updated' | 'skipped' | 'failed' | 'not_found' | 'unauthorized';
+    /** Why a skip happened, when we can say. Surfaced to the calling agent. */
+    reason?: 'refreshed_recently';
     platformMetrics?: Record<string, PostMetrics>;
     errors?: Array<{ platform: string; error: string }>;
   }>;
@@ -535,11 +570,21 @@ interface RefreshByIdsResult {
  * with the number of (post × account × platform) tuples and each platform
  * API call adds 200 ms of throttling latency.
  */
+/**
+ * Minimum gap between two on-demand refreshes of the same post.
+ *
+ * Comfortably inside every platform's own metric update latency, so a caller
+ * that waits it out learns nothing it could have learned sooner.
+ */
+export const ON_DEMAND_MIN_INTERVAL_MS = 15 * 60 * 1000;
+
 export async function refreshPostsByIds(
   workspaceId: string,
   postIds: string[],
+  { force = false }: { force?: boolean } = {},
 ): Promise<RefreshByIdsResult> {
   const accounts = await loadWorkspaceAccounts(workspaceId);
+  const now = Date.now();
 
   const results: RefreshByIdsResult['results'] = [];
   for (const postId of postIds) {
@@ -553,6 +598,25 @@ export async function refreshPostsByIds(
       continue;
     }
     const post = hydratePost(doc);
+
+    /**
+     * A flat floor, deliberately NOT `isRefreshDue`.
+     *
+     * This is the agent-facing path, and it had no guard at all: 25 LinkedIn
+     * posts is 100 API calls against a ~500/day quota, in one chat turn, as
+     * often as a model chooses to ask. The cron's tiers are the wrong rule
+     * here — they encode "how fast do the numbers still move", which is a
+     * budgeting question for a background sweep. A human asking to see fresh
+     * numbers wants them; they just must not be able to ask sixty times a
+     * minute. Fifteen minutes is well inside any platform's own update
+     * latency, so nothing true is withheld.
+     */
+    const lastRefresh = post.metricsUpdatedAt?.getTime();
+    if (!force && lastRefresh !== undefined && now - lastRefresh < ON_DEMAND_MIN_INTERVAL_MS) {
+      results.push({ postId, status: 'skipped', reason: 'refreshed_recently' });
+      continue;
+    }
+
     const outcome = await refreshOnePost(post, accounts);
     results.push({
       postId,

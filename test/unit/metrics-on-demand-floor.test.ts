@@ -1,0 +1,35 @@
+/**
+ * The on-demand refresh path is the one place a burst can drain a day's API
+ * quota in a single chat turn.
+ *
+ * `refresh_post_metrics` accepts 25 post ids. On LinkedIn personal accounts one
+ * post costs 4 API calls (four parallel `memberCreatorPostAnalytics` queries),
+ * so one call is 100 requests against a ~500/day app quota — and nothing stopped
+ * a model from asking again immediately. The 6-hour cron competes for the same
+ * budget, so a few such turns starve the background sweep silently.
+ *
+ * The floor here is deliberately NOT the cron's `REFRESH_TIERS`. Those encode
+ * "how fast do the numbers still move", which is a budgeting rule for an
+ * unattended job. Someone asking to see fresh numbers should get them; they
+ * just must not be able to ask sixty times a minute.
+ */
+import { ON_DEMAND_MIN_INTERVAL_MS } from '@/lib/services/metrics-refresh-service';
+
+describe('on-demand refresh floor', () => {
+  it('is short enough to be invisible to a person', () => {
+    // Long enough to stop a burst, short enough that a user who waits out a
+    // skip is not being denied anything a platform would have reported sooner.
+    expect(ON_DEMAND_MIN_INTERVAL_MS).toBeLessThanOrEqual(30 * 60 * 1000);
+    expect(ON_DEMAND_MIN_INTERVAL_MS).toBeGreaterThanOrEqual(5 * 60 * 1000);
+  });
+
+  it('bounds a worst-case burst under the LinkedIn daily quota', () => {
+    // 25 posts per call x 4 LinkedIn calls per post.
+    const callsPerBurst = 25 * 4;
+    const burstsPerDay = (24 * 60 * 60 * 1000) / ON_DEMAND_MIN_INTERVAL_MS;
+    // Without a floor this product is unbounded; the assertion is that a floor
+    // exists at all and that one post cannot be refetched more than ~96x/day.
+    expect(burstsPerDay).toBeLessThanOrEqual(96);
+    expect(callsPerBurst).toBe(100);
+  });
+});

@@ -1047,6 +1047,27 @@ def _inline_previews_for_host() -> bool:
     return host_supports_ui_actions()
 
 
+def _metric_or_none(src: dict[str, Any] | None, field: str) -> int | float | None:
+    """A measured metric value, or None. Never a substituted zero.
+
+    The history tools used to read `m.get(field, 0) or 0`, which collapsed
+    three different facts into the number 0: the platform earned nothing, the
+    platform does not report that field, and there is no snapshot for that day
+    at all. A time series cannot afford that — a null renders as a gap and a 0
+    renders as a measurement, and only one of them is true.
+
+    `_to_tabular` already declares every column NULLABLE, so this needs no
+    schema change; the schema has been promising a nullability the rows never
+    delivered.
+    """
+    if not src:
+        return None
+    value = src.get(field)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
 def _to_tabular(
     fields: list[tuple[str, str]],
     rows: list[dict[str, Any]],
@@ -2161,8 +2182,15 @@ _REFRESH_METRICS_MAX_POSTS = 25
 async def refresh_post_metrics(
     post_ids: Any = None,
     workspace_id: str | None = None,
+    force: bool = False,
 ) -> dict[str, Any]:
     """Fetch fresh engagement metrics from each post's platform, RIGHT NOW.
+
+    A post refreshed in the last 15 minutes is returned as
+    `status: "skipped", reason: "refreshed_recently"` rather than refetched.
+    That floor exists because 25 LinkedIn posts is 100 API calls against a
+    ~500/day quota; pass `force=True` only when the user has explicitly asked
+    again, not to retry a skip.
 
     Unlike get_performance / get_post (which read cached numbers refreshed
     by a 6-hour cron), this tool hits the platform APIs live and writes
@@ -2214,7 +2242,9 @@ async def refresh_post_metrics(
         }
 
     try:
-        result = await asyncio.to_thread(nextjs_client.refresh_post_metrics, wid, ids)
+        result = await asyncio.to_thread(
+            functools.partial(nextjs_client.refresh_post_metrics, wid, ids, force=force)
+        )
     except Exception as e:
         logger.error("[MCP refresh_post_metrics] Error: %s", e, exc_info=True)
         return {"error": f"Failed to refresh metrics: {e}"}
@@ -2229,6 +2259,13 @@ _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
     ("comments", "INTEGER"),
     ("shares", "INTEGER"),
     ("impressions", "INTEGER"),
+    # What `impressions` counts on this row — impressions / views / reach /
+    # reach_30d. Without it a chart stacks unlike quantities on one axis.
+    ("reachBasis", "STRING"),
+    # Fields whose 0 on this row is an artefact, not a measurement: carried
+    # forward from a failed read, or rebased because the counter changed
+    # meaning. Comma-separated, null when the row is clean.
+    ("degraded", "STRING"),
 ]
 
 
@@ -2246,9 +2283,25 @@ async def get_engagement_history(
     pie of platform share, etc.) without a prebuilt visualization.
 
     Schema:
-      - date (DATE), platform (STRING), likes, comments, shares, impressions (INTEGER)
+      - date (DATE), platform (STRING), likes, comments, shares, impressions
+        (INTEGER), reachBasis (STRING), degraded (STRING)
       - "platform" values: each connected platform (e.g. "linkedin", "x")
         plus "all" for the daily total across platforms.
+
+    A NULL is not a zero. A null in likes/comments/shares/impressions means
+    that day was not measured for that platform — no rollup, or the platform
+    does not report the field — and it must be drawn as a GAP, never as a
+    point at zero. A 0 means the platform reported 0.
+
+    `reachBasis` says what `impressions` counts on that row: "impressions",
+    "views", "reach" or "reach_30d". Do not add impressions across rows with
+    different bases, and do not compare them; they are different quantities.
+    On the "all" row `impressions` is NULL whenever the day spanned more than
+    one basis, because no such total exists.
+
+    `degraded` lists fields whose 0 on that row is an artefact rather than a
+    measurement — carried forward from a failed read, or rebased because the
+    counter changed meaning that day. Exclude them from trend claims.
 
     Also returned at the top level:
       - `platforms`: list of platforms that appeared in the window
@@ -2292,8 +2345,10 @@ async def get_engagement_history(
                 "endDate": data.get("endDate"),
                 "platforms": platforms_list,
                 "platformTotals": data.get("platformTotals") or {},
+                # Nulls, not zeros: there is no data, which is not the
+                # same claim as "the workspace earned nothing".
                 "rangeTotals": data.get("rangeTotals") or {
-                    "likes": 0, "comments": 0, "shares": 0, "impressions": 0,
+                    "likes": None, "comments": None, "shares": None, "impressions": None,
                 },
                 "message": (
                     "No daily engagement data available yet for this workspace. "
@@ -2304,28 +2359,51 @@ async def get_engagement_history(
             wid,
         )
 
+    basis_by_platform = data.get("basisByPlatform") or {}
+
     rows: list[dict[str, Any]] = []
     for day in series:
         date_key = day.get("date")
         per_platform = day.get("platforms") or {}
+        degraded_map = day.get("degraded") or {}
+        rebased_map = day.get("rebased") or {}
         for platform_name in platforms_list:
-            m = per_platform.get(platform_name) or {}
+            # None (not {}) when this platform has no entry for this day.
+            m = per_platform.get(platform_name)
+            artefacts = sorted(
+                set(degraded_map.get(platform_name) or [])
+                | set(rebased_map.get(platform_name) or [])
+            )
             rows.append({
                 "date": date_key,
                 "platform": platform_name,
-                "likes": m.get("likes", 0) or 0,
-                "comments": m.get("comments", 0) or 0,
-                "shares": m.get("shares", 0) or 0,
-                "impressions": m.get("impressions", 0) or 0,
+                "likes": _metric_or_none(m, "likes"),
+                "comments": _metric_or_none(m, "comments"),
+                "shares": _metric_or_none(m, "shares"),
+                "impressions": _metric_or_none(m, "impressions"),
+                "reachBasis": basis_by_platform.get(platform_name),
+                "degraded": ", ".join(artefacts) if artefacts else None,
             })
-        totals = day.get("totals") or {}
+        # The workspace-wide row keeps likes/comments/shares — those mean the
+        # same thing on every platform, so they add. `impressions` does NOT:
+        # daily-rollup writes null for it whenever the day spanned more than
+        # one reach basis, and that null is carried here rather than repaired.
+        # Summing LinkedIn impressions with TikTok views produces a number that
+        # is not a quantity, which is the sum `get_performance` exists to refuse.
+        totals = day.get("totals")
         rows.append({
             "date": date_key,
             "platform": "all",
-            "likes": totals.get("likes", 0) or 0,
-            "comments": totals.get("comments", 0) or 0,
-            "shares": totals.get("shares", 0) or 0,
-            "impressions": totals.get("impressions", 0) or 0,
+            "likes": _metric_or_none(totals, "likes"),
+            "comments": _metric_or_none(totals, "comments"),
+            "shares": _metric_or_none(totals, "shares"),
+            "impressions": _metric_or_none(totals, "impressions"),
+            "reachBasis": None if day.get("mixedBases") else (
+                next(iter(set(basis_by_platform.values())), None)
+                if len(set(basis_by_platform.values())) == 1
+                else None
+            ),
+            "degraded": None,
         })
 
     payload = _to_tabular(_ENGAGEMENT_HISTORY_FIELDS, rows)
@@ -2491,14 +2569,14 @@ async def get_post_history(
             rows.append({
                 "date": date_key,
                 "platform": platform_name,
-                "cumulativeLikes": c.get("likes", 0) or 0,
-                "cumulativeComments": c.get("comments", 0) or 0,
-                "cumulativeShares": c.get("shares", 0) or 0,
-                "cumulativeImpressions": c.get("impressions", 0) or 0,
-                "dailyLikes": d.get("likes", 0) or 0,
-                "dailyComments": d.get("comments", 0) or 0,
-                "dailyShares": d.get("shares", 0) or 0,
-                "dailyImpressions": d.get("impressions", 0) or 0,
+                "cumulativeLikes": _metric_or_none(c, "likes"),
+                "cumulativeComments": _metric_or_none(c, "comments"),
+                "cumulativeShares": _metric_or_none(c, "shares"),
+                "cumulativeImpressions": _metric_or_none(c, "impressions"),
+                "dailyLikes": _metric_or_none(d, "likes"),
+                "dailyComments": _metric_or_none(d, "comments"),
+                "dailyShares": _metric_or_none(d, "shares"),
+                "dailyImpressions": _metric_or_none(d, "impressions"),
             })
 
     payload = _to_tabular(_POST_HISTORY_FIELDS, rows)

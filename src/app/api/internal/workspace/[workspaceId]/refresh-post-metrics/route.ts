@@ -11,7 +11,7 @@ import { serverErrorResponse } from '@/lib/api-error';
  * platform's API live, writes the result back to Firestore (and the daily
  * metrics_history snapshot), and returns the fresh per-platform numbers.
  *
- * Body: { postIds: string[] }
+ * Body: { postIds: string[], force?: boolean }
  */
 
 const MAX_POSTS_PER_CALL = 25;
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  let body: { postIds?: unknown };
+  let body: { postIds?: unknown; force?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -31,6 +31,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     return NextResponse.json({ error: 'Expected JSON body with postIds[]' }, { status: 400 });
   }
 
+  // Opt-out of the 15-minute on-demand floor. Off by default: the floor is
+  // what stops an agent spending a day's LinkedIn quota in one chat turn.
+  const force = body.force === true;
   const rawIds = Array.isArray(body.postIds) ? body.postIds : [];
   const postIds: string[] = [];
   for (const id of rawIds) {
@@ -47,7 +50,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const result = await refreshPostsByIds(params.workspaceId, postIds);
+    const result = await refreshPostsByIds(params.workspaceId, postIds, { force });
     return NextResponse.json(result);
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.refresh_post_metrics', {

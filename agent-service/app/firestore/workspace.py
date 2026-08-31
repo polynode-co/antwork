@@ -237,7 +237,9 @@ def get_workspace_daily_metrics(
     def empty_metrics() -> dict[str, int]:
         return {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
 
-    def add_into(target: dict[str, int], src: dict[str, Any]) -> None:
+    def add_into(target: dict[str, int], src: dict[str, Any] | None) -> None:
+        if not src:
+            return
         target["likes"] = target.get("likes", 0) + (src.get("likes") or 0)
         target["comments"] = target.get("comments", 0) + (src.get("comments") or 0)
         target["shares"] = target.get("shares", 0) + (src.get("shares") or 0)
@@ -249,6 +251,10 @@ def get_workspace_daily_metrics(
     series: list[dict[str, Any]] = []
     platform_totals: dict[str, dict[str, int]] = {}
     range_totals: dict[str, int] = empty_metrics()
+    # What each platform's reach counter counts, as last reported in the window.
+    # Written by daily-rollup from the fetcher's own basis.
+    basis_by_platform: dict[str, str] = {}
+    any_mixed_basis = False
 
     # Stop where the data stops, not at today. See last_complete above.
     end_cursor = (
@@ -260,19 +266,39 @@ def get_workspace_daily_metrics(
     while cursor <= end_cursor:
         key = cursor.strftime("%Y-%m-%d")
         day = by_date.get(key)
-        platform_bucket: dict[str, dict[str, int]] = {}
+        # A platform with no entry on this date earned nothing we MEASURED —
+        # which is not the same as earning zero, and is usually the rollup
+        # simply having no snapshot for it that day. It stays None here and
+        # travels to the tool as a null; substituting empty_metrics() made
+        # "no data" and "no engagement" the same row, which is the one thing a
+        # time series must never do.
+        platform_bucket: dict[str, dict[str, int] | None] = {}
         for p in platforms_sorted:
-            m = ((day or {}).get("platforms") or {}).get(p) or empty_metrics()
+            m = ((day or {}).get("platforms") or {}).get(p)
             platform_bucket[p] = m
             if p not in platform_totals:
                 platform_totals[p] = empty_metrics()
             add_into(platform_totals[p], m)
-        day_totals = (day or {}).get("totals") or empty_metrics()
+        day_basis = (day or {}).get("basis") or {}
+        for p, b in day_basis.items():
+            if isinstance(b, str) and b:
+                basis_by_platform[p] = b
+        day_totals = (day or {}).get("totals")
+        if (day or {}).get("mixedBases"):
+            any_mixed_basis = True
         add_into(range_totals, day_totals)
         series.append({
             "date": key,
             "platforms": platform_bucket,
             "totals": day_totals,
+            # True when the day spanned more than one reach basis, in which case
+            # `totals.impressions` is null by construction — see daily-rollup.
+            "mixedBases": bool((day or {}).get("mixedBases")),
+            # Per platform, the fields whose 0 that day is an artefact rather
+            # than a measurement: `degraded` was carried forward from a failed
+            # read, `rebased` changed meaning and so contributes 0 for one day.
+            "degraded": (day or {}).get("degraded") or {},
+            "rebased": (day or {}).get("rebased") or {},
         })
         cursor = cursor.fromtimestamp(cursor.timestamp() + 86400, tz=timezone.utc)
 
@@ -288,5 +314,13 @@ def get_workspace_daily_metrics(
         "platforms": platforms_sorted,
         "series": series,
         "platformTotals": platform_totals,
-        "rangeTotals": range_totals,
+        # A window containing even one mixed-basis day has no meaningful
+        # impressions total — `add_into` reads that day's null as 0, which would
+        # quietly UNDERSTATE the range rather than refuse it. Per-platform
+        # totals are unaffected: each platform has exactly one basis.
+        "rangeTotals": (
+            {**range_totals, "impressions": None} if any_mixed_basis else range_totals
+        ),
+        "basisByPlatform": basis_by_platform,
+        "mixedBases": any_mixed_basis,
     }

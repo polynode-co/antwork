@@ -172,6 +172,19 @@ async function runRollupForDate(targetDate: string): Promise<{
      * metrics-refresh-service when a fetcher reports a different `basis`.
      */
     rebased?: Record<string, string[]> | null;
+    /**
+     * Per platform, the counters carried forward from the previous snapshot
+     * because this read failed or came back lower. Their delta is 0 BY
+     * CONSTRUCTION, so without this the rollup cannot tell a failed read from
+     * a genuinely still day — and neither can anything reading the rollup.
+     */
+    degraded?: Record<string, string[]> | null;
+    /**
+     * Per platform, what its reach counter counts — `impressions`, `views`,
+     * `reach`, `reach_30d`. Written by metrics-refresh-service from the
+     * fetcher's own `basis`.
+     */
+    basis?: Record<string, Record<string, string>> | null;
   }
 
   const byWorkspace: Record<string, SnapshotRow[]> = {};
@@ -180,6 +193,8 @@ async function runRollupForDate(targetDate: string): Promise<{
       workspaceId?: string;
       platforms?: Record<string, PostMetrics>;
       rebased?: Record<string, string[]> | null;
+      basis?: Record<string, Record<string, string>> | null;
+      degraded?: Record<string, string[]> | null;
     };
     const workspaceId = data.workspaceId;
     if (!workspaceId) continue;
@@ -190,6 +205,8 @@ async function runRollupForDate(targetDate: string): Promise<{
       workspaceId,
       platforms: data.platforms || {},
       rebased: data.rebased ?? null,
+      basis: data.basis ?? null,
+      degraded: data.degraded ?? null,
     };
     if (!byWorkspace[workspaceId]) byWorkspace[workspaceId] = [];
     byWorkspace[workspaceId].push(row);
@@ -202,6 +219,23 @@ async function runRollupForDate(targetDate: string): Promise<{
     const rows: SnapshotRow[] = byWorkspace[workspaceId];
     const platformTotals: Record<string, PostMetrics> = {};
     const totals: PostMetrics = { likes: 0, comments: 0, shares: 0, impressions: 0 };
+    /**
+     * The reach basis each platform reported today, and the distinct set of
+     * them across the workspace.
+     *
+     * `totals.impressions` used to add LinkedIn impressions to TikTok views to
+     * Pinterest's rolling 30-day reach and present one number. Those are
+     * different quantities; their sum is not a quantity at all. When more than
+     * one basis appears the daily total is written as null and the per-platform
+     * rows — which are each internally consistent — carry the answer instead.
+     * This is the same rule `get_performance` and the analytics KPI row already
+     * apply; the rollup was the one place still summing across bases.
+     */
+    const basisByPlatform: Record<string, string> = {};
+    const basesSeen = new Set<string>();
+    // Union across the day's posts, per platform.
+    const degradedByPlatform: Record<string, Set<string>> = {};
+    const rebasedByPlatform: Record<string, Set<string>> = {};
 
     // Resolve a baseline snapshot per post to diff against. The naive
     // "yesterday's doc" breaks whenever a snapshot day is missing (refresh
@@ -299,6 +333,19 @@ async function runRollupForDate(targetDate: string): Promise<{
         if (todayMetrics.reach != null) delta.reach = diff('reach');
         if (todayMetrics.bookmarks != null) delta.bookmarks = diff('bookmarks');
 
+        // What this platform's reach number counts today. `impressions` is the
+        // default only because that is what a fetcher reporting no basis means.
+        const reachBasis = row.basis?.[platform]?.impressions ?? 'impressions';
+        basisByPlatform[platform] = reachBasis;
+        basesSeen.add(reachBasis);
+
+        for (const field of row.degraded?.[platform] ?? []) {
+          (degradedByPlatform[platform] ??= new Set()).add(field);
+        }
+        for (const field of rebasedHere) {
+          (rebasedByPlatform[platform] ??= new Set()).add(field);
+        }
+
         const bucket =
           platformTotals[platform] ??
           ({ likes: 0, comments: 0, shares: 0, impressions: 0 } as PostMetrics);
@@ -326,11 +373,38 @@ async function runRollupForDate(targetDate: string): Promise<{
       .collection('daily_metrics')
       .doc(targetDate);
 
+    // Likes, comments and shares mean the same thing everywhere, so they sum.
+    // Reach does not — see `basesSeen` above.
+    const mixedBases = basesSeen.size > 1;
+    // Deliberately NOT typed `PostMetrics`: that type says `impressions: number`,
+    // and the whole point here is that on a mixed-basis day there is no number
+    // to report. Widening `PostMetrics` itself would push the null into every
+    // per-post metric in the codebase, which is not true — a single post's
+    // impressions always have exactly one basis.
+    const dailyTotals: Omit<PostMetrics, 'impressions'> & { impressions: number | null } = {
+      ...totals,
+      impressions: mixedBases ? null : (totals.impressions ?? 0),
+    };
+
     await rollupRef.set(
       {
         date: targetDate,
         platforms: platformTotals,
-        totals,
+        totals: dailyTotals,
+        // Per-platform reach basis, and the set for the day. A consumer that
+        // wants one reach number can pick a platform; it cannot be handed a
+        // sum that does not exist.
+        basis: basisByPlatform,
+        bases: Array.from(basesSeen).sort(),
+        mixedBases,
+        // A 0 in `platforms.<p>.<field>` is only a measurement if the field is
+        // absent from both of these.
+        degraded: Object.fromEntries(
+          Object.entries(degradedByPlatform).map(([p, set]) => [p, Array.from(set).sort()])
+        ),
+        rebased: Object.fromEntries(
+          Object.entries(rebasedByPlatform).map(([p, set]) => [p, Array.from(set).sort()])
+        ),
         postCount: rows.length,
         recordedAt: admin.firestore.Timestamp.now(),
       },
