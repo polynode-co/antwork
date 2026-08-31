@@ -89,6 +89,25 @@ logger = logging.getLogger(__name__)
 VALID_PLATFORMS = platform_rules.VALID_PLATFORMS
 PLATFORM_CHAR_LIMITS = platform_rules.PLATFORM_CHAR_LIMITS
 
+
+def _char_limit_sentence() -> str:
+    """The per-platform character limits, for the instructions block below.
+
+    Derived rather than typed. The dicts above were de-duplicated from the
+    TypeScript already, but the prose the model actually reads was left behind
+    and drifted: it said TikTok 4000 against a real cap of 2200, so the model
+    was being told to write posts the publisher then refuses. This is the same
+    failure `automation-pages.ts` records — "a hardcoded table is how TikTok's
+    limit was published as 4000 for months when the real cap is 2200" — and it
+    was still live here.
+
+    Ascending by limit, then by name so a tie (Instagram and TikTok both 2200)
+    orders the same way on every boot and the string is stable in diffs.
+    """
+    names = {p: r["displayName"] for p, r in platform_rules.PLATFORM_MEDIA_RULES.items()}
+    ordered = sorted(PLATFORM_CHAR_LIMITS.items(), key=lambda kv: (kv[1], kv[0]))
+    return ", ".join(f"{names.get(p, p)} {limit}" for p, limit in ordered)
+
 VALID_STATUSES = {"draft", "scheduled"}
 
 
@@ -643,9 +662,9 @@ mcp = MCPServer(
         "- To schedule: call create_post, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post, then call publish_post with the returned postId.\n"
         "- Always complete both steps when the user asks to schedule or publish.\n"
-        "- CHARACTER LIMITS are per-platform and HARD: X 280, Threads 500, "
-        "Pinterest 800, Instagram 2200, LinkedIn 3000, TikTok 4000, YouTube "
-        "5000, Facebook 63206. create_post / update_post / duplicate_post return "
+        "- CHARACTER LIMITS are per-platform and HARD: "
+        f"{_char_limit_sentence()}. "
+        "create_post / update_post / duplicate_post return "
         "`characterCount` + `characterLimit`; if a result has `overLimit: true`, "
         "DON'T offer to publish — trim to fit first. Never guess whether the "
         "limit applies (it always does) or rely on 'extended length'.\n"
