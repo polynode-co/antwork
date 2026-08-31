@@ -18,6 +18,7 @@
 
 const { spawn } = require('child_process');
 const { readEnv } = require('./lib/dev-env');
+const { superviseChild } = require('./lib/child-shutdown');
 
 const agentUrl = readEnv('AGENT_URL');
 const env = { ...process.env };
@@ -32,5 +33,10 @@ if (agentUrl) {
   );
 }
 
+// NOT detached, unlike the agent: `next dev` reads the terminal, and it stops
+// on the group signal by itself. The supervisor is here for the other route in
+// — a SIGTERM aimed at this wrapper alone, which would otherwise leave the dev
+// server running with nothing holding its handle.
 const child = spawn('next', ['dev'], { stdio: 'inherit', env });
-child.on('exit', (code) => process.exit(code ?? 0));
+
+superviseChild(child, { name: 'next dev' });

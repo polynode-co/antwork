@@ -23,6 +23,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { readEnv, ngrokDomain, agentPort } = require('./lib/dev-env');
+const { superviseChild } = require('./lib/child-shutdown');
 
 const appUrl = readEnv('APP_URL');
 let domain = null;
@@ -124,6 +125,8 @@ function startBothTunnels() {
 
 const child = withAgent ? startBothTunnels() : spawn('ngrok', args, { stdio: 'inherit' });
 
+// The diagnostic runs BEFORE `superviseChild`'s own exit handler calls
+// `process.exit`, because listeners fire in the order they were added.
 child.on('exit', (code) => {
   if (code && withAgent) {
     console.error(
@@ -132,5 +135,8 @@ child.on('exit', (code) => {
         '  `npm run dev:ngrok` runs the app tunnel alone.\n'
     );
   }
-  process.exit(code ?? 0);
 });
+
+// Not detached: ngrok already leaves on the group signal. This covers a
+// SIGTERM aimed at this wrapper alone, which would otherwise strand a tunnel.
+superviseChild(child, { name: 'ngrok' });

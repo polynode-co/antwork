@@ -25,6 +25,7 @@
 const { spawn, execSync } = require('child_process');
 const path = require('path');
 const { ROOT, readEnv, agentPort } = require('./lib/dev-env');
+const { superviseChild } = require('./lib/child-shutdown');
 
 const PORT = agentPort();
 const cwd = path.join(ROOT, 'agent-service');
@@ -68,9 +69,25 @@ if (appUrl) env.NEXTJS_PUBLIC_URL = appUrl;
 
 console.log(`🐍 agent-service on :${PORT}${agentUrl ? ` (public ${agentUrl})` : ''}`);
 
+/**
+ * `detached: true` puts uv, uvicorn's reload supervisor and the server it forks
+ * into ONE process group of their own, which is the only handle that reaches
+ * all three.
+ *
+ * This is the process that hung `dev:full`. Ctrl+C signals the terminal's
+ * foreground group, so this wrapper died instantly while uvicorn's two-stage
+ * shutdown was still in its first stage — and the survivor went on holding the
+ * stdout pipe `concurrently` reads, which is what kept the whole run alive with
+ * nothing left to print. Measured: two orphaned uvicorn processes every time.
+ *
+ * Detaching also means the terminal no longer signals them behind our back, so
+ * `superviseChild` is the only route in: one signal to the group, then SIGKILL
+ * to the group if they are still there.
+ */
 const child = spawn(
   'uv',
   ['run', 'uvicorn', 'app.main:app', '--reload', '--host', '127.0.0.1', '--port', String(PORT)],
-  { cwd, env, stdio: 'inherit' }
+  { cwd, env, stdio: 'inherit', detached: true }
 );
-child.on('exit', (code) => process.exit(code ?? 0));
+
+superviseChild(child, { name: 'agent-service', detached: true });

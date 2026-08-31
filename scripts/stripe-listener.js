@@ -8,6 +8,7 @@
  */
 
 const { spawn } = require('child_process');
+const { superviseChild } = require('./lib/child-shutdown');
 const path = require('path');
 const fs = require('fs');
 
@@ -249,17 +250,12 @@ async function main() {
     process.exit(1);
   });
 
-  // Handle graceful shutdown
-  process.on('SIGINT', () => {
-    console.log('\n\n🛑 Shutting down Stripe webhook listener...');
-    stripeProcess.kill('SIGINT');
-    process.exit(0);
-  });
-
-  process.on('SIGTERM', () => {
-    stripeProcess.kill('SIGTERM');
-    process.exit(0);
-  });
+  // Graceful shutdown. This used to `process.exit(0)` on the same tick as the
+  // kill, so the wrapper reported a clean exit while the Stripe CLI was still
+  // shutting down behind it — and if the CLI hung, nothing ever killed it.
+  // `superviseChild` waits for the child, then escalates.
+  console.log('\n  Ctrl+C once to stop the Stripe listener.');
+  superviseChild(stripeProcess, { name: 'stripe listen' });
 }
 
 main().catch((error) => {
