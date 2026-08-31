@@ -1,4 +1,4 @@
-import { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE } from '@/lib/platforms'
+import { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE, PreflightRejectionError } from '@/lib/platforms'
 
 /**
  * `wasRecognised` decides which publish failures reach Error Tracking.
@@ -37,6 +37,17 @@ describe('wasRecognised', () => {
     )
     expect(wasRecognised(parsed)).toBe(false)
     expect(parsed.actionableAdvice).toBe(UNRECOGNISED_ADVICE)
+  })
+
+  it('our own pre-flight refusal is recognised, not an unclassified defect', () => {
+    // A video-too-long refusal from checkVideoDuration. It never reached the
+    // platform, so the parser must not file it as an unknown platform failure —
+    // and the trim advice IS the message.
+    const message =
+      'This video is 3m 5s long and YouTube Shorts accepts up to 3m 0s. Trim it before publishing.'
+    const parsed = parsePlatformError(new PreflightRejectionError(message), 'youtube')
+    expect(wasRecognised(parsed)).toBe(true)
+    expect(parsed.actionableAdvice).toBe(message)
   })
 
   it('reads the parser output rather than re-deriving the branches', () => {

@@ -4,6 +4,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { checkVideoDuration } from '../common/video-duration-check';
+import { PreflightRejectionError } from '../common/error-parser';
 
 const adminDb = getAdminDb();
 
@@ -146,7 +147,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     displayName: 'YouTube Shorts',
   });
   if (durationError) {
-    throw new Error(
+    throw new PreflightRejectionError(
       `${durationError} Longer videos still upload to YouTube, but they are not published as Shorts.`
     );
   }

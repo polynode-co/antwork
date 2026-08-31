@@ -5,6 +5,7 @@ import { refreshTikTokToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { checkVideoDuration } from '../common/video-duration-check';
+import { PreflightRejectionError } from '../common/error-parser';
 import {
   fetchTikTokCreatorInfo,
   TIKTOK_PRIVACY_LABELS,
@@ -226,7 +227,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     displayName: 'TikTok',
   });
   if (durationError) {
-    throw new Error(durationError);
+    throw new PreflightRejectionError(durationError);
   }
 
   // TikTok Content Posting API v2

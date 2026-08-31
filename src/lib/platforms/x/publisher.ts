@@ -6,6 +6,7 @@ import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { checkVideoDuration } from '../common/video-duration-check';
+import { PreflightRejectionError } from '../common/error-parser';
 import { reportServerError } from '@/lib/server-error-reporting';
 
 const X_MAX_IMAGES_PER_POST = 4;
@@ -425,7 +426,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         if (isVideo) {
           const durationError = checkVideoDuration('x', fileBuffer, { displayName: 'X' });
           if (durationError) {
-            throw new Error(durationError);
+            throw new PreflightRejectionError(durationError);
           }
         }
 

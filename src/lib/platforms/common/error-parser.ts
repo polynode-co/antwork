@@ -15,6 +15,24 @@ import type { PlatformError } from '@/types/database';
 export const UNRECOGNISED_ADVICE = 'Please contact support if this issue persists.';
 
 /**
+ * A deterministic refusal raised by our own pre-flight checks, before the
+ * platform API is ever called — e.g. a video longer than the platform's cap
+ * (`checkVideoDuration`).
+ *
+ * It is neither a platform response nor a defect of ours: the content cannot
+ * publish, a retry cannot change that, and the message is already the advice to
+ * show the user. `parsePlatformError` recognises it — so `wasRecognised` is true
+ * and no `$exception` is filed — and the publish route treats it as permanent so
+ * Cloud Tasks does not retry it.
+ */
+export class PreflightRejectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PreflightRejectionError';
+  }
+}
+
+/**
  * Whether `parsePlatformError` understood this failure.
  *
  * Reads the parser's own output rather than re-deriving the branches, so the
@@ -34,6 +52,17 @@ export function parsePlatformError(
   _accountName?: string // Reserved for future use
 ): PlatformError {
   const errorMessage = error instanceof Error ? error.message : String(error);
+
+  // Our own pre-flight refusal (e.g. video too long). Recognised so no
+  // $exception is filed, and the message is already the advice for the user.
+  if (error instanceof PreflightRejectionError) {
+    return {
+      status: 'failed',
+      errorMessage: errorMessage.length > 200 ? errorMessage.substring(0, 200) + '...' : errorMessage,
+      actionableAdvice: errorMessage,
+    };
+  }
+
   let statusCode: number | undefined;
   let actionableAdvice: string = UNRECOGNISED_ADVICE;
 
