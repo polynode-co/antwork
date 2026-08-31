@@ -74,9 +74,11 @@ describe('billingState durability', () => {
       'src/lib/quota-helpers.ts',
       'src/lib/webhook-processing.ts',
       'src/lib/socials/provision-over-allowance.ts',
-      'src/app/api/socials/facebook/select/route.ts',
-      'src/app/api/socials/linkedin/select/route.ts',
-      'src/app/api/socials/youtube/select/route.ts',
+      // The three pickers used to name `pending_payment` themselves, and that
+      // is exactly how they diverged: the literal was spread onto the `add()`
+      // branch and forgotten on the `update()` branch, so a selection that
+      // landed on an existing document went live unpaid. They call
+      // `parkedAccountBillingFields()` now and name nothing.
       'src/app/api/socials/[accountId]/resume-checkout/route.ts',
       'src/components/workspace/socials-tab.tsx',
       'src/app/api/posts/publish/[platform]/route.ts',

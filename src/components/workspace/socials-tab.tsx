@@ -248,6 +248,21 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               { duration: 10000 }
             );
             break;
+          // Closing the Stripe tab is a decision, not a failure. It arrives
+          // here because `cancel_url` is a redirect back to this page, and
+          // without a case it fell to the red "an error occurred connecting
+          // your account" — which told a user who had just declined to pay
+          // that something had broken. The account is parked and the pending
+          // strip below carries the "Finish setup" CTA.
+          case 'account_billing_cancelled':
+            toast.info(tErrorToasts('accountBillingCancelled'), { duration: 8000 });
+            break;
+          // This one IS a failure: the checkout could not be created, so there
+          // is nothing to come back to. Named rather than left to the default
+          // so the message says what to do.
+          case 'account_billing_unavailable':
+            toast.error(tErrorToasts('accountBillingUnavailable'));
+            break;
           case 'x_auth_failed':
             toast.error(tFailedToasts('x'));
             break;

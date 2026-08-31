@@ -87,6 +87,33 @@ describe('account checkout wiring', () => {
     expect(TAB).toContain('resume-checkout')
   })
 
+  it.each(['linkedin', 'facebook', 'youtube'])(
+    '%s picker parks the account it charges for, on either write branch',
+    (platform) => {
+      // The prd leak: `pendingPayment` was spread only onto `.add()`, so a
+      // selection that landed on an EXISTING document took the ordinary
+      // update — `isActive: true`, no `billingState` — and went live while the
+      // checkout for it was still open. `account-picker-parks-reconnects`
+      // pins the behaviour on LinkedIn; this pins the shape on all three,
+      // because only one of them has a behavioural test.
+      const source = readFileSync(
+        join(process.cwd(), DIR, platform, 'select/route.ts'),
+        'utf8'
+      )
+      // One decision, used by both branches, rather than a flag that only one
+      // of them reads.
+      expect(source).toMatch(/const parking = pendingPayment && !/)
+      expect(source).toContain('parking ? parkedAccountBillingFields() : {}')
+      expect(source.match(/parking \? parkedAccountBillingFields\(\) : \{\}/g)).toHaveLength(2)
+      // The old literal is what made the two branches diverge in the first
+      // place; the helper is the only thing that should name the state.
+      expect(source).not.toContain("billingState: 'pending_payment' as const")
+      // A pre-existing document must never be deleted on a checkout failure:
+      // posts and metrics reference it by id.
+      expect(source).toContain('createdAccountIds.map((id) =>')
+    }
+  )
+
   it('ships the pending copy in both locales', () => {
     for (const locale of ['en', 'es']) {
       const messages = JSON.parse(

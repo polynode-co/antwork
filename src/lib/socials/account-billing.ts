@@ -46,6 +46,34 @@ export function pendingAccountBillingFields() {
 }
 
 /**
+ * The billing fields for an account that ALREADY HAS A DOCUMENT and is being
+ * put past the allowance by this connection.
+ *
+ * The sibling of `pendingAccountBillingFields`, and the fix for a real prd
+ * leak: the three pickers applied the pending state only on the `add()` branch,
+ * so a user reconnecting a previously-disconnected account past the allowance
+ * got `isActive: true` written by the ordinary update and went live for free.
+ * The checkout still opened, they closed it, and the account stayed connected —
+ * observed once: a third LinkedIn account on a
+ * user with no `accountSubscriptionId`.
+ *
+ * Deliberately does NOT carry `firstConnectedAt`: the document is older than
+ * this connection and that field means what it says. It also does not touch the
+ * stored tokens — the account is inert while `pending_payment` (`accountUsable`
+ * excludes the state) and the webhook activates it the moment payment lands.
+ *
+ * Spread LAST, over the platform's own account payload, which carries
+ * `isActive: true`.
+ */
+export function parkedAccountBillingFields() {
+  return {
+    billingState: 'pending_payment' as const,
+    isActive: false,
+    updatedAt: admin.firestore.Timestamp.now(),
+  };
+}
+
+/**
  * The update applied when a user deliberately gives an account back.
  *
  * NOT for token failures. Those set `isActive: false` from ~11 publisher and

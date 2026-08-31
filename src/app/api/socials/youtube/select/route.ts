@@ -7,7 +7,10 @@ import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import {
+  newAccountBillingFields,
+  parkedAccountBillingFields,
+} from '@/lib/socials/account-billing';
 import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
@@ -124,24 +127,32 @@ export async function POST(request: NextRequest) {
     // still written — as `pending_payment` — and a checkout is returned below.
     let pendingPayment = false;
     const pendingAccountIds: string[] = [];
+    // Only the ids this request CREATED. The failure path deletes these; it must
+    // not delete a document that existed before the request, which posts and
+    // schedules already reference.
+    const createdAccountIds: string[] = [];
+
+    // Which channels are already live, so already paid for. Hoisted out of the
+    // limit check because the write loop needs the same answer: a channel that
+    // was NOT in this set is an addition, and an addition past the allowance
+    // must be parked whether it lands on a new document or an old one.
+    const existingYouTubeAccounts = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'youtube')
+      .where('isActive', '==', true)
+      .get();
+
+    const activeAccountIds = new Set(existingYouTubeAccounts.docs.map(doc => {
+      const data = doc.data();
+      return data.accountId;
+    }));
 
     // Check social account limit before creating new accounts
     try {
       // Check if we're adding new accounts (not just reconnecting)
-      const existingYouTubeAccounts = await adminDb.collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
-        .where('platform', '==', 'youtube')
-        .where('isActive', '==', true)
-        .get();
-
-      const existingAccountIds = new Set(existingYouTubeAccounts.docs.map(doc => {
-        const data = doc.data();
-        return data.accountId;
-      }));
-
       const newAccounts = selectedAccounts.filter((acc: { id: string }) => 
-        !existingAccountIds.has(acc.id)
+        !activeAccountIds.has(acc.id)
       );
 
       // Check limit for each new account (the function checks total count)
@@ -247,12 +258,22 @@ export async function POST(request: NextRequest) {
         reauthConsumed = true;
       }
 
+      // Is this channel an addition, or a reconnect of one already live?
+      // Exactly the question the limit check above asked, asked the same way —
+      // anything else lets the two disagree, and the disagreement is what
+      // shipped a free account: the check counted a dormant document as new and
+      // charged for it, the write treated the same document as a reconnect and
+      // activated it.
+      const parking = pendingPayment && !activeAccountIds.has(accountId);
+
       if (updateDocId) {
         // Update existing account
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
+          ...(parking ? parkedAccountBillingFields() : {}),
         });
+        if (parking) pendingAccountIds.push(updateDocId);
       } else {
         // Create new account
         const newAccountRef = await adminDb.collection('social_accounts').add({
@@ -261,11 +282,12 @@ export async function POST(request: NextRequest) {
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
           ...newAccountBillingFields(),
-          ...(pendingPayment
-            ? { isActive: false, billingState: 'pending_payment' as const }
-            : {}),
+          ...(parking ? parkedAccountBillingFields() : {}),
         });
-        if (pendingPayment) pendingAccountIds.push(newAccountRef.id);
+        if (parking) {
+          pendingAccountIds.push(newAccountRef.id);
+          createdAccountIds.push(newAccountRef.id);
+        }
       }
     }
 
@@ -333,9 +355,15 @@ export async function POST(request: NextRequest) {
 
       if (billing.outcome === 'failed') {
 
+        // Only what this request created. A parked document that already
+        // existed is left `pending_payment` rather than deleted: posts,
+        // schedules and metrics reference it by id, and the nightly
+        // `cron/billing-reconcile` drains it to `abandoned` if the user never
+        // comes back.
+
         await Promise.all(
 
-          pendingAccountIds.map((id) =>
+          createdAccountIds.map((id) =>
 
             adminDb.collection('social_accounts').doc(id).delete()
 

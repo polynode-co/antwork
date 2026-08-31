@@ -95,7 +95,9 @@ describe('paying does not cost the user their selection', () => {
   it.each(SELECT_ROUTES.map(([p, s]) => [p, s]))(
     '%s parks the accounts instead of refusing',
     (_platform, source) => {
-      expect(source).toContain("billingState: 'pending_payment'")
+      // Named by `parkedAccountBillingFields()` now, not by a literal in the
+      // route — the literal only ever reached one of the two write branches.
+      expect(source).toContain('parkedAccountBillingFields()')
       expect(source).toContain('pendingAccountIds.push')
       // The payable branch must NOT return early — that was the version that
       // sent the user to Stripe with nothing written.
