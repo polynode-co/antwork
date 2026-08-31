@@ -238,6 +238,89 @@ export function isRefreshDue(
  * path (`refreshPostsByIds`). Sleeps 200 ms between account fetches to spread
  * platform API load.
  */
+/**
+ * Mirror each snapshot into a FLAT, top-level `post_metric_snapshots`
+ * collection, one row per (post × platform × day).
+ *
+ * `metrics_history` is a subcollection of `posts`, and that is the reason the
+ * engagement history has never been analysable. PostHog's Firebase warehouse
+ * source syncs COLLECTIONS — the eight top-level ones we named it — and cannot
+ * reach a subcollection, which is only addressable by collection-group query.
+ * So the richest data in the product was queryable exclusively through the MCP
+ * tools, and never in SQL alongside the product events.
+ *
+ * Flat scalars, not the nested `platforms` map the subcollection uses: the
+ * warehouse renders a nested map as one opaque JSON column (see
+ * `firestore_posts.platform_metrics`), which defeats the point. One row per
+ * platform per day joins to `firebase.firestore_posts` on `_firestore_id`,
+ * which is what makes "engagement curve × content × goal × campaign" a query
+ * rather than a project.
+ *
+ * Deliberately a MIRROR, not a move. `metrics_history` stays authoritative for
+ * `daily-rollup`'s baseline lookup and for `repair-metrics-history.js`; this is
+ * a read-optimised copy and nothing in the app reads it back.
+ *
+ * Best-effort, and never fatal: a failure here costs a row in an analytics
+ * table, and must not turn a successful metrics refresh into a failed one.
+ */
+async function writeFlatSnapshots(
+  post: PostWithRef,
+  platformMetrics: Record<string, PostMetrics>,
+  basisByPlatform: Record<string, Record<string, string>>,
+  degradedByPlatform: Record<string, CumulativeMetricField[]>,
+  rebasedByPlatform: Record<string, CumulativeMetricField[]>,
+  dateKey: string,
+): Promise<void> {
+  const publishedAt = post.publishedAt;
+  const ageDays = publishedAt
+    ? Math.floor((Date.now() - publishedAt.getTime()) / (24 * 60 * 60 * 1000))
+    : null;
+
+  for (const [platform, metrics] of Object.entries(platformMetrics)) {
+    // Deterministic id so a re-run of the same day overwrites rather than
+    // duplicating — the same contract the dated subcollection doc has.
+    const docId = `${post.id}_${platform}_${dateKey}`;
+    try {
+      await adminDb
+        .collection('post_metric_snapshots')
+        .doc(docId)
+        .set(
+          {
+            postId: post.id,
+            workspaceId: post.workspaceId,
+            ownerId: (post as ScheduledPost & { ownerId?: string }).ownerId ?? null,
+            accountId: post.accountId ?? null,
+            platform,
+            date: dateKey,
+            publishedAt: publishedAt ?? null,
+            ageDays,
+            // Flat, and ABSENT rather than 0 when the platform does not report
+            // the field — a null in the warehouse is a fact, a zero is a lie.
+            ...Object.fromEntries(
+              Object.entries(metrics).filter(([, v]) => typeof v === 'number'),
+            ),
+            reachBasis: basisByPlatform[platform]?.impressions ?? 'impressions',
+            degradedFields: degradedByPlatform[platform] ?? null,
+            rebasedFields: rebasedByPlatform[platform] ?? null,
+            recordedAt: admin.firestore.Timestamp.now(),
+          },
+          { merge: true },
+        );
+    } catch (flatErr) {
+      // error-reporting: log-only — an analytics mirror. The authoritative
+      // snapshot in metrics_history already succeeded, and the next run
+      // rewrites this row.
+      log.error('flat metric snapshot write failed', {
+        job: 'metrics_refresh',
+        postId: post.id,
+        platform,
+        date: dateKey,
+        error: flatErr instanceof Error ? flatErr.message : String(flatErr),
+      });
+    }
+  }
+}
+
 async function refreshOnePost(
   post: PostWithRef,
   workspaceAccounts: SocialAccount[],
@@ -395,6 +478,8 @@ async function refreshOnePost(
       });
     }
 
+    await writeFlatSnapshots(post, platformMetrics, basisByPlatform, degradedByPlatform, rebasedByPlatform, dateKey);
+
     return { status: 'updated', platformMetrics, errors };
   } catch (error) {
     // error-reporting: log-only — collected into the errors array the caller
@@ -444,12 +529,31 @@ function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFire
 }
 
 /**
- * Fetch and update engagement metrics for all recently published posts.
+ * Fetch and update engagement metrics for published posts in an age band.
  *
- * Queries posts published within `maxAgeDays`, fetches metrics from each
- * platform's API, and batch-writes results to Firestore.
+ * `maxAgeDays` is the oldest a post may be; `minAgeDays` is the youngest. The
+ * band exists so the corpus can be split across two schedules rather than
+ * widening one:
+ *
+ *   6-hourly  minAgeDays=0   maxAgeDays=30   — the hot window
+ *   weekly    minAgeDays=30  maxAgeDays=180  — the long tail
+ *
+ * Widening the hot job to 180 days instead would have been the obvious move and
+ * is the wrong one. The query below orders `publishedAt` ASC under a
+ * `MAX_POSTS_PER_RUN` cap, so if the cap ever binds, the posts DROPPED are the
+ * newest — the only ones whose numbers are still moving. Multiplying that
+ * working set by ~8 moves a silent failure closer for no gain, because a
+ * 100-day-old post does not need refetching every 68 hours.
+ *
+ * What the long tail buys is not a denser daily series — a post's engagement
+ * lands by day 14 — it is that a post's LIFETIME total stops being frozen at
+ * whatever it happened to read on day 30. Without it, "top post by lifetime
+ * engagement" partly ranks by when the horizon caught each post.
  */
-export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<MetricsRefreshResult> {
+export async function fetchAllPostMetrics(
+  maxAgeDays: number = 30,
+  minAgeDays: number = 0,
+): Promise<MetricsRefreshResult> {
   const result: MetricsRefreshResult = {
     total: 0,
     notDue: 0,
@@ -460,9 +564,17 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
     errors: [],
   };
 
-  // Query published posts from the last N days
+  // Query published posts inside the age band. `maxAgeDays` bounds how far
+  // back we look; `minAgeDays` excludes posts the other schedule owns.
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - maxAgeDays);
+
+  // A range on the same field the query already orders by, so it is served by
+  // the existing (status ASC, publishedAt ASC) COLLECTION_GROUP index — no new
+  // index, and no risk of the silent zero-row failure the ASC comment below
+  // describes.
+  const youngestDate = minAgeDays > 0 ? new Date() : null;
+  if (youngestDate) youngestDate.setDate(youngestDate.getDate() - minAgeDays);
 
   // `posts` is a root-level collection; the collection-group query matches it
   // and keeps working if posts are ever nested.
@@ -471,7 +583,7 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
   // mid-loop. A silently truncated run leaves gaps in metrics_history, which is
   // exactly what the daily-rollup fallback ladder has to paper over — so when
   // the cap is hit, say so loudly.
-  const postsSnapshot = await adminDb
+  let query = adminDb
     .collectionGroup('posts')
     .where('status', '==', 'published')
     .where('publishedAt', '>=', cutoffDate)
@@ -480,9 +592,11 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
     // ordering is NOT served by it — verified against prd, where the DESC form
     // returns zero rows with no error, which would silently turn this cron into
     // a no-op. Do not "improve" this to desc without adding the index first.
-    .orderBy('publishedAt', 'asc')
-    .limit(MAX_POSTS_PER_RUN)
-    .get();
+    .orderBy('publishedAt', 'asc');
+
+  if (youngestDate) query = query.where('publishedAt', '<=', youngestDate);
+
+  const postsSnapshot = await query.limit(MAX_POSTS_PER_RUN).get();
 
   const posts = postsSnapshot.docs.map(hydratePost);
   result.total = posts.length;
@@ -492,6 +606,7 @@ export async function fetchAllPostMetrics(maxAgeDays: number = 30): Promise<Metr
       job: 'metrics_refresh',
       cap: MAX_POSTS_PER_RUN,
       max_age_days: maxAgeDays,
+      min_age_days: minAgeDays,
     });
   }
 
