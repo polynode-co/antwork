@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import base64
 import logging
+import math
+import os
 import re
 import threading
 import time
@@ -408,7 +410,6 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
         logger.warning("extract_video_thumbnail: download failed for %s: %s", url, exc)
         return None
 
-    import os
     import shutil
     import subprocess
     import tempfile
@@ -505,6 +506,105 @@ def extract_video_thumbnail_data_url(url: str) -> str | None:
 # binary), re-encode through Pillow for size, cache like everything else.
 _PDF_DOWNLOAD_CAP = 30 * 1024 * 1024  # Don't pull >30 MB PDFs for one page.
 _PDF_RENDER_SCALE = 1.5  # ~150 DPI — enough for a sharp 512px tile preview.
+
+
+def probe_video_duration_seconds(url: str) -> float | None:
+    """Video length in seconds, read with ffprobe. None when it can't be read.
+
+    Recorded on the media doc at upload so the publish guards can enforce the
+    platform's duration cap without downloading anything. Until this existed,
+    length was measured only inside the web app's publishers — after the post
+    was written, scheduled, dispatched and the bytes pulled down — so an
+    over-long clip came back as a failed post minutes later, addressed to
+    nobody. One prd user hit that on a 4:23 video against YouTube Shorts' 3:00.
+
+    Returns None for every uncertainty: no ffprobe, a blob we cannot read, a
+    container it does not understand, a non-finite result. Callers must treat
+    None as "do not block" — refusing a valid video because we could not
+    measure it is worse than the late rejection this replaces.
+    """
+    if not url or "firebasestorage.googleapis.com" not in url:
+        return None
+
+    m = re.search(r"/o/([^?]+)", url)
+    if not m:
+        return None
+    storage_path = unquote(m.group(1))
+    bucket_match = re.search(r"/b/([^/]+)/o/", url)
+    bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
+
+    import shutil
+    import subprocess
+    import tempfile
+
+    if not shutil.which("ffprobe"):
+        # ffprobe ships with ffmpeg, which the Dockerfile installs. Missing it
+        # means local dev without ffmpeg; the length simply stays unknown.
+        logger.info("probe_video_duration: ffprobe not on PATH; length unknown for %s", storage_path)
+        return None
+
+    try:
+        bucket = storage.bucket(bucket_name)
+        blob = bucket.blob(storage_path)
+        blob.reload()
+        if blob.size and blob.size > _VIDEO_DOWNLOAD_CAP:
+            logger.info(
+                "probe_video_duration: skipping %s (size %d > %d cap)",
+                storage_path, blob.size, _VIDEO_DOWNLOAD_CAP,
+            )
+            return None
+        raw = blob.download_as_bytes()
+    except Exception as exc:
+        # error-reporting: log-only — an unmeasured video is a supported state,
+        # not a defect. The publisher still checks length from the bytes.
+        logger.warning("probe_video_duration: could not read %s: %s", storage_path, exc)
+        return None
+
+    tmp_path: str | None = None
+    try:
+        # A temp file rather than stdin, for the same reason the thumbnail
+        # extractor uses one: an MP4 with its moov atom at the end (the common
+        # phone-export shape) cannot be parsed without seeking back.
+        with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
+            tmp.write(raw)
+            tmp_path = tmp.name
+
+        result = subprocess.run(
+            [
+                "ffprobe", "-v", "error",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                tmp_path,
+            ],
+            capture_output=True,
+            timeout=30,
+        )
+        if result.returncode != 0:
+            logger.info(
+                "probe_video_duration: ffprobe rc=%d for %s — length unknown",
+                result.returncode, storage_path,
+            )
+            return None
+
+        seconds = float(result.stdout.decode("utf-8", "replace").strip())
+        # "N/A" parses as a ValueError; inf and 0 are ffprobe's way of saying it
+        # does not know either.
+        if not math.isfinite(seconds) or seconds <= 0:
+            return None
+        return seconds
+    except (ValueError, subprocess.TimeoutExpired, OSError) as exc:
+        # error-reporting: log-only — same contract as above.
+        logger.warning("probe_video_duration: ffprobe failed for %s: %s", storage_path, exc)
+        return None
+    finally:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                # error-reporting: log-only — best-effort cleanup of our own
+                # temp file. Cloud Run's filesystem is per-instance and
+                # ephemeral, so a leaked temp file dies with the container.
+                pass
 
 
 def extract_pdf_thumbnail_data_url(url: str) -> str | None:

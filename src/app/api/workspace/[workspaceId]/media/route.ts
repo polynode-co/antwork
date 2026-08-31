@@ -92,7 +92,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     const body = await request.json();
-    const { url, name, type, size, tags } = body;
+    const { url, name, type, size, tags, durationSeconds } = body;
 
     // Use authenticated user ID instead of body parameter
     const userId = authenticatedUserId;
@@ -104,8 +104,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       );
     }
 
-    // Create media record
-    const mediaRef = await adminDb.collection('media').add({
+    // Create media record.
+    //
+    // `durationSeconds` is only written when the client actually measured it
+    // (videos, decodable container). It is deliberately absent rather than 0
+    // otherwise: the platform duration checks refuse only on a number they
+    // read, and a zero would read as "no length" everywhere downstream, not as
+    // "unknown".
+    const mediaDoc: Record<string, unknown> = {
       workspaceId,
       url,
       name,
@@ -115,7 +121,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       uploadedBy: userId,
       usedInPosts: 0,
       tags: tags || [],
-    });
+    };
+    if (typeof durationSeconds === 'number' && Number.isFinite(durationSeconds) && durationSeconds > 0) {
+      mediaDoc.durationSeconds = durationSeconds;
+    }
+
+    const mediaRef = await adminDb.collection('media').add(mediaDoc);
 
     return NextResponse.json({ 
       success: true, 

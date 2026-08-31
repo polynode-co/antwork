@@ -29,6 +29,13 @@ export interface LibraryMediaFile {
   /** Where it came from. Only an `uploaded` file has a document to delete. */
   source: 'uploaded' | 'post'
   tags?: string[]
+  /**
+   * Video length in seconds, recorded at upload. Undefined for images, for
+   * anything uploaded before duration capture existed, and for a `post`-sourced
+   * file, which has no library doc to carry it. Undefined means unknown, and
+   * the platform duration check treats unknown as "do not block".
+   */
+  durationSeconds?: number
 }
 
 interface MediaApiItem {
@@ -41,6 +48,7 @@ interface MediaApiItem {
   uploadedBy: string
   usedInPosts?: number
   tags?: string[]
+  durationSeconds?: number
 }
 
 export function useMediaLibrary(
@@ -89,6 +97,7 @@ export function useMediaLibrary(
             usedInPosts: m.usedInPosts || 0,
             source: 'uploaded',
             tags: m.tags || [],
+            durationSeconds: m.durationSeconds,
           })
         })
       }

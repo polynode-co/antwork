@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from datetime import datetime, timezone
 from typing import Any
 
@@ -897,6 +898,57 @@ def _derive_media_name(url_hint: str | None, mime_type: str) -> str:
     return f"upload.{ext}"
 
 
+def get_media_durations_by_url(workspace_id: str, urls: list[str]) -> dict[str, float]:
+    """Map each URL to the video length recorded on its library doc.
+
+    The counterpart of `get_media_types_by_url`, and it exists for the same
+    reason: the publish guards need a fact about the file that the URL does not
+    carry. Length is measured once at upload (the browser reads it in the
+    composer, ffprobe reads it here) and stored as `durationSeconds`, so
+    enforcing a platform's duration cap costs one indexed query rather than a
+    download.
+
+    Best-effort, and the failure direction is deliberate. A URL with no library
+    doc, or a file uploaded before duration capture existed, is simply absent
+    from the result — and an absent duration never blocks a publish. Any
+    Firestore failure returns what was gathered so far, for the same reason: a
+    lookup that fell over must not turn into a refusal.
+    """
+    found: dict[str, float] = {}
+    if not workspace_id or not urls:
+        return found
+
+    db = get_db()
+    # Firestore `in` takes at most 30 values per query.
+    unique = list(dict.fromkeys(u for u in urls if u))
+    for start in range(0, len(unique), 30):
+        chunk = unique[start:start + 30]
+        try:
+            query = (
+                db.collection("media")
+                .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+                .where(filter=FieldFilter("url", "in", chunk))
+            )
+            for doc in query.stream():
+                data = doc.to_dict() or {}
+                url = data.get("url")
+                seconds = data.get("durationSeconds")
+                if not isinstance(url, str) or not isinstance(seconds, (int, float)):
+                    continue
+                if isinstance(seconds, bool):
+                    continue
+                value = float(seconds)
+                if math.isfinite(value) and value > 0:
+                    found[url] = value
+        except Exception:
+            # error-reporting: log-only — degrades to "length unknown", which is
+            # a state the guard already handles by letting the post through.
+            logger.warning("get_media_durations_by_url failed for %s", workspace_id, exc_info=False)
+            return found
+
+    return found
+
+
 def register_media_record(
     workspace_id: str,
     url: str,
@@ -904,6 +956,7 @@ def register_media_record(
     mime_type: str,
     url_hint: str | None = None,
     thumbnail_base64: str | None = None,
+    duration_seconds: float | None = None,
 ) -> tuple[str, str]:
     """Write a workspace media doc and return (media_id, media_type).
 
@@ -920,6 +973,13 @@ def register_media_record(
     the picker's first-frame preview as `previewDataUrl`. Ignored for
     non-video types.
 
+    Pass `duration_seconds` on video uploads to persist the clip's length as
+    `durationSeconds`, which is what lets the publish guards enforce a
+    platform's duration cap without downloading the file. Omit it — do NOT
+    pass 0 — when the length could not be measured: an absent field reads as
+    "unknown" everywhere downstream and never blocks a publish, while a 0
+    would read as a real measurement.
+
     Type derivation prefers `url_hint` extension, then `mime_type`:
       - .pdf or application/pdf      → "document"
       - video/* or .mp4/.mov/.webm/… → "video"
@@ -935,6 +995,13 @@ def register_media_record(
         "type": media_type,
         "uploadedAt": SERVER_TIMESTAMP,
     }
+    if (
+        media_type == "video"
+        and duration_seconds is not None
+        and math.isfinite(duration_seconds)
+        and duration_seconds > 0
+    ):
+        doc_payload["durationSeconds"] = float(duration_seconds)
     if media_type == "video" and thumbnail_base64:
         thumb_clean = thumbnail_base64.strip()
         if thumb_clean.startswith("data:"):

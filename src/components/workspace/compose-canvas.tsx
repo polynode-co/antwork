@@ -31,6 +31,7 @@ import {
   Platform
 } from '@/lib/platforms/common/text-validations'
 import { StorageService } from '@/services/storage-service'
+import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import {
   consolidateChunks,
   rebuildTextFromChunks,
@@ -1651,7 +1652,14 @@ export function ComposeCanvas({
                   fileType = 'document'
                 }
 
-                // Save metadata to Firestore media collection
+                // Save metadata to Firestore media collection. The picker
+                // measured video length when the file was chosen, so the
+                // platform duration cap is enforceable from the doc alone
+                // afterwards — no download, no Cloud Task.
+                const durationSeconds = await resolveVideoDurationForUpload(
+                  mediaFile.file,
+                  mediaFile.durationSeconds
+                )
                 await fetch(`/api/workspace/${workspaceId}/media`, {
                   method: 'POST',
                   headers: {
@@ -1664,7 +1672,8 @@ export function ComposeCanvas({
                     type: fileType,
                     size: mediaFile.file.size,
                     userId: user.uid,
-                    tags: ['compose'] // Tag media from compose page
+                    tags: ['compose'], // Tag media from compose page
+                    durationSeconds,
                   })
                 })
 

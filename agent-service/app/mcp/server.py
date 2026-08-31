@@ -32,6 +32,7 @@ from app.firestore.posts import (
     create_draft_post,
     delete_media_item,
     get_media_by_id,
+    get_media_durations_by_url,
     get_media_types_by_url,
     get_post_by_id,
     get_post_metrics_history,
@@ -73,6 +74,7 @@ from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     finalize_signed_upload,
     mint_signed_upload_url,
+    probe_video_duration_seconds,
     upload_from_url,
     upload_image_to_storage,
     upload_size_cap_for_mime,
@@ -129,6 +131,31 @@ def _post_media_urls(post: dict) -> list[str]:
     return [u for u in urls if isinstance(u, str) and u]
 
 
+async def _measure_video_duration(url: str, mime_type: str | None) -> float | None:
+    """Video length to store alongside a fresh upload, or None if unmeasurable.
+
+    Runs once per video upload rather than once per publish, so the guards can
+    check a platform's duration cap from the media doc alone. Video only: it
+    downloads the object to run ffprobe on it, which is not a cost worth paying
+    for an image.
+
+    Never raises. Every failure — no ffprobe, an unreadable blob, a container
+    ffprobe does not know — is an unmeasured video, which the publish guards
+    treat as "do not block" and the web app's publisher still catches from the
+    bytes.
+    """
+    if not url or not (mime_type or "").lower().startswith("video/"):
+        return None
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(probe_video_duration_seconds, url), timeout=60
+        )
+    except (asyncio.TimeoutError, Exception):
+        # error-reporting: log-only — an unmeasured video is a supported state.
+        logger.warning("[MCP] video duration probe failed for %s; length unknown", url)
+        return None
+
+
 def _publish_blockers(post: dict) -> dict | None:
     """Platform rules that must hold before a post is dispatched. None = OK.
 
@@ -141,6 +168,12 @@ def _publish_blockers(post: dict) -> dict | None:
     type as a fallback for URLs that carry no usable one. That lookup is a
     Firestore read, so it only runs when the extension told us nothing —
     which, for anything uploaded through Antwork, is never.
+
+    Video length gets its own lookup, and unlike the type fallback it cannot be
+    read off the URL at all. It runs only when the target platform has a cap we
+    enforce AND the post actually has a video, so a LinkedIn text post costs
+    nothing. A video with no recorded length is not refused here — the web
+    app's publisher still measures it from the bytes.
     """
     platform = post.get("platform") or ""
     text = post.get("text") or (post.get("content") or {}).get("text")
@@ -154,7 +187,19 @@ def _publish_blockers(post: dict) -> dict | None:
     if unclassifiable:
         known_types = get_media_types_by_url(post.get("workspaceId") or "", unclassifiable)
 
-    media_problem = platform_rules.check_media_for_publish(platform, urls, known_types)
+    durations: dict[str, float] = {}
+    if urls and (platform_rules.PLATFORM_MEDIA_RULES.get(platform.lower()) or {}).get(
+        "maxVideoSeconds"
+    ):
+        video_urls = [
+            u for u in urls if platform_rules.classify_media(u, known_types) == "video"
+        ]
+        if video_urls:
+            durations = get_media_durations_by_url(post.get("workspaceId") or "", video_urls)
+
+    media_problem = platform_rules.check_media_for_publish(
+        platform, urls, known_types, durations
+    )
     if media_problem:
         return media_problem
 
@@ -3717,12 +3762,14 @@ async def attach_chatgpt_file(
                 )
             }
 
+        duration_seconds = await _measure_video_duration(url, file.mime_type)
         media_id, media_type = await asyncio.to_thread(
             register_media_record,
             wid,
             url,
             mime_type=file.mime_type or "application/octet-stream",
             url_hint=file.file_name or None,
+            duration_seconds=duration_seconds,
         )
 
         response: dict[str, Any] = {
@@ -3823,12 +3870,14 @@ async def upload_media(
             return {"error": "Upload timed out after 60 seconds."}
         logger.info("[MCP upload_media] Uploaded to: %s", url)
 
+        duration_seconds = await _measure_video_duration(url, mime_type)
         media_id, media_type = await asyncio.to_thread(
             register_media_record,
             wid,
             url,
             mime_type=mime_type,
             url_hint=image_url,
+            duration_seconds=duration_seconds,
         )
         logger.info("[MCP upload_media] Media doc created: %s (type=%s)", media_id, media_type)
         return {"success": True, "url": url, "mediaId": media_id, "type": media_type}
@@ -3935,12 +3984,14 @@ async def upload_media_inline(
             return {"error": "Upload timed out after 60 seconds."}
         logger.info("[MCP upload_media_inline] Uploaded to: %s", url)
 
+        duration_seconds = await _measure_video_duration(url, mime_type)
         media_id, media_type = await asyncio.to_thread(
             register_media_record,
             wid,
             url,
             mime_type=mime_type,
             thumbnail_base64=thumbnail_base64,
+            duration_seconds=duration_seconds,
         )
         logger.info("[MCP upload_media_inline] Media doc created: %s (type=%s)", media_id, media_type)
         return {"success": True, "url": url, "mediaId": media_id, "type": media_type}
@@ -4198,12 +4249,14 @@ async def register_uploaded_media(
         }
     download_url, actual_size = result
 
+    duration_seconds = await _measure_video_duration(download_url, mime_type)
     media_id, media_type = await asyncio.to_thread(
         register_media_record,
         wid,
         download_url,
         mime_type=mime_type,
         url_hint=None,
+        duration_seconds=duration_seconds,
     )
     logger.info(
         "[MCP register_uploaded_media] workspace=%s media_id=%s type=%s size=%d",

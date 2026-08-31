@@ -6,7 +6,11 @@
  * only prove the code calls itself.
  */
 import { readVideoDurationSeconds, formatDuration } from '@/lib/platforms/common/video-metadata'
-import { checkVideoDuration } from '@/lib/platforms/common/video-duration-check'
+import {
+  checkDurationSeconds,
+  checkVideoDuration,
+  maxDurationSecondsFor,
+} from '@/lib/platforms/common/video-duration-check'
 
 /** A box: [4-byte size][4-char type][payload]. */
 function box(type: string, payload: Buffer): Buffer {
@@ -153,6 +157,82 @@ describe('checkVideoDuration', () => {
 
   it('does not block for a platform with no duration cap', () => {
     expect(checkVideoDuration('myspace', over)).toBeNull()
+  })
+})
+
+describe('checkDurationSeconds', () => {
+  /**
+   * The pre-publish path. `checkVideoDuration` above needs the bytes, which
+   * only the publisher has — by which point the post is already written,
+   * scheduled and dispatched. This one takes a length that was measured at
+   * upload, so the composer, `posts/create` and MCP can all refuse before any
+   * of that happens.
+   */
+  it('refuses a video longer than the platform cap', () => {
+    // The prd case, 2026-08-30: a 4:23 clip on a YouTube Shorts post.
+    const error = checkDurationSeconds('youtube', 263)
+    expect(error).toContain('4:23')
+    expect(error).toContain('3:00')
+  })
+
+  it('allows a video inside the cap', () => {
+    expect(checkDurationSeconds('youtube', 120)).toBeNull()
+  })
+
+  it('allows a second of slack for container rounding', () => {
+    expect(checkDurationSeconds('youtube', 180.5)).toBeNull()
+    expect(checkDurationSeconds('youtube', 182)).not.toBeNull()
+  })
+
+  it('never blocks on a length it does not have', () => {
+    // The case that matters most. An unmeasured video must reach the
+    // publisher's own check rather than being refused on a number we invented.
+    expect(checkDurationSeconds('youtube', null)).toBeNull()
+    expect(checkDurationSeconds('youtube', undefined)).toBeNull()
+    expect(checkDurationSeconds('youtube', 0)).toBeNull()
+    expect(checkDurationSeconds('youtube', NaN)).toBeNull()
+    expect(checkDurationSeconds('youtube', Infinity)).toBeNull()
+  })
+
+  it('ignores a platform it does not know', () => {
+    expect(checkDurationSeconds('myspace', 99999)).toBeNull()
+  })
+
+  it('honours TikTok\'s per-creator override', () => {
+    // 300s is inside TikTok's own 600s spec but outside what this creator may
+    // post, and creator_info is the only source for that.
+    expect(checkDurationSeconds('tiktok', 300)).toBeNull()
+    expect(checkDurationSeconds('tiktok', 300, { overrideMaxSeconds: 60 })).toContain('1:00')
+  })
+
+  it('names the account rather than the platform when given one', () => {
+    expect(checkDurationSeconds('youtube', 400, { displayName: 'Antwork Clips' })).toContain(
+      'Antwork Clips'
+    )
+  })
+
+  it('agrees with the buffer path on the same video', () => {
+    // One rule, two entry points: a 200s clip must produce the same sentence
+    // whether the length came from the container or from the media doc.
+    const over = mp4(box('mvhd', mvhdV0(1000, 200_000))) // 200s
+    expect(checkVideoDuration('youtube', over)).toEqual(checkDurationSeconds('youtube', 200))
+  })
+})
+
+describe('maxDurationSecondsFor', () => {
+  it('reads the caps from the shared rules file', () => {
+    expect(maxDurationSecondsFor('youtube')).toBe(180)
+    expect(maxDurationSecondsFor('x')).toBe(140)
+    expect(maxDurationSecondsFor('tiktok')).toBe(600)
+  })
+
+  it('is null for a platform we do not cap', () => {
+    expect(maxDurationSecondsFor('myspace')).toBeNull()
+  })
+
+  it('lets callers skip the lookup entirely when there is no cap', () => {
+    // `posts/create` uses this to decide whether a Firestore read is worth it.
+    expect(maxDurationSecondsFor('pinterest')).toBe(900)
   })
 })
 

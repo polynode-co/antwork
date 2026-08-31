@@ -127,6 +127,81 @@ class TestCountsAreNotEnforced:
         assert rules.media_rules_for("tiktok")["maxMediaItems"] == 1
 
 
+class TestVideoDuration:
+    """Length caps, from the duration recorded on the media doc at upload.
+
+    The failure this closes: a prd user attached a 4:23 clip to a YouTube
+    Shorts post on 2026-08-30. Nothing measured it until the Cloud Task had
+    downloaded the file, so the refusal arrived as a failed post minutes after
+    they had gone.
+    """
+
+    @pytest.mark.parametrize("seconds,expected", [
+        (30, "30s"),
+        (59.4, "59s"),
+        (60, "1:00"),
+        (140, "2:20"),
+        (263, "4:23"),
+    ])
+    def test_format_duration(self, seconds, expected):
+        assert rules.format_duration(seconds) == expected
+
+    def test_over_the_cap_is_refused(self):
+        # YouTube Shorts: 180s.
+        problem = rules.check_media_for_publish("youtube", [VIDEO], None, {VIDEO: 263})
+        assert problem is not None
+        assert problem["error"] == "video_too_long"
+        assert "4:23" in problem["message"]
+        assert "3:00" in problem["message"]
+        assert problem["maxDurationSeconds"] == 180
+        assert problem["mediaUrl"] == VIDEO
+
+    def test_under_the_cap_passes(self):
+        assert rules.check_media_for_publish("youtube", [VIDEO], None, {VIDEO: 120}) is None
+
+    def test_one_second_of_slack(self):
+        # Container durations carry rounding; refusing 180.5s against a 180s cap
+        # would be our arithmetic, not YouTube's rule.
+        assert rules.check_duration_seconds("youtube", 180.5) is None
+        assert rules.check_duration_seconds("youtube", 182) is not None
+
+    def test_unmeasured_video_never_blocks(self):
+        # THE important case. A duration we could not read must fall through to
+        # the publisher's own check rather than becoming a refusal.
+        assert rules.check_media_for_publish("youtube", [VIDEO], None, {}) is None
+        assert rules.check_media_for_publish("youtube", [VIDEO], None, None) is None
+        assert rules.check_duration_seconds("youtube", None) is None
+        assert rules.check_duration_seconds("youtube", 0) is None
+        assert rules.check_duration_seconds("youtube", float("inf")) is None
+
+    def test_platform_without_a_cap_ignores_duration(self):
+        # LinkedIn's video spec has maxDurationSeconds, X's is 140 — but a
+        # platform whose spec carries none must never refuse on length.
+        assert rules.PLATFORM_MEDIA_RULES["facebook"]["maxVideoSeconds"] == 1200
+        assert rules.check_duration_seconds("facebook", 600) is None
+
+    def test_caps_come_from_the_shared_rules_file(self):
+        # Not hand-copied. If platform-rules.json moves, these move with it.
+        assert rules.PLATFORM_MEDIA_RULES["youtube"]["maxVideoSeconds"] == 180
+        assert rules.PLATFORM_MEDIA_RULES["x"]["maxVideoSeconds"] == 140
+        assert rules.PLATFORM_MEDIA_RULES["linkedin"]["maxVideoSeconds"] == 1800
+
+    def test_duration_is_checked_after_the_type_problems(self):
+        # A post carrying both a PDF Threads cannot render and an over-long
+        # video reports the PDF: trimming the clip would not make it
+        # publishable, so the length is not the thing to say first. (X is not
+        # the example here — it carries a `document` spec because its publisher
+        # renders PDF pages to PNG.)
+        problem = rules.check_media_for_publish("threads", [PDF, VIDEO], None, {VIDEO: 900})
+        assert problem is not None
+        assert problem["error"] == "unsupported_media"
+
+    def test_only_videos_are_measured(self):
+        # A duration recorded against an image (it should not be, but the map is
+        # keyed by URL) must not be read as a video length.
+        assert rules.check_media_for_publish("instagram", [IMAGE], None, {IMAGE: 99999}) is None
+
+
 class TestPlatformSettings:
     """TikTok will not take a post without an audience the creator picked."""
 

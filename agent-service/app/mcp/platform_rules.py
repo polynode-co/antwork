@@ -22,6 +22,7 @@ the build if the copy goes stale.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -44,9 +45,9 @@ def _derive_media_rules() -> dict[str, dict]:
       "media"   — an image OR a video satisfies it (a required image type):
                   Instagram, Pinterest
 
-    Deliberately narrow: sizes, resolutions, aspect ratios and durations stay
-    in the JSON but are not projected here, because nothing in either service
-    enforces them (see the note on `check_media_for_publish`).
+    `maxVideoSeconds` rides along because the web app DOES enforce it — see
+    `check_media_for_publish`. Sizes, resolutions and aspect ratios still stay
+    in the JSON unprojected, because nothing enforces those.
     """
     derived: dict[str, dict] = {}
     for name, spec in _RULES["platforms"].items():
@@ -62,6 +63,7 @@ def _derive_media_rules() -> dict[str, dict]:
             "requires": requires,
             "supports": set(media_types),
             "maxTotalItems": spec["maxTotalItems"],
+            "maxVideoSeconds": media_types.get("video", {}).get("maxDurationSeconds"),
         }
     return derived
 
@@ -206,6 +208,48 @@ def media_rules_for(platform: str) -> dict | None:
     }
 
 
+def format_duration(seconds: float) -> str:
+    """Human-friendly duration for a message: "2:20", "45s".
+
+    Mirrors `formatDuration` in `src/lib/platforms/common/video-metadata.ts`, so
+    the composer, the publisher and this guard all phrase the same refusal the
+    same way.
+    """
+    whole = round(seconds)
+    if whole < 60:
+        return f"{whole}s"
+    minutes, rest = divmod(whole, 60)
+    return f"{minutes}:{rest:02d}"
+
+
+def check_duration_seconds(platform: str, seconds: float | None) -> str | None:
+    """Message when a video is longer than the platform allows, else None.
+
+    Mirrors `checkDurationSeconds` (video-duration-check.ts), including the one
+    second of slack: container durations carry rounding, and refusing a 140.02s
+    clip against a 140s cap would be our arithmetic, not the platform's rule.
+
+    `seconds` of None means we never measured it, and that never blocks. The web
+    app's publisher still measures from the bytes as a backstop.
+    """
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    if not rule:
+        return None
+    max_seconds = rule.get("maxVideoSeconds")
+    if not max_seconds:
+        return None
+    if seconds is None or not isinstance(seconds, (int, float)) or isinstance(seconds, bool):
+        return None
+    if not math.isfinite(seconds) or seconds <= 0:
+        return None
+    if seconds <= max_seconds + 1:
+        return None
+    return (
+        f"This video is {format_duration(seconds)} long and {rule['displayName']} "
+        f"accepts up to {format_duration(max_seconds)}. Trim it before publishing."
+    )
+
+
 def _requirement_message(display_name: str, requires: str) -> str:
     if requires == "video":
         return (
@@ -222,11 +266,12 @@ def check_media_for_publish(
     platform: str,
     media_urls: list[str] | None,
     known_types: dict[str, str] | None = None,
+    durations: dict[str, float] | None = None,
 ) -> dict | None:
     """Validate a post's media against its platform. None means OK.
 
     Returns the error payload a publish/schedule tool should hand straight back
-    to the model. Two checks, both mirroring the web app:
+    to the model. Three checks, all mirroring the web app:
 
       1. required media missing — the compose validation bar's three-way branch
          (validation-bar.tsx), which is stricter than posts/create's presence-
@@ -234,14 +279,21 @@ def check_media_for_publish(
          an image attached and no video still fails (tiktok/publisher.ts:120).
       2. attached media the platform can't render at all, e.g. a PDF on X
          (findUnsupportedMediaForPlatform, enforced by posts/create).
+      3. a video longer than the platform accepts, from the length recorded on
+         the media doc at upload (`durations`, from get_media_durations_by_url).
+         The web app enforces the same cap in `posts/create` and, as a
+         backstop for media with no recorded length, inside the publishers
+         themselves.
 
-    Deliberately NOT checked: item counts, file sizes, resolutions, aspect
-    ratios and durations. `PLATFORM_SPECS` carries all of them but the web
-    app's own validators for them (`isMediaCountValid`, `isFileSizeValid`,
+    Deliberately NOT checked: item counts, file sizes, resolutions and aspect
+    ratios. `PLATFORM_SPECS` carries all of them but the web app's own
+    validators for them (`isMediaCountValid`, `isFileSizeValid`,
     `validateImageDimensions`, `canMixMediaTypes`) are called from nowhere —
     they are dead code. Enforcing them here would make MCP refuse posts the
     web app publishes happily, which is not parity, it's a new restriction.
     `maxMediaItems` still rides along on `media_rules_for` as information.
+    Duration is different, and that is why it is checked: the web app really
+    does refuse on it, just far too late to help anyone.
     """
     rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
     if not rule:
@@ -281,6 +333,29 @@ def check_media_for_publish(
             "unsupportedTypes": unsupported,
             "supportedMedia": sorted(rule["supports"]),
         }
+
+    # Length, for whatever we measured at upload. An unmeasured video yields
+    # None from check_duration_seconds and falls through to the publisher's own
+    # check on the bytes — refusing here on a length we never read would turn a
+    # parser gap into a rejected post.
+    for url, media_type in zip(urls, types):
+        if media_type != "video":
+            continue
+        too_long = check_duration_seconds(platform, (durations or {}).get(url))
+        if too_long:
+            return {
+                "error": "video_too_long",
+                "message": too_long,
+                "platform": platform,
+                "mediaUrl": url,
+                "durationSeconds": (durations or {}).get(url),
+                "maxDurationSeconds": rule.get("maxVideoSeconds"),
+                "howToFix": (
+                    "Trim the video and attach the shorter cut, or move this post to a "
+                    "platform with a longer limit. Do NOT retry publishing as-is — the "
+                    "platform rejects it every time."
+                ),
+            }
 
     return None
 

@@ -24,6 +24,7 @@ import { AppEmptyState } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
+import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selection-dialog'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -211,6 +212,11 @@ export default function MediaPage() {
           else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))
             fileType = 'document'
 
+          // Measured here rather than at publish time: a video's length is the
+          // one platform limit nothing enforced until the Cloud Task had
+          // already downloaded the file and the user had left.
+          const durationSeconds = await resolveVideoDurationForUpload(file)
+
           const token = await user.getIdToken()
           await fetch(`/api/workspace/${workspaceId}/media`, {
             method: 'POST',
@@ -225,6 +231,7 @@ export default function MediaPage() {
               size: file.size,
               userId: user.uid,
               tags: [],
+              durationSeconds,
             }),
           })
         })

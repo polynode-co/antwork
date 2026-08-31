@@ -11,6 +11,7 @@ import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
+import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
@@ -597,7 +598,12 @@ export default function ComposePage() {
         fileType = 'video'
       }
       
-      // Save metadata to Firestore media collection
+      // Save metadata to Firestore media collection. The picker usually
+      // measured the video already, so this is a lookup rather than a decode.
+      const durationSeconds = await resolveVideoDurationForUpload(
+        mediaFile.file,
+        mediaFile.durationSeconds
+      )
       const token = await user.getIdToken()
       await fetch(`/api/workspace/${workspaceId}/media`, {
         method: 'POST',
@@ -611,7 +617,8 @@ export default function ComposePage() {
           type: fileType,
           size: mediaFile.file.size,
           userId: user.uid,
-          tags: ['compose'] // Tag media from compose page
+          tags: ['compose'], // Tag media from compose page
+          durationSeconds,
         })
       })
       

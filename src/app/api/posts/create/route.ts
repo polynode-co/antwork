@@ -3,6 +3,8 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
+import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
+import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
@@ -120,6 +122,19 @@ export async function POST(request: NextRequest) {
       // Check each platform to see if it requires media
       const platformsMissingMedia: string[] = [];
       const unsupportedMediaErrors: string[] = [];
+      const overLengthVideoErrors: string[] = [];
+
+      // Video lengths, for the platform duration caps. Read once for the whole
+      // request and only when a target platform actually has a cap we enforce
+      // and there is media to measure — LinkedIn's 30-minute ceiling is not
+      // worth a Firestore query.
+      let mediaDurations: Map<string, number> | null = null;
+      const durationsFor = async (): Promise<Map<string, number>> => {
+        if (!mediaDurations) {
+          mediaDurations = await getMediaDurationsByUrl(workspaceId, mediaUrls);
+        }
+        return mediaDurations;
+      };
 
       for (const platformOrId of platforms) {
         // Skip if it's not a string
@@ -175,6 +190,25 @@ export async function POST(request: NextRequest) {
             unsupportedMediaErrors.push(`${displayName} does not support ${types} files`);
           }
         }
+
+        // Reject a video the platform will refuse for its length. Until now
+        // this was measured inside the publisher, which meant the post was
+        // written, scheduled, dispatched and downloaded before anyone learned
+        // it could never publish — and by then the user had left.
+        //
+        // Only ever refuses on a duration we recorded at upload. An unknown
+        // length falls through to the publisher's own check, exactly as before.
+        if (hasMedia && maxDurationSecondsFor(platformName)) {
+          const durations = await durationsFor();
+          for (const url of mediaUrls) {
+            // Deliberately the platform's display name rather than the
+            // account's: "YouTube Shorts accepts up to 3:00" names the rule,
+            // and with two accounts on different platforms it is the only way
+            // to tell which one refused.
+            const problem = checkDurationSeconds(platformName, durations.get(url));
+            if (problem) overLengthVideoErrors.push(problem);
+          }
+        }
       }
 
       // If any platforms require media but none is provided, fail BEFORE creating post in Firestore
@@ -200,6 +234,20 @@ export async function POST(request: NextRequest) {
           {
             error: errorMessage,
             details: 'Remove the attachment or unselect the platform(s) that do not support this file type.'
+          },
+          { status: 400 }
+        );
+      }
+
+      if (overLengthVideoErrors.length > 0) {
+        // Distinct messages only: the same clip over the same cap on two
+        // accounts is one thing to fix, not two.
+        const messages = Array.from(new Set(overLengthVideoErrors));
+        console.error('❌ Validation failed: video too long for target platform(s):', messages);
+        return NextResponse.json(
+          {
+            error: messages[0],
+            details: messages.join(' '),
           },
           { status: 400 }
         );

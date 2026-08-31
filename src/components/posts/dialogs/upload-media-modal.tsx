@@ -18,6 +18,8 @@ import {
 } from '@/components/media/media-toolbar'
 import { formatBytes, resolveMediaKind } from '@/lib/media/media-display'
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
+import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
+import { checkDurationSeconds } from '@/lib/platforms/common/video-duration-check'
 import { MediaFile } from '@/components/ui/media-upload'
 import { validateMediaForPlatform, type MediaType } from '@/lib/platforms/client'
 
@@ -147,7 +149,16 @@ export function UploadMediaModal({
    * in.
    */
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [uploads, setUploads] = useState<Array<{ file: File; url: string }>>([])
+  /**
+   * Files staged for upload, with their measured video length.
+   *
+   * `durationSeconds` is `undefined` while the browser is still decoding and
+   * `null` once we know we cannot read it. Only a number ever blocks — see
+   * `video-duration-probe.ts`.
+   */
+  const [uploads, setUploads] = useState<
+    Array<{ file: File; url: string; durationSeconds?: number | null }>
+  >([])
   const [dragActive, setDragActive] = useState(false)
   const [query, setQuery] = useState('')
   const [typeTab, setTypeTab] = useState<MediaTypeTab>('all')
@@ -214,10 +225,21 @@ export function UploadMediaModal({
       accepted.push(file)
     }
     if (accepted.length > 0) {
-      setUploads((prev) => [
-        ...prev,
-        ...accepted.map((file) => ({ file, url: URL.createObjectURL(file) })),
-      ])
+      const staged = accepted.map((file) => ({ file, url: URL.createObjectURL(file) }))
+      setUploads((prev) => [...prev, ...staged])
+
+      // Measure video length in the background. The object URL is unique per
+      // staged file, so it identifies the row even after the list is reordered
+      // or another batch is added; a file removed before its decode finishes
+      // simply matches nothing.
+      for (const entry of staged) {
+        if (!entry.file.type.startsWith('video/')) continue
+        void readVideoDurationFromFile(entry.file).then((durationSeconds) => {
+          setUploads((prev) =>
+            prev.map((u) => (u.url === entry.url ? { ...u, durationSeconds } : u))
+          )
+        })
+      }
     }
   }
 
@@ -280,22 +302,78 @@ export function UploadMediaModal({
     [existingMediaFiles]
   )
 
+  /**
+   * The duration refusal for a video, or null when it is fine or unmeasured.
+   *
+   * Same "fits any target" shape as `validateMediaForPlatform` above: with two
+   * accounts selected, a clip only has to be publishable to one of them. The
+   * message names the first platform that refuses it, which is the one the user
+   * has to act on.
+   *
+   * A `durationSeconds` of undefined (still decoding) or null (undecodable)
+   * returns null — `checkDurationSeconds` refuses only on a number it read.
+   */
+  const durationRefusal = useCallback(
+    (durationSeconds: number | null | undefined): string | null => {
+      if (platformNames.length === 0) return null
+      if (typeof durationSeconds !== 'number') return null
+
+      const refusals: string[] = []
+      for (const platform of platformNames) {
+        const problem = checkDurationSeconds(platform, durationSeconds)
+        // Publishable to at least one target is enough.
+        if (!problem) return null
+        refusals.push(problem)
+      }
+      return refusals[0] ?? null
+    },
+    [platformNames]
+  )
+
   const misfitCount = useMemo(() => {
-    if (platformNames.length === 0 || uploads.length === 0) return 0
-    return uploads.filter(
-      ({ file }) =>
+    if (platformNames.length === 0) return 0
+    const badUploads = uploads.filter(
+      ({ file, durationSeconds }) =>
         !platformNames.some(
           (platform) => validateMediaForPlatform(platform, file, existingForValidation).valid
-        )
+        ) || durationRefusal(durationSeconds) !== null
     ).length
-  }, [platformNames, uploads, existingForValidation])
+    // A library video is checked too. Its length was recorded at upload, so
+    // this costs nothing and closes the gap that picking an already-uploaded
+    // clip used to walk straight through.
+    const badLibrary = Array.from(selected).filter((id) => {
+      const item = libraryFiles.find((m) => m.id === id)
+      return item ? durationRefusal(item.durationSeconds) !== null : false
+    }).length
+    return badUploads + badLibrary
+  }, [
+    platformNames,
+    uploads,
+    existingForValidation,
+    durationRefusal,
+    selected,
+    libraryFiles,
+  ])
 
   const handleConfirm = () => {
     const chosen: MediaFile[] = []
+    const rejected: string[] = []
+    // Duration refusals are reported verbatim rather than folded into the
+    // generic "not valid for these platforms" toast: "this video is 4:23 and
+    // YouTube Shorts accepts up to 3:00" tells the user what to do, and a
+    // count does not.
+    const tooLong: string[] = []
 
     for (const id of Array.from(selected)) {
       const item = libraryFiles.find((m) => m.id === id)
       if (!item) continue
+
+      const overLength = durationRefusal(item.durationSeconds)
+      if (overLength) {
+        tooLong.push(overLength)
+        continue
+      }
+
       chosen.push({
         file: new File([], item.name),
         preview: item.url,
@@ -308,15 +386,21 @@ export function UploadMediaModal({
                 ? 'pdf'
                 : 'other',
         firebaseUrl: item.url,
+        durationSeconds: item.durationSeconds,
       })
     }
 
-    const rejected: string[] = []
-    for (const { file } of uploads) {
+    for (const { file, durationSeconds } of uploads) {
       let type: MediaFile['type'] = 'other'
       if (file.type.startsWith('image/')) type = 'image'
       else if (file.type.startsWith('video/')) type = 'video'
       else if (file.type === 'application/pdf') type = 'pdf'
+
+      const overLength = durationRefusal(durationSeconds)
+      if (overLength) {
+        tooLong.push(overLength)
+        continue
+      }
 
       const fits =
         platformNames.length === 0 ||
@@ -328,9 +412,13 @@ export function UploadMediaModal({
       // modal revokes ours, and `compose-canvas` revokes what it is handed once
       // the file reaches Storage. Passing one URL to both owners means whoever
       // finishes first breaks the other's preview.
-      if (fits) chosen.push({ file, preview: URL.createObjectURL(file), type })
+      if (fits) chosen.push({ file, preview: URL.createObjectURL(file), type, durationSeconds })
       else rejected.push(file.name)
     }
+
+    // One toast per distinct refusal — two clips over the same cap say the same
+    // sentence, and repeating it teaches nothing.
+    Array.from(new Set(tooLong)).forEach((message) => toast.error(message))
 
     if (rejected.length === 1) {
       toast.error(t('errors.fileNotValidForPlatforms', { fileName: rejected[0] }))
@@ -339,7 +427,7 @@ export function UploadMediaModal({
     }
 
     if (chosen.length === 0) {
-      if (rejected.length === 0) toast.error(t('errors.noFilesSelected'))
+      if (rejected.length === 0 && tooLong.length === 0) toast.error(t('errors.noFilesSelected'))
       return
     }
 
