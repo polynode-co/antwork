@@ -69,10 +69,39 @@ export class StorageService {
       throw new Error(detail.error || `Failed to authorize upload (${res.status})`);
     }
 
-    const { uploadUrl, publicUrl } = await res.json();
+    const authorization = await res.json();
+
+    // A server that cannot sign — a developer on a plain
+    // `gcloud auth application-default login` credential, which is a user and
+    // therefore unsignable — sends the bytes through itself instead. Deployed,
+    // that branch does not exist: `upload-url` answers 500 rather than hiding a
+    // real misconfiguration behind a slower path.
+    if (authorization.mode === 'proxy') {
+      const posted = await fetch(authorization.uploadPath, {
+        method: 'POST',
+        headers: {
+          'Content-Type': contentType,
+          'x-workspace-id': workspaceId,
+          'x-file-name': file.name,
+          'x-upload-kind': kind,
+          ...(await this.authHeader()),
+        },
+        body: file,
+      });
+
+      if (!posted.ok) {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
+        const detail = await posted.json().catch(() => ({}));
+        throw new Error(detail.error || `Upload failed (${posted.status})`);
+      }
+
+      const { publicUrl } = await posted.json();
+      return publicUrl;
+    }
 
     // Content-Type is bound into the v4 signature — it must match exactly.
-    const put = await fetch(uploadUrl, {
+    const put = await fetch(authorization.uploadUrl, {
       method: 'PUT',
       headers: { 'Content-Type': contentType },
       body: file,
@@ -82,7 +111,7 @@ export class StorageService {
       throw new Error(`Upload failed (${put.status})`);
     }
 
-    return publicUrl;
+    return authorization.publicUrl;
   }
 
   /**

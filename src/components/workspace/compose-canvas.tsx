@@ -286,16 +286,30 @@ export function ComposeCanvas({
   // In compose mode, update local state
   // Uses ref for editPlatforms to keep callback identity stable
   const setEditPlatforms = React.useCallback((value: string[] | ((prev: string[]) => string[])) => {
+    // Resolved HERE, against the ref, in both modes — never handed to React as
+    // an updater function. React may call an updater during render (it re-runs
+    // them on re-render, and twice under StrictMode), so anything a caller puts
+    // inside one runs during render too. That is how a `setEditPlatforms(prev =>
+    // { ...; onDraftUpdate(...) })` in the add and remove handlers ended up
+    // calling setState on ComposePage mid-render:
+    //
+    //   Cannot update a component (`ComposePage`) while rendering a different
+    //   component (`ComposeCanvas`)
+    //
+    // Resolving eagerly means the value is computed exactly once, at the call,
+    // and the handlers keep their side effects outside the state update where
+    // they belong.
+    const newValue = typeof value === 'function' ? value(editPlatformsRefLocal.current) : value
+    // Update the ref immediately so subsequent calls in the same synchronous
+    // loop (e.g. multiple onPlatformRemove calls during section switching) see
+    // the correct value. Now maintained in BOTH modes, not just review — the
+    // compose branch used to leave it stale until the next render.
+    editPlatformsRefLocal.current = newValue
+
     if (mode === 'review' && onPlatformsChange) {
-      // In review mode, compute new value and pass to parent
-      const newValue = typeof value === 'function' ? value(editPlatformsRefLocal.current) : value
-      // Update ref immediately so subsequent calls in the same synchronous loop
-      // (e.g. multiple onPlatformRemove calls during section switching) see the correct value
-      editPlatformsRefLocal.current = newValue
       onPlatformsChange(newValue)
     } else {
-      // In compose mode, update local state
-      setEditPlatformsLocal(value)
+      setEditPlatformsLocal(newValue)
     }
   }, [mode, onPlatformsChange])
 
@@ -400,13 +414,14 @@ export function ComposeCanvas({
         return firebaseUrl
       })
       const uploadedUrls = await Promise.all(uploadPromises)
-      setKeptMediaUrls(prev => {
-        const updated = [...prev, ...uploadedUrls]
-        if (mode === 'compose' && onDraftUpdate && draftPost) {
-          onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updated } })
-        }
-        return updated
-      })
+      // Computed and persisted OUTSIDE the updater. React may run an updater
+      // during render, so a side effect inside one calls setState on ComposePage
+      // mid-render — the same defect the platform handlers had.
+      const updatedMediaUrls = [...keptMediaUrlsRef.current, ...uploadedUrls]
+      setKeptMediaUrls(updatedMediaUrls)
+      if (mode === 'compose' && onDraftUpdate && draftPost) {
+        onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updatedMediaUrls } })
+      }
       toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
     } catch (error) {
       reportHandledError(error, 'compose_canvas.paste_upload')
@@ -1078,33 +1093,37 @@ export function ComposeCanvas({
   // drift. Single-account: the radio logic in compose-actions clears any prior
   // selection before calling add, so this just pushes the new account.
   const handlePlatformAdd = React.useCallback((platformId: string) => {
-    setEditPlatforms(prev => {
-      const updated = [...prev, platformId]
-      if (mode === 'compose' && onDraftUpdate && draftPost) {
-        // Reported, and the tier matters here: unlike the text updates above
-        // there is NO toast. The account the user just picked silently fails to
-        // persist, they see it selected, and it is gone on reload.
-        onDraftUpdate({ accountId: platformId }).catch((error) =>
-          reportHandledError(error, 'compose_canvas.draft_account_add')
-        )
-      }
-      return updated
-    })
-  }, [mode, onDraftUpdate, draftPost])
+    setEditPlatforms(prev => [...prev, platformId])
+
+    // OUTSIDE the state update. This used to sit inside the updater, which
+    // React is free to run during render — and did, so picking an account
+    // called setState on ComposePage mid-render. The persist does not need the
+    // previous value anyway; it only ever wrote `platformId`.
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      // Reported, and the tier matters here: unlike the text updates above
+      // there is NO toast. The account the user just picked silently fails to
+      // persist, they see it selected, and it is gone on reload.
+      onDraftUpdate({ accountId: platformId }).catch((error) =>
+        reportHandledError(error, 'compose_canvas.draft_account_add')
+      )
+    }
+  }, [mode, onDraftUpdate, draftPost, setEditPlatforms])
 
   const handlePlatformRemove = React.useCallback((platformOrId: string) => {
-    setEditPlatforms(prev => {
-      const updated = prev.filter(p => p !== platformOrId)
-      if (mode === 'compose' && onDraftUpdate && draftPost) {
-        // Reported for the same reason as the add path: silent, and the user
-        // believes the change stuck.
-        onDraftUpdate({ accountId: updated[0] ?? undefined }).catch((error) =>
-          reportHandledError(error, 'compose_canvas.draft_account_remove')
-        )
-      }
-      return updated
-    })
-  }, [mode, onDraftUpdate, draftPost])
+    setEditPlatforms(prev => prev.filter(p => p !== platformOrId))
+
+    // Reads the ref AFTER the update, which `setEditPlatforms` has already
+    // written — the reason it now maintains that ref in compose mode too. Same
+    // reason as the add path: the side effect must not live inside an updater
+    // React can run during render.
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      // Reported for the same reason as the add path: silent, and the user
+      // believes the change stuck.
+      onDraftUpdate({ accountId: editPlatformsRefLocal.current[0] ?? undefined }).catch((error) =>
+        reportHandledError(error, 'compose_canvas.draft_account_remove')
+      )
+    }
+  }, [mode, onDraftUpdate, draftPost, setEditPlatforms])
 
   // If no post in review mode, show empty state
   // In compose mode, we always show the canvas even if draftPost is empty
@@ -1347,13 +1366,14 @@ export function ComposeCanvas({
                           return firebaseUrl
                         })
                         const uploadedUrls = await Promise.all(uploadPromises)
-                        setKeptMediaUrls(prev => {
-                          const updated = [...prev, ...uploadedUrls]
-                          if (mode === 'compose' && onDraftUpdate && draftPost) {
-                            onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updated } })
-                          }
-                          return updated
-                        })
+                        // Computed and persisted OUTSIDE the updater. React may run an updater
+                        // during render, so a side effect inside one calls setState on ComposePage
+                        // mid-render — the same defect the platform handlers had.
+                        const updatedMediaUrls = [...keptMediaUrlsRef.current, ...uploadedUrls]
+                        setKeptMediaUrls(updatedMediaUrls)
+                        if (mode === 'compose' && onDraftUpdate && draftPost) {
+                          onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updatedMediaUrls } })
+                        }
                         toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
                       } catch (error) {
                         reportHandledError(error, 'compose_canvas.paste_image_upload');

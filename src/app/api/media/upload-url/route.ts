@@ -3,6 +3,13 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import {
+  isAllowedContentType,
+  maxBytesFor,
+  storageObjectPath,
+  publicMediaUrl,
+  type UploadKind,
+} from '@/lib/media/upload-contract';
 
 /**
  * Mint a short-lived signed URL for uploading a single object into a
@@ -21,36 +28,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
  */
 export const dynamic = 'force-dynamic';
 
-// Keep in step with the limits storage.rules used to enforce client-side.
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_MEDIA_BYTES = 1024 * 1024 * 1024; // 1 GB
 const SIGNED_URL_TTL_MS = 10 * 60 * 1000; // 10 minutes
-
-type UploadKind = 'media' | 'logo';
-
-function isAllowedContentType(kind: UploadKind, contentType: string): boolean {
-  if (kind === 'logo') return contentType.startsWith('image/');
-  return (
-    contentType.startsWith('image/') ||
-    contentType.startsWith('video/') ||
-    contentType === 'application/pdf'
-  );
-}
-
-function maxBytesFor(kind: UploadKind): number {
-  return kind === 'logo' ? MAX_IMAGE_BYTES : MAX_MEDIA_BYTES;
-}
-
-/**
- * Strip anything that could let a caller escape its workspace prefix or smuggle
- * a path separator into the object name. Firebase renders these names in the
- * media library, so keep them recognizable rather than hashing them outright.
- */
-function sanitizeFileName(name: string): string {
-  const base = name.split('/').pop()?.split('\\').pop() ?? 'file';
-  const cleaned = base.replace(/[^A-Za-z0-9._ -]/g, '_').replace(/^\.+/, '');
-  return cleaned.slice(0, 120) || 'file';
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -111,10 +89,19 @@ export async function POST(request: NextRequest) {
 
     initializeAdmin();
 
-    // Unlike /api/media/signed-url, there is no unsigned fallback here: the
-    // whole point of this route is a signed PUT, so say what is wrong and how
-    // to fix it rather than failing opaquely further down inside GCS.
     if (!(await canSignUrls())) {
+      // A developer's `gcloud auth application-default login` credential is a
+      // USER: it has no `client_email`, so no v4 signature can be produced and
+      // no IAM grant changes that. Locally that is not a misconfiguration to
+      // report, it is the ordinary setup — so send the client to the route that
+      // takes the bytes itself.
+      if (process.env.NODE_ENV !== 'production') {
+        return NextResponse.json({ mode: 'proxy', uploadPath: '/api/media/upload' });
+      }
+
+      // Deployed, this IS a misconfiguration, and one worth failing loudly on.
+      // Quietly proxying every upload through Cloud Run would hide it until
+      // someone posted a video and hit the 32 MB request cap.
       return NextResponse.json(
         {
           error: 'Storage signing is not configured on this server',
@@ -128,7 +115,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const path = `workspaces/${workspaceId}/${uploadKind}/${Date.now()}-${sanitizeFileName(fileName)}`;
+    const path = storageObjectPath(workspaceId, uploadKind, fileName);
     const bucket = admin.storage().bucket();
     const file = bucket.file(path);
 
@@ -141,13 +128,13 @@ export async function POST(request: NextRequest) {
       contentType,
     });
 
-    // Objects under workspaces/** are world-readable by storage.rules, so the
-    // tokenless media URL resolves without a download token.
-    const publicUrl =
-      `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/` +
-      `${encodeURIComponent(path)}?alt=media`;
-
-    return NextResponse.json({ uploadUrl, publicUrl, path, contentType });
+    return NextResponse.json({
+      mode: 'signed',
+      uploadUrl,
+      publicUrl: publicMediaUrl(bucket.name, path),
+      path,
+      contentType,
+    });
   } catch (error) {
     return serverErrorResponse(error, 'api.media.upload_url', {
       body: { error: 'Failed to create upload URL' },

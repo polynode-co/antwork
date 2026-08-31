@@ -1,0 +1,119 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+
+/**
+ * A `setState` updater must be pure.
+ *
+ * React calls updater functions during render — it re-runs them on a re-render,
+ * and twice under StrictMode — so anything a caller puts inside one runs during
+ * render too. `compose-canvas.tsx` had `onDraftUpdate(...)` inside four of them,
+ * which meant picking an account or pasting an image called setState on the
+ * PARENT mid-render:
+ *
+ *   Cannot update a component (`ComposePage`) while rendering a different
+ *   component (`ComposeCanvas`)
+ *     at ComposePage.useCallback[handleDraftUpdate] (compose/page.tsx:1181)
+ *     at ComposeCanvas.useCallback[handlePlatformAdd] (compose-canvas.tsx:1087)
+ *
+ * Source-text, because the failure is a render-phase one: a rendering test
+ * would need the whole compose tree plus a Firestore draft to reach the call,
+ * and the shape is what actually reappears when someone adds a fifth handler.
+ */
+
+const CANVAS = readFileSync(
+  join(process.cwd(), 'src/components/workspace/compose-canvas.tsx'),
+  'utf8'
+)
+
+/**
+ * Every `setX(prev => { ... })` block body in the file, with comments removed.
+ *
+ * Concise arrow bodies — `setX(prev => [...prev, y])` — cannot contain a
+ * statement, so they are pure by construction and are not collected.
+ */
+function blockUpdaterBodies(source: string): string[] {
+  const stripped = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+  const bodies: string[] = []
+  const opener = /set[A-Z]\w*\(\s*\(?\s*\w+\s*\)?\s*=>\s*\{/g
+
+  let match: RegExpExecArray | null
+  while ((match = opener.exec(stripped)) !== null) {
+    // Walk braces from the updater's opening `{` to its match.
+    let depth = 0
+    let i = match.index + match[0].length - 1
+    const start = i
+    for (; i < stripped.length; i += 1) {
+      if (stripped[i] === '{') depth += 1
+      else if (stripped[i] === '}') {
+        depth -= 1
+        if (depth === 0) break
+      }
+    }
+    bodies.push(stripped.slice(start, i + 1))
+  }
+  return bodies
+}
+
+describe('compose canvas state updaters are pure', () => {
+  const BODIES = blockUpdaterBodies(CANVAS)
+
+  it('finds the updaters', () => {
+    // If this drops to zero the walker has broken and every case below passes
+    // for the wrong reason. Two block-bodied updaters remain after the fix;
+    // the rest are concise arrows, which cannot hold a statement.
+    expect(BODIES.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('would catch an impure updater', () => {
+    // Proves the walker and the patterns actually bite, rather than passing
+    // because they match nothing.
+    const planted = blockUpdaterBodies(`
+      setThing(prev => {
+        const updated = [...prev, 1]
+        onDraftUpdate({ accountId: 'x' })
+        return updated
+      })
+    `)
+    expect(planted).toHaveLength(1)
+    expect(/onDraftUpdate\s*\(/.test(planted[0])).toBe(true)
+  })
+
+  it.each([
+    ['persists to the parent', /onDraftUpdate\s*\(/],
+    ['toasts', /toast\s*\.\s*\w+\s*\(/],
+    ['reports an error', /report(HandledError|ClientFailure)\s*\(/],
+    ['fetches', /\bfetch\s*\(/],
+  ])('no updater %s', (_label, pattern) => {
+    const offenders = BODIES.filter((body) => pattern.test(body))
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps the platform ref current in both modes', () => {
+    // `handlePlatformRemove` reads `editPlatformsRefLocal.current` right after
+    // updating, to decide what to persist. That only holds if the setter writes
+    // the ref on every path — it used to do so in review mode only, leaving the
+    // compose branch stale until the next render.
+    const setter = CANVAS.slice(
+      CANVAS.indexOf('const setEditPlatforms = React.useCallback'),
+      CANVAS.indexOf('const [keptMediaUrls,')
+    )
+    expect(setter).toContain('editPlatformsRefLocal.current = newValue')
+    // Resolved once, at the call, rather than handed to React as a function it
+    // may run again during render.
+    expect(setter).toContain(
+      "const newValue = typeof value === 'function' ? value(editPlatformsRefLocal.current) : value"
+    )
+  })
+
+  it('still persists the account the user picked', () => {
+    // The fix moves the write out of the updater. It must not lose it — a
+    // silent failure here means the account looks selected and is gone on
+    // reload, which is why the original had no toast to notice.
+    const add = CANVAS.slice(
+      CANVAS.indexOf('const handlePlatformAdd = React.useCallback'),
+      CANVAS.indexOf('const handlePlatformRemove = React.useCallback')
+    )
+    expect(add).toContain('onDraftUpdate({ accountId: platformId })')
+    expect(add).toContain('compose_canvas.draft_account_add')
+  })
+})
