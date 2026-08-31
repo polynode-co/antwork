@@ -2428,6 +2428,7 @@
       "unattributed": "Unattributed",
       "empty": "No post in this window has a measurable engagement rate.",
       "openPost": "Open this post",
+      "loadFailed": "This post could not be opened. It may have been deleted.",
       "inSlot": "{day} {from}:00–{to}:00",
       "emptyInSlot": "No post in this slot has a measurable engagement rate."
     },

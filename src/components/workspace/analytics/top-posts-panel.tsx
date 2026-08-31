@@ -1,12 +1,15 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { useAuth } from '@/components/auth/auth-context'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { UNATTRIBUTED } from '@/lib/metrics/resolve-platform'
 import type { PerformanceRow } from '@/lib/metrics/performance'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { formatRate } from '@/lib/metrics/analytics-summary'
 
 const TOP_N = 5
@@ -37,7 +40,44 @@ export function TopPostsPanel({
   onClearFilter?: () => void
 }) {
   const t = useTranslations('analytics.topPosts')
-  const router = useRouter()
+  const { user } = useAuth()
+  // Every row here is a PUBLISHED post, and compose refuses to open one
+  // ("only draft and scheduled posts can be edited"). The details modal is
+  // what a reader wants from an analytics row anyway: metrics, timeline, the
+  // link out to the platform.
+  const [selected, setSelected] = React.useState<{
+    post: ScheduledPost
+    socialAccounts: SocialAccount[]
+  } | null>(null)
+  const [pendingId, setPendingId] = React.useState<string | null>(null)
+
+  const openPost = React.useCallback(
+    async (postId: string) => {
+      if (!user || !workspaceId) return
+      setPendingId(postId)
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(
+          `/api/posts/${postId}?workspaceId=${encodeURIComponent(workspaceId)}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+        if (!res.ok) throw new Error(`post ${res.status}`)
+        const json = (await res.json()) as {
+          post: ScheduledPost
+          socialAccounts?: SocialAccount[]
+        }
+        setSelected({ post: json.post, socialAccounts: json.socialAccounts ?? [] })
+      } catch {
+        // error-reporting: log-only — the route reports its own failures with
+        // frames, and a 404 here just means the post was deleted since the
+        // window was fetched.
+        toast.error(t('loadFailed'))
+      } finally {
+        setPendingId(null)
+      }
+    },
+    [user, workspaceId, t],
+  )
 
   const top = React.useMemo(
     () =>
@@ -83,9 +123,12 @@ export function TopPostsPanel({
               <li key={row.postId} className={i < top.length - 1 ? 'border-b border-rule' : undefined}>
                 <button
                   type="button"
-                  onClick={() => router.push(`/workspace/${workspaceId}/compose?postId=${row.postId}`)}
+                  onClick={() => openPost(row.postId)}
+                  disabled={pendingId !== null}
                   title={t('openPost')}
-                  className="flex w-full items-center gap-4 px-5 py-[13px] text-left transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
+                  className={`flex w-full items-center gap-4 px-5 py-[13px] text-left transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40 disabled:cursor-wait${
+                    pendingId === row.postId ? ' opacity-60' : ''
+                  }`}
                 >
                 <span className="shrink-0 font-mono text-[11px] font-semibold text-flame tabular-nums">
                   {String(i + 1).padStart(2, '0')}
@@ -128,6 +171,15 @@ export function TopPostsPanel({
             )
           })}
         </ul>
+      )}
+
+      {selected && (
+        <PostPreviewModal
+          post={selected.post}
+          socialAccounts={selected.socialAccounts}
+          open
+          onOpenChange={(open) => !open && setSelected(null)}
+        />
       )}
     </div>
   )

@@ -2428,6 +2428,7 @@
       "unattributed": "Sin atribuir",
       "empty": "Ninguna publicación de este periodo tiene una tasa de interacción medible.",
       "openPost": "Abrir esta publicación",
+      "loadFailed": "No se pudo abrir esta publicación. Puede que se haya eliminado.",
       "inSlot": "{day} de {from}:00 a {to}:00",
       "emptyInSlot": "Ninguna publicación de esta franja tiene una tasa de interacción medible."
     },
