@@ -8040,7 +8040,7 @@
     "accounts": {
       "title": "Cuentas conectadas",
       "meta": "{count} incluidas",
-      "intro": "Cada espacio de trabajo incluye {count} cuentas sociales conectadas sin coste. No hay periodo de prueba ni hace falta tarjeta para llegar a ese número.",
+      "intro": "Cada espacio de trabajo incluye {count} cuentas sociales conectadas sin coste. No hay periodo de prueba ni hace falta tarjeta para llegar a ese número. Lo único que se cuenta son las cuentas conectadas: las publicaciones no se miden en ningún plan.",
       "callout": "La cuota es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
       "crossingTitle": "Superar la cuota",
       "crossingBody": "Conectar una más es una compra, no un rechazo. Lo que ocurre depende de si ya tenemos una tarjeta:",
@@ -8052,10 +8052,6 @@
     },
     "posts": {
       "title": "Publicaciones",
-      "meta": "sin medición",
-      "intro": "Las publicaciones no se miden en ningún plan. Redacta, programa y publica las que quieras: lo único que se cuenta son las cuentas conectadas, que es la forma que tiene el precio por cuenta.",
-      "consumesTitle": "Qué consumía una publicación",
-      "consumesBody": "Ya nada. Hasta el 31-08-2026, una publicación que llegaba a `{statuses}` gastaba una de la cuota por ciclo; los borradores y los fallos nunca lo hacían. El recuento sigue en el código, pero ningún plan fija un límite con el que comparar.",
       "metaMetered": "con medición",
       "introMetered": "Se aplica una cuota de publicaciones en al menos un plan. Consulta tu página de facturación para ver la cifra que te corresponde."
     },
@@ -8064,16 +8060,17 @@
       "intro": "Se aplican dos techos a lo que subes, antes de que la plataforma opine:",
       "image": "Imágenes hasta {size}",
       "video": "Vídeo y PDF hasta {size}",
-      "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores. Consulta las especificaciones por plataforma para la cifra exacta de cada red."
+      "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores.",
+      "platformLink": "Cifras exactas por red"
     },
     "lifecycle": {
       "title": "Estados de una publicación",
-      "intro": "Una publicación pasa por cuatro estados. Solo dos consumen cuota.",
+      "intro": "Una publicación pasa por cuatro estados. Tres son rutina; el cuarto es el que conviene leer.",
       "colStatus": "Estado",
       "colMeaning": "Qué significa",
       "status": {
         "draft": "Escrita y guardada, sin ir a ningún sitio hasta que la programes o publiques. Gratis, ilimitada y editable.",
-        "scheduled": "En cola con una hora de entrega. Consume una publicación del ciclo al programarla, no al enviarse.",
+        "scheduled": "En cola con una hora de entrega. Todavía no ha llegado a la plataforma, y la hora se puede cambiar.",
         "published": "Entregada a la plataforma. Las métricas empiezan a llegar en unas horas.",
         "failed": "La plataforma la rechazó, o una comprobación la rechazó antes de que la plataforma la viera. La publicación se conserva, con el motivo."
       },

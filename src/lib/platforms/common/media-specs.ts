@@ -411,13 +411,20 @@ export async function validateImageDimensions(
 }
 
 /**
- * Get human-readable file size
+ * Get human-readable file size.
+ *
+ * Trailing zeros are trimmed, so a round ceiling reads "10 MB" rather than
+ * "10.00 MB". `/docs/limits` is the only caller and it sits one click from
+ * `/docs/platforms`, which renders the same kind of value from the rules
+ * file's `maxSizeHuman` ("5 MB") — two docs pages spelling the same quantity
+ * two ways is the sort of seam this section is being tidied to remove.
  */
 export function formatFileSize(bytes: number): string {
+  const trim = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
   if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
-  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  if (bytes < 1024 * 1024) return trim(bytes / 1024) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return trim(bytes / (1024 * 1024)) + ' MB';
+  return trim(bytes / (1024 * 1024 * 1024)) + ' GB';
 }
 
 /**

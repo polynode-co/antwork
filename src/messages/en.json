@@ -8040,7 +8040,7 @@
     "accounts": {
       "title": "Connected accounts",
       "meta": "{count} included",
-      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number.",
+      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number. Connected accounts are the only thing counted — posts are not metered on any plan.",
       "callout": "The allowance is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Crossing the allowance",
       "crossingBody": "Connecting one more is a purchase rather than a refusal. What happens next depends on whether we already have a card:",
@@ -8052,10 +8052,6 @@
     },
     "posts": {
       "title": "Posts",
-      "meta": "not metered",
-      "intro": "Posts are not metered on any plan. Draft, schedule and publish as many as you like — connected accounts are the only thing counted, which is the whole shape of per-account pricing.",
-      "consumesTitle": "What used to consume a post",
-      "consumesBody": "Nothing does now. Until 2026-08-31 a post reaching `{statuses}` spent one from a per-cycle allowance; drafts and failures never did. The counting still exists in the code but no plan sets a limit for it to check against.",
       "metaMetered": "metered",
       "introMetered": "A post quota applies on at least one plan. See your billing page for the figure that applies to you."
     },
@@ -8064,16 +8060,17 @@
       "intro": "Two ceilings apply to anything you upload, before the platform gets a say:",
       "image": "Images up to {size}",
       "video": "Video and PDF up to {size}",
-      "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger — see the platform specifications for the exact figure per network."
+      "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger.",
+      "platformLink": "Exact figures per network"
     },
     "lifecycle": {
       "title": "Post statuses",
-      "intro": "A post moves through four states. Only two of them consume quota.",
+      "intro": "A post moves through four states. Three of them are routine; the fourth is the one worth reading.",
       "colStatus": "Status",
       "colMeaning": "What it means",
       "status": {
         "draft": "Written and saved, going nowhere until you schedule or publish it. Free, unlimited, and editable.",
-        "scheduled": "Queued with a delivery time. Consumes a post from the cycle at the moment it is scheduled, not when it goes out.",
+        "scheduled": "Queued with a delivery time. Nothing has reached the platform yet, and the time can still be changed.",
         "published": "Delivered to the platform. Metrics start arriving within a few hours.",
         "failed": "The platform refused it, or a check refused it before the platform saw it. The post is kept, with the reason on it."
       },
