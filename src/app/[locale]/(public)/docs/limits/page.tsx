@@ -90,7 +90,10 @@ export default async function LimitsDocsPage({
 
   const allowance = String(FREE_ACCOUNT_ALLOWANCE)
   const ceiling = SELF_SERVE_ACCOUNT_CEILING.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
-  const freePosts = String(PLAN_LIMITS.free.postsPerCycle)
+  // Every plan is null today. Rendered as a fact rather than a number, and
+  // asserted in `docs-limits-quota.test.ts` — if a cap ever comes back, the
+  // page must not keep claiming there is none.
+  const postsMetered = Object.values(PLAN_LIMITS).some((p) => p.postsPerCycle !== null)
 
   const statusRows = (['draft', 'scheduled', 'published', 'failed'] as const).map((status) => ({
     name: status,
@@ -124,10 +127,13 @@ export default async function LimitsDocsPage({
     {
       id: 'posts',
       title: t('posts.title'),
-      headMeta: t('posts.meta', { count: freePosts }),
+      headMeta: t(postsMetered ? 'posts.metaMetered' : 'posts.meta'),
       content: (
         <>
-          <P>{t('posts.intro', { count: freePosts })}</P>
+          {/* Reads the constants rather than asserting a state of the world. If
+              a plan starts metering posts again this paragraph changes with it,
+              instead of becoming the page's first lie. */}
+          <P>{t(postsMetered ? 'posts.introMetered' : 'posts.intro')}</P>
           <Sub>{t('posts.consumesTitle')}</Sub>
           {/* Derived from COMMITTED_STATUSES: a draft costs nothing precisely
               because it is not in that tuple, and saying so here keeps the page
@@ -191,7 +197,7 @@ export default async function LimitsDocsPage({
         breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
         metaChips={[
           { label: t('header.chips.allowanceLabel'), value: allowance },
-          { label: t('header.chips.postsLabel'), value: freePosts },
+          { label: t('header.chips.postsLabel'), value: t('header.chips.postsValue') },
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}

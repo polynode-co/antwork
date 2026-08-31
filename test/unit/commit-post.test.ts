@@ -97,6 +97,33 @@ jest.mock('@/lib/server-error-reporting', () => ({
   reportServerError: jest.fn(async () => {}),
 }));
 
+/**
+ * A post quota, supplied by the test rather than read from a plan.
+ *
+ * No plan meters posts any more — `free` carried a 20-per-cycle cap until
+ * 2026-08-31 and it was the last one. The machinery below is deliberately
+ * retained (it is the enforcement half of a decision that could be taken
+ * again), so its tests must keep proving it works: double-charging, cycle
+ * boundaries, the missing-index escape hatch.
+ *
+ * Injecting the limit is what separates "does the counter work" from "does any
+ * plan currently use it". Before this, these tests passed only as a side effect
+ * of the free plan's number, so a pricing change silently deleted the coverage.
+ */
+/** The limit these tests inject. Referenced by the fixtures below. */
+const TEST_POST_LIMIT = 3;
+
+jest.mock('@/lib/plan-limits', () => {
+  const actual = jest.requireActual('@/lib/plan-limits');
+  return {
+    ...actual,
+    getPlanLimits: (plan: string) =>
+      plan === 'free'
+        ? { ...actual.PLAN_LIMITS.free, postsPerCycle: TEST_POST_LIMIT }
+        : actual.getPlanLimits(plan),
+  };
+});
+
 jest.mock('@/lib/server-analytics', () => ({
   captureServer: jest.fn(async (_id: string, event: string, properties: Record<string, unknown>) => {
     capturedEvents.push({ event, properties });
@@ -229,7 +256,7 @@ describe('commitPost', () => {
     beforeEach(() => {
       seedFreeUser();
       // 20 slots taken inside the cycle starting 2026-08-21.
-      posts = Array.from({ length: 20 }, (_, i) =>
+      posts = Array.from({ length: TEST_POST_LIMIT }, (_, i) =>
         committedPost(`p${i}`, '2026-08-24T07:30:00Z')
       );
     });
@@ -249,8 +276,8 @@ describe('commitPost', () => {
       expect(capturedEvents[0].properties).toMatchObject({
         quota: 'posts_per_cycle',
         plan: 'free',
-        used: 20,
-        limit: 20,
+        used: TEST_POST_LIMIT,
+        limit: TEST_POST_LIMIT,
         // `quota_surface`, not `surface`. This assertion passed while
         // production emitted `app` for every one of these, because the mock
         // stands in for `captureServer` and so never applied the stamp that
@@ -278,7 +305,9 @@ describe('commitPost', () => {
     // or a full queue would become uneditable.
     it('does not double-charge a post already counted in this cycle', async () => {
       const result = await commitPost({
-        postId: 'p3',
+        // An id from the seeded set above, so this is an EDIT of a post that
+        // already holds a slot rather than a new one over the limit.
+        postId: 'p1',
         ownerId: OWNER,
         workspaceId: WORKSPACE,
         toStatus: 'scheduled',
@@ -286,7 +315,7 @@ describe('commitPost', () => {
         surface: 'web_update',
       });
 
-      expect(result.quota.used).toBe(20);
+      expect(result.quota.used).toBe(TEST_POST_LIMIT);
       expect(writes).toHaveLength(1);
     });
   });
@@ -294,7 +323,9 @@ describe('commitPost', () => {
   it('charges a post moving into the cycle from outside it', async () => {
     seedFreeUser();
     posts = [
-      ...Array.from({ length: 20 }, (_, i) => committedPost(`p${i}`, '2026-08-24T07:30:00Z')),
+      ...Array.from({ length: TEST_POST_LIMIT }, (_, i) =>
+        committedPost(`p${i}`, '2026-08-24T07:30:00Z'),
+      ),
       committedPost('next-cycle', '2026-10-05T07:30:00Z'),
     ];
 

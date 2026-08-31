@@ -41,12 +41,28 @@ export const SELF_SERVE_ACCOUNT_CEILING = 3000;
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   free: {
     socialAccounts: 2,
-    postsPerCycle: 20,
+    /**
+     * Uncapped. Posts are not metered on any plan any more — connected accounts
+     * are the only thing counted, which is the whole shape of per-account
+     * pricing.
+     *
+     * This was 20, and it was still enforced. `resolveEntitledPlan` only ever
+     * answers `free` or `pro` — `usage` is a billing model, never a stored plan
+     * — so the `usage` entry below is unreachable and every per-account user
+     * resolved to `free` and inherited this cap, a limit
+     * the pricing page does not mention.
+     *
+     * With every plan null, `getPostQuotaSnapshot` returns early and
+     * `commitPost` never refuses. The counting machinery is left in place
+     * rather than deleted: it is the enforcement half of a decision that could
+     * be taken again, and re-deriving it would be harder than leaving it inert.
+     */
+    postsPerCycle: null,
     /**
      * Uncapped, like every other plan. A workspace costs nothing to hold — the
-     * meters that matter are connected accounts and posts, and those are
-     * counted per user, not per workspace, so a second workspace grants no
-     * extra allowance to arbitrage.
+     * meter that matters is connected accounts, counted per user rather than
+     * per workspace, so a second workspace grants no extra allowance to
+     * arbitrage.
      *
      * Capping it did real damage: `/workspace/new` is where a brand-new account
      * is sent to be provisioned, and if the server saw a workspace the client's

@@ -8024,9 +8024,10 @@
       "breadcrumbCurrent": "Límites",
       "chips": {
         "allowanceLabel": "Cuentas gratuitas",
-        "postsLabel": "Publicaciones / ciclo",
+        "postsLabel": "Publicaciones",
         "sourceLabel": "Origen",
-        "sourceValue": "Derivado"
+        "sourceValue": "Derivado",
+        "postsValue": "Ilimitadas"
       },
       "tocHelp": {
         "title": "Números, no estimaciones",
@@ -8048,10 +8049,12 @@
     },
     "posts": {
       "title": "Publicaciones",
-      "meta": "{count} / ciclo en gratis",
-      "intro": "El plan gratuito incluye {count} publicaciones por ciclo de facturación. Los planes por cuenta no miden publicaciones: lo único que se cuenta son las cuentas conectadas.",
-      "consumesTitle": "Qué consume una publicación",
-      "consumesBody": "Solo una publicación que llega a `{statuses}`. Los borradores son gratis e ilimitados, y una publicación que falla tampoco consume, así que reintentar un fallo no cuesta nada."
+      "meta": "sin medición",
+      "intro": "Las publicaciones no se miden en ningún plan. Redacta, programa y publica las que quieras: lo único que se cuenta son las cuentas conectadas, que es la forma que tiene el precio por cuenta.",
+      "consumesTitle": "Qué consumía una publicación",
+      "consumesBody": "Ya nada. Hasta el 31-08-2026, una publicación que llegaba a `{statuses}` gastaba una de la cuota por ciclo; los borradores y los fallos nunca lo hacían. El recuento sigue en el código, pero ningún plan fija un límite con el que comparar.",
+      "metaMetered": "con medición",
+      "introMetered": "Se aplica una cuota de publicaciones en al menos un plan. Consulta tu página de facturación para ver la cifra que te corresponde."
     },
     "media": {
       "title": "Subida de archivos",

@@ -8024,9 +8024,10 @@
       "breadcrumbCurrent": "Limits",
       "chips": {
         "allowanceLabel": "Free accounts",
-        "postsLabel": "Free posts / cycle",
+        "postsLabel": "Posts",
         "sourceLabel": "Source",
-        "sourceValue": "Derived"
+        "sourceValue": "Derived",
+        "postsValue": "Unlimited"
       },
       "tocHelp": {
         "title": "Numbers, not estimates",
@@ -8048,10 +8049,12 @@
     },
     "posts": {
       "title": "Posts",
-      "meta": "{count} / cycle on free",
-      "intro": "The free tier includes {count} posts per billing cycle. Per-account plans do not meter posts at all — connected accounts are the only thing counted.",
-      "consumesTitle": "What consumes a post",
-      "consumesBody": "Only a post that reaches `{statuses}`. Drafts are free and unlimited, and a post that fails to publish does not consume one either — so retrying a failure costs nothing."
+      "meta": "not metered",
+      "intro": "Posts are not metered on any plan. Draft, schedule and publish as many as you like — connected accounts are the only thing counted, which is the whole shape of per-account pricing.",
+      "consumesTitle": "What used to consume a post",
+      "consumesBody": "Nothing does now. Until 2026-08-31 a post reaching `{statuses}` spent one from a per-cycle allowance; drafts and failures never did. The counting still exists in the code but no plan sets a limit for it to check against.",
+      "metaMetered": "metered",
+      "introMetered": "A post quota applies on at least one plan. See your billing page for the figure that applies to you."
     },
     "media": {
       "title": "Media uploads",

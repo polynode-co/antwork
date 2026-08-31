@@ -47,7 +47,21 @@ describe('getPlanLimits', () => {
   it('returns the free allowance for free', () => {
     expect(getPlanLimits('free')).toEqual(PLAN_LIMITS.free);
     expect(getPlanLimits('free').socialAccounts).toBe(2);
-    expect(getPlanLimits('free').postsPerCycle).toBe(20);
+    expect(getPlanLimits('free').postsPerCycle).toBeNull();
+  });
+
+  it('meters posts on no plan at all', () => {
+    // The free plan carried a 20-per-cycle cap that was still enforced, and
+    // `resolveEntitledPlan` only ever answers `free` or `pro` — `usage` is a
+    // billing model, never a stored plan — so the unreachable `usage` entry
+    // meant every per-account user resolved to `free` and inherited it: a
+    // limit the pricing page does not mention.
+    //
+    // Asserted across every plan rather than on `free` alone: the bug was a
+    // gap between plans, so checking one of them would not have caught it.
+    for (const [name, limits] of Object.entries(PLAN_LIMITS)) {
+      expect([name, limits.postsPerCycle]).toEqual([name, null]);
+    }
   });
 
   it('returns unlimited for pro and for legacy paid names', () => {
