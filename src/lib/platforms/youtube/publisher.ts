@@ -10,9 +10,20 @@ const adminDb = getAdminDb();
 
 /**
  * Publish to YouTube Shorts
- * YouTube Shorts requires vertical video uploads (9:16 aspect ratio, max 60 seconds)
- * We'll upload the first video from mediaUrls and automatically add #Shorts hashtag
- * If no video is provided, we'll throw an error explaining that YouTube Shorts requires video content
+ *
+ * Shorts wants a vertical 9:16 video. The duration ceiling is NOT stated here —
+ * it lives in `platform-rules.json` as `maxDurationSeconds`, which every guard
+ * and the MCP server read. This comment used to say 60 seconds, which stopped
+ * being true when YouTube raised the cutoff to three minutes in October 2024,
+ * and nothing failed because nothing reads a comment.
+ *
+ * That ceiling is a *classification* boundary rather than an upload limit: a
+ * longer video still uploads to YouTube, it is simply not categorised as a
+ * Short. There is no Shorts flag in the API — YouTube infers it from aspect
+ * ratio and duration. See the note in `platforms/common/media-specs.ts`.
+ *
+ * We upload the first video from mediaUrls and add the #Shorts hashtag. If no
+ * video is provided we throw, because Shorts requires video content.
  */
 export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   // Proactively refresh token if expired or about to expire

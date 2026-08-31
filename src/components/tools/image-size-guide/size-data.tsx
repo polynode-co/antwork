@@ -75,8 +75,8 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
     { nameKey: 'profilePicture', width: 800, height: 800, aspectRatio: '1:1', noteKey: 'displaysAs', noteParams: { size: '98x98-900x900' } },
     { nameKey: 'channelArt', width: 2560, height: 1440, aspectRatio: '16:9', noteKey: 'safeArea', noteParams: { size: '1546x423' } },
     { nameKey: 'videoThumbnail', width: 1280, height: 720, aspectRatio: '16:9', noteKey: 'minSize', noteParams: { size: '640x360' } },
-    { nameKey: 'videoUpload', width: 1920, height: 1080, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: '128GB' } },
-    { nameKey: 'shorts', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxDuration', noteParams: { duration: '60 seconds' } },
+    { nameKey: 'videoUpload', width: 1920, height: 1080, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: '256GB' } },
+    { nameKey: 'shorts', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxDuration', noteParams: { duration: '3 minutes' } },
     { nameKey: 'story', width: 1080, height: 1920, aspectRatio: '9:16' },
   ],
   pinterest: [
