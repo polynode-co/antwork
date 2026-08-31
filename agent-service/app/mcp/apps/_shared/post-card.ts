@@ -13,6 +13,7 @@
 import "./post-card.css";
 import { callServerTool, getHostCapabilities, openLink, reportUiError, ToolResultError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
+import { mountDateTimePicker } from "./datetime-picker";
 import { textLimitFor } from "./platform-text-limits";
 
 export interface PostPayload {
@@ -122,7 +123,6 @@ interface ToolResultParams {
 interface EditDraft {
   text: string;
   platformTexts: Record<string, string>;
-  hashtags: string;
   scheduledFor: string;
   /** Mix of platform names and/or account IDs. Normalized to mostly
    *  account IDs once `accounts` is loaded — see normalizeEditDraftPlatforms. */
@@ -427,6 +427,8 @@ export function mountPostCard(
   // (drafted with AI, didn't fully review, fat-fingered). Reset on cancelEdit,
   // on confirm, on confirm-row Cancel.
   let awaitingPublishConfirm = false;
+  /** Set when the editor opens, consumed by the first renderCard after it. */
+  let pendingEditorFocus = false;
   // Unschedule runs straight from the read-only bar, so it needs its own
   // in-flight flag; the others all pass through isSaving / isPublishing.
   let isUnscheduling = false;
@@ -937,6 +939,12 @@ export function mountPostCard(
   }
 
   function renderCard() {
+    // Read before the wipe below destroys the node holding it.
+    const liveTa = cardHost.querySelector<HTMLTextAreaElement>(".body-text-edit");
+    const caret =
+      liveTa && document.activeElement === liveTa
+        ? { start: liveTa.selectionStart, end: liveTa.selectionEnd }
+        : null;
     cardHost.innerHTML = "";
     const platform = activePlatform || "linkedin";
     const card = el("div", {
@@ -947,7 +955,7 @@ export function mountPostCard(
     // Head — populated from the connected social account when available;
     // falls back to "Your account / @you" placeholders before list_social_accounts
     // resolves (or when no account is connected for this platform yet).
-    // Visual mirrors the target-chip pattern in the platform picker: a
+    // Visual mirrors the target-card pattern in the platform picker: a
     // round profile pic with a small platform badge overlapping the
     // bottom-right corner. The standalone "THREADS" / "LINKEDIN" text pill
     // on the right is gone — the icon badge carries the same signal more
@@ -1019,6 +1027,7 @@ export function mountPostCard(
         class: "body-text body-text-edit",
         rows: "1",
         placeholder: "Write your post…",
+        "aria-label": "Post text",
       }) as HTMLTextAreaElement;
       ta.value = initialText;
       ta.addEventListener("input", () => {
@@ -1027,26 +1036,43 @@ export function mountPostCard(
         autosize(ta);
         renderCharMeter();
       });
-      body.appendChild(ta);
-      requestAnimationFrame(() => autosize(ta));
-
-      const tagInput = el("input", {
-        class: "hashtags hashtags-edit",
-        type: "text",
-        placeholder: "#tag1 #tag2",
-      }) as HTMLInputElement;
-      tagInput.value = draft!.hashtags
-        ? draft!.hashtags
-            .split(/[\s,]+/)
-            .map((t) => t.replace(/^#+/, "").trim())
-            .filter(Boolean)
-            .map((t) => "#" + t)
-            .join(" ")
-        : "";
-      tagInput.addEventListener("input", () => {
-        draft!.hashtags = tagInput.value;
+      // Commit and abandon from the keyboard. Everything else in this card is
+      // a click away, but the one control the user is already inside is the
+      // text — reaching for the mouse to save what you just typed is the
+      // longest path in the editor.
+      ta.addEventListener("keydown", (ev) => {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+          ev.preventDefault();
+          if (!isSaving && !isPublishing) void saveEdits();
+        } else if (ev.key === "Escape") {
+          ev.preventDefault();
+          cancelEdit();
+        }
       });
-      body.appendChild(tagInput);
+      body.appendChild(el("div", { class: "editor-field" }, ta));
+      requestAnimationFrame(() => {
+        autosize(ta);
+        // Two different restores, and they are not the same event.
+        //
+        // `pendingEditorFocus` is set once when the editor opens, so Edit puts
+        // the caret in the text instead of leaving the user to click into it.
+        //
+        // `caret` is the re-render case. Attaching media, switching account or
+        // clearing a schedule all run `render()`, which rebuilds this textarea
+        // from scratch — so a user who was mid-sentence lost the caret to the
+        // top of the box and, on a long draft, their scroll position with it.
+        if (pendingEditorFocus) {
+          pendingEditorFocus = false;
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        } else if (caret) {
+          ta.focus();
+          ta.setSelectionRange(
+            Math.min(caret.start, ta.value.length),
+            Math.min(caret.end, ta.value.length),
+          );
+        }
+      });
     } else {
       const text = platformText(platform);
       const textEl = el("div", { class: "body-text" + (text.trim() ? "" : " empty") });
@@ -1061,41 +1087,63 @@ export function mountPostCard(
     renderMedia(body);
     card.appendChild(body);
 
-    // Foot — schedule picker only. The character readout lives in the action
-    // bar now, beside the buttons that commit the text it is counting.
-    const foot = el("div", { class: "card-foot" });
-
-    // Per-platform variants are a legacy concept; single-account posts always
-    // render the base text. (Pre-migration docs that still carry platformTexts
-    // are read via `platformText()` but no "optimized" badge is shown.)
-
+    // Foot — the schedule, and only the schedule. The character readout lives
+    // in the action bar, beside the buttons that commit the text it counts.
+    //
+    // There used to be two schedule controls in the editor: this row, and the
+    // primary button, which restated the same datetime in its label
+    // ("Schedule · 2 Sept, 18:00"). Two places showing one value is two places
+    // to disagree, and the one people reached for — the field — was the one
+    // still wearing the old dashed-outline styling. So the field is the
+    // control, rebuilt in the card's own language, and the button just names
+    // the commitment.
     if (editing) {
-      foot.appendChild(el("span", { class: "foot-spacer" }));
-      foot.appendChild(el("span", { class: "sched-label" }, "Schedule"));
-      const schedInput = el("input", {
-        class: "sched-input",
-        type: "datetime-local",
-        title: "Scheduled for (leave empty to keep as draft)",
-      }) as HTMLInputElement;
-      schedInput.value = draft!.scheduledFor;
-      schedInput.addEventListener("input", () => {
-        draft!.scheduledFor = schedInput.value;
-        // Re-render the actions row so the Schedule button label tracks the
-        // current input value (otherwise it stays stuck at the first-render
-        // time and ships a different datetime than what the user picked).
-        // Safe to call on every input event — actionsEl is disjoint from
-        // schedInput's host, so this doesn't disturb focus or cursor.
-        renderActions();
+      const foot = el("div", { class: "card-foot sched-row" });
+      foot.appendChild(el("span", { class: "sched-eyebrow" }, "SCHEDULE"));
+
+      // The compose page's picker, not the browser's. A native
+      // `datetime-local` opens Chrome's blue calendar, which shares no
+      // typeface, accent or grid with the control the same person uses on
+      // /compose — and cannot be styled to.
+      const clearHost = el("span", { class: "sched-tail" });
+      const paintTail = () => {
+        clearHost.innerHTML = "";
+        if (draft!.scheduledFor) {
+          const clear = el(
+            "button",
+            { class: "sched-clear", type: "button", title: "Clear the schedule and keep this a draft" },
+            "Clear",
+          ) as HTMLButtonElement;
+          clear.addEventListener("click", () => {
+            draft!.scheduledFor = "";
+            picker.setValue("");
+            picker.close();
+            paintTail();
+            renderActions();
+          });
+          clearHost.appendChild(clear);
+        } else {
+          // Says what an unset schedule means. Without it the only way to
+          // learn that no date is a legal state is to notice the button
+          // changed.
+          clearHost.appendChild(
+            el("span", { class: "sched-hint" }, "Leave unset to save as a draft"),
+          );
+        }
+      };
+
+      const picker = mountDateTimePicker(foot, {
+        value: draft!.scheduledFor,
+        onChange: (next) => {
+          draft!.scheduledFor = next;
+          paintTail();
+          // Only the action bar: it is a disjoint subtree, so repainting it
+          // cannot collapse the picker panel the user is still inside.
+          renderActions();
+        },
       });
-      foot.appendChild(schedInput);
-      if (draft!.scheduledFor) {
-        const clear = el("button", { class: "sched-clear", type: "button", title: "Clear schedule" }, "×") as HTMLButtonElement;
-        clear.addEventListener("click", () => {
-          draft!.scheduledFor = "";
-          render();
-        });
-        foot.appendChild(clear);
-      }
+      foot.appendChild(clearHost);
+      paintTail();
       card.appendChild(foot);
     }
     cardHost.appendChild(card);
@@ -1418,11 +1466,7 @@ export function mountPostCard(
     // secondary "Save draft" when no datetime, since that's a neutral
     // persistence step rather than a publish commitment.
     const hasSchedule = !!(editDraft && editDraft.scheduledFor);
-    const scheduleLabel = isSaving
-      ? "Saving…"
-      : hasSchedule
-        ? `Schedule · ${_formatScheduleLabel(editDraft!.scheduledFor)}`
-        : "Save draft";
+    const scheduleLabel = isSaving ? "Saving…" : hasSchedule ? "Schedule" : "Save draft";
     const scheduleBtn = el(
       "button",
       // Filled accent once a datetime is picked — that is the deliberate path
@@ -1451,21 +1495,6 @@ export function mountPostCard(
       renderActions();
     });
     actionsEl.appendChild(publishBtn);
-  }
-
-  function _formatScheduleLabel(localDt: string): string {
-    // localDt is HTML datetime-local format (YYYY-MM-DDTHH:MM). Render in
-    // a compact, locale-aware form: "16 May, 07:00".
-    try {
-      const d = new Date(localDt);
-      if (isNaN(d.getTime())) return localDt;
-      const date = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-      const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
-      return `${date}, ${time}`;
-    } catch {
-      // error-reporting: log-only — falls back to the raw local datetime.
-      return localDt;
-    }
   }
 
   // ── Media picker ────────────────────────────────────────────────────
@@ -2499,22 +2528,24 @@ export function mountPostCard(
     selected: boolean,
     unhealthy = false,
   ): HTMLButtonElement {
-    // 40 px round avatar with a 18 px platform badge overlapping the
-    // bottom-right corner. Matches the connections-panel visual; selected
-    // state adds a 2 px accent-color ring around the avatar. Unhealthy
-    // chips swap the accent ring for a red one so the warning is obvious
-    // without losing the connected-account visual.
+    // A card, not a bare circle.
+    //
+    // The row used to be image-only 44px avatars with initials underneath the
+    // picture when no photo loaded — so six LinkedIn accounts read as "AA A DW
+    // IG P I", and the only way to tell which one the post was about to
+    // publish from was to hover for the title attribute. The name is the
+    // whole point of this control, so the name is now on it.
     const label = acct.accountName || acct.accountHandle || acct.platform;
     const handle = acct.accountHandle || acct.platform;
     const platformLabel = PLATFORM_LABEL[acct.platform] || acct.platform;
     const title = unhealthy
       ? `${label} · ${platformLabel} needs reconnect — click to remove`
-      : (selected ? "Remove " : "Add ") + `${label} · ${platformLabel}`;
-    const chip = el(
+      : (selected ? "Remove " : "Publish to ") + `${label} · ${platformLabel}`;
+    const card = el(
       "button",
       {
         class:
-          "target-chip" +
+          "target-card" +
           (selected ? " selected" : "") +
           (unhealthy ? " unhealthy" : ""),
         type: "button",
@@ -2523,78 +2554,90 @@ export function mountPostCard(
       },
     ) as HTMLButtonElement;
 
-    const avatar = el("div", { class: "target-chip-avatar" });
+    const avatar = el("div", { class: "target-card-avatar" });
     const src = acct.profileImageDataUrl || acct.profileImageUrl;
     if (src) {
       const img = el("img", {
         src,
-        alt: label,
+        alt: "",
         referrerpolicy: "no-referrer",
       }) as HTMLImageElement;
       img.onerror = () => {
-        avatar.innerHTML = "";
+        img.remove();
         avatar.appendChild(
-          el("span", { class: "target-chip-initials" }, _initialsFor(label)),
+          el("span", { class: "target-card-initials" }, _initialsFor(label)),
         );
       };
       avatar.appendChild(img);
     } else {
       avatar.appendChild(
-        el("span", { class: "target-chip-initials" }, _initialsFor(label)),
+        el("span", { class: "target-card-initials" }, _initialsFor(label)),
       );
     }
-    chip.appendChild(avatar);
-
     if (PLATFORM_SVG[acct.platform]) {
       const badge = el("div", {
-        class: "target-chip-badge",
+        class: "target-card-badge",
         "data-platform": acct.platform,
       });
       badge.innerHTML = PLATFORM_SVG[acct.platform];
-      chip.appendChild(badge);
+      avatar.appendChild(badge);
     }
+    card.appendChild(avatar);
 
-    // Hidden accessible label for screen readers — the visible chip is
-    // image-only so the title attribute + this label do the work.
-    chip.appendChild(el("span", { class: "target-chip-sr" }, `${label} (${handle})`));
+    const text = el("span", { class: "target-card-text" });
+    text.appendChild(el("span", { class: "target-card-name" }, label));
+    text.appendChild(
+      el(
+        "span",
+        { class: "target-card-sub" },
+        unhealthy ? `${platformLabel} · reconnect` : platformLabel,
+      ),
+    );
+    card.appendChild(text);
 
-    return chip;
+    // The visible sub-line names the platform, not the handle, so the handle
+    // stays available to a screen reader rather than being dropped.
+    card.appendChild(el("span", { class: "target-card-sr" }, handle));
+
+    return card;
   }
 
   function renderStalePlatformChip(platform: string): HTMLButtonElement {
-    // Stale platform entry (e.g. "x", "linkedin") — no account profile
-    // pic available. Render the same chip shape as a real account chip:
-    // avatar with the platform initial as fallback, brand-colored
-    // platform badge, red border to flag the missing connection.
+    // A selected platform name with no matching account — a pre-migration doc,
+    // or an account disconnected after the post was written. Same card shape
+    // as a real target so it sits in the row rather than beside it; the
+    // reconnect sub-line is what marks it as broken.
     const label = PLATFORM_LABEL[platform] || platform;
-    const title = `${label} has no healthy connection — click to remove`;
-    const chip = el(
+    const card = el(
       "button",
       {
-        class: "target-chip selected unhealthy",
+        class: "target-card selected unhealthy",
         type: "button",
-        title,
+        title: `${label} has no healthy connection — click to remove`,
         "aria-pressed": "true",
       },
     ) as HTMLButtonElement;
 
-    const avatar = el("div", { class: "target-chip-avatar" });
+    const avatar = el("div", { class: "target-card-avatar" });
     avatar.appendChild(
-      el("span", { class: "target-chip-initials" }, _initialsFor(label)),
+      el("span", { class: "target-card-initials" }, _initialsFor(label)),
     );
-    chip.appendChild(avatar);
-
     if (PLATFORM_SVG[platform]) {
       const badge = el("div", {
-        class: "target-chip-badge",
+        class: "target-card-badge",
         "data-platform": platform,
       });
       badge.innerHTML = PLATFORM_SVG[platform];
-      chip.appendChild(badge);
+      avatar.appendChild(badge);
     }
+    card.appendChild(avatar);
 
-    chip.appendChild(el("span", { class: "target-chip-sr" }, label));
-    return chip;
+    const text = el("span", { class: "target-card-text" });
+    text.appendChild(el("span", { class: "target-card-name" }, label));
+    text.appendChild(el("span", { class: "target-card-sub" }, "not connected"));
+    card.appendChild(text);
+
+    return card;
   }
 
   function _initialsFor(name: string): string {
@@ -2610,11 +2653,11 @@ export function mountPostCard(
   function startEdit() {
     if (!canEdit()) return;
     isEditing = true;
+    pendingEditorFocus = true;
     saveError = null;
     editDraft = {
       text: post.text || "",
       platformTexts: { ...(post.platformTexts || {}) },
-      hashtags: (post.hashtags || []).map((h) => (h.startsWith("#") ? h.slice(1) : h)).join(" "),
       scheduledFor: post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "",
       // Single-account model: seed the picker from the canonical accountId
       // binding so exactly the bound account pre-selects. Seeding from a
@@ -2636,6 +2679,7 @@ export function mountPostCard(
     editDraft = null;
     saveError = null;
     awaitingPublishConfirm = false;
+    pendingEditorFocus = false;
     render();
   }
 
@@ -2759,12 +2803,6 @@ export function mountPostCard(
       args.text = editDraft.text;
       args.account_id = accountId;
 
-      const tags = editDraft.hashtags
-        .split(/[\s,]+/)
-        .map((t) => t.replace(/^#+/, "").trim())
-        .filter(Boolean);
-      args.hashtags = tags;
-
       const updateResult = await callServerTool<unknown>("update_post", args);
       const updateErr = readToolError(updateResult);
       if (updateErr) throw new Error(updateErr);
@@ -2803,8 +2841,7 @@ export function mountPostCard(
           // synced to [accountId] when account_id is supplied, so optimistic
           // readers see the same shape as a real refetch.
           platforms: [accountId],
-          hashtags: tags,
-        };
+          };
         fresh = {
           ...base,
           status: failures.allFailed ? "failed" : "published",
@@ -2924,12 +2961,6 @@ export function mountPostCard(
       args.text = editDraft.text;
       args.account_id = accountId;
 
-      const tags = editDraft.hashtags
-        .split(/[\s,]+/)
-        .map((t) => t.replace(/^#+/, "").trim())
-        .filter(Boolean);
-      args.hashtags = tags;
-
       if (editDraft.scheduledFor) {
         const iso = fromLocalDatetime(editDraft.scheduledFor);
         if (iso) args.scheduled_for = iso;
@@ -2957,7 +2988,6 @@ export function mountPostCard(
         ...post,
         text: editDraft.text,
         platforms: [accountId],
-        hashtags: tags,
         scheduledFor: editDraft.scheduledFor ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
         status: editDraft.scheduledFor ? "scheduled" : post.status,
       };

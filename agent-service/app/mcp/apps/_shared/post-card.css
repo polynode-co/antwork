@@ -524,7 +524,7 @@
 /* Card-head avatar — restructured into a 36 px positioning container
    with a circular .avatar-pic child (clips the image) and a small
    .avatar-platform-badge child overlapping the bottom-right. Mirrors
-   the target-chip visual so the post card reads as the same brand
+   the target-card visual so the post card reads as the same brand
    identity as the picker chips above it. */
 .post-card-root .avatar {
   position: relative;
@@ -567,7 +567,7 @@
   fill: currentColor;
   display: block;
 }
-/* Brand colors — match .target-chip-badge so a user can identify the same
+/* Brand colors — match .target-card-badge so a user can identify the same
    account regardless of where it appears (picker vs card head). */
 .post-card-root .avatar-platform-badge[data-platform="linkedin"]  { background: #0A66C2; }
 .post-card-root .avatar-platform-badge[data-platform="x"]         { background: #000; }
@@ -1023,67 +1023,92 @@
 
 /* Inline edit — fields stay on the card; no card→form swap. */
 .post-card-root .card-shell:has(.card.editing) { border-color: var(--accent); }
-.post-card-root .body-text-edit,
-.post-card-root .hashtags-edit {
+/* The text field.
+ *
+ * Was a borderless textarea with a dashed outline on hover and an accent-tint
+ * fill on focus — so the editor's only real input announced itself only once you
+ * were already typing in it, and the tint made a long draft read as a
+ * highlighted block rather than as a field. Now it is a field the whole time
+ * the editor is open: paper ground, hairline at rest, ink edge on focus, in
+ * the same language as every other input in the workspace. */
+.post-card-root .editor-field {
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--bg-2);
+  padding: 10px 12px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.post-card-root .editor-field:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+.post-card-root .body-text-edit {
   display: block;
   width: 100%;
+  min-height: 1.5em;
   background: transparent;
-  border: 1px dashed transparent;
+  border: 0;
   font: inherit;
+  font-family: inherit;
   color: inherit;
   line-height: inherit;
-  padding: 4px 6px;
-  margin: -4px -6px;
-  border-radius: 4px;
+  padding: 0;
+  margin: 0;
   outline: none;
   resize: none;
   overflow: hidden;
-  font-family: inherit;
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
-.post-card-root .body-text-edit { min-height: 1.5em; white-space: pre-wrap; word-wrap: break-word; }
-.post-card-root .hashtags-edit { color: var(--blue); font-size: 13px; margin-top: 4px; }
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .body-text-edit:hover,
-  .post-card-root .hashtags-edit:hover { border-color: var(--border); }
-}
-.post-card-root .body-text-edit:focus,
-.post-card-root .hashtags-edit:focus {
-  border-color: var(--accent);
-  border-style: solid;
-  background: var(--accent-tint);
-}
+.post-card-root .body-text-edit::placeholder { color: var(--text-mute); }
 
 .post-card-root .foot-spacer { flex: 1; }
-.post-card-root .sched-label {
+
+/* The schedule, as one control.
+ *
+ * The datetime used to be stated twice — a dashed-outline native input here
+ * and the same value restated inside the primary button's label. The field
+ * won: it is the thing you actually operate, so it gets the card's language
+ * (mono eyebrow, ruled field, paper ground) and the button just names the
+ * commitment. */
+.post-card-root .sched-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  margin-top: 2px;
+  padding-top: 11px;
+}
+.post-card-root .sched-eyebrow {
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 9.5px;
   font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-meta);
+  flex-shrink: 0;
 }
-.post-card-root .sched-input {
-  background: transparent;
-  border: 1px dashed var(--border);
-  color: inherit;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 2px 4px;
-  border-radius: 3px;
-}
-.post-card-root .sched-input:focus { outline: none; border-color: var(--accent); border-style: solid; }
+.post-card-root .sched-tail { display: inline-flex; align-items: center; }
 .post-card-root .sched-clear {
   background: transparent;
-  border: none;
-  color: var(--text-mute);
-  font-size: 14px;
-  line-height: 1;
-  padding: 0 4px;
+  border: 0;
+  color: var(--text-meta);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 2px;
   cursor: pointer;
-  font-family: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .post-card-root .sched-clear:hover { color: var(--text); }
+}
+.post-card-root .sched-hint {
+  font-size: 11.5px;
+  color: var(--text-mute);
 }
 
 .post-card-root .editor-error {
@@ -1154,128 +1179,178 @@
 .post-card-root .platform-picker {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px 34px 16px;
+  gap: 9px;
+  /* The 34px of bottom padding here was clearance for the old circles, whose
+     selected ring and platform badge both overflowed their box. Cards keep
+     their decoration inside, so the row can sit on normal spacing. */
+  padding: 12px 16px 14px;
 }
 .post-card-root .platform-picker-label {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--text-mute, #888);
+  text-transform: uppercase;
+  /* --text-meta, not --text-mute: this is an eyebrow, and the tokens file
+     says the quietest grey stops being readable at mono 9-11px. */
+  color: var(--text-meta);
 }
 .post-card-root .platform-picker-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 /* Picker empty-state — muted message shown when no platforms are
-   connected at all. The picker chips themselves are .target-chip
-   (defined below); the .platform-chip pill variant has been retired
-   in favor of consistent account-style avatars. */
+   connected at all. The targets themselves are .target-card, below. */
 .post-card-root .platform-picker-empty {
   font-size: 12px;
   color: var(--text-mute, #888);
   padding: 4px 2px;
 }
 
-/* ── Account-level target chips (image-only) ─────────────────────────
-   Replaces the platform-name pill design. Each chip is a circular
-   avatar with a platform badge overlapping the bottom-right. The
-   visual is image-only — no text label — so the row stays compact
-   even for users with many connected accounts. */
-.post-card-root .target-chip {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
+/* ── Publish-to target cards ──────────────────────────────────────────
+   Was a row of image-only 44px circles. Six LinkedIn accounts rendered as
+   six near-identical grey discs with two-letter initials, and the account
+   the post was about to publish from was identifiable only by hovering for
+   a title attribute. A publish target is a decision, so it gets a card with
+   the name on it. Selected wears the ink edge and the hard offset the rest
+   of the workspace uses for a committed choice. */
+.post-card-root .target-card {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  transition: transform 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
+  gap: 9px;
+  max-width: 100%;
+  padding: 6px 11px 6px 7px;
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease,
+    box-shadow 120ms ease, transform 100ms ease, opacity 120ms ease;
 }
+/* Unselected targets are legible, not loud: this row is scanned for the one
+   that is on, so the others stay quiet without becoming unreadable — the old
+   `saturate(0.5) opacity(0.65)` took the names with it. */
+.post-card-root .target-card:not(.selected) { opacity: 0.72; }
 @media (hover: hover) and (pointer: fine) {
-  .post-card-root .target-chip:hover {
-    transform: scale(1.05);
-  }
-  .post-card-root .target-chip:not(.selected):hover {
-    border-color: var(--border-2, rgba(0,0,0,0.18));
+  .post-card-root .target-card:hover {
+    opacity: 1;
+    border-color: var(--ink);
   }
 }
-.post-card-root .target-chip.selected {
-  border-color: var(--accent, #FF6D1F);
+.post-card-root .target-card.selected {
+  opacity: 1;
+  border: 1.5px solid var(--ink);
+  background: var(--accent-tint);
+  box-shadow: 0 2px 0 0 var(--lift);
+  padding: 5.5px 10.5px 5.5px 6.5px;
 }
-.post-card-root .target-chip:not(.selected) {
-  filter: saturate(0.5) opacity(0.65);
+.post-card-root .target-card.selected:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 var(--lift);
 }
-.post-card-root .target-chip:not(.selected):hover {
-  filter: saturate(1) opacity(1);
+/* On dark, --ink is #3A3A3A and --border-2 is #333333 — the selected edge and
+   the resting one are the same line. The accent is what carries the state
+   there, the way it does on the card shell. */
+@media (prefers-color-scheme: dark) {
+  .post-card-root .target-card.selected { border-color: var(--accent); }
 }
+/* Needs reconnect, or no connection at all. Red edge, and the sub-line says
+   which — the card stays in the row because it is still a selected target. */
+.post-card-root .target-card.unhealthy {
+  opacity: 1;
+  border-color: var(--red);
+  background: var(--red-tint);
+}
+.post-card-root .target-card.unhealthy .target-card-sub { color: var(--red); }
 
-/* Unhealthy variant — used for selected accounts whose token has gone
-   stale and for stale platform-name placeholders. Swaps the orange
-   accent ring for a red one so the warning is obvious without breaking
-   the connected-account visual (profile pic + platform badge). The
-   chip stays full-color (no dim) because it's always rendered as
-   `selected` and we want it to read as an active target. */
-.post-card-root .target-chip.unhealthy {
-  border-color: #DC2626;
-  filter: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .target-chip.unhealthy:hover {
-    border-color: #B91C1C;
-  }
-}
-
-.post-card-root .target-chip-avatar {
+.post-card-root .target-card-avatar {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
   border-radius: 50%;
-  overflow: hidden;
-  background: var(--bg-3, #f0ede5);
+  background: var(--bg-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
-.post-card-root .target-chip-avatar img {
+.post-card-root .target-card-avatar img {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
   display: block;
 }
-.post-card-root .target-chip-initials {
-  font-size: 12px;
+.post-card-root .target-card-initials {
+  font-size: 11px;
   font-weight: 600;
-  color: var(--text-mute, #777);
+  line-height: 1;
+  color: var(--text-meta);
   letter-spacing: 0.02em;
+}
+.post-card-root .target-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.post-card-root .target-card-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+.post-card-root .target-card-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-meta);
+  line-height: 1.2;
+}
+/* The handle, for a screen reader only — the visible sub-line spends its
+   width on the platform, which is what disambiguates two accounts. */
+.post-card-root .target-card-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Platform badge — small, brand-colored, bottom-right of the avatar.
    Mirrors the dashboard ConnectedAccounts pattern + the connections-
    panel iframe so the visual feels native across surfaces. */
-.post-card-root .target-chip-badge {
+/* Sits OUTSIDE the circle, not on it. At -3px a 15px badge on a 28px avatar
+   covered the bottom-right quadrant, which is exactly where the second letter
+   of an initials fallback lands — "AA" rendered as "A" plus a badge. */
+.post-card-root .target-card-badge {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 18px;
-  height: 18px;
+  right: -5px;
+  bottom: -5px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  border: 2px solid var(--bg, #fff);
+  border: 2px solid var(--bg-2);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
 }
-.post-card-root .target-chip-badge svg {
-  width: 10px;
-  height: 10px;
+.post-card-root .target-card-badge svg {
+  width: 8px;
+  height: 8px;
   fill: currentColor;
   display: block;
 }
@@ -1283,36 +1358,21 @@
 /* Brand backgrounds — match the existing platform-badge palette in
    this file so account avatars in the picker and platform badges in
    the card head stay visually coherent. */
-.post-card-root .target-chip-badge[data-platform="linkedin"]  { background: #0A66C2; }
-.post-card-root .target-chip-badge[data-platform="x"]         { background: #000; }
-.post-card-root .target-chip-badge[data-platform="facebook"]  { background: #1877F2; }
-.post-card-root .target-chip-badge[data-platform="instagram"] {
+.post-card-root .target-card-badge[data-platform="linkedin"]  { background: #0A66C2; }
+.post-card-root .target-card-badge[data-platform="x"]         { background: #000; }
+.post-card-root .target-card-badge[data-platform="facebook"]  { background: #1877F2; }
+.post-card-root .target-card-badge[data-platform="instagram"] {
   background: radial-gradient(circle at 30% 110%, #FED373 0%, #F15245 25%, #D92E7F 50%, #9B36B7 75%, #515ECF 100%);
 }
-.post-card-root .target-chip-badge[data-platform="threads"]   { background: #000; }
-.post-card-root .target-chip-badge[data-platform="tiktok"]    { background: #000; }
-.post-card-root .target-chip-badge[data-platform="youtube"]   { background: #FF0000; }
-.post-card-root .target-chip-badge[data-platform="pinterest"] { background: #E60023; }
+.post-card-root .target-card-badge[data-platform="threads"]   { background: #000; }
+.post-card-root .target-card-badge[data-platform="tiktok"]    { background: #000; }
+.post-card-root .target-card-badge[data-platform="youtube"]   { background: #FF0000; }
+.post-card-root .target-card-badge[data-platform="pinterest"] { background: #E60023; }
 
-/* Screen-reader-only label — visible chip is image-only. */
-.post-card-root .target-chip-sr {
-  position: absolute;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Tighten the wrapping row a touch so multiple-account chip strips
-   stay compact on narrow surfaces. */
-.post-card-root .platform-picker-chips {
-  gap: 8px;
-  align-items: center;
-}
-
+/* Cards are wider than the circles were, so the row wraps sooner. On a
+   narrow surface each one takes the full width rather than being squeezed
+   to an ellipsis. */
 @media (max-width: 560px) {
-  .post-card-root .target-chip { width: 48px; height: 48px; }
-  .post-card-root .target-chip-avatar { width: 40px; height: 40px; }
+  .post-card-root .target-card { width: 100%; }
+  .post-card-root .target-card-name { max-width: none; }
 }
