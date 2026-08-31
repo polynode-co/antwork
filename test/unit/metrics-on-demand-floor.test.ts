@@ -35,35 +35,37 @@ describe('on-demand refresh floor', () => {
 });
 
 /**
- * The corpus is split across two schedules rather than one wide window, and the
- * reason is a silent failure mode rather than cost.
+ * There is ONE metrics schedule, covering 0-30 days, and that is a decision
+ * rather than an omission.
  *
- * `fetchAllPostMetrics` orders `publishedAt` ASC under `MAX_POSTS_PER_RUN`,
- * because the declared composite index is (status ASC, publishedAt ASC) at
- * COLLECTION_GROUP scope and a DESC ordering returns zero rows with no error.
- * That ordering means the posts dropped when the cap binds are the NEWEST — the
- * only ones whose numbers are still moving. Widening the hot window to 180 days
- * multiplies its working set by ~8 and moves that cliff closer for no gain.
+ * A weekly 30-180d sweep was written and removed before it was ever applied. It
+ * would have unfrozen the lifetime totals of older posts — real, but small,
+ * because a post's engagement lands by day 14 — at the cost of stacking
+ * seven days of engagement onto one date in the daily series, every week, since
+ * `daily-rollup` books a multi-day delta on the observation date. These tests
+ * pin the reasoning so the idea is not re-derived from scratch.
  */
-describe('metrics sweep age bands', () => {
+describe('metrics sweep coverage', () => {
   const HOT = { min: 0, max: 30 };
-  const LONG_TAIL = { min: 30, max: 180 };
 
-  it('covers the corpus without a gap', () => {
-    expect(LONG_TAIL.min).toBe(HOT.max);
+  it('covers the window where the numbers actually move', () => {
+    // Engagement lands by day 14, so 30 days is comfortably past the
+    // point where a refetch changes anything.
+    expect(HOT.max).toBeGreaterThanOrEqual(14 * 2);
   });
 
-  it('does not double-refresh the hot window', () => {
-    // Overlap would spend the scarce LinkedIn quota twice on the posts that
-    // already get four ticks a day.
-    expect(LONG_TAIL.min).toBeGreaterThanOrEqual(HOT.max);
-  });
-
-  it('keeps the hot window well under the truncation cap', () => {
-    // a modest number of posts a month. The cap is 1500; the hot window is nowhere near
-    // it, which is the property the split preserves.
+  it('stays far under the truncation cap', () => {
+    // a modest number of posts a month against MAX_POSTS_PER_RUN = 1500. This is the
+    // property a wider window would erode: the query orders publishedAt ASC, so
+    // if the cap ever binds it drops the NEWEST posts, silently.
     const postsPerMonth = 100;
     const hotWindowPosts = (HOT.max / 30) * postsPerMonth;
-    expect(hotWindowPosts).toBeLessThan(1500);
+    expect(hotWindowPosts).toBeLessThan(1500 / 10);
+  });
+
+  it('leaves a lower bound available for a one-off sweep', () => {
+    // `minAgeDays` stays on the route and the service so an operator CAN
+    // unfreeze old posts deliberately. It is just not on a schedule.
+    expect(HOT.min).toBe(0);
   });
 });

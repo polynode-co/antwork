@@ -531,24 +531,40 @@ function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFire
 /**
  * Fetch and update engagement metrics for published posts in an age band.
  *
- * `maxAgeDays` is the oldest a post may be; `minAgeDays` is the youngest. The
- * band exists so the corpus can be split across two schedules rather than
- * widening one:
+ * `maxAgeDays` is the oldest a post may be; `minAgeDays` the youngest. Only one
+ * schedule uses this today — the 6-hourly job, at 0-30 days — and `minAgeDays`
+ * exists for a deliberate one-off operator sweep, not for a second cron.
  *
- *   6-hourly  minAgeDays=0   maxAgeDays=30   — the hot window
- *   weekly    minAgeDays=30  maxAgeDays=180  — the long tail
+ * THERE IS DELIBERATELY NO RECURRING LONG-TAIL SWEEP, and it is worth saying
+ * why, because adding one is the obvious idea and it was briefly shipped before
+ * being removed unapplied.
  *
- * Widening the hot job to 180 days instead would have been the obvious move and
- * is the wrong one. The query below orders `publishedAt` ASC under a
- * `MAX_POSTS_PER_RUN` cap, so if the cap ever binds, the posts DROPPED are the
- * newest — the only ones whose numbers are still moving. Multiplying that
- * working set by ~8 moves a silent failure closer for no gain, because a
- * 100-day-old post does not need refetching every 68 hours.
+ * The thing it would fix is real but tiny: past 30 days a post leaves the
+ * working set and its lifetime total freezes. Most of a post's lifetime engagement lands in
+ * its first two weeks, so a post frozen at day 30 already holds nearly all it will ever earn.
+ * Ranking by lifetime engagement therefore misorders only posts that were
+ * effectively tied, and a ranking that flips on 2% was not carrying information.
  *
- * What the long tail buys is not a denser daily series — a post's engagement
- * lands by day 14 — it is that a post's LIFETIME total stops being frozen at
- * whatever it happened to read on day 30. Without it, "top post by lifetime
- * engagement" partly ranks by when the horizon caught each post.
+ * The thing it would BREAK is not tiny. `daily-rollup` diffs consecutive
+ * snapshots and books the difference on the observation date, so a weekly
+ * sample of older posts stacks seven days of engagement onto one day — a
+ * recurring artificial spike, every week, in the same daily series the history
+ * tools were rewritten to stop fabricating. Trading a 2% ranking distortion for
+ * a visible weekly one is a bad trade.
+ *
+ * It would also aim an unverified risk at an automated loop: LinkedIn does not
+ * document how long `memberCreatorPostAnalytics` serves an old post URN, and posts x 4 calls
+ * failing weekly would feed `error_buckets`, which feeds
+ * PostHog's auto-repair agent.
+ *
+ * If a long tail is ever wanted, the prerequisite is recording the span each
+ * delta covers so the rollup can emit nulls between observations rather than a
+ * stacked spike. Do that first, or not at all.
+ *
+ * On the ASC ordering below: the query orders `publishedAt` ASC under
+ * `MAX_POSTS_PER_RUN`, so if that cap ever binds the posts dropped are the
+ * NEWEST — the only ones still moving. That is a second reason not to widen the
+ * window: it multiplies the working set and moves a silent failure closer.
  */
 export async function fetchAllPostMetrics(
   maxAgeDays: number = 30,

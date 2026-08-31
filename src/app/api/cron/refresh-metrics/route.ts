@@ -23,9 +23,10 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const maxAgeDays = parseInt(searchParams.get('maxAgeDays') || '30', 10);
-    // Two schedules share this route: the 6-hourly hot window (0-30 days) and
-    // a weekly long-tail sweep (30-180). See `fetchAllPostMetrics` for why the
-    // corpus is split rather than the hot window widened.
+    // Only the 6-hourly job calls this in production, at 0-30 days. The lower
+    // bound is here for a deliberate one-off operator sweep; there is no
+    // recurring long-tail schedule, and `fetchAllPostMetrics` explains at
+    // length why adding one would make the daily series worse, not richer.
     const minAgeDays = parseInt(searchParams.get('minAgeDays') || '0', 10);
     const band = Number.isFinite(minAgeDays) && minAgeDays > 0 ? minAgeDays : 0;
 
@@ -71,10 +72,10 @@ export async function GET(request: NextRequest) {
     log.info('cron run completed', {
       event: 'cron_run_completed',
       job: 'metrics_refresh',
-      // Which schedule produced this run. Without it a long-tail failure and a
-      // hot-window failure are the same log line, and the alert on
-      // `updated == 0` cannot tell "LinkedIn dropped 100-day-old URNs" from
-      // "the cron is broken".
+      // The age band this run covered. Normally `0-30d`; anything else is an
+      // operator sweep, and the alert on `updated == 0` should be read
+      // differently for it — an old-URN failure is a platform retention limit,
+      // not a broken cron.
       band: band > 0 ? `${band}-${maxAgeDays}d` : `0-${maxAgeDays}d`,
       matched: result.total,
       not_due: result.notDue,
