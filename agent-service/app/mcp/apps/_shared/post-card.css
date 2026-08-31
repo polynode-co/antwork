@@ -25,6 +25,12 @@
   height: 0;
   margin: 0;
   overflow: hidden;
+  /* And it must not GROW. `height: 0` sets the box, but `.card-shell` now
+     carries `flex: 1`, and flex-grow allocates free space regardless of
+     height — so the hidden card kept claiming half the frame and pushed the
+     picker to the bottom of it, under an empty white block the size of the
+     card that was supposed to be gone. */
+  flex: 0 0 0;
 }
 
 /* Media picker overlay — shown when the user clicks the "Add media" tile
