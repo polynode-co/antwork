@@ -88,6 +88,19 @@ export async function captureSignUpOnce(
         set: {
           email: claim.email ?? null,
           name: claim.displayName ?? null,
+          // The tier, from the first moment there is a person to put it on.
+          //
+          // Every billing emitter writes these, but every one of them fires on
+          // a billing MOVEMENT — so a user who signs up and stays inside the
+          // free allowance would never get them. So people carried no tier and no funnel
+          // anywhere could be split by paid vs free.
+          //
+          // A new account is `usage` by definition (`billingModel` is stamped
+          // at signup) with nothing connected, so both values are known without
+          // reading anything.
+          billing_model: 'usage',
+          billable_accounts: 0,
+          is_paying: false,
         },
         // Acquisition is deliberately NOT set here. PostHog owns first touch
         // now: `person_profiles: 'always'` gives the anonymous visitor a person,

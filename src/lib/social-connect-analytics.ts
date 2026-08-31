@@ -3,6 +3,7 @@ import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { countBillableAccounts } from '@/lib/quota-helpers'
 
 /**
  * Activation step 2, emitted where the truth is.
@@ -71,6 +72,28 @@ async function countActiveAccounts(workspaceId: string): Promise<number | null> 
 }
 
 /**
+ * The user's billable account count, for the person's tier.
+ *
+ * Per USER, not per workspace — `social_count` above is workspace-scoped and
+ * answers a different question. Best-effort in the same way: a failed count
+ * costs one property, never the event.
+ *
+ * Needed here because every billing emitter fires on a billing MOVEMENT, and
+ * a user may never make one. Without a write on the ordinary connect path, a
+ * free-tier user's tier would stay whatever signup guessed.
+ */
+async function countBillableForPerson(userId: string): Promise<number | null> {
+  try {
+    return await countBillableAccounts(userId)
+  } catch {
+    // error-reporting: log-only — enriches an analytics event with a count of
+    // existing connections. Null omits one property; it must never break the
+    // OAuth callback it runs inside.
+    return null
+  }
+}
+
+/**
  * Activation step 2, the intent half.
  *
  * Fires in the connect route immediately before the redirect to the provider,
@@ -126,6 +149,7 @@ export async function captureSocialConnectStarted(args: {
 export async function captureSocialConnected(ctx: SocialConnectContext): Promise<void> {
   try {
     const socialCount = await countActiveAccounts(ctx.workspaceId)
+    const billableAccounts = await countBillableForPerson(ctx.userId)
     await captureServer(
       ctx.userId,
       EVENTS.SOCIAL_ACCOUNT_CONNECTED,
@@ -139,7 +163,22 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
         ...(ctx.accountCount !== undefined ? { account_count: ctx.accountCount } : {}),
         ...(socialCount !== null ? { social_count_after: socialCount } : {}),
       },
-      socialCount !== null ? { set: { social_count: socialCount } } : undefined
+      socialCount !== null || billableAccounts !== null
+        ? {
+            set: {
+              ...(socialCount !== null ? { social_count: socialCount } : {}),
+              // Keeps the tier current for people who never trigger a
+              // allowance, never see a checkout.
+              ...(billableAccounts !== null
+                ? {
+                    billing_model: 'usage',
+                    billable_accounts: billableAccounts,
+                    is_paying: billableAccounts > FREE_ACCOUNT_ALLOWANCE,
+                  }
+                : {}),
+            },
+          }
+        : undefined
     )
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;

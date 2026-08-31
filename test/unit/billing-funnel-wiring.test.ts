@@ -28,6 +28,8 @@ const WEBHOOK = read('src/lib/webhook-processing.ts')
 const RECONCILE = read('src/app/api/cron/billing-reconcile/route.ts')
 const SOCIALS_TAB = read('src/components/workspace/socials-tab.tsx')
 const DISCONNECT = read('src/app/api/socials/[accountId]/disconnect/route.ts')
+const SIGNUP = read('src/lib/signup-event.ts')
+const CONNECT = read('src/lib/social-connect-analytics.ts')
 
 describe('paywall is recorded before the throw that leaves the function', () => {
   it('emits account_paywall_reached ahead of AccountPaymentRequiredError', () => {
@@ -263,5 +265,39 @@ describe('churn is captured for the per-account model', () => {
     const handler = WEBHOOK.slice(WEBHOOK.indexOf('async function handlePaymentFailed'))
     const call = handler.slice(handler.indexOf('await capturePaymentFailed({'))
     expect(call.slice(0, call.indexOf('});'))).not.toContain('subscriptionStatus')
+  })
+})
+
+/**
+ * The tier reaches people who never trigger a billing event.
+ *
+ * This is why people carried no tier: every billing
+ * two accounts, stay inside the allowance, never see a checkout — and without
+ * these two writes that person is invisible to any paid/free split forever.
+ */
+describe('tier is written outside the billing paths', () => {
+  it('signup stamps a tier on the new person', () => {
+    const set = SIGNUP.slice(SIGNUP.indexOf('set: {'), SIGNUP.indexOf('setOnce: {'))
+    expect(set).toContain('billing_model')
+    expect(set).toContain('billable_accounts')
+    expect(set).toContain('is_paying')
+  })
+
+  it('connect refreshes it with the per-user billable count', () => {
+    // Per USER, not per workspace: `social_count` is workspace-scoped and
+    // answers a different question, so reusing it would report the wrong
+    // number for anyone with more than one workspace.
+    expect(CONNECT).toContain('countBillableForPerson')
+    expect(CONNECT).toContain('is_paying: billableAccounts > FREE_ACCOUNT_ALLOWANCE')
+  })
+
+  it('a failed count costs one property, never the event', () => {
+    // Same trade `countActiveAccounts` already makes. An OAuth callback must
+    // not fail because a count did.
+    const fn = CONNECT.slice(
+      CONNECT.indexOf('async function countBillableForPerson'),
+      CONNECT.indexOf('Activation step 2, the intent half')
+    )
+    expect(fn).toContain('return null')
   })
 })
