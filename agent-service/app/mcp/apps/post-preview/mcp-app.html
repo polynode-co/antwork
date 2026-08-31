@@ -20,18 +20,17 @@
         color: var(--text);
         padding: 0 0 4px;
       }
-      /* The one app that keeps a width cap. Every other MCP app went full
-         width, but this one renders a single post the way the platform will,
-         and platform feeds are a column — a LinkedIn preview stretched to a
-         wide chat stops being a preview of anything real. So the card stays
-         at reading width and the canvas around it is the host's white.
+      /* Full width, like every other MCP app. This one held a 640px reading
+         column for a while on the theory that a post preview should be as
+         narrow as a real feed; in a chat next to the full-width calendar it
+         just read as the one panel that didn't fit.
 
-         Height is capped and overflow scrolls internally so a long post (or
-         the media picker, capped at the same 560px in post-card.css) never
-         grows the host iframe. Matches the post-detail-modal / media-gallery
-         / calendar max-height. Short posts stay short (max-height, not
+         Height is still capped and overflow scrolls internally so a long post
+         (or the media picker, capped at 560px in post-card.css) never grows
+         the host iframe. Matches the post-detail-modal / media-gallery /
+         calendar max-height. Short posts stay short (max-height, not
          height). */
-      #wrapper { display: none; max-width: 640px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
+      #wrapper { display: none; width: 100%; max-height: var(--app-max-height); overflow-y: auto; }
       #loading { text-align: center; padding: 40px 16px; color: var(--text-mute); font-size: 13px; }
     </style>
   </head>

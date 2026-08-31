@@ -432,6 +432,14 @@ export function mountPostCard(
   // Unschedule runs straight from the read-only bar, so it needs its own
   // in-flight flag; the others all pass through isSaving / isPublishing.
   let isUnscheduling = false;
+  // Picking a time, WITHOUT opening the editor. Schedule and Reschedule used
+  // to call startEdit, which is how choosing a date came to mean unfolding a
+  // textarea, a media picker and an account picker — every control except the
+  // one the user clicked for. This mode keeps the card read-only and puts the
+  // same compose-page picker under it, which is what /compose does.
+  let isScheduling = false;
+  /** Local `YYYY-MM-DDTHH:mm` while `isScheduling`. */
+  let scheduleDraft = "";
   // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
   // so the author block renders the real avatar/name/handle on first paint.
   // The async list_social_accounts call below still runs to keep us fresh.
@@ -1097,7 +1105,7 @@ export function mountPostCard(
     // still wearing the old dashed-outline styling. So the field is the
     // control, rebuilt in the card's own language, and the button just names
     // the commitment.
-    if (editing) {
+    if (editing || isScheduling) {
       const foot = el("div", { class: "card-foot sched-row" });
       foot.appendChild(el("span", { class: "sched-eyebrow" }, "SCHEDULE"));
 
@@ -1105,9 +1113,27 @@ export function mountPostCard(
       // `datetime-local` opens Chrome's blue calendar, which shares no
       // typeface, accent or grid with the control the same person uses on
       // /compose — and cannot be styled to.
+      const readValue = () => (isScheduling ? scheduleDraft : draft!.scheduledFor);
+      const writeValue = (next: string) => {
+        if (isScheduling) scheduleDraft = next;
+        else draft!.scheduledFor = next;
+      };
+
       const clearHost = el("span", { class: "sched-tail" });
       const paintTail = () => {
         clearHost.innerHTML = "";
+        if (isScheduling) {
+          // No Clear here. Clearing means "keep this a draft", which is
+          // Cancel in this mode, and for a scheduled post it is Unschedule in
+          // the bar the user just came from. A third spelling of it would be
+          // the only control on screen that does nothing new.
+          if (!readValue()) {
+            clearHost.appendChild(
+              el("span", { class: "sched-hint" }, "Pick a date and time"),
+            );
+          }
+          return;
+        }
         if (draft!.scheduledFor) {
           const clear = el(
             "button",
@@ -1115,7 +1141,7 @@ export function mountPostCard(
             "Clear",
           ) as HTMLButtonElement;
           clear.addEventListener("click", () => {
-            draft!.scheduledFor = "";
+            writeValue("");
             picker.setValue("");
             picker.close();
             paintTail();
@@ -1133,9 +1159,9 @@ export function mountPostCard(
       };
 
       const picker = mountDateTimePicker(foot, {
-        value: draft!.scheduledFor,
+        value: readValue(),
         onChange: (next) => {
-          draft!.scheduledFor = next;
+          writeValue(next);
           paintTail();
           // Only the action bar: it is a disjoint subtree, so repainting it
           // cannot collapse the picker panel the user is still inside.
@@ -1151,7 +1177,12 @@ export function mountPostCard(
 
   function renderError() {
     errorHost.innerHTML = "";
-    if (isEditing && saveError) {
+    // Any saveError, not just an editor one. `unschedule` has always written
+    // here from the read-only bar, and the `isEditing` gate meant a failed
+    // unschedule showed the user nothing at all — the button simply stopped
+    // saying "Unscheduling…". Schedule mode would have inherited the same
+    // silence.
+    if (saveError) {
       errorHost.style.display = "";
       errorHost.appendChild(el("div", { class: "editor-error" }, saveError));
     } else {
@@ -1359,14 +1390,39 @@ export function mountPostCard(
   function renderActions() {
     actionsEl.innerHTML = "";
 
-    const readout = renderReadout();
+    // Not while scheduling: the readout states the COMMITTED time, and the
+    // picker two rows up states the pending one. Change the picker and the bar
+    // still says the old value — one datetime, two places, disagreeing. The
+    // editor already learned this; see the note on the schedule row.
+    const readout = isScheduling ? null : renderReadout();
     if (readout) actionsEl.appendChild(readout);
 
+    if (isScheduling) {
+      // Two buttons, because there are exactly two things to do here. The
+      // primary one stays disabled until a time is picked rather than
+      // silently saving a draft — this mode was entered by clicking
+      // "Schedule", so committing nothing would be the wrong default.
+      const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
+      cancel.disabled = isSaving;
+      cancel.addEventListener("click", cancelSchedule);
+      actionsEl.appendChild(cancel);
+
+      const confirm = el(
+        "button",
+        { class: "btn btn-primary", type: "button" },
+        isSaving ? "Scheduling…" : "Schedule",
+      ) as HTMLButtonElement;
+      confirm.disabled = isSaving || !scheduleDraft;
+      confirm.addEventListener("click", () => { void commitSchedule(); });
+      actionsEl.appendChild(confirm);
+      return;
+    }
+
     if (!isEditing) {
-      // Read-only: the bar offers what the post's own state allows. Every one
-      // of these routes into a path that already exists — the two that alter
-      // the schedule open the editor, where the datetime lives and where the
-      // Post-now confirm gate is, rather than committing from here.
+      // Read-only: the bar offers what the post's own state allows. Schedule
+      // and Reschedule drop a date picker under the card and commit from
+      // there; Post now still routes through the editor, because its confirm
+      // gate needs to name the account the post is about to land on.
       const controls = el("div", { class: "action-links" });
       renderPublishLinks(controls, activePlatform || "linkedin");
 
@@ -1374,7 +1430,7 @@ export function mountPostCard(
       if (canEdit()) {
         if (status === "scheduled") {
           controls.appendChild(
-            actionButton("Reschedule", ICON_CALENDAR_D, startEdit, isUnscheduling),
+            actionButton("Reschedule", ICON_CALENDAR_D, startSchedule, isUnscheduling),
           );
           controls.appendChild(
             actionButton(
@@ -1386,7 +1442,7 @@ export function mountPostCard(
           );
         } else if (status === "draft") {
           controls.appendChild(
-            actionButton("Schedule", ICON_CALENDAR_D, startEdit, false),
+            actionButton("Schedule", ICON_CALENDAR_D, startSchedule, false),
           );
           // Straight into the editor's confirm step: it names the account the
           // post is about to land on, which a bare button in this bar cannot.
@@ -2671,6 +2727,70 @@ export function mountPostCard(
         : [...(post.platforms || (post.platform ? [post.platform] : ["linkedin"]))],
     };
     render();
+  }
+
+  // ── Schedule-only mode ──────────────────────────────────────────────
+  // Everything below is the narrow path: the card stays as it renders, a date
+  // picker appears under it, and one call commits. No draft object, because
+  // nothing about the post except its time is in play.
+  function startSchedule() {
+    if (!canEdit() || isSaving || isPublishing || isUnscheduling) return;
+    isScheduling = true;
+    saveError = null;
+    scheduleDraft = post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "";
+    render();
+  }
+
+  function cancelSchedule() {
+    if (isSaving) return;
+    isScheduling = false;
+    scheduleDraft = "";
+    saveError = null;
+    render();
+  }
+
+  /** update_post, not schedule_post: the server has to (re)mint the Cloud Task
+   *  behind the datetime, and update_post is the path that already does that
+   *  for the editor's save. One code path, one set of side effects. */
+  async function commitSchedule() {
+    const id = postId();
+    if (!id || !scheduleDraft || isSaving) return;
+    const iso = fromLocalDatetime(scheduleDraft);
+    if (!iso) {
+      saveError = "That date and time didn't parse. Pick them again.";
+      render();
+      return;
+    }
+    isSaving = true;
+    saveError = null;
+    render();
+    try {
+      const result = await callServerTool<unknown>("update_post", {
+        post_id: id,
+        scheduled_for: iso,
+      });
+      const errMsg = readToolError(result);
+      if (errMsg) throw new ToolResultError(errMsg);
+
+      const fresh = extractPost(result);
+      const next: PostPayload = fresh ?? {
+        ...post,
+        scheduledFor: iso,
+        status: "scheduled",
+      };
+      isScheduling = false;
+      scheduleDraft = "";
+      applyData(next);
+      opts.onSaved?.(next);
+    } catch (e) {
+      // error-reporting: log-only — same reasoning as saveEdits: the MCP tool
+      // already filed this server-side with real frames, and saveError is what
+      // the user needs.
+      saveError = e instanceof Error ? e.message : String(e);
+    } finally {
+      isSaving = false;
+      render();
+    }
   }
 
   function cancelEdit() {
