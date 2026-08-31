@@ -974,10 +974,9 @@ export function ComposeCanvas({
       })
 
       if (response.ok) {
+        // No success toast: the picker fires on every date and time change,
+        // so confirming each one just spams the user.
         await refreshPosts()
-        if (mode !== 'review') {
-          toast.success(tToasts('scheduleUpdated'))
-        }
       } else {
         // error-reporting: log-only — the body of a non-OK response may not be
         // JSON; the empty object feeds the message fallback below

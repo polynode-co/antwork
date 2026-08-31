@@ -4955,7 +4955,6 @@
       "allChangesApplied": "All changes applied successfully!",
       "failedApplyChanges": "Failed to apply changes",
       "allChangesAccepted": "All changes accepted!",
-      "scheduleUpdated": "Schedule updated",
       "failedUpdateSchedule": "Failed to update schedule",
       "postUnscheduled": "Post moved to draft successfully",
       "failedUnschedule": "Failed to move post to draft",

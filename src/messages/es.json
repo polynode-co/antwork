@@ -5335,7 +5335,6 @@
       "allChangesApplied": "¡Todos los cambios aplicados exitosamente!",
       "failedApplyChanges": "Error al aplicar cambios",
       "allChangesAccepted": "¡Todos los cambios aceptados!",
-      "scheduleUpdated": "Programación actualizada",
       "failedUpdateSchedule": "Error al actualizar la programación",
       "postUnscheduled": "Publicación movida a borrador exitosamente",
       "failedUnschedule": "Error al mover publicación a borrador",
