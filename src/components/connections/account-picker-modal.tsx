@@ -174,6 +174,19 @@ export function AccountPickerModal({
   const fetchedRef = useRef<string | null>(null)
 
   const isUsageBilled = subscription?.billingModel === 'usage'
+  /**
+   * A card is already on file, so this selection will NOT go to Stripe.
+   *
+   * The two questions the footer asks are different and were conflated: "does
+   * this cost money" decides whether to state a price, "is there a card" decides
+   * whether a payment step is coming. A subscribed user past the allowance was
+   * told "Continue to payment" and then watched four accounts connect with no
+   * payment step at all — `resolveSelectionBilling` adds the seats to the
+   * existing subscription and prorates onto the next invoice, which is the
+   * frictionless path the pricing model was sold on. The charge was right; the
+   * button lied about how it would arrive.
+   */
+  const hasCardOnFile = subscription?.hasAccountSubscription === true
 
   /**
    * Accounts already paid for, across every workspace. The allowance is per
@@ -209,6 +222,8 @@ export function AccountPickerModal({
 
   const includedRemaining = Math.max(0, FREE_ACCOUNT_ALLOWANCE - paidCount)
   const billedCount = isUsageBilled ? Math.max(0, selected.size - includedRemaining) : 0
+  /** Stripe appears only when there is something to charge and nothing to charge it to. */
+  const goesToCheckout = billedCount > 0 && !hasCardOnFile
 
   const accountLabelPlural = tPlatform('accountLabelPlural').toLowerCase()
 
@@ -474,13 +489,21 @@ export function AccountPickerModal({
             </span>
             {isUsageBilled && selected.size > 0 && (
               <span className="font-sans text-[12.5px] text-ink-muted truncate">
-                {billedCount > 0
-                  ? `${t('priceTotal', { total: billedCount * ACCOUNT_PRICE_USD })} · ${t('priceBilled', {
-                      billed: billedCount,
-                      allowance: FREE_ACCOUNT_ALLOWANCE,
-                      each: ACCOUNT_PRICE_USD,
-                    })}`
-                  : t('priceIncluded')}
+                {billedCount === 0
+                  ? t('priceIncluded')
+                  : `${t('priceTotal', { total: billedCount * ACCOUNT_PRICE_USD })} · ${
+                      hasCardOnFile
+                        ? t('priceOnSubscription', {
+                            billed: billedCount,
+                            allowance: FREE_ACCOUNT_ALLOWANCE,
+                            each: ACCOUNT_PRICE_USD,
+                          })
+                        : t('priceBilled', {
+                            billed: billedCount,
+                            allowance: FREE_ACCOUNT_ALLOWANCE,
+                            each: ACCOUNT_PRICE_USD,
+                          })
+                    }`}
               </span>
             )}
           </div>
@@ -499,7 +522,7 @@ export function AccountPickerModal({
               disabled={saving || selected.size === 0}
               className="gap-2 px-[18px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
             >
-              {saving ? t('connecting') : billedCount > 0 ? t('continueToPayment') : t('connect')}
+              {saving ? t('connecting') : goesToCheckout ? t('continueToPayment') : t('connect')}
               {saving && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />}
             </RaisedButton>
           </div>

@@ -4821,7 +4821,8 @@
         "loadFailed": "No hemos podido cargar tus {accounts}. Vuelve a conectar.",
         "saveFailed": "No hemos podido conectar esas cuentas. Inténtalo de nuevo.",
         "authRequired": "Vuelve a iniciar sesión para terminar de conectar."
-      }
+      },
+      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago."
     }
   },
   "publicSocials": {

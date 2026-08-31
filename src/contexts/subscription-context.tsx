@@ -18,6 +18,18 @@ export type UserSubscription = {
    * switch whatever the number is.
    */
   billingModel?: 'legacy' | 'usage';
+  /**
+   * Whether a per-account subscription already exists — which is to say,
+   * whether there is a card on file.
+   *
+   * NOT the same question as "does the next account cost money". The account
+   * picker conflated them and told a subscribed user "Continue to payment"
+   * before connecting four accounts with no payment step at all: past the
+   * allowance WITH a card, `resolveSelectionBilling` adds the seats and
+   * prorates onto the existing subscription, and Stripe never appears. The
+   * price is real either way; only the button's promise was wrong.
+   */
+  hasAccountSubscription?: boolean;
   userId: string;
   stripeCustomerId: string;
   subscriptionId: string;

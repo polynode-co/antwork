@@ -74,6 +74,29 @@ describe('account picker modal', () => {
     expect(MODAL_CODE).not.toContain('/analytics`')
   })
 
+  it('promises checkout only when checkout is what happens', () => {
+    // The bug this pins: "does this cost money" and "is a payment step coming"
+    // are different questions, and the button asked the first one. A subscribed
+    // user past the allowance was told "Continue to payment" and then watched
+    // four accounts connect with no payment step — with a card on file the
+    // seats are added to the existing subscription and prorated, which is the
+    // frictionless path, not a missing one.
+    expect(MODAL).toContain("subscription?.hasAccountSubscription === true")
+    expect(MODAL).toContain('const goesToCheckout = billedCount > 0 && !hasCardOnFile')
+    expect(MODAL).toContain("goesToCheckout ? t('continueToPayment') : t('connect')")
+    // The price is still stated in both worlds — only the verb changes.
+    expect(MODAL).toContain("t('priceOnSubscription'")
+    expect(MODAL).toContain("t('priceBilled'")
+  })
+
+  it('learns about the card from the server, not from a guess', () => {
+    const route = read('src/app/api/user/subscription/route.ts')
+    expect(route).toContain('hasAccountSubscription: await hasAccountSubscription(userId)')
+    expect(route).toContain('accountSubscriptionId')
+    const context = read('src/contexts/subscription-context.tsx')
+    expect(context).toContain('hasAccountSubscription?: boolean')
+  })
+
   it('still goes to checkout when the selection is a purchase', () => {
     // 402 carries a Stripe URL. That is the one navigation the modal makes, and
     // losing it would silently turn a purchase into a refusal.
@@ -127,6 +150,8 @@ describe('account picker modal', () => {
         'close',
         'alreadyConnected',
         'priceIncluded',
+        'priceBilled',
+        'priceOnSubscription',
       ]) {
         expect(typeof copy[key]).toBe('string')
       }

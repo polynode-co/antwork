@@ -3,6 +3,37 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getBillingModel } from '@/lib/billing/billing-model';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
+
+/**
+ * Is there a card on file for per-account billing?
+ *
+ * Read straight off the user document rather than from Stripe: the picker uses
+ * it only to phrase a button, and the server re-checks with
+ * `getLiveAccountSubscription` before charging anything. A stale `true` here
+ * costs a slightly wrong verb, never a wrong charge.
+ */
+async function hasAccountSubscription(userId: string): Promise<boolean> {
+  try {
+    const doc = await getAdminDb().collection('users').doc(userId).get();
+    return Boolean(doc.data()?.accountSubscriptionId);
+  } catch (error) {
+    // Swallows, like every other read in this route: `SubscriptionProvider`
+    // throws on any non-OK response and wraps the whole authenticated shell, so
+    // a 500 here is an error overlay in front of the product, not a degraded
+    // button.
+    //
+    // Degrades to FALSE on purpose. False makes the picker promise a payment
+    // step that may not come, which is a slightly wrong word. True would let it
+    // promise no payment step and then open Stripe — the bait and switch this
+    // whole surface exists to avoid.
+    await reportServerError(error, 'billing.has_account_subscription', {
+      distinctId: userId,
+    });
+    return false;
+  }
+}
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic';
@@ -46,6 +77,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({
           ...subscription,
           billingModel: await getBillingModel(userId),
+          hasAccountSubscription: await hasAccountSubscription(userId),
           isStale: false,
           lastSyncedAt: refreshedLastSyncedAt?.toISOString() || null,
         }, { status: 200 });
@@ -72,6 +104,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ...subscription,
       billingModel,
+      hasAccountSubscription: await hasAccountSubscription(userId),
       isStale,
       lastSyncedAt: lastSyncedAt?.toISOString() || null,
     }, { status: 200 });

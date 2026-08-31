@@ -4821,7 +4821,8 @@
         "loadFailed": "We couldn't load your {accounts}. Please connect again.",
         "saveFailed": "Couldn't connect those accounts. Please try again.",
         "authRequired": "Please sign in again to finish connecting."
-      }
+      },
+      "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Prorated from today, no checkout."
     }
   },
   "calendarPage": {

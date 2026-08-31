@@ -53,6 +53,16 @@ describe('subscription route resilience', () => {
     expect(MODEL).toContain('billing.get_billing_model')
   })
 
+  it('reads the card-on-file flag without being able to throw either', () => {
+    const fn = ROUTE.slice(ROUTE.indexOf('async function hasAccountSubscription'))
+    expect(fn).toContain('try {')
+    expect(fn).toContain('catch')
+    // False, not true: false mislabels a button, true promises no payment step
+    // and then opens Stripe.
+    expect(fn.slice(fn.indexOf('catch'))).toContain('return false')
+    expect(fn).toContain('billing.has_account_subscription')
+  })
+
   it('every await in the route is a call that handles its own errors', () => {
     // Catches a future addition made the same way this one was.
     const body = ROUTE.slice(ROUTE.indexOf('export async function GET'))
@@ -61,6 +71,7 @@ describe('subscription route resilience', () => {
       'await verifyAuthOrRespond(',
       'await SubscriptionService.',
       'await getBillingModel(',
+      'await hasAccountSubscription(',
     ]
     for (const call of awaits) {
       expect(
