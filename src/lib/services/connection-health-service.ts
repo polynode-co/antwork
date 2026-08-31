@@ -262,7 +262,16 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
  * view actually render.
  */
 function expiringSoonThresholdDays(platform: string): number {
-  return platform === 'threads' || platform === 'facebook' ? 7 : 30;
+  // A warning is only useful if it is proportionate to the token's life. 30
+  // days against Instagram's 60-day token badged a perfectly healthy account
+  // as expiring for HALF of every cycle — and while the publish gate keyed off
+  // "not healthy", that also made it unpublishable for half its life.
+  //
+  // Instagram and Threads are the same 60-day self-replacing model, so they get
+  // the same window. Facebook keeps 7 because nothing refreshes it at all: the
+  // warning is the only thing standing between the user and a dead connection.
+  if (platform === 'threads' || platform === 'facebook' || platform === 'instagram') return 7;
+  return 30;
 }
 
 /**

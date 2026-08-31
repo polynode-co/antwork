@@ -13,6 +13,23 @@ import type { SocialAccount } from '@/types/database';
 const UNHEALTHY = new Set(['expiring_soon', 'expired', 'needs_reconnection']);
 
 /**
+ * The states in which an account CANNOT publish right now.
+ *
+ * Deliberately a different set from `UNHEALTHY`, and the difference is
+ * `expiring_soon` — which means the token still works and will need attention
+ * later. Worth a banner; not a reason to refuse a post.
+ *
+ * Conflating the two cost a real post. On 2026-08-31 a scheduled LinkedIn post
+ * was refused with `account_unhealthy` on a token valid for another 24.7 days,
+ * because three separate gates tested `=== 'healthy'` rather than asking
+ * whether anything was actually broken. Instagram made it worse: its
+ * `expiring_soon` threshold is 30 days against a 60-day token, so a healthy
+ * account is badged expiring — and was therefore unpublishable — for half of
+ * every cycle.
+ */
+const CANNOT_PUBLISH = new Set(['expired', 'needs_reconnection']);
+
+/**
  * Threads' reauth endpoint refuses in place — its token exchange can't be
  * replayed, so `api/socials/[accountId]/reauthenticate` returns 400 and tells
  * the user to disconnect and reconnect. Offering a Reconnect button for it
@@ -42,6 +59,18 @@ export function daysUntil(expiresAt: Date | undefined, now = Date.now()): number
 
 export function isUnhealthy(account: SocialAccount): boolean {
   return UNHEALTHY.has(account.tokenHealthStatus ?? '');
+}
+
+/**
+ * Can this account's token publish right now?
+ *
+ * Takes the status rather than the account so the publish route can call it
+ * with whatever shape it loaded. An absent status means healthy: that is what
+ * every gate already assumed, and an account connected before the field existed
+ * must not become unpublishable because of it.
+ */
+export function tokenCanPublish(tokenHealthStatus: string | undefined | null): boolean {
+  return !CANNOT_PUBLISH.has(tokenHealthStatus ?? '');
 }
 
 /**

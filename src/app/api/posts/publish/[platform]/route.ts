@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
@@ -337,7 +338,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       account.billingState !== 'pending_payment' &&
       account.billingState !== 'abandoned' &&
       account.platform === platform &&
-      ((account.tokenHealthStatus as string | undefined) || 'healthy') === 'healthy';
+      // Not `=== 'healthy'`. `expiring_soon` means the token works and will
+      // need attention later, and refusing on it cost a real post: a LinkedIn
+      // publish was rejected on 2026-08-31 with 24.7 days still on the token.
+      tokenCanPublish(account.tokenHealthStatus as string | undefined);
 
     if (!accountUsable) {
       const platformError: PlatformError = {

@@ -110,6 +110,23 @@ def _char_limit_sentence() -> str:
 
 VALID_STATUSES = {"draft", "scheduled"}
 
+# The states in which an account genuinely cannot publish.
+#
+# NOT the complement of "healthy". `expiring_soon` means the token still works
+# and will need attention later — worth telling the user, not a reason to refuse
+# a post. Both gates below used to test for exactly "healthy", which refused a
+# real LinkedIn post on 2026-08-31 with 24.7 days left on the token, and dropped
+# expiring accounts out of the voice context that drafts are built from.
+#
+# Mirrors `tokenCanPublish` in src/lib/socials/account-attention.ts. The two are
+# small enough to state twice; the alternative is another generated file.
+_CANNOT_PUBLISH = {"expired", "needs_reconnection"}
+
+
+def _token_can_publish(health: str | None) -> bool:
+    """True unless the token is actually broken. Absent means healthy."""
+    return (health or "healthy") not in _CANNOT_PUBLISH
+
 
 def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
     """Build the character-count / limit block for a draft tool result.
@@ -506,7 +523,7 @@ async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
         }]
 
     health = account.get("tokenHealthStatus") or "healthy"
-    if health == "healthy":
+    if _token_can_publish(health):
         return []
 
     user_id = get_user_id()
@@ -4493,7 +4510,7 @@ async def _fetch_recent_posts_for_platforms(
         a for a in accounts
         if a.get("platform") in target_platforms
         and a.get("id")
-        and a.get("tokenHealthStatus") in ("healthy", None)
+        and _token_can_publish(a.get("tokenHealthStatus"))
     ]
     if not matching:
         return {}

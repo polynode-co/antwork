@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { selectAttention, daysUntil } from '@/lib/socials/account-attention'
+import { selectAttention, daysUntil, isUnhealthy, tokenCanPublish } from '@/lib/socials/account-attention'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -157,5 +157,96 @@ describe('the threads carve-out tracks the route', () => {
       (m) => m[1]
     )
     expect(refused).toEqual(['threads'])
+  })
+})
+
+/**
+ * Needing attention and being unable to publish are different questions.
+ *
+ * They were answered by one comparison — `tokenHealthStatus === 'healthy'` — in
+ * three separate gates: the publish route, the MCP health pre-flight, and the
+ * voice-context filter. So `expiring_soon`, which means the token WORKS and
+ * will need attention later, refused posts.
+ *
+ * It cost a real one. On 2026-08-31 a scheduled LinkedIn post was rejected with
+ * `account_unhealthy` while its token had 24.7 days left. Every account in that state was
+ * publishable and blocked.
+ */
+describe('tokenCanPublish', () => {
+  it('lets an expiring token publish, because it still works', () => {
+    // THE BUG. `expiring_soon` is a warning about the future, not a statement
+    // about now — and it is still `isUnhealthy`, so the banner keeps nagging.
+    expect(tokenCanPublish('expiring_soon')).toBe(true);
+    expect(isUnhealthy({ tokenHealthStatus: 'expiring_soon' } as SocialAccount)).toBe(true);
+  });
+
+  it('refuses the two states that are actually broken', () => {
+    expect(tokenCanPublish('expired')).toBe(false);
+    expect(tokenCanPublish('needs_reconnection')).toBe(false);
+  });
+
+  it('treats an absent status as healthy', () => {
+    // Every gate already assumed this. An account connected before the field
+    // existed must not become unpublishable because of it.
+    expect(tokenCanPublish(undefined)).toBe(true);
+    expect(tokenCanPublish(null)).toBe(true);
+    expect(tokenCanPublish('healthy')).toBe(true);
+  });
+
+  it('is not the complement of isUnhealthy', () => {
+    // If these two ever agree on every input, the distinction has been lost
+    // and the bug is back. `expiring_soon` is the one input that separates them.
+    const disagree = ['healthy', 'expiring_soon', 'expired', 'needs_reconnection'].filter(
+      (s) => tokenCanPublish(s) !== !isUnhealthy({ tokenHealthStatus: s } as SocialAccount),
+    );
+    expect(disagree).toEqual(['expiring_soon']);
+  });
+});
+
+/**
+ * The three gates stay in step.
+ *
+ * Source-text, because the defect was three independent copies of one
+ * comparison drifting from the concept they meant. Two of them are Python, so
+ * no type can hold them together.
+ */
+describe('every publish gate asks the same question', () => {
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
+
+  it('the publish route asks the predicate, not for "healthy"', () => {
+    const route = read('src/app/api/posts/publish/[platform]/route.ts')
+    expect(route).toContain('tokenCanPublish(')
+    // The shape that caused it. A bare equality against 'healthy' anywhere in
+    // the usability check is the bug returning.
+    // Comments stripped: the line above the call explains the bug by quoting
+    // the comparison, and a guard that fires on its own rationale gets fixed by
+    // deleting the explanation.
+    const gate = route
+      .slice(route.indexOf('const accountUsable'), route.indexOf('if (!accountUsable)'))
+      .replace(/\/\/.*$/gm, '')
+    expect(gate).not.toMatch(/===\s*'healthy'/)
+  })
+
+  it('both MCP gates ask it too', () => {
+    const server = read('agent-service/app/mcp/server.py')
+    expect(server).toContain('def _token_can_publish')
+    // Pre-flight health, and the voice-context filter that silently dropped an
+    // expiring account out of the posts a draft is supposed to sound like.
+    expect((server.match(/_token_can_publish\(/g) ?? []).length).toBeGreaterThanOrEqual(3)
+    expect(server).not.toContain('tokenHealthStatus") in ("healthy", None)')
+  })
+
+  it('Python and TypeScript block the same states', () => {
+    const ts = read('src/lib/socials/account-attention.ts')
+    const py = read('agent-service/app/mcp/server.py')
+    for (const state of ['expired', 'needs_reconnection']) {
+      expect([state, ts.includes(`'${state}'`)]).toEqual([state, true])
+      expect([state, py.includes(`"${state}"`)]).toEqual([state, true])
+    }
+    // And neither may list expiring_soon as blocking.
+    expect(ts.slice(ts.indexOf('CANNOT_PUBLISH = new Set'), ts.indexOf('CANNOT_PUBLISH = new Set') + 90))
+      .not.toContain('expiring_soon')
+    expect(py.slice(py.indexOf('_CANNOT_PUBLISH = {'), py.indexOf('_CANNOT_PUBLISH = {') + 60))
+      .not.toContain('expiring_soon')
   })
 })
