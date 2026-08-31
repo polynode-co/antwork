@@ -10,8 +10,33 @@
 
 export type UploadKind = 'media' | 'logo';
 
-// Keep in step with the limits storage.rules used to enforce client-side.
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+/**
+ * The workspace logo ceiling, and nothing else.
+ *
+ * It was called `MAX_IMAGE_BYTES` and reads as the cap on an uploaded image,
+ * which is what `MAX_IMAGE_UPLOAD_BYTES` in `upload-limits.ts` actually is.
+ * Both are 10 MB and neither is derived from the other, so the collision was
+ * two names for one number that happen to agree today and are free to drift —
+ * `/docs/limits` publishes the other one. `maxBytesFor` only ever returns this
+ * for `kind === 'logo'`; the name now says so.
+ */
+export const MAX_LOGO_BYTES = 10 * 1024 * 1024; // 10 MB
+
+/**
+ * The media ceiling on the signed-URL path.
+ *
+ * NOTE, and it is not a small one: this is 1 GB, while
+ * `upload-limits.ts` documents 100 MB for video and PDF, `/docs/limits`
+ * publishes that figure, the media page enforces it in the browser, and
+ * `upload_size_cap_for_mime` in agent-service refuses above it. So a file
+ * between 100 MB and 1 GB is refused everywhere except a direct PUT to the
+ * signed URL this route mints, which nothing downstream re-checks because the
+ * bytes go straight to GCS.
+ *
+ * Left as it is deliberately: lowering it is a behaviour change that starts
+ * refusing uploads that currently succeed, which is a product decision rather
+ * than a documentation one.
+ */
 export const MAX_MEDIA_BYTES = 1024 * 1024 * 1024; // 1 GB
 
 /**
@@ -34,7 +59,7 @@ export function isAllowedContentType(kind: UploadKind, contentType: string): boo
 }
 
 export function maxBytesFor(kind: UploadKind): number {
-  return kind === 'logo' ? MAX_IMAGE_BYTES : MAX_MEDIA_BYTES;
+  return kind === 'logo' ? MAX_LOGO_BYTES : MAX_MEDIA_BYTES;
 }
 
 /**

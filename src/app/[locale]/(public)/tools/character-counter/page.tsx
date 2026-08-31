@@ -7,6 +7,7 @@ import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 import CharacterCounter from '@/components/tools/character-counter/counter';
 
 export const revalidate = 3600;
@@ -46,6 +47,21 @@ export default async function CharacterCounterPage({
   const t = createTranslator(messages, 'tools.characterCounter');
   const tAbout = createTranslator(messages, 'tools.characterCounter.about');
   const tLimits = createTranslator(messages, 'tools.characterCounter.about.characterLimits.platforms');
+  const tUnits = createTranslator(messages, 'tools.characterCounter.about.characterLimits');
+
+  /**
+   * The four post limits below are the ones Antwork enforces, so they are read
+   * from `platform-rules.json` through the same accessor the publishers use —
+   * the counter component beside this table already does. Typed here, they were
+   * a fifth copy of numbers this repo has had wrong before.
+   *
+   * The rest (usernames, bios, headlines, comments, hashtags per post) are real
+   * platform limits that Antwork does not model, so there is nothing to derive
+   * them from. They stay typed, and stay in this one place.
+   */
+  const nf = new Intl.NumberFormat(locale === 'es' ? 'es-ES' : 'en-US');
+  const chars = (n: number) => `${nf.format(n)} ${tUnits('unitCharacters')}`;
+  const hashtags = (n: number) => `${nf.format(n)} ${tUnits('unitHashtags')}`;
 
   return (
     <ToolLayout>
@@ -80,23 +96,23 @@ export default async function CharacterCounterPage({
                 <div className="space-y-2 text-sm text-[#555555]">
                   <div className="flex justify-between">
                     <span>{tLimits('x.postRegular')}:</span>
-                    <span className="text-palette-orange font-semibold">280 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(PLATFORM_TEXT_LIMITS.x)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('x.postPremium')}:</span>
-                    <span className="text-palette-orange font-semibold">25,000 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(25000)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('x.username')}:</span>
-                    <span className="text-palette-orange font-semibold">15 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(15)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('x.displayName')}:</span>
-                    <span className="text-palette-orange font-semibold">50 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(50)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('x.bio')}:</span>
-                    <span className="text-palette-orange font-semibold">160 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(160)}</span>
                   </div>
                 </div>
               </div>
@@ -106,23 +122,23 @@ export default async function CharacterCounterPage({
                 <div className="space-y-2 text-sm text-[#555555]">
                   <div className="flex justify-between">
                     <span>{tLimits('instagram.caption')}:</span>
-                    <span className="text-palette-orange font-semibold">2,200 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(PLATFORM_TEXT_LIMITS.instagram)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('instagram.username')}:</span>
-                    <span className="text-palette-orange font-semibold">30 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(30)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('instagram.bio')}:</span>
-                    <span className="text-palette-orange font-semibold">150 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(150)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('instagram.hashtagsPerPost')}:</span>
-                    <span className="text-palette-orange font-semibold">30 hashtags</span>
+                    <span className="text-palette-orange font-semibold">{hashtags(30)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('instagram.comment')}:</span>
-                    <span className="text-palette-orange font-semibold">2,200 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(2200)}</span>
                   </div>
                 </div>
               </div>
@@ -132,23 +148,23 @@ export default async function CharacterCounterPage({
                 <div className="space-y-2 text-sm text-[#555555]">
                   <div className="flex justify-between">
                     <span>{tLimits('linkedin.post')}:</span>
-                    <span className="text-palette-orange font-semibold">3,000 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(PLATFORM_TEXT_LIMITS.linkedin)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('linkedin.article')}:</span>
-                    <span className="text-palette-orange font-semibold">125,000 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(125000)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('linkedin.headline')}:</span>
-                    <span className="text-palette-orange font-semibold">220 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(220)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('linkedin.summary')}:</span>
-                    <span className="text-palette-orange font-semibold">2,600 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(2600)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('linkedin.comment')}:</span>
-                    <span className="text-palette-orange font-semibold">1,250 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(1250)}</span>
                   </div>
                 </div>
               </div>
@@ -158,19 +174,19 @@ export default async function CharacterCounterPage({
                 <div className="space-y-2 text-sm text-[#555555]">
                   <div className="flex justify-between">
                     <span>{tLimits('facebook.post')}:</span>
-                    <span className="text-palette-orange font-semibold">63,206 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(PLATFORM_TEXT_LIMITS.facebook)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('facebook.username')}:</span>
-                    <span className="text-palette-orange font-semibold">50 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(50)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('facebook.bio')}:</span>
-                    <span className="text-palette-orange font-semibold">101 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(101)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{tLimits('facebook.comment')}:</span>
-                    <span className="text-palette-orange font-semibold">8,000 characters</span>
+                    <span className="text-palette-orange font-semibold">{chars(8000)}</span>
                   </div>
                 </div>
               </div>

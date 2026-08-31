@@ -6068,6 +6068,8 @@
       "about": {
         "characterLimits": {
           "title": "Límites de Caracteres en Redes Sociales",
+          "unitCharacters": "caracteres",
+          "unitHashtags": "hashtags",
           "platforms": {
             "x": {
               "name": "X (Twitter)",
@@ -6428,7 +6430,7 @@
           "safeArea": "Área segura: {size}",
           "optimalRatio": "Relación óptima",
           "maxRecommended": "Máximo recomendado",
-          "maxDuration": "Máx {duration}"
+          "maxDuration": "Máx {minutes} minutos"
         }
       }
     },

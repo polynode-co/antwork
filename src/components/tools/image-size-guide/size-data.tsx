@@ -1,4 +1,28 @@
 import { InstagramLogo, LinkedinLogo, FacebookLogo, YoutubeLogo } from '@/components/socials/platform-logos';
+import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
+
+/**
+ * The dimensions in this file are recommendations — the pixel sizes a network
+ * renders a profile picture, a cover or a story at. `platform-rules.json`
+ * carries none of that; its `maxResolution` is an upload ceiling, a different
+ * quantity. So the widths and heights below stay typed, and this is the one
+ * place they are written down.
+ *
+ * The `maxSize` / `maxDuration` notes are a different matter: those ARE in the
+ * rules file, and typing them here made this a fifth copy of numbers the repo
+ * has had wrong before. It was wrong here too — TikTok's video ceiling was
+ * published as 287 MB against the 4 GB the rules file carries and the publisher
+ * enforces. They are read now.
+ */
+const mediaNote = (platform: string, type: 'image' | 'video') =>
+  getPlatformSpecs(platform)?.mediaTypes[type]?.maxSizeHuman ?? '';
+
+/** Minutes, unitless — the note string carries "minutes" so it can be Spanish.
+ *  It read "Máx 3 minutes" before. */
+const durationMinutes = (platform: string) => {
+  const seconds = getPlatformSpecs(platform)?.mediaTypes.video?.maxDurationSeconds;
+  return seconds ? String(seconds / 60) : '';
+};
 
 export type Platform = 'instagram' | 'linkedin' | 'x' | 'facebook' | 'tiktok' | 'youtube' | 'pinterest';
 
@@ -51,7 +75,7 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
   x: [
     { nameKey: 'profilePicture', width: 400, height: 400, aspectRatio: '1:1', noteKey: 'displaysAs', noteParams: { size: '48x48-200x200' } },
     { nameKey: 'headerPhoto', width: 1500, height: 500, aspectRatio: '3:1' },
-    { nameKey: 'inStreamPhoto', width: 1600, height: 900, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: '5MB' } },
+    { nameKey: 'inStreamPhoto', width: 1600, height: 900, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: mediaNote('x', 'image') } },
     { nameKey: 'inStreamPhotoMobile', width: 1200, height: 675, aspectRatio: '16:9' },
     { nameKey: 'cardImage', width: 800, height: 418, aspectRatio: '1.91:1' },
     { nameKey: 'cardImageApp', width: 800, height: 800, aspectRatio: '1:1' },
@@ -67,7 +91,7 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
   ],
   tiktok: [
     { nameKey: 'profilePicture', width: 200, height: 200, aspectRatio: '1:1' },
-    { nameKey: 'video', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxSize', noteParams: { size: '287MB' } },
+    { nameKey: 'video', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxSize', noteParams: { size: mediaNote('tiktok', 'video') } },
     { nameKey: 'videoAlternative', width: 720, height: 1280, aspectRatio: '9:16' },
     { nameKey: 'thumbnail', width: 1080, height: 1920, aspectRatio: '9:16' },
   ],
@@ -75,8 +99,8 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
     { nameKey: 'profilePicture', width: 800, height: 800, aspectRatio: '1:1', noteKey: 'displaysAs', noteParams: { size: '98x98-900x900' } },
     { nameKey: 'channelArt', width: 2560, height: 1440, aspectRatio: '16:9', noteKey: 'safeArea', noteParams: { size: '1546x423' } },
     { nameKey: 'videoThumbnail', width: 1280, height: 720, aspectRatio: '16:9', noteKey: 'minSize', noteParams: { size: '640x360' } },
-    { nameKey: 'videoUpload', width: 1920, height: 1080, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: '256GB' } },
-    { nameKey: 'shorts', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxDuration', noteParams: { duration: '3 minutes' } },
+    { nameKey: 'videoUpload', width: 1920, height: 1080, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: mediaNote('youtube', 'video') } },
+    { nameKey: 'shorts', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxDuration', noteParams: { minutes: durationMinutes('youtube') } },
     { nameKey: 'story', width: 1080, height: 1920, aspectRatio: '9:16' },
   ],
   pinterest: [

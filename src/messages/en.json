@@ -6068,6 +6068,8 @@
       "about": {
         "characterLimits": {
           "title": "Social Media Character Limits",
+          "unitCharacters": "characters",
+          "unitHashtags": "hashtags",
           "platforms": {
             "x": {
               "name": "X (Twitter)",
@@ -6428,7 +6430,7 @@
           "safeArea": "Safe area: {size}",
           "optimalRatio": "Optimal ratio",
           "maxRecommended": "Max recommended",
-          "maxDuration": "Max {duration}"
+          "maxDuration": "Max {minutes} minutes"
         }
       }
     },
