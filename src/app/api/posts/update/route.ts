@@ -364,6 +364,26 @@ export async function PUT(request: NextRequest) {
         }
         throw error;
       }
+
+      // The funnel's middle step, for the path that had neither emitter.
+      //
+      // `posts/create` emits when a post is created already scheduled, and
+      // `internal/schedule-post` when the agent schedules one. Neither covers
+      // the commonest shape there is: a draft that already exists — from
+      // `create_post`, or saved in compose — being scheduled or published from
+      // the web. Observed on a real user on 2026-08-31, whose journey read
+      // `post_created` -> `post_published` with nothing in between, which is
+      // the exact hole the other two emitters were added to close.
+      //
+      // Same property set as those two so the three aggregate cleanly.
+      await captureServer(authenticatedUserId, EVENTS.POST_SCHEDULED, {
+        post_id: postId,
+        workspace_id: (postData?.workspaceId as string | undefined) ?? null,
+        platform: (postData?.platform as string | undefined) ?? null,
+        publish_now: updateData.status === 'published',
+        campaign_id: (postData?.campaignId as string | undefined) ?? null,
+        scheduled_for: deliverAt.toISOString(),
+      });
     } else {
       await postRef.update(updateData);
     }
