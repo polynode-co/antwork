@@ -7892,5 +7892,82 @@
       "created": "{name} is ready",
       "failed": "Could not create that workspace"
     }
+  },
+  "docsPlatforms": {
+    "meta": {
+      "title": "Platform specifications — Antwork docs",
+      "description": "Character limits, media formats, file sizes and duration ceilings for every platform Antwork posts to. Read from the same rules the publisher enforces."
+    },
+    "header": {
+      "eyebrow": "Docs",
+      "title": "Platform specifications",
+      "subtitle": "What each platform accepts, read from the same rules file the publisher enforces at post time.",
+      "lastUpdated": "31 Aug 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "Platforms",
+      "chips": {
+        "platformsLabel": "Platforms",
+        "sourceLabel": "Source",
+        "sourceValue": "Derived"
+      },
+      "tocHelp": {
+        "title": "One page, eight platforms",
+        "body": "Every number here is read at build time from the rules the publisher enforces, so this page cannot disagree with what a post is actually checked against."
+      }
+    },
+    "overview": {
+      "title": "How to read this",
+      "intro": "These are the limits Antwork checks a post against before it goes out. A draft that exceeds one is refused at publish time rather than silently truncated, so it is worth knowing the ceiling before you write to it.",
+      "calloutBody": "Nothing on this page is typed by hand. Every value is read from `platform-rules.json`, the same file `create_post`, the publishers and the MCP server read, so it cannot drift from what is enforced.",
+      "enforcedTitle": "Enforced, not advisory",
+      "enforcedBody": "Character limits and media requirements are hard: `create_post` returns `characterCount` and `characterLimit`, and refuses to publish when a post is over. Sizes and durations are checked before upload. Resolutions and aspect ratios are what the platform prefers, and are not refused."
+    },
+    "platform": {
+      "charsMeta": "{count} chars",
+      "textTitle": "Text",
+      "mediaTitle": "Media",
+      "textLimit": "{count} characters",
+      "weighted": "Counted by weight: Latin text and punctuation cost 1, CJK, Arabic, Cyrillic and emoji cost 2, and every URL bills a flat 23 whatever its length.",
+      "derivedTitle": "The first {count} characters of the body silently become the video title.",
+      "maxTotal": "{count} media items per post in total",
+      "mixYes": "Images and video can share one post",
+      "mixNo": "Images and video cannot be mixed in one post",
+      "mixDocument": "A document can sit beside other media",
+      "videoRequired": "A video is required — text alone will not publish",
+      "blurb": {
+        "x": "The tightest text limit of any platform here, and the only one that counts characters by weight rather than by code point.",
+        "linkedin": "The only platform that takes a document, and the only one that lets a document sit beside other media in the same post.",
+        "facebook": "More text room than every other platform combined, and the smallest image ceiling of any of them.",
+        "instagram": "Media is mandatory, and image and video can share a single carousel.",
+        "threads": "Twenty items in one post, more than anywhere else, on a 500 character limit.",
+        "youtube": "Antwork posts to Shorts. The duration ceiling is a classification boundary rather than an upload limit: a longer video still uploads, it is simply not categorised as a Short.",
+        "tiktok": "One video per post, and text alone will not publish.",
+        "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum."
+      }
+    },
+    "table": {
+      "type": "Type",
+      "limits": "Accepted",
+      "perPost": "Per post",
+      "perPostValue": "{count} per post"
+    },
+    "media": {
+      "image": "Image",
+      "video": "Video",
+      "gif": "GIF",
+      "document": "Document"
+    },
+    "contact": {
+      "formCta": "Send a message",
+      "title": "Contact",
+      "subtitle": "Spotted a limit that looks wrong? Tell us and we will check it against the platform.",
+      "location": "Antwork · Spain · EU"
+    },
+    "crossLinks": {
+      "index": "All docs",
+      "socials": "Platforms overview",
+      "mcp": "MCP",
+      "cli": "CLI"
+    }
   }
 }

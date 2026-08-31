@@ -7892,5 +7892,82 @@
       "created": "{name} está listo",
       "failed": "No se pudo crear ese espacio"
     }
+  },
+  "docsPlatforms": {
+    "meta": {
+      "title": "Especificaciones por plataforma — Documentación de Antwork",
+      "description": "Límites de caracteres, formatos, tamaños de archivo y duraciones máximas de cada plataforma en la que publica Antwork. Leídos de las mismas reglas que aplica el publicador."
+    },
+    "header": {
+      "eyebrow": "Documentación",
+      "title": "Especificaciones por plataforma",
+      "subtitle": "Lo que acepta cada plataforma, leído del mismo archivo de reglas que aplica el publicador al publicar.",
+      "lastUpdated": "31 ago 2026",
+      "breadcrumbRoot": "Documentación",
+      "breadcrumbCurrent": "Plataformas",
+      "chips": {
+        "platformsLabel": "Plataformas",
+        "sourceLabel": "Origen",
+        "sourceValue": "Derivado"
+      },
+      "tocHelp": {
+        "title": "Una página, ocho plataformas",
+        "body": "Cada número se lee al compilar de las reglas que aplica el publicador, así que esta página no puede contradecir aquello contra lo que se comprueba una publicación."
+      }
+    },
+    "overview": {
+      "title": "Cómo leer esto",
+      "intro": "Estos son los límites con los que Antwork comprueba una publicación antes de enviarla. Un borrador que supere uno se rechaza al publicar en vez de recortarse en silencio, así que conviene conocer el techo antes de escribir hasta él.",
+      "calloutBody": "Nada de esta página está escrito a mano. Cada valor se lee de `platform-rules.json`, el mismo archivo que leen `create_post`, los publicadores y el servidor MCP, así que no puede desviarse de lo que se aplica.",
+      "enforcedTitle": "Se aplica, no es orientativo",
+      "enforcedBody": "Los límites de caracteres y los requisitos de contenido son estrictos: `create_post` devuelve `characterCount` y `characterLimit`, y se niega a publicar cuando una publicación se pasa. Los tamaños y duraciones se comprueban antes de subir. Las resoluciones y proporciones son lo que prefiere la plataforma y no se rechazan."
+    },
+    "platform": {
+      "charsMeta": "{count} caracteres",
+      "textTitle": "Texto",
+      "mediaTitle": "Contenido",
+      "textLimit": "{count} caracteres",
+      "weighted": "Se cuenta por peso: el texto latino y la puntuación cuestan 1; CJK, árabe, cirílico y emoji cuestan 2; y cada URL cuenta 23 fijos sea cual sea su longitud.",
+      "derivedTitle": "Los primeros {count} caracteres del cuerpo pasan a ser el título del vídeo sin avisar.",
+      "maxTotal": "{count} elementos por publicación en total",
+      "mixYes": "Las imágenes y el vídeo pueden ir en la misma publicación",
+      "mixNo": "No se pueden mezclar imágenes y vídeo en una publicación",
+      "mixDocument": "Un documento puede acompañar a otro contenido",
+      "videoRequired": "Se requiere un vídeo: el texto solo no se publica",
+      "blurb": {
+        "x": "El límite de texto más ajustado de todas las plataformas, y la única que cuenta caracteres por peso en vez de por punto de código.",
+        "linkedin": "La única plataforma que acepta un documento, y la única que permite que un documento acompañe a otro contenido en la misma publicación.",
+        "facebook": "Más espacio de texto que todas las demás juntas, y el límite de imagen más pequeño de todas ellas.",
+        "instagram": "El contenido multimedia es obligatorio, e imagen y vídeo pueden compartir un mismo carrusel.",
+        "threads": "Veinte elementos en una publicación, más que en ningún otro sitio, con un límite de 500 caracteres.",
+        "youtube": "Antwork publica en Shorts. El límite de duración es una frontera de clasificación, no un límite de subida: un vídeo más largo se sube igualmente, simplemente no se clasifica como Short.",
+        "tiktok": "Un vídeo por publicación, y el texto solo no se publica.",
+        "pinterest": "Una imagen o vídeo por pin, y la única plataforma con una resolución mínima además de una máxima."
+      }
+    },
+    "table": {
+      "type": "Tipo",
+      "limits": "Se acepta",
+      "perPost": "Por publicación",
+      "perPostValue": "{count} por publicación"
+    },
+    "media": {
+      "image": "Imagen",
+      "video": "Vídeo",
+      "gif": "GIF",
+      "document": "Documento"
+    },
+    "contact": {
+      "formCta": "Enviar un mensaje",
+      "title": "Contacto",
+      "subtitle": "¿Has visto un límite que no cuadra? Dínoslo y lo comprobamos con la plataforma.",
+      "location": "Antwork · España · UE"
+    },
+    "crossLinks": {
+      "index": "Toda la documentación",
+      "socials": "Resumen de plataformas",
+      "mcp": "MCP",
+      "cli": "CLI"
+    }
   }
 }

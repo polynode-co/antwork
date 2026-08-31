@@ -25,6 +25,7 @@ const PAGES = [
   'src/app/[locale]/(public)/docs/mcp/page.tsx',
   'src/app/[locale]/(public)/docs/mcp/[client]/page.tsx',
   'src/app/[locale]/(public)/docs/cli/page.tsx',
+  'src/app/[locale]/(public)/docs/platforms/page.tsx',
   'src/components/contact/contact-form.tsx',
 ];
 
@@ -46,6 +47,18 @@ const DYNAMIC_KEYS: Record<string, string[]> = {
     'analytics',
     'media',
   ].flatMap((id) => [`${id}.title`, `${id}.tab`, `${id}.rows`]),
+  // One blurb per platform, keyed off the rules file rather than this list —
+  // see `docs-platform-coverage.test.ts`, which fails if the two disagree.
+  'docsPlatforms.platform.blurb': [
+    'x',
+    'linkedin',
+    'facebook',
+    'instagram',
+    'threads',
+    'youtube',
+    'tiktok',
+    'pinterest',
+  ],
 };
 
 function resolve(messages: unknown, dotted: string): unknown {

@@ -201,7 +201,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/connect',
+        source: '/:locale(en|es)/connect',
         destination: '/:locale/automate',
         permanent: true,
       },
@@ -211,7 +211,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/connect-ai',
+        source: '/:locale(en|es)/connect-ai',
         destination: '/:locale/automate',
         permanent: true,
       },
@@ -224,7 +224,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/features/connect-your-ai',
+        source: '/:locale(en|es)/features/connect-your-ai',
         destination: '/:locale/automate',
         permanent: true,
       },
@@ -234,7 +234,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/features/media',
+        source: '/:locale(en|es)/features/media',
         destination: '/:locale/features/ai-content',
         permanent: true,
       },
@@ -244,7 +244,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/features',
+        source: '/:locale(en|es)/features',
         destination: '/:locale/#features',
         permanent: true,
       },
@@ -257,7 +257,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/features/brand-dna',
+        source: '/:locale(en|es)/features/brand-dna',
         destination: '/:locale/features/voice-profiles',
         permanent: true,
       },
@@ -275,7 +275,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/solutions',
+        source: '/:locale(en|es)/solutions',
         destination: '/:locale/#use-cases',
         permanent: true,
       },
@@ -285,7 +285,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/solutions/community-managers',
+        source: '/:locale(en|es)/solutions/community-managers',
         destination: '/:locale/solutions/agencies',
         permanent: true,
       },
@@ -295,7 +295,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/solutions/startups',
+        source: '/:locale(en|es)/solutions/startups',
         destination: '/:locale/solutions/businesses',
         permanent: true,
       },
@@ -310,12 +310,12 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/platforms',
+        source: '/:locale(en|es)/platforms',
         destination: '/:locale/socials',
         permanent: true,
       },
       {
-        source: '/:locale/platforms/:platform',
+        source: '/:locale(en|es)/platforms/:platform',
         destination: '/:locale/socials/:platform',
         permanent: true,
       },
@@ -331,34 +331,34 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con',
+        source: '/:locale(en|es)/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con',
         destination: '/:locale/blog/software-de-gestion-de-redes-sociales-e-ia-multiplataforma',
         permanent: true,
       },
       {
-        source: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia-para',
+        source: '/:locale(en|es)/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia-para',
         destination: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia',
         permanent: true,
       },
       {
-        source: '/:locale/blog/las-redes-sociales-mas-utilizadas',
+        source: '/:locale(en|es)/blog/las-redes-sociales-mas-utilizadas',
         destination: '/:locale/blog/las-redes-sociales-mas-utilizadas-en-20242025-guia',
         permanent: true,
       },
       // Content consolidation redirects (2026-03-04)
       // Spanish merges
       {
-        source: '/:locale/blog/gestion-redes-sociales-ia-empresas-automatizacion',
+        source: '/:locale(en|es)/blog/gestion-redes-sociales-ia-empresas-automatizacion',
         destination: '/:locale/blog/gestion-de-redes-sociales-para-empresas-con-ia',
         permanent: true,
       },
       {
-        source: '/:locale/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con-ia',
+        source: '/:locale(en|es)/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con-ia',
         destination: '/:locale/blog/software-de-gestion-de-redes-sociales-e-ia-multiplataforma',
         permanent: true,
       },
       {
-        source: '/:locale/blog/ia-y-voz-de-marca-en-la-gestion-redes-sociales',
+        source: '/:locale(en|es)/blog/ia-y-voz-de-marca-en-la-gestion-redes-sociales',
         destination: '/:locale/blog/ia-para-crear-contenido-de-redes-sociales-on-brand-guia',
         permanent: true,
       },
@@ -395,7 +395,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/signup',
+        source: '/:locale(en|es)/signup',
         destination: '/:locale/login',
         permanent: true,
       },
@@ -406,7 +406,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/features/ai-agent',
+        source: '/:locale(en|es)/features/ai-agent',
         destination: '/:locale/automate',
         permanent: true,
       },
@@ -419,7 +419,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/:locale/blog/tags/:tag',
+        source: '/:locale(en|es)/blog/tags/:tag',
         destination: '/:locale/blog',
         permanent: true,
       },
