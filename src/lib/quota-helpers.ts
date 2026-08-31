@@ -17,6 +17,7 @@ import { getBillingModel, isUsageBilled } from './billing/billing-model';
 import { isBillableAccount } from './socials/account-billing';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
+import { captureAccountPaywallReached } from './billing-analytics';
 import { reportServerError } from './server-error-reporting';
 import { EVENTS } from './events';
 
@@ -475,7 +476,17 @@ export function accountLimitErrorCode(error: unknown): string {
     : 'social_account_limit_reached';
 }
 
-export async function checkSocialAccountLimit(userId: string, adding = 1): Promise<void> {
+export async function checkSocialAccountLimit(
+  userId: string,
+  adding = 1,
+  /**
+   * Which platform the user was connecting. Optional so a caller that has not
+   * been taught about it still compiles, but every caller passes it — the
+   * routes are all platform-specific and it is the breakdown that says which
+   * connection walked someone into the price.
+   */
+  platform?: string
+): Promise<void> {
   const adminDb = getAdminDb();
 
   // Subscription presence is what "finished onboarding" means here; see
@@ -527,6 +538,23 @@ export async function checkSocialAccountLimit(userId: string, adding = 1): Promi
   // error type so a caller that has NOT been taught about billing keeps failing
   // closed instead of silently letting the account through.
   if (usageBilled) {
+    // Recorded BEFORE the throw, and not via `recordQuotaOutcome`.
+    //
+    // `quota_limit_reached` means refused — its comment says volume tracks
+    // refusals, and its other two call sites both throw a hard error the user
+    // cannot pay their way past. This branch is the opposite, as the comment
+    // above says: a price boundary, not a wall. Folding the two would fill the
+    // refusal metric with purchase intent, and no schema change would show it.
+    //
+    // The ceiling branch above keeps `quota_limit_reached`. That one really is
+    // a refusal — past it the answer is "talk to us", not "pay".
+    await captureAccountPaywallReached({
+      userId,
+      platform,
+      adding,
+      billableAccounts: currentCount,
+      allowance: limit,
+    });
     throw new AccountPaymentRequiredError(currentCount, limit, adding);
   }
 

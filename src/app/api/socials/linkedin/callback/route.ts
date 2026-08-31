@@ -389,7 +389,7 @@ export async function GET(request: NextRequest) {
           // the single-account onboarding auto-connect bypassed it entirely, so
           // an account could always be created here regardless of allowance.
           try {
-            await checkSocialAccountLimit(userId);
+            await checkSocialAccountLimit(userId, 1, 'linkedin');
           } catch (limitError) {
             // Re-thrown carrying the payload: the handler that can open a
             // checkout is the outer catch, which cannot see `accountData`.

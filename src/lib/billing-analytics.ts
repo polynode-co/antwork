@@ -1,6 +1,19 @@
 import { captureServer, identifyServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import type { EventName } from '@/lib/events'
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+
+/**
+ * Which user action opened a checkout.
+ *
+ * Declared here rather than beside `createAccountCheckoutSession` because that
+ * module imports this one, and the reverse would be a cycle.
+ *
+ * `oauth_callback`   a single-account connect ran past the allowance
+ * `account_select`   a picker selection did, one or several at once
+ * `resume_banner`    the user came back to accounts already parked unpaid
+ */
+export type AccountCheckoutTrigger = 'oauth_callback' | 'account_select' | 'resume_banner'
 
 /**
  * Revenue signals, from the Stripe webhook.
@@ -127,4 +140,137 @@ export async function syncPlanToPerson(ctx: PlanContext): Promise<void> {
   if (ctx.plan) properties.plan = ctx.plan
   if (ctx.subscriptionStatus) properties.subscription_status = ctx.subscriptionStatus
   await identifyServer(ctx.userId, properties)
+}
+
+/**
+ * Per-account billing — the current billing model.
+ *
+ * The five helpers above are the legacy plan path, and every webhook handler
+ * that reaches them returns early on a per-account subscription. So none of
+ * this was covered: the live money path emitted next to nothing, and a person
+ * carried no plan at all.
+ *
+ * These carry NO money. Stripe's warehouse is synced into this project and is
+ * authoritative for amounts; duplicating them here would create a second set of
+ * revenue numbers that drift. `billable_accounts` is a seat count, not a charge.
+ * `test/unit/billing-person-properties.test.ts` enforces that as a rule.
+ */
+
+/**
+ * What billing knows about a person, on any movement.
+ *
+ * Written on free users too. A tier property that only exists for payers
+ * cannot split a funnel — it just relabels the payers, who are the people you
+ * already know about.
+ */
+type AccountPersonState = {
+  /** Accounts the user is being billed for, allowance included. */
+  billableAccounts: number
+  /** Absent when the count could not be read; the event still goes out. */
+  subscriptionStatus?: string | null
+}
+
+function accountPersonProperties(state: AccountPersonState): Record<string, unknown> {
+  const properties: Record<string, unknown> = {
+    billing_model: 'usage',
+    billable_accounts: state.billableAccounts,
+    // The one property that splits any funnel by paid/free in a single click,
+    // without the reader having to know which billing model applies. A usage
+    // user with two accounts pays nothing, so `plan` cannot answer this and
+    // neither can the presence of a subscription.
+    is_paying: state.billableAccounts > FREE_ACCOUNT_ALLOWANCE,
+  }
+  if (state.subscriptionStatus) properties.subscription_status = state.subscriptionStatus
+  return properties
+}
+
+/**
+ * The allowance was crossed and a price was shown. Funnel step zero.
+ *
+ * Fires BEFORE the user has a Stripe customer — `createAccountCheckoutSession`
+ * is where a non-paying user first gets one, and this precedes it. So a person
+ * who sees the price and turns around leaves no trace in Stripe at all, and
+ * this is the only record they were ever asked.
+ *
+ * Emitted from `checkSocialAccountLimit`, which is the single place the
+ * decision is made, rather than from the callers that catch its error. Some of
+ * those refuse instead of opening a checkout; the user was shown a boundary
+ * either way, and that is what this counts.
+ */
+export async function captureAccountPaywallReached(ctx: {
+  userId: string | undefined | null
+  platform?: string | null
+  adding: number
+  billableAccounts: number
+  allowance: number
+}): Promise<void> {
+  try {
+    await captureServer(
+      ctx.userId,
+      EVENTS.ACCOUNT_PAYWALL_REACHED,
+      {
+        platform: ctx.platform ?? null,
+        adding: ctx.adding,
+        billable_accounts: ctx.billableAccounts,
+        allowance: ctx.allowance,
+      },
+      { set: accountPersonProperties({ billableAccounts: ctx.billableAccounts }) }
+    )
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
+    console.error('[billing-analytics] paywall capture failed', error)
+  }
+}
+
+/**
+ * A Stripe Checkout Session was created. The user is on their way to pay.
+ *
+ * There is no `checkout_session` table in the synced Stripe source, so a
+ * session that is never completed produces no subscription, no invoice and no
+ * charge — it is simply absent. This is the largest dark region in the flow.
+ *
+ * `platform` and `trigger` exist nowhere in Stripe at any time.
+ *
+ * `stripe_customer_id` goes onto the person because this is the only place a
+ * usage-billed user's Stripe customer is created, which makes it the one point
+ * where the warehouse join key can be captured. The existing join is on email,
+ * and some production users have no email on their document.
+ */
+export async function captureAccountCheckoutStarted(ctx: {
+  userId: string | undefined | null
+  platform: string
+  trigger: AccountCheckoutTrigger
+  quantity: number
+  billableAccounts: number
+  pendingAccounts: number
+  workspaceId?: string | null
+  checkoutSessionId: string
+  stripeCustomerId: string
+}): Promise<void> {
+  try {
+    await captureServer(
+      ctx.userId,
+      EVENTS.ACCOUNT_CHECKOUT_STARTED,
+      {
+        platform: ctx.platform,
+        trigger: ctx.trigger,
+        quantity: ctx.quantity,
+        billable_accounts: ctx.billableAccounts,
+        pending_accounts: ctx.pendingAccounts,
+        workspace_id: ctx.workspaceId ?? null,
+        checkout_session_id: ctx.checkoutSessionId,
+      },
+      {
+        set: {
+          ...accountPersonProperties({ billableAccounts: ctx.billableAccounts }),
+          stripe_customer_id: ctx.stripeCustomerId,
+        },
+      }
+    )
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
+    console.error('[billing-analytics] checkout-started capture failed', error)
+  }
 }

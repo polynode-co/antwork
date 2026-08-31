@@ -6,6 +6,10 @@ import { getAccountPriceId, isAccountPriceConfigured } from '@/lib/usage-price-i
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import {
+  captureAccountCheckoutStarted,
+  type AccountCheckoutTrigger,
+} from '@/lib/billing-analytics';
 import { StripeCustomerService } from '@/services/stripe-customer-service';
 
 /**
@@ -219,6 +223,17 @@ export async function createAccountCheckoutSession(input: {
   pendingAccountIds: string[];
   workspaceId: string;
   returnPath?: string;
+  /**
+   * Which platform walked the user into the price.
+   *
+   * Required, along with `trigger`, so the funnel cannot lose its attribution
+   * silently. A new caller cannot compile without deciding what to put here,
+   * which is a stronger guarantee than any test: the tenth OAuth callback
+   * someone adds next year has to answer the question at the point it is asked.
+   */
+  platform: string;
+  /** Which user action opened this. See `AccountCheckoutTrigger`. */
+  trigger: AccountCheckoutTrigger;
 }): Promise<{ url: string; sessionId: string }> {
   const stripe = stripeClient();
 
@@ -311,5 +326,29 @@ export async function createAccountCheckoutSession(input: {
   if (!session.url) {
     throw new Error('Stripe returned a checkout session without a url');
   }
+
+  // THE funnel entry, and the only one. Every path that can open a checkout —
+  // eleven OAuth callbacks via `provisionPaidAccount`, three pickers and the
+  // resume banner via `resolveSelectionBilling` — arrives here, so one emit
+  // covers all of them and none can be added later without passing a `trigger`.
+  //
+  // Emitted server-side because the redirect that follows is a full page
+  // navigation: a browser event fired next to it races the unload and is lost
+  // exactly when the user is furthest down the funnel.
+  //
+  // Nothing in the synced Stripe warehouse records a session, so a checkout the
+  // user never completes is invisible there. This is the only trace it happened.
+  await captureAccountCheckoutStarted({
+    userId: input.userId,
+    platform: input.platform,
+    trigger: input.trigger,
+    quantity,
+    billableAccounts: billable,
+    pendingAccounts: pending,
+    workspaceId: input.workspaceId,
+    checkoutSessionId: session.id,
+    stripeCustomerId: customer,
+  });
+
   return { url: session.url, sessionId: session.id };
 }

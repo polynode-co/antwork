@@ -69,6 +69,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       // The clicked account is always among them — it was verified
       // `pending_payment` above — but fall back rather than send an empty list.
       pendingAccountIds: pendingAccountIds.length ? pendingAccountIds : [params.accountId],
+      trigger: 'resume_banner',
     });
 
     if (billing.outcome === 'failed') {

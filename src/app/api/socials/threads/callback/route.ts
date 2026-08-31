@@ -423,7 +423,7 @@ async function saveThreadsAccount(
     // Check social account limit before creating new account.
     const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
     try {
-      await checkSocialAccountLimit(userId);
+      await checkSocialAccountLimit(userId, 1, 'threads');
     } catch (error) {
       // Re-thrown carrying the payload, because the handler that can open a
       // checkout is the route's outer catch and it cannot see `threadsAccount`.
@@ -446,7 +446,7 @@ async function saveThreadsAccount(
     // had disconnected, abandoned a checkout on, or never paid for came back
     // live for nothing. The throw carries the doc id as well as the payload, so
     // the checkout lands on THIS document rather than minting a second one.
-    if (await reconnectRequiresPayment({ userId, existingAccountId: updateDocId })) {
+    if (await reconnectRequiresPayment({ userId, existingAccountId: updateDocId, platform: 'threads' })) {
       throw new AccountCheckoutNeeded(
         threadsAccount as unknown as Record<string, unknown>,
         updateDocId

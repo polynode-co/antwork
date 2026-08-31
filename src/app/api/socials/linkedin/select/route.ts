@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
       // Check limit for each new account (the function checks total count)
       // We need to verify we have enough slots for all new accounts
       if (newAccounts.length > 0) {
-        await checkSocialAccountLimit(userId, newAccounts.length);
+        await checkSocialAccountLimit(userId, newAccounts.length, 'linkedin');
       }
     } catch (error) {
       // Per-account billing: the selection is a purchase. The URL goes back as
@@ -371,6 +371,8 @@ export async function POST(request: NextRequest) {
         platform: 'linkedin',
 
         pendingAccountIds,
+
+        trigger: 'account_select',
 
       });
 

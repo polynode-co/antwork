@@ -107,6 +107,51 @@ export const EVENTS = {
   SUBSCRIPTION_CANCELLED: 'subscription_cancelled',
   PAYMENT_FAILED: 'payment_failed',
 
+  // Per-account billing — the current billing model.
+  //
+  // Deliberately NOT the four names above. Those are the legacy plan events,
+  // and a grandfathered user holds subscriptions in both models at once; one
+  // set of names would fuse two pricing models into a single number nobody
+  // could take apart afterwards.
+  //
+  // The four above were starved: the live money path emitted none of them.
+  //
+  // What these do NOT do is restate Stripe. Its warehouse is synced into this
+  // project (`stripe.subscription`, `stripe.invoice`, the revenue views), so
+  // it is authoritative for money and these carry none: no amount, no MRR, no
+  // price. They carry what Stripe structurally cannot see — intent, the
+  // surface that prompted it, and drop-off. A checkout never started leaves
+  // no trace in Stripe whatsoever.
+  //
+  // ACCOUNT_PAYWALL_REACHED is funnel step zero: the allowance crossed and a
+  // price shown. It fires before the user has a Stripe customer at all, so
+  // someone who sees the price and turns around is invisible without it.
+  //
+  // ACCOUNT_CHECKOUT_ABANDONED covers all three ways that happens — the user
+  // returns via the cancel URL (browser, immediate), the session expires
+  // (webhook, ~24h), or the nightly sweep releases it (cron, 48h). The
+  // browser leg is lossy behind ad blockers by design; the other two are the
+  // backstop.
+  //
+  // ACCOUNT_BILLING_ACTIVATED is the terminal step for BOTH the checkout path
+  // and the silent one — a user with a card on file crosses the allowance and
+  // is charged with no checkout at all. `via` separates them. In Stripe that
+  // second path is an unattributed quantity bump indistinguishable from our
+  // own nightly reconcile repair.
+  ACCOUNT_PAYWALL_REACHED: 'account_paywall_reached',
+  ACCOUNT_CHECKOUT_STARTED: 'account_checkout_started',
+  ACCOUNT_CHECKOUT_ABANDONED: 'account_checkout_abandoned',
+  ACCOUNT_BILLING_ACTIVATED: 'account_billing_activated',
+
+  // The churn signal, and the partner of `social_account_connected`.
+  //
+  // Emitted by the disconnect route rather than the browser because billing
+  // state must not be client-writable — which is why that route exists at all.
+  // Disconnecting INSIDE the free allowance moves no Stripe quantity and so
+  // produces nothing in Stripe at all, yet it is the purest churn intent the
+  // product has.
+  SOCIAL_ACCOUNT_DISCONNECTED: 'social_account_disconnected',
+
   // The middle of the publish funnel, emitted server-side by
   // `api/posts/create` so it covers the MCP path as well as the browser.
   //

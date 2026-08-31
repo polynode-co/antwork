@@ -278,7 +278,7 @@ export async function GET(request: NextRequest) {
       // Check social account limit before creating new account
       try {
         const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-        await checkSocialAccountLimit(userId);
+        await checkSocialAccountLimit(userId, 1, 'pinterest');
       } catch (limitError) {
         // error-reporting: log-only — both branches below are product
         // outcomes, not defects: either the user is billed for this account

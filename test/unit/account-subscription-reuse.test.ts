@@ -72,6 +72,10 @@ jest.mock('@/lib/usage-price-ids', () => ({
   isAccountPriceConfigured: jest.fn(() => true),
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn() }))
+const mockCaptureCheckoutStarted = jest.fn()
+jest.mock('@/lib/billing-analytics', () => ({
+  captureAccountCheckoutStarted: (...args: unknown[]) => mockCaptureCheckoutStarted(...args),
+}))
 jest.mock('@/services/stripe-customer-service', () => ({
   StripeCustomerService: { getOrCreateStripeCustomer: jest.fn(async () => 'cus_test') },
 }))
@@ -145,6 +149,8 @@ describe('createAccountCheckoutSession', () => {
     userEmail: 'u@test.com',
     pendingAccountIds: ['a1'],
     workspaceId: 'w1',
+    platform: 'linkedin',
+    trigger: 'account_select' as const,
   }
 
   it('refuses to open a second subscription for the same user', async () => {
@@ -347,5 +353,78 @@ describe('syncAccountQuantity proration', () => {
 
     expect(result).toEqual({ changed: false, reason: 'already_correct', quantity: 2 })
     expect(mockSubscriptionItemsUpdate).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The funnel's entry, and the reason `platform` and `trigger` are required.
+ *
+ * Nothing in the synced Stripe warehouse records a Checkout Session, so a
+ * checkout the user abandons is invisible there. If this stops firing, the
+ * whole per-account funnel loses its denominator and every conversion rate
+ * silently reads 100%.
+ */
+describe('checkout funnel entry', () => {
+  const input = {
+    userId: 'u1',
+    userEmail: 'u@test.com',
+    pendingAccountIds: ['a1'],
+    workspaceId: 'w1',
+    platform: 'linkedin',
+    trigger: 'account_select' as const,
+  }
+
+  beforeEach(() => {
+    mockCaptureCheckoutStarted.mockClear()
+    userDocData = { email: 'u@test.com' }
+  })
+
+  it('emits once per session created, carrying the caller trigger', async () => {
+    const quotaHelpers = jest.requireMock('@/lib/quota-helpers')
+    quotaHelpers.countBillableAccounts.mockResolvedValueOnce(2)
+    quotaHelpers.countPendingAccounts.mockResolvedValueOnce(3)
+
+    await createAccountCheckoutSession({ ...input, trigger: 'resume_banner' })
+
+    expect(mockCaptureCheckoutStarted).toHaveBeenCalledTimes(1)
+    expect(mockCaptureCheckoutStarted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'u1',
+        platform: 'linkedin',
+        trigger: 'resume_banner',
+        checkoutSessionId: 'cs_1',
+        stripeCustomerId: 'cus_test',
+      })
+    )
+  })
+
+  it('reports the seats being bought, not the ids it was handed', async () => {
+    // Same rule the price follows: three parked accounts on a two-account
+    // allowance is a quantity of three, whatever list the caller passed. An
+    // event that disagreed with the invoice would be worse than none.
+    const quotaHelpers = jest.requireMock('@/lib/quota-helpers')
+    quotaHelpers.countBillableAccounts.mockResolvedValueOnce(2)
+    quotaHelpers.countPendingAccounts.mockResolvedValueOnce(3)
+
+    await createAccountCheckoutSession({ ...input, pendingAccountIds: ['just-one'] })
+
+    const emitted = mockCaptureCheckoutStarted.mock.calls[0][0]
+    expect(emitted.quantity).toBe(3)
+    expect(emitted.quantity).toBe(mockCheckoutCreate.mock.calls[0][0].line_items[0].quantity)
+  })
+
+  it('does not fire when the money guard refuses', async () => {
+    // A duplicate-subscription refusal is not a checkout start. Counting it
+    // would invent funnel entries that never reached Stripe.
+    //
+    // Needs the stored id back: the describe's beforeEach clears it so the
+    // other two cases can actually reach a checkout.
+    userDocData = { email: 'u@test.com', accountSubscriptionId: 'sub_1' }
+    mockSubscriptionsRetrieve.mockResolvedValue(LIVE)
+
+    await expect(createAccountCheckoutSession(input)).rejects.toBeInstanceOf(
+      DuplicateAccountSubscriptionError
+    )
+    expect(mockCaptureCheckoutStarted).not.toHaveBeenCalled()
   })
 })

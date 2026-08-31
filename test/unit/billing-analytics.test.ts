@@ -37,6 +37,8 @@ import {
   captureSubscriptionCancelled,
   capturePaymentFailed,
   syncPlanToPerson,
+  captureAccountPaywallReached,
+  captureAccountCheckoutStarted,
 } from '@/lib/billing-analytics'
 import { EVENTS } from '@/lib/events'
 
@@ -123,5 +125,136 @@ describe('billing analytics', () => {
 
     expect(captured).toHaveLength(0)
     expect(identified).toHaveLength(0)
+  })
+})
+
+/**
+ * Per-account billing, the model the five helpers above never covered
+ * because every webhook handler that reaches them returns early on a
+ * per-account subscription.
+ */
+describe('per-account billing analytics', () => {
+  beforeEach(() => {
+    captured.length = 0
+    identified.length = 0
+  })
+
+  it('marks the person paying only once they are past the allowance', async () => {
+    // FREE_ACCOUNT_ALLOWANCE is 2, so two accounts is the free tier and costs
+    // nothing. `plan` cannot answer "are they paying" under this model and
+    // neither can holding a subscription — a user can hold one and be back
+    // down to two accounts. Computed, never passed in.
+    await captureAccountPaywallReached({
+      userId: 'uid-1',
+      platform: 'linkedin',
+      adding: 1,
+      billableAccounts: 2,
+      allowance: 2,
+    })
+    expect((captured[0].properties.$set as Record<string, unknown>).is_paying).toBe(false)
+
+    captured.length = 0
+    await captureAccountPaywallReached({
+      userId: 'uid-1',
+      platform: 'linkedin',
+      adding: 1,
+      billableAccounts: 3,
+      allowance: 2,
+    })
+    expect((captured[0].properties.$set as Record<string, unknown>).is_paying).toBe(true)
+  })
+
+  it('never writes plan from the per-account path', async () => {
+    // A grandfathered user holds BOTH a plan subscription and a per-account
+    // one, and their `plan` is paid for by the other subscription. Writing it
+    // from here would overwrite a tier this flow knows nothing about — the
+    // same hazard `webhook-processing.ts` guards in six places.
+    await captureAccountCheckoutStarted({
+      userId: 'uid-1',
+      platform: 'x',
+      trigger: 'oauth_callback',
+      quantity: 1,
+      billableAccounts: 3,
+      pendingAccounts: 1,
+      workspaceId: 'w1',
+      checkoutSessionId: 'cs_1',
+      stripeCustomerId: 'cus_1',
+    })
+
+    const set = captured[0].properties.$set as Record<string, unknown>
+    expect(set).not.toHaveProperty('plan')
+    expect(set.billing_model).toBe('usage')
+  })
+
+  it('captures the Stripe customer id, which is the warehouse join key', async () => {
+    // The person→stripe.customer join is on EMAIL today, and a user document does not always
+    // have one. This is the only place a
+    // usage-billed user's Stripe customer is created, so it is the one point
+    // the exact key can be captured.
+    await captureAccountCheckoutStarted({
+      userId: 'uid-1',
+      platform: 'x',
+      trigger: 'resume_banner',
+      quantity: 2,
+      billableAccounts: 4,
+      pendingAccounts: 0,
+      workspaceId: 'w1',
+      checkoutSessionId: 'cs_9',
+      stripeCustomerId: 'cus_9',
+    })
+    expect((captured[0].properties.$set as Record<string, unknown>).stripe_customer_id).toBe(
+      'cus_9'
+    )
+  })
+
+  it('is a no-op without a user id', async () => {
+    await captureAccountPaywallReached({
+      userId: null,
+      adding: 1,
+      billableAccounts: 3,
+      allowance: 2,
+    })
+    expect(captured).toHaveLength(0)
+  })
+
+  /**
+   * THE design rule, made executable.
+   *
+   * Stripe's warehouse is synced into this project and is authoritative for
+   * money. Restating an amount here creates a second set of revenue numbers
+   * that drift from the invoices, and drift is worse than absence because both
+   * look plausible. This fails the first time someone helpfully adds
+   * `amount_usd` to a billing event.
+   */
+  it('carries no money on any per-account event', async () => {
+    await captureAccountPaywallReached({
+      userId: 'uid-1',
+      platform: 'linkedin',
+      adding: 1,
+      billableAccounts: 3,
+      allowance: 2,
+    })
+    await captureAccountCheckoutStarted({
+      userId: 'uid-1',
+      platform: 'linkedin',
+      trigger: 'account_select',
+      quantity: 1,
+      billableAccounts: 3,
+      pendingAccounts: 1,
+      workspaceId: 'w1',
+      checkoutSessionId: 'cs_1',
+      stripeCustomerId: 'cus_1',
+    })
+
+    const forbidden = /amount|mrr|arr|revenue|price|total|currency|cents/i
+    expect(captured.length).toBeGreaterThan(0)
+    for (const { event, properties } of captured) {
+      const keys = [
+        ...Object.keys(properties),
+        ...Object.keys((properties.$set as Record<string, unknown>) ?? {}),
+      ]
+      const offenders = keys.filter((k) => forbidden.test(k))
+      expect({ event, offenders }).toEqual({ event, offenders: [] })
+    }
   })
 })

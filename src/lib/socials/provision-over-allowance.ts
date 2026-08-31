@@ -12,6 +12,7 @@ import {
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
+import type { AccountCheckoutTrigger } from '@/lib/billing-analytics';
 import {
   AccountPaymentRequiredError,
   accountLimitErrorCode,
@@ -187,6 +188,8 @@ export async function provisionPaidAccount(input: {
       userEmail,
       pendingAccountIds: [ref.id],
       workspaceId: input.workspaceId,
+      platform: input.platform,
+      trigger: 'oauth_callback',
     });
     await ref.update({ pendingCheckoutSessionId: sessionId });
     return NextResponse.redirect(url);
@@ -298,6 +301,7 @@ export async function gateReconnect(input: {
 export async function reconnectRequiresPayment(input: {
   userId: string;
   existingAccountId: string;
+  platform: string;
 }): Promise<boolean> {
   const existing = await getAdminDb()
     .collection('social_accounts')
@@ -309,7 +313,7 @@ export async function reconnectRequiresPayment(input: {
   if (isBillableAccount(existing.data())) return false;
 
   try {
-    await checkSocialAccountLimit(input.userId, 1);
+    await checkSocialAccountLimit(input.userId, 1, input.platform);
     return false;
   } catch (error) {
     if (error instanceof AccountPaymentRequiredError) return true;
@@ -375,6 +379,13 @@ export async function resolveSelectionBilling(input: {
   workspaceId: string;
   platform: string;
   pendingAccountIds: string[];
+  /**
+   * Which user action got here. A picker selection and the "finish setup"
+   * banner both land in this function, and they are different moments: one is
+   * mid-connect, the other is someone returning to accounts they already
+   * abandoned once. Required so the difference cannot be lost by accident.
+   */
+  trigger: AccountCheckoutTrigger;
 }): Promise<SelectionBillingOutcome> {
   const adminDb = getAdminDb();
 
@@ -429,6 +440,8 @@ export async function resolveSelectionBilling(input: {
       userEmail,
       pendingAccountIds: input.pendingAccountIds,
       workspaceId: input.workspaceId,
+      platform: input.platform,
+      trigger: input.trigger,
     });
     return { outcome: 'checkout', url, sessionId };
   } catch (error) {

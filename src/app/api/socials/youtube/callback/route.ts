@@ -231,7 +231,7 @@ export async function GET(request: NextRequest) {
           // This branch had NO limit check. `youtube/select` enforced one, but
           // the single-channel onboarding auto-connect bypassed it entirely.
           try {
-            await checkSocialAccountLimit(userId);
+            await checkSocialAccountLimit(userId, 1, 'youtube');
           } catch (limitError) {
             // Re-thrown carrying the payload: the handler that can open a
             // checkout is the outer catch, which cannot see `accountData`.

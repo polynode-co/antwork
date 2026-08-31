@@ -304,7 +304,7 @@ export async function GET(request: NextRequest) {
 
     if (newPagesCount > 0) {
       try {
-        await checkSocialAccountLimit(userId, newPagesCount);
+        await checkSocialAccountLimit(userId, newPagesCount, 'facebook');
       } catch (error) {
         // error-reporting: log-only — the two branches that do not rethrow are
         // product outcomes, not defects: a refusal answered with a stable code
@@ -462,6 +462,7 @@ export async function GET(request: NextRequest) {
         workspaceId,
         platform: 'facebook',
         pendingAccountIds,
+        trigger: 'account_select',
       });
 
       if (billing.outcome === 'checkout') {

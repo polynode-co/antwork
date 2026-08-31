@@ -1,0 +1,130 @@
+/**
+ * The per-account billing funnel is wired everywhere it can fire.
+ *
+ * The bug class here is ABSENCE, which no behavioural test catches: a path that
+ * emits nothing passes every assertion about the paths that do. That is exactly
+ * how the flow got into its previous state — `billing-analytics.ts` was correct,
+ * well tested, and reachable from none of the live billing paths.
+ *
+ * Source-text on purpose, following `social-connect-coverage.test.ts`. Two of
+ * these check ORDER rather than presence, because the original defect was an
+ * emit that sat after the `throw` that skipped it.
+ *
+ * The stronger half of this guarantee is not here at all: `platform` and
+ * `trigger` are REQUIRED on `createAccountCheckoutSession` and
+ * `resolveSelectionBilling`, so a new caller cannot compile without answering
+ * the question. These tests cover what the type system cannot see.
+ */
+
+import fs from 'fs'
+import path from 'path'
+
+const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), 'utf8')
+
+const QUOTA = read('src/lib/quota-helpers.ts')
+const CHECKOUT = read('src/lib/billing/account-subscription.ts')
+const PROVISION = read('src/lib/socials/provision-over-allowance.ts')
+
+describe('paywall is recorded before the throw that leaves the function', () => {
+  it('emits account_paywall_reached ahead of AccountPaymentRequiredError', () => {
+    // THE ORDERING BUG. `checkSocialAccountLimit` recorded the ceiling refusal
+    // and the legacy refusal, but the usage branch threw first and recorded
+    // nothing — so the one decision point that leads to revenue was the only
+    // one that was silent.
+    const emit = QUOTA.indexOf('captureAccountPaywallReached({')
+    const throwSite = QUOTA.indexOf('throw new AccountPaymentRequiredError')
+
+    expect(emit).toBeGreaterThan(-1)
+    expect(throwSite).toBeGreaterThan(-1)
+    expect(emit).toBeLessThan(throwSite)
+  })
+
+  it('does not fold the paywall into quota_limit_reached', () => {
+    // They mean opposite things. `quota_limit_reached` is documented as
+    // tracking refusals; crossing the account allowance is a purchase, and
+    // folding them would swamp the refusal metric with purchase intent and no schema change would show it.
+    const paywallCall = QUOTA.slice(
+      QUOTA.indexOf('captureAccountPaywallReached({'),
+      QUOTA.indexOf('throw new AccountPaymentRequiredError')
+    )
+    expect(paywallCall).not.toContain('recordQuotaOutcome')
+  })
+
+  it('takes the platform, so the breakdown that matters exists', () => {
+    expect(QUOTA).toMatch(/checkSocialAccountLimit\([\s\S]{0,400}?platform\?: string/)
+  })
+})
+
+describe('every checkout goes through one instrumented choke point', () => {
+  it('emits from createAccountCheckoutSession itself', () => {
+    expect(CHECKOUT).toContain('captureAccountCheckoutStarted({')
+  })
+
+  it('emits only after Stripe returned a usable session', () => {
+    // A session that never got a url is not a funnel entry — the function
+    // throws and the user sees an error. Counting it would invent starts.
+    const guard = CHECKOUT.indexOf('if (!session.url)')
+    const emit = CHECKOUT.indexOf('captureAccountCheckoutStarted({')
+    expect(guard).toBeGreaterThan(-1)
+    expect(guard).toBeLessThan(emit)
+  })
+
+  it('emits after the duplicate-subscription guard, never before it', () => {
+    // The money guard refuses rather than opening a second subscription. A
+    // refusal is not a start.
+    const guard = CHECKOUT.indexOf('DuplicateAccountSubscriptionError')
+    const emit = CHECKOUT.indexOf('captureAccountCheckoutStarted({')
+    expect(guard).toBeLessThan(emit)
+  })
+
+  it('is the only place a per-account checkout session is created', () => {
+    // If a second creation site ever appears, the choke point stops being one
+    // and every assertion above becomes partial.
+    const files = fs
+      .readdirSync(path.join(process.cwd(), 'src/lib/billing'))
+      .filter((f) => f.endsWith('.ts'))
+    const creators = files.filter((f) =>
+      read(`src/lib/billing/${f}`).includes('checkout.sessions.create')
+    )
+    expect(creators).toEqual(['account-subscription.ts'])
+  })
+})
+
+describe('every caller declares which user action it is', () => {
+  /**
+   * The "ninth platform someone adds next year" guard, transplanted from
+   * `social-connect-coverage.test.ts`. A hardcoded list fails when the set of
+   * callers changes, which is the point: the new one has to be looked at.
+   */
+  const EXPECTED_CALLERS = [
+    'src/app/api/socials/[accountId]/resume-checkout/route.ts',
+    'src/app/api/socials/facebook/callback/route.ts',
+    'src/app/api/socials/facebook/select/route.ts',
+    'src/app/api/socials/linkedin/select/route.ts',
+    'src/app/api/socials/youtube/select/route.ts',
+  ]
+
+  const walk = (dir: string): string[] =>
+    fs.readdirSync(path.join(process.cwd(), dir), { withFileTypes: true }).flatMap((e) => {
+      const rel = `${dir}/${e.name}`
+      return e.isDirectory() ? walk(rel) : rel.endsWith('.ts') ? [rel] : []
+    })
+
+  const callers = walk('src/app/api/socials').filter((f) =>
+    read(f).includes('resolveSelectionBilling({')
+  )
+
+  it('finds exactly the callers this test knows about', () => {
+    expect(callers.sort()).toEqual([...EXPECTED_CALLERS].sort())
+  })
+
+  it.each(EXPECTED_CALLERS)('%s passes a trigger', (file) => {
+    const call = read(file).slice(read(file).indexOf('resolveSelectionBilling({'))
+    expect(call.slice(0, call.indexOf('})'))).toMatch(/trigger: '(account_select|resume_banner)'/)
+  })
+
+  it('the OAuth callback path declares itself too', () => {
+    const call = PROVISION.slice(PROVISION.indexOf('createAccountCheckoutSession({'))
+    expect(call.slice(0, call.indexOf('})'))).toContain("trigger: 'oauth_callback'")
+  })
+})
