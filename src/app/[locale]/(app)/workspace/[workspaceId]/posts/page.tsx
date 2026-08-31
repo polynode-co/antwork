@@ -44,6 +44,7 @@ export default function PostsPage() {
   const workspaceId = params.workspaceId as string
   const t = useTranslations('posts')
 
+
   const { scheduledPosts, refreshPosts, currentWorkspace, loading, postsLoading } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
@@ -64,11 +65,29 @@ export default function PostsPage() {
   // in different groups or disagree about what "tomorrow" is.
   const [now] = React.useState(() => new Date())
 
+  // Only on a workspace SWITCH. On mount this would clear the `?accountId=`
+  // applied below, so the first run is skipped rather than resetting filters to
+  // defaults they already hold.
+  const mountedWorkspace = React.useRef(workspaceId)
   React.useEffect(() => {
+    if (mountedWorkspace.current === workspaceId) return
+    mountedWorkspace.current = workspaceId
     setStatusTab('all')
     setAccountId(ALL_ACCOUNTS)
     setQuery('')
   }, [workspaceId])
+
+  // An account page's "View all" link lands here already narrowed to that
+  // account, rather than on every row the reader then has to re-filter.
+  //
+  // Read from `window.location` in an effect rather than `useSearchParams`:
+  // the hook would make this page need a Suspense boundary to prerender, and
+  // reading it during render would hydrate against a server pass that saw no
+  // query string.
+  React.useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('accountId')
+    if (fromUrl) setAccountId(fromUrl)
+  }, [])
 
   const rows: PostRow[] = React.useMemo(
     () =>

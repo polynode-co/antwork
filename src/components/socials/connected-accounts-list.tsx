@@ -14,6 +14,7 @@ import { MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import { AccountHealthPill } from '@/components/socials/account-health-pill';
 
 /**
  * The connected accounts, as a list.
@@ -42,23 +43,6 @@ interface ConnectedAccountsListProps {
   onRowClick?: (accountId: string) => void;
 }
 
-/** Pill colours per token health. The design only draws HEALTHY; the rest
- *  degrade to the same shape so a broken connection can't read as a fine one. */
-const HEALTH_TONE: Record<string, { pill: string; dot: string }> = {
-  healthy: { pill: 'bg-flame-tint text-ink', dot: 'bg-flame' },
-  expiring_soon: { pill: 'bg-band text-ink', dot: 'bg-flame' },
-  expired: { pill: 'bg-band text-danger', dot: 'bg-danger' },
-  needs_reconnection: { pill: 'bg-band text-danger', dot: 'bg-danger' },
-};
-const HEALTH_UNKNOWN = { pill: 'bg-band text-ink-muted', dot: 'bg-ink-faint' };
-
-const HEALTH_LABEL_KEY: Record<string, 'healthy' | 'expiringSoon' | 'expired' | 'needsReconnection'> = {
-  healthy: 'healthy',
-  expiring_soon: 'expiringSoon',
-  expired: 'expired',
-  needs_reconnection: 'needsReconnection',
-};
-
 const formatDateTime = (date: Date | undefined, locale: string): string => {
   if (!date) return '—';
   return date.toLocaleString(locale, {
@@ -79,7 +63,6 @@ export function ConnectedAccountsList({
 }: ConnectedAccountsListProps) {
   const locale = useLocale();
   const t = useTranslations('socials.table');
-  const tHealth = useTranslations('socials.healthStatus');
   const tActions = useTranslations('socials.actions');
 
   // Newest first. Not adjustable any more, which is the point — see the note
@@ -96,9 +79,6 @@ export function ConnectedAccountsList({
     <div className="w-full flex flex-col border border-[#D8D3C9] rounded-[4px] overflow-hidden">
       {sorted.map((account, index) => {
         const brand = PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND];
-        const status = account.tokenHealthStatus ?? 'unknown';
-        const tone = HEALTH_TONE[status] ?? HEALTH_UNKNOWN;
-        const labelKey = HEALTH_LABEL_KEY[status];
         const handle = account.accountHandle?.replace(/^@/, '');
         const canRefresh =
           Boolean(onRefresh) &&
@@ -151,17 +131,10 @@ export function ConnectedAccountsList({
             </div>
 
             {/* Connection health */}
-            <span
-              className={cn(
-                'hidden sm:inline-flex items-center gap-1.5 px-[9px] py-[5px] rounded-[3px] shrink-0',
-                tone.pill
-              )}
-            >
-              <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', tone.dot)} />
-              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] uppercase whitespace-nowrap">
-                {labelKey ? tHealth(labelKey) : tHealth('unknown')}
-              </span>
-            </span>
+            <AccountHealthPill
+              status={account.tokenHealthStatus}
+              className="hidden sm:inline-flex"
+            />
 
             {/* Last sync */}
             <span className="hidden lg:flex w-[190px] shrink-0 flex-col gap-0.5">

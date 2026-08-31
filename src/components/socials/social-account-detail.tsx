@@ -4,21 +4,27 @@ import React from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  ArrowLeft,
-  FileText,
-  Settings,
-  Heart,
-  MessageCircle,
-  Repeat2,
-  Eye,
-} from 'lucide-react'
+import { ArrowLeft, FileText, Settings } from 'lucide-react'
 import type { SocialAccount, ScheduledPost, PlatformMetrics } from '@/types/database'
-import { cn, getInitials } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
+import { accountInitials } from '@/lib/socials/account-initials'
+import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand'
+import { AccountHealthPill } from '@/components/socials/account-health-pill'
+import {
+  AppEmptyState,
+  Panel,
+  PanelHeader,
+  StatusChip,
+  rowClass,
+  type PostStatus,
+} from '@/components/ui/app-surface'
+import { raisedButtonClass } from '@/components/ui/raised-button'
+import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
+import {
+  formatMetricNumber,
+  getPostOverallStatus,
+} from '@/components/posts/shared/table-utils'
 
 interface AccountStats {
   total: number
@@ -36,105 +42,43 @@ interface SocialAccountDetailProps {
   locale: string
 }
 
-const getPlatformIcon = (platform: string) => {
-  switch (platform) {
-    case 'linkedin':
-      return { icon: 'in', isImage: false, color: '#0A66C2' }
-    case 'x':
-      return { icon: '\u{1D54F}', isImage: false, color: '#000000' }
-    case 'facebook':
-      return { icon: 'f', isImage: false, color: '#1877F2' }
-    case 'threads':
-      return { icon: '/threads-logo.webp', isImage: true, color: '#000000' }
-    case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true, color: '#FFFFFF' }
-    case 'instagram':
-      return { icon: '/instagram-logo.png', isImage: true, color: undefined }
-    case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true, color: '#000000' }
-    case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true, color: '#FFFFFF' }
-    default:
-      return { icon: '?', isImage: false, color: '#6B7280' }
-  }
+const RECENT_POSTS = 10
+
+/**
+ * `getPostOverallStatus` speaks the platform's language — a published post is
+ * `success`. The status chip and the stat tiles speak the reader's.
+ */
+const STATUS: Record<ReturnType<typeof getPostOverallStatus>, PostStatus> = {
+  success: 'published',
+  scheduled: 'scheduled',
+  draft: 'draft',
+  failed: 'failed',
 }
 
-const getAccountTypeLabel = (type?: string) => {
-  switch (type) {
-    case 'personal': return 'Personal'
-    case 'organization': return 'Organization'
-    case 'page': return 'Page'
-    default: return ''
-  }
+/** The dot that ties a counter to the chips in the list under it. */
+const STAT_DOT: Record<string, string> = {
+  total: 'bg-ink',
+  published: 'bg-ok',
+  scheduled: 'bg-flame',
+  draft: 'bg-[#8C857D]',
+  failed: 'bg-danger',
 }
 
-
-function HealthBadge({ status }: { status?: string }) {
-  switch (status) {
-    case 'healthy':
-      return (
-        <Badge className="bg-green-100 hover:bg-green-100 text-green-700 border-green-200">
-          Healthy
-        </Badge>
-      )
-    case 'expiring_soon':
-      return (
-        <Badge className="bg-yellow-100 hover:bg-yellow-100 text-yellow-700 border-yellow-200">
-          Expiring Soon
-        </Badge>
-      )
-    case 'expired':
-      return (
-        <Badge className="bg-red-100 hover:bg-red-100 text-red-700 border-red-200">
-          Expired
-        </Badge>
-      )
-    case 'needs_reconnection':
-      return (
-        <Badge className="bg-orange-100 hover:bg-orange-100 text-orange-700 border-orange-200">
-          Needs Reconnection
-        </Badge>
-      )
-    default:
-      return (
-        <Badge variant="outline" className="bg-gray-50 hover:bg-gray-50 text-gray-600 border-gray-200">
-          Unknown
-        </Badge>
-      )
-  }
-}
-
-function PostStatusBadge({ status, t }: { status: string; t: (key: string) => string }) {
-  switch (status) {
-    case 'published':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-900/30 text-green-300">
-          {t('published')}
-        </span>
-      )
-    case 'scheduled':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-900/30 text-blue-300">
-          {t('scheduled')}
-        </span>
-      )
-    case 'draft':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-700/50 text-gray-300">
-          {t('draft')}
-        </span>
-      )
-    case 'failed':
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-900/30 text-red-300">
-          {t('failed')}
-        </span>
-      )
-    default:
-      return null
-  }
-}
-
+/**
+ * One connected account: who it is, whether it can still publish, what it has
+ * posted.
+ *
+ * Rebuilt on the workspace kit. It was the last page in the app still drawing
+ * shadcn `Badge`/`Button`/`Avatar` on the Tailwind default palette — grey
+ * cards, a green `bg-green-100` health badge, and post status pills in
+ * `bg-green-900/30 text-green-300`, which are dark-theme tints left over from
+ * a redesign the rest of the app finished. Next to /posts or /analytics it read
+ * as a different product.
+ *
+ * Nothing here is a second source of truth: the counters come from the same
+ * `getPostOverallStatus` the posts tabs use, and a row opens the same
+ * `PostPreviewModal` that /posts, /calendar and the analytics panel open.
+ */
 export function SocialAccountDetail({
   account,
   posts,
@@ -145,244 +89,240 @@ export function SocialAccountDetail({
   const t = useTranslations('socials.accountDetail')
   const tPosts = useTranslations('socials.accountDetail.recentPosts')
   const tStats = useTranslations('socials.accountDetail.stats')
+  const tStatus = useTranslations('posts.status')
 
-  const platformIcon = getPlatformIcon(account.platform)
+  const [preview, setPreview] = React.useState<ScheduledPost | null>(null)
+
+  const brand = PLATFORM_BRAND[account.platform as SocialPlatform]
   const profileImageUrl = account.profileImageUrl ? getImageUrl(account.profileImageUrl) : null
-  const shouldUseUnoptimized = ['tiktok', 'instagram', 'facebook'].includes(account.platform)
+  // Platforms whose CDNs reject the Next.js image optimizer's fetch.
+  const unoptimized = ['tiktok', 'instagram', 'facebook'].includes(account.platform)
+  const handle = account.accountHandle?.replace(/^@/, '')
 
-  const sortedPosts = [...posts]
-    .sort((a, b) => {
-      const dateA = a.scheduledFor ? new Date(a.scheduledFor).getTime() : 0
-      const dateB = b.scheduledFor ? new Date(b.scheduledFor).getTime() : 0
-      return dateB - dateA
-    })
-    .slice(0, 10)
+  // The route already sorts newest first; this is only the cut.
+  const recent = posts.slice(0, RECENT_POSTS)
 
   const formatDateTime = (date: string | Date | undefined) => {
-    if (!date) return ''
+    if (!date) return '—'
     const d = typeof date === 'string' ? new Date(date) : date
-    return d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }) +
-      ' \u00B7 ' +
-      d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    if (Number.isNaN(d.getTime())) return '—'
+    return d.toLocaleString(locale, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
   }
 
-  const getPostMetrics = (post: ScheduledPost) => {
-    const platformMetrics = post.platformMetrics?.[account.platform as keyof typeof post.platformMetrics] as PlatformMetrics | undefined
+  const metricsFor = (post: ScheduledPost) => {
+    const platformMetrics = post.platformMetrics?.[
+      account.platform as keyof NonNullable<ScheduledPost['platformMetrics']>
+    ] as PlatformMetrics | undefined
     return platformMetrics?.metrics
   }
 
-  const formatMetricNumber = (n: number) => {
-    if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`
-    if (n >= 1000) return `${(n / 1000).toFixed(1)}K`
-    return n.toString()
-  }
+  const tiles = [
+    { key: 'total', label: tStats('totalPosts'), value: stats.total },
+    { key: 'published', label: tStats('published'), value: stats.published },
+    { key: 'scheduled', label: tStats('scheduled'), value: stats.scheduled },
+    { key: 'draft', label: tStats('drafts'), value: stats.draft },
+    { key: 'failed', label: tStats('failed'), value: stats.failed },
+  ]
 
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
+    <>
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex items-center gap-2 font-sans text-[12px] min-w-0">
         <Link
           href={`/${locale}/workspace/${workspaceId}/connections`}
-          className="flex items-center gap-1.5 text-gray-500 hover:text-gray-700 transition-colors"
+          className="flex items-center gap-1.5 text-ink-muted hover:text-ink transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-3.5 h-3.5" />
           {t('backToSocials')}
         </Link>
-        <span className="text-gray-400">/</span>
-        <span className="text-gray-900 font-medium">{account.accountName}</span>
+        <span className="text-ink-faint">/</span>
+        <span className="text-ink font-medium truncate">{account.accountName}</span>
       </div>
 
-      {/* Account Header */}
-      <div className="flex items-center gap-5">
-        {/* Avatar with platform badge */}
-        <div className="relative flex-shrink-0">
-          <Avatar className="w-16 h-16 border-2 border-gray-200">
+      {/* Identity */}
+      <header className="flex items-center gap-4 flex-wrap pb-6 border-b border-rule">
+        <span className="relative shrink-0">
+          <span className="flex items-center justify-center w-14 h-14 overflow-hidden bg-band border-[1.5px] border-ink rounded-[4px]">
             {profileImageUrl ? (
-              shouldUseUnoptimized ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={profileImageUrl}
-                  alt={account.accountName}
-                  className="w-full h-full object-cover rounded-full"
-                  crossOrigin="anonymous"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                />
-              ) : (
-                <Image
-                  src={profileImageUrl}
-                  alt={account.accountName}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                />
-              )
-            ) : null}
-            <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold text-lg">
-              {getInitials(account.accountName)}
-            </AvatarFallback>
-          </Avatar>
-          <div
-            className={cn(
-              'absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md',
-              'w-6 h-6',
-              platformIcon.isImage ? 'p-0.5' : ''
-            )}
-            style={{
-              backgroundColor: platformIcon.color,
-              ...(account.platform === 'instagram' ? { backgroundImage: 'linear-gradient(to right, #E4405F, #FCAF45)' } : {}),
-            }}
-          >
-            {platformIcon.isImage ? (
               <Image
-                src={platformIcon.icon}
-                alt={account.platform}
-                width={20}
-                height={20}
-                className={cn(
-                  'object-contain w-full h-full',
-                  account.platform === 'tiktok' ? 'brightness-0 invert' : ''
-                )}
+                src={profileImageUrl}
+                alt=""
+                width={56}
+                height={56}
+                unoptimized={unoptimized}
+                className="w-full h-full object-cover"
               />
             ) : (
-              <span className="text-white font-bold text-xs">{platformIcon.icon}</span>
+              <span className="font-sans text-[18px] font-bold text-ink-muted">
+                {accountInitials(account.accountName)}
+              </span>
             )}
-          </div>
-        </div>
+          </span>
+          {brand && (
+            <span className="absolute -bottom-1.5 -right-1.5 flex items-center justify-center w-6 h-6 bg-paper border-[1.5px] border-ink rounded-[4px]">
+              <Image
+                src={brand.logo}
+                alt={brand.name}
+                width={13}
+                height={13}
+                className="w-[13px] h-[13px] object-contain"
+                unoptimized
+              />
+            </span>
+          )}
+        </span>
 
-        {/* Account info */}
-        <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex flex-col gap-1.5 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">
+            <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink truncate">
               {account.accountName}
             </h1>
-            <HealthBadge status={account.tokenHealthStatus} />
+            <AccountHealthPill status={account.tokenHealthStatus} />
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <span>{account.accountHandle}</span>
-            {account.accountType && (
-              <>
-                <span>\u00B7</span>
-                <span>{getAccountTypeLabel(account.accountType)}</span>
-              </>
-            )}
+          <div className="flex items-center gap-2 font-mono text-[11px] text-ink-muted min-w-0">
+            {handle && <span className="truncate">@{handle}</span>}
+            {handle && account.accountType && <span aria-hidden>·</span>}
+            {account.accountType && <span>{t(`accountType.${account.accountType}`)}</span>}
           </div>
         </div>
 
-        {/* Actions pushed right */}
-        <div className="flex items-center gap-2 ml-auto flex-shrink-0">
-          <Link href={`/${locale}/workspace/${workspaceId}/connections`}>
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Settings className="w-4 h-4" />
-              {t('manage')}
-            </Button>
+        <div className="flex items-center gap-2 ml-auto shrink-0">
+          <Link
+            href={`/${locale}/workspace/${workspaceId}/connections`}
+            className={raisedButtonClass('neutral', 'sm')}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            {t('manage')}
           </Link>
         </div>
-      </div>
+      </header>
 
-      {/* Stats Row */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
-        {[
-          { label: tStats('totalPosts'), value: stats.total, color: 'text-gray-900'},
-          { label: tStats('published'), value: stats.published, color: 'text-green-600'},
-          { label: tStats('scheduled'), value: stats.scheduled, color: 'text-blue-600'},
-          { label: tStats('drafts'), value: stats.draft, color: 'text-gray-900'},
-          { label: tStats('failed'), value: stats.failed, color: stats.failed > 0 ? 'text-red-600 ': 'text-gray-400'},
-        ].map((stat) => (
+      {/* Counters. Every one of these read 0 until the query behind them was
+          fixed — they were filtering on `platforms`, a field the single-account
+          migration deleted. */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {tiles.map((tile) => (
           <div
-            key={stat.label}
-            className="flex flex-col gap-1 p-4 md:p-5 rounded-lg bg-white border border-gray-200"
+            key={tile.key}
+            className="flex flex-col gap-2 rounded-[4px] border-[1.5px] border-ink bg-paper p-[17px] shadow-[0_3px_0_0_theme(colors.lift)]"
           >
-            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              {stat.label}
+            <span className="flex items-center gap-2">
+              <span
+                className={cn('w-1.5 h-1.5 rounded-full shrink-0', STAT_DOT[tile.key])}
+                aria-hidden
+              />
+              <span className="font-mono text-[9px] font-semibold tracking-[0.133em] uppercase text-[#8C857D]">
+                {tile.label}
+              </span>
             </span>
-            <span className={cn('text-2xl font-bold', stat.color)}>
-              {stat.value}
+            <span
+              className={cn(
+                'font-sans text-[30px] font-bold leading-[30px] tracking-[-0.02em] tabular-nums',
+                tile.key === 'failed' && tile.value > 0 ? 'text-danger' : 'text-ink'
+              )}
+            >
+              {tile.value.toLocaleString(locale)}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Recent posts are the only card here now. The Voice Profile card was
-          removed with the stored profile: nothing writes voiceAnalysis any
-          more, so it would have shown a frozen snapshot forever. */}
-      <div className="grid grid-cols-1 gap-6">
-        {/* Recent Posts Card */}
-        <div className="rounded-lg bg-white border border-gray-200 overflow-hidden">
-          {/* Card Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-            <div className="flex items-center gap-2.5">
-              <FileText className="w-4 h-4 text-amber-500"/>
-              <h2 className="text-base font-semibold text-gray-900">{tPosts('title')}</h2>
-            </div>
-          </div>
+      {/* Recent posts. The voice-profile card that used to sit beside this went
+          with the stored profile — nothing writes `voiceAnalysis` any more, so
+          it would have shown a frozen snapshot forever. */}
+      <Panel className="rounded-[4px] overflow-hidden">
+        <PanelHeader
+          title={tPosts('title')}
+          count={recent.length > 0 ? recent.length : undefined}
+          actions={
+            posts.length > recent.length ? (
+              <Link
+                href={`/${locale}/workspace/${workspaceId}/posts?accountId=${account.id}`}
+                className="font-sans text-[12px] font-semibold text-flame hover:underline"
+              >
+                {tPosts('viewAll')}
+              </Link>
+            ) : undefined
+          }
+        />
 
-          {/* Posts List */}
-          <div className="divide-y divide-gray-200">
-            {sortedPosts.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 py-12 text-center px-5">
-                <FileText className="w-8 h-8 text-gray-400"/>
-                <p className="text-sm text-gray-500">{tPosts('empty')}</p>
-              </div>
-            ) : (
-              sortedPosts.map((post) => {
-                const metrics = getPostMetrics(post)
-                const postText = post.content?.text || ''
+        {recent.length === 0 ? (
+          <AppEmptyState icon={FileText} title={tPosts('empty')} />
+        ) : (
+          <div className="flex flex-col">
+            {recent.map((post) => {
+              const status = STATUS[getPostOverallStatus(post)]
+              const metrics = metricsFor(post)
+              const when =
+                status === 'draft'
+                  ? formatDateTime(post.updatedAt ?? post.createdAt)
+                  : formatDateTime(post.publishedAt ?? post.scheduledFor)
 
-                return (
-                  <div key={post.id} className="px-5 py-4 flex flex-col gap-2">
-                    {/* Date + Status */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-400">
-                        {post.status === 'draft' ? tPosts('draft') : formatDateTime(post.scheduledFor)}
+              return (
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => setPreview(post)}
+                  className={rowClass(
+                    'w-full items-start gap-4 hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40'
+                  )}
+                >
+                  <span className="flex flex-col gap-2 min-w-0 flex-1">
+                    <span className="flex items-center gap-2.5 flex-wrap">
+                      <StatusChip status={status} label={tStatus(status)} />
+                      <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                        {when}
                       </span>
-                      <PostStatusBadge status={post.status} t={tPosts} />
-                    </div>
+                    </span>
+                    <span className="font-sans text-[13px] leading-[1.55] text-ink line-clamp-2 text-left">
+                      {post.content?.text || tPosts('untitled')}
+                    </span>
+                  </span>
 
-                    {/* Post text */}
-                    <p className="text-sm text-gray-700 line-clamp-3 leading-relaxed">
-                      {postText}
-                    </p>
-
-                    {/* Metrics */}
-                    {metrics && (
-                      <div className="flex items-center gap-4 mt-1">
-                        {metrics.likes > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400">
-                            <Heart className="w-3.5 h-3.5" />
-                            {formatMetricNumber(metrics.likes)}
+                  {metrics && (
+                    <span className="hidden sm:flex shrink-0 items-center gap-4 pt-[3px]">
+                      {(
+                        [
+                          ['impr', metrics.impressions],
+                          ['likes', metrics.likes],
+                          ['comments', metrics.comments],
+                          ['shares', metrics.shares],
+                        ] as const
+                      )
+                        .filter(([, value]) => (value ?? 0) > 0)
+                        .map(([key, value]) => (
+                          <span key={key} className="flex flex-col items-end gap-[2px] w-[52px]">
+                            <span className="font-mono text-[13px] font-semibold text-ink tabular-nums">
+                              {formatMetricNumber(value as number)}
+                            </span>
+                            <span className="font-mono text-[8px] tracking-[0.1em] uppercase text-[#8C857D]">
+                              {tPosts(`metrics.${key}`)}
+                            </span>
                           </span>
-                        )}
-                        {metrics.comments > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400">
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            {formatMetricNumber(metrics.comments)}
-                          </span>
-                        )}
-                        {metrics.shares > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400">
-                            <Repeat2 className="w-3.5 h-3.5" />
-                            {formatMetricNumber(metrics.shares)}
-                          </span>
-                        )}
-                        {metrics.impressions > 0 && (
-                          <span className="flex items-center gap-1 text-xs text-gray-400">
-                            <Eye className="w-3.5 h-3.5" />
-                            {formatMetricNumber(metrics.impressions)}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )
-              })
-            )}
+                        ))}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
-        </div>
-      </div>
-    </div>
+        )}
+      </Panel>
+
+      {preview && (
+        <PostPreviewModal
+          post={preview}
+          socialAccounts={[account]}
+          open
+          onOpenChange={(open) => !open && setPreview(null)}
+        />
+      )}
+    </>
   )
 }
-
-

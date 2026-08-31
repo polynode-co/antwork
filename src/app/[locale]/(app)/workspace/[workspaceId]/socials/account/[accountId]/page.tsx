@@ -1,16 +1,18 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { reportHandledError } from '@/lib/error-reporting';
 import { useParams } from 'next/navigation'
+import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { Share2 } from 'lucide-react'
+import { reportHandledError } from '@/lib/error-reporting'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PageShell } from '@/components/ui/app-page'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { SocialAccountDetail } from '@/components/socials/social-account-detail'
-import { Button } from '@/components/ui/button'
-import { ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
 import type { SocialAccount, ScheduledPost } from '@/types/database'
 
 interface AccountStats {
@@ -26,6 +28,39 @@ interface AccountData {
   posts: ScheduledPost[]
   stats: AccountStats
 }
+
+const toDate = (value: unknown): Date | undefined => {
+  if (!value) return undefined
+  const d = new Date(value as string)
+  return Number.isNaN(d.getTime()) ? undefined : d
+}
+
+/**
+ * JSON has no Date, so every timestamp arrives as an ISO string. Everywhere
+ * else in the app a `ScheduledPost` carries real Dates — the workspace context
+ * revives them off the Firestore snapshot — and the preview modal and the
+ * status helpers are written against that. Reviving here keeps this page on the
+ * same shape rather than on a lookalike whose dates compare as strings.
+ */
+const revive = (data: AccountData): AccountData => ({
+  ...data,
+  account: {
+    ...data.account,
+    connectedAt: toDate(data.account.connectedAt),
+    lastSyncAt: toDate(data.account.lastSyncAt),
+    expiresAt: toDate(data.account.expiresAt),
+  } as SocialAccount,
+  posts: data.posts.map(
+    (post) =>
+      ({
+        ...post,
+        scheduledFor: toDate(post.scheduledFor),
+        createdAt: toDate(post.createdAt),
+        updatedAt: toDate(post.updatedAt),
+        publishedAt: toDate(post.publishedAt),
+      }) as ScheduledPost,
+  ),
+})
 
 export default function SocialAccountDetailPage() {
   const params = useParams()
@@ -51,16 +86,11 @@ export default function SocialAccountDetailPage() {
       })
 
       if (!res.ok) {
-        if (res.status === 404) {
-          setError('notFound')
-        } else {
-          setError('loadFailed')
-        }
+        setError(res.status === 404 ? 'notFound' : 'loadFailed')
         return
       }
 
-      const json = await res.json()
-      setData(json)
+      setData(revive((await res.json()) as AccountData))
     } catch (error) {
       reportHandledError(error, 'social_account_page.load')
       setError('loadFailed')
@@ -77,39 +107,40 @@ export default function SocialAccountDetailPage() {
 
   if (workspaceLoading || loading) {
     return (
-      <div className="flex items-center justify-center h-full w-full">
-        <BrandedLoading />
-      </div>
+      <PageShell>
+        <BrandedLoading variant="inline" />
+      </PageShell>
     )
   }
 
   if (error || !data) {
     return (
-      <div className="flex flex-col items-center justify-center h-full w-full gap-4">
-        <p className="text-gray-500">
-          {t(`error.${error || 'loadFailed'}`)}
-        </p>
-        <Link href={`/${locale}/workspace/${workspaceId}/connections`}>
-          <Button variant="outline" className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            {t('error.goBack')}
-          </Button>
-        </Link>
-      </div>
+      <PageShell>
+        <AppEmptyState
+          icon={Share2}
+          title={t(`error.${error || 'loadFailed'}`)}
+          action={
+            <Link
+              href={`/${locale}/workspace/${workspaceId}/connections`}
+              className={raisedButtonClass('neutral', 'sm')}
+            >
+              {t('error.goBack')}
+            </Link>
+          }
+        />
+      </PageShell>
     )
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
-      <div className="w-full py-6 md:py-8 px-4 md:px-6">
-        <SocialAccountDetail
-          account={data.account}
-          posts={data.posts}
-          stats={data.stats}
-          workspaceId={workspaceId}
-          locale={locale}
-        />
-      </div>
-    </div>
+    <PageShell>
+      <SocialAccountDetail
+        account={data.account}
+        posts={data.posts}
+        stats={data.stats}
+        workspaceId={workspaceId}
+        locale={locale}
+      />
+    </PageShell>
   )
 }

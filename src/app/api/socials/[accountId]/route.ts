@@ -1,167 +1,117 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
-import type { SocialAccount, ScheduledPost, PlatformError, PlatformSuccess } from '@/types/database';
+import type { SocialAccount, ScheduledPost } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
+// The same function the posts table and the compose canvas classify with, so
+// the five counters on the account page cannot disagree with the status tabs
+// on /posts about the same post.
+import { getPostOverallStatus } from '@/components/posts/shared/table-utils';
 
 const adminDb = getAdminDb();
+
+const toDateSafe = (value: unknown): Date | undefined => {
+  if (value == null) return undefined;
+  if (value instanceof Date) return value;
+  const v = value as { toDate?: () => Date; seconds?: number; _seconds?: number };
+  if (typeof v.toDate === 'function') return v.toDate();
+  const seconds =
+    typeof v.seconds === 'number' ? v.seconds : typeof v._seconds === 'number' ? v._seconds : null;
+  if (seconds !== null) return new Date(seconds * 1000);
+  if (typeof value === 'string' || typeof value === 'number') {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return undefined;
+};
 
 export async function GET(request: NextRequest, props: { params: Promise<{ accountId: string }> }) {
   const params = await props.params;
   try {
-    // Verify authentication
     const authResult = await verifyAuthAndSubscription(request);
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    const authenticatedUserId = authResult.userId;
+    const userId = authResult.userId;
 
     const { searchParams } = new URL(request.url);
     const workspaceId = searchParams.get('workspaceId');
 
     if (!workspaceId) {
-      return NextResponse.json(
-        { error: 'Missing workspaceId' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Missing workspaceId' }, { status: 400 });
     }
-
-    // Use authenticated user ID
-    const userId = authenticatedUserId;
 
     const accountId = params.accountId;
 
-    // Fetch the social account
     const accountDoc = await adminDb.collection('social_accounts').doc(accountId).get();
 
     if (!accountDoc.exists) {
-      return NextResponse.json(
-        { error: 'Social account not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Social account not found' }, { status: 404 });
     }
 
     const accountData = accountDoc.data();
-    
-    // Verify ownership
+
     if (accountData?.workspaceId !== workspaceId || accountData?.ownerId !== userId) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
     const account: SocialAccount = {
       id: accountDoc.id,
       ...accountData,
-      connectedAt: accountData?.connectedAt?.toDate(),
-      lastSyncAt: accountData?.lastSyncAt?.toDate(),
-      expiresAt: accountData?.expiresAt?.toDate(),
+      connectedAt: toDateSafe(accountData?.connectedAt),
+      lastSyncAt: toDateSafe(accountData?.lastSyncAt),
+      expiresAt: toDateSafe(accountData?.expiresAt),
     } as SocialAccount;
 
-    // Fetch posts related to this account
-    // Posts can have the account ID in platforms array OR have the platform name with platformStatus
-    const postsRef = adminDb.collection('posts');
-    
-    // Query 1: Posts where accountId is in platforms array (when platforms contains account IDs)
-    const postsWithAccountId = await postsRef
+    // A post is bound to exactly one account by a top-level `accountId`, and has
+    // been since the multi-platform migration.
+    //
+    // This used to run two `platforms array-contains` queries — one for the
+    // account id, one for the platform name — and intersect them with
+    // `post.accountId === accountId`. `platforms` no longer exists on any post
+    // document, so both queries matched nothing and every account page reported
+    // zero posts and zero of everything else, whatever the workspace had
+    // published.
+    //
+    // Equality-only, so Firestore serves it from single-field indexes; the sort
+    // is done below rather than as an `orderBy` that would need a composite.
+    const snapshot = await adminDb
+      .collection('posts')
       .where('workspaceId', '==', workspaceId)
-      .where('platforms', 'array-contains', accountId)
+      .where('accountId', '==', accountId)
       .get();
 
-    // Query 2: Posts where platform name matches and has platformStatus for that platform
-    const postsWithPlatform = await postsRef
-      .where('workspaceId', '==', workspaceId)
-      .where('platforms', 'array-contains', account.platform)
-      .get();
+    const posts: ScheduledPost[] = snapshot.docs
+      .map(
+        (doc) =>
+          ({
+            id: doc.id,
+            ...doc.data(),
+            scheduledFor: toDateSafe(doc.data().scheduledFor),
+            createdAt: toDateSafe(doc.data().createdAt),
+            updatedAt: toDateSafe(doc.data().updatedAt),
+            publishedAt: toDateSafe(doc.data().publishedAt),
+          }) as ScheduledPost,
+      )
+      // Soft-deleted posts keep their documents for the metrics rollup and must
+      // not be counted or listed.
+      .filter((post) => !post.deletedAt)
+      .sort((a, b) => (dateKey(b) ?? 0) - (dateKey(a) ?? 0));
 
-    // Combine and deduplicate posts
-    const postMap = new Map<string, ScheduledPost>();
-    
-    [...postsWithAccountId.docs, ...postsWithPlatform.docs].forEach((doc) => {
-      const data = doc.data();
-      const post: ScheduledPost = {
-        id: doc.id,
-        ...data,
-        scheduledFor: data.scheduledFor?.toDate ? data.scheduledFor.toDate() : data.scheduledFor ? new Date(data.scheduledFor) : undefined,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt ? new Date(data.createdAt) : undefined,
-        updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : data.updatedAt ? new Date(data.updatedAt) : undefined,
-        publishedAt: data.publishedAt?.toDate ? data.publishedAt.toDate() : data.publishedAt ? new Date(data.publishedAt) : undefined,
-      } as ScheduledPost;
-
-      // Single-account: a post is related to this account iff it's bound to it.
-      const isRelated = post.accountId === accountId;
-
-      if (isRelated) {
-        postMap.set(post.id, post);
-      }
-    });
-
-    const posts = Array.from(postMap.values());
-
-    // Calculate statistics based on platform-specific status
-    const now = new Date();
-    
-    // For each post, check its platform-specific status
-    const publishedPosts = posts.filter(p => {
-      const platformStatus = p.platformStatus?.[account.platform as keyof ScheduledPost['platformStatus']];
-      
-      // If draft, it's not published
-      if (p.status === 'draft') return false;
-      
-      // Check if successfully published to this platform
-      if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus) {
-        const statusObj = platformStatus as PlatformError | PlatformSuccess;
-        return statusObj.status === 'success';
-      }
-      if (platformStatus === 'success') return true;
-      
-      // If post is published/scheduled in the past and no explicit failure, count as published
-      if ((p.status === 'published' || (p.status === 'scheduled' && p.scheduledFor <= now)) && !platformStatus) {
-        return true;
-      }
-      
-      return false;
-    });
-
-    const scheduledPosts = posts.filter(p => {
-      return p.status === 'scheduled' && p.scheduledFor > now;
-    });
-
-    const draftPosts = posts.filter(p => {
-      return p.status === 'draft';
-    });
-
-    const failedPosts = posts.filter(p => {
-      const platformStatus = p.platformStatus?.[account.platform as keyof ScheduledPost['platformStatus']];
-      
-      // Check if post failed for this specific platform
-      if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus) {
-        const statusObj = platformStatus as PlatformError | PlatformSuccess;
-        return statusObj.status === 'failed';
-      }
-      if (platformStatus === 'failed') return true;
-      
-      // Also check general failed status
-      if (p.status === 'failed') return true;
-      
-      return false;
-    });
+    const byStatus = { success: 0, scheduled: 0, draft: 0, failed: 0 };
+    for (const post of posts) {
+      byStatus[getPostOverallStatus(post)] += 1;
+    }
 
     const stats = {
       total: posts.length,
-      published: publishedPosts.length,
-      scheduled: scheduledPosts.length,
-      draft: draftPosts.length,
-      failed: failedPosts.length,
-      successful: publishedPosts.length,
+      published: byStatus.success,
+      scheduled: byStatus.scheduled,
+      draft: byStatus.draft,
+      failed: byStatus.failed,
     };
 
-    return NextResponse.json({
-      account,
-      posts,
-      stats,
-    });
+    return NextResponse.json({ account, posts, stats });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.account_detail', {
       body: { error: 'Failed to fetch social account details' },
@@ -169,3 +119,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ accou
   }
 }
 
+/** Newest first by the date the reader would file the post under. */
+function dateKey(post: ScheduledPost): number | undefined {
+  const date = post.publishedAt ?? post.scheduledFor ?? post.createdAt;
+  return date ? new Date(date).getTime() : undefined;
+}

@@ -4739,10 +4739,6 @@
     "accountDetail": {
       "backToSocials": "Cuentas Sociales",
       "manage": "Gestionar",
-      "resyncVoice": "Resincronizar Voz",
-      "resyncingVoice": "Resincronizando...",
-      "resyncSuccess": "Resincronización de perfil de voz iniciada",
-      "resyncError": "Error al resincronizar el perfil de voz",
       "stats": {
         "totalPosts": "Total",
         "published": "Publicados",
@@ -4757,12 +4753,24 @@
         "draft": "Borrador",
         "scheduled": "Programado",
         "published": "Publicado",
-        "failed": "Fallido"
+        "failed": "Fallido",
+        "untitled": "(sin texto)",
+        "metrics": {
+          "impr": "Impr",
+          "likes": "Me gusta",
+          "comments": "Coment.",
+          "shares": "Comp."
+        }
       },
       "error": {
         "notFound": "Cuenta social no encontrada.",
         "loadFailed": "Error al cargar los detalles de la cuenta.",
         "goBack": "Volver"
+      },
+      "accountType": {
+        "personal": "Personal",
+        "organization": "Organización",
+        "page": "Página"
       }
     },
     "pendingPayment": {

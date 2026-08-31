@@ -4739,10 +4739,6 @@
     "accountDetail": {
       "backToSocials": "Social Accounts",
       "manage": "Manage",
-      "resyncVoice": "Resync Voice",
-      "resyncingVoice": "Resyncing...",
-      "resyncSuccess": "Voice profile resync started",
-      "resyncError": "Failed to resync voice profile",
       "stats": {
         "totalPosts": "Total Posts",
         "published": "Published",
@@ -4757,12 +4753,24 @@
         "draft": "Draft",
         "scheduled": "Scheduled",
         "published": "Published",
-        "failed": "Failed"
+        "failed": "Failed",
+        "untitled": "(no text)",
+        "metrics": {
+          "impr": "Impr",
+          "likes": "Likes",
+          "comments": "Comments",
+          "shares": "Shares"
+        }
       },
       "error": {
         "notFound": "Social account not found.",
         "loadFailed": "Failed to load account details.",
         "goBack": "Go Back"
+      },
+      "accountType": {
+        "personal": "Personal",
+        "organization": "Organization",
+        "page": "Page"
       }
     },
     "pendingPayment": {
