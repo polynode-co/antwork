@@ -149,15 +149,34 @@ export interface PlatformFacts {
 const CEILING_COPY = {
   en: {
     upTo: (res: string) => `up to ${res}`,
-    minutes: (n: number) => `${n} min max`,
-    seconds: (n: number) => `${n}s max`,
+    duration: (d: string) => `${d} max`,
   },
   es: {
     upTo: (res: string) => `hasta ${res}`,
-    minutes: (n: number) => `${n} min máx.`,
-    seconds: (n: number) => `${n}s máx.`,
+    duration: (d: string) => `${d} máx.`,
   },
 } as const
+
+/**
+ * A duration ceiling, at the precision the rule actually has.
+ *
+ * This rounded to whole minutes, so X's 140-second cap published as "2 min max"
+ * on `/socials/x` and on every automate page for X — twenty seconds
+ * short of the real limit, in the understating direction, which is the one that
+ * makes a writer trim a clip that would have been accepted.
+ *
+ * Every other platform is a whole number of minutes today, so X is the only
+ * page that changes. The rounding was still the defect: the next platform to
+ * pick a non-round cap would have inherited it silently.
+ */
+function humaniseDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  // No locale parameter: `min` and `s` are the abbreviations in both. The
+  // surrounding "max"/"máx." wording is what varies, and `CEILING_COPY` owns it.
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest}s`
+}
 
 function humaniseCeiling(spec: MediaSpec, locale: AutomationLocale): string {
   const copy = CEILING_COPY[locale]
@@ -166,8 +185,7 @@ function humaniseCeiling(spec: MediaSpec, locale: AutomationLocale): string {
     parts.push(copy.upTo(`${spec.maxResolution.width}x${spec.maxResolution.height}`))
   }
   if (spec.maxDurationSeconds) {
-    const mins = Math.round(spec.maxDurationSeconds / 60)
-    parts.push(mins >= 1 ? copy.minutes(mins) : copy.seconds(spec.maxDurationSeconds))
+    parts.push(copy.duration(humaniseDuration(spec.maxDurationSeconds)))
   }
   if (spec.aspectRatios?.length) {
     parts.push(spec.aspectRatios.join(' / '))

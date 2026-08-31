@@ -9,6 +9,7 @@ import {
   isAutomationPair,
 } from '@/lib/automation-pages'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 
 const LOCALES = ['en', 'es'] as const
@@ -89,6 +90,33 @@ describe('numbers are derived, never typed', () => {
     expect(es).not.toContain('up to')
     expect(es).toContain('hasta')
     expect(en).not.toContain('hasta')
+  })
+
+  it('publishes a duration ceiling at the precision the rule has', () => {
+    // X caps video at 140 seconds. This rounded to whole minutes and published
+    // "2 min max" — twenty seconds short, in the understating direction, which
+    // is the one that makes a writer trim a clip that would have been accepted.
+    //
+    // Read from the rules rather than asserting "2 min 20s", so the day X
+    // changes its cap this still checks the right thing.
+    const seconds = getPlatformSpecs('x')?.mediaTypes.video?.maxDurationSeconds
+    expect(seconds).toBeDefined()
+    expect(seconds! % 60).not.toBe(0) // the case the rounding destroyed
+
+    const ceiling = getPlatformFacts('x').media.find((m) => m.type === 'video')!.ceiling
+    expect(ceiling).toContain(`${Math.floor(seconds! / 60)} min ${seconds! % 60}s`)
+  })
+
+  it('leaves whole-minute ceilings alone', () => {
+    // The fix must not turn "3 min" into "3 min 0s" on the seven platforms
+    // whose caps are already round.
+    for (const platform of ['youtube', 'linkedin', 'threads', 'tiktok'] as const) {
+      const seconds = getPlatformSpecs(platform)?.mediaTypes.video?.maxDurationSeconds
+      expect(seconds! % 60).toBe(0)
+      const ceiling = getPlatformFacts(platform).media.find((m) => m.type === 'video')!.ceiling
+      expect(ceiling).toContain(`${seconds! / 60} min`)
+      expect(ceiling).not.toContain('0s')
+    }
   })
 
   it('builds a media table from the rules file', () => {
