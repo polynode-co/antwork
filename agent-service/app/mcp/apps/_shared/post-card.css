@@ -10,8 +10,17 @@
    compressed into the flex line. */
 .post-card-root { display: flex; flex-direction: column; position: relative; flex: 1; }
 .post-card-root .card-shell { flex: 1; min-height: 0; }
-/* The post itself takes the slack; the strips above and below keep their size. */
-.post-card-root .card-shell > .card { flex: 1; min-height: 0; }
+/* The post itself takes the slack; the strips above and below keep their size.
+ *
+ * On `.card-host`, not `.card`: the shell's children are the meta strip, the
+ * platform picker, the tabs, THIS host, the error slot and the action bar —
+ * `.card` lives one level down, inside the host, because renderCard() blows
+ * the host's contents away on every render. Targeting `.card` matched nothing
+ * as a direct child, so no child grew and the slack collected after the action
+ * bar instead of before it, leaving the bar floating mid-card with dead space
+ * under it. */
+.post-card-root .card-shell > .card-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.post-card-root .card-host > .card { flex: 1; min-height: 0; }
 /* Not while the picker is open: it is the surface then, and it caps itself. */
 .post-card-root.picker-open { flex: 1; }
 .post-card-root .media-picker { flex: 1; min-height: 0; }
