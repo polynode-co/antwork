@@ -12,7 +12,10 @@ import {
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
-import type { AccountCheckoutTrigger } from '@/lib/billing-analytics';
+import {
+  captureAccountBillingActivated,
+  type AccountCheckoutTrigger,
+} from '@/lib/billing-analytics';
 import {
   AccountPaymentRequiredError,
   accountLimitErrorCode,
@@ -138,8 +141,9 @@ export async function provisionPaidAccount(input: {
       { merge: true }
     );
 
+    let billable: number | undefined;
     try {
-      await syncAccountQuantity(input.userId);
+      billable = (await syncAccountQuantity(input.userId)).billable;
     } catch (error) {
       // The account stays connected. Tearing down a working connection because
       // the bill did not move is the wrong trade — `cron/billing-reconcile`
@@ -151,6 +155,25 @@ export async function provisionPaidAccount(input: {
         properties: { accountId: ref.id, platform: input.platform },
       });
     }
+
+    // THE SILENT PURCHASE, and the reason it needs an event of its own: the
+    // user was just charged and nothing about this request says so. It returns
+    // the same redirect as a free-tier connect, and in Stripe it is a bare
+    // quantity bump indistinguishable from the nightly reconcile repair.
+    //
+    // Emitted even when the sync above threw. The account IS billable — the
+    // write happened — and the seat is what the reconciler will charge for
+    // tonight. Suppressing the event would lose the purchase entirely rather
+    // than lose one property of it.
+    await captureAccountBillingActivated({
+      userId: input.userId,
+      via: 'existing_subscription',
+      trigger: 'oauth_callback',
+      platforms: [input.platform],
+      accountsActivated: 1,
+      billableAccounts: billable ?? 0,
+      isFirstPayment: false,
+    });
 
     return NextResponse.redirect(`${connectionsUrl}?success=account_added_to_subscription`);
   }
@@ -412,8 +435,25 @@ export async function resolveSelectionBilling(input: {
       )
     );
 
+    // The multi-account silent purchase. Same reasoning as the single-account
+    // one in `provisionPaidAccount`: the accounts just became billable with no
+    // checkout, and every caller answers with the ordinary 200 a free-tier
+    // connect gets. Without this the whole path is invisible.
+    const activated = async (billable: number | undefined) => {
+      await captureAccountBillingActivated({
+        userId: input.userId,
+        via: 'existing_subscription',
+        trigger: input.trigger,
+        platforms: [input.platform],
+        accountsActivated: input.pendingAccountIds.length,
+        billableAccounts: billable ?? 0,
+        isFirstPayment: false,
+      });
+    };
+
     try {
       const result = await syncAccountQuantity(input.userId);
+      await activated(result.billable);
       return {
         outcome: 'activated',
         quantity: result.changed ? result.to : (result.quantity ?? null),
@@ -425,6 +465,7 @@ export async function resolveSelectionBilling(input: {
         distinctId: input.userId,
         properties: { platform: input.platform, count: input.pendingAccountIds.length },
       });
+      await activated(undefined);
       return { outcome: 'activated', quantity: null };
     }
   }

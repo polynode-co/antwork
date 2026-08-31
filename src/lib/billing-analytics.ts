@@ -274,3 +274,64 @@ export async function captureAccountCheckoutStarted(ctx: {
     console.error('[billing-analytics] checkout-started capture failed', error)
   }
 }
+
+/**
+ * Accounts became billable and the user is now paying for them.
+ *
+ * The terminal step, and it covers BOTH ways it happens:
+ *
+ *  - `checkout`              they paid, and the webhook activated everything
+ *                            parked behind that session.
+ *  - `existing_subscription` a card was already on file, so the account went
+ *                            live with no checkout at all. This is the
+ *                            frictionless half of the pricing model and it was
+ *                            completely invisible: in the app it returns the
+ *                            same 200 as a free-tier connect, and in Stripe it
+ *                            is an unattributed quantity bump indistinguishable
+ *                            from our own nightly reconcile repair.
+ *
+ * One event rather than two so the funnel has a single terminal step. `via`
+ * separates them, `is_first_payment` picks out the moment a user became a
+ * customer.
+ *
+ * `plan` is deliberately NOT written. A grandfathered user holds both a plan
+ * subscription and a per-account one, and their tier is paid for by the other
+ * one — `webhook-processing.ts` guards that hazard in six places, and writing
+ * it from here would overwrite a tier this flow knows nothing about.
+ */
+export async function captureAccountBillingActivated(ctx: {
+  userId: string | undefined | null
+  via: 'checkout' | 'existing_subscription'
+  trigger?: AccountCheckoutTrigger | 'webhook'
+  platforms?: string[]
+  accountsActivated: number
+  billableAccounts: number
+  isFirstPayment: boolean
+  checkoutSessionId?: string | null
+}): Promise<void> {
+  try {
+    await captureServer(
+      ctx.userId,
+      EVENTS.ACCOUNT_BILLING_ACTIVATED,
+      {
+        via: ctx.via,
+        trigger: ctx.trigger ?? null,
+        platforms: ctx.platforms ?? null,
+        accounts_activated: ctx.accountsActivated,
+        billable_accounts: ctx.billableAccounts,
+        is_first_payment: ctx.isFirstPayment,
+        checkout_session_id: ctx.checkoutSessionId ?? null,
+      },
+      {
+        set: accountPersonProperties({
+          billableAccounts: ctx.billableAccounts,
+          subscriptionStatus: 'active',
+        }),
+      }
+    )
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
+    console.error('[billing-analytics] activation capture failed', error)
+  }
+}

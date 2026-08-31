@@ -100,9 +100,26 @@ export async function getLiveAccountSubscription(
   return LIVE_SUBSCRIPTION_STATUSES.has(subscription.status) ? subscription : null;
 }
 
+/**
+ * `billable` rides on every variant so callers do not recount.
+ *
+ * Disconnect and the activation emitters both need the seat count immediately
+ * after the write, and this function has just read it. A second
+ * `countBillableAccounts` would be two more Firestore queries for a number that
+ * was in scope a moment ago — and, worse, one read at a different instant, so
+ * the event could disagree with the invoice it is describing.
+ *
+ * Absent on the two variants that return before counting: without a price
+ * configured, or without a subscription, nothing was ever read.
+ */
 export type QuantitySyncResult =
-  | { changed: false; reason: 'no_subscription' | 'not_configured' | 'already_correct'; quantity?: number }
-  | { changed: true; from: number; to: number };
+  | {
+      changed: false;
+      reason: 'no_subscription' | 'not_configured' | 'already_correct';
+      quantity?: number;
+      billable?: number;
+    }
+  | { changed: true; from: number; to: number; billable: number };
 
 export async function syncAccountQuantity(
   userId: string,
@@ -149,7 +166,7 @@ export async function syncAccountQuantity(
 
   const current = item.quantity ?? 0;
   if (current === desired) {
-    return { changed: false, reason: 'already_correct', quantity: desired };
+    return { changed: false, reason: 'already_correct', quantity: desired, billable };
   }
 
   const proration = options.proration ?? 'create_prorations';
@@ -178,7 +195,7 @@ export async function syncAccountQuantity(
     proration,
   });
 
-  return { changed: true, from: current, to: desired };
+  return { changed: true, from: current, to: desired, billable };
 }
 
 /**

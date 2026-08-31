@@ -316,7 +316,10 @@ describe('syncAccountQuantity proration', () => {
 
     const result = await syncAccountQuantity('u1')
 
-    expect(result).toEqual({ changed: true, from: 1, to: 2 })
+    // `billable` rides along so disconnect and the activation emitters do not
+    // re-read a count this function just took — a second read at a different
+    // instant could disagree with the invoice it is describing.
+    expect(result).toEqual({ changed: true, from: 1, to: 2, billable: 4 })
     expect(prorationUsed()).toBe('create_prorations')
   })
 
@@ -351,7 +354,12 @@ describe('syncAccountQuantity proration', () => {
 
     const result = await syncAccountQuantity('u1', { proration: 'none' })
 
-    expect(result).toEqual({ changed: false, reason: 'already_correct', quantity: 2 })
+    expect(result).toEqual({
+      changed: false,
+      reason: 'already_correct',
+      quantity: 2,
+      billable: 4,
+    })
     expect(mockSubscriptionItemsUpdate).not.toHaveBeenCalled()
   })
 })

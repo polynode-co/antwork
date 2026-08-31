@@ -24,6 +24,7 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), 'utf8')
 const QUOTA = read('src/lib/quota-helpers.ts')
 const CHECKOUT = read('src/lib/billing/account-subscription.ts')
 const PROVISION = read('src/lib/socials/provision-over-allowance.ts')
+const WEBHOOK = read('src/lib/webhook-processing.ts')
 
 describe('paywall is recorded before the throw that leaves the function', () => {
   it('emits account_paywall_reached ahead of AccountPaymentRequiredError', () => {
@@ -126,5 +127,45 @@ describe('every caller declares which user action it is', () => {
   it('the OAuth callback path declares itself too', () => {
     const call = PROVISION.slice(PROVISION.indexOf('createAccountCheckoutSession({'))
     expect(call.slice(0, call.indexOf('})'))).toContain("trigger: 'oauth_callback'")
+  })
+})
+
+describe('activation is emitted on every path that makes an account billable', () => {
+  it('the webhook emits after the writes and after the quantity sync', () => {
+    // Ordering matters for the number, not just for presence: emitting before
+    // the sync would report a seat count the invoice then disagrees with.
+    const sync = WEBHOOK.indexOf('await syncAccountQuantity(userId)')
+    const emit = WEBHOOK.indexOf('captureAccountBillingActivated({')
+    expect(sync).toBeGreaterThan(-1)
+    expect(emit).toBeGreaterThan(sync)
+  })
+
+  it('reads the prior subscription id BEFORE the write that sets it', () => {
+    // `is_first_payment` is the difference between "became a customer" and
+    // "added a seat". The write below is the first thing to set the field, so
+    // reading it afterwards would make every activation look like a first
+    // payment — the most misleading thing this event could do.
+    const read_ = WEBHOOK.indexOf('const hadSubscriptionBefore')
+    const write = WEBHOOK.indexOf('accountSubscriptionId: subscriptionId')
+    expect(read_).toBeGreaterThan(-1)
+    expect(read_).toBeLessThan(write)
+  })
+
+  it('both silent-purchase paths emit', () => {
+    // The card-on-file paths. Each returns exactly what a free-tier connect
+    // returns, so absence here is invisible in every other signal we have.
+    const emits = PROVISION.split('captureAccountBillingActivated(').length - 1
+    expect(emits).toBe(2)
+  })
+
+  it('the selection path still emits when the quantity sync throws', () => {
+    // The accounts ARE billable — the write happened — and the reconciler will
+    // charge for them tonight. Dropping the event would lose the purchase
+    // rather than lose one property of it.
+    const branch = PROVISION.slice(
+      PROVISION.indexOf("'billing.quantity_sync_on_selection'"),
+      PROVISION.indexOf("return { outcome: 'activated', quantity: null }")
+    )
+    expect(branch).toContain('activated(undefined)')
   })
 })

@@ -39,6 +39,7 @@ import {
   syncPlanToPerson,
   captureAccountPaywallReached,
   captureAccountCheckoutStarted,
+  captureAccountBillingActivated,
 } from '@/lib/billing-analytics'
 import { EVENTS } from '@/lib/events'
 
@@ -217,6 +218,56 @@ describe('per-account billing analytics', () => {
     expect(captured).toHaveLength(0)
   })
 
+  it('separates a paid checkout from a silent add on an existing card', async () => {
+    // These are the same outcome reached two ways, and the difference is the
+    // whole reason `via` exists. The silent path returns the same redirect as
+    // a free connect and, in Stripe, is a bare quantity bump indistinguishable
+    // from the nightly reconcile repair.
+    await captureAccountBillingActivated({
+      userId: 'uid-1',
+      via: 'checkout',
+      trigger: 'webhook',
+      platforms: ['linkedin', 'x'],
+      accountsActivated: 2,
+      billableAccounts: 4,
+      isFirstPayment: true,
+      checkoutSessionId: 'cs_1',
+    })
+    await captureAccountBillingActivated({
+      userId: 'uid-1',
+      via: 'existing_subscription',
+      trigger: 'oauth_callback',
+      platforms: ['threads'],
+      accountsActivated: 1,
+      billableAccounts: 5,
+      isFirstPayment: false,
+    })
+
+    expect(captured.map((c) => c.event)).toEqual([
+      EVENTS.ACCOUNT_BILLING_ACTIVATED,
+      EVENTS.ACCOUNT_BILLING_ACTIVATED,
+    ])
+    expect(captured[0].properties.via).toBe('checkout')
+    expect(captured[0].properties.is_first_payment).toBe(true)
+    expect(captured[1].properties.via).toBe('existing_subscription')
+    expect(captured[1].properties.is_first_payment).toBe(false)
+    expect(captured[1].properties.checkout_session_id).toBeNull()
+  })
+
+  it('activation never writes plan either', async () => {
+    await captureAccountBillingActivated({
+      userId: 'uid-1',
+      via: 'checkout',
+      accountsActivated: 1,
+      billableAccounts: 3,
+      isFirstPayment: true,
+    })
+    const set = captured[0].properties.$set as Record<string, unknown>
+    expect(set).not.toHaveProperty('plan')
+    expect(set.is_paying).toBe(true)
+    expect(set.subscription_status).toBe('active')
+  })
+
   /**
    * THE design rule, made executable.
    *
@@ -244,6 +295,13 @@ describe('per-account billing analytics', () => {
       workspaceId: 'w1',
       checkoutSessionId: 'cs_1',
       stripeCustomerId: 'cus_1',
+    })
+    await captureAccountBillingActivated({
+      userId: 'uid-1',
+      via: 'checkout',
+      accountsActivated: 1,
+      billableAccounts: 3,
+      isFirstPayment: true,
     })
 
     const forbidden = /amount|mrr|arr|revenue|price|total|currency|cents/i

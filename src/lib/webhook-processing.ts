@@ -14,6 +14,7 @@ import {
   captureSubscriptionCancelled,
   capturePaymentFailed,
   syncPlanToPerson,
+  captureAccountBillingActivated,
 } from '@/lib/billing-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
@@ -984,6 +985,14 @@ async function activatePendingAccounts(
   const adminDb = getAdminDb();
   const subscriptionId = (checkoutSession.subscription as string | null) ?? null;
 
+  // Read BEFORE the write below, which is the first thing to set this field.
+  // An absent id here means this checkout is what turned them into a customer,
+  // which is the distinction `is_first_payment` carries. Reading it afterwards
+  // would make every activation look like a first payment.
+  const hadSubscriptionBefore = Boolean(
+    (await adminDb.collection('users').doc(userId).get()).data()?.accountSubscriptionId
+  );
+
   if (subscriptionId) {
     // Stored separately from `subscriptionId`, which belongs to the legacy plan
     // subscription. A user can hold both during grandfathering.
@@ -1003,6 +1012,7 @@ async function activatePendingAccounts(
     .get();
 
   let activated = 0;
+  const platforms: string[] = [];
   for (const doc of pending.docs) {
     await doc.ref.update({
       billingState: 'billable',
@@ -1011,13 +1021,39 @@ async function activatePendingAccounts(
       pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.Timestamp.now(),
     });
+    const platform = doc.data()?.platform as string | undefined;
+    if (platform) platforms.push(platform);
     activated += 1;
   }
 
   // Counting Firestore, not the metadata id list, is what makes a replay safe.
-  await syncAccountQuantity(userId);
+  const sync = await syncAccountQuantity(userId);
 
   console.log(`[Webhook] ✅ Activated ${activated} pending account(s) for ${userId}`);
+
+  // First revenue. Until now this moment produced a console.log and nothing
+  // else — no event, no person property — because `handleCheckoutCompleted`
+  // routes per-account sessions here before reaching any of the legacy
+  // emitters.
+  //
+  // `isFirstPayment` keys off whether the user already had a subscription id
+  // when this ran: the write above is the first one to set it, so an absent id
+  // means this checkout is what made them a customer.
+  //
+  // Emitted after the writes and after the sync, so `billableAccounts` is the
+  // number the invoice will agree with rather than the one from a moment
+  // earlier. `sync.billable` is already read; recounting would cost two more
+  // Firestore queries at a different instant.
+  await captureAccountBillingActivated({
+    userId,
+    via: 'checkout',
+    trigger: 'webhook',
+    platforms,
+    accountsActivated: activated,
+    billableAccounts: sync.billable ?? activated,
+    isFirstPayment: !hadSubscriptionBefore,
+    checkoutSessionId: checkoutSession.id,
+  });
 }
 
 /**
