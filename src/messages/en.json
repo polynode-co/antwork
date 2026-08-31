@@ -7969,5 +7969,33 @@
       "mcp": "MCP",
       "cli": "CLI"
     }
+  },
+  "docsIndex": {
+    "meta": {
+      "title": "Antwork documentation",
+      "description": "Developer documentation for Antwork: the MCP server with its tool catalogue and OAuth, the CLI for posting from a terminal, and what every platform accepts."
+    },
+    "eyebrow": "Docs",
+    "titleLead": "Three ways to",
+    "titleAccent": "drive Antwork",
+    "lede": "From the AI assistant you already use, or from your terminal. Both speak to the same server, see the same data, and are held to the same platform limits.",
+    "readCta": "Read the docs",
+    "surfaces": {
+      "mcp": {
+        "name": "MCP server",
+        "lede": "Connect Antwork to any MCP-aware client. Full tool catalogue, OAuth scopes, interactive panels and troubleshooting.",
+        "meta": "Claude · ChatGPT · Cursor · VS Code · and more"
+      },
+      "cli": {
+        "name": "Antwork CLI",
+        "lede": "Draft, schedule and publish from a terminal, without opening an assistant. Browser sign-in, no API keys.",
+        "meta": "npm install -g antwork"
+      },
+      "platforms": {
+        "name": "Platform specifications",
+        "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
+        "meta": "Eight platforms · derived, never typed"
+      }
+    }
   }
 }
