@@ -2888,7 +2888,6 @@
       "cell": "{rate}% en {posts, plural, =1 {1 publicación} other {# publicaciones}}",
       "cellEmpty": "No has publicado en esta franja.",
       "best": "{day} de {from}:00 a {to}:00 es tu mejor franja.",
-      "notEnough": "Aún no hay suficiente histórico: una franja necesita {count} publicaciones para significar algo. {posts, plural, =0 {Ninguna publicación medida} =1 {1 publicación medida} other {# publicaciones medidas}} hasta ahora.",
       "day": {
         "mon": "L",
         "tue": "M",

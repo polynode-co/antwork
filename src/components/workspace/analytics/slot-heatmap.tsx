@@ -6,7 +6,6 @@ import { Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatRate,
-  MIN_POSTS_FOR_BEST,
   TIME_BANDS,
   WEEKDAYS,
   type SlotHeatmap,
@@ -23,7 +22,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
  * second. A dashed outline says so.
  *
  * The callout underneath appears only when the winning slot clears
- * `MIN_POSTS_FOR_BEST`; below that the panel says how much more it needs rather
+ * `MIN_POSTS_FOR_BEST`; below that the panel simply names no best slot rather
  * than naming a slot chosen by one lucky post.
  */
 export function SlotHeatmapPanel({
@@ -42,7 +41,6 @@ export function SlotHeatmapPanel({
   const cellFor = (weekday: number, bandKey: string) =>
     heatmap.slots.find((s) => s.weekday === weekday && s.bandKey === bandKey)
 
-  const totalPosts = heatmap.slots.reduce((sum, s) => sum + s.posts, 0)
 
   return (
     <div className="flex h-full w-full shrink-0 flex-col gap-3.5 rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)] lg:w-[378px]">
@@ -123,18 +121,24 @@ export function SlotHeatmapPanel({
         </div>
       </div>
 
-      <div className="mt-auto flex items-center gap-2.5 rounded-[3px] bg-flame-tint px-3 py-2.5">
-        <Zap className="h-[13px] w-[13px] shrink-0 text-flame" />
-        <p className="flex-1 font-sans text-[12px] leading-[1.45] text-ink">
-          {heatmap.best
-            ? t('best', {
-                day: t(`dayLong.${DAY_KEYS[heatmap.best.weekday]}`),
-                from: TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey)?.startHour ?? 0,
-                to: TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey)?.endHour ?? 0,
-              })
-            : t('notEnough', { count: MIN_POSTS_FOR_BEST, posts: totalPosts })}
-        </p>
-      </div>
+      {/* Shown only when there is a strongest slot to name.
+          It used to fall back to "not enough history yet: a slot needs 3 posts
+          to mean anything", which is a paragraph explaining that the panel
+          above it is empty — visible directly under an empty grid that already
+          said so. Same rule KpiRow follows with its delta badge: an empty space
+          is a better answer than a sentence about not having one. */}
+      {heatmap.best && (
+        <div className="mt-auto flex items-center gap-2.5 rounded-[3px] bg-flame-tint px-3 py-2.5">
+          <Zap className="h-[13px] w-[13px] shrink-0 text-flame" />
+          <p className="flex-1 font-sans text-[12px] leading-[1.45] text-ink">
+            {t('best', {
+              day: t(`dayLong.${DAY_KEYS[heatmap.best.weekday]}`),
+              from: TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey)?.startHour ?? 0,
+              to: TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey)?.endHour ?? 0,
+            })}
+          </p>
+        </div>
+      )}
     </div>
   )
 }

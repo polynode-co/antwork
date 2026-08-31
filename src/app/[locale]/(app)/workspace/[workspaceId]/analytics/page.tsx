@@ -309,6 +309,9 @@ export default function AnalyticsPage() {
         <>
           <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
 
+          {/* The two time charts share this row, half each. They are the only
+              things in it: with the donut here too, three items competed for
+              the width and the row overflowed the page. */}
           <div className="flex w-full flex-col gap-4 lg:flex-row">
             {/* Engagement EARNED per day. The sibling chart plots lifetime
                 impressions against each post's PUBLISH date, which answers a
@@ -316,6 +319,17 @@ export default function AnalyticsPage() {
                 until the snapshot series existed. */}
             <EngagementSeriesChart series={data?.engagementSeries ?? []} />
             <DailyImpressionsChart series={dailySeries} />
+          </div>
+
+          {/* Top posts takes what is left after the two fixed-width panels,
+              which is why it is the only flexible item in the row. */}
+          <div className="flex w-full flex-col gap-4 lg:h-[330px] lg:flex-row">
+            <TopPostsPanel
+              rows={slotRows}
+              workspaceId={workspaceId ?? ''}
+              filterLabel={slotLabel}
+              onClearFilter={() => setSlot(null)}
+            />
             <PlatformDonut
               platforms={platforms}
               selected={filter.platform}
@@ -323,15 +337,6 @@ export default function AnalyticsPage() {
                  "current platform" — the dropdown then shows what the donut did,
                  and there is one place to clear it. */
               onSelect={(platform) => changeFilter(platform ? { platform } : {})}
-            />
-          </div>
-
-          <div className="flex w-full flex-col gap-4 lg:flex-row lg:h-[330px]">
-            <TopPostsPanel
-              rows={slotRows}
-              workspaceId={workspaceId ?? ''}
-              filterLabel={slotLabel}
-              onClearFilter={() => setSlot(null)}
             />
             <SlotHeatmapPanel heatmap={heatmap} selected={slot} onSelect={setSlot} />
           </div>

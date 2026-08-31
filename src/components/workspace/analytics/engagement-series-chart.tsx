@@ -44,7 +44,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
   const tickEvery = Math.max(1, Math.ceil(series.length / 12))
 
   return (
-    <div className="flex h-full min-h-[280px] flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
+    <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>

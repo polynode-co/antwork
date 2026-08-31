@@ -89,7 +89,7 @@ export function TopPostsPanel({
   )
 
   return (
-    <div className="flex h-full flex-1 flex-col overflow-hidden rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[0_3px_0_0_theme(colors.lift)]">
+    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[4px] border-[1.5px] border-ink bg-paper shadow-[0_3px_0_0_theme(colors.lift)]">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3.5 border-b-[1.5px] border-ink bg-band px-5 py-[15px]">
         <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
         {filterLabel ? (
