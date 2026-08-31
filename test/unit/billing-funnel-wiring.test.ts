@@ -27,6 +27,7 @@ const PROVISION = read('src/lib/socials/provision-over-allowance.ts')
 const WEBHOOK = read('src/lib/webhook-processing.ts')
 const RECONCILE = read('src/app/api/cron/billing-reconcile/route.ts')
 const SOCIALS_TAB = read('src/components/workspace/socials-tab.tsx')
+const DISCONNECT = read('src/app/api/socials/[accountId]/disconnect/route.ts')
 
 describe('paywall is recorded before the throw that leaves the function', () => {
   it('emits account_paywall_reached ahead of AccountPaymentRequiredError', () => {
@@ -224,5 +225,43 @@ describe('abandonment is captured on all three paths', () => {
     // browser copy would double-count every payment.
     const branch = SOCIALS_TAB.slice(SOCIALS_TAB.indexOf("case 'account_billing_started'"))
     expect(branch.slice(0, branch.indexOf('break;'))).not.toContain('trackEvent')
+  })
+})
+
+describe('churn is captured for the per-account model', () => {
+  it('disconnect emits, after the write and the sync', () => {
+    // Ordering again: the seat count has to be the one after the release, or
+    // the event describes the world as it was a moment before the churn.
+    const sync = DISCONNECT.indexOf('await syncAccountQuantity(userId)')
+    const emit = DISCONNECT.indexOf('captureSocialAccountDisconnected({')
+    expect(sync).toBeGreaterThan(-1)
+    expect(emit).toBeGreaterThan(sync)
+  })
+
+  it('disconnect distinguishes a real release from an idempotent repeat', () => {
+    const call = DISCONNECT.slice(DISCONNECT.indexOf('captureSocialAccountDisconnected({'))
+    expect(call.slice(0, call.indexOf('});'))).toContain('alreadyReleased')
+  })
+
+  it('per-account dunning reports before the guard returns', () => {
+    // THE PATTERN THIS WHOLE CHANGE IS ABOUT: a guard that correctly skips the
+    // legacy entitlement writes was also skipping every signal, so the live
+    // model was silent. Not handled is not the same as not reported.
+    const handler = WEBHOOK.slice(WEBHOOK.indexOf('async function handlePaymentFailed'))
+    const guard = handler.indexOf('if (isAccountBillingSubscription(subscription))')
+    const emit = handler.indexOf('await capturePaymentFailed({')
+    const ret = handler.indexOf('return;', guard)
+    expect(guard).toBeGreaterThan(-1)
+    expect(emit).toBeGreaterThan(guard)
+    expect(emit).toBeLessThan(ret)
+  })
+
+  it('per-account dunning writes no subscription_status to the person', () => {
+    // A grandfathered user holds both subscriptions, and the two statuses would
+    // collide on one property — the analytics twin of the Firestore hazard the
+    // guard itself exists for.
+    const handler = WEBHOOK.slice(WEBHOOK.indexOf('async function handlePaymentFailed'))
+    const call = handler.slice(handler.indexOf('await capturePaymentFailed({'))
+    expect(call.slice(0, call.indexOf('});'))).not.toContain('subscriptionStatus')
   })
 })

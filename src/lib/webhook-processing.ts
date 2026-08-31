@@ -821,6 +821,23 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
       // itself by selling a second subscription, and degradation for unpaid
       // seats is a separate decision that has not been taken.
       if (isAccountBillingSubscription(subscription)) {
+        // Not handled is not the same as not reported. Involuntary churn on a
+        // per-account subscription was invisible: this guard returned before
+        // `capturePaymentFailed` ever ran.
+        //
+        // The uid comes from `subscription.metadata.firebase_uid`, set at
+        // Checkout, rather than from a customer fetch — the fetch happens below
+        // the guard, and moving it would change the Stripe call pattern of a
+        // live handler for the sake of an event.
+        //
+        // NO person property. A grandfathered user holds both subscriptions and
+        // their two statuses would collide on one `subscription_status` — the
+        // analytics twin of the Firestore hazard this guard exists for. The
+        // status rides the event, where it cannot overwrite anything.
+        await capturePaymentFailed({
+          userId: subscription.metadata?.firebase_uid ?? null,
+          becamePastDue: subscription.status === 'past_due',
+        });
         return;
       }
 

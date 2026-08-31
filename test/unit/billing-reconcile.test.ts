@@ -127,10 +127,16 @@ describe('billing reconciliation', () => {
 describe('invoice payment handlers ignore per-account subscriptions', () => {
   const WEBHOOK = readFileSync(join(process.cwd(), 'src/lib/webhook-processing.ts'), 'utf8')
 
+  // Sliced to the next function boundary rather than a fixed character count.
+  // A magic window silently truncates when the handler grows, and `indexOf`
+  // then returns -1 — which reads as "the guard is first" and passes for the
+  // wrong reason. `assertContains` below closes the same hole from the other
+  // side.
   const body = (name: string) => {
     const start = WEBHOOK.indexOf(`async function ${name}(`)
     expect(start).toBeGreaterThan(-1)
-    return stripComments(WEBHOOK.slice(start, start + 2400))
+    const next = WEBHOOK.indexOf('\nasync function ', start + 1)
+    return stripComments(WEBHOOK.slice(start, next === -1 ? undefined : next))
   }
 
   it.each(['handlePaymentSucceeded', 'handlePaymentFailed'])(
@@ -138,6 +144,9 @@ describe('invoice payment handlers ignore per-account subscriptions', () => {
     (name) => {
       const fn = body(name)
       expect(fn).toContain('isAccountBillingSubscription(subscription)')
+      // Both must be present before the indexes mean anything: a missing
+      // needle is -1, which would satisfy `toBeLessThan` by accident.
+      expect(fn).toContain('customers.retrieve')
       // Before the customer lookup, which is where the plan logic begins.
       expect(fn.indexOf('isAccountBillingSubscription')).toBeLessThan(
         fn.indexOf('customers.retrieve')

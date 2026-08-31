@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import { reportServerError } from '@/lib/server-error-reporting'
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 
 /**
  * Activation step 2, emitted where the truth is.
@@ -207,4 +208,64 @@ export async function reportSocialCallbackError(args: {
     stage: args.stage,
     workspaceId: args.workspaceId ?? null,
   })
+}
+
+/**
+ * An account was disconnected. The churn signal, and the partner of
+ * `social_account_connected`.
+ *
+ * Lives here rather than in `billing-analytics.ts` because it is the symmetric
+ * half of the connect event and belongs beside it; the billing delta rides as
+ * properties. `billing-analytics.ts` stays purely about money state.
+ *
+ * WHY IT CANNOT COME FROM STRIPE: disconnecting *inside* the free allowance
+ * moves no quantity at all, so it produces nothing in Stripe whatsoever — and
+ * that is exactly the population whose churn you most want to see, because they
+ * were about to become payers. Even above the allowance, Stripe shows 3 -> 2
+ * with no platform and no actor.
+ *
+ * Emitted by the route, not the browser, because billing state is not
+ * client-writable — which is why the route exists at all.
+ */
+export async function captureSocialAccountDisconnected(args: {
+  userId: string | undefined | null
+  platform?: string | null
+  workspaceId?: string | null
+  /** True when a Stripe seat actually came off. False inside the allowance. */
+  releasedASeat: boolean
+  quantityFrom?: number | null
+  quantityTo?: number | null
+  billableAccounts?: number | null
+  /** A repeat of a disconnect that already happened; not new churn. */
+  alreadyReleased: boolean
+}): Promise<void> {
+  try {
+    await captureServer(
+      args.userId,
+      EVENTS.SOCIAL_ACCOUNT_DISCONNECTED,
+      {
+        platform: args.platform ?? null,
+        workspace_id: args.workspaceId ?? null,
+        released_a_seat: args.releasedASeat,
+        quantity_from: args.quantityFrom ?? null,
+        quantity_to: args.quantityTo ?? null,
+        already_released: args.alreadyReleased,
+      },
+      // Only when the count is known. A failed sync costs one property, never
+      // the event — and writing a guessed seat count would be worse than
+      // writing none, because every later funnel would trust it.
+      typeof args.billableAccounts === 'number'
+        ? {
+            set: {
+              billable_accounts: args.billableAccounts,
+              is_paying: args.billableAccounts > FREE_ACCOUNT_ALLOWANCE,
+            },
+          }
+        : undefined
+    )
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
+    console.error('[social-connect-analytics] disconnect capture failed', error)
+  }
 }

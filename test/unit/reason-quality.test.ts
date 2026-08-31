@@ -47,6 +47,11 @@ const FAMILIES: Array<{ prefix: string; max: number; why: string }> = [
     max: 18,
     why: 'reading an error body defensively, identical everywhere it appears',
   },
+  {
+    prefix: 'reporting an analytics failure needs analytics',
+    max: 20,
+    why: 'every *-analytics.ts helper swallows its own capture failure for one reason, and it is circular by nature: the reporter is the thing that broke. /health carries the bridge counters instead',
+  },
 ]
 
 const SKIP_DIRS = new Set(['node_modules', '.next', 'dist', 'build', '__pycache__', '.venv'])

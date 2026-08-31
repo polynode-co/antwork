@@ -3,7 +3,11 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { releasedAccountFields } from '@/lib/socials/account-billing';
-import { syncAccountQuantity } from '@/lib/billing/account-subscription';
+import {
+  syncAccountQuantity,
+  type QuantitySyncResult,
+} from '@/lib/billing/account-subscription';
+import { captureSocialAccountDisconnected } from '@/lib/social-connect-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
@@ -71,12 +75,31 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     // the user unable to give an account back — `cron/billing-reconcile` repairs
     // any drift, and until per-account billing is provisioned this is a no-op.
     let quantitySynced = false;
+    let sync: QuantitySyncResult | undefined;
     try {
-      const result = await syncAccountQuantity(userId);
-      quantitySynced = result.changed;
+      sync = await syncAccountQuantity(userId);
+      quantitySynced = sync.changed;
     } catch (error) {
       await reportServerError(error, 'billing.sync_on_disconnect', { distinctId: userId });
     }
+
+    // Churn, and the partner of `social_account_connected`. Disconnecting
+    // INSIDE the free allowance moves no Stripe quantity, so it leaves no trace
+    // there at all — and that is exactly the population whose churn matters
+    // most, because they were the ones about to become payers.
+    //
+    // `alreadyReleased` keeps an idempotent repeat out of the number: the same
+    // disconnect clicked twice is one piece of churn.
+    await captureSocialAccountDisconnected({
+      userId,
+      platform: (account?.platform as string | undefined) ?? null,
+      workspaceId: (account?.workspaceId as string | undefined) ?? null,
+      releasedASeat: sync?.changed ?? false,
+      quantityFrom: sync?.changed ? sync.from : null,
+      quantityTo: sync?.changed ? sync.to : null,
+      billableAccounts: sync?.billable ?? null,
+      alreadyReleased,
+    });
 
     return NextResponse.json({
       success: true,
