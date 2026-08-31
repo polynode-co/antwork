@@ -2452,10 +2452,16 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
       - `metricsUpdatedAt`: when these numbers were last refreshed
       - `hostSupportsUi`: True when the host renders MCP-App iframes —
-        i.e. the response also renders an editable post-card with an
-        Add media button. Use this for media-attach routing: if True,
-        tell the user to drop the file on Add media (one step, auto-
-        attaches). If False, fall back to the signed-URL flow.
+        i.e. the response also renders an editable post-card.
+      - `hostSupportsUiActions`: True when that card's buttons can call
+        back into the server. ROUTE ON THIS ONE, not the flag above.
+        Rendering a card and being able to press its Add media button are
+        different capabilities, and ChatGPT has only the first: there the
+        button paints and does nothing at all. Telling a ChatGPT user to
+        "click Add media" is a dead end — and it is what this docstring
+        used to say, because it routed on `hostSupportsUi`.
+        See the media-attach routing in the server instructions for the
+        per-host paths.
 
     For per-day historical engagement on this specific post (e.g.
     "what did this post earn each day for the last 14 days"),
@@ -3742,6 +3748,31 @@ async def attach_media(
 _CHATGPT_FILE_HOSTS = ("files.oaiusercontent.com", "oaiusercontent.com")
 
 
+def _url_scheme(value: str) -> str:
+    """The scheme of `value`, or "" — for logging what a rejected ref looked like.
+
+    Deliberately returns the scheme rather than the string: `sediment://` and
+    `https://` are the whole diagnosis, and the string itself may be a signed
+    URL, which is a credential.
+    """
+    try:
+        return urlparse(value).scheme or ""
+    except ValueError:
+        # error-reporting: log-only — an unparseable string IS the answer here.
+        # This runs only on the refusal path, to describe what was rejected.
+        return ""
+
+
+def _url_host(value: str) -> str:
+    """The hostname of `value`, or "". A host is not a secret; the path is."""
+    try:
+        return (urlparse(value).hostname or "").lower()
+    except ValueError:
+        # error-reporting: log-only — same as `_url_scheme`: unparseable is a
+        # valid, expected outcome on the path that reports a rejected ref.
+        return ""
+
+
 def _is_chatgpt_file_url(url: str) -> bool:
     try:
         parsed = urlparse(url)
@@ -3831,19 +3862,30 @@ async def attach_chatgpt_file(
         # The mobile placeholder lands here: `download_url` is a bare token
         # like "chat_upload", which is a valid string and so passes schema
         # validation, but is not a URL and never will be.
+        # The SHAPE, never the value: a working `download_url` is a signed
+        # URL and therefore a credential. Scheme and host are what
+        # discriminate between the known failures, and logging only
+        # `client` and `file_id` is what made the first real occurrence
+        # take a log dig, a PostHog query and a code read to identify.
         logger.warning(
-            "[MCP attach_chatgpt_file] unusable download_url (client=%r, file_id=%r)",
-            get_client_name(), file.file_id,
+            "[MCP attach_chatgpt_file] unusable download_url "
+            "(client=%r, scheme=%r, host=%r, file_id_scheme=%r, url_is_file_id=%s)",
+            get_client_name(),
+            _url_scheme(file.download_url),
+            _url_host(file.download_url),
+            _url_scheme(file.file_id),
+            file.download_url == file.file_id,
         )
         return {
             "error": (
-                "ChatGPT did not send a downloadable file. The mobile apps send "
-                "a placeholder instead of a real file reference "
-                "(openai/openai-apps-sdk-examples#185); the web and desktop "
-                "apps send a working one. Ask the user to either retry from "
-                "ChatGPT on the web, or add the file on the Media page of the "
-                "antwork.io web app — then call `list_media` and `attach_media` "
-                "to put it on the post."
+                "ChatGPT did not send a fetchable file reference, so there are "
+                "no bytes to download. Do NOT tell the user to click Add media "
+                "on the post card — on ChatGPT that button renders but cannot "
+                "call back, so it does nothing. Ask them to add the file on the "
+                "Media page of the antwork.io web app, then call `list_media` "
+                "and `attach_media` to put it on the post. If the image is "
+                "already hosted somewhere public, `upload_media(image_url=...)` "
+                "works instead."
             ),
             "recoverable": True,
         }

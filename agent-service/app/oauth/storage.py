@@ -175,6 +175,35 @@ def get_client(client_id: str) -> dict[str, Any] | None:
     return data
 
 
+def set_client_info_name(client_id: str, name: str) -> None:
+    """Persist the MCP handshake name (`clientInfo.name`) on the client doc.
+
+    `host_supports_ui()` routes on the HANDSHAKE name, not the OAuth
+    name "Claude" with handshake name "claude-code", and those must stay
+    classified no-UI. So the handshake name is the thing that has to survive.
+
+    It used to live only in a process-wide dict populated by `initialize`. On
+    Cloud Run a `tools/call` routed to a different instance found nothing, and
+    the host was then treated as unidentified — which resolves to "no UI".
+    Observed in prd on 2026-08-31: `attach_chatgpt_file` logged `client=None`
+    while `get_post` six seconds later saw ChatGPT, so two calls in one
+    conversation disagreed about what the host could do.
+
+    Fire-and-forget, like `update_client_last_active`: a failed write costs a
+    cache miss on another pod, which is exactly today's behaviour.
+    """
+    try:
+        get_db().collection(CLIENTS_COLLECTION).document(client_id).update({
+            "mcp_client_info_name": name,
+        })
+    except Exception:
+        # error-reporting: log-only — the fallback for a missing value is the
+        # behaviour this replaces, so a failure here degrades rather than
+        # breaks. `logger.exception` would file an issue per transient blip on
+        # a path that already has a correct answer for failure.
+        logger.warning("[oauth] failed to persist client info name for client")
+
+
 def update_client_last_active(client_id: str, user_id: str) -> None:
     """Update last_active_at timestamp and user_id on an OAuth client (fire-and-forget)."""
     try:

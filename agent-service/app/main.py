@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -24,7 +25,7 @@ from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import REGISTERED_TOOL_NAMES
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
-from app.oauth.storage import get_client, update_client_last_active
+from app.oauth.storage import get_client, set_client_info_name, update_client_last_active
 
 # Structured JSON on stderr with an explicit `severity`, replacing the previous
 # plain-text basicConfig. See app/logging_config.py for why: every line this
@@ -219,6 +220,42 @@ def _canonical_client_name(client_id: str) -> str:
         return "Unknown"  # don't cache a lookup failure
     _OAUTH_CLIENT_NAME_CACHE[client_id] = name
     return name
+
+
+def _handshake_client_name(client_id: str) -> str | None:
+    """The MCP handshake name, from this pod's cache or from Firestore.
+
+    `host_supports_ui()` routes on this name, and it used to come from
+    `_CLIENT_NAME_CACHE` alone — a process-wide dict that only an `initialize`
+    on THIS instance fills. Cloud Run runs several, so a `tools/call` landing
+    elsewhere resolved to None, and an unidentified host is treated as having
+    no UI.
+
+    That is not a graceful degradation, it is a wrong answer that changes
+    between consecutive calls. Observed in prd on 2026-08-31: a ChatGPT session
+    where `attach_chatgpt_file` logged `client=None` and `get_post` six seconds
+    later reported `hostSupportsUi: true`.
+
+    NOT `_canonical_client_name`, which reads the OAuth REGISTRATION name.
+    Those differ where it matters most: a call can carry registration name
+    "Claude" with handshake name "claude-code", and falling back to the
+    registration name would flip Claude Code from no-UI to UI-capable — telling
+    a terminal to press a button that does not exist.
+    """
+    cached = _CLIENT_NAME_CACHE.get(client_id)
+    if cached:
+        return cached
+    try:
+        name = (get_client(client_id) or {}).get("mcp_client_info_name")
+    except Exception:
+        # error-reporting: log-only — a failed read leaves us exactly where
+        # this function started: no name, host treated as unidentified.
+        logger.warning("[mcp] handshake-name lookup failed for %s", client_id)
+        return None
+    if isinstance(name, str) and name:
+        _CLIENT_NAME_CACHE[client_id] = name
+        return name
+    return None
 
 
 def _should_emit_session_started(user_id: str, client_id: str) -> bool:
@@ -536,6 +573,9 @@ class MCPRoutingMiddleware:
                 name = client_info.get("name") if isinstance(client_info, dict) else None
                 if isinstance(name, str) and name:
                     _CLIENT_NAME_CACHE[client_id] = name
+                    # Also persisted, because this pod is not the only one
+                    # that needs it — see `_handshake_client_name`.
+                    await asyncio.to_thread(set_client_info_name, client_id, name)
                 # One event per MCP session, which is what "is this user still
                 # using Antwork through their AI?" actually means. Tool-level
                 # volume is a separate event (`mcp_tool_invoked`, below) so that
@@ -558,7 +598,7 @@ class MCPRoutingMiddleware:
                             "mcp_client_info_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
                         },
                     )
-            set_client_name(_CLIENT_NAME_CACHE.get(client_id))
+            set_client_name(_handshake_client_name(client_id))
 
         # Replay body to the MCP handler: yield the buffered body once, then
         # hand back the real `receive`.
