@@ -5,18 +5,44 @@ from firebase_admin import auth as firebase_auth
 from firebase_admin import credentials, firestore
 from google.cloud.firestore import Client as FirestoreClient
 
+from app.config import GOOGLE_CLOUD_PROJECT
+
 _app: firebase_admin.App | None = None
 _db: FirestoreClient | None = None
 
 
 def _ensure_app() -> None:
+    """Initialise the Firebase app, pinned to the project we were configured for.
+
+    The credential is Application Default: the runtime service account on Cloud
+    Run, `gcloud auth application-default login` locally.
+
+    The PROJECT, though, is taken from `GOOGLE_CLOUD_PROJECT` when we have it,
+    and that is the whole point of this function. `initialize_app(cred)` with no
+    options resolves the project from the credential — so locally it followed
+    whatever the developer's gcloud happened to point at, silently. Someone
+    running `gcloud auth application-default login` for a different repo
+    repointed this service at that repo's project without touching a line of
+    Antwork: registration then died with "Cloud Firestore API has not been used
+    in project <another-project>", and an MCP client trying to connect saw
+    only "Couldn't connect to the server."
+
+    That was the loud version, and it was luck. A gcloud pointed at
+    `antwork-app-prd-01` would have connected happily and read and written
+    PRODUCTION from a laptop, with no error to notice.
+
+    An empty `GOOGLE_CLOUD_PROJECT` falls through to the old behaviour rather
+    than guessing a project name. On Cloud Run that is still correct — ADC there
+    resolves to the project the service runs in — so this can only ever narrow
+    the target, never move it somewhere new. See the note in `config.py` for why
+    the value no longer carries a hardcoded default.
+    """
     global _app
     if _app is not None:
         return
-    # Uses Application Default Credentials on Cloud Run,
-    # or GOOGLE_APPLICATION_CREDENTIALS locally.
     cred = credentials.ApplicationDefault()
-    _app = firebase_admin.initialize_app(cred)
+    options = {"projectId": GOOGLE_CLOUD_PROJECT} if GOOGLE_CLOUD_PROJECT else None
+    _app = firebase_admin.initialize_app(cred, options)
 
 
 def get_db() -> FirestoreClient:

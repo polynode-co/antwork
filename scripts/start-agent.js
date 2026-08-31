@@ -24,7 +24,7 @@
 
 const { spawn, execSync } = require('child_process');
 const path = require('path');
-const { ROOT, readEnv, agentPort } = require('./lib/dev-env');
+const { ROOT, readEnv, agentPort, agentEnv } = require('./lib/dev-env');
 const { superviseChild } = require('./lib/child-shutdown');
 
 const PORT = agentPort();
@@ -63,7 +63,20 @@ if (!agentUrl) {
   );
 }
 
-const env = { ...process.env };
+/**
+ * `agent-service/.env` first, then the real environment, then what we resolved.
+ *
+ * The file goes UNDER `process.env` on purpose: an explicit
+ * `GOOGLE_CLOUD_PROJECT=... npm run dev:full` has to keep winning, which is the
+ * standard dotenv contract and the only override path someone has mid-debug.
+ *
+ * Nothing read this file before — see `agentEnv` — so `GOOGLE_CLOUD_PROJECT`,
+ * `FIREBASE_STORAGE_BUCKET`, `APP_ENV` and the OAuth secrets were all absent
+ * from the process the whole time. The visible symptom was Firestore following
+ * the developer's gcloud instead of this repo's project; the quieter one was
+ * every agent log line reading `"app_env": "unknown"`.
+ */
+const env = { ...agentEnv(), ...process.env };
 if (agentUrl) env.AGENT_SERVICE_URL = agentUrl;
 if (appUrl) env.NEXTJS_PUBLIC_URL = appUrl;
 

@@ -70,4 +70,26 @@ function agentPort() {
   return 8081;
 }
 
-module.exports = { ROOT, readEnv, ngrokDomain, agentPort };
+/**
+ * Every key in `agent-service/.env`, as a plain object.
+ *
+ * The agent-service is a uv project started with `uv run uvicorn`, and NOTHING
+ * loads this file: there is no `load_dotenv` anywhere in `agent-service/app/`,
+ * and `uv run` does not read `.env` on its own. So every value in it was inert
+ * locally — including `GOOGLE_CLOUD_PROJECT`, which meant Firestore fell back
+ * to resolving the project from the developer's gcloud ADC and quietly followed
+ * whichever repo they last authenticated for.
+ *
+ * Read here rather than in Python so one module owns dev env resolution, the
+ * same way `readEnv` already does for the root `.env`.
+ *
+ * Returns {} when the file is absent — a fresh clone has no `.env`, and the
+ * warnings above already cover what that costs.
+ */
+function agentEnv() {
+  const full = path.join(ROOT, 'agent-service', '.env');
+  if (!fs.existsSync(full)) return {};
+  return require('dotenv').parse(fs.readFileSync(full));
+}
+
+module.exports = { ROOT, readEnv, ngrokDomain, agentPort, agentEnv };
