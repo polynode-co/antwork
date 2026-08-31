@@ -381,7 +381,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
              the rest of the cluster. */
           { href: '/automate', label: t.linkIndex },
           { href: `/automate/${client}`, label: t.linkHub(c.name) },
-          { href: `/docs/mcp/${client}`, label: t.linkClientDocs(c.name) },
+          { href: '/docs/mcp', label: t.linkClientDocs },
           { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName) },
           { href: '/skills', label: t.linkSkills },
         ]}
@@ -486,7 +486,7 @@ const LABELS = {
     faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
-    linkClientDocs: (c: string) => `Full ${c} setup`,
+    linkClientDocs: 'MCP server reference',
     linkPlatform: (p: string) => `${p} limits and media rules`,
     linkSkills: 'Open-source agent skills',
   },
@@ -537,7 +537,7 @@ const LABELS = {
     faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,
-    linkClientDocs: (c: string) => `Configuración completa de ${c}`,
+    linkClientDocs: 'Referencia del servidor MCP',
     linkPlatform: (p: string) => `Límites y reglas de medios de ${p}`,
     linkSkills: 'Skills de agente de código abierto',
   },

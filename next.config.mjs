@@ -215,6 +215,27 @@ const nextConfig = {
         destination: '/:locale/automate',
         permanent: true,
       },
+      // `/docs/mcp/<client>` retired 2026-08-31. Eight URLs generated from
+      // MCP_CLIENTS that answered "how do I connect <client>" — which is what
+      // `/automate/<client>` answers, off the same array, with a fuller page.
+      // The two blocks the docs page had and the automate hub did not (server
+      // details, the three common failures) moved there before these went.
+      //
+      // Live in the wild: both welcome-email templates linked all eight in
+      // both locales since they were written. Those now point at
+      // `/automate/<client>` directly — and the Spanish template links the
+      // Spanish page for the first time; it had always sent Spanish readers to
+      // the English URL.
+      {
+        source: '/docs/mcp/:client',
+        destination: '/automate/:client',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/docs/mcp/:client',
+        destination: '/:locale/automate/:client',
+        permanent: true,
+      },
       // Retired 2026-08-13. Connecting an AI is the setup step, not a feature.
       // Media folded into drafting. The /features index is gone; the landing
       // grid is the list.

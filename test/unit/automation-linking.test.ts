@@ -29,7 +29,6 @@ const HUB_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/page.t
 const LEAF_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx')
 const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
 const SOCIALS_TEMPLATE = join(root, 'src/components/socials/social-page-template.tsx')
-const DOCS_CLIENT_ROUTE = join(root, 'src/app/[locale]/(public)/docs/mcp/[client]/page.tsx')
 const SITEMAP_CONFIG = join(root, 'next-sitemap.config.js')
 const SOCIALS_HUB = join(root, 'src/components/socials/socials-hub-page.tsx')
 const SOCIALS_HUB_ROUTE = join(root, 'src/app/[locale]/(public)/socials/page.tsx')
@@ -121,7 +120,11 @@ describe('/automate link graph', () => {
     })
 
     it('still links to both parents', () => {
-      expect(src).toContain('/docs/mcp/${client}`')
+      // `/docs/mcp/<client>` was the second parent until it was retired into
+      // `/automate/<client>` — the same job off the same array. The reference
+      // page is still the edge out of the cluster, so the link stayed and only
+      // its depth changed.
+      expect(src).toContain("'/docs/mcp'")
       expect(src).toContain('/socials/${platform}`')
     })
   })
@@ -150,10 +153,13 @@ describe('/automate link graph', () => {
       }
     })
 
-    it('the docs client page renders the automate section', () => {
-      const src = read(DOCS_CLIENT_ROUTE)
+    it('the client hub renders its platform grid', () => {
+      // This assertion used to read `/docs/mcp/<client>`, which carried the
+      // same eight links. That page is gone; the hub is where the client-first
+      // reader lands now, and the grid is the edge into the leaves.
+      const src = read(HUB_ROUTE)
       expect(src).toContain('automationPlatformsForClient')
-      expect(src).toContain('automate.linkLabel')
+      expect(src).toContain('href={p.href')
     })
 
     // The point of the edge: a platform with a pair must be reachable from the

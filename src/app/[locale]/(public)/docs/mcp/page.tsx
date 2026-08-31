@@ -196,12 +196,13 @@ export default async function McpDocsPage({
         <>
           <P>{t('quickStart.intro')}</P>
 
-          {/* The install steps live on the per-client pages, not here.
-              This page used to render all eight blocks inline, which put the
-              same content on nine URLs competing for the same queries — and
-              buried each client's steps two thirds of the way down a long
-              reference. The grid is also the only crawlable path into those
-              pages: they are a dynamic route, so nothing else links to them. */}
+          {/* The install steps live on `/automate/<client>`, not here. This
+              page used to render all eight blocks inline, which put the same
+              content on nine URLs competing for the same queries and buried
+              each client's steps two thirds of the way down a long reference.
+              The grid pointed at `/docs/mcp/<client>` until those were retired
+              into the automate hubs — same eight clients, same array, one page
+              each instead of two. */}
           <P>{t('quickStart.perClientIntro')}</P>
           <McpClientGrid />
 

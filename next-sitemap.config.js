@@ -276,40 +276,12 @@ module.exports = {
           }
         }
         
-        // Add the per-client MCP docs pages (/docs/mcp/<client>).
-        // The route is dynamic, so the (public) directory scan above skips it —
-        // it deliberately ignores any segment starting with '['. Without this the
-        // 16 pages ship as an orphan cluster: absent from the sitemap and linked
-        // only from each other.
-        //
-        // Ids are parsed out of MCP_CLIENTS rather than duplicated here, so the
-        // sitemap cannot drift from the routes generateStaticParams produces.
-        // test/unit/mcp-client-docs-coverage.test.ts fails if this stops matching.
-        const mcpInstallSrc = fs.readFileSync(
-          path.join(process.cwd(), 'src', 'lib', 'mcp-install.ts'),
-          'utf8'
-        );
-        const mcpClientIds = Array.from(
-          mcpInstallSrc.matchAll(/^\s*id: '([a-z0-9-]+)',$/gm)
-        ).map((m) => m[1]);
-        if (mcpClientIds.length === 0) {
-          throw new Error(
-            'next-sitemap: parsed zero MCP client ids from src/lib/mcp-install.ts — ' +
-            'the MCP_CLIENTS shape changed and /docs/mcp/<client> would silently ' +
-            'drop out of the sitemap.'
-          );
-        }
-        for (const locale of locales) {
-          for (const clientId of mcpClientIds) {
-            const urlPath =
-              locale === 'en' ? `/docs/mcp/${clientId}` : `/${locale}/docs/mcp/${clientId}`;
-            paths.push({
-              loc: urlPath,
-              changefreq: 'monthly',
-              priority: 0.7,
-            });
-          }
-        }
+        // `/docs/mcp/<client>` used to be emitted here, parsed out of
+        // MCP_CLIENTS. Those eight routes are gone: they were install
+        // instructions for one AI client, which is what `/automate/<client>`
+        // already is, off the same array. The automate hubs are emitted below
+        // from AUTOMATION_MATRIX and the retired URLs 301 onto them
+        // (next.config.mjs).
 
         // Add blog posts dynamically
         for (const locale of locales) {

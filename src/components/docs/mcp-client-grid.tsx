@@ -4,17 +4,18 @@ import { Link } from '@/i18n/routing'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 
 /**
- * Navigation grid into the per-client MCP setup pages.
+ * Client chooser on `/docs/mcp`, linking into `/automate/<client>`.
  *
- * Replaces a bare row of underlined links. Two reasons it earns a component:
+ * It pointed at `/docs/mcp/<client>` until those eight pages were retired: they
+ * were install instructions for one AI client, generated from the same
+ * `MCP_CLIENTS` array as the automate hubs, which do the same job with a fuller
+ * page. The grid stayed because the logo carries the recognition — someone
+ * scanning for their client finds a Cursor or ChatGPT mark far faster than they
+ * read the word, and that is exactly who arrives here.
  *
- * 1. It renders in more than one place — the "Other clients" section of every
- *    per-client page, and the client chooser on the parent reference page — and
- *    those must not drift the way the install steps did before
- *    `ClientInstallBlock` was extracted.
- * 2. The logo carries the recognition. People scanning for their client find a
- *    Cursor or ChatGPT mark far faster than they read the word, and these pages
- *    exist precisely for someone who arrived knowing which client they use.
+ * `exclude` survives from the "Other clients" section of the retired pages. It
+ * has no caller today; it is one argument and the next surface that lists
+ * siblings will want it.
  *
  * Presentational only: the caller supplies its own translated heading and intro,
  * because the surrounding copy differs per surface.
@@ -27,7 +28,7 @@ export function McpClientGrid({ exclude }: { exclude?: McpClientId }) {
       {clients.map((client) => (
         <li key={client.id}>
           <Link
-            href={`/docs/mcp/${client.id}`}
+            href={`/automate/${client.id}`}
             className={raisedCardClass('group flex items-center gap-3 p-4 bg-[#FDFCF9]')}
           >
             {/* Decorative: the client name sits immediately beside it, so an alt

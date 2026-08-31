@@ -23,7 +23,6 @@ import es from '@/messages/es.json';
 
 const PAGES = [
   'src/app/[locale]/(public)/docs/mcp/page.tsx',
-  'src/app/[locale]/(public)/docs/mcp/[client]/page.tsx',
   'src/app/[locale]/(public)/docs/cli/page.tsx',
   'src/app/[locale]/(public)/docs/platforms/page.tsx',
   'src/app/[locale]/(public)/docs/limits/page.tsx',

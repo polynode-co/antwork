@@ -1,6 +1,5 @@
 import React from 'react'
 import { Metadata } from 'next'
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import { ArrowRight, Info } from 'lucide-react'
@@ -16,7 +15,6 @@ import {
   ClosingCta,
   CommandSlab,
   ContextBar,
-  GUTTER,
   Mark,
   OnwardLinks,
   Section,
@@ -33,7 +31,7 @@ import {
   hasAutomationClient,
   type AutomationLocale,
 } from '@/lib/automation-pages'
-import type { McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
 
 export const revalidate = 3600
 
@@ -247,11 +245,40 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Section>
 
+      {/* Inherited from `/docs/mcp/<client>`, which this page replaced. Those
+          eight URLs were the same job as these eight — install instructions
+          for one client, off the same MCP_CLIENTS array — and only these two
+          blocks were absent here. Everything else on that page already had a
+          fuller treatment on this one. */}
+      <Section title={t.serverTitle}>
+        <div className="flex flex-col gap-4 max-w-[640px]">
+          <CommandSlab label={t.serverUrlLabel}>{ANTWORK_MCP_URL}</CommandSlab>
+          <CommandSlab label={t.serverNameLabel}>{ANTWORK_MCP_NAME}</CommandSlab>
+          <p className="font-sans text-[14px] leading-[23px] text-ink-soft">
+            {t.serverDetail(c.name)}
+          </p>
+        </div>
+      </Section>
+
+      <Section title={t.troubleTitle}>
+        <p className="font-sans text-[14px] leading-[23px] text-ink-soft mb-4">
+          {t.troubleIntro(c.name)}
+        </p>
+        <ul className="flex flex-col gap-2.5 max-w-[720px]">
+          {[t.troubleNotListed(c.name), t.troubleAuthLoop, t.troubleNoAccounts].map((item) => (
+            <li key={item} className="flex items-start gap-[11px]">
+              <span className="font-mono text-[13px] leading-[23px] text-flame shrink-0">›</span>
+              <span className="font-sans text-[14px] leading-[23px] text-ink-soft">{item}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       <OnwardLinks
         label={t.keepGoing}
         links={[
           { href: '/automate', label: t.linkIndex },
-          { href: `/docs/mcp/${client}`, label: t.linkClientDocs(c.name) },
+          { href: '/docs/mcp', label: t.linkClientDocs },
           { href: '/socials', label: t.linkSocials },
           { href: '/skills', label: t.linkSkills },
         ]}
@@ -305,9 +332,22 @@ const LABELS = {
     platformsTitle: (c: string) => `Platforms you can drive from ${c}`,
     liveCount: (n: number) => `${n} live`,
     readMore: 'Read more',
+    serverTitle: 'Server details',
+    serverUrlLabel: 'Server URL',
+    serverNameLabel: 'Server name',
+    serverDetail: (c: string) =>
+      `The server speaks Streamable HTTP and authenticates with OAuth 2.1, using dynamic client registration and PKCE. ${c} handles the token exchange for you — all you see is a browser consent screen.`,
+    troubleTitle: 'If it does not work',
+    troubleIntro: (c: string) => `The three things that go wrong most often when connecting ${c}:`,
+    troubleNotListed: (c: string) =>
+      `Antwork's tools do not appear — restart ${c} after installing. Most clients only read their MCP configuration at startup.`,
+    troubleAuthLoop:
+      'The consent screen keeps reappearing — the session expired or the grant was revoked. Approve it once more; grants last 30 days and refresh silently while you keep using them.',
+    troubleNoAccounts:
+      'The tools answer but report no accounts — the workspace exists, but no social account is connected to it yet. Connect one in the Antwork web app first.',
     keepGoing: 'Keep going',
     linkIndex: 'All agents',
-    linkClientDocs: (c: string) => `Full ${c} setup`,
+    linkClientDocs: 'MCP server reference',
     linkSocials: 'All platforms',
     linkSkills: 'Open-source agent skills',
     ctaTitle: 'Your agent already writes. Let it post.',
@@ -332,9 +372,22 @@ const LABELS = {
     platformsTitle: (c: string) => `Plataformas que puedes manejar desde ${c}`,
     liveCount: (n: number) => `${n} disponibles`,
     readMore: 'Leer más',
+    serverTitle: 'Datos del servidor',
+    serverUrlLabel: 'URL del servidor',
+    serverNameLabel: 'Nombre del servidor',
+    serverDetail: (c: string) =>
+      `El servidor habla Streamable HTTP y se autentica con OAuth 2.1, con registro dinámico de cliente y PKCE. ${c} se encarga del intercambio de tokens: tú solo ves una pantalla de consentimiento en el navegador.`,
+    troubleTitle: 'Si no funciona',
+    troubleIntro: (c: string) => `Las tres cosas que más fallan al conectar ${c}:`,
+    troubleNotListed: (c: string) =>
+      `Las tools de Antwork no aparecen — reinicia ${c} después de instalar. La mayoría de clientes solo leen su configuración MCP al arrancar.`,
+    troubleAuthLoop:
+      'La pantalla de consentimiento vuelve una y otra vez — la sesión caducó o se revocó el permiso. Apruébalo una vez más; los permisos duran 30 días y se renuevan solos mientras sigas usándolo.',
+    troubleNoAccounts:
+      'Las tools responden pero dicen que no hay cuentas — el espacio de trabajo existe, pero todavía no tiene ninguna cuenta social conectada. Conecta una en la aplicación web de Antwork.',
     keepGoing: 'Sigue',
     linkIndex: 'Todos los agentes',
-    linkClientDocs: (c: string) => `Configuración completa de ${c}`,
+    linkClientDocs: 'Referencia del servidor MCP',
     linkSocials: 'Todas las plataformas',
     linkSkills: 'Skills de agente de código abierto',
     ctaTitle: 'Tu agente ya escribe. Deja que publique.',
