@@ -45,7 +45,7 @@
         border: 1.5px solid var(--ink);
         border-radius: 4px;
         box-shadow: 0 3px 0 0 var(--lift);
-        max-height: var(--app-max-height);
+        height: var(--app-max-height);
         overflow-y: auto;
         overflow-x: hidden;
       }
@@ -339,7 +339,12 @@
       /* 4px at the bottom, and only there: the card's lift shadow is painted
          outside its border box and `#calendar-wrapper`'s overflow clips at its
          padding box. Same fix as posts-table's `.detail-body`. */
-      #detail-panel { padding: 0 0 4px; }
+      #detail-panel { padding: 0 0 4px; flex: 1; display: flex; flex-direction: column; }
+      /* Fill the frame — see posts-table. Scoped to `.visible`: the bare
+         `#detail-overlay` rule above is what keeps it hidden, and a `display`
+         here without the class would override it and show the panel always. */
+      #detail-overlay.visible { display: flex; flex-direction: column; min-height: 100%; }
+      #detail-card-host { flex: 1; display: flex; flex-direction: column; }
 
       /* ── Loading ───────────────────────────────────────────────────── */
       #loading {

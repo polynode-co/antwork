@@ -44,7 +44,7 @@
         border: 1.5px solid var(--ink);
         border-radius: 4px;
         box-shadow: 0 3px 0 0 var(--lift);
-        max-height: var(--app-max-height);
+        height: var(--app-max-height);
         overflow-y: auto;
         overflow-x: hidden;
       }
@@ -405,7 +405,11 @@
         border-radius: 0;
         box-shadow: none;
       }
-      .detail-body { padding: 0 0 4px; }
+      /* Fill the frame. `#wrapper` is a fixed height now, so without this the
+         card sat at the top of it with the rest empty. */
+      #detail.visible { display: flex; flex-direction: column; min-height: 100%; }
+      .detail-body { padding: 0 0 4px; flex: 1; display: flex; flex-direction: column; }
+      .detail-card-host { flex: 1; display: flex; flex-direction: column; }
 
       @media (max-width: 560px) {
         body { padding: 0 0 4px; }

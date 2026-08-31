@@ -3,7 +3,18 @@
  * Used by post-preview/mcp-app.html (full iframe) and posts-table/mcp-app.html
  * (detail modal). Surface tokens come from design-tokens.css. */
 
-.post-card-root { display: flex; flex-direction: column; position: relative; }
+/* Fills whatever frame the host gives it. Every app is a fixed height now, so
+   without this a two-line draft drew a small card at the top of a tall empty
+   box — the dead space just moved inside the frame. `min-height: 0` on the
+   shell keeps a long post scrolling in the host's scroller rather than being
+   compressed into the flex line. */
+.post-card-root { display: flex; flex-direction: column; position: relative; flex: 1; }
+.post-card-root .card-shell { flex: 1; min-height: 0; }
+/* The post itself takes the slack; the strips above and below keep their size. */
+.post-card-root .card-shell > .card { flex: 1; min-height: 0; }
+/* Not while the picker is open: it is the surface then, and it caps itself. */
+.post-card-root.picker-open { flex: 1; }
+.post-card-root .media-picker { flex: 1; min-height: 0; }
 /* When the media picker is open, suppress the post-card siblings so the
    picker reads as the dominant surface (and the iframe height tracks the
    picker, not the now-irrelevant card behind it). `visibility: hidden`
@@ -409,6 +420,11 @@
    action bar are its top and bottom bands, so the card reads as a single
    object in the chat column rather than three stacked ones. */
 .post-card-root .card-shell {
+  /* A column, so the action bar sits on the bottom edge of the card rather
+     than wherever the text happened to end. The card fills a fixed frame now,
+     and a footer floating in the middle of it reads as a rendering fault. */
+  display: flex;
+  flex-direction: column;
   background: var(--bg-2);
   border: 1.5px solid var(--ink);
   border-radius: 4px;

@@ -43,13 +43,28 @@
          element's own shadow is not clipped by its own overflow. Here the
          shell is a descendant, so the room has to be inside. Same value and
          reason as `.detail-body` in posts-table. */
+      /* FIXED height, not a cap.
+       *
+       * With `max-height` the frame followed the content, so every app was a
+       * different size in the transcript and any state change resized it: the
+       * list is tall, its detail page is short, the media picker shorter
+       * still. Worse, the host does not always shrink an iframe it has already
+       * grown — open a 16-post list, then the picker, and the picker sits in
+       * ~800px of dead space it cannot give back.
+       *
+       * One height for every app, always, and the surface inside fills it. The
+       * frame stops being something content can move. */
       #wrapper {
         display: none;
         width: 100%;
-        max-height: var(--app-max-height);
+        height: var(--app-max-height);
         overflow-y: auto;
         padding: 0 0 4px;
       }
+      /* The card is the app here, so it takes the whole frame: `min-height`
+         rather than `height` so a long post still overflows into the scroll
+         instead of being squashed into it. */
+      #wrapper > * { min-height: 100%; }
       #loading { text-align: center; padding: 40px 16px; color: var(--text-mute); font-size: 13px; }
     </style>
   </head>

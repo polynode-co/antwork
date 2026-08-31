@@ -25,7 +25,18 @@
       /* Full width; height capped to the shared MCP-app footprint so large
          media grids scroll inside the iframe instead of stretching it. Few
          items stay short. */
-      #wrapper { display: none; width: 100%; max-height: var(--app-max-height); overflow-y: auto; }
+      /* FIXED height, not a cap.
+       *
+       * With `max-height` the frame followed the content, so every app was a
+       * different size in the transcript and any state change resized it: the
+       * list is tall, its detail page is short, the media picker shorter
+       * still. Worse, the host does not always shrink an iframe it has already
+       * grown — open a 16-post list, then the picker, and the picker sits in
+       * ~800px of dead space it cannot give back.
+       *
+       * One height for every app, always, and the surface inside fills it. The
+       * frame stops being something content can move. */
+      #wrapper { display: none; width: 100%; height: var(--app-max-height); overflow-y: auto; }
 
       .header {
         display: flex;
