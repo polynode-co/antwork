@@ -438,6 +438,27 @@ function describeError(err: unknown): string {
 }
 
 /**
+ * An error built from a server tool result that carried an `{error: ...}` verdict.
+ *
+ * The iframe mirror of `ApiResponseError` in `src/lib/client-failure.ts`: when
+ * our own server has already answered a call — a validation refusal, a
+ * plan-limit, an expired token — it has already decided whether that was a
+ * defect. Every `return {"error": ...}` in `server.py` is an EXPECTED failure by
+ * construction: `mcp_tool_invoked` counts it as `failure_class: expected` and it
+ * never files an `$exception`. Re-filing it from the iframe only adds noise the
+ * automated repair loop then has to triage, so `reportUiError` skips it.
+ *
+ * The browser still reports what it alone can see: a call that threw with no
+ * server verdict (a bad response shape, a network drop, our own client throwing).
+ */
+export class ToolResultError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ToolResultError";
+  }
+}
+
+/**
  * Report a caught error to PostHog via the server.
  *
  * `scope` is the grouping key and the only genuinely actionable field: these
@@ -453,6 +474,9 @@ export function reportUiError(
   scope: string,
   props?: Record<string, unknown>,
 ): void {
+  // Our own server already answered this one and chose not to file an issue.
+  // Reporting it again would only duplicate a verdict it already reached.
+  if (err instanceof ToolResultError) return;
   if (_reporting) return;
 
   const used = _reportCounts.get(scope) ?? 0;

@@ -11,7 +11,7 @@
 // _shared/post-card.css for layout/styling.
 
 import "./post-card.css";
-import { callServerTool, getHostCapabilities, openLink, reportUiError } from "./ui-bridge";
+import { callServerTool, getHostCapabilities, openLink, reportUiError, ToolResultError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
 import { textLimitFor } from "./platform-text-limits";
 
@@ -916,7 +916,7 @@ export function mountPostCard(
     }
     const result = await callServerTool<unknown>("upload_media_inline", uploadArgs);
     const errMsg = describeToolError(result);
-    if (errMsg) throw new Error(errMsg);
+    if (errMsg) throw new ToolResultError(errMsg);
     const payload = readResultPayload(result);
     const url = typeof payload.url === "string" ? payload.url : "";
     if (!url) throw new Error("Upload returned no URL.");
@@ -2119,7 +2119,7 @@ export function mountPostCard(
         }
         const result = await callServerTool<unknown>("upload_media_inline", uploadArgs);
         const errMsg = describeToolError(result);
-        if (errMsg) throw new Error(errMsg);
+        if (errMsg) throw new ToolResultError(errMsg);
         const payload = readResultPayload(result);
         const uploadedUrl = typeof payload.url === "string" ? payload.url : "";
         if (!uploadedUrl) throw new Error("Upload returned no URL.");
@@ -2937,7 +2937,7 @@ export function mountPostCard(
 
       const result = await callServerTool<unknown>("update_post", args);
       const errMsg = readToolError(result);
-      if (errMsg) throw new Error(errMsg);
+      if (errMsg) throw new ToolResultError(errMsg);
 
       // update_post now returns the freshly persisted post inline, so we
       // skip the extra get_post round-trip that used to follow every save.
@@ -3045,7 +3045,7 @@ export function mountPostCard(
             if (wid) args.workspace_id = wid;
             const result = await callServerTool<unknown>("attach_media", args);
             const errMsg = describeToolError(result);
-            if (errMsg) throw new Error(errMsg);
+            if (errMsg) throw new ToolResultError(errMsg);
           } catch (err) {
             allWritesSucceeded = false;
             reportUiError(err, "post_card.attach_media");
