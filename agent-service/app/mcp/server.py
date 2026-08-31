@@ -4024,13 +4024,23 @@ async def upload_media_inline(
       - `hostSupportsUi: false` → you have a shell; use
         `request_upload_url` + `curl PUT` + `register_uploaded_media`,
         which streams bytes LLM→GCS direct.
+      - ChatGPT (`hostSupportsUi: true`, `hostSupportsUiActions: false`)
+        → for anything the user attached to the conversation, call
+        `attach_chatgpt_file(file=..., attach_to_post_id=<id>)`. ChatGPT
+        fills `file` in and Antwork downloads the bytes server-side, so
+        they never enter the transcript and a 100 MB video costs the same
+        context as a 10 KB one.
 
-    DO call it from chat on a host with neither (`hostSupportsUi: true`,
-    `hostSupportsUiActions: false` — ChatGPT). There the picker cannot
-    call back and there is no shell, so this is the only way a
-    chat-attached file reaches the workspace. Keep it to reasonably sized
-    images; for anything large, send the user to the web app's Media page
-    and finish with `list_media` + `attach_media`.
+    That leaves one case for this tool from chat: bytes you already hold
+    and cannot get any other way — a small image, on a host with no picker
+    callback and no shell. Base64 in a tool argument is opaque to the host,
+    so ChatGPT shows the user a "suspicious content: opaque payload"
+    consent prompt before every call. That warning is correct: it cannot
+    see what is in the string. Reaching for `attach_chatgpt_file` first is
+    what keeps the user from having to answer it.
+
+    For anything large, send the user to the web app's Media page and
+    finish with `list_media` + `attach_media`.
 
     Args:
         image_base64: Base64-encoded file payload (no `data:` prefix).
