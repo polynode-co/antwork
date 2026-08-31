@@ -3516,20 +3516,25 @@ async def attach_media(
     media_urls: list[str],
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Attach media (images, videos, or PDFs) to an existing post.
+    """Set the media (images, videos, or PDFs) on an existing post.
 
     Sets the media URLs on the post. Use URLs from list_media or any
-    Firebase Storage URL from the workspace. This replaces any existing
-    media on the post.
+    Firebase Storage URL from the workspace. This REPLACES any existing
+    media on the post, so pass the full list you want the post to end up
+    with — and pass an EMPTY list to remove all media from it. There is no
+    separate detach tool; this is the only writer of a post's media.
 
     Required for publishing to visual platforms like Instagram, TikTok,
     and Pinterest which require at least one media file. PDFs are only
     rendered natively by LinkedIn (as document posts); other platforms
-    will skip PDF attachments at publish time.
+    will skip PDF attachments at publish time. Clearing the media on a post
+    for a platform that requires it returns a `publishBlocker` saying so —
+    the write still happens, because a draft is allowed to be incomplete.
 
     Args:
-        post_id: The post ID to attach media to.
+        post_id: The post ID to set media on.
         media_urls: List of media URLs (from list_media or Firebase Storage).
+            Empty list clears the post's media.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
@@ -3538,8 +3543,17 @@ async def attach_media(
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
-    if not media_urls:
-        return {"error": "At least one media URL is required."}
+    # An empty list is "remove everything", not a mistake.
+    #
+    # This used to refuse it. `attach_media` is the only writer of
+    # `content.mediaUrls` — `update_post` has no media argument and there is no
+    # detach tool — so refusing the empty list made removing a post's last
+    # attachment impossible over MCP. The post-card iframe computes removal as
+    # "attach the shorter list" (`post-card.ts` detachMedia / togglePickerItem),
+    # so unchecking the final image sent `media_urls: []`, got this refusal, and
+    # filed a UiError. Nothing downstream needs a non-empty list: the Firestore
+    # write takes `[]` happily, posts are created with no media all the time,
+    # and the platform's own media requirement is checked at publish.
     try:
         await asyncio.to_thread(
             attach_media_to_post, post_id, media_urls, get_user_id()
