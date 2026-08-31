@@ -14,6 +14,57 @@ const ROOT = process.cwd()
 const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8')
 
+/**
+ * The agent-service's local configuration, and the two ways it went missing.
+ *
+ * `uv run` does not read `agent-service/.env` — nothing in `agent-service/app/`
+ * calls `load_dotenv` — so every value in that file was inert until
+ * `agentEnv()` started merging it. These pin the two gaps that survived:
+ * a secret that lives in the ROOT .env because Next.js shares it, and a
+ * worktree that never received the agent file at all.
+ */
+describe('agent-service local configuration', () => {
+  const AGENT = read('scripts/start-agent.js')
+  const WORKTREE = read('scripts/new-worktree.sh')
+  const MAIN = read('agent-service/app/main.py')
+
+  it('passes the secret it shares with Next.js from the root .env', () => {
+    // The agent SIGNS a connect token with it and Next.js VERIFIES the
+    // signature, so a second copy in `agent-service/.env` is a value that can
+    // drift — and drift here fails silently, because the signature simply does
+    // not verify.
+    expect(AGENT).toContain("readEnv(k")
+    expect(AGENT).toContain('MCP_CONNECT_SECRET')
+    // Layered so the shell can still override, and a stale copy in the agent's
+    // own file cannot win.
+    expect(AGENT).toContain('const env = { ...agentEnv(), ...shared, ...process.env }')
+  })
+
+  it('names the environment, so logs are not all "unknown"', () => {
+    expect(AGENT).toContain("env.APP_ENV = 'local'")
+  })
+
+  it('gives a worktree the agent env file too', () => {
+    // Without it `GOOGLE_CLOUD_PROJECT` is empty in every worktree, and
+    // `firestore/client.py:_ensure_app` then follows whichever project the
+    // developer's gcloud last authenticated for. CLAUDE.md tells everyone to
+    // work in a worktree, so this is where it matters most.
+    expect(WORKTREE).toContain('agent-service/.env')
+    // One directory deeper than the root .env, so one more `../`.
+    expect(WORKTREE).toContain('ln -s ../../../../agent-service/.env')
+  })
+
+  it('only exports traces from Cloud Run, and only to the configured project', () => {
+    // `CloudTraceSpanExporter()` does not read GOOGLE_CLOUD_PROJECT: with no
+    // argument it resolves the project from ADC, which locally is whatever
+    // repo the developer last authenticated for. That is how this batched
+    // spans at an unrelated project and logged a PERMISSION_DENIED traceback
+    // for every batch.
+    expect(MAIN).toContain("os.environ.get(\"K_SERVICE\")")
+    expect(MAIN).toContain('CloudTraceSpanExporter(project_id=GOOGLE_CLOUD_PROJECT or None)')
+  })
+})
+
 describe('dev:full', () => {
   const cmd: string = PKG.scripts['dev:full']
 

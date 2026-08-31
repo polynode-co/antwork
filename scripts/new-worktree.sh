@@ -61,6 +61,24 @@ if [ -f .env ]; then
   echo "linked .env"
 fi
 
+# The agent-service has its own gitignored .env, and it is NOT optional the way
+# a missing root .env is loud. `GOOGLE_CLOUD_PROJECT` lives in it, and
+# `firestore/client.py:_ensure_app` falls back to Application Default
+# Credentials when that value is empty — so a worktree without this file points
+# the agent at whichever project the developer's gcloud last authenticated for.
+# The loud version is "Cloud Firestore API has not been used in project
+# <someone else's>"; the quiet version is a gcloud pointed at
+# antwork-app-prd-01, reading and writing PRODUCTION from a laptop.
+#
+# One extra `../` in the target: this one sits a directory deeper than the root
+# .env, so the symlink resolves from `$wt/agent-service/`.
+if [ -f agent-service/.env ]; then
+  ln -s ../../../../agent-service/.env "$wt/agent-service/.env"
+  echo "linked agent-service/.env"
+else
+  echo "no agent-service/.env — the agent will fall back to your gcloud ADC project" >&2
+fi
+
 if [ -d node_modules ]; then
   echo "hardlinking node_modules (this takes ~45s and almost no disk) ..."
   cp -al node_modules "$wt/node_modules"

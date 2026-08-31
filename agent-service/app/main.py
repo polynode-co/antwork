@@ -17,6 +17,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
 from app.analytics import errors, events, mcp_results
+from app.config import GOOGLE_CLOUD_PROJECT
 from app.logging_config import configure_logging
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
@@ -42,17 +43,52 @@ _MAX_TOOL_NAME_LENGTH = 60
 
 
 def _setup_cloud_trace() -> None:
-    """Configure OpenTelemetry with Cloud Trace exporter."""
+    """Configure OpenTelemetry with Cloud Trace exporter, on Cloud Run only.
+
+    TWO GUARDS, and each one was a real failure locally.
+
+    `K_SERVICE` is set by Cloud Run and by nothing else, so it is the honest
+    test for "this process is deployed". Without it the exporter ran on every
+    developer laptop, where there is nothing to trace and no reason to ship
+    spans anywhere.
+
+    `project_id` is passed explicitly because `CloudTraceSpanExporter()` does
+    NOT read `GOOGLE_CLOUD_PROJECT`. With no argument it calls
+    `google.auth.default()`, which for a developer's ADC returns the credential
+    file's quota project — whatever repo they last ran `gcloud auth
+    application-default login` for. That is how this service ended up batching
+    spans at an unrelated project of the developer's, and logging a
+    PERMISSION_DENIED traceback for every batch:
+
+        Cloud Trace API has not been used in project <another-project>
+        before or it is disabled
+
+    Note the exporter fails on EXPORT, on a background thread inside
+    `BatchSpanProcessor` — the try/except here cannot catch it, which is why
+    the noise survived a wrapper that looks like it handles everything. The fix
+    has to be to not point it at the wrong project in the first place.
+
+    `firestore/client.py:_ensure_app` pins the same value for the same reason;
+    this is the second place ADC could quietly redirect us.
+    """
+    if not os.environ.get("K_SERVICE"):
+        logger.info("Not on Cloud Run, tracing disabled")
+        return
+
     try:
         from opentelemetry import trace
         from opentelemetry.exporter.cloud_trace import CloudTraceSpanExporter
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+        exporter = CloudTraceSpanExporter(project_id=GOOGLE_CLOUD_PROJECT or None)
         provider = TracerProvider()
-        provider.add_span_processor(BatchSpanProcessor(CloudTraceSpanExporter()))
+        provider.add_span_processor(BatchSpanProcessor(exporter))
         trace.set_tracer_provider(provider)
-        logger.info("Cloud Trace exporter configured")
+        logger.info(
+            "Cloud Trace exporter configured for project %s",
+            GOOGLE_CLOUD_PROJECT or "(from ADC)",
+        )
     except ImportError:
         # error-reporting: log-only — tracing is optional and absent locally.
         logger.info("Cloud Trace dependencies not available, tracing disabled")

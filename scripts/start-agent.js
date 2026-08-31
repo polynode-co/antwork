@@ -77,9 +77,52 @@ if (!agentUrl) {
  * the developer's gcloud instead of this repo's project; the quieter one was
  * every agent log line reading `"app_env": "unknown"`.
  */
-const env = { ...agentEnv(), ...process.env };
+/**
+ * Secrets the agent shares with Next.js, which therefore live in the ROOT
+ * `.env` rather than `agent-service/.env`.
+ *
+ * `MCP_CONNECT_SECRET` is the one that bit. The agent SIGNS a connect token
+ * with it and Next.js VERIFIES the signature, so the two sides must hold the
+ * same value — a second copy in `agent-service/.env` is a value that can drift,
+ * and drift here fails silently: the signature simply does not verify. So the
+ * root `.env` owns it and this passes it through.
+ *
+ * Until it did, `agentEnv()` could not see it (wrong file) and nothing else
+ * passed it, so `list_social_accounts` logged an exception on every call and
+ * every account came back with `reauthUrl: null` — the user is told to
+ * reconnect an account and given no link to do it with.
+ */
+const SHARED_WITH_NEXTJS = ['MCP_CONNECT_SECRET'];
+
+const shared = {};
+for (const key of SHARED_WITH_NEXTJS) {
+  const value = readEnv(key);
+  if (value) shared[key] = value;
+}
+
+// Layered lowest to highest: the agent's own file, then the secrets it shares
+// with Next.js, then anything the shell exported — so a deliberate override
+// still wins, and a stale copy in `agent-service/.env` does not.
+const env = { ...agentEnv(), ...shared, ...process.env };
 if (agentUrl) env.AGENT_SERVICE_URL = agentUrl;
 if (appUrl) env.NEXTJS_PUBLIC_URL = appUrl;
+
+// Every log line reads `"app_env": "unknown"` without this, and the error
+// bridge fingerprints as `service:agent:unknown`. Terraform sets it on both
+// Cloud Run services; nothing set it locally.
+if (!env.APP_ENV) env.APP_ENV = 'local';
+
+if (!env.MCP_CONNECT_SECRET) {
+  console.warn(
+    [
+      '',
+      '  ⚠️  MCP_CONNECT_SECRET is not set, so MCP connect and re-auth links',
+      '     will come back null. Set it in the ROOT .env — the agent signs',
+      '     with it and Next.js verifies with it, so it has to be one value.',
+      '',
+    ].join('\n')
+  );
+}
 
 /**
  * The iframes the agent serves are build output, and `dist/` is gitignored —
