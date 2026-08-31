@@ -21,21 +21,26 @@
 
       * { margin: 0; padding: 0; box-sizing: border-box; }
 
+      /* Full-bleed. The card used to sit on a 16px cream margin inside a
+         centred column, so a wide chat showed more of our page background
+         than of the panel. The host already insets the iframe; a second
+         inset just spends the width. Only the 4px the lift shadow needs is
+         left, and the canvas is white so even that reads as the host's own
+         surface rather than a cream page of ours. */
       body {
         font-family: var(--font-sans);
-        background: var(--bg);
+        background: var(--app-canvas);
         color: var(--text);
-        padding: 16px;
+        padding: 0 0 4px;
       }
 
-      /* The card. Capped to the shared MCP-app footprint so a long agenda
-         scrolls inside the iframe instead of stretching it; the meta strip and
-         nav stick to the top of that scroll so paging stays reachable. */
+      /* The card, full width of whatever the host gives us. Height still
+         capped to the shared MCP-app footprint so a long agenda scrolls
+         inside the iframe instead of stretching it; the meta strip and nav
+         stick to the top of that scroll so paging stays reachable. */
       #calendar-wrapper {
         display: none;
-        max-width: 640px;
         width: 100%;
-        margin: 0 auto;
         background: var(--bg-2);
         border: 1.5px solid var(--ink);
         border-radius: 4px;
@@ -366,7 +371,7 @@
       }
 
       @media (max-width: 560px) {
-        body { padding: 10px; }
+        body { padding: 0 0 4px; }
         .cal-nav { flex-wrap: wrap; gap: 8px; padding: 10px; }
         .cal-nav h2 { font-size: 17px; }
         /* The nav wraps to two rows below this width, so a fixed sticky offset

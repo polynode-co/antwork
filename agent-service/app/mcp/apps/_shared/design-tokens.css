@@ -39,6 +39,13 @@
      body.scrollHeight reflects the cap and the host iframe stops growing.) */
   --app-max-height: 560px;
 
+  /* The canvas the host chat sees AROUND the card — not a surface of ours.
+     White, because an MCP app is a panel dropped into someone else's light
+     chat: the few pixels outside the card should disappear into the host
+     rather than announce a cream page that isn't there. Everything inside
+     the card still uses the cream ladder below. */
+  --app-canvas: #FFFFFF;
+
   /* Surfaces — cream/paper to match the workspace UI on light hosts. */
   --bg: #FAF7F1;        /* page bg */
   --bg-2: #FDFCF9;      /* primary surface (cards, panels) */
@@ -64,6 +71,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     /* Surfaces — original dark palette for hosts in dark mode. */
+    --app-canvas: #0A0A0A;
     --bg: #0A0A0A;
     --bg-2: #141414;
     --bg-3: #1A1A1A;

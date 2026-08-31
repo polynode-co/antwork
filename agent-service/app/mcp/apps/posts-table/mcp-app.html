@@ -19,21 +19,27 @@
        * Surface + brand tokens come from _shared/design-tokens.css.
        */
       * { margin: 0; padding: 0; box-sizing: border-box; }
+      /* Full-bleed. The card used to sit on a 16px cream margin inside a
+         centred column, so a wide chat showed more of our page background
+         than of the panel. The host already insets the iframe; a second
+         inset just spends the width. Only the 4px the lift shadow needs is
+         left, and the canvas is white so even that reads as the host's own
+         surface rather than a cream page of ours. */
       body {
         font-family: var(--font-sans);
-        background: var(--bg);
+        background: var(--app-canvas);
         color: var(--text);
-        padding: 16px;
+        padding: 0 0 4px;
       }
 
-      /* The card. Capped to the shared MCP-app footprint; long lists scroll
-         inside the iframe instead of stretching it, with the meta strip and
-         filters stuck to the top of that scroll. */
+      /* The card, full width of whatever the host gives us — a table is the
+         surface that most wants the room. Height still capped to the shared
+         MCP-app footprint; long lists scroll inside the iframe instead of
+         stretching it, with the meta strip and filters stuck to the top of
+         that scroll. */
       #wrapper {
         display: none;
-        max-width: 640px;
         width: 100%;
-        margin: 0 auto;
         background: var(--bg-2);
         border: 1.5px solid var(--ink);
         border-radius: 4px;
@@ -400,7 +406,7 @@
         max-height: var(--app-max-height);
         overflow: auto;
       }
-      .detail-body { padding: 14px; }
+      .detail-body { padding: 0 0 4px; }
 
       /* When the post-card opens its media picker, the picker IS the modal
          surface (its own background, border, header, internal scroll). Stack
@@ -417,7 +423,7 @@
       .detail-card:has(.post-card-root.picker-open) .detail-body { padding: 0; }
 
       @media (max-width: 560px) {
-        body { padding: 12px; }
+        body { padding: 0 0 4px; }
         /* The filter row wraps below this width, so a fixed sticky offset
            would leave a gap or overlap. Let both strips scroll away. */
         .meta-strip, .filter-row { position: static; }

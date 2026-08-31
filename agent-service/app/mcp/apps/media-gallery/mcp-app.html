@@ -9,16 +9,23 @@
       /* Surface + brand tokens come from _shared/design-tokens.css
          (imported in mcp-app.ts; honors prefers-color-scheme). */
       * { margin: 0; padding: 0; box-sizing: border-box; }
+      /* Full-bleed. The card used to sit on a 16px cream margin inside a
+         centred column, so a wide chat showed more of our page background
+         than of the panel. The host already insets the iframe; a second
+         inset just spends the width. Only the 4px the lift shadow needs is
+         left, and the canvas is white so even that reads as the host's own
+         surface rather than a cream page of ours. */
       body {
         font-family: var(--font-sans);
-        background: var(--bg);
+        background: var(--app-canvas);
         color: var(--text);
-        padding: 16px;
+        padding: 0 0 4px;
       }
 
-      /* Capped to the shared MCP-app footprint; large media grids scroll
-         inside the iframe instead of stretching it. Few items stay short. */
-      #wrapper { display: none; max-width: 880px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
+      /* Full width; height capped to the shared MCP-app footprint so large
+         media grids scroll inside the iframe instead of stretching it. Few
+         items stay short. */
+      #wrapper { display: none; width: 100%; max-height: var(--app-max-height); overflow-y: auto; }
 
       .header {
         display: flex;
@@ -346,7 +353,7 @@
          drop to 1 column at this width), enlarge filter pills and
          action buttons, and let the lightbox modal go edge-to-edge. */
       @media (max-width: 560px) {
-        body { padding: 12px; }
+        body { padding: 0 0 4px; }
 
         .header { gap: 6px; margin-bottom: 10px; }
         .filter-row { margin-left: 0; width: 100%; gap: 6px; }
