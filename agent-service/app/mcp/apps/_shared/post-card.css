@@ -561,6 +561,12 @@
 
 /* The shell draws the outer edge; the card is just the content group. */
 .post-card-root .card {
+  /* A column, so the schedule strip sits on the card's bottom edge — directly
+     above the action bar — rather than floating under the last line of text
+     with the frame's slack beneath it. `.card-body` takes the slack; the head
+     and the foot keep their size. Same device as `.card-shell` one level up. */
+  display: flex;
+  flex-direction: column;
   background: var(--bg-2);
   overflow: hidden;
 }
@@ -637,7 +643,7 @@
   color: var(--text-dim);
 }
 
-.post-card-root .card-body { padding: 15px 16px; }
+.post-card-root .card-body { padding: 15px 16px; flex: 1; min-height: 0; }
 .post-card-root .body-text {
   font-size: 14.5px;
   line-height: 23px;
