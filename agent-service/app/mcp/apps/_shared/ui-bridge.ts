@@ -27,9 +27,9 @@ const _toolResultObservers: Array<(params: unknown) => void> = [];
 let _hostCapabilities: Record<string, unknown> = {};
 // Queue of tools/call requests issued before `connect()` resolved. The host
 // warns ("AppBridge received tools/call before ui/notifications/initialized")
-// and may drop them — both ways are bugs we shouldn't ship. Apps mount UI
-// modules (workspace-header, etc.) before awaiting connect(), so those
-// modules end up calling tools at module-load. Holding the messages here
+// and may drop them — both ways are bugs we shouldn't ship. Apps import shared
+// modules (seeded-accounts, etc.) before awaiting connect(), so those modules
+// end up calling tools at module-load. Holding the messages here
 // until init completes makes that pattern safe. Each entry carries a
 // `fail` so we can reject every pending call if `ui/initialize` errors out,
 // instead of leaving the caller's Promise hanging forever.
@@ -93,15 +93,14 @@ window.addEventListener("message", (e) => {
   if (msg.method && msg.id === undefined) {
     if (msg.method === "ui/notifications/tool-result") {
       // Observers run before the app's own handler and regardless of whether
-      // one is registered — the workspace header seeds its cache here, so it
-      // never has to call list_workspaces itself.
+      // one is registered — the account cache seeds itself here, so it never
+      // has to call list_social_accounts itself.
       for (const obs of _toolResultObservers) {
         try {
           obs(msg.params);
         } catch (err) {
           // A broken observer silently desyncs whatever it was seeding — the
-          // workspace header, the account cache — and the symptom shows up far
-          // from the cause.
+          // account cache, say — and the symptom shows up far from the cause.
           reportUiError(err, "ui_bridge.tool_result_observer");
         }
       }
@@ -367,8 +366,8 @@ export async function callServerTool<T = unknown>(
   }
   // Pre-init: defer the postMessage until ui/notifications/initialized has
   // fired. The host warns and may drop calls received before the handshake
-  // completes, which manifests as the workspace header (and other shared
-  // modules that fetch context at module-load) silently hanging.
+  // completes, which manifests as shared modules that fetch context at
+  // module-load silently hanging.
   return new Promise<T>((resolve, reject) => {
     _preInitQueue.push({
       flush: () => {

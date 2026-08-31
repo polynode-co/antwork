@@ -11,23 +11,6 @@
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, openLink, getHostCapabilities, reportUiError } from "../../_shared/ui-bridge";
-import { mountWorkspaceHeader } from "../../_shared/workspace-header";
-
-const wsHeader = mountWorkspaceHeader({
-  onWorkspaceChange: async (id) => {
-    try {
-      const [urls, accts] = await Promise.all([
-        callServerTool<unknown>("get_connection_urls", { workspace_id: id }),
-        callServerTool<unknown>("list_social_accounts", { workspace_id: id }),
-      ]);
-      ingestPayload(urls);
-      ingestPayload(accts);
-      renderAll();
-    } catch (err) {
-      reportUiError(err, "connections.workspace_switch_refetch");
-    }
-  },
-});
 
 interface ToolResultParams {
   content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;
@@ -162,10 +145,6 @@ function readStructured(raw: unknown): Record<string, unknown> | null {
 function ingestPayload(raw: unknown): { hadAccounts: boolean; hadUrls: boolean } {
   const sc = readStructured(raw);
   if (!sc) return { hadAccounts: false, hadUrls: false };
-
-  // Pin the workspace header to the workspace whose connections we're showing.
-  const wid = (sc as { workspaceId?: string }).workspaceId;
-  if (wid) wsHeader.setWorkspaceId(wid);
 
   let hadUrls = false;
   if (sc.connectionUrls && typeof sc.connectionUrls === "object") {

@@ -221,9 +221,9 @@ async def _stamp_connections(
         (bumped on OAuth callback / disconnect).
       - `activeWorkspace`: `{id, name, switchedAt}` for the resolved
         workspace. `switchedAt` is bumped whenever the user's default
-        workspace changes (via `set_default_workspace`, the workspace
-        header's Switch button in any iframe, or `resolve_workspace_id`'s
-        auto-promotion).
+        workspace changes (via `set_default_workspace` or
+        `resolve_workspace_id`'s auto-promotion). The default is account-wide,
+        so a switch made in one client shows up in every other one.
       - `recentWorkspaceSwitch` (only when fresh — switched in the last
         2 minutes): human-readable hint the LLM can quote to the user.
 
@@ -259,19 +259,19 @@ async def _stamp_connections(
         # identifies the workspace everywhere it matters.
         logger.warning("[MCP _stamp_connections] workspace name read failed: %s", e)
 
-    # Header payload for the MCP-App iframes. The shared workspace header
-    # used to fetch this itself via list_workspaces on every iframe mount;
-    # because its cache is module-local it cannot span iframe boundaries, so
-    # N iframes in a chat meant N identical calls. Those two discovery tools
+    # The user's workspace list, piggybacked so the model can answer "which
+    # workspaces do I have" and resolve a name the user typed without calling
+    # `list_workspaces`. That tool plus `list_social_accounts` are frequent
+    # calls, often repeated within seconds.
+    #
+    # Named `workspaceHeader` because it was first added to seed the MCP-App
+    # iframes' workspace header, which is gone; the field name is part of the
+    # instructions the model reads, so it stays.
     #
     # `get_user_workspaces()` is already memoized per-request and is loaded
     # just above to resolve the name, so shipping the list costs no extra
-    # read.
-    #
-    # `logoData` is deliberately NOT included: it is a 30-80KB inlined data:
-    # URL per workspace, and this payload rides on every workspace-scoped
-    # result the model also reads. The header falls back to initials, and
-    # still gets logos from list_workspaces when something calls it.
+    # read. Kept lean (no logos) because it rides on every workspace-scoped
+    # result the model reads.
     try:
         ws_list = await get_user_workspaces()
         default_wid = await get_user_default_workspace_id()
@@ -343,10 +343,11 @@ async def _stamp_connections(
         if 0 <= delta < 120:
             label = workspace_name or wid
             payload["recentWorkspaceSwitch"] = (
-                f"User switched to '{label}' {delta}s ago via a workspace-header "
-                "panel in this chat. Mention the switch to the user in your reply, "
-                "and treat any prior workspace-scoped data you'd cached as stale — "
-                "re-fetch what you need from the new workspace before answering."
+                f"The active workspace became '{label}' {delta}s ago. If you did "
+                "not switch it yourself in this turn, it was switched from another "
+                "session — mention it to the user in your reply. Either way, treat "
+                "any prior workspace-scoped data you'd cached as stale and re-fetch "
+                "what you need from the new workspace before answering."
             )
     payload["activeWorkspace"] = active
     return payload
@@ -525,10 +526,14 @@ mcp = MCPServer(
         "can re-ask a question answered minutes "
         "earlier. Every one of them costs the user a round-trip they wait for.\n\n"
         "Workspace switches (IMPORTANT — read this once and apply it):\n"
-        "- The user can switch their active workspace at any time via the "
-        "header on any rendered Antwork iframe (post-card, calendar, "
-        "connections panel, etc.). When they do, future tool calls without "
-        "an explicit `workspace_id` route to the NEW workspace — your prior "
+        "- Switching workspace is something the user asks YOU to do — there "
+        "is no workspace picker in the rendered iframes. When they say "
+        "'switch to X' or 'show me X instead', call "
+        "`set_default_workspace(workspace_id=\"X\")`; every later call "
+        "without an explicit `workspace_id` then routes to X.\n"
+        "- The default is account-wide, so it can also move because another "
+        "session switched it. When it does, future tool calls without an "
+        "explicit `workspace_id` route to the NEW workspace — your prior "
         "workspace-scoped data goes stale.\n"
         "- Every workspace-scoped tool result includes `activeWorkspace: "
         "{id, name, switchedAt}` (unix seconds). Track the `switchedAt` "
@@ -539,11 +544,12 @@ mcp = MCPServer(
         "and re-fetch what you need from the new workspace before answering.\n"
         "- When a tool response also carries a `recentWorkspaceSwitch` "
         "field (only present briefly after the switch — about 2 minutes), "
-        "MENTION the switch to the user in your reply. Quote the workspace "
-        "name from `activeWorkspace.name` so they have explicit confirmation "
-        "(e.g. \"You're now looking at 'Sunrise Coffee' — here's what I see "
-        "there.\"). Don't repeat this notice across multiple tool calls in "
-        "the same turn; once is enough.\n\n"
+        "confirm the workspace in your reply, quoting the name from "
+        "`activeWorkspace.name` (e.g. \"You're now looking at 'Sunrise "
+        "Coffee' — here's what I see there.\"). Say so even when you made "
+        "the switch yourself: it is the user's only confirmation that it "
+        "took. Don't repeat the notice across multiple tool calls in the "
+        "same turn; once is enough.\n\n"
         "Connection freshness (IMPORTANT — read this once and apply it):\n"
         "- Account connections are mutable. The user can connect or disconnect "
         "accounts in the connections panel between turns. Your prior view of "
@@ -1082,52 +1088,31 @@ async def list_workspaces() -> dict[str, Any]:
     `workspaceHeader.workspaces` — the same list, with `id`, `name` and
     `isDefault`. Read that from the newest result you have instead of calling
     this. Reach for this tool only when you have no recent result to read, or
-    when you specifically need `logoData`, which the piggybacked list omits.
+    when you need a field the piggybacked list omits (`logoUrl`, `website`).
 
     If the user has only one workspace, other tools auto-select it.
     Each entry is flagged with `isDefault: true` when it matches the
     user's persisted default workspace — that's the one any tool will
     auto-select when `workspace_id` is omitted.
-
-    Each entry also includes a `logoData` field — a small inlined data:
-    URL of the workspace logo, used by the MCP App iframes' workspace
-    header. Sandbox CSPs block cross-origin image loads, so MCP-App
-    consumers should render `logoData`, not `logoUrl`, to display the
-    logo.
     """
     workspaces, default_wid = await asyncio.gather(
         get_user_workspaces(),
         get_user_default_workspace_id(),
     )
 
-    # Inline logos so iframe consumers can render them without violating
-    # CSPs that block cross-origin image loads. Cached server-side, so
-    # repeated calls don't re-download.
-    logo_targets = [w["logoUrl"] for w in workspaces if w.get("logoUrl")]
-    logo_data_by_url: dict[str, str] = {}
-    if logo_targets:
-        from concurrent.futures import ThreadPoolExecutor
-
-        from app.storage.firebase_storage import to_inline_data_url
-
-        def _inline(url: str) -> tuple[str, str | None]:
-            return url, to_inline_data_url(url)
-
-        with ThreadPoolExecutor(max_workers=min(8, len(logo_targets))) as pool:
-            for src, data in pool.map(_inline, logo_targets):
-                if data:
-                    logo_data_by_url[src] = data
-
-    out = []
-    for w in workspaces:
-        entry = {
+    # No `logoData` here. Logos used to be fetched from GCS and base64'd into
+    # every entry (30-80KB each, on a thread pool) for the MCP-App workspace
+    # header, which was the only thing that could render a data: URL. That
+    # header is gone — workspace switching happens by asking the model — and
+    # the model reading this result cannot render an image, so inlining was
+    # pure weight in every result of this tool.
+    out = [
+        {
             **w,
             "isDefault": (default_wid is not None and w["id"] == default_wid),
         }
-        logo_url = w.get("logoUrl") or ""
-        if logo_url and logo_url in logo_data_by_url:
-            entry["logoData"] = logo_data_by_url[logo_url]
-        out.append(entry)
+        for w in workspaces
+    ]
 
     return {
         "workspaces": out,

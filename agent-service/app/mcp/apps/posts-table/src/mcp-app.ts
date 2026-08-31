@@ -10,7 +10,6 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
-import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 import { textLimitFor } from "../../_shared/platform-text-limits";
 
 // External-link glyph for the "view on platform" affordance on published rows.
@@ -37,20 +36,11 @@ async function openPublishedUrl(url: string) {
  *  could be empty in a filtered "no posts match" state). */
 let lastWorkspaceId: string | undefined;
 
-/** Re-fetch list_posts and re-render. Shared between the workspace switcher
- *  and the manual refresh button. Resets activeFilter only when `resetState`
- *  is true (true on workspace switch, false on refresh so the user's filter
- *  pill survives). */
-async function refetchPosts(workspaceId: string | undefined, resetState: boolean): Promise<void> {
+/** Re-fetch list_posts and re-render. Backs the manual refresh button, which
+ *  deliberately keeps `activeFilter` and the current page so the user's filter
+ *  pill survives the reload. */
+async function refetchPosts(workspaceId: string | undefined): Promise<void> {
   closeDetail();
-  if (resetState) {
-    detailCache.clear();
-    posts = [];
-    activeFilter = "all";
-    currentPage = 1;
-    // Switching workspace invalidates the cached accounts.
-    accountsById = new Map();
-  }
   $("wrapper").style.display = "none";
   $("loading").style.display = "block";
   $("loading").textContent = "Loading…";
@@ -64,18 +54,6 @@ async function refetchPosts(workspaceId: string | undefined, resetState: boolean
     $("loading").textContent = "Couldn't load posts for this workspace.";
   }
 }
-
-const wsHeader = mountWorkspaceHeader({
-  // When the user switches workspace from the header, refetch posts against
-  // the newly chosen workspace. We always use `list_posts` here regardless
-  // of which tool produced the original view — search queries don't carry
-  // sensibly across workspaces, and the user's intent is "show this other
-  // workspace's posts".
-  onWorkspaceChange: async (id) => {
-    lastWorkspaceId = id;
-    await refetchPosts(id, /* resetState= */ true);
-  },
-});
 
 interface ToolResultParams {
   content?: Array<{ type: string; text?: string }>;
@@ -389,7 +367,7 @@ function retryButton(p: PostRow): HTMLButtonElement {
       await callServerTool<unknown>("retry_failed_post", { post_id: p.id || p.postId });
       // The row's status is decided server-side by the publish attempt, so
       // refetch rather than guessing at it here.
-      await refetchPosts(lastWorkspaceId, /* resetState= */ false);
+      await refetchPosts(lastWorkspaceId);
     } catch (err) {
       reportUiError(err, "posts_table.retry_failed_post");
       btn.classList.remove("retrying");
@@ -657,12 +635,9 @@ function applyResult(raw: unknown) {
   }
   posts = found;
   // Every row in a list_posts result belongs to the same workspace, so the
-  // first row's workspaceId is the right header context.
+  // first row's workspaceId is the one the refresh button should re-fetch.
   const wid = posts.find((p) => p.workspaceId)?.workspaceId;
-  if (wid) {
-    wsHeader.setWorkspaceId(wid);
-    lastWorkspaceId = wid;
-  }
+  if (wid) lastWorkspaceId = wid;
   $("loading").style.display = "none";
   $("wrapper").style.display = "block";
   renderHeader(label);
@@ -730,7 +705,7 @@ if (refreshBtn) {
     try {
       // Refresh keeps the active filter pill the user picked — refetching
       // is "get me the latest", not "reset my view."
-      await refetchPosts(lastWorkspaceId, /* resetState= */ false);
+      await refetchPosts(lastWorkspaceId);
     } finally {
       refreshBtn.classList.remove("refreshing");
       refreshBtn.disabled = false;

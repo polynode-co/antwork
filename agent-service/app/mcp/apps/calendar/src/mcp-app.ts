@@ -5,7 +5,6 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, reportUiError } from "../../_shared/ui-bridge";
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
-import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 import { mountPostCard, extractPost, PLATFORM_SVG, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
 
 // Pre-load social accounts so the post-card detail modal can show the
@@ -48,16 +47,15 @@ async function preloadAccounts(workspaceId?: string) {
 }
 
 // Track the date range from the latest tool result so we can re-issue
-// `get_calendar` against the same window when the user switches workspace
-// or hits the manual refresh button.
+// `get_calendar` against the same window when the user hits the manual
+// refresh button.
 let lastDateRange: { from?: string; to?: string } = {};
-// Last workspace ID we rendered for — used by the refresh button so we can
-// hit the same workspace without depending on the workspace-header's
-// internal state.
+// Last workspace ID we rendered for — the refresh button re-fetches this
+// workspace rather than whatever the user's default resolves to now.
 let lastWorkspaceId: string | undefined;
 
 /** Re-fetch `get_calendar` for the current workspace + date window and
- *  re-render. Shared between the workspace switcher and the refresh button. */
+ *  re-render. Backs the refresh button. */
 async function refetchCalendar(workspaceId: string | undefined): Promise<void> {
   document.getElementById("calendar-wrapper")!.style.display = "none";
   document.getElementById("loading")!.style.display = "block";
@@ -76,13 +74,6 @@ async function refetchCalendar(workspaceId: string | undefined): Promise<void> {
       "Couldn't load calendar for this workspace.";
   }
 }
-
-const wsHeader = mountWorkspaceHeader({
-  onWorkspaceChange: async (id) => {
-    lastWorkspaceId = id;
-    await refetchCalendar(id);
-  },
-});
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -531,7 +522,6 @@ function initFromData(data: CalendarData) {
 
   if (data.workspaceId) {
     lastWorkspaceId = data.workspaceId;
-    wsHeader.setWorkspaceId(data.workspaceId);
   }
 
   // Anchor on today by default — most users want to see "what's coming

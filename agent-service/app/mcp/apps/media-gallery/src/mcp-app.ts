@@ -5,7 +5,6 @@
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
-import { mountWorkspaceHeader } from "../../_shared/workspace-header";
 import { openLightbox, type LightboxItem } from "../../_shared/lightbox";
 
 // External-link glyph used on the corner button on video tiles. Stroke-based
@@ -31,25 +30,6 @@ async function openVideoUrl(url: string) {
     // error-reporting: log-only — clipboard is permission-gated in a sandbox.
   }
 }
-
-const wsHeader = mountWorkspaceHeader({
-  onWorkspaceChange: async (id) => {
-    closeDetail();
-    items = [];
-    activeFilter = "all";
-    didFallbackFetch = false;
-    $("wrapper").style.display = "none";
-    $("loading").style.display = "block";
-    $("loading").textContent = "Loading…";
-    try {
-      const result = await callServerTool<unknown>("list_media", { workspace_id: id });
-      applyResult(result);
-    } catch (err) {
-      reportUiError(err, "media_gallery.list_media_refetch");
-      $("loading").textContent = "Couldn't load media for this workspace.";
-    }
-  },
-});
 
 interface ToolResultParams {
   content?: Array<{ type: "text"; text?: string } | { type: string; [k: string]: unknown }>;
@@ -465,7 +445,6 @@ async function fetchFallback(workspaceIdHint?: string) {
     if (workspaceIdHint) args.workspace_id = workspaceIdHint;
     const result = await callServerTool<unknown>("list_media", args);
     const found = extractItems(result);
-    if (found.workspaceId) wsHeader.setWorkspaceId(found.workspaceId);
     if (found.items.length === 0) {
       items = [];
       $("wrapper").style.display = "none";
@@ -489,7 +468,6 @@ function applyResult(raw: unknown) {
   const found = extractItems(raw);
   if (found.workspaceId) {
     currentWorkspaceId = found.workspaceId;
-    wsHeader.setWorkspaceId(found.workspaceId);
   }
   if (found.items.length === 0) {
     // Initial payload was empty or stripped by the host. Re-fetch directly

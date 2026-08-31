@@ -250,10 +250,11 @@ async def get_default_workspace_switched_at() -> int | None:
     """Return `defaultWorkspaceSwitchedAt` as epoch-seconds, or None.
 
     Bumped every time the user's default workspace changes (via the
-    `set_default_workspace` tool, an MCP iframe header's Switch button,
-    or `resolve_workspace_id`'s auto-promotion). Workspace-scoped tools
-    surface this so the LLM can detect a switch between turns and
-    invalidate prior workspace-scoped data.
+    `set_default_workspace` tool or `resolve_workspace_id`'s
+    auto-promotion). The default is account-wide, so a switch in one
+    session moves it for every other. Workspace-scoped tools surface this
+    so the LLM can detect a switch between turns and invalidate prior
+    workspace-scoped data.
     """
     def _read() -> int | None:
         doc = get_db().collection("users").document(get_user_id()).get()
