@@ -204,22 +204,6 @@ export async function GET(request: NextRequest) {
       // Continue without it - deletion matching will fall back to accountId
     }
 
-    // Get user's pages (for business accounts)
-    // Request picture field with width/height to get high-quality page logo
-    const pagesResponse = await fetch(
-      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,picture.width(500).height(500){url}&access_token=${access_token}`
-    );
-
-    let pages = [];
-    if (pagesResponse.ok) {
-      const pagesData = await pagesResponse.json();
-      pages = pagesData.data || [];
-    } else {
-      const errorData = await pagesResponse.text();
-      console.error('Failed to fetch Facebook pages:', errorData);
-      throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
-    }
-
     // Exchange short-lived token for long-lived token (60 days)
     // Facebook provides long-lived tokens that last 60 days
     // Reference: https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived
@@ -257,6 +241,33 @@ export async function GET(request: NextRequest) {
       // 60-day one. When it fails the account still connects, so the user sees
       // success, and then publishing breaks within the hour.
       await reportServerError(error, 'socials.facebook.long_lived_token_exchange');
+    }
+
+    // Get user's pages (for business accounts), using the LONG-LIVED user token.
+    //
+    // A page access token inherits the lifetime of the user token it was
+    // derived from: fetch `/me/accounts` with the short-lived token and every
+    // page token comes back short-lived, roughly one hour. This ran before the
+    // exchange above, so that is what was stored — and stored against
+    // `expiresAt`, which is computed from the LONG-LIVED user token and says
+    // sixty days. Facebook has no refresh path, so nothing corrected it and
+    // nothing flagged it: the connection reported healthy for two months while
+    // its page token had been dead since the hour it was created.
+    //
+    // Reference: https://developers.facebook.com/docs/facebook-login/guides/access-tokens/#pagetokens
+    // Request picture field with width/height to get high-quality page logo
+    const pagesResponse = await fetch(
+      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,picture.width(500).height(500){url}&access_token=${longLivedToken}`
+    );
+
+    let pages = [];
+    if (pagesResponse.ok) {
+      const pagesData = await pagesResponse.json();
+      pages = pagesData.data || [];
+    } else {
+      const errorData = await pagesResponse.text();
+      console.error('Failed to fetch Facebook pages:', errorData);
+      throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
     }
 
     // Calculate expiration time (use long-lived token expiration)
