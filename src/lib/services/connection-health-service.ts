@@ -1,6 +1,7 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
+import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
 
 const adminDb = getAdminDb();
 
@@ -157,9 +158,19 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
 }
 
 /**
- * Check health of a single account
+ * Check health of a single account.
+ *
+ * Two stages, because they answer different questions and the second must not
+ * be skippable. `judgeAccountHealth` decides from the access token and a live
+ * API probe, and returns from six different places; `applyRefreshTokenCeiling`
+ * then applies the wall behind that token. Applying the ceiling at each of
+ * those returns instead would mean one of them eventually forgets.
  */
 export async function checkAccountHealth(account: SocialAccount): Promise<HealthCheckResult> {
+  return applyRefreshTokenCeiling(await judgeAccountHealth(account), account);
+}
+
+async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckResult> {
   const result: HealthCheckResult = {
     accountId: account.id,
     platform: account.platform,
@@ -255,6 +266,51 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
 }
 
 /**
+ * A working access token still cannot outlive the refresh token behind it.
+ *
+ * LinkedIn and Pinterest roll `expiresAt` forward on every refresh, so the
+ * judgement above sees ~60 days of runway indefinitely and answers `healthy`
+ * right up to the day the one-year refresh token dies. The account then fails
+ * to refresh and flips straight to `needs_reconnection`, with the first warning
+ * arriving after the fact.
+ *
+ * This is the only place that knows the wall exists, so it only ever makes the
+ * verdict worse, never better: an account already `expired` or
+ * `needs_reconnection` for its own reasons stays that way.
+ */
+function applyRefreshTokenCeiling(
+  result: HealthCheckResult,
+  account: SocialAccount,
+): HealthCheckResult {
+  const ceiling = account.refreshTokenExpiresAt;
+  if (!ceiling || !hasRefreshTokenCeiling(account.platform)) {
+    return result;
+  }
+
+  const ceilingDate = ceiling instanceof Date
+    ? ceiling
+    : (ceiling as { toDate: () => Date }).toDate();
+  const daysLeft = (ceilingDate.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+
+  if (daysLeft <= 0) {
+    // Past the wall. No refresh can succeed, so this is the user's to fix.
+    result.isHealthy = false;
+    result.tokenHealthStatus = 'needs_reconnection';
+    result.error = result.error ?? 'Refresh token has expired; the account must be reconnected';
+    return result;
+  }
+
+  if (
+    daysLeft <= expiringSoonThresholdDays(account.platform) &&
+    result.tokenHealthStatus === 'healthy'
+  ) {
+    result.tokenHealthStatus = 'expiring_soon';
+  }
+
+  return result;
+}
+
+/**
  * Days before expiry at which a connection is flagged `expiring_soon`.
  *
  * Platforms whose tokens we can refresh unattended get a long runway: the
@@ -302,6 +358,7 @@ export async function checkAllAccountsHealth(): Promise<{
       connectedAt: data.connectedAt?.toDate(),
       lastSyncAt: data.lastSyncAt?.toDate(),
       expiresAt: data.expiresAt?.toDate(),
+      refreshTokenExpiresAt: data.refreshTokenExpiresAt?.toDate(),
       lastHealthCheckAt: data.lastHealthCheckAt?.toDate(),
     } as SocialAccount;
   });

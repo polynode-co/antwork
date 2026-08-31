@@ -299,6 +299,14 @@ export interface SocialAccount {
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
   expiresAt?: Date;
+  /**
+   * When the REFRESH token dies, for platforms where it has a life of its own.
+   *
+   * `expiresAt` is the access token and rolls forward on every refresh;
+   * this does not move, because refreshing does not extend it. Set once at the
+   * OAuth callback and never rewritten. See `lib/socials/refresh-token-ceiling`.
+   */
+  refreshTokenExpiresAt?: Date;
   tokenHealthStatus?: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection'; // Token health status
   lastHealthCheckAt?: Date; // Last time token health was validated
   webhookUrl?: string; // Webhook URL for platforms that support webhooks

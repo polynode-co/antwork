@@ -1,3 +1,4 @@
+import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
@@ -204,6 +205,13 @@ export async function GET(request: NextRequest) {
       lastSyncAt: admin.firestore.Timestamp.now(),
       accessToken: access_token,
       expiresAt: expiresAt, // Always set expiration
+      // The one-year wall, which `expiresAt` above is not: that is the access
+      // token and every refresh rolls it forward. Pinterest does not extend a
+      // refresh token by using it, so this is the date the user has to act.
+      refreshTokenExpiresAt: (() => {
+        const ceiling = refreshTokenCeilingFrom('pinterest', new Date(now));
+        return ceiling ? admin.firestore.Timestamp.fromDate(ceiling) : null;
+      })(),
       tokenHealthStatus: 'healthy',
     };
 

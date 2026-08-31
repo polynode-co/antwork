@@ -120,11 +120,28 @@ describe('a failed refresh leaves something to recover', () => {
 describe('an account only the user can fix produces a signal', () => {
   const CRON = read('src/app/api/cron/health-check/route.ts');
 
-  it('emits on both terminal branches, not just one', () => {
-    // Two ways an account ends up needing its owner: refresh was impossible,
-    // or refresh was attempted and failed. Covering one and not the other is
-    // how half the population stays silent.
-    expect((CRON.match(/SOCIAL_ACCOUNT_TOKEN_EXPIRING/g) ?? []).length).toBe(2);
+  it('emits on every branch that ends with the user, not just the loud ones', () => {
+    // Three ways an account ends up needing its owner:
+    //   1. refresh was impossible for this platform,
+    //   2. refresh was attempted and failed,
+    //   3. refresh SUCCEEDED and the account is still `expiring_soon`.
+    //
+    // The third is the quiet one and it covers every annual platform. TikTok
+    // pins `expiresAt` to its 1-year refresh-token life on purpose; LinkedIn
+    // and Pinterest carry `refreshTokenExpiresAt` for the same reason. For the
+    // last 30 days of that year the access token refreshes perfectly every
+    // night while the deadline it cannot move keeps approaching. Covering only
+    // the first two means those users are told when the year runs out, not before.
+    expect((CRON.match(/SOCIAL_ACCOUNT_TOKEN_EXPIRING/g) ?? []).length).toBe(3);
+  });
+
+  it('the quiet branch keys off the revalidation, not the stale status', () => {
+    // It has to read the health computed AFTER the refresh. Reading the
+    // pre-refresh status would emit for every ordinary account whose token was
+    // expiring and has just been renewed — which is most of them, nightly.
+    const branch = CRON.slice(CRON.indexOf('A refresh that worked and did not help'));
+    const guard = branch.slice(0, branch.indexOf('captureServer'));
+    expect(guard).toContain("revalidation.tokenHealthStatus === 'expiring_soon'");
   });
 
   it('says whether reconnecting is the only remedy', () => {

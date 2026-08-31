@@ -168,6 +168,7 @@ export async function GET() {
             connectedAt: accountData?.connectedAt?.toDate(),
             lastSyncAt: accountData?.lastSyncAt?.toDate(),
             expiresAt: accountData?.expiresAt?.toDate(),
+            refreshTokenExpiresAt: accountData?.refreshTokenExpiresAt?.toDate(),
             lastHealthCheckAt: accountData?.lastHealthCheckAt?.toDate(),
           } as SocialAccount;
           
@@ -179,8 +180,16 @@ export async function GET() {
           // that the account, the owner and the days remaining are all in hand
           // here, which is why this job is the right home rather than the
           // nightly refresh cron.
-          const daysLeft = account.expiresAt
-            ? Math.ceil((account.expiresAt.getTime() - Date.now()) / 86_400_000)
+          //
+          // Counted from whichever runs out FIRST. On LinkedIn and Pinterest
+          // `expiresAt` is the ~60-day access token and rolls forward on every
+          // refresh, so on its own it would report two months of runway on the
+          // day the one-year refresh token dies.
+          const deadlines = [account.expiresAt, account.refreshTokenExpiresAt]
+            .filter((d): d is Date => d instanceof Date)
+            .map((d) => d.getTime());
+          const daysLeft = deadlines.length
+            ? Math.ceil((Math.min(...deadlines) - Date.now()) / 86_400_000)
             : null;
 
           // Attempt token refresh for platforms that support it
@@ -250,7 +259,36 @@ export async function GET() {
               
               if (revalidation.isHealthy) {
                 console.log(`✓ Confirmed refreshed token is valid for ${account.accountName} (${account.platform}) [accountId: ${account.id}]`);
-              } else {
+              }
+
+              // A refresh that worked and did not help.
+              //
+              // The two emits below fire when refreshing FAILED, which is at or
+              // after death. That is the whole warning for a platform whose
+              // deadline a refresh cannot move: TikTok pins `expiresAt` to its
+              // 1-year refresh-token life on purpose, and LinkedIn and
+              // Pinterest now carry `refreshTokenExpiresAt` for the same
+              // reason. Every night for the last 30 days of that year the
+              // access token refreshes perfectly, the account stays
+              // `expiring_soon`, and nobody is told until the year runs out.
+              //
+              // So: still `expiring_soon` after a successful refresh means the
+              // refresh cannot fix what is expiring, and only the user can. The
+              // workflow's per-person-and-platform mask collapses the run of
+              // nightly emits into one send.
+              if (revalidation.tokenHealthStatus === 'expiring_soon') {
+                await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
+                  platform: account.platform,
+                  account_id: account.id,
+                  account_name: account.accountName ?? null,
+                  workspace_id: account.workspaceId ?? null,
+                  days_left: daysLeft,
+                  health: revalidation.tokenHealthStatus,
+                  refresh_possible: true,
+                });
+              }
+
+              if (!revalidation.isHealthy) {
                 console.warn(`⚠ Refreshed token still failing validation for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${revalidation.error}`);
               }
             } else {

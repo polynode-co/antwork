@@ -1,3 +1,4 @@
+import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
@@ -348,6 +349,7 @@ export async function GET(request: NextRequest) {
           .limit(1)
           .get();
 
+        const ceiling = refreshTokenCeilingFrom('linkedin');
         const accountData: Record<string, unknown> = {
           workspaceId,
           accountName: firstAccount.name,
@@ -358,6 +360,13 @@ export async function GET(request: NextRequest) {
           lastSyncAt: admin.firestore.Timestamp.now(),
           accessToken: access_token,
           expiresAt,
+          // The one-year wall. `expiresAt` above is the ~60-day ACCESS token
+          // and moves forward on every refresh; this does not, because
+          // LinkedIn does not extend a refresh token by using it. Without it
+          // the account reads healthy until the day refresh starts failing.
+          refreshTokenExpiresAt: ceiling
+            ? admin.firestore.Timestamp.fromDate(ceiling)
+            : null,
           tokenHealthStatus: 'healthy',
         };
 
