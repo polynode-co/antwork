@@ -6,6 +6,7 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, reportUiError } from "../../_shared/ui-bridge";
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, PLATFORM_SVG, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
+import { buildBackBar } from "../../_shared/back-bar";
 
 // Pre-load social accounts so the post-card detail modal can show the
 // real author block on first paint (no "Your account" placeholder flash).
@@ -466,6 +467,8 @@ function calendarPostToPayload(post: CalendarPost, date: string): PostPayload {
 
 function closeDetail() {
   document.getElementById("detail-overlay")!.classList.remove("visible");
+  document.getElementById("calendar-wrapper")!.classList.remove("detail-open");
+  document.getElementById("detail-back")!.innerHTML = "";
   if (detailController) {
     detailController.destroy();
     detailController = null;
@@ -474,14 +477,25 @@ function closeDetail() {
 
 async function showDetail(post: CalendarPost, date: string) {
   const overlay = document.getElementById("detail-overlay")!;
+  const wrapper = document.getElementById("calendar-wrapper")!;
   const cardHost = document.getElementById("detail-card-host")!;
 
   overlay.classList.add("visible");
+  wrapper.classList.add("detail-open");
+  // The grid may have been scrolled to a week in the middle of the month when
+  // the event was clicked; a page that opens mid-content reads broken.
+  wrapper.scrollTop = 0;
+
+  const back = document.getElementById("detail-back")!;
+  back.innerHTML = "";
+  back.appendChild(buildBackBar({ to: "Calendar", onBack: closeDetail }));
+
   cardHost.innerHTML = "";
 
   detailController = mountPostCard(cardHost, calendarPostToPayload(post, date), {
     editable: true,
-    onClose: closeDetail,
+    // No onClose: the back bar is the way out, and an X in the card's corner
+    // beside it would be a second control for one action.
     seedAccounts: cachedAccounts,
   });
 
@@ -496,11 +510,8 @@ async function showDetail(post: CalendarPost, date: string) {
   }
 }
 
-// Backdrop click + Escape close. The post-card supplies its own Close
-// button via the `onClose` option above.
-document.getElementById("detail-overlay")!.addEventListener("click", (e) => {
-  if (e.target === e.currentTarget) closeDetail();
-});
+// The back bar is the pointer route out; Escape is the keyboard one. There is
+// no backdrop to click any more — that was the overlay's only other exit.
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeDetail();
 });

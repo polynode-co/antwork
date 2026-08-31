@@ -377,50 +377,24 @@
         font-size: 13px;
       }
 
-      /* ── Detail overlay ─────────────────────────────────────────────
-         Renders centered on top of the list when a row is clicked. The card
-         has a fixed height matching the list's natural footprint, so opening
-         / closing the modal NEVER changes the iframe height. */
-      #detail {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.7);
-        backdrop-filter: blur(4px);
-        z-index: 10;
-        align-items: center;
-        justify-content: center;
-      }
-      #detail.visible { display: flex; }
-      .detail-card {
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        max-width: 640px;
-        width: calc(100% - 32px);
-        /* FIXED height, not just a cap: the card mounts optimistically from
-           slim row data and re-renders taller ~1-2s later when get_post lands
-           (full text, hashtags, publish links). With content-driven height
-           the modal visibly stretched at that moment. A fixed frame opens at
-           its final size on first paint; content scrolls inside. */
-        height: var(--app-max-height);
-        max-height: var(--app-max-height);
-        overflow: auto;
-      }
-      .detail-body { padding: 0 0 4px; }
+      /* ── Detail page ────────────────────────────────────────────────
+         Was a centred overlay on a blurred backdrop. In a chat that reads as
+         a dialog on top of a dialog — the host already framed this app in a
+         panel — and it left the list dimmed behind glass with no way back
+         except an X in the corner. Now it is a page: it replaces the list
+         inside the same card, headed by a back bar where the meta strip was.
 
-      /* When the post-card opens its media picker, the picker IS the modal
-         surface (its own background, border, header, internal scroll). Stack
-         the detail-card chrome on top of it and you get a card-in-a-card with
-         two scrollbars. Strip the wrapper's chrome + cap when picker-open is
-         active so the picker becomes the sole visible card. */
-      .detail-card:has(.post-card-root.picker-open) {
-        background: transparent;
-        border: 0;
-        height: auto;
-        max-height: none;
-        overflow: visible;
-      }
-      .detail-card:has(.post-card-root.picker-open) .detail-body { padding: 0; }
+         Nothing here sets a height. The card's own `max-height` already caps
+         the iframe, so the page scrolls in the same box the list does. The
+         old fixed height existed to stop the overlay resizing the iframe when
+         `get_post` landed with the full text; in flow that is just content
+         growing inside a capped scroller. */
+      #detail { display: none; }
+      #detail.visible { display: block; }
+      /* One view at a time. Everything that isn't the detail page is the list,
+         and hiding it here means neither view has to know about the other. */
+      #wrapper.detail-open > :not(#detail) { display: none; }
+      .detail-body { padding: 0 0 4px; }
 
       @media (max-width: 560px) {
         body { padding: 0 0 4px; }
@@ -496,10 +470,11 @@
           </button>
         </div>
       </div>
-    </div>
 
-    <div id="detail" data-mcp-modal>
-      <div class="detail-card">
+      <!-- The detail PAGE. Inside the card, not floating over it: opening a
+           post swaps what the card is showing, the way a page does. -->
+      <div id="detail">
+        <div id="detail-back"></div>
         <div id="detail-body" class="detail-body"></div>
       </div>
     </div>

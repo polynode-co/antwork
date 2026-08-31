@@ -190,34 +190,21 @@
         text-overflow: ellipsis;
       }
 
-      /* Detail overlay */
-      #detail {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.7);
-        backdrop-filter: blur(4px);
-        z-index: 10;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-      }
-      #detail.visible { display: flex; }
+      /* ── Detail page ────────────────────────────────────────────────
+         Was a centred overlay on a blurred backdrop; now it replaces the grid
+         inside the same card, headed by a back bar. Same move as posts-table
+         and calendar — all three read as a dialog stacked on the host's own
+         panel.
+
+         No cap here: `#wrapper` already caps the card and scrolls, so the
+         page lives in the box the grid lives in. */
+      #detail { display: none; }
+      #detail.visible { display: block; }
+      /* One view at a time — everything that isn't the detail page is the
+         grid, so neither view needs to know about the other. */
+      #wrapper.detail-open > :not(#detail) { display: none; }
       .detail-card {
         position: relative;
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        max-width: 720px;
-        width: 100%;
-        /* Capped so opening / closing the modal doesn't change the iframe
-           height. Same cap as posts-table / calendar modals — keeps the
-           visual experience consistent across MCP apps and prevents the
-           feedback loop a vh-relative cap would create with the host's
-           modal-aware size reporter. */
-        max-height: var(--app-max-height);
-        overflow: auto;
-        padding: 0;
       }
       /* Top-right floating actions over the preview — same icon-only
          vocabulary as the post-card and picker. Dark backdrop so they read
@@ -403,9 +390,12 @@
       </div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty-state" style="display:none;">No media here yet.</div>
-    </div>
-    <div id="detail" data-mcp-modal>
-      <div class="detail-card">
+
+      <!-- The detail PAGE. Inside the card, not floating over it: opening an
+           item swaps what the card is showing, the way a page does. -->
+      <div id="detail">
+        <div id="detail-back"></div>
+        <div class="detail-card">
         <div class="detail-actions">
           <button id="btn-preview" class="detail-icon-btn" type="button" title="Preview full size" aria-label="Preview full size">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -424,16 +414,12 @@
               <path d="M14 11v6" />
             </svg>
           </button>
-          <button id="btn-close" class="detail-icon-btn" type="button" title="Close" aria-label="Close">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
         </div>
-        <div id="detail-preview" class="detail-preview"></div>
-        <div class="detail-body">
-          <div id="detail-title" class="detail-title"></div>
-          <div id="detail-meta"></div>
+          <div id="detail-preview" class="detail-preview"></div>
+          <div class="detail-body">
+            <div id="detail-title" class="detail-title"></div>
+            <div id="detail-meta"></div>
+          </div>
         </div>
       </div>
     </div>

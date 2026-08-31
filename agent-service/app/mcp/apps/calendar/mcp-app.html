@@ -309,49 +309,25 @@
       .empty-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
       .empty-copy { font-size: 13px; line-height: 20px; color: var(--text-dim); text-align: center; }
 
-      /* ── Detail overlay ────────────────────────────────────────────── */
-      #detail-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.6);
-        backdrop-filter: blur(4px);
-        z-index: 100;
-        justify-content: center;
-        align-items: center;
-      }
-      #detail-overlay.visible { display: flex; }
-      /* Panel chrome is intentionally minimal — the shared post-card brings
-         its own meta bar, tabs, body styling, and Close button. We just
-         provide a centered, scroll-capped container for it. */
-      #detail-panel {
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        max-width: 640px;
-        width: 100%;
-        /* FIXED height, not just a cap: calendar events carry only a text
-           snippet and no media, so the card mounts small and re-renders taller
-           ~1-2s later when get_post lands. With content-driven height the
-           panel visibly stretched at that moment. A fixed frame opens at its
-           final size on first paint; content scrolls inside. */
-        height: var(--app-max-height);
-        max-height: var(--app-max-height);
-        overflow: auto;
-        padding: 14px;
-      }
-      /* When the post-card opens its media picker, the picker IS the modal
-         surface (own background, border, header, internal scroll). Stack the
-         panel chrome on top of it and you get a card-in-a-card with two
-         scrollbars. Strip the panel's chrome + cap when picker-open is active
-         so the picker becomes the sole visible card. */
-      #detail-panel:has(.post-card-root.picker-open) {
-        background: transparent;
-        border: 0;
-        height: auto;
-        max-height: none;
-        overflow: visible;
-        padding: 0;
-      }
+      /* ── Detail page ────────────────────────────────────────────────
+         Was a centred overlay on a blurred backdrop; now it replaces the
+         calendar inside the same card, headed by a back bar. Three apps grew
+         the same overlay independently and all three read as a dialog stacked
+         on the host's own panel.
+
+         No height here. The card's `max-height` already caps the iframe, so
+         the page scrolls in the box the grid scrolls in. The old fixed height
+         existed to stop the overlay stretching when `get_post` landed with
+         the full text; in flow that is content growing inside a scroller. */
+      #detail-overlay { display: none; }
+      #detail-overlay.visible { display: block; }
+      /* One view at a time — everything that isn't the detail page is the
+         calendar, so neither view needs to know about the other. */
+      #calendar-wrapper.detail-open > :not(#detail-overlay) { display: none; }
+      /* No inset. The panel is the page's body, not a frame around it — 14px
+         of padding here put the post card in a card, which is the nesting
+         this whole change was undoing. Flush, like posts-table. */
+      #detail-panel { padding: 0; }
 
       /* ── Loading ───────────────────────────────────────────────────── */
       #loading {
@@ -379,15 +355,6 @@
         .cal-meta, .cal-nav { position: static; }
         .agenda-state-label { display: none; }
         .agenda-title { font-size: 13px; }
-
-        #detail-panel {
-          width: 100%;
-          max-width: 100%;
-          max-height: 800px;
-          border-radius: 0;
-          border: none;
-          padding: 0;
-        }
       }
     </style>
   </head>
@@ -448,15 +415,16 @@
         <div class="empty-title" id="cal-empty-title"></div>
         <div class="empty-copy">Ask me to draft something and it will show up here.</div>
       </div>
-    </div>
 
-    <div id="detail-overlay" data-mcp-modal>
-      <div id="detail-panel">
-        <!-- Post preview is rendered by the shared post-card component (the
-             same one the posts-table modal uses) so every surface shows the
-             same card. The card supplies its own meta bar, tabs, and Close
-             button — see _shared/post-card.ts. -->
-        <div id="detail-card-host"></div>
+      <!-- The detail PAGE. Inside the card, not floating over it: opening an
+           event swaps what the card is showing, the way a page does. The
+           shared post-card supplies its own meta bar, tabs and body — see
+           _shared/post-card.ts. -->
+      <div id="detail-overlay">
+        <div id="detail-back"></div>
+        <div id="detail-panel">
+          <div id="detail-card-host"></div>
+        </div>
       </div>
     </div>
 

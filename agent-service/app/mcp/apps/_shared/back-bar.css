@@ -1,0 +1,76 @@
+/* Back bar — the header of a detail PAGE.
+ *
+ * The detail views used to be centred overlays on a blurred backdrop. In a
+ * chat that reads as a dialog stacked on a dialog: the host already framed the
+ * app in a panel, and floating a second panel over it left the list dimmed
+ * behind glass with no way back except an X in a corner.
+ *
+ * So detail is a page now. It replaces the list inside the same card, and this
+ * bar sits where the meta strip was, saying where you are and how to leave.
+ * Same geometry as `.meta-strip` in every app that has one, because it takes
+ * that strip's place and a different height would make the swap read as a jump.
+ */
+
+.back-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--bg);
+  border-bottom: 1.5px solid var(--border-2);
+}
+
+.back-btn {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-meta);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  padding: 4px 7px 4px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .back-btn:hover {
+    color: var(--text);
+    background: var(--bg-3);
+    border-color: var(--border-2);
+  }
+}
+.back-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.back-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back-bar-spacer { flex: 1; }
+
+/* Optional right-hand context — what you're looking at, in the meta voice. */
+.back-bar-context {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

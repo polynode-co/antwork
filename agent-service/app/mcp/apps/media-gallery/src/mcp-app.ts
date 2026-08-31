@@ -6,6 +6,7 @@
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
 import { openLightbox, type LightboxItem } from "../../_shared/lightbox";
+import { buildBackBar } from "../../_shared/back-bar";
 
 // External-link glyph used on the corner button on video tiles. Stroke-based
 // so it inherits color from currentColor (white on the dark overlay).
@@ -283,17 +284,24 @@ function openDetail(item: MediaItem) {
   deleteBtn.disabled = false;
 
   $("detail").classList.add("visible");
+  $("wrapper").classList.add("detail-open");
+  // The grid may have been scrolled well down when the tile was clicked, and a
+  // page that opens mid-content reads broken.
+  $("wrapper").scrollTop = 0;
+  const back = $("detail-back");
+  back.innerHTML = "";
+  back.appendChild(buildBackBar({ to: "Library", onBack: closeDetail }));
 }
 
 function closeDetail() {
   $("detail").classList.remove("visible");
+  $("wrapper").classList.remove("detail-open");
+  $("detail-back").innerHTML = "";
   activeItem = null;
 }
 
-$("btn-close").addEventListener("click", closeDetail);
-$("detail").addEventListener("click", (e) => {
-  if (e.target === e.currentTarget) closeDetail();
-});
+// The back bar is the pointer route out; Escape is the keyboard one. The X in
+// the corner and the backdrop click both went with the overlay.
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeDetail();
 });

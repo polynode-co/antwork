@@ -11,6 +11,7 @@ import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, r
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { textLimitFor } from "../../_shared/platform-text-limits";
+import { buildBackBar } from "../../_shared/back-bar";
 
 // External-link glyph for the "view on platform" affordance on published rows.
 // Stroke-based so it inherits color from currentColor.
@@ -523,10 +524,17 @@ function openDetail(p: PostRow) {
 
   const detailEl = $("detail");
   detailEl.classList.add("visible");
-  // Modal is centered (CSS flex) with a fixed max-height matching the list's
-  // natural footprint. No row anchoring — that grew the iframe past 1000px
-  // when a row near the bottom of the page was clicked, which is exactly
-  // what we don't want.
+  $("wrapper").classList.add("detail-open");
+  // Back to the top of the card: the list may have been scrolled halfway down
+  // when the row was clicked, and a page that opens mid-content reads broken.
+  $("wrapper").scrollTop = 0;
+
+  const back = $("detail-back");
+  back.innerHTML = "";
+  // No context on the right: the post card directly below already prints the
+  // post id in its own header, and the two spellings disagreed on how much of
+  // the id to show. The bar's job is the exit.
+  back.appendChild(buildBackBar({ to: "Posts", onBack: closeDetail }));
 
   const detailBody = $("detail-body");
   detailBody.innerHTML = "";
@@ -543,7 +551,8 @@ function openDetail(p: PostRow) {
   const seedAccounts = Array.from(accountsById.values());
   const mountedController = mountPostCard(cardHost, initial, {
     editable: true,
-    onClose: closeDetail,
+    // No onClose: the back bar is the way out now, and an X in the card's
+    // corner beside it would be a second control for one action.
     seedAccounts,
     onSaved: (fresh) => {
       detailCache.set(id, fresh);
@@ -582,18 +591,16 @@ function closeDetail() {
   detailRequestToken++;
   const detailEl = $("detail");
   detailEl.classList.remove("visible");
+  $("wrapper").classList.remove("detail-open");
+  $("detail-back").innerHTML = "";
   if (detailController) {
     detailController.destroy();
     detailController = null;
   }
 }
 
-// Close button is rendered by the post-card actions row (see `onClose` opt
-// passed to mountPostCard). Backdrop click + Escape are the keyboard/mouse
-// equivalents.
-$("detail").addEventListener("click", (e) => {
-  if (e.target === e.currentTarget) closeDetail();
-});
+// The back bar is the pointer route out; Escape is the keyboard one. There is
+// no backdrop to click any more — that was the overlay's only other exit.
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeDetail();
 });
