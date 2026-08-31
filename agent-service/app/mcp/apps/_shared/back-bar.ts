@@ -20,23 +20,32 @@ export interface BackBarOptions {
   onBack: () => void;
 }
 
-export function buildBackBar(opts: BackBarOptions): HTMLElement {
-  const bar = document.createElement("div");
-  bar.className = "back-bar";
-
+/**
+ * The control on its own, for a surface that already has a strip to put it in.
+ *
+ * The post card's meta bar is that surface: it is the page's own header, so it
+ * takes the button rather than growing a second bar above itself.
+ */
+export function buildBackButton(to: string, onBack: () => void): HTMLButtonElement {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "back-btn";
-  btn.setAttribute("aria-label", `Back to ${opts.to}`);
+  btn.setAttribute("aria-label", `Back to ${to}`);
   btn.innerHTML = ICON_CHEVRON_LEFT;
   const label = document.createElement("span");
-  label.textContent = opts.to;
+  label.textContent = to;
   btn.appendChild(label);
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
-    opts.onBack();
+    onBack();
   });
-  bar.appendChild(btn);
+  return btn;
+}
+
+export function buildBackBar(opts: BackBarOptions): HTMLElement {
+  const bar = document.createElement("div");
+  bar.className = "back-bar";
+  bar.appendChild(buildBackButton(opts.to, opts.onBack));
 
   const spacer = document.createElement("span");
   spacer.className = "back-bar-spacer";

@@ -6,7 +6,6 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, reportUiError } from "../../_shared/ui-bridge";
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, PLATFORM_SVG, type PostCardController, type PostPayload, type SocialAccount } from "../../_shared/post-card";
-import { buildBackBar } from "../../_shared/back-bar";
 
 // Pre-load social accounts so the post-card detail modal can show the
 // real author block on first paint (no "Your account" placeholder flash).
@@ -468,7 +467,6 @@ function calendarPostToPayload(post: CalendarPost, date: string): PostPayload {
 function closeDetail() {
   document.getElementById("detail-overlay")!.classList.remove("visible");
   document.getElementById("calendar-wrapper")!.classList.remove("detail-open");
-  document.getElementById("detail-back")!.innerHTML = "";
   if (detailController) {
     detailController.destroy();
     detailController = null;
@@ -486,13 +484,11 @@ async function showDetail(post: CalendarPost, date: string) {
   // the event was clicked; a page that opens mid-content reads broken.
   wrapper.scrollTop = 0;
 
-  const back = document.getElementById("detail-back")!;
-  back.innerHTML = "";
-  back.appendChild(buildBackBar({ to: "Calendar", onBack: closeDetail }));
-
   cardHost.innerHTML = "";
 
   detailController = mountPostCard(cardHost, calendarPostToPayload(post, date), {
+    // In the card's own strip, not a bar above it — see MountPostCardOptions.
+    backTo: { to: "Calendar", onBack: closeDetail },
     editable: true,
     // No onClose: the back bar is the way out, and an X in the card's corner
     // beside it would be a second control for one action.

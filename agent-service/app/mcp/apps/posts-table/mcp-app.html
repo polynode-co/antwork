@@ -394,6 +394,17 @@
       /* One view at a time. Everything that isn't the detail page is the list,
          and hiding it here means neither view has to know about the other. */
       #wrapper.detail-open > :not(#detail) { display: none; }
+      /* One card, not two. The post card brings its own shell — ink edge,
+         4px corners, the hard lift — and its meta strip now carries the back
+         control, so this app's shell around it drew a card inside a card. It
+         steps back for the detail page and returns for the list. The scroll
+         cap stays: it is what keeps the iframe from growing. */
+      #wrapper.detail-open {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
       .detail-body { padding: 0 0 4px; }
 
       @media (max-width: 560px) {
@@ -474,7 +485,6 @@
       <!-- The detail PAGE. Inside the card, not floating over it: opening a
            post swaps what the card is showing, the way a page does. -->
       <div id="detail">
-        <div id="detail-back"></div>
         <div id="detail-body" class="detail-body"></div>
       </div>
     </div>

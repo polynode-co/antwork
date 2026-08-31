@@ -11,7 +11,6 @@ import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, r
 import { awaitSeededAccounts } from "../../_shared/seeded-accounts";
 import { mountPostCard, extractPost, type PostCardController, type PostPayload } from "../../_shared/post-card";
 import { textLimitFor } from "../../_shared/platform-text-limits";
-import { buildBackBar } from "../../_shared/back-bar";
 
 // External-link glyph for the "view on platform" affordance on published rows.
 // Stroke-based so it inherits color from currentColor.
@@ -529,13 +528,6 @@ function openDetail(p: PostRow) {
   // when the row was clicked, and a page that opens mid-content reads broken.
   $("wrapper").scrollTop = 0;
 
-  const back = $("detail-back");
-  back.innerHTML = "";
-  // No context on the right: the post card directly below already prints the
-  // post id in its own header, and the two spellings disagreed on how much of
-  // the id to show. The bar's job is the exit.
-  back.appendChild(buildBackBar({ to: "Posts", onBack: closeDetail }));
-
   const detailBody = $("detail-body");
   detailBody.innerHTML = "";
   const cardHost = el("div", { class: "detail-card-host" });
@@ -551,8 +543,10 @@ function openDetail(p: PostRow) {
   const seedAccounts = Array.from(accountsById.values());
   const mountedController = mountPostCard(cardHost, initial, {
     editable: true,
-    // No onClose: the back bar is the way out now, and an X in the card's
-    // corner beside it would be a second control for one action.
+    // The exit lives in the card's own meta strip. It used to be a bar above
+    // the card, inside this app's shell — which drew a card inside a card, and
+    // two back arrows once the media picker opened its own.
+    backTo: { to: "Posts", onBack: closeDetail },
     seedAccounts,
     onSaved: (fresh) => {
       detailCache.set(id, fresh);
@@ -592,7 +586,6 @@ function closeDetail() {
   const detailEl = $("detail");
   detailEl.classList.remove("visible");
   $("wrapper").classList.remove("detail-open");
-  $("detail-back").innerHTML = "";
   if (detailController) {
     detailController.destroy();
     detailController = null;

@@ -324,10 +324,22 @@
       /* One view at a time — everything that isn't the detail page is the
          calendar, so neither view needs to know about the other. */
       #calendar-wrapper.detail-open > :not(#detail-overlay) { display: none; }
+      /* One card, not two — same reason as posts-table: the post card brings
+         its own shell and its strip now carries the back control, so this
+         app's shell around it was a card inside a card. */
+      #calendar-wrapper.detail-open {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
       /* No inset. The panel is the page's body, not a frame around it — 14px
          of padding here put the post card in a card, which is the nesting
          this whole change was undoing. Flush, like posts-table. */
-      #detail-panel { padding: 0; }
+      /* 4px at the bottom, and only there: the card's lift shadow is painted
+         outside its border box and `#calendar-wrapper`'s overflow clips at its
+         padding box. Same fix as posts-table's `.detail-body`. */
+      #detail-panel { padding: 0 0 4px; }
 
       /* ── Loading ───────────────────────────────────────────────────── */
       #loading {
@@ -421,7 +433,6 @@
            shared post-card supplies its own meta bar, tabs and body — see
            _shared/post-card.ts. -->
       <div id="detail-overlay">
-        <div id="detail-back"></div>
         <div id="detail-panel">
           <div id="detail-card-host"></div>
         </div>

@@ -14,7 +14,7 @@ import "./post-card.css";
 import { callServerTool, getHostCapabilities, openLink, reportUiError, ToolResultError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
 import { mountDateTimePicker } from "./datetime-picker";
-import { buildBackBar } from "./back-bar";
+import { buildBackBar, buildBackButton } from "./back-bar";
 import { textLimitFor } from "./platform-text-limits";
 
 export interface PostPayload {
@@ -107,6 +107,17 @@ export interface MountPostCardOptions {
    * list_social_accounts call in the background to stay fresh.
    */
   seedAccounts?: SocialAccount[];
+  /**
+   * Put the exit in the card's own meta strip, naming where it lands.
+   *
+   * The hosts that show a post as a page — posts-table, calendar — used to
+   * stack their own back bar above the card, which drew two boxes: their shell
+   * with a "‹ POSTS" bar, and the card's shell under it with its own strip. So
+   * a detail page was a card inside a card, and opening the media picker made
+   * it two back arrows deep. The card is the page; its strip is where the exit
+   * belongs, exactly as the media picker already does it.
+   */
+  backTo?: { to: string; onBack: () => void };
 }
 
 export interface PostCardController {
@@ -479,6 +490,13 @@ export function mountPostCard(
   // as icon-only buttons. The footer is reserved for commitment actions
   // (Save/Cancel), so the user never has to hunt for them while editing.
   const headerActions = el("div", { class: "header-actions" });
+  // Leads the strip: the exit is the first thing on the row, in the corner
+  // every other page in these apps puts it.
+  if (opts.backTo) {
+    metaBar.appendChild(
+      buildBackButton(opts.backTo.to, opts.backTo.onBack),
+    );
+  }
   metaBar.appendChild(statusEl);
   metaBar.appendChild(whenEl);
   metaBar.appendChild(idEl);
