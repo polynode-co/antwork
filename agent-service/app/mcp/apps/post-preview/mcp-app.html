@@ -13,12 +13,13 @@
          than of the panel. The host already insets the iframe; a second
          inset just spends the width. Only the 4px the lift shadow needs is
          left, and the canvas is white so even that reads as the host's own
-         surface rather than a cream page of ours. */
+         surface rather than a cream page of ours.
+         That 4px lives on #wrapper, not here — see below. */
       body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         background: var(--app-canvas);
         color: var(--text);
-        padding: 0 0 4px;
+        padding: 0;
       }
       /* Full width, like every other MCP app. This one held a 640px reading
          column for a while on the theory that a post preview should be as
@@ -30,7 +31,25 @@
          the host iframe. Matches the post-detail-modal / media-gallery /
          calendar max-height. Short posts stay short (max-height, not
          height). */
-      #wrapper { display: none; width: 100%; max-height: var(--app-max-height); overflow-y: auto; }
+      /* The 4px of bottom room is HERE, on the scroll container, not on the
+         body.
+         `.card-shell` carries the design's hard offset (`0 3px 0 0 lift`) like
+         every other panel, but a shadow is painted outside the border box and
+         an ancestor's `overflow` clips it at that ancestor's PADDING box. So
+         with `padding: 0` this element cut the card's bottom edge flat, and
+         the space the body was reserving sat below the clip, where nothing
+         could ever be drawn. posts-table gets away with the same `overflow-y:
+         auto` because its shell is on the scroll container itself — an
+         element's own shadow is not clipped by its own overflow. Here the
+         shell is a descendant, so the room has to be inside. Same value and
+         reason as `.detail-body` in posts-table. */
+      #wrapper {
+        display: none;
+        width: 100%;
+        max-height: var(--app-max-height);
+        overflow-y: auto;
+        padding: 0 0 4px;
+      }
       #loading { text-align: center; padding: 40px 16px; color: var(--text-mute); font-size: 13px; }
     </style>
   </head>
