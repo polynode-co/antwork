@@ -10,9 +10,13 @@
 // segment. The clock geometry is copied from that file rather than re-derived,
 // so the two faces are the same face.
 //
-// Expands inline instead of floating: `.card-shell` is `overflow: hidden`
-// inside an iframe capped at `--app-max-height`, so a popover is clipped by
-// two boxes it cannot escape.
+// The panel FLOATS over the card. It used to expand inline under the triggers,
+// which was the only thing that worked while the panel lived inside
+// `.card-shell` — that box is `overflow: hidden`, so an absolutely-positioned
+// child is clipped by it. The fix is not to un-clip the shell but to parent the
+// panel one level above it, on `.post-card-root`, which is `position: relative`
+// and clips nothing. Out of flow it adds no height, so opening the calendar no
+// longer pushes the action bar down and grows the host iframe by ~340px.
 
 import "./datetime-picker.css";
 
@@ -128,16 +132,89 @@ export function mountDateTimePicker(
   const root = h("div", { class: "dtp" });
   const dateBtn = h("button", { class: "dtp-trigger", type: "button" }) as HTMLButtonElement;
   const timeBtn = h("button", { class: "dtp-trigger", type: "button" }) as HTMLButtonElement;
-  // The panel needs a full-width line to sit on, and its own width once it is
-  // there. One element cannot do both in a flex row: `flex-basis: 100%` is
-  // what wraps it, and any max-width that then narrows it also stops it
-  // wrapping. So the line is one element and the panel is another.
-  const panelLine = h("div", { class: "dtp-panel-line" });
+  // `data-mcp-modal` is the ui-bridge's marker for out-of-flow content: it
+  // folds the panel's rendered height into the size the iframe reports. Placed
+  // as below it never needs to — the panel is laid out inside the card's own
+  // box — but a card shorter than the panel would otherwise clip it silently.
+  const pop = h("div", { class: "dtp-pop", "data-mcp-modal": "" });
   const panel = h("div", { class: "dtp-panel" });
-  panelLine.appendChild(panel);
-  panelLine.style.display = "none";
-  root.append(dateBtn, timeBtn, panelLine);
+  pop.appendChild(panel);
+  root.append(dateBtn, timeBtn);
   host.appendChild(root);
+
+  /**
+   * The card this picker belongs to. The popover is parented here rather than
+   * to `host`, because everything between the two is inside `.card-shell` and
+   * that box is `overflow: hidden`.
+   *
+   * Resolved on open, not at mount: the caller builds the whole schedule row
+   * and appends it afterwards, so at mount time `host` is still detached and
+   * `closest()` answers null. Falling back to `host` then parents the panel
+   * inside the clipped shell AND measures against a 48px-tall row, which puts
+   * the panel wherever that arithmetic lands.
+   */
+  function layerOf(): HTMLElement {
+    return (host.closest(".post-card-root") as HTMLElement | null) ?? host;
+  }
+
+  /** Gap between a trigger and the panel it opens. */
+  const GAP = 6;
+  let dismissBound = false;
+
+  /**
+   * Put the panel under its trigger, or above it when it would spill past the
+   * bottom of the card.
+   *
+   * Staying inside the card's box is the point: an absolutely-positioned child
+   * that overflows its containing block still enlarges the scrollable area the
+   * ui-bridge measures, which is the vertical growth this replaced.
+   */
+  function place() {
+    if (!open) return;
+    const trigger = open === "date" ? dateBtn : timeBtn;
+    const layerRect = layerOf().getBoundingClientRect();
+    const trigRect = trigger.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+
+    let top = trigRect.bottom - layerRect.top + GAP;
+    if (top + popRect.height > layerRect.height) {
+      const above = trigRect.top - layerRect.top - popRect.height - GAP;
+      top = above >= 0 ? above : Math.max(0, layerRect.height - popRect.height);
+    }
+
+    const left = Math.max(
+      0,
+      Math.min(trigRect.left - layerRect.left, layerRect.width - popRect.width),
+    );
+
+    pop.style.top = `${Math.round(top)}px`;
+    pop.style.left = `${Math.round(left)}px`;
+  }
+
+  function onOutsidePointerDown(event: Event) {
+    const target = event.target as Node | null;
+    if (!target) return;
+    // The triggers toggle themselves on `click`; closing here as well would
+    // land both and reopen the panel the same tap just closed.
+    if (pop.contains(target) || dateBtn.contains(target) || timeBtn.contains(target)) return;
+    setOpen(null);
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape") setOpen(null);
+  }
+
+  function bindDismiss(on: boolean) {
+    if (on === dismissBound) return;
+    dismissBound = on;
+    const fn = on ? "addEventListener" : "removeEventListener";
+    // Capture, so a handler inside the card that stops propagation cannot
+    // strand the panel open.
+    document[fn]("pointerdown", onOutsidePointerDown, true);
+    document[fn]("keydown", onKeyDown as EventListener);
+    window[fn]("resize", place);
+    window[fn]("scroll", place, true);
+  }
 
   function commit(next: string) {
     value = next;
@@ -189,13 +266,24 @@ export function mountDateTimePicker(
     open = next;
     panel.innerHTML = "";
     if (!next) {
-      panelLine.style.display = "none";
+      pop.remove();
+      bindDismiss(false);
       paintTriggers();
       return;
     }
-    panelLine.style.display = "";
     panel.appendChild(h("div", { class: "dtp-accent" }));
     panel.appendChild(next === "date" ? buildCalendar() : buildClock());
+    // It has no size until it is in the tree, and `place()` measures it.
+    const layer = layerOf();
+    if (pop.parentElement !== layer) {
+      // `renderCard()` rebuilds the schedule row — and with it this picker —
+      // but not the card root, so a popover left open by a previous instance
+      // would outlive the triggers that drive it. One picker per card.
+      layer.querySelectorAll(".dtp-pop").forEach((stale) => stale.remove());
+      layer.appendChild(pop);
+    }
+    place();
+    bindDismiss(true);
     paintTriggers();
   }
 
