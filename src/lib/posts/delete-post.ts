@@ -15,7 +15,7 @@ export interface DeletePostOptions {
    */
   deleteFromPlatforms?: boolean | string[];
   /**
-   * Keep the metrics_history subcollection and soft-delete the post instead of hard-deleting.
+   * Keep the post's engagement snapshots and soft-delete the post instead of hard-deleting.
    * Defaults to true for posts with status='published' so historical analytics survive deletion.
    */
   preserveAnalytics?: boolean;
@@ -35,29 +35,10 @@ export interface DeletePostResult {
   platformDeletionQueuedFor: string[];
 }
 
-async function deleteSubcollection(
-  parentRef: FirebaseFirestore.DocumentReference,
-  subcollection: string
-): Promise<number> {
-  const db = getAdminDb();
-  let total = 0;
-  while (true) {
-    const snapshot = await parentRef.collection(subcollection).limit(400).get();
-    if (snapshot.empty) break;
-    const batch = db.batch();
-    snapshot.docs.forEach(doc => batch.delete(doc.ref));
-    await batch.commit();
-    total += snapshot.size;
-    if (snapshot.size < 400) break;
-  }
-  return total;
-}
-
 /**
- * Delete a post's rows from the flat `post_metric_snapshots` mirror.
+ * Delete a post's engagement snapshots.
  *
- * Not a subcollection, so `deleteSubcollection` cannot reach it — the rows are
- * top-level and keyed `${postId}_${platform}_${date}`. Queried by `postId`
+ * The rows are top-level and keyed `${postId}_${platform}_${date}`. Queried by `postId`
  * rather than reconstructed from the id, because the platform set is not known
  * here and a post that changed binding has rows under more than one.
  *
@@ -106,10 +87,10 @@ function getPublishedPlatforms(post: ScheduledPost): SupportedPlatform[] {
 /**
  * Delete (or soft-delete) a post and cascade-clean its associated data.
  *
- * Cleans: pending Cloud Tasks, and (unless preserveAnalytics) BOTH homes of
- * the post's engagement history — the `metrics_history` subcollection and the
- * flat `post_metric_snapshots` mirror the warehouse syncs. Adding a third place
- * that stores metrics means adding a third delete here.
+ * Cleans: pending Cloud Tasks, and (unless preserveAnalytics) the post's
+ * engagement snapshots in `post_metric_snapshots`. That collection is the
+ * single home for them; adding a second place that stores metrics means adding
+ * a second delete here, which is the bug this comment exists to prevent.
  *
  * Optionally queues per-platform Cloud Tasks that remove the post from the
  * native social network (LinkedIn, X, etc.).
@@ -162,17 +143,12 @@ export async function deletePostWithCascade(
 
   // Engagement history — only when not preserving analytics.
   //
-  // TWO homes, so two deletes. `metrics_history` is the subcollection the
-  // rollup reads; `post_metric_snapshots` is the flat top-level mirror the
-  // PostHog warehouse syncs, which exists because the warehouse source cannot
-  // reach a subcollection. Deleting only the first left the mirror orphaned —
-  // and orphaned rows do not merely linger, they sync, so a hard-deleted post
-  // would keep reporting engagement in every SQL query over that table.
+  // One home: the flat, top-level `post_metric_snapshots`. It replaced the
+  // `metrics_history` subcollection, which the PostHog warehouse source could
+  // not reach. Orphaned rows here do not merely linger, they SYNC, so a
+  // hard-deleted post would keep reporting engagement in SQL with no post left
+  // to explain it.
   if (!preserveAnalytics) {
-    const deletedMetrics = await deleteSubcollection(postRef, 'metrics_history');
-    if (deletedMetrics > 0) {
-      console.log(`Deleted ${deletedMetrics} metrics_history docs for post ${postId}`);
-    }
     const deletedFlat = await deleteFlatMetricSnapshots(postId);
     if (deletedFlat > 0) {
       console.log(`Deleted ${deletedFlat} post_metric_snapshots docs for post ${postId}`);

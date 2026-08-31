@@ -239,29 +239,28 @@ export function isRefreshDue(
  * platform API load.
  */
 /**
- * Mirror each snapshot into a FLAT, top-level `post_metric_snapshots`
- * collection, one row per (post × platform × day).
+ * Write the day's snapshot, one row per (post × platform × day).
  *
- * `metrics_history` is a subcollection of `posts`, and that is the reason the
- * engagement history has never been analysable. PostHog's Firebase warehouse
- * source syncs COLLECTIONS — the eight top-level ones we named it — and cannot
- * reach a subcollection, which is only addressable by collection-group query.
- * So the richest data in the product was queryable exclusively through the MCP
- * tools, and never in SQL alongside the product events.
+ * This is the ONLY home for engagement history. It replaced
+ * `posts/{id}/metrics_history/{date}`, a subcollection, for one reason that no
+ * amount of cleverness got around: PostHog's Firebase warehouse source syncs
+ * COLLECTIONS, and a subcollection is only addressable by collection-group
+ * query. The richest data in the product was the only data that could not be
+ * queried in SQL beside the product events.
  *
- * Flat scalars, not the nested `platforms` map the subcollection uses: the
- * warehouse renders a nested map as one opaque JSON column (see
- * `firestore_posts.platform_metrics`), which defeats the point. One row per
- * platform per day joins to `firebase.firestore_posts` on `_firestore_id`,
- * which is what makes "engagement curve × content × goal × campaign" a query
- * rather than a project.
+ * Flat scalars, not a nested `platforms` map — the warehouse renders a nested
+ * map as one opaque JSON column (see `firestore_posts.platform_metrics`), which
+ * defeats the point. One row per platform per day joins to
+ * `firebase.firestore_posts` on `_firestore_id`.
  *
- * Deliberately a MIRROR, not a move. `metrics_history` stays authoritative for
- * `daily-rollup`'s baseline lookup and for `repair-metrics-history.js`; this is
- * a read-optimised copy and nothing in the app reads it back.
+ * Deterministic id `${postId}_${platform}_${date}`, so several refreshes in a
+ * day overwrite rather than duplicate — the same contract the dated
+ * subcollection doc had, and what `daily-rollup` relies on for its O(1)
+ * baseline lookup.
  *
- * Best-effort, and never fatal: a failure here costs a row in an analytics
- * table, and must not turn a successful metrics refresh into a failed one.
+ * NOT best-effort any more. While a subcollection also held this data a failed
+ * write here cost an analytics row; now it costs the day's history outright, so
+ * the caller treats a throw as a failed refresh and the next run rewrites it.
  */
 async function writeFlatSnapshots(
   post: PostWithRef,
@@ -291,6 +290,23 @@ async function writeFlatSnapshots(
             ownerId: (post as ScheduledPost & { ownerId?: string }).ownerId ?? null,
             accountId: post.accountId ?? null,
             platform,
+            /**
+             * The platform this post is actually bound to, and whether THIS row
+             * is for it.
+             *
+             * Always true on rows written here — `refreshOnePost` skips any
+             * platform that is not the bound account's — but written explicitly
+             * so the column is never null. It exists for the backfill, where it
+             * is not always true: some published prd posts carry stored
+             * metrics for a platform they are no longer bound to, left from
+             * before the single-account migration, and nothing refreshes those
+             * entries any more. They are real historical readings and worth
+             * keeping, but a `GROUP BY platform` that silently includes them
+             * reports TikTok engagement for a post that publishes to LinkedIn.
+             * Tagging lets a query exclude them on purpose rather than by luck.
+             */
+            boundPlatform: post.platform ?? null,
+            isBoundPlatform: true,
             date: dateKey,
             publishedAt: publishedAt ?? null,
             ageDays,
@@ -307,16 +323,16 @@ async function writeFlatSnapshots(
           { merge: true },
         );
     } catch (flatErr) {
-      // error-reporting: log-only — an analytics mirror. The authoritative
-      // snapshot in metrics_history already succeeded, and the next run
-      // rewrites this row.
-      log.error('flat metric snapshot write failed', {
+      // error-reporting: log-only — collected by the caller, which marks the
+      // refresh failed. Rethrowing here would abandon the remaining platforms.
+      log.error('metric snapshot write failed', {
         job: 'metrics_refresh',
         postId: post.id,
         platform,
         date: dateKey,
         error: flatErr instanceof Error ? flatErr.message : String(flatErr),
       });
+      throw flatErr;
     }
   }
 }
@@ -437,46 +453,12 @@ async function refreshOnePost(
       metricsUpdatedAt: admin.firestore.Timestamp.now(),
     });
 
-    // Append a daily history snapshot per (post × platform). The doc ID is
-    // the UTC date so multiple refreshes within the same day overwrite the
-    // same row — one snapshot per day per post holds the lifetime totals as
-    // of that day.
+    // One home for engagement history: the flat, top-level
+    // `post_metric_snapshots`. The `posts/{id}/metrics_history` subcollection
+    // this replaces could not be reached by the PostHog Firebase warehouse
+    // source, which syncs collections — so the data that mattered most was the
+    // only data nobody could query in SQL.
     const dateKey = new Date().toISOString().split('T')[0];
-    const historyRef = post._ref.collection('metrics_history').doc(dateKey);
-
-    try {
-      await historyRef.set(
-        {
-          date: dateKey,
-          platforms: platformMetrics,
-          recordedAt: admin.firestore.Timestamp.now(),
-          workspaceId: post.workspaceId,
-          ownerId: (post as ScheduledPost & { ownerId?: string }).ownerId ?? null,
-          // Which counters on this row were carried forward rather than read.
-          // Their day-over-day delta is 0 by construction.
-          degraded: Object.keys(degradedByPlatform).length ? degradedByPlatform : null,
-          // Counters that changed meaning since the previous snapshot, so this
-          // row is not comparable with yesterday's. daily-rollup zeroes their
-          // delta for the day rather than booking the whole jump as engagement.
-          rebased: Object.keys(rebasedByPlatform).length ? rebasedByPlatform : null,
-          // What each platform's reach counter counts on this row. The rollup
-          // reads it to decide whether a cross-platform impressions total is a
-          // real quantity or an addition of unlike things.
-          basis: Object.keys(basisByPlatform).length ? basisByPlatform : null,
-        },
-        { merge: true },
-      );
-    } catch (snapshotErr) {
-      // error-reporting: log-only — one snapshot write; the refresh continues and
-      // the next run rewrites it
-      // Don't fail the whole refresh if a single snapshot write fails.
-      log.error('metrics_history snapshot write failed', {
-        job: 'metrics_refresh',
-        postId: post.id,
-        date: dateKey,
-        error: snapshotErr instanceof Error ? snapshotErr.message : String(snapshotErr),
-      });
-    }
 
     await writeFlatSnapshots(post, platformMetrics, basisByPlatform, degradedByPlatform, rebasedByPlatform, dateKey);
 

@@ -5,6 +5,22 @@ import type { PostMetrics } from '@/types/database';
 import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
+
+/**
+ * The single home for per-post engagement snapshots.
+ *
+ * Was `posts/{id}/metrics_history/{date}` — a subcollection, which the PostHog
+ * Firebase warehouse source cannot reach: it syncs collections, and a
+ * subcollection is only addressable by collection-group query. Keeping both a
+ * subcollection and a flat mirror meant two writes, two cascades and two
+ * shapes for one fact, so the flat collection is now the only one.
+ *
+ * One document per (post, platform, day), id `${postId}_${platform}_${date}`,
+ * holding the post's CUMULATIVE lifetime counters as of that day. This rollup
+ * is what turns them into per-day deltas.
+ */
+const SNAPSHOTS = 'post_metric_snapshots';
 
 export const dynamic = 'force-dynamic';
 
@@ -147,8 +163,11 @@ async function runRollupForDate(targetDate: string): Promise<{
 
   log.info('computing rollups', { job: 'daily_rollup', target_date: targetDate, prev_date: prevDate });
 
+  // A plain collection query now, not a collection-group one. The old form
+  // needed a COLLECTION_GROUP-scoped index and carried the ASC-only trap that
+  // returns zero rows with no error.
   const targetSnapshot = await adminDb
-    .collectionGroup('metrics_history')
+    .collection(SNAPSHOTS)
     .where('date', '==', targetDate)
     .get();
 
@@ -158,7 +177,7 @@ async function runRollupForDate(targetDate: string): Promise<{
       prevDate,
       workspacesProcessed: 0,
       postsProcessed: 0,
-      message: 'No metrics_history snapshots found for target date',
+      message: `No ${SNAPSHOTS} rows found for target date`,
     };
   }
 
@@ -187,29 +206,52 @@ async function runRollupForDate(targetDate: string): Promise<{
     basis?: Record<string, Record<string, string>> | null;
   }
 
+  /** Pull just the metric numbers out of a flat snapshot document. */
+  function metricsFrom(data: Record<string, unknown>): PostMetrics {
+    const out: Record<string, number> = {};
+    for (const field of CUMULATIVE_METRIC_FIELDS) {
+      const value = data[field];
+      if (typeof value === 'number') out[field] = value;
+    }
+    // Cast through unknown: a snapshot legitimately omits fields the platform
+    // does not report (Pinterest likes, YouTube shares), which is the whole
+    // point of leaving them absent rather than writing a fabricated 0. The
+    // diffing below reads every field as `?? 0`, so an absent key is a 0 delta.
+    return out as unknown as PostMetrics;
+  }
+
+  /**
+   * Regroup per-(post, platform) rows into one entry per post.
+   *
+   * The flat collection stores a row per platform; the diffing below has always
+   * worked on a per-post map keyed by platform. Rebuilding that shape here
+   * keeps the delta logic — the most load-bearing code in this pipeline, and
+   * the source of the phantom-spike bug — byte-for-byte unchanged.
+   */
   const byWorkspace: Record<string, SnapshotRow[]> = {};
+  const rowByPost = new Map<string, SnapshotRow>();
   for (const doc of targetSnapshot.docs) {
-    const data = doc.data() as {
-      workspaceId?: string;
-      platforms?: Record<string, PostMetrics>;
-      rebased?: Record<string, string[]> | null;
-      basis?: Record<string, Record<string, string>> | null;
-      degraded?: Record<string, string[]> | null;
-    };
-    const workspaceId = data.workspaceId;
-    if (!workspaceId) continue;
-    const postRef = doc.ref.parent.parent;
-    if (!postRef) continue;
-    const row: SnapshotRow = {
-      postId: postRef.id,
-      workspaceId,
-      platforms: data.platforms || {},
-      rebased: data.rebased ?? null,
-      basis: data.basis ?? null,
-      degraded: data.degraded ?? null,
-    };
-    if (!byWorkspace[workspaceId]) byWorkspace[workspaceId] = [];
-    byWorkspace[workspaceId].push(row);
+    const data = doc.data() as Record<string, unknown>;
+    const workspaceId = data.workspaceId as string | undefined;
+    const postId = data.postId as string | undefined;
+    const platform = data.platform as string | undefined;
+    if (!workspaceId || !postId || !platform) continue;
+
+    let row = rowByPost.get(postId);
+    if (!row) {
+      row = { postId, workspaceId, platforms: {}, rebased: {}, basis: {}, degraded: {} };
+      rowByPost.set(postId, row);
+      if (!byWorkspace[workspaceId]) byWorkspace[workspaceId] = [];
+      byWorkspace[workspaceId].push(row);
+    }
+
+    row.platforms[platform] = metricsFrom(data);
+    const degradedFields = data.degradedFields as string[] | null | undefined;
+    if (degradedFields?.length) (row.degraded ??= {})[platform] = degradedFields;
+    const rebasedFields = data.rebasedFields as string[] | null | undefined;
+    if (rebasedFields?.length) (row.rebased ??= {})[platform] = rebasedFields;
+    const reachBasis = data.reachBasis as string | undefined;
+    if (reachBasis) (row.basis ??= {})[platform] = { impressions: reachBasis };
   }
 
   let workspacesWritten = 0;
@@ -254,28 +296,59 @@ async function runRollupForDate(targetDate: string): Promise<{
     const baselines: Array<Record<string, PostMetrics> | null> = await Promise.all(
       rows.map(async (row: SnapshotRow) => {
         const postRef = adminDb.collection('posts').doc(row.postId);
-        const historyCol = postRef.collection('metrics_history');
+        const platforms = Object.keys(row.platforms);
 
-        // error-reporting: log-only — a missing prior snapshot is the first-run
-        // case, which the null branch handles
-        const prevSnap = await historyCol.doc(prevDate).get().catch(() => null);
-        if (prevSnap?.exists) {
-          return (prevSnap.data() as { platforms?: Record<string, PostMetrics> })?.platforms || {};
-        }
+        /**
+         * The ladder, now resolved PER PLATFORM rather than per post.
+         *
+         * The subcollection stored one doc per day holding every platform, so a
+         * single lookup answered for all of them. The flat collection is one
+         * doc per platform, which is strictly better here: a post whose
+         * LinkedIn read succeeded yesterday and whose X read failed used to
+         * share one baseline, and now each resolves independently.
+         */
+        const resolved: Record<string, PostMetrics> = {};
+        let anyFound = false;
 
-        const prior = await historyCol
-          .where('date', '<', targetDate)
-          .orderBy('date', 'desc')
-          .limit(1)
-          .get()
-          // error-reporting: log-only — a missing prior snapshot is the first-run
-          // case, which the null branch handles
-          .catch(() => null);
-        if (prior && !prior.empty) {
-          return (prior.docs[0].data() as { platforms?: Record<string, PostMetrics> })?.platforms || {};
-        }
+        await Promise.all(
+          platforms.map(async (platform) => {
+            // 1. Yesterday. A direct doc get — the deterministic id keeps this
+            //    O(1), exactly as the dated subcollection doc was.
+            const prevSnap = await adminDb
+              .collection(SNAPSHOTS)
+              .doc(`${row.postId}_${platform}_${prevDate}`)
+              .get()
+              // error-reporting: log-only — a missing prior snapshot is the
+              // first-run case, which the null branch handles
+              .catch(() => null);
+            if (prevSnap?.exists) {
+              resolved[platform] = metricsFrom(prevSnap.data() as Record<string, unknown>);
+              anyFound = true;
+              return;
+            }
 
-        // First snapshot ever for this post.
+            // 2. The most recent snapshot before today. Served by the
+            //    (postId, platform, date DESC) composite index.
+            const prior = await adminDb
+              .collection(SNAPSHOTS)
+              .where('postId', '==', row.postId)
+              .where('platform', '==', platform)
+              .where('date', '<', targetDate)
+              .orderBy('date', 'desc')
+              .limit(1)
+              .get()
+              // error-reporting: log-only — same first-run case as above
+              .catch(() => null);
+            if (prior && !prior.empty) {
+              resolved[platform] = metricsFrom(prior.docs[0].data() as Record<string, unknown>);
+              anyFound = true;
+            }
+          }),
+        );
+
+        if (anyFound) return resolved;
+
+        // 3. First snapshot ever for this post.
         // error-reporting: log-only — a missing prior snapshot is the first-run
         // case, which the null branch handles
         const postDoc = await postRef.get().catch(() => null);

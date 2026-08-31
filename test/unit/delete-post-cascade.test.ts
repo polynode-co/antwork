@@ -1,16 +1,17 @@
 /**
- * A post's engagement history lives in two places, so deleting it has to clear
- * two places.
+ * A post's engagement history has ONE home, and deleting the post has to clear it.
  *
- * `metrics_history` is the subcollection the rollup reads. `post_metric_snapshots`
- * is the flat top-level mirror, which exists only because PostHog's Firebase
- * warehouse source syncs collections and cannot reach a subcollection. The
- * mirror was added without a cascade, and orphaned rows there do not merely
- * linger — they SYNC, so a hard-deleted post would keep reporting engagement in
- * every SQL query over that table, with no post left to explain it.
+ * `post_metric_snapshots` replaced the `posts/{id}/metrics_history`
+ * subcollection, which PostHog's Firebase warehouse source could not sync — it
+ * reads collections, and a subcollection is only reachable by collection-group
+ * query. Orphaned rows there do not merely linger, they SYNC, so a hard-deleted
+ * post would keep reporting engagement in every SQL query over that table with
+ * no post left to explain it.
  *
- * These tests pin both deletes, and the `preserveAnalytics` contract that
- * decides whether either runs.
+ * These tests pin the delete and the `preserveAnalytics` contract that decides
+ * whether it runs. They also pin the absence of the old subcollection delete:
+ * a second storage location is exactly the thing that produced a missing
+ * cascade last time.
  */
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 
@@ -80,14 +81,21 @@ describe('deletePostWithCascade engagement history', () => {
     batch.commit.mockClear();
   });
 
-  it('clears BOTH homes when analytics are not preserved', async () => {
+  it('clears the snapshots when analytics are not preserved', async () => {
     postRef.get.mockResolvedValue(docSnap({ status: 'draft', workspaceId: 'ws1' }));
 
     await deletePostWithCascade('p1', { preserveAnalytics: false });
 
-    expect(deletedCollections).toContain('metrics_history');
-    // The regression this file exists for.
     expect(deletedCollections).toContain('post_metric_snapshots');
+  });
+
+  it('no longer touches the retired subcollection', async () => {
+    // If this fails, something reintroduced a second home for the same data.
+    postRef.get.mockResolvedValue(docSnap({ status: 'draft', workspaceId: 'ws1' }));
+
+    await deletePostWithCascade('p1', { preserveAnalytics: false });
+
+    expect(deletedCollections).not.toContain('metrics_history');
   });
 
   it('clears neither when analytics are preserved', async () => {
@@ -95,7 +103,6 @@ describe('deletePostWithCascade engagement history', () => {
 
     await deletePostWithCascade('p1', { preserveAnalytics: true });
 
-    expect(deletedCollections).not.toContain('metrics_history');
     expect(deletedCollections).not.toContain('post_metric_snapshots');
   });
 });

@@ -742,12 +742,19 @@ def get_post_metrics_history(
     *,
     days: int | None = None,
 ) -> list[dict[str, Any]] | None:
-    """Read the per-day metrics_history snapshots for a single post.
+    """Read the per-day engagement snapshots for a single post.
 
     Each snapshot row holds the *cumulative lifetime totals* of the post as of
     that day. The returned list is sorted ascending by date and also includes
     a `deltas` field per platform showing what was earned ON that day vs the
     previous snapshot.
+
+    Source is the top-level `post_metric_snapshots` collection, one document per
+    (post, platform, day). It replaced the `posts/{id}/metrics_history`
+    subcollection, which the PostHog Firebase warehouse source could not sync —
+    it reads collections, and a subcollection is only reachable by
+    collection-group query. Rows are regrouped by date here so the shape this
+    function returns is unchanged.
 
     Returns None if the post doesn't exist, or [] if the post has no history yet.
     """
@@ -756,21 +763,41 @@ def get_post_metrics_history(
     if not post_ref.get().exists:
         return None
 
-    history_q = post_ref.collection("metrics_history").order_by("date")
+    history_q = (
+        db.collection("post_metric_snapshots")
+        .where(filter=FieldFilter("postId", "==", post_id))
+        .order_by("date")
+    )
     if days is not None:
         from datetime import date as _date
         from datetime import timedelta as _timedelta
         cutoff = (_date.today() - _timedelta(days=max(1, int(days)) - 1)).strftime("%Y-%m-%d")
         history_q = history_q.where(filter=FieldFilter("date", ">=", cutoff))
 
-    raw_rows: list[dict[str, Any]] = []
+    _METRIC_KEYS = (
+        "likes", "comments", "shares", "impressions",
+        "saves", "clicks", "reach", "bookmarks",
+    )
+
+    # One row per (platform, date) upstream; one entry per date here.
+    by_date: dict[str, dict[str, Any]] = {}
     for doc in history_q.stream():
         d = doc.to_dict() or {}
-        raw_rows.append({
-            "date": d.get("date") or doc.id,
-            "platforms": d.get("platforms") or {},
-            "recordedAt": _timestamp_to_iso(d.get("recordedAt")),
-        })
+        date_key = d.get("date")
+        platform = d.get("platform")
+        if not date_key or not platform:
+            continue
+        entry = by_date.setdefault(
+            date_key,
+            {"date": date_key, "platforms": {}, "recordedAt": _timestamp_to_iso(d.get("recordedAt"))},
+        )
+        # Absent rather than zero when the platform does not report a field —
+        # the storage layer leaves those keys off on purpose.
+        entry["platforms"][platform] = {
+            k: d[k] for k in _METRIC_KEYS if isinstance(d.get(k), (int, float)) and not isinstance(d.get(k), bool)
+        }
+
+    raw_rows: list[dict[str, Any]] = [by_date[k] for k in sorted(by_date)]
 
     # Compute per-day deltas vs the previous row, per platform.
     # Lifetime totals are stored cumulatively, so deltas = engagement on that day.
