@@ -170,6 +170,26 @@ export const EVENTS = {
   // when someone revokes access in LinkedIn's settings.
   SOCIAL_ACCOUNT_TOKEN_EXPIRED: 'social_account_token_expired',
 
+  // The warning, while reconnecting still costs the user nothing.
+  //
+  // `..._TOKEN_EXPIRED` fires on refresh failure, which is at or after death —
+  // and on Instagram death is permanent, since a token not refreshed inside its
+  // 60 days can never be refreshed again. By then the only remedy is the user reconnecting,
+  // and accounts reached that state before anyone noticed.
+  //
+  // Emitted once per account per health-check run, from `api/cron/health-check`,
+  // when the daily probe finds a token inside its expiry window. That job
+  // already computes and persists `tokenHealthStatus` and already holds the
+  // owner, platform and account name, and its own code annotates the gap:
+  // `log.warn('account needs reconnection, user not notified', …)`.
+  //
+  // This is the trigger for a PostHog workflow, which is where lifecycle email
+  // already lives here — four are running with no failures. Unlike
+  // those four it must NOT mask per person for three years: reconnection
+  // recurs, every 60 days on some platforms. Mask per person and platform, for
+  // about one token cycle.
+  SOCIAL_ACCOUNT_TOKEN_EXPIRING: 'social_account_token_expiring',
+
   // The middle of the publish funnel, emitted server-side by
   // `api/posts/create` so it covers the MCP path as well as the browser.
   //

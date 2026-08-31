@@ -6,6 +6,8 @@ import type { SocialAccount } from '@/types/database';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,7 +77,11 @@ const REFRESHABLE_PLATFORMS = [
  * 
  * For unhealthy tokens, this endpoint will:
  * 1. Attempt to refresh tokens for platforms that support it
- * 2. Notify users about accounts that need reconnection
+ * 2. Emit `social_account_token_expiring` for the ones only the user can fix,
+ *    which is what the reconnection email triggers on. It does NOT send mail
+ *    itself — this claimed to notify users for a long time while doing nothing
+ *    of the kind, and the honest version is that it produces the signal while
+ *    PostHog owns the delivery.
  */
 export async function GET() {
   try {
@@ -165,6 +171,18 @@ export async function GET() {
             lastHealthCheckAt: accountData?.lastHealthCheckAt?.toDate(),
           } as SocialAccount;
           
+          // The warning, while reconnecting is still free.
+          //
+          // Emitted before the refresh attempt on purpose: an account that
+          // refreshes successfully a line below is NOT expiring any more, and
+          // the emit is guarded on that outcome further down. What matters is
+          // that the account, the owner and the days remaining are all in hand
+          // here, which is why this job is the right home rather than the
+          // nightly refresh cron.
+          const daysLeft = account.expiresAt
+            ? Math.ceil((account.expiresAt.getTime() - Date.now()) / 86_400_000)
+            : null;
+
           // Attempt token refresh for platforms that support it
           // Mirrors `refreshAccountToken`'s own rule rather than restating a
           // stricter one. Requiring `account.refreshToken` here meant Instagram
@@ -240,6 +258,21 @@ export async function GET() {
               console.warn(`✗ Failed to refresh token for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${refreshResult.error}`);
               
               refreshResults.flaggedForReconnect++;
+              
+              // The user is the only remedy left, so tell them. One event per account
+              // per run; a PostHog workflow does the deduping and the sending, which
+              // is where lifecycle email already lives here.
+              await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
+                platform: account.platform,
+                account_id: account.id,
+                account_name: account.accountName ?? null,
+                workspace_id: account.workspaceId ?? null,
+                days_left: daysLeft,
+                health: healthResult.tokenHealthStatus,
+                // Whether a refresh was even possible. False means reconnecting is the
+                // only remedy — Instagram past its 60 days is the canonical case.
+                refresh_possible: true,
+              });
             }
           } else {
             // Cannot refresh - notify user that reconnection is needed
@@ -249,11 +282,26 @@ export async function GET() {
                            : 'Token validation failed');
             
             refreshResults.flaggedForReconnect++;
-            // No notification is sent. This used to claim one was — and said so
-            // through console.log, which does not reach Cloud Logging at all.
-            // The count is what carries: it rides on the run line below and
-            // feeds the failure-rate metric.
-            log.warn('account needs reconnection, user not notified', {
+            
+            // The user is the only remedy left, so tell them. One event per account
+            // per run; a PostHog workflow does the deduping and the sending, which
+            // is where lifecycle email already lives here.
+            await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
+              platform: account.platform,
+              account_id: account.id,
+              account_name: account.accountName ?? null,
+              workspace_id: account.workspaceId ?? null,
+              days_left: daysLeft,
+              health: healthResult.tokenHealthStatus,
+              // Whether a refresh was even possible. False means reconnecting is the
+              // only remedy — Instagram past its 60 days is the canonical case.
+              refresh_possible: false,
+            });
+            // The count rides on the run line below and feeds the failure-rate
+            // metric. The user is reached through the event above, not here:
+            // `social_account_token_expiring` is what a PostHog workflow
+            // triggers on, which is where lifecycle email already lives.
+            log.warn('account needs reconnection', {
               job: 'health_check',
               accountId: account.id,
               platform: account.platform,

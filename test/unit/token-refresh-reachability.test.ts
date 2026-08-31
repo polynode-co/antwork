@@ -108,3 +108,43 @@ describe('a failed refresh leaves something to recover', () => {
     expect(head).toContain('continue;');
   });
 });
+
+/**
+ * The warning has to exist before the thing it warns about.
+ *
+ * `social_account_token_expired` fires on refresh failure — at or after death,
+ * and on Instagram death is permanent. An account could reach that state
+ * before anyone noticed, because nothing told its owner while reconnecting was
+ * still free.
+ */
+describe('an account only the user can fix produces a signal', () => {
+  const CRON = read('src/app/api/cron/health-check/route.ts');
+
+  it('emits on both terminal branches, not just one', () => {
+    // Two ways an account ends up needing its owner: refresh was impossible,
+    // or refresh was attempted and failed. Covering one and not the other is
+    // how half the population stays silent.
+    expect((CRON.match(/SOCIAL_ACCOUNT_TOKEN_EXPIRING/g) ?? []).length).toBe(2);
+  });
+
+  it('says whether reconnecting is the only remedy', () => {
+    // `refresh_possible: false` is the Instagram-past-60-days case, where no
+    // amount of retrying helps and the email is the entire fix.
+    expect(CRON).toContain('refresh_possible: false');
+    expect(CRON).toContain('refresh_possible: true');
+  });
+
+  it('carries the owner and the runway', () => {
+    expect(CRON).toContain('account.ownerId');
+    expect(CRON).toContain('days_left: daysLeft');
+  });
+
+  it('no longer claims to notify users itself', () => {
+    // The docblock said "Notify users about accounts that need reconnection"
+    // while sending nothing, for long enough that the code below it grew a
+    // comment pointing out the lie.
+    const doc = CRON.slice(0, CRON.indexOf('export async function GET'));
+    expect(doc).not.toContain('Notify users about accounts that need reconnection');
+    expect(CRON).not.toContain('user not notified');
+  });
+});
