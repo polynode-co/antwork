@@ -31,6 +31,7 @@ from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
     delete_media_item,
+    find_posts_using_media,
     get_media_by_id,
     get_media_durations_by_url,
     get_media_types_by_url,
@@ -4345,6 +4346,30 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or item.get("workspaceId") != user_wid:
         return {"error": "Media not found."}
+
+    # Refuse to delete a file a post is still using.
+    #
+    # The web media library already does this — its bulk delete only offers
+    # files it computes as unused — so without this the same operation had two
+    # safety levels, and the looser one was the one a model drives on its own
+    # from "tidy up my media library".
+    #
+    # It is not merely cosmetic. `get_media_types_by_url` gives the publish
+    # guards a second opinion on whether an attachment is a video, precisely
+    # because reading the type off the URL extension misfires on files stored
+    # without one. Deleting the library document removes that second opinion,
+    # so a later publish can be falsely refused — the exact failure the
+    # fallback was written to prevent.
+    in_use = await asyncio.to_thread(find_posts_using_media, user_wid, item.get("url", ""))
+    if in_use:
+        return {
+            "error": (
+                f"{item.get('name') or 'That file'} is attached to "
+                f"{len(in_use)} post(s). Remove it from them first, then delete it."
+            ),
+            "usedInPosts": in_use,
+        }
+
     try:
         await asyncio.to_thread(delete_media_item, media_id)
         return {"success": True, "deletedMediaId": media_id}

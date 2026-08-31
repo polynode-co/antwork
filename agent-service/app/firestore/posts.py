@@ -871,6 +871,61 @@ def get_media_types_by_url(workspace_id: str, urls: list[str]) -> dict[str, str]
     return found
 
 
+def find_posts_using_media(workspace_id: str, media_url: str) -> list[dict[str, Any]]:
+    """Posts in this workspace that have this file attached.
+
+    MATCHED ON THE STORAGE PATH, NOT THE URL. The library document stores
+    `...file.mp4?alt=media` while a post stores the same file as
+    `...file.mp4?alt=media&token=<uuid>` — `ensure_firebase_token` adds the
+    token on read, and posts keep the tokenised form. So an equality or
+    `array_contains` comparison finds nothing, every time, for every file. A
+    guard that always answers "not attached" is worse than no guard: it reads
+    as a safety check and is a no-op.
+
+    Queried by `workspaceId` alone and filtered in memory, deliberately. That
+    is a single-field query on an auto-indexed field, so it needs no composite
+    index — and this repo has already had a composite index that existed in
+    `firestore.indexes.json` but not in the project, which took `list_media`
+    down in production for a real user on 2026-08-30.
+
+    Best-effort: on failure it returns [] and the caller proceeds. Blocking a
+    deletion because a lookup broke would be the wrong trade — the storage blob
+    survives a deleted library document either way.
+    """
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    if not workspace_id or not media_url:
+        return []
+
+    target = media_url.split("?")[0]
+    using: list[dict[str, Any]] = []
+    try:
+        docs = (
+            get_db()
+            .collection("posts")
+            .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+            .stream()
+        )
+        for doc in docs:
+            data = doc.to_dict() or {}
+            urls = (data.get("content") or {}).get("mediaUrls") or []
+            if any(str(u).split("?")[0] == target for u in urls):
+                using.append(
+                    {
+                        "id": doc.id,
+                        "status": data.get("status", ""),
+                        "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
+                    }
+                )
+    except Exception:
+        # error-reporting: log-only — this is a pre-delete safety lookup. A
+        # failure degrades to the previous behaviour (delete proceeds), and
+        # refusing every deletion because Firestore hiccuped would be worse.
+        logger.warning("find_posts_using_media failed for workspace %s", workspace_id)
+        return []
+    return using
+
+
 def delete_media_item(media_id: str) -> None:
     """Delete a media item from Firestore."""
     get_db().collection("media").document(media_id).delete()
