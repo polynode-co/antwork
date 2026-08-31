@@ -6,7 +6,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'none'" />
     <title>Antwork Social Connections</title>
     <style>
-      /* Surface + brand tokens come from _shared/design-tokens.css. */
+      /* Surface + brand tokens come from _shared/design-tokens.css.
+         Nothing here hardcodes a hex — the panel has to survive the host
+         flipping to dark, where the ink border becomes a hairline and the
+         lift shadow goes flat (see the tokens file). */
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
         font-family: var(--font-sans);
@@ -15,389 +18,469 @@
         padding: 16px;
       }
 
-      /* Capped to the shared MCP-app footprint; long account lists scroll
-         inside the iframe instead of stretching it. Few accounts stay short. */
-      #wrapper { display: none; max-width: 760px; margin: 0 auto; max-height: var(--app-max-height); overflow-y: auto; }
+      /* ── Panel shell ────────────────────────────────────────────────
+         One card, ink-bordered with the workspace UI's hard offset lift.
+         The scroll cap lives here rather than on an inner list so the meta
+         strip and the connect footer scroll away with the rows — a sticky
+         header inside a 4px-radius card clips its own corners. */
+      #wrapper {
+        display: none;
+        max-width: 680px;
+        margin: 0 auto;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 0 3px 0 0 var(--lift);
+        max-height: var(--app-max-height);
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
 
-      .header {
+      /* ── Meta strip ─────────────────────────────────────────────────
+         Workspace on the left, tallies on the right. Both mono, because
+         this line is metadata about the panel, not content in it. */
+      .meta-strip {
         display: flex;
         align-items: center;
         gap: 10px;
-        height: 24px;
-        margin-bottom: 14px;
+        padding: 9px 12px;
+        background: var(--bg);
+        border-bottom: 1.5px solid var(--border-2);
       }
-      .header h2 { font-size: 13px; font-weight: 600; }
-      .header .count {
-        font-family: var(--font-mono);
-        font-size: 11px;
-        color: var(--text-mute);
-      }
-      .header-spacer { flex: 1; }
-      .connect-cta {
-        background: var(--accent);
-        color: #fff;
-        border: 1px solid var(--accent);
+      .meta-ws {
         font-family: var(--font-mono);
         font-size: 10px;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 3px;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--text-meta);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 300px;
+      }
+      .meta-spacer { flex: 1; }
+      .meta-count {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--text-quiet);
+        white-space: nowrap;
+      }
+      /* Not in the design. Kept because polling only starts after the user
+         clicks Connect from *this* panel — an OAuth dance finished in another
+         tab has no other way to reach the rendered iframe. */
+      .meta-refresh {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--text-quiet);
+        background: none;
+        border: 0;
+        padding: 0;
         cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-color: var(--border-2);
       }
       @media (hover: hover) and (pointer: fine) {
-        .connect-cta:hover { filter: brightness(1.05); }
+        .meta-refresh:hover { color: var(--text); }
+      }
+      .meta-refresh[disabled] { opacity: 0.5; cursor: progress; }
+
+      /* ── Attention band ─────────────────────────────────────────────
+         The panel's reason to exist. Only rendered when an account will
+         actually stop publishing, so colour never appears on a healthy
+         workspace and therefore always means something when it does. */
+      .attention {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 13px 13px 13px 12px;
+        background: var(--accent-tint);
+        border-left: 3px solid var(--accent);
+        border-bottom: 1px solid var(--accent-border);
+      }
+      .attention-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: var(--accent);
+      }
+      .attention-icon svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .attention-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .attention-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .attention-copy {
+        font-size: 12.5px;
+        color: var(--text-dim);
+      }
+      .attention-title, .attention-copy {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
-      .section { margin-bottom: 14px; }
-      .section:last-of-type { margin-bottom: 0; }
-      .section-title {
+      /* Raised action button — accent fill, ink edge, 2px lift. Mirrors
+         raised-button.tsx in the Next app. */
+      .btn-raised {
+        flex-shrink: 0;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--bg-2);
+        background: var(--accent);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 0 2px 0 0 var(--lift);
+        padding: 8px 12px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+      }
+      .btn-raised:active {
+        transform: translateY(2px);
+        box-shadow: 0 0 0 0 var(--lift);
+      }
+      .btn-raised[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+      /* ── Platform group header ──────────────────────────────────────*/
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 12px 7px 14px;
+        background: var(--bg);
+      }
+      .group-name {
         font-family: var(--font-mono);
-        font-size: 9px;
-        font-weight: 700;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--text-mute);
-        margin-bottom: 8px;
+        color: var(--text-meta);
+      }
+      .group-spacer { flex: 1; }
+      .group-count {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--text-quiet);
       }
 
-      .list { display: flex; flex-direction: column; gap: 6px; }
-      .add-row { display: flex; gap: 8px; flex-wrap: wrap; }
-
+      /* ── Account row ────────────────────────────────────────────────*/
       .row {
         display: flex;
         align-items: center;
-        gap: 14px;
-        padding: 12px 14px;
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-      }
-      .row.warn {
-        background: var(--accent-tint);
-        border-color: var(--accent-border);
-      }
-
-      /* Brand-colored icon tile. */
-      .icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 6px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        color: #fff;
-      }
-      .icon svg {
-        width: 16px;
-        height: 16px;
-        fill: currentColor;
-        display: block;
-      }
-      .icon-sm { width: 22px; height: 22px; border-radius: 4px; }
-      .icon-sm svg { width: 12px; height: 12px; }
-
-      .icon-linkedin  { background: #0A66C2; }
-      .icon-x         { background: #000000; }
-      .icon-facebook  { background: #1877F2; }
-      .icon-instagram { background: radial-gradient(circle at 30% 110%, #FED373 0%, #F15245 25%, #D92E7F 50%, #9B36B7 75%, #515ECF 100%); }
-      .icon-threads   { background: #000000; }
-      .icon-youtube   { background: #FF0000; }
-      .icon-tiktok    { background: #000000; }
-      .icon-pinterest { background: #E60023; }
-      @media (prefers-color-scheme: dark) {
-        .icon-x, .icon-threads, .icon-tiktok {
-          background: var(--bg);
-          color: var(--text);
-          border: 1px solid var(--border-2);
-        }
-      }
-
-      /* Avatar tile — mirrors the dashboard ConnectedAccounts pattern: round
-         profile picture with a small platform badge overlaid bottom-right. */
-      .avatar {
+        gap: 11px;
+        padding: 10px 12px 10px 0;
+        border-bottom: 1px solid var(--border);
         position: relative;
-        flex-shrink: 0;
-        width: 36px;
-        height: 36px;
       }
-      .avatar-pic {
-        width: 36px;
+      .row:last-child { border-bottom: 0; }
+
+      /* The health bar is the row's whole status language at a glance:
+         quiet rule for fine, accent for needs-you. No green — "working" is
+         the default state and shouldn't compete for attention. */
+      .health-bar {
+        width: 3px;
         height: 36px;
+        flex-shrink: 0;
+        background: var(--border-2);
+      }
+      .row.warn .health-bar { background: var(--accent); }
+
+      .avatar { position: relative; width: 36px; height: 36px; flex-shrink: 0; }
+      .avatar-pic {
+        position: absolute;
+        left: 3px;
+        top: 2px;
+        width: 30px;
+        height: 30px;
         border-radius: 50%;
         overflow: hidden;
-        background: var(--bg-3);
-        border: 1px solid var(--border);
+        background: var(--bg);
+        border: 1.5px solid var(--border-2);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--text-mute);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: var(--text-meta);
       }
       .avatar-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .avatar-badge {
         position: absolute;
-        right: -2px;
-        bottom: -2px;
-        width: 18px;
-        height: 18px;
+        left: 21px;
+        top: 19px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
-        border: 1.5px solid var(--bg);
+        background: var(--bg-2);
+        border: 1.2px solid var(--ink);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #fff;
-      }
-      .avatar-badge svg { width: 9px; height: 9px; fill: currentColor; display: block; }
-      .row.warn .avatar-badge { border-color: var(--accent-tint); }
-
-      .info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .info .name {
-        font-size: 13px;
-        font-weight: 600;
         color: var(--text);
       }
-      .info .sub {
-        font-size: 11px;
-        color: var(--text-mute);
+      .avatar-badge svg { width: 8px; height: 8px; fill: currentColor; display: block; }
+
+      .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .row-name {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .info .sub.warn { color: var(--accent); }
-
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
+      .row-kind {
         font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        padding: 3px 8px;
-        border-radius: 3px;
+        font-size: 10.5px;
+        color: var(--text-quiet);
         white-space: nowrap;
-        border: 1px solid var(--border);
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .badge .dot { width: 6px; height: 6px; border-radius: 50%; }
-      .badge.connected {
-        background: var(--green-tint);
-        color: var(--green);
-        border-color: var(--green-border);
-      }
-      .badge.connected .dot { background: var(--green); }
-      .badge.warn {
-        background: var(--accent-tint);
-        color: var(--accent);
-        border-color: var(--accent-border);
-      }
-      .badge.warn .dot { background: var(--accent); }
-      .badge.failed {
-        background: var(--red-tint);
-        color: var(--red);
-        border-color: var(--red-border);
-      }
-      .badge.failed .dot { background: var(--red); }
 
-      /* Per-row action cluster (re-auth, disconnect). */
-      .row-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
+      .row-health {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-quiet);
+        white-space: nowrap;
         flex-shrink: 0;
       }
-      .icon-btn {
-        width: 28px;
-        height: 28px;
+      .row.warn .row-health { color: var(--accent); font-weight: 600; }
+
+      /* ── Row menu (…) ───────────────────────────────────────────────
+         Replaces the old pair of always-visible action buttons. Both
+         actions are consequential and neither is frequent, so they belong
+         one deliberate click away rather than in every row's chrome. */
+      .row-more {
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: transparent;
+        background: none;
         border: 1px solid var(--border-2);
         border-radius: 3px;
         cursor: pointer;
-        color: var(--text-mute);
+        color: var(--text-meta);
         padding: 0;
         transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
       }
       @media (hover: hover) and (pointer: fine) {
-        .icon-btn:hover { background: var(--bg-3); color: var(--text); }
-        .icon-btn.danger:hover {
-          background: var(--red-tint);
-          color: var(--red);
-          border-color: var(--red-border);
-        }
-        .icon-btn.warn:hover {
-          background: var(--accent);
-          color: #fff;
-          border-color: var(--accent);
-        }
+        .row-more:hover { background: var(--bg-3); color: var(--text); }
       }
-      .icon-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; }
-      .icon-btn[disabled] { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
-      .icon-btn.warn {
-        color: var(--accent);
-        border-color: var(--accent-border);
-        background: var(--accent-tint);
+      .row-more[aria-expanded="true"] {
+        background: var(--bg-3);
+        color: var(--text);
+        border-color: var(--text-meta);
       }
-      /* Two-step disconnect: first click "arms" the button (solid red with a
-         confirm label). A second click within ~4 s actually disconnects. The
-         iframe sandbox blocks window.confirm, so the affordance lives inline. */
-      .icon-btn.danger.armed {
-        background: var(--red);
-        color: #fff;
-        border-color: var(--red);
-        width: auto;
-        padding: 0 10px;
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-      }
-      .icon-btn.danger.armed svg { display: none; }
+      .row-more svg { width: 13px; height: 13px; fill: currentColor; display: block; }
 
-      /* Connect grid — every platform is rendered as a same-sized tile so the
-         user can pick any one to connect (or add another account on). */
-      .connect-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
+      .row-menu {
+        position: absolute;
+        right: 12px;
+        top: calc(100% - 8px);
+        z-index: 20;
+        min-width: 172px;
+        background: var(--bg-2);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 0 3px 0 0 var(--lift);
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
       }
-      .connect-tile {
+      .row-menu[hidden] { display: none; }
+      .row-menu-item {
+        font: inherit;
+        font-size: 12.5px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 8px;
+        background: none;
+        border: 0;
+        border-radius: 3px;
+        cursor: pointer;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .row-menu-item:hover { background: var(--bg-3); }
+        .row-menu-item.danger:hover { background: var(--red-tint); color: var(--red); }
+      }
+      .row-menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .row-menu-item[disabled] { opacity: 0.45; cursor: not-allowed; }
+      .row-menu-item.danger { color: var(--red); }
+      /* Armed disconnect — window.confirm is blocked in the iframe sandbox,
+         so the confirm step has to live in the item itself. */
+      .row-menu-item.armed {
+        background: var(--red);
+        color: var(--bg-2);
+        font-weight: 600;
+      }
+      .row-menu-item svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        display: block;
+      }
+
+      /* ── Empty state ────────────────────────────────────────────────*/
+      .empty {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
         gap: 8px;
-        padding: 14px 8px;
-        background: var(--bg-2);
-        border: 1px solid var(--border);
-        cursor: pointer;
-        text-decoration: none;
-        color: var(--text);
-        font-size: 12px;
-        font-weight: 500;
-        min-height: 86px;
-        transition: border-color 0.12s ease, background 0.12s ease;
+        padding: 28px 34px 26px;
       }
-      @media (hover: hover) and (pointer: fine) {
-        .connect-tile:hover {
-          border-color: var(--accent);
-          background: var(--accent-tint);
-        }
+      .empty-icon { width: 20px; height: 20px; color: var(--border-2); }
+      .empty-icon svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
-      .connect-tile .icon { width: 28px; height: 28px; border-radius: 6px; }
-      .connect-tile .icon svg { width: 14px; height: 14px; }
-
-      .btn {
-        background: var(--bg-3);
-        border: 1px solid var(--border-2);
-        color: var(--text);
-        font-size: 12px;
-        font-weight: 500;
-        padding: 6px 12px;
-        border-radius: 3px;
-        cursor: pointer;
-        white-space: nowrap;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .btn:hover { background: var(--bg-4); }
-      }
-      .btn.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #fff;
-      }
-      .btn[disabled],
-      button.btn:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-        pointer-events: none;
-      }
-      .btn.small {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        padding: 3px 8px;
-      }
-
-      .empty-state {
-        padding: 14px 12px;
-        background: var(--bg-2);
-        border: 1px dashed var(--border);
-        font-size: 12px;
-        color: var(--text-mute);
+      .empty-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+      .empty-copy {
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--text-dim);
         text-align: center;
       }
 
-      .footer {
-        margin-top: 12px;
+      /* ── Connect footer ─────────────────────────────────────────────*/
+      .connect {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
+        flex-direction: column;
+        gap: 11px;
+        padding: 14px 12px;
+        background: var(--bg);
+        border-top: 1.5px solid var(--border-2);
+      }
+      .connect-head { display: flex; align-items: center; gap: 8px; }
+      .connect-title {
         font-family: var(--font-mono);
         font-size: 10px;
-        color: var(--text-mute);
+        font-weight: 600;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        color: var(--text-meta);
       }
-      .footer .hint { line-height: 1.5; flex: 1; }
+      .connect-chips {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 4px;
+        background: var(--bg-2);
+        border: 1.5px solid var(--border-2);
+        border-radius: 4px;
+        cursor: pointer;
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        min-width: 0;
+        transition: border-color 0.12s ease, background 0.12s ease;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .chip:hover { border-color: var(--ink); background: var(--bg-3); }
+      }
+      .chip[data-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+      .chip svg { width: 14px; height: 14px; flex-shrink: 0; fill: currentColor; display: block; }
+      .chip span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .connect-note {
+        font-size: 11.5px;
+        line-height: 17px;
+        color: var(--text-quiet);
+      }
 
       #loading {
         text-align: center;
         padding: 40px 16px;
-        color: var(--text-mute);
+        color: var(--text-meta);
         font-size: 13px;
       }
 
       @media (max-width: 560px) {
         body { padding: 12px; }
-        .row { padding: 12px; gap: 10px; }
-        .connect-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .btn {
-          min-height: 40px;
-          padding: 10px 14px;
-          font-size: 13px;
-        }
+        .connect-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .meta-ws { max-width: 150px; }
+        .attention { flex-wrap: wrap; }
+        .btn-raised { min-height: 40px; }
       }
     </style>
   </head>
   <body>
     <div id="loading">Loading connections…</div>
     <div id="wrapper">
-      <div class="header">
-        <h2>Connected accounts</h2>
-        <span id="count" class="count"></span>
-        <span class="header-spacer"></span>
-        <button id="btn-refresh" class="btn small">refresh</button>
+      <div class="meta-strip">
+        <span id="meta-ws" class="meta-ws"></span>
+        <span class="meta-spacer"></span>
+        <span id="meta-count" class="meta-count"></span>
+        <button id="btn-refresh" class="meta-refresh" type="button">refresh</button>
       </div>
 
-      <div class="section">
-        <div class="section-title">CONNECTED</div>
-        <div id="connected-list" class="list"></div>
-        <div id="connected-empty" class="empty-state" style="display:none;">No accounts connected yet.</div>
+      <div id="attention"></div>
+      <div id="groups"></div>
+      <div id="empty" class="empty" style="display: none;">
+        <span class="empty-icon" id="empty-icon"></span>
+        <div class="empty-title">Nothing to publish to yet</div>
+        <div class="empty-copy">
+          I can draft and schedule right now, but a post needs somewhere to go.
+          Connect one account and the rest of Antwork starts working.
+        </div>
       </div>
 
-      <div class="section">
-        <div class="section-title">CONNECT</div>
-        <div id="add-list" class="connect-grid"></div>
-      </div>
-
-      <div class="footer">
-        <span class="hint">Connect opens your browser to authenticate.</span>
+      <div class="connect">
+        <div class="connect-head">
+          <span id="connect-title" class="connect-title">Connect another</span>
+        </div>
+        <div id="connect-chips" class="connect-chips"></div>
+        <div class="connect-note">Connect opens your browser to authenticate.</div>
       </div>
     </div>
     <script type="module" src="./src/mcp-app.ts"></script>

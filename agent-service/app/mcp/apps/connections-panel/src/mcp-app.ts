@@ -1,13 +1,17 @@
-// Antwork connections-panel MCP App. Renders a "Connected" section listing
-// every active social account (multiple accounts per platform supported) and
-// an "Add account" section with one Connect button per platform.
+// Antwork connections-panel MCP App. One card: a meta strip, an attention
+// band when a token is about to break publishing, the accounts grouped by
+// platform, and a connect footer.
+//
+// The panel's job is the attention band. Everything healthy is deliberately
+// quiet — no green badges, no per-row buttons — so accent colour appearing
+// anywhere in the card always means "this one needs you".
 //
 // Wired to two tools:
 //   - get_connection_urls    → primary launch payload (urls + connected lists)
 //   - list_social_accounts   → fallback / refresh status
 //
 // After the user clicks Connect, the panel polls list_social_accounts via the
-// bridge so the badges flip without a manual reload.
+// bridge so the rows flip without a manual reload.
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, openLink, getHostCapabilities, reportUiError } from "../../_shared/ui-bridge";
@@ -23,7 +27,10 @@ interface SocialAccount {
   accountName?: string;
   accountHandle?: string;
   accountType?: string;
-  tokenHealthStatus?: string; // "healthy" | "needs_reauth" | …
+  /** "healthy" | "expiring_soon" | "expired" | "needs_reconnection" */
+  tokenHealthStatus?: string;
+  /** ISO timestamp; absent on platforms whose tokens don't expire. */
+  expiresAt?: string | null;
   profileImageUrl?: string;
   profileImageDataUrl?: string;
   reauthUrl?: string;
@@ -80,8 +87,21 @@ const PLATFORM_SVG: Record<Platform, string> = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.748-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12.017 24c6.624 0 11.99-5.367 11.99-11.987C24.007 5.367 18.641.001 12.017.001z"/></svg>',
 };
 
+// Lucide-style outline glyphs (stroke = currentColor).
+const ICON_ALERT =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+const ICON_UNPLUG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>';
+const ICON_DOTS =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+const ICON_REFRESH =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>';
+const ICON_TRASH =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
 let urls: Record<string, string> = {};
 let accounts: SocialAccount[] = [];
+let workspaceName = "";
 let pollTimer: number | null = null;
 let didFetchAccounts = false;
 let didFetchUrls = false;
@@ -110,14 +130,73 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: (Node 
   return e;
 }
 
-function platformIcon(platform: Platform, small = false): HTMLElement {
-  const wrap = el("div", { class: `icon icon-${platform}${small ? " icon-sm" : ""}` });
-  wrap.innerHTML = PLATFORM_SVG[platform];
-  return wrap;
+function svgSpan(cls: string, markup: string): HTMLElement {
+  const s = el("span", { class: cls });
+  s.innerHTML = markup;
+  return s;
 }
 
 function isKnownPlatform(p: string): p is Platform {
   return (PLATFORMS as readonly string[]).includes(p);
+}
+
+// ── Token health ─────────────────────────────────────────────────────
+
+interface Health {
+  warn: boolean;
+  /** Mono label on the row's right edge. */
+  label: string;
+  /** Sentence fragment for the attention band's title. */
+  headline: string;
+  /** What the user loses if they ignore it. */
+  consequence: string;
+  /** Lower sorts first in the attention band — already broken beats expiring. */
+  rank: number;
+}
+
+function daysUntil(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return null;
+  const days = Math.ceil((t - Date.now()) / 86_400_000);
+  return days;
+}
+
+function healthOf(account: SocialAccount): Health {
+  const status = account.tokenHealthStatus || "healthy";
+  if (status === "expired" || status === "needs_reconnection") {
+    return {
+      warn: true,
+      label: status === "expired" ? "expired" : "reconnect",
+      headline: status === "expired" ? "token has expired" : "needs reconnecting",
+      consequence: "Scheduled posts on this account are already failing.",
+      rank: 0,
+    };
+  }
+  if (status === "expiring_soon") {
+    const days = daysUntil(account.expiresAt);
+    // `expiring_soon` without a usable date still warns — the status is the
+    // authority, the date only sharpens the wording.
+    const hasDays = days !== null && days > 0;
+    return {
+      warn: true,
+      label: hasDays ? `expires in ${days}d` : "expiring soon",
+      headline: hasDays
+        ? `expires in ${days} ${days === 1 ? "day" : "days"}`
+        : "expires soon",
+      consequence: "Scheduled posts on this account will fail after that.",
+      rank: hasDays ? Math.min(days, 999) : 500,
+    };
+  }
+  return { warn: false, label: "live", headline: "", consequence: "", rank: 9999 };
+}
+
+function accountLabel(account: SocialAccount): string {
+  return account.accountHandle || account.accountName || "This account";
+}
+
+function kindLabel(account: SocialAccount): string {
+  return account.accountType === "organization" ? "Company page" : "Personal profile";
 }
 
 // ── Payload extraction ───────────────────────────────────────────────
@@ -145,6 +224,13 @@ function readStructured(raw: unknown): Record<string, unknown> | null {
 function ingestPayload(raw: unknown): { hadAccounts: boolean; hadUrls: boolean } {
   const sc = readStructured(raw);
   if (!sc) return { hadAccounts: false, hadUrls: false };
+
+  // Every workspace-scoped result carries `activeWorkspace`; the meta strip
+  // names the workspace so the panel can't be mistaken for another one's.
+  const active = sc["activeWorkspace"] as { name?: string } | undefined;
+  if (active && typeof active.name === "string" && active.name) {
+    workspaceName = active.name;
+  }
 
   let hadUrls = false;
   if (sc.connectionUrls && typeof sc.connectionUrls === "object") {
@@ -174,15 +260,207 @@ function revealIfReady() {
   renderAll();
 }
 
-// ── Rendering ────────────────────────────────────────────────────────
+// ── OAuth handoff ────────────────────────────────────────────────────
 
-function statusBadge(account: SocialAccount): HTMLElement {
-  const isWarn = !!account.tokenHealthStatus && account.tokenHealthStatus !== "healthy";
-  const badge = el("span", { class: "badge " + (isWarn ? "warn" : "connected") });
-  badge.appendChild(el("span", { class: "dot" }));
-  badge.appendChild(document.createTextNode(isWarn ? "WARN" : "LIVE"));
-  return badge;
+/** Hand an OAuth URL to the host browser, falling back to the clipboard.
+ *  Resolves to what actually happened so the caller can say so. */
+async function handOffAuthUrl(url: string): Promise<"opened" | "copied" | "failed"> {
+  if ("openLinks" in getHostCapabilities()) {
+    try {
+      await openLink(url);
+      startPolling();
+      return "opened";
+    } catch (err) {
+      // error-reporting: log-only — the host declined to open the OAuth link;
+      // the clipboard fallback below is the documented path for that.
+      console.warn("[antwork connections] ui/open-link failed:", err);
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return "copied";
+  } catch {
+    // error-reporting: log-only — clipboard is permission-gated in a sandbox.
+    return "failed";
+  }
 }
+
+function reauthUrlFor(account: SocialAccount): string | undefined {
+  // Account-specific URL when the server gave us one; otherwise the generic
+  // platform connect URL, which produces a fresh account but at least gets
+  // the user moving.
+  return account.reauthUrl || urls[account.platform];
+}
+
+// ── Row menu ─────────────────────────────────────────────────────────
+
+interface OpenMenu {
+  menu: HTMLElement;
+  trigger: HTMLButtonElement;
+  /** Set while a disconnect item is awaiting its confirming second click. */
+  armTimer: number | null;
+}
+
+let openMenu: OpenMenu | null = null;
+
+function closeMenu() {
+  if (!openMenu) return;
+  if (openMenu.armTimer !== null) window.clearTimeout(openMenu.armTimer);
+  openMenu.menu.remove();
+  openMenu.trigger.setAttribute("aria-expanded", "false");
+  openMenu = null;
+  document.removeEventListener("mousedown", onDocMouseDown, true);
+  document.removeEventListener("keydown", onDocKeyDown, true);
+}
+
+function onDocMouseDown(e: MouseEvent) {
+  if (!openMenu || !(e.target instanceof Node)) return;
+  if (openMenu.menu.contains(e.target) || openMenu.trigger.contains(e.target)) return;
+  closeMenu();
+}
+
+function onDocKeyDown(e: KeyboardEvent) {
+  if (e.key === "Escape") {
+    e.stopPropagation();
+    closeMenu();
+  }
+}
+
+function menuItem(opts: {
+  label: string;
+  svg: string;
+  danger?: boolean;
+  disabled?: boolean;
+  onClick: (item: HTMLButtonElement) => void | Promise<void>;
+}): HTMLButtonElement {
+  const item = el("button", {
+    class: "row-menu-item" + (opts.danger ? " danger" : ""),
+    type: "button",
+    role: "menuitem",
+  }) as HTMLButtonElement;
+  item.appendChild(svgSpan("", opts.svg).firstChild as Node);
+  item.appendChild(el("span", {}, opts.label));
+  if (opts.disabled) item.disabled = true;
+  item.addEventListener("click", (e) => {
+    e.stopPropagation();
+    void opts.onClick(item);
+  });
+  return item;
+}
+
+function setItemLabel(item: HTMLButtonElement, label: string) {
+  const span = item.querySelector("span:last-of-type");
+  if (span) span.textContent = label;
+}
+
+function buildRowMenu(account: SocialAccount, row: HTMLElement) {
+  const menu = el("div", { class: "row-menu", role: "menu" });
+
+  const url = reauthUrlFor(account);
+  const health = healthOf(account);
+  menu.appendChild(
+    menuItem({
+      label: health.warn ? "Reconnect" : "Refresh token",
+      svg: ICON_REFRESH,
+      disabled: !url,
+      onClick: async (item) => {
+        if (!url) return;
+        item.disabled = true;
+        setItemLabel(item, "Opening…");
+        const outcome = await handOffAuthUrl(url);
+        setItemLabel(
+          item,
+          outcome === "opened"
+            ? "Awaiting auth…"
+            : outcome === "copied"
+              ? "Link copied"
+              : "Can't open here",
+        );
+        window.setTimeout(closeMenu, 1200);
+      },
+    }),
+  );
+
+  if (account.id) {
+    menu.appendChild(
+      menuItem({
+        label: "Disconnect",
+        svg: ICON_TRASH,
+        danger: true,
+        onClick: (item) => disconnectAccount(account, item),
+      }),
+    );
+  }
+
+  row.appendChild(menu);
+  return menu;
+}
+
+function toggleRowMenu(account: SocialAccount, trigger: HTMLButtonElement, row: HTMLElement) {
+  const wasOpen = openMenu?.trigger === trigger;
+  closeMenu();
+  if (wasOpen) return;
+
+  const menu = buildRowMenu(account, row);
+  trigger.setAttribute("aria-expanded", "true");
+  openMenu = { menu, trigger, armTimer: null };
+  flipMenuIfClipped(menu);
+  requestAnimationFrame(() => {
+    document.addEventListener("mousedown", onDocMouseDown, true);
+    document.addEventListener("keydown", onDocKeyDown, true);
+  });
+}
+
+/** Open upward when dropping down would run past the card's scroll edge.
+ *  `#wrapper` is the scroll container, so a menu on one of the last rows is
+ *  clipped rather than scrolled into view — the panel has to place it. */
+function flipMenuIfClipped(menu: HTMLElement) {
+  const scroller = $("wrapper");
+  const menuBottom = menu.getBoundingClientRect().bottom;
+  const scrollBottom = scroller.getBoundingClientRect().bottom;
+  if (menuBottom <= scrollBottom) return;
+  menu.style.top = "auto";
+  menu.style.bottom = "calc(100% - 8px)";
+}
+
+async function disconnectAccount(account: SocialAccount, item: HTMLButtonElement) {
+  if (!account.id || !openMenu) return;
+
+  // First click arms; second click within ~4 s confirms. window.confirm() is
+  // blocked by the MCP iframe sandbox so the affordance has to be inline.
+  if (openMenu.armTimer === null) {
+    item.classList.add("armed");
+    setItemLabel(item, "Click again to confirm");
+    openMenu.armTimer = window.setTimeout(() => {
+      if (!openMenu) return;
+      openMenu.armTimer = null;
+      item.classList.remove("armed");
+      setItemLabel(item, "Disconnect");
+    }, 4000);
+    return;
+  }
+
+  // Confirmed.
+  window.clearTimeout(openMenu.armTimer);
+  openMenu.armTimer = null;
+  item.disabled = true;
+  item.classList.remove("armed");
+  setItemLabel(item, "Disconnecting…");
+  try {
+    await callServerTool<unknown>("disconnect_social_account", { account_id: account.id });
+    // Optimistically drop the row; the next refresh will reconcile.
+    accounts = accounts.filter((a) => a.id !== account.id);
+    closeMenu();
+    renderAll();
+    void refreshAccounts();
+  } catch (err) {
+    reportUiError(err, "connections.disconnect_account");
+    item.disabled = false;
+    setItemLabel(item, "Disconnect");
+  }
+}
+
+// ── Rendering ────────────────────────────────────────────────────────
 
 function initialsFor(account: SocialAccount): string {
   const source = account.accountName || account.accountHandle || account.platform || "?";
@@ -200,7 +478,11 @@ function avatarTile(account: SocialAccount): HTMLElement {
   const pic = el("div", { class: "avatar-pic" });
   const src = account.profileImageDataUrl || account.profileImageUrl;
   if (src) {
-    const img = el("img", { src, alt: account.accountName || account.platform, referrerpolicy: "no-referrer" }) as HTMLImageElement;
+    const img = el("img", {
+      src,
+      alt: account.accountName || account.platform,
+      referrerpolicy: "no-referrer",
+    }) as HTMLImageElement;
     img.onerror = () => {
       pic.innerHTML = "";
       pic.appendChild(document.createTextNode(initialsFor(account)));
@@ -212,264 +494,177 @@ function avatarTile(account: SocialAccount): HTMLElement {
   wrap.appendChild(pic);
 
   if (isKnownPlatform(account.platform)) {
-    const badge = el("div", { class: `avatar-badge icon icon-${account.platform}` });
+    const badge = el("div", { class: "avatar-badge" });
     badge.innerHTML = PLATFORM_SVG[account.platform];
     wrap.appendChild(badge);
   }
   return wrap;
 }
 
-// Lucide-style outline glyphs (stroke = currentColor); keeps the action
-// affordances visually consistent across both buttons.
-const ICON_REFRESH =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>';
-const ICON_TRASH =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+function renderRow(account: SocialAccount): HTMLElement {
+  const health = healthOf(account);
+  const row = el("div", { class: "row" + (health.warn ? " warn" : "") });
 
-function iconButton(opts: {
-  variant?: "default" | "warn" | "danger";
-  title: string;
-  svg: string;
-  onClick: (btn: HTMLButtonElement) => void | Promise<void>;
-  disabled?: boolean;
-}): HTMLButtonElement {
-  const cls = "icon-btn" + (opts.variant === "warn" ? " warn" : opts.variant === "danger" ? " danger" : "");
-  const btn = el("button", { class: cls, title: opts.title, "aria-label": opts.title }) as HTMLButtonElement;
-  btn.innerHTML = opts.svg;
-  if (opts.disabled) btn.disabled = true;
-  btn.addEventListener("click", async (e) => {
-    e.stopPropagation();
-    await opts.onClick(btn);
-  });
-  return btn;
-}
-
-async function openAuthUrl(url: string, btn: HTMLButtonElement, busyLabel: string) {
-  const restore = () => {
-    btn.disabled = false;
-    btn.innerHTML = ICON_REFRESH;
-    btn.title = busyLabel;
-  };
-  if ("openLinks" in getHostCapabilities()) {
-    btn.disabled = true;
-    btn.title = "Opening…";
-    try {
-      await openLink(url);
-      startPolling();
-      btn.title = "Awaiting auth…";
-    } catch (err) {
-      // error-reporting: log-only — the host declined to open the OAuth link;
-      // the clipboard fallback below is the documented path for that.
-      console.warn("[antwork connections] ui/open-link failed:", err);
-      try {
-        await navigator.clipboard.writeText(url);
-        btn.title = "Link copied — paste in browser";
-      } catch {
-        // error-reporting: log-only — clipboard is permission-gated.
-      }
-    } finally {
-      setTimeout(restore, 4000);
-    }
-  } else {
-    try {
-      await navigator.clipboard.writeText(url);
-      btn.title = "Link copied — paste in browser";
-      setTimeout(restore, 4000);
-    } catch {
-      // error-reporting: log-only — neither openLink nor clipboard is
-      // available; the button says so.
-      btn.disabled = true;
-      btn.title = "Cannot open in this client";
-    }
-  }
-}
-
-// Track the in-flight "armed" disconnect button so a fresh re-render doesn't
-// leave orphaned timers, and so only one disconnect can be armed at a time.
-let armedDisconnect: { btn: HTMLButtonElement; timer: number; accountId: string } | null = null;
-
-function disarmDisconnect() {
-  if (!armedDisconnect) return;
-  const { btn, timer } = armedDisconnect;
-  window.clearTimeout(timer);
-  btn.classList.remove("armed");
-  btn.innerHTML = ICON_TRASH;
-  btn.title = "Disconnect";
-  armedDisconnect = null;
-}
-
-async function disconnectAccount(account: SocialAccount, btn: HTMLButtonElement) {
-  if (!account.id) return;
-
-  // First click arms; second click within ~4 s confirms. window.confirm() is
-  // blocked by the MCP iframe sandbox so the affordance has to be inline.
-  if (!armedDisconnect || armedDisconnect.btn !== btn) {
-    if (armedDisconnect) disarmDisconnect();
-    btn.classList.add("armed");
-    btn.innerHTML = "Sure?";
-    btn.title = "Click again to disconnect";
-    const timer = window.setTimeout(() => {
-      if (armedDisconnect?.btn === btn) disarmDisconnect();
-    }, 4000);
-    armedDisconnect = { btn, timer, accountId: account.id };
-    return;
-  }
-
-  // Confirmed.
-  window.clearTimeout(armedDisconnect.timer);
-  armedDisconnect = null;
-  btn.disabled = true;
-  btn.classList.remove("armed");
-  btn.innerHTML = ICON_TRASH;
-  btn.title = "Disconnecting…";
-  try {
-    await callServerTool<unknown>("disconnect_social_account", { account_id: account.id });
-    // Optimistically drop the row; the next refresh will reconcile.
-    accounts = accounts.filter((a) => a.id !== account.id);
-    renderAll();
-    void refreshAccounts();
-  } catch (err) {
-    reportUiError(err, "connections.disconnect_account");
-    btn.disabled = false;
-    btn.title = "Disconnect";
-  }
-}
-
-function renderConnectedRow(account: SocialAccount): HTMLElement | null {
-  if (!isKnownPlatform(account.platform)) return null;
-  const isWarn = !!account.tokenHealthStatus && account.tokenHealthStatus !== "healthy";
-  const row = el("div", { class: "row" + (isWarn ? " warn" : "") });
+  row.appendChild(el("div", { class: "health-bar" }));
   row.appendChild(avatarTile(account));
 
-  const info = el("div", { class: "info" });
-  const handle = account.accountHandle || account.accountName || "";
-  const name = handle
-    ? `${handle} · ${PLATFORM_LABEL[account.platform]}`
-    : PLATFORM_LABEL[account.platform];
-  info.appendChild(el("div", { class: "name" }, name));
+  const text = el("div", { class: "row-text" });
+  text.appendChild(el("div", { class: "row-name" }, accountLabel(account)));
+  text.appendChild(el("div", { class: "row-kind" }, kindLabel(account)));
+  row.appendChild(text);
 
-  let sub: string;
-  if (isWarn) {
-    sub = "Token expired · re-auth needed";
-  } else if (account.accountName && account.accountName !== handle) {
-    sub = account.accountName;
-  } else {
-    sub = "Connected";
-  }
-  info.appendChild(el("div", { class: "sub" + (isWarn ? " warn" : "") }, sub));
-  row.appendChild(info);
+  row.appendChild(el("div", { class: "row-health" }, health.label));
 
-  row.appendChild(statusBadge(account));
+  const more = el("button", {
+    class: "row-more",
+    type: "button",
+    "aria-haspopup": "menu",
+    "aria-expanded": "false",
+    "aria-label": `Actions for ${accountLabel(account)}`,
+  }) as HTMLButtonElement;
+  more.innerHTML = ICON_DOTS;
+  more.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleRowMenu(account, more, row);
+  });
+  row.appendChild(more);
 
-  const actions = el("div", { class: "row-actions" });
-
-  // Re-auth: account-specific URL when available; falls back to the generic
-  // platform connect URL (which produces a fresh account but at least gets
-  // the user moving).
-  const reauthUrl = account.reauthUrl || urls[account.platform];
-  if (reauthUrl) {
-    actions.appendChild(
-      iconButton({
-        variant: isWarn ? "warn" : "default",
-        title: isWarn ? "Re-authenticate" : "Refresh token",
-        svg: ICON_REFRESH,
-        onClick: (btn) => openAuthUrl(reauthUrl, btn, "Re-authenticate"),
-      })
-    );
-  }
-
-  if (account.id) {
-    actions.appendChild(
-      iconButton({
-        variant: "danger",
-        title: "Disconnect",
-        svg: ICON_TRASH,
-        onClick: (btn) => disconnectAccount(account, btn),
-      })
-    );
-  }
-
-  row.appendChild(actions);
   return row;
 }
 
-function renderConnectTile(platform: Platform): HTMLElement {
-  // All platforms are rendered as same-sized tiles regardless of whether an
-  // account is already connected — the user can always add another. No
-  // count badges; the connected count lives in the section above.
-  const url = urls[platform];
-  const tile = el("div", { class: "connect-tile" });
-  tile.appendChild(platformIcon(platform));
-  tile.appendChild(el("span", {}, PLATFORM_LABEL[platform]));
+function renderAttention(warned: SocialAccount[]) {
+  const host = $("attention");
+  host.innerHTML = "";
+  if (warned.length === 0) return;
 
-  if (!url) {
-    (tile as HTMLDivElement).style.opacity = "0.45";
-    (tile as HTMLDivElement).style.cursor = "not-allowed";
-    tile.title = "Connection URL unavailable.";
-    return tile;
+  // Most urgent first: already-broken before expiring, soonest before latest.
+  const [worst] = warned;
+  const health = healthOf(worst);
+  const platform = isKnownPlatform(worst.platform) ? PLATFORM_LABEL[worst.platform] : worst.platform;
+
+  const band = el("div", { class: "attention" });
+  band.appendChild(svgSpan("attention-icon", ICON_ALERT));
+
+  const text = el("div", { class: "attention-text" });
+  text.appendChild(
+    el("div", { class: "attention-title" }, `${accountLabel(worst)} · ${platform} ${health.headline}`),
+  );
+  const extra = warned.length - 1;
+  const copy = extra > 0
+    ? `${health.consequence} ${extra} other account${extra === 1 ? "" : "s"} also needs attention.`
+    : health.consequence;
+  text.appendChild(el("div", { class: "attention-copy" }, copy));
+  band.appendChild(text);
+
+  const url = reauthUrlFor(worst);
+  if (url) {
+    const btn = el("button", { class: "btn-raised", type: "button" }, "Reconnect") as HTMLButtonElement;
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      const before = btn.textContent || "Reconnect";
+      btn.textContent = "Opening…";
+      const outcome = await handOffAuthUrl(url);
+      btn.textContent =
+        outcome === "opened" ? "Awaiting auth…" : outcome === "copied" ? "Link copied" : "Can't open here";
+      window.setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = before;
+      }, 4000);
+    });
+    band.appendChild(btn);
   }
 
-  tile.addEventListener("click", async () => {
-    if ("openLinks" in getHostCapabilities()) {
-      try {
-        await openLink(url);
-        startPolling();
-      } catch (err) {
-        // error-reporting: log-only — host declined the link; clipboard is the
-        // documented fallback.
-        console.warn("[antwork connections] ui/open-link failed:", err);
-        try {
-          await navigator.clipboard.writeText(url);
-        } catch {
-          // error-reporting: log-only — clipboard is permission-gated.
-        }
-      }
-    } else {
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        // error-reporting: log-only — clipboard is permission-gated.
-      }
+  host.appendChild(band);
+}
+
+function renderGroups(known: SocialAccount[]) {
+  const host = $("groups");
+  host.innerHTML = "";
+
+  // Group by platform, in the canonical platform order so the panel doesn't
+  // reshuffle between renders when an account is added or dropped.
+  for (const platform of PLATFORMS) {
+    const inGroup = known.filter((a) => a.platform === platform);
+    if (inGroup.length === 0) continue;
+
+    const head = el("div", { class: "group" });
+    head.appendChild(el("span", { class: "group-name" }, PLATFORM_LABEL[platform]));
+    head.appendChild(el("span", { class: "group-spacer" }));
+    head.appendChild(
+      el("span", { class: "group-count" }, `${inGroup.length} account${inGroup.length === 1 ? "" : "s"}`),
+    );
+    host.appendChild(head);
+
+    for (const account of inGroup) host.appendChild(renderRow(account));
+  }
+}
+
+function renderChips(known: SocialAccount[]) {
+  const chips = $("connect-chips");
+  chips.innerHTML = "";
+
+  // Platforms with no account yet come first — for an empty workspace that
+  // ordering is the whole grid, and for a populated one it puts the genuinely
+  // new options where the eye lands.
+  const connected = new Set(known.map((a) => a.platform));
+  const order = [...PLATFORMS].sort((a, b) => Number(connected.has(a)) - Number(connected.has(b)));
+
+  for (const platform of order) {
+    const url = urls[platform];
+    const chip = el("button", { class: "chip", type: "button" }) as HTMLButtonElement;
+    chip.appendChild(svgSpan("", PLATFORM_SVG[platform]).firstChild as Node);
+    chip.appendChild(el("span", {}, PLATFORM_LABEL[platform]));
+
+    if (!url) {
+      chip.dataset.disabled = "true";
+      chip.disabled = true;
+      chip.title = "Connection URL unavailable.";
+      chips.appendChild(chip);
+      continue;
     }
-  });
-  return tile;
+
+    chip.addEventListener("click", async () => {
+      const label = PLATFORM_LABEL[platform];
+      chip.disabled = true;
+      const outcome = await handOffAuthUrl(url);
+      const span = chip.querySelector("span");
+      if (span) {
+        span.textContent =
+          outcome === "opened" ? "Opened" : outcome === "copied" ? "Copied" : "Can't open";
+      }
+      window.setTimeout(() => {
+        chip.disabled = false;
+        if (span) span.textContent = label;
+      }, 3000);
+    });
+    chips.appendChild(chip);
+  }
 }
 
 function renderAll() {
-  const connectedList = $("connected-list");
-  const connectedEmpty = $("connected-empty");
-  const addList = $("add-list");
+  // Any open menu is about to be detached with its row; drop the handle and
+  // the document listeners so a later click doesn't reach a dead node.
+  closeMenu();
 
-  // Any armed disconnect button will be wiped out by the innerHTML reset; clear
-  // the tracking handle so future clicks re-arm cleanly.
-  if (armedDisconnect) disarmDisconnect();
+  const known = accounts.filter((a) => isKnownPlatform(a.platform));
+  const warned = known
+    .filter((a) => healthOf(a).warn)
+    .sort((a, b) => healthOf(a).rank - healthOf(b).rank);
 
-  connectedList.innerHTML = "";
-  addList.innerHTML = "";
+  $("meta-ws").textContent = workspaceName;
+  $("meta-count").textContent =
+    known.length === 0
+      ? "no accounts"
+      : warned.length > 0
+        ? `${known.length} connected · ${warned.length} needs action`
+        : `${known.length} connected`;
 
-  // Connected section — one row per active account, in payload order.
-  let connectedShown = 0;
-  for (const account of accounts) {
-    const row = renderConnectedRow(account);
-    if (row) {
-      connectedList.appendChild(row);
-      connectedShown++;
-    }
-  }
-  connectedList.style.display = connectedShown > 0 ? "" : "none";
-  connectedEmpty.style.display = connectedShown > 0 ? "none" : "block";
+  renderAttention(warned);
+  renderGroups(known);
+  renderChips(known);
 
-  // Connect section — every supported platform is a same-sized tile so the
-  // user can pick any one to connect (or add another account on).
-  for (const p of PLATFORMS) {
-    addList.appendChild(renderConnectTile(p));
-  }
-
-  $("count").textContent = connectedShown === 0
-    ? "0 connected"
-    : connectedShown === 1
-      ? "1 connected"
-      : `${connectedShown} connected`;
+  $("empty").style.display = known.length === 0 ? "flex" : "none";
+  $("connect-title").textContent = known.length === 0 ? "Connect an account" : "Connect another";
 }
 
 // ── Bridge actions ───────────────────────────────────────────────────
@@ -520,8 +715,13 @@ function stopPolling() {
 
 // ── Wire up ──────────────────────────────────────────────────────────
 
-$("btn-refresh").addEventListener("click", () => {
-  void refreshAccounts();
+const refreshBtn = $("btn-refresh") as HTMLButtonElement;
+refreshBtn.addEventListener("click", async () => {
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "checking…";
+  await refreshAccounts();
+  refreshBtn.disabled = false;
+  refreshBtn.textContent = "refresh";
 });
 
 onToolResult((raw) => {
@@ -540,6 +740,8 @@ onToolResult((raw) => {
   }
 });
 
+$("empty-icon").innerHTML = ICON_UNPLUG;
+
 // Kick off both fetches as soon as the bridge is ready instead of waiting for
 // the host to push the launching tool's result. The host's onToolResult is
 // usually fast but can arrive a beat after mount — and the launching tool
@@ -547,7 +749,7 @@ onToolResult((raw) => {
 // (disconnect_social_account result). Eager-fetching list_social_accounts
 // means the iframe stays on the loading state for a fraction of a second
 // instead of flashing "no accounts connected" before the real data lands.
-void connect({ appInfo: { name: "Antwork Social Connections", version: "1.1.0" }, appSlug: "connections-panel" })
+void connect({ appInfo: { name: "Antwork Social Connections", version: "2.0.0" }, appSlug: "connections-panel" })
   .then(() => {
     if (!didFetchAccounts) {
       didFetchAccounts = true;
