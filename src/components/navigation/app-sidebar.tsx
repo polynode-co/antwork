@@ -31,6 +31,7 @@ import { useAuth } from "@/components/auth/auth-context"
 import { useSubscription } from "@/hooks/use-subscription"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
 import { useOwnerAccountCount } from "@/hooks/use-owner-account-count"
+import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
 import { FREE_ACCOUNT_ALLOWANCE } from "@/lib/plan-limits"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
@@ -242,10 +243,13 @@ function WorkspaceSwitcher({
   onOpenSettings,
   onCreateWorkspace,
   accountCount,
+  accountCounts,
 }: {
   onOpenSettings: () => void
   onCreateWorkspace: () => void
   accountCount: number
+  /** Publish targets per workspace id. Null while the first read is in flight. */
+  accountCounts: Record<string, number> | null
 }) {
   const router = useRouter()
   const pathname = useSafePathname()
@@ -315,6 +319,14 @@ function WorkspaceSwitcher({
             >
               <WorkspaceMark name={ws.name} logoUrl={ws.logoUrl} className="w-5 h-5 text-[10px]" />
               <span className="flex-1 min-w-0 truncate">{ws.name}</span>
+              {/* Shown at zero too, unlike the nav badges. This list is a
+                  choice between workspaces, and "nothing is connected here"
+                  is the most useful thing a row can say about one. */}
+              {accountCounts && (
+                <span className="font-mono text-[11px] text-[#8C857D] shrink-0 tabular-nums">
+                  {accountCounts[ws.id] ?? 0}
+                </span>
+              )}
               {ws.id === currentWorkspace.id && (
                 <Check className="w-3.5 h-3.5 shrink-0 !text-flame" strokeWidth={2.5} />
               )}
@@ -347,18 +359,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { socialAccounts } = useSocialAccounts()
   const { count: ownerAccountCount, refresh: refreshOwnerAccountCount } =
     useOwnerAccountCount()
+  const { counts: workspaceAccountCounts, refresh: refreshWorkspaceAccountCounts } =
+    useWorkspaceAccountCounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const isMobile = useIsMobile()
 
-  // The owner-wide count is a snapshot, and the sidebar outlives the pages that
-  // change it — connect an account and this rail is not remounted. The live
+  // Both counts are snapshots, and the sidebar outlives the pages that change
+  // them — connect an account and this rail is not remounted. The live
   // workspace subscription is the cheapest signal that something happened, so
-  // re-count when it moves. It fires once more than strictly needed on load,
-  // for two aggregation reads a session.
+  // re-count when it moves. It fires once more than strictly needed on load.
+  //
+  // Only the current workspace's list is live, so this signal misses an account
+  // connected into a DIFFERENT workspace in another tab. That number is stale
+  // until the next mount, which is the right trade: a second live subscription
+  // across every workspace costs a document read per account per session to
+  // keep a switcher row honest between tabs.
   React.useEffect(() => {
     refreshOwnerAccountCount()
-  }, [socialAccounts.length, refreshOwnerAccountCount])
+    refreshWorkspaceAccountCounts()
+  }, [socialAccounts.length, refreshOwnerAccountCount, refreshWorkspaceAccountCounts])
 
   if (!currentWorkspace) return null
 
@@ -409,6 +429,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           onOpenSettings={() => setWorkspaceModalOpen(true)}
           onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
           accountCount={socialAccounts.length}
+          accountCounts={workspaceAccountCounts}
         />
       </SidebarHeader>
 
