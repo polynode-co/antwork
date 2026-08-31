@@ -4240,28 +4240,21 @@
       "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA"
     },
     "validation": {
-      "validated": "Validado",
-      "errorsFound": "{count} error{plural} encontrado{plural}",
-      "errorsFoundSingular": "{count} error encontrado",
-      "errorsFoundPlural": "{count} errores encontrados",
-      "postTextRequired": "El texto del post es requerido",
-      "requiresMedia": "{platform} requiere que se adjunte un archivo multimedia",
-      "requiresVideo": "{platform} requiere que se adjunte un video",
-      "requiresImageOrVideo": "{platform} requiere que se adjunte una imagen o video",
-      "expandErrors": "Expandir errores",
-      "collapseErrors": "Contraer errores",
-      "unknownPlatform": "Plataforma Desconocida",
-      "characterLimitExceeded": "Los posts de {platform} deben tener como máximo {maxLength} caracteres. Tu post tiene {characterCount} caracteres.",
-      "pinterestBoardRequired": "Pinterest requiere un tablero. Selecciona o crea uno en la barra lateral.",
-      "tiktokPrivacyRequired": "TikTok requiere que elijas quién puede ver esta publicación. Selecciona una audiencia en la barra lateral.",
+      "validated": "Listo para publicar",
+      "postTextRequired": "Escribe el texto de la publicación. Todas las plataformas necesitan texto.",
+      "requiresMedia": "Adjunta un archivo. {platform} no publica solo texto.",
+      "requiresVideo": "Adjunta un vídeo. {platform} solo publica vídeos.",
+      "requiresVideoWrongMedia": "Adjunta un vídeo. {platform} solo publica vídeos y lo adjuntado no lo es.",
+      "requiresImageOrVideo": "Adjunta una imagen o un vídeo. {platform} no publica solo texto.",
+      "requiresMediaWrongMedia": "{platform} no puede publicar el archivo adjunto. Adjunta una imagen o un vídeo.",
+      "unknownPlatform": "Plataforma desconocida",
+      "characterLimitExceeded": "Recorta {overBy} caracteres. {platform} permite {maxLength} y esta publicación tiene {characterCount}.",
+      "pinterestBoardRequired": "Pinterest necesita un tablero. Selecciona o crea uno en la barra lateral.",
+      "tiktokPrivacyRequired": "TikTok necesita que elijas quién puede ver esta publicación. Elige un público en la barra lateral.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado.",
-      "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu post, así que se titulará «{title}».",
-      "tooltips": {
-        "characterLimit": "Cada plataforma tiene diferentes límites de caracteres. {platform} permite {maxLength} caracteres. Tu post actual tiene {characterCount} caracteres.",
-        "requiresVideo": "{platform} requiere contenido de video. Los Reels, Shorts y posts de video necesitan archivos de video adjuntos.",
-        "requiresImageOrVideo": "{platform} requiere una imagen o video. Agrega medios para hacer tu post más atractivo.",
-        "requiresMedia": "{platform} requiere que se adjunte un archivo multimedia. Agrega una imagen o video para completar tu post."
-      }
+      "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",
+      "blocksPublishing": "Impide publicar",
+      "worthKnowing": "Conviene saber"
     },
     "postIdea": {
       "title": "Idea de Post",

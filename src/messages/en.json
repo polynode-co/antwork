@@ -4224,28 +4224,21 @@
       "viewUsage": "View Usage"
     },
     "validation": {
-      "validated": "Validated",
-      "errorsFound": "{count} error{plural} found",
-      "errorsFoundSingular": "{count} error found",
-      "errorsFoundPlural": "{count} errors found",
-      "postTextRequired": "Post text is required",
-      "requiresMedia": "{platform} requires media to be attached",
-      "requiresVideo": "{platform} requires a video to be attached",
-      "requiresImageOrVideo": "{platform} requires an image or video to be attached",
-      "expandErrors": "Expand errors",
-      "collapseErrors": "Collapse errors",
+      "validated": "Ready to publish",
+      "postTextRequired": "Write the post text. Every platform needs copy.",
+      "requiresMedia": "Attach media. {platform} does not publish text-only posts.",
+      "requiresVideo": "Attach a video. {platform} only publishes video posts.",
+      "requiresVideoWrongMedia": "Attach a video. {platform} only publishes video, and what is attached is not one.",
+      "requiresImageOrVideo": "Attach an image or video. {platform} does not publish text-only posts.",
+      "requiresMediaWrongMedia": "{platform} cannot publish the attached file. Attach an image or video instead.",
       "unknownPlatform": "Unknown Platform",
-      "characterLimitExceeded": "{platform} posts must be at most {maxLength} characters long. Your post is {characterCount} characters.",
+      "characterLimitExceeded": "Trim {overBy} characters. {platform} allows {maxLength} and this post is {characterCount}.",
       "pinterestBoardRequired": "Pinterest requires a board. Select or create one in the sidebar.",
       "tiktokPrivacyRequired": "TikTok requires you to choose who can see this post. Pick an audience in the sidebar.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",
-      "tooltips": {
-        "characterLimit": "Each platform has different character limits. {platform} allows {maxLength} characters. Your current post is {characterCount} characters.",
-        "requiresVideo": "{platform} requires video content. Reels, Shorts, and video posts need video files attached.",
-        "requiresImageOrVideo": "{platform} requires either an image or video. Add media to make your post more engaging.",
-        "requiresMedia": "{platform} requires media to be attached. Add an image or video to complete your post."
-      }
+      "blocksPublishing": "Blocks publishing",
+      "worthKnowing": "Worth knowing"
     },
     "postIdea": {
       "title": "Post Idea",

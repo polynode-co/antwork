@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { AlertCircle, Image as ImageIcon } from 'lucide-react'
+import { AlertTriangle, Info, Image as ImageIcon } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import {
   validateTextForPlatform,
@@ -203,7 +203,8 @@ export function ValidationBar({
         textValidation.error = t('characterLimitExceeded', {
           platform: displayName,
           maxLength: textValidation.maxLength,
-          characterCount: textValidation.characterCount
+          characterCount: textValidation.characterCount,
+          overBy: Math.max(0, textValidation.characterCount - textValidation.maxLength)
         })
       }
 
@@ -213,10 +214,19 @@ export function ValidationBar({
 
       const isInReelsSection = reelsPlatforms.includes(platformId)
 
+      // "Nothing attached" and "the wrong thing attached" are different
+      // problems and used to read as the same sentence. A YouTube post with one
+      // image said "requires a video to be attached" while the bar next to it
+      // said "1 media", which is a contradiction the author has to resolve
+      // themselves.
+      const hasAnyMedia = mediaUrls.length > 0
+
       if (isInReelsSection) {
         if (!hasVideo) {
           mediaValid = false
-          mediaError = t('requiresVideo', { platform: displayName })
+          mediaError = hasAnyMedia
+            ? t('requiresVideoWrongMedia', { platform: displayName })
+            : t('requiresVideo', { platform: displayName })
         }
       } else if (isMediaRequired(platformName)) {
         const requiredTypes = getRequiredMediaTypes(platformName)
@@ -232,12 +242,16 @@ export function ValidationBar({
           if (requiresOnlyVideo) {
             if (!hasVideo) {
               mediaValid = false
-              mediaError = t('requiresVideo', { platform: displayName })
+              mediaError = hasAnyMedia
+                ? t('requiresVideoWrongMedia', { platform: displayName })
+                : t('requiresVideo', { platform: displayName })
             }
           } else if (requiredTypes.includes('image')) {
             if (!hasImage && !hasVideo) {
               mediaValid = false
-              mediaError = t('requiresImageOrVideo', { platform: displayName })
+              mediaError = hasAnyMedia
+                ? t('requiresMediaWrongMedia', { platform: displayName })
+                : t('requiresImageOrVideo', { platform: displayName })
             }
           } else {
             if (mediaUrls.length === 0) {
@@ -282,7 +296,11 @@ export function ValidationBar({
         ? t('titleTruncated', {
             platform: displayName,
             limit: derivedTitle.limit,
-            title: derivedTitle.title
+            // An ellipsis, because the quoted title is a cut-off sentence and
+            // a closing quote straight after a severed word reads as a typo
+            // rather than as truncation. Presentation only — `derivedTitle.title`
+            // stays the exact string YouTube will use.
+            title: `${derivedTitle.title.trimEnd()}…`
           })
         : undefined
 
@@ -355,12 +373,51 @@ export function ValidationBar({
     }
   }, [validations])
 
+  // Every reason this post cannot go out, per platform, in the order they have
+  // to be fixed.
+  //
+  // The old bar surfaced exactly one of them — `textError` or `mediaError` —
+  // inside a hover tooltip, and dropped `configError` entirely: a TikTok post
+  // with no audience chosen was unpublishable with the publish button greyed
+  // and NOTHING on screen saying why, because the tooltip rendered
+  // `mediaError`, which was undefined.
+  const platformIssues = React.useMemo(() => {
+    return uniqueValidations
+      .map((validation) => {
+        const issues: Array<{ tone: 'error' | 'notice'; message: string }> = []
+        if (!validation.textValid && validation.textError) {
+          issues.push({ tone: 'error', message: validation.textError })
+        }
+        if (!validation.mediaValid && validation.mediaError) {
+          issues.push({ tone: 'error', message: validation.mediaError })
+        }
+        if (!validation.configValid && validation.configError) {
+          issues.push({ tone: 'error', message: validation.configError })
+        }
+        // Advisory. Kept visually distinct from the errors above rather than
+        // sharing their colour, because it does not block anything and reading
+        // it as a fault sends the author looking for something to fix.
+        if (validation.titleNotice) {
+          issues.push({ tone: 'notice', message: validation.titleNotice })
+        }
+        return { validation, issues }
+      })
+      .filter((entry) => entry.issues.length > 0)
+  }, [uniqueValidations])
+
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
     return null
   }
 
   const mediaCount = mediaUrls.length
+  const hasBlockingIssue = platformIssues.some((entry) =>
+    entry.issues.some((issue) => issue.tone === 'error')
+  )
+  // A platform whose media rule is unmet must not see its attachment counted in
+  // the accent colour. "1 media" in flame beside a red account card is the
+  // screenshot this rewrite came from.
+  const mediaRuleUnmet = validations.some((v) => !v.mediaValid)
 
   return (
     <div className={cn(
@@ -368,6 +425,76 @@ export function ValidationBar({
       "bg-band border-t border-rule",
       className
     )}>
+      {/* The problems, stated on the page rather than behind a hover.
+          Ordered above the counters deliberately: the reason the post cannot
+          go out is the headline, and the character counts are the footnote. */}
+      {platformIssues.length > 0 && (
+        <div
+          role="status"
+          className={cn(
+            'flex flex-col gap-[11px] px-4 py-[11px] border-b',
+            // Same fault tint the account card uses when it is chosen and
+            // unusable, so the two read as one state rather than two warnings.
+            hasBlockingIssue ? 'bg-[#FBEDED] border-rule' : 'bg-band border-rule'
+          )}
+        >
+          {platformIssues.map(({ validation, issues }) => {
+            const platformIcon = getPlatformIcon(validation.platformName)
+            const blocks = issues.some((issue) => issue.tone === 'error')
+            return (
+              <div key={validation.platformName} className="flex flex-col gap-[5px]">
+                <span className="flex items-center gap-[7px]">
+                  <span className={cn(
+                    "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white shrink-0",
+                    platformIcon.bgColor
+                  )}>
+                    {platformIcon.isImage ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={platformIcon.icon}
+                        alt=""
+                        width={8}
+                        height={8}
+                        className="object-contain"
+                      />
+                    ) : (
+                      <span className="text-[6px] font-bold">{platformIcon.icon}</span>
+                    )}
+                  </span>
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+                    {validation.displayName}
+                  </span>
+                  <span className={cn(
+                    "font-mono text-[9px] font-semibold uppercase tracking-[0.12em]",
+                    blocks ? "text-danger" : "text-ink-warm"
+                  )}>
+                    {blocks ? t('blocksPublishing') : t('worthKnowing')}
+                  </span>
+                </span>
+
+                <ul className="flex flex-col gap-[5px] pl-[21px]">
+                  {issues.map((issue, index) => (
+                    <li key={index} className="flex items-start gap-[7px]">
+                      {issue.tone === 'error' ? (
+                        <AlertTriangle className="w-[12px] h-[12px] mt-[2px] shrink-0 text-danger" />
+                      ) : (
+                        <Info className="w-[12px] h-[12px] mt-[2px] shrink-0 text-ink-warm" />
+                      )}
+                      <span className={cn(
+                        "font-sans text-[11.5px] leading-[17px] min-w-0",
+                        issue.tone === 'error' ? "text-ink-soft" : "text-ink-muted"
+                      )}>
+                        {issue.message}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {/* Compact inline validation */}
       <div className="flex items-center justify-between gap-3 px-4 py-2">
         {/* Per-platform character counts */}
@@ -375,10 +502,6 @@ export function ValidationBar({
           {uniqueValidations.map((validation) => {
             const platformIcon = getPlatformIcon(validation.platformName)
             const isOverLimit = validation.textCount > validation.textMax
-            // Only show "near limit" warning when over the limit; while still within
-            // the allowed range, render as valid (no amber/warning) — being close to
-            // but under the limit is not an error.
-            const isNearLimit = false
             return (
               <TooltipProvider key={validation.platformName} delayDuration={200}>
                 <Tooltip>
@@ -401,37 +524,40 @@ export function ValidationBar({
                           <span className="text-[6px] font-bold">{platformIcon.icon}</span>
                         )}
                       </div>
+                      {/* Tokens, not the Tailwind default palette. This row used
+                          red-500 / amber-500 / emerald-500 / #333333, none of
+                          which appear anywhere else in the workspace. */}
                       <span className={cn(
                         "font-mono text-[10px] tabular-nums",
-                        isOverLimit ? "text-red-500" :
-                        isNearLimit ? "text-amber-500" :
-                        validation.overallValid ? "text-emerald-500" : "text-[#333333]"
+                        isOverLimit ? "text-danger" :
+                        validation.overallValid ? "text-ok" : "text-ink-muted"
                       )}>
                         {validation.textCount} / {validation.textMax.toLocaleString()}
                       </span>
-                      {isNearLimit && !isOverLimit && (
-                        <AlertCircle className="w-[10px] h-[10px] text-amber-500" />
-                      )}
                       {isOverLimit && (
-                        <AlertCircle className="w-[10px] h-[10px] text-red-500" />
-                      )}
-                      {validation.titleNotice && !isOverLimit && (
-                        <AlertCircle className="w-[10px] h-[10px] text-amber-500" />
+                        <AlertTriangle className="w-[10px] h-[10px] text-danger" />
                       )}
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="bg-ink text-paper border-ink font-sans text-[11px] max-w-xs">
-                    <p className="text-xs font-medium">{validation.displayName}</p>
-                    {validation.overallValid ? (
-                      <p className="text-xs text-green-400">{t('validated')}</p>
-                    ) : (
-                      <p className="text-xs text-amber-400">
-                        {!validation.textValid ? validation.textError : validation.mediaError}
-                      </p>
-                    )}
-                    {validation.titleNotice && (
-                      <p className="text-xs text-amber-400 mt-1">{validation.titleNotice}</p>
-                    )}
+                  {/* Light surface, matching the app. The black tooltip this
+                      replaces was the only dark panel on the compose page. */}
+                  {/* Names the platform behind the icon and says whether it
+                      is ready. Deliberately NOT the failure message: that is
+                      spelled out in the strip directly above, and a tooltip
+                      repeating the sentence you can already read is noise. */}
+                  <TooltipContent
+                    side="top"
+                    className="bg-paper text-ink border-rule-strong font-sans text-[11px]"
+                  >
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+                      {validation.displayName}
+                    </p>
+                    <p className={cn(
+                      "font-sans text-[11.5px] leading-[17px] mt-1",
+                      validation.overallValid ? "text-ink-soft" : "text-danger"
+                    )}>
+                      {validation.overallValid ? t('validated') : t('blocksPublishing')}
+                    </p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -441,8 +567,14 @@ export function ValidationBar({
 
         {/* Media count */}
         <div className="flex items-center gap-1.5">
-          <ImageIcon className={cn("w-3 h-3", mediaCount > 0 ? "text-flame" : "text-[#333333]")} />
-          <span className={cn("font-mono text-[10px]", mediaCount > 0 ? "text-flame" : "text-[#333333]")}>
+          <ImageIcon className={cn(
+            "w-3 h-3",
+            mediaRuleUnmet ? "text-danger" : mediaCount > 0 ? "text-flame" : "text-ink-muted"
+          )} />
+          <span className={cn(
+            "font-mono text-[10px]",
+            mediaRuleUnmet ? "text-danger" : mediaCount > 0 ? "text-flame" : "text-ink-muted"
+          )}>
             {mediaCount} media
           </span>
         </div>

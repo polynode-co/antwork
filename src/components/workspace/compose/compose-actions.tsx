@@ -468,13 +468,6 @@ export function ComposeActions({
   }, [socialAccounts, selectedReelsShortsPlatforms])
 
   // Whether any group below has something to show.
-  const hasPlatformOptions =
-    selectedInstagramFacebookPostAccounts.length > 0 ||
-    selectedPinterestAccounts.length > 0 ||
-    selectedTiktokAccounts.length > 0 ||
-    selectedInstagramReelsAccounts.length > 0 ||
-    selectedYoutubeAccounts.length > 0
-
   // Get selected X accounts
   const selectedXAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
@@ -1095,15 +1088,14 @@ export function ComposeActions({
               actions you came to the rail for were the ones you had to go
               looking for. */}
           <div className="flex flex-col gap-4 min-h-0 flex-1 overflow-y-auto overflow-x-hidden compose-sidebar-scrollbar -mr-2 pr-2">
-          {/* Heads the per-platform configuration below — boards, reel
-              settings, communities. Its copy used to read "When to Publish",
-              which described the timing control further down instead, so the
-              page showed that label twice once the control grew its own.
-              Shown only when a group below has something in it: posting to
-              LinkedIn alone left this heading standing over nothing. */}
-          {hasPlatformOptions && (
-            <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">{t('publishingOptions')}</span>
-          )}
+          {/* No standalone group heading here.
+              There used to be one, reading the same `publishingOptions` string
+              that every `PlatformOptionHeader` below already prints as its
+              section label — so a post to a single account (which is now the
+              only shape a post has) rendered "PLATFORM OPTIONS" twice, once
+              over nothing and once over the account it actually described.
+              The per-account header carries the label, the platform chip, the
+              account and its rule, which is a complete panel head on its own. */}
           
           {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
           {selectedInstagramFacebookPostAccounts.length > 0 && (
