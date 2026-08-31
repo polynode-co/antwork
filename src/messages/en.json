@@ -1794,6 +1794,11 @@
               "desc": "Ingest a file from a public URL (e.g. AI-generated image hosted elsewhere). LLM-facing path; the post-card's Add media picker uses upload_media_inline internally with base64."
             },
             {
+              "name": "attach_chatgpt_file",
+              "kind": "write",
+              "desc": "Attach a file the user added to the chat, downloaded server-side so its size costs no context."
+            },
+            {
               "name": "attach_media",
               "kind": "write",
               "desc": "Attach media items to a draft post."
@@ -6947,7 +6952,8 @@
         "examples": "Examples",
         "changelog": "Changelog",
         "features": "Features",
-        "solutions": "Who it's for"
+        "solutions": "Who it's for",
+        "docs": "Docs"
       },
       "signIn": "Sign in",
       "startFree": "Start free",
@@ -6971,6 +6977,7 @@
         "pricing": "Pricing",
         "docs": "MCP server",
         "cli": "CLI",
+        "platformSpecs": "Platform specs",
         "skills": "Agent skills",
         "automate": "Automate with AI",
         "github": "GitHub",

@@ -35,6 +35,7 @@ export function LandingHeader() {
     { href: '/#use-cases', label: t('nav.solutions') },
     { href: '/#features', label: t('nav.features') },
     { href: '/pricing', label: t('nav.pricing') },
+    { href: '/docs', label: t('nav.docs') },
   ]
 
   /**

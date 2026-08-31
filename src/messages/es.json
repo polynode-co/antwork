@@ -1794,6 +1794,11 @@
               "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el selector Add media del post-card usa upload_media_inline internamente con base64."
             },
             {
+              "name": "attach_chatgpt_file",
+              "kind": "write",
+              "desc": "Adjunta un archivo que el usuario añadió al chat; se descarga en el servidor, así que su tamaño no consume contexto."
+            },
+            {
               "name": "attach_media",
               "kind": "write",
               "desc": "Adjunta items de media a un borrador."
@@ -6947,7 +6952,8 @@
         "examples": "Ejemplos",
         "changelog": "Novedades",
         "features": "Funciones",
-        "solutions": "Para quién es"
+        "solutions": "Para quién es",
+        "docs": "Documentación"
       },
       "signIn": "Iniciar sesión",
       "startFree": "Empieza gratis",
@@ -6971,6 +6977,7 @@
         "pricing": "Precios",
         "docs": "Servidor MCP",
         "cli": "CLI",
+        "platformSpecs": "Especificaciones",
         "skills": "Skills para agentes",
         "automate": "Automatiza con IA",
         "github": "GitHub",

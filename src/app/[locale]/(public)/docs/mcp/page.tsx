@@ -129,8 +129,8 @@ export default async function McpDocsPage({
                 {chunk}
                 {i < arr.length - 1 && (
                   <Link
-                    href="/connect"
-                    className="text-[#FF6D1F] underline hover:no-underline"
+                    href="/automate"
+                    className="text-flame underline hover:no-underline"
                   >
                     {t('overview.introLinkLabel')}
                   </Link>

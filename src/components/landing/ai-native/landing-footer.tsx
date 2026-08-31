@@ -93,8 +93,11 @@ export function LandingFooter() {
         // and the six feature pages each carry inbound links elsewhere.
         { label: t('sections.features'), href: '/#features' },
         { label: t('links.pricing'), href: '/pricing' },
-        { label: t('links.docs'), href: '/docs/mcp' },
+        // The index, not /docs/mcp. It is the cluster's entry point and now
+        // lists four surfaces; linking past it hid two of them.
+        { label: t('links.docs'), href: '/docs' },
         { label: t('links.cli'), href: '/docs/cli' },
+        { label: t('links.platformSpecs'), href: '/docs/platforms' },
         // Kept beyond the canvas's six: this is the cluster's index and the
         // site's entry point into it, which automation-linking.test.ts pins.
         // The agent chips below link to leaves; nothing else links the index.
