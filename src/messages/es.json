@@ -1882,7 +1882,7 @@
         },
         {
           "title": "El post fue a la cuenta equivocada (múltiples cuentas por plataforma)",
-          "body": "Cuando un workspace tiene más de una cuenta conectada en una plataforma (p. ej. dos páginas de LinkedIn), Antwork elige la primera cuenta sana por defecto. Para apuntar a una cuenta concreta, pasa su `accountId` en el array `platforms` del post en lugar del nombre de la plataforma. El Antwork Poster Skill también pide al asistente que confirme antes de publicar."
+          "body": "Una publicación está ligada a una cuenta: `create_post` recibe un `account_id`, y pasarlo es la forma de elegir entre dos páginas de LinkedIn. Si lo omites, Antwork resuelve la primera cuenta sana de esa plataforma. `list_social_accounts` devuelve los ids, y el resultado de cualquier herramienta de espacio de trabajo ya los trae en `workspaceAccounts`."
         },
         {
           "title": "La subida de media se descarta silenciosamente",
@@ -1890,7 +1890,7 @@
         },
         {
           "title": "Rate limits",
-          "body": "Antwork aplica un soft rate limit de 60 llamadas a tools / minuto / workspace. Si lo alcanzas, devuelve HTTP 429 con cabecera `Retry-After`. Las operaciones de publicación no tienen rate limit en la capa MCP, pero las plataformas downstream tienen los suyos (LinkedIn ~150 posts/día, X ~300 posts/3h)."
+          "body": "Antwork no limita la frecuencia de las llamadas a herramientas. Los límites que puedes alcanzar son los de las plataformas: LinkedIn permite unas 150 publicaciones al día y X unas 300 cada 3 horas, y ambas rechazan la petición en vez de encolarla, así que la publicación queda en `failed` con el motivo de la plataforma."
         },
         {
           "title": "Origin bloqueado / error CORS en clientes basados en navegador",
@@ -1900,27 +1900,10 @@
     },
     "limits": {
       "title": "Límites y cuotas",
-      "items": [
-        "Llamadas a tools: 60 / minuto / workspace (soft limit; HTTP 429 con `Retry-After`).",
-        "Subida de media: 10 MB por imagen, 100 MB por vídeo o PDF. Se aceptan imágenes, vídeo (mp4/mov/webm) y PDFs.",
-        "Posts: sin tope en Antwork; las plataformas downstream aplican los suyos (LinkedIn ~150/día, X ~300/3h, otras varían).",
-        "Posts programados: horizonte máximo de 1 año.",
-        "Tokens OAuth: access token con TTL de 5 min, refresh token revocable en cualquier momento."
-      ],
-      "footer1": "Las cuotas duras (generación de imágenes, refresco de voice profiles, brand extraction) están ligadas al plan. Los planes Pro y Business tienen asignaciones mensuales superiores; consulta ",
-      "footerLinkLabel": "precios",
-      "footer2": " para los valores actuales."
-    },
-    "changelog": {
-      "title": "Changelog",
-      "v1Title": "v1.0 — Mayo 2026",
-      "v1Intro": "Primera versión pública, junto a la presentación al directorio de conectores de Anthropic.",
-      "v1Items": [
-        "35 tools MCP repartidas en identidad, cuentas sociales, voice profiles, posts, publicación, analítica y media.",
-        "Cuatro MCP Apps: posts-table, post-preview, calendar, connections-panel.",
-        "OAuth 2.1 con PKCE, registro dinámico de clientes (RFC 7591), revocación de tokens (RFC 7009).",
-        "`accountResults` por plataforma devueltos por `publish_post` y `get_post`, de forma que los workspaces multi-cuenta muestran la cuenta publicadora correcta en la UI."
-      ]
+      "intro": "Los techos propios de Antwork (la cuota de cuentas conectadas, los tamaños de subida y qué significa cada estado) están en la página de límites. Lo que acepta cada red está en las especificaciones por plataforma.",
+      "linkLimits": "Límites y cuotas",
+      "linkPlatforms": "Especificaciones por plataforma",
+      "tokens": "El único límite propio de esta superficie: un token de acceso dura 5 minutos y uno de refresco 30 días, se renueva al usarlo y se puede revocar en cualquier momento con `/oauth/revoke`."
     },
     "contact": {
       "title": "Contacto",
@@ -2182,7 +2165,7 @@
     },
     "usage": {
       "title": "Qué pedirle a {client} una vez conectado",
-      "intro": "Antwork expone 40 herramientas. Nunca las invocas directamente: describes lo que quieres y {client} elige las adecuadas. Para empezar:",
+      "intro": "Antwork expone {count} herramientas. Nunca las invocas directamente: describes lo que quieres y {client} elige las adecuadas. Para empezar:",
       "prompts": [
         "Redacta un post de LinkedIn sobre la función que acabo de lanzar, con mi voz habitual.",
         "Prográmalo para el martes a las 9:00 y enséñame el calendario de la semana.",

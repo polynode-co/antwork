@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata, siteConfig, breadcrumbStructuredData } from '@/lib/seo'
+import { MCP_TOOL_COUNT } from '@/lib/mcp-tool-count'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { Link } from '@/i18n/routing'
@@ -143,7 +144,7 @@ export default async function McpClientDocsPage({
       title: t('usage.title', { client: client.name }),
       content: (
         <>
-          <P>{t('usage.intro', { client: client.name })}</P>
+          <P>{t('usage.intro', { client: client.name, count: String(MCP_TOOL_COUNT) })}</P>
           <List items={prompts} />
           <P>{t('usage.outro')}</P>
         </>

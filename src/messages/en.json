@@ -1882,7 +1882,7 @@
         },
         {
           "title": "The wrong account got the post (multiple accounts per platform)",
-          "body": "When a workspace has more than one connected account on a platform (e.g. two LinkedIn pages), Antwork picks the first healthy account by default. To target a specific account, pass its `accountId` in the post's `platforms` array rather than the platform name. The Antwork Poster Skill also prompts the assistant to confirm before publishing."
+          "body": "A post is bound to one account: `create_post` takes an `account_id`, and passing it is how you choose between two LinkedIn pages. Omit it and Antwork resolves the first healthy account on that platform. `list_social_accounts` returns the ids, and every workspace-scoped tool result already carries them in `workspaceAccounts`."
         },
         {
           "title": "Media upload silently drops the file",
@@ -1890,7 +1890,7 @@
         },
         {
           "title": "Rate limits",
-          "body": "Antwork applies a soft rate limit of 60 tool calls / minute / workspace. Hitting the limit returns HTTP 429 with a `Retry-After` header. Publish operations are not rate-limited at the MCP layer but downstream platforms have their own limits (LinkedIn ~150 posts/day, X ~300 posts/3h)."
+          "body": "Antwork does not rate-limit tool calls. The limits you can hit are the platforms' own — LinkedIn allows roughly 150 posts a day and X roughly 300 per 3 hours, and both refuse the request rather than queue it, so the post lands as `failed` with the platform's reason on it."
         },
         {
           "title": "Origin blocked / CORS error in browser-based clients",
@@ -1900,27 +1900,10 @@
     },
     "limits": {
       "title": "Limits & quotas",
-      "items": [
-        "Tool calls: 60 / minute / workspace (soft limit; HTTP 429 with `Retry-After`).",
-        "Media upload: 10 MB per image, 100 MB per video or PDF. Images, video (mp4/mov/webm), PDFs accepted.",
-        "Posts: no Antwork-side cap; downstream platforms enforce their own (LinkedIn ~150/day, X ~300/3h, others vary).",
-        "Scheduled posts: 1 year max horizon.",
-        "OAuth tokens: access token 5 min TTL, refresh token revocable any time."
-      ],
-      "footer1": "Hard quotas (image generation, voice-profile refresh, brand extraction) are tied to plan tier. Pro and Business plans get higher monthly allowances; see ",
-      "footerLinkLabel": "pricing",
-      "footer2": " for current values."
-    },
-    "changelog": {
-      "title": "Changelog",
-      "v1Title": "v1.0 — May 2026",
-      "v1Intro": "Initial public release alongside Anthropic connector directory submission.",
-      "v1Items": [
-        "35 MCP tools across identity, social accounts, voice profiles, posts, publishing, analytics, and media.",
-        "Four MCP Apps: posts-table, post-preview, calendar, connections-panel.",
-        "OAuth 2.1 with PKCE, dynamic client registration (RFC 7591), token revocation (RFC 7009).",
-        "Per-platform `accountResults` returned from `publish_post` and `get_post` so multi-account workspaces show the correct publishing account in UI."
-      ]
+      "intro": "Antwork's own ceilings — the connected-account allowance, upload sizes and what each post status means — are on the limits page. What each network accepts is on the platform specifications.",
+      "linkLimits": "Limits and allowances",
+      "linkPlatforms": "Platform specifications",
+      "tokens": "The one limit specific to this surface: an access token lasts 5 minutes and a refresh token 30 days, renewed on use and revocable at any time through `/oauth/revoke`."
     },
     "contact": {
       "title": "Contact",
@@ -2182,7 +2165,7 @@
     },
     "usage": {
       "title": "What to ask {client} once it is connected",
-      "intro": "Antwork exposes 40 tools. You never call them directly — you describe what you want and {client} picks the right ones. Worth trying first:",
+      "intro": "Antwork exposes {count} tools. You never call them directly — you describe what you want and {client} picks the right ones. Worth trying first:",
       "prompts": [
         "Draft a LinkedIn post about the feature I just shipped, in my usual voice.",
         "Schedule that for Tuesday at 9am and show me the week's calendar.",

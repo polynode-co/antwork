@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { Link } from '@/i18n/routing'
+import { MCP_TOOL_COUNT } from '@/lib/mcp-tool-count'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -20,6 +21,34 @@ import { McpClientGrid } from '@/components/docs/mcp-client-grid'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 
 // Cache for an hour — docs change slowly.
+/**
+ * What this page no longer publishes, and why it should not come back.
+ *
+ * §Limits & quotas listed five bullets. Two of them described enforcement that
+ * does not exist: a "60 tool calls / minute / workspace" soft limit returning
+ * HTTP 429 with `Retry-After` (there is no limiter, no 429 and no `Retry-After`
+ * anywhere in agent-service), and a "1 year max horizon" on scheduled posts
+ * (nothing validates an upper bound — `create_post` and `schedule_post` check
+ * only that the time parses and is in the future). A third restated the upload
+ * ceilings that `/docs/limits` derives from the constants, hand-typed here so
+ * it could drift from them. The footer offered "Pro and Business plans" with
+ * "higher monthly allowances" for image generation, voice-profile refresh and
+ * brand extraction — four things that no longer exist, on two plans we do not
+ * sell.
+ *
+ * That is the same failure #1049 deleted `PLATFORM_MEDIA_SPECIFICATIONS.md`
+ * for: a page asserting rules the server does not apply. The section now points
+ * at the two pages whose numbers are read from what is enforced, and keeps only
+ * the token lifetimes, which are this surface's own.
+ *
+ * The changelog is gone too. One entry, dated May 2026, wrong in three of its
+ * four bullets by August: 35 tools against 38 registered, "four MCP Apps"
+ * against five, voice profiles as a tool category after the whole module was
+ * deleted, and per-platform `accountResults` after the single-account
+ * migration removed that shape. Nothing had updated it in four months, which is
+ * the honest measure of whether it was going to be maintained.
+ */
+
 export const revalidate = 3600
 
 const SERVER_URL = 'https://api.antwork.io/mcp'
@@ -111,7 +140,8 @@ export default async function McpDocsPage({
     tab: t(`tools.categories.${id}.tab`),
     rows: t.raw(`tools.categories.${id}.rows`) as ToolRow[],
   }))
-  const toolCount = String(toolCategories.reduce((sum, c) => sum + c.rows.length, 0))
+  // Same number as `/docs/mcp/<client>` quotes, from the same module.
+  const toolCount = String(MCP_TOOL_COUNT)
 
   const scopeRows = t.raw('authentication.scopes') as ScopeRow[]
   const appRows = t.raw('mcpApps.apps') as AppRow[]
@@ -307,36 +337,27 @@ export default async function McpDocsPage({
       title: t('limits.title'),
       content: (
         <>
+          <P>{t('limits.intro')}</P>
           <List
-            items={(t.raw('limits.items') as string[]).map((item, i) => (
-              <React.Fragment key={i}>{renderInlineCode(item)}</React.Fragment>
-            ))}
+            marker="chevron"
+            items={[
+              <Link
+                key="limits"
+                href="/docs/limits"
+                className="text-[#FF6D1F] underline hover:no-underline"
+              >
+                {t('limits.linkLimits')}
+              </Link>,
+              <Link
+                key="platforms"
+                href="/docs/platforms"
+                className="text-[#FF6D1F] underline hover:no-underline"
+              >
+                {t('limits.linkPlatforms')}
+              </Link>,
+            ]}
           />
-          <P>
-            {t('limits.footer1')}
-            <Link
-              href="/pricing"
-              className="text-[#FF6D1F] underline hover:no-underline"
-            >
-              {t('limits.footerLinkLabel')}
-            </Link>
-            {t('limits.footer2')}
-          </P>
-        </>
-      ),
-    },
-    {
-      id: 'changelog',
-      title: t('changelog.title'),
-      content: (
-        <>
-          <Sub>{t('changelog.v1Title')}</Sub>
-          <P>{t('changelog.v1Intro')}</P>
-          <List
-            items={(t.raw('changelog.v1Items') as string[]).map((item, i) => (
-              <React.Fragment key={i}>{renderInlineCode(item)}</React.Fragment>
-            ))}
-          />
+          <P>{renderInlineCode(t('limits.tokens'))}</P>
         </>
       ),
     },
