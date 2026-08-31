@@ -492,10 +492,10 @@ def get_workspace_media(
     block, once in `structuredContent` — for a host that cannot display any
     of it. `limit` goes to 100, so it scales from there.
 
-    Skipping the inlining also skips its side effect: video and PDF
-    thumbnails are persisted back to the media doc on first extraction. That
-    only ever happens on a host that renders the gallery, which is the host
-    that benefits from the cache.
+    Skipping the inlining also skips its side effect: the thumbnail is
+    persisted back to the media doc on first extraction, so later calls short-
+    circuit instead of re-fetching and re-encoding. That only ever happens on a
+    host that renders the gallery, which is the host that benefits from it.
 
     Returns `(items, next_cursor_id)`. `next_cursor_id` is the doc ID of the
     last ORDERED item when the ordered page is full (i.e. more pages exist),
@@ -684,8 +684,8 @@ def get_workspace_media(
         with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
             inlined = dict(zip(jobs, pool.map(_extract, jobs)))
 
-    # Apply previews + backfill freshly-decoded video frames so the next
-    # list_media call hits the stored-preview short-circuit above.
+    # Apply previews + persist them so the next list_media call hits the
+    # stored-preview short-circuit above instead of decoding again.
     backfill_writes: list[tuple[str, str]] = []
     for item, src, kind, doc_id in raw_items:
         if not src or not kind:
@@ -694,11 +694,19 @@ def get_workspace_media(
         if not preview:
             continue
         item["previewDataUrl"] = preview
-        # Persist freshly-decoded video frames AND PDF first-pages so the next
-        # list_media call hits the stored-preview short-circuit and skips
-        # ffmpeg/pdfium entirely.
-        if kind in ("video", "pdf"):
-            backfill_writes.append((doc_id, preview))
+        # Persist every kind, images included.
+        #
+        # Images were the one type left out, and they are the type a library is
+        # mostly made of — so the picker re-downloaded and re-encoded every
+        # image on every open from a cold process. The in-process TTL cache hid
+        # it on a warm instance and hid it completely in dev until a restart,
+        # which is why it read as "slow sometimes" rather than as a miss.
+        #
+        # Nothing about an image made it unstorable: `to_inline_data_url`
+        # already downscales to <=512px and caps at `_THUMBNAIL_MAX_BYTES`
+        # (80 KB), the same budget the video and PDF frames stored here have
+        # always been written under.
+        backfill_writes.append((doc_id, preview))
 
     if backfill_writes:
         # Fire-and-forget writes — these are independent docs, so we don't

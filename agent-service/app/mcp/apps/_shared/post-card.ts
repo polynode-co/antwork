@@ -14,6 +14,7 @@ import "./post-card.css";
 import { callServerTool, getHostCapabilities, openLink, reportUiError, ToolResultError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
 import { mountDateTimePicker } from "./datetime-picker";
+import { buildBackBar } from "./back-bar";
 import { textLimitFor } from "./platform-text-limits";
 
 export interface PostPayload {
@@ -1630,6 +1631,8 @@ export function mountPostCard(
   }
 
   let pickerEl: HTMLElement | null = null;
+  /** The picker's foot. Repainted on every attach/detach, not re-created. */
+  let pickerFootEl: HTMLElement | null = null;
   let pickerBusy = false;
   // Reference to the hidden <input type="file"> so the in-grid upload tile
   // can forward its click — iframe sandboxes only let us open the OS file
@@ -1721,8 +1724,14 @@ export function mountPostCard(
     if (!id) return;
 
     pickerEl = el("div", { class: "media-picker", "data-mcp-modal": "" });
-    const head = el("div", { class: "media-picker-head" });
-    head.appendChild(el("div", { class: "media-picker-title" }, "Attach media"));
+
+    // The same bar the detail pages got in #1055, for the same reason: this
+    // is a page that replaced the card, not a dialog floating over it, and
+    // "Post" says where leaving lands you. It replaces an `×` in the corner,
+    // which said only that something would close.
+    pickerEl.appendChild(
+      buildBackBar({ to: "Post", context: "Attach media", onBack: closeMediaPicker }),
+    );
 
     // Hidden file input lives inside the picker so the upload tile in the
     // grid can forward clicks to it. MCP-app iframes can't open OS file
@@ -1740,18 +1749,21 @@ export function mountPostCard(
       fileInput.value = "";
       if (files.length > 0) void uploadFromLocal(files);
     });
-    head.appendChild(fileInput);
+    pickerEl.appendChild(fileInput);
     pickerFileInput = fileInput;
-
-    // Close affordance is the same icon-button vocabulary as the post-card
-    // header — utility actions stay subtle and uniform across surfaces.
-    const closeBtn = iconButton("Close", svgIcon(ICON_CLOSE_D), closeMediaPicker);
-    head.appendChild(closeBtn);
-    pickerEl.appendChild(head);
 
     const body = el("div", { class: "media-picker-body" });
     body.appendChild(el("div", { class: "media-picker-status" }, "Loading…"));
     pickerEl.appendChild(body);
+
+    // The way out once you have chosen something. Tapping a tile already
+    // commits — that is what the tick means — so this button is not "apply",
+    // it is "done, take me back to the post", and it says how many it is
+    // taking with it. Without it the only exit from a picker you had just
+    // used was the same control you would use to abandon it.
+    pickerFootEl = el("div", { class: "media-picker-foot" });
+    pickerEl.appendChild(pickerFootEl);
+
     root.appendChild(pickerEl);
     // Flip the root into "picker open" mode so the sibling post-card content
     // collapses out of flow — without this the iframe size reporter would
@@ -2295,6 +2307,7 @@ export function mountPostCard(
   }
 
   function renderPickerGrid(body: HTMLElement, items: MediaPickerItem[], hasMore: boolean) {
+    renderPickerFoot();
     body.innerHTML = "";
     const grid = el("div", { class: "media-picker-grid" });
     grid.appendChild(buildUploadTile());
@@ -3148,7 +3161,55 @@ export function mountPostCard(
   // Refresh the picker tiles' attached/checkmark state in place — used after
   // an optimistic commit so checkmarks flip instantly without rebuilding the
   // grid (which would lose scroll position).
+  /**
+   * The foot: how many are on the post, and the way back.
+   *
+   * Driven off `attachedMedia()` like the tile ticks are, so the count and the
+   * ticks cannot disagree — and it disappears at zero, where "Attach media"
+   * would be a button that attaches nothing.
+   */
+  function renderPickerFoot() {
+    if (!pickerFootEl) return;
+    pickerFootEl.innerHTML = "";
+    const count = attachedMedia().length;
+    if (count === 0) {
+      pickerFootEl.style.display = "none";
+      return;
+    }
+    pickerFootEl.style.display = "";
+    pickerFootEl.appendChild(
+      el(
+        "span",
+        { class: "media-picker-foot-count" },
+        `${count} attached`,
+      ),
+    );
+    pickerFootEl.appendChild(el("span", { class: "foot-spacer" }));
+    const done = el(
+      "button",
+      { class: "btn btn-primary", type: "button" },
+      "Attach media",
+    ) as HTMLButtonElement;
+    done.addEventListener("click", () => {
+      void (async () => {
+        // Tile taps commit through a serialized drain; leaving before it
+        // lands would close on a write still in flight.
+        if (mediaCommitPromise) {
+          try {
+            await mediaCommitPromise;
+          } catch {
+            // error-reporting: log-only — commitMediaUrls already reported
+            // and surfaced this; awaiting here only orders the two.
+          }
+        }
+        closeMediaPicker();
+      })();
+    });
+    pickerFootEl.appendChild(done);
+  }
+
   function refreshPickerChecks() {
+    renderPickerFoot();
     if (!pickerEl) return;
     const attached = new Set(attachedMedia());
     const tiles = pickerEl.querySelectorAll<HTMLButtonElement>(".media-picker-tile");

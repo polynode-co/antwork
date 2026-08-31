@@ -71,24 +71,26 @@
   pointer-events: none;
   z-index: 10;
 }
-.post-card-root .media-picker-head {
+/* The header is `buildBackBar` now — the same bar the detail pages use, which
+   already carries this exact strip geometry because it took `.meta-bar`'s
+   place there too. */
+
+/* The foot: the count on the left, the way back on the right. Mirrors
+   `.footer-actions` on the card, which is what sits here when the picker is
+   closed. Hidden at zero — see renderPickerFoot. */
+.post-card-root .media-picker-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 12px;
-  /* Same strip as `.meta-bar`, which is what sits here when the picker is
-     closed — so opening it swaps the contents of the header, not the header. */
+  gap: 10px;
+  padding: 10px 12px;
   background: var(--bg);
-  border-bottom: 1.5px solid var(--border-2);
+  border-top: 1.5px solid var(--border-2);
 }
-.post-card-root .media-picker-title {
+.post-card-root .media-picker-foot-count {
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 11px;
   color: var(--text-meta);
+  font-variant-numeric: tabular-nums;
 }
 .post-card-root .media-picker-body {
   /* Scrolls inside the picker so the picker header (title + close) stays
