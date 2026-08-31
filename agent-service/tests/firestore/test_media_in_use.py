@@ -28,7 +28,9 @@ PATH = (
     ".firebasestorage.app/o/workspaces%2Fws1%2Fmedia%2F1788086924696-clip.mp4"
 )
 LIBRARY_URL = f"{PATH}?alt=media"
-POST_URL = f"{PATH}?alt=media&token=00000000-0000-4000-8000-000000000000"
+# Placeholder, not a real download token: the match is on the path, so the
+# value is never read. A realistic-looking UUID here trips secret scanners.
+POST_URL = f"{PATH}?alt=media&token=FAKE-DOWNLOAD-TOKEN"
 
 
 class _Doc:
