@@ -152,6 +152,24 @@ export const EVENTS = {
   // product has.
   SOCIAL_ACCOUNT_DISCONNECTED: 'social_account_disconnected',
 
+  // A connection died on its own, which is different from a user ending it.
+  //
+  // Emitted by the nightly refresh cron, once per account whose refresh failed.
+  // That job deliberately does NOT name its counters `attempted`/`failed`,
+  // because the cron dead-run and failure-rate metrics would then fire every night
+  // — a user revoking our app is not this job failing, and the comment in
+  // `api/cron/refresh-tokens` argues that correctly.
+  //
+  // The consequence was that nothing counted it at all: an expired token could
+  // fail to refresh every night with no alert, no event, and no dashboard. This is the tier the AGENTS.md table already assigns it —
+  // dashboard. This is the tier the CLAUDE.md table already assigns it —
+  // "token expired" is listed there as a product event, wanting a dashboard
+  // rather than a pull request.
+  //
+  // Deliberately NOT an `$exception`. There is no line of our code to change
+  // when someone revokes access in LinkedIn's settings.
+  SOCIAL_ACCOUNT_TOKEN_EXPIRED: 'social_account_token_expired',
+
   // The middle of the publish funnel, emitted server-side by
   // `api/posts/create` so it covers the MCP path as well as the browser.
   //

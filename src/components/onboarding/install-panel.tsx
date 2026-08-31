@@ -14,6 +14,8 @@ import { Link } from '@/i18n/routing'
 export interface ConnectedClient {
   clientId: string
   clientName: string
+  /** Registration time. The API has always sent it; the stall check needs it. */
+  createdAt: string | null
   lastActiveAt: string | null
 }
 
@@ -32,7 +34,10 @@ interface InstallAttempt {
  * approve — comfortably under a minute), short enough that a user who is stuck
  * gets the troubleshooting while they are still on the page.
  */
-const STALL_AFTER_MS = 90_000
+// Ninety seconds was too tight: the window covers installing a client, pasting
+// a config, restarting it, and completing OAuth on our own consent screen, which
+// can take longer than that without anything being stuck.
+const STALL_AFTER_MS = 180_000
 
 export type InstallPanelMode = 'public' | 'authenticated'
 
@@ -672,9 +677,23 @@ function ConnectionStatus({
       // behind: this event is the denominator for handoffs that never come
       // back, so a false one corrupts the exact number it exists to produce.
       if (live === null) return
+
+      // A client that registered AFTER this attempt began is proof the handoff
+      // worked, whatever name it registered under. This is the check that was
+      // missing, and name matching alone could not stand in for it: the install
+      // panel offers "Claude" (desktop) and "Claude Code" as separate entries,
+      // while the OAuth client registers whatever string the client sends — so
+      // tapping one and installing the other read as a stall on a connection
+      // that plainly succeeded.
+      //
+      // Scoped to clients newer than the attempt, so it does not swallow the
+      // case the name check exists for: someone with Claude already connected
+      // who then tries ChatGPT and gives up HAS stalled, and that pre-existing
+      // Claude registration is older than this attempt.
+      const since = new Date(attempt.at).getTime()
+      if (live.some((c) => c.createdAt && new Date(c.createdAt).getTime() >= since)) return
+
       // Match the client the user actually went to install, not "any client".
-      // Someone with Claude already connected who then tries ChatGPT and gives
-      // up HAS stalled, and a bare `length > 0` would swallow it.
       if (live.some((c) => matchMcpClient(c.clientName)?.id === attempt.clientId)) return
       activation.aiConnectStalled(
         attempt.clientId,

@@ -244,7 +244,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // that reaches its slot already marked `failed` (e.g. by
       // posts/create when the task write blew up) dies here permanently, and
       // used to do so in total silence.
-      if (post.status === 'failed') {
+      //
+      // Only on the FIRST delivery attempt. Cloud Tasks retries a failed
+      // publish seconds later, by which time our own earlier attempt has
+      // already marked the post `failed` and already reported why — so this
+      // branch fired a second `post_publish_failed` for the same event and
+      // roughly doubled the failure count: `account_unhealthy` then
+      // `already_failed` ten seconds later, `platform_rejected` then
+      // `already_failed`.
+      //
+      // A retry count of 0 means nobody has published this task before, so a
+      // `failed` status genuinely predates the dispatch — which is the case
+      // this branch was written for and the only one it still reports.
+      if (post.status === 'failed' && taskRetryCount(request) === 0) {
         await capturePublishFailure(post, platform, postId, 'already_failed', {
           retryable: false,
         });

@@ -227,9 +227,10 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
   refreshed: number;
   failed: number;
   skipped: number;
-  results: Array<{ accountId: string; platform: string; accountName: string; success: boolean; error?: string }>;
+  /** `ownerId` rides along so the caller can attribute a failure to a person. */
+  results: Array<{ accountId: string; ownerId: string; platform: string; accountName: string; success: boolean; error?: string }>;
 }> {
-  const results: Array<{ accountId: string; platform: string; accountName: string; success: boolean; error?: string }> = [];
+  const results: Array<{ accountId: string; ownerId: string; platform: string; accountName: string; success: boolean; error?: string }> = [];
   
   // Get all active social accounts
   const accountsSnapshot = await adminDb
@@ -296,6 +297,7 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
     
     results.push({
       accountId: account.id,
+      ownerId: account.ownerId,
       platform: account.platform,
       accountName: account.accountName,
       success: result.success,
