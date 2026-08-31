@@ -251,7 +251,12 @@ describe('commitPost', () => {
         plan: 'free',
         used: 20,
         limit: 20,
-        surface: 'internal_schedule',
+        // `quota_surface`, not `surface`. This assertion passed while
+        // production emitted `app` for every one of these, because the mock
+        // stands in for `captureServer` and so never applied the stamp that
+        // overwrote it. The test described the intent; nothing checked the
+        // intent survived the call.
+        quota_surface: 'internal_schedule',
       });
     });
 

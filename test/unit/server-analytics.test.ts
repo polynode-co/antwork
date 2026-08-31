@@ -90,3 +90,76 @@ describe('captureServer internal tagging', () => {
     expect(captured).toHaveLength(0)
   })
 })
+
+/**
+ * `surface` is server-stamped and reserved.
+ *
+ * It is spread over, not merged with, whatever the caller passed — so a caller
+ * sending its own `surface` lost it silently. Two did, from the day they
+ * shipped: `social_connect_started` (`web | mcp`) and `quota_limit_reached`
+ * (the breakdown its whole comment is about). Both read `app` for every
+ * event in prd. Nothing failed; the wrong value is a plausible one.
+ *
+ * `ServerEventProperties` types the four stamped keys as `never`, so this is
+ * now a compile error rather than lost data. These tests hold the runtime half
+ * — that the stamp still wins — and the naming half, so the next event that
+ * wants a surface picks its own name instead of quietly reopening this.
+ */
+describe('reserved server-stamped properties', () => {
+  beforeEach(() => {
+    captured.length = 0
+    userDoc.mockReset()
+    userDoc.mockResolvedValue({ data: () => ({ email: 'someone@example.com' }) })
+  })
+
+  it('stamps surface on every event', async () => {
+    await captureServer('uid-1', EVENTS.POST_PUBLISHED, { platform: 'linkedin' })
+    expect((captured[0] as Payload).properties.surface).toBe('app')
+  })
+
+  it('keeps app_env, server and is_internal server-owned', async () => {
+    await captureServer('uid-1', EVENTS.POST_PUBLISHED, { platform: 'x' })
+
+    const { properties } = captured[0] as Payload
+    expect(properties.server).toBe(true)
+    expect(properties.is_internal).toBe(false)
+    expect(properties.app_env).toBeDefined()
+  })
+
+  it('no analytics helper sends a bare `surface` into captureServer', () => {
+    // The type makes this uncompilable, but the type cannot explain itself in a
+    // review. This names the rule and points at the two events it was written
+    // for, so a rename back reads as a deliberate act rather than a tidy-up.
+    const fs = require('fs') as typeof import('fs')
+    const path = require('path') as typeof import('path')
+
+    const libDir = path.join(process.cwd(), 'src/lib')
+    const helpers = fs
+      .readdirSync(libDir)
+      // server-analytics.ts is the one that does the stamping, so its own
+      // `surface: 'app'` is the thing being protected, not a violation.
+      .filter((f: string) => f.endsWith('-analytics.ts') && f !== 'server-analytics.ts')
+
+    // Guards against the helpers being moved or renamed out from under this.
+    expect(helpers.length).toBeGreaterThanOrEqual(3)
+
+    for (const file of helpers) {
+      const source = fs.readFileSync(path.join(libDir, file), 'utf8')
+
+      // Only the properties argument counts. A helper is free to take a
+      // parameter *named* `surface` — `captureSocialConnectStarted` does, and
+      // renaming it would churn eight connect routes for nothing. What must
+      // not happen is that name reaching the emitted object.
+      for (const afterCall of source.split('captureServer(').slice(1)) {
+        const propertiesArg = afterCall.slice(0, afterCall.indexOf('})'))
+        expect(propertiesArg).not.toMatch(/\bsurface:/)
+      }
+    }
+
+    const quota = fs.readFileSync(path.join(libDir, 'quota-helpers.ts'), 'utf8')
+    expect(quota).toContain('quota_surface: input.surface')
+
+    const connect = fs.readFileSync(path.join(libDir, 'social-connect-analytics.ts'), 'utf8')
+    expect(connect).toContain('connect_surface: args.surface')
+  })
+})

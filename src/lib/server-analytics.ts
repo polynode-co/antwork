@@ -97,10 +97,33 @@ export async function identifyServer(
   }
 }
 
+/**
+ * Event properties a caller may set — which is everything except the four this
+ * function stamps itself.
+ *
+ * Those four are spread over, not merged with, so a caller passing one used to
+ * lose it silently. Two did: `social_connect_started` sent `web | mcp` and
+ * `quota_limit_reached` sent the surface that decides its whole breakdown, and
+ * both read `app` for every event in production from the day they shipped.
+ * Nothing failed and no test caught it, because the wrong value is a perfectly
+ * plausible one.
+ *
+ * `never` turns that into a compile error at the call site. It forecloses the
+ * class rather than the two instances of it: the next event that wants a
+ * surface has to pick its own property name, which is the right answer anyway
+ * (see `signup_surface`, and the note on `origin` in social-connect-analytics).
+ */
+type ServerEventProperties = Record<string, unknown> & {
+  surface?: never
+  app_env?: never
+  server?: never
+  is_internal?: never
+}
+
 export async function captureServer(
   distinctId: string | undefined | null,
   event: EventName,
-  properties?: Record<string, unknown>,
+  properties?: ServerEventProperties,
   person?: { set?: Record<string, unknown>; setOnce?: Record<string, unknown> }
 ): Promise<void> {
   const posthog = getPostHogServerClient()

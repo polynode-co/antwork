@@ -234,7 +234,12 @@ export async function recordQuotaOutcome(input: {
     plan: input.plan,
     used: input.used,
     limit: input.limit,
-    surface: input.surface,
+    // `quota_surface`, not `surface`: that one is reserved and server-stamped
+    // (`app`), and sending it here silently lost the value for every event
+    // this has ever emitted. The breakdown that matters for a quota is which
+    // code path hit it, which is a different question from which product
+    // surface the person was on.
+    quota_surface: input.surface,
     cycle_start: input.cycle?.start.toISOString(),
     cycle_end: input.cycle?.end.toISOString(),
     post_id: input.postId,

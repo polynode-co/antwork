@@ -138,9 +138,14 @@ export const EVENTS = {
   // that dogged `sign_up` cannot arise here.
   //
   // Fires only when a limit is actually hit, so volume tracks refusals rather than
-  // every successful post. `surface` distinguishes MCP from web, which is the
-  // breakdown that matters: enforcement used to cover only the web create route,
-  // // and posts are created elsewhere too.
+  // every successful post. `quota_surface` distinguishes MCP from web, which is
+  // the breakdown that matters: enforcement used to cover only the web create route,
+  // while posts are created on every surface.
+  //
+  // It went out as `surface` until 2026-08-31 — a name `captureServer` reserves
+  // and overwrites with `app` — so every event before that date carries the
+  // wrong value and the breakdown this comment describes was never available.
+  // Do not read `surface` on this event; it is `app` for all history.
   QUOTA_LIMIT_REACHED: 'quota_limit_reached',
 
   // Breakage

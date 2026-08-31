@@ -96,10 +96,14 @@ export async function captureSocialConnectStarted(args: {
    * minted for an AI client (an mcpToken was present and verified) rather than
    * clicking in the web app.
    *
-   * Named `surface`, not `via`, on purpose: `social_account_connected` already
-   * carries a `via` on a different axis (which callback path completed it), and
-   * reusing the name for a different question makes breakdowns of the pair
-   * silently meaningless.
+   * Not `via`, on purpose: `social_account_connected` already carries a `via`
+   * on a different axis (which callback path completed it), and reusing the
+   * name for a different question makes breakdowns of the pair silently
+   * meaningless.
+   *
+   * Emitted as `connect_surface`, following `signup_surface`. It went out as
+   * `surface` until 2026-08-31, which `captureServer` overwrites with `app` —
+   * so every event this ever sent carried the wrong value and nothing said so.
    */
   surface: 'web' | 'mcp'
 }): Promise<void> {
@@ -108,7 +112,7 @@ export async function captureSocialConnectStarted(args: {
       platform: args.platform,
       workspace_id: args.workspaceId,
       is_reconnect: args.isReconnect,
-      surface: args.surface,
+      connect_surface: args.surface,
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
