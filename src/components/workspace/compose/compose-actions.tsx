@@ -4,7 +4,7 @@ import React from 'react'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
-import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X } from 'lucide-react'
+import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AccountChoiceCard } from './account-choice-card'
@@ -31,7 +31,8 @@ import Link from 'next/link'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { TikTokPostConfig, TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
-import { raisedClass } from '@/components/ui/raised-button'
+import { raisedClass, raisedButtonClass } from '@/components/ui/raised-button'
+import { AppInlineEmpty } from '@/components/ui/app-surface'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -886,17 +887,23 @@ export function ComposeActions({
         </div>
       )}
 
-      {/* No accounts connected message */}
+      {/* Nothing to publish to. Not a warning — this is the whole next step for
+          a new workspace, so it gets a mark and a real button rather than a
+          line of grey prose with a link in it. */}
       {(mode === 'compose' || mode === 'review') && socialAccounts.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-6 px-4 text-center border border-dashed border-[#D8D3C9]">
-          <p className="text-sm text-ink-soft">{t('noAccountsConnected')}</p>
-          <Link
-            href={`/workspace/${workspaceId}/connections`}
-            className="text-sm font-medium text-flame hover:text-flame/80 underline underline-offset-2 transition-colors"
-          >
-            {t('goToSocials')}
-          </Link>
-        </div>
+        <AppInlineEmpty
+          icon={Share2}
+          title={t('noAccountsTitle')}
+          description={t('noAccountsConnected')}
+          action={
+            <Link
+              href={`/workspace/${workspaceId}/connections`}
+              className={raisedButtonClass('primary', 'sm')}
+            >
+              {t('goToSocials')}
+            </Link>
+          }
+        />
       )}
 
       {/* PUBLISH POST Section - Show in both compose and review modes */}

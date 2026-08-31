@@ -268,6 +268,59 @@ export function AppEmptyState({
   )
 }
 
+/**
+ * The same empty state, for a column instead of a page.
+ *
+ * `AppEmptyState` is sized for the body of a panel or a route — 44px mark,
+ * 56px of vertical air, a description that runs to `max-w-sm`. Dropped into
+ * the compose sidebar it eats the fold, so that surface grew its own version
+ * instead: a dashed grey box with one line of `text-sm` prose and an
+ * underlined orange text link. No mark, no heading, and the only action on the
+ * screen that isn't a button.
+ *
+ * This is the compact sibling, in the same vocabulary: the flame mark at `sm`,
+ * a real heading, and an `action` slot that takes a `RaisedButton` like every
+ * other call to action in the workspace.
+ *
+ * The border stays DASHED, which is the one thing the old block had right.
+ * Solid says "a thing is here"; dashed says "a thing goes here and doesn't
+ * exist yet", which is what an empty state means — the media carousel's add
+ * tile, the heatmap's empty cell and the logo drop target all already use it
+ * that way.
+ */
+export function AppInlineEmpty({
+  icon,
+  title,
+  description,
+  action,
+  className,
+}: {
+  icon: LucideIcon
+  title: string
+  description?: string
+  action?: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center gap-2.5 px-4 py-5 text-center',
+        'bg-band border border-dashed border-[#D8D3C9] rounded-[4px]',
+        className
+      )}
+    >
+      <IconTile icon={icon} size="sm" />
+      <h3 className="font-sans text-[13px] font-semibold text-ink">{title}</h3>
+      {description && (
+        <p className="font-sans text-[12px] leading-[1.5] text-ink-muted max-w-[34ch]">
+          {description}
+        </p>
+      )}
+      {action && <div className="mt-0.5">{action}</div>}
+    </div>
+  )
+}
+
 /* -------------------------------------------------------------------------- */
 /* Form chrome                                                                 */
 /* -------------------------------------------------------------------------- */
