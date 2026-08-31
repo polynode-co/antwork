@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
+import { buildEngagementSeries } from '@/lib/metrics/engagement-series';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,7 +77,28 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       compare,
     });
 
-    return NextResponse.json(performance);
+    // Engagement EARNED per day, from the snapshot series. Returned alongside
+    // rather than from its own route: the page needs both for one render, and a
+    // second round trip would let the two disagree about the window.
+    //
+    // Never fatal. The lifetime numbers above are the page's primary content
+    // and predate this by months; a snapshot query that fails should cost the
+    // one chart, not the whole page.
+    let engagementSeries: Awaited<ReturnType<typeof buildEngagementSeries>> = [];
+    try {
+      engagementSeries = await buildEngagementSeries(
+        workspaceId,
+        { from, to },
+        { platform, accountId },
+      );
+    } catch (seriesError) {
+      // error-reporting: log-only — a degraded chart on an otherwise complete
+      // page. The composite index it needs is the likely cause and is declared
+      // in firestore.indexes.json.
+      console.warn('[analytics] engagement series unavailable:', seriesError);
+    }
+
+    return NextResponse.json({ ...performance, engagementSeries });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.analytics.performance', {
       distinctId: userId,

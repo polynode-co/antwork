@@ -26,6 +26,15 @@ import {
   TIME_BANDS,
 } from '@/lib/metrics/analytics-summary'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
+import type { EngagementDay } from '@/lib/metrics/engagement-series'
+import { EngagementSeriesChart } from '@/components/workspace/analytics/engagement-series-chart'
+
+/**
+ * The route returns the lifetime performance rows plus the per-day engagement
+ * series. The series is optional on the type because the route degrades to an
+ * empty one rather than failing the page when its snapshot query cannot run.
+ */
+type AnalyticsResponse = WorkspacePerformance & { engagementSeries?: EngagementDay[] }
 
 /**
  * Workspace analytics.
@@ -69,7 +78,7 @@ export default function AnalyticsPage() {
   // Narrows the posts panel only, and stays client-side: the slot is a slice of
   // rows already fetched, so re-querying would be a round trip to learn nothing.
   const [slot, setSlot] = React.useState<{ weekday: number; bandKey: string } | null>(null)
-  const [data, setData] = React.useState<WorkspacePerformance | null>(null)
+  const [data, setData] = React.useState<AnalyticsResponse | null>(null)
   const [accountOptions, setAccountOptions] = React.useState<WorkspacePerformance['accounts']>([])
   const [state, setState] = React.useState<'idle' | 'loading' | 'error'>('idle')
 
@@ -94,7 +103,7 @@ export default function AnalyticsPage() {
           { headers: { Authorization: `Bearer ${token}` } },
         )
         if (!res.ok) throw new Error(`performance ${res.status}`)
-        const json = (await res.json()) as WorkspacePerformance
+        const json = (await res.json()) as AnalyticsResponse
         if (!cancelled) {
           setData(json)
           // Narrowing to one account narrows nothing about which accounts
@@ -301,6 +310,11 @@ export default function AnalyticsPage() {
           <KpiRow totals={kpis} deltas={deltas} compareLabel={t('kpi.compare')} />
 
           <div className="flex w-full flex-col gap-4 lg:flex-row">
+            {/* Engagement EARNED per day. The sibling chart plots lifetime
+                impressions against each post's PUBLISH date, which answers a
+                different question and is the only one the product could answer
+                until the snapshot series existed. */}
+            <EngagementSeriesChart series={data?.engagementSeries ?? []} />
             <DailyImpressionsChart series={dailySeries} />
             <PlatformDonut
               platforms={platforms}

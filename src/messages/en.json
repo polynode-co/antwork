@@ -2909,7 +2909,21 @@
       },
       "cellSelected": "{rate} across {posts, plural, =1 {1 post} other {# posts}} — click to clear"
     },
-    "export": "Export"
+    "export": "Export",
+    "engagementSeries": {
+      "title": "Engagement earned",
+      "subtitle": "What arrived each day, not what a post has earned in total.",
+      "subtitleMixed": "What arrived each day. Reach spans several platforms, so only engagement is totalled.",
+      "measured": "Measured",
+      "spanned": "Multi-day",
+      "unmeasured": "Not measured",
+      "tooltip": "{engagement} engagement across {posts} post(s)",
+      "tooltipSpanned": "{engagement} engagement across {posts} post(s), covering {days} days",
+      "reach": "{reach} {basis}",
+      "notMeasured": "No reading taken this day",
+      "empty": "No engagement readings in this window yet. Snapshots start once a post has been refreshed at least twice.",
+      "partial": "Partial: a counter could not be read this day"
+    }
   },
   "settings": {
     "title": "Settings",

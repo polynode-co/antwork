@@ -2909,7 +2909,21 @@
       },
       "cellSelected": "{rate} en {posts, plural, =1 {1 publicación} other {# publicaciones}}: haz clic para quitar el filtro"
     },
-    "export": "Exportar"
+    "export": "Exportar",
+    "engagementSeries": {
+      "title": "Interacción obtenida",
+      "subtitle": "Lo que llegó cada día, no lo que una publicación ha acumulado en total.",
+      "subtitleMixed": "Lo que llegó cada día. El alcance abarca varias plataformas, así que solo se suma la interacción.",
+      "measured": "Medido",
+      "spanned": "Varios días",
+      "unmeasured": "Sin medir",
+      "tooltip": "{engagement} de interacción en {posts} publicación(es)",
+      "tooltipSpanned": "{engagement} de interacción en {posts} publicación(es), abarcando {days} días",
+      "reach": "{reach} {basis}",
+      "notMeasured": "No se tomó ninguna lectura este día",
+      "empty": "Todavía no hay lecturas de interacción en este periodo. Las instantáneas empiezan cuando una publicación se ha actualizado al menos dos veces.",
+      "partial": "Parcial: no se pudo leer un contador este día"
+    }
   },
   "settings": {
     "title": "Configuración",
