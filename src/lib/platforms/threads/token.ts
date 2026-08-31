@@ -75,10 +75,16 @@ export async function refreshThreadsToken(account: SocialAccount): Promise<strin
       if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
         // Mark account as needing reconnection
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        // Flag it, do not dismantle it. Setting `isActive: false` removes the
+        // document from BOTH crons' `isActive == true` queries and from the
+        // Socials page, which holds the only Reconnect button — so the user
+        // could never recover the account. Deleting the token throws away the
+        // credential a later refresh might still have used.
+        //
+        // `token-refresh-service` states this rule explicitly for its own
+        // failure path; this one contradicted it.
         await accountRef.update({
-          isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          tokenHealthStatus: 'needs_reconnection',
         });
         
         throw new Error('Threads access token has expired and cannot be refreshed. Please reconnect your Threads account in Settings > Social Connections.');

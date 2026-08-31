@@ -207,11 +207,17 @@ export async function checkAccountHealth(account: SocialAccount): Promise<Health
     
     // If expiration date is in the future but API validation failed,
     // this could be a temporary API issue or token revocation
-    // For platforms that can't refresh tokens (like Threads), mark as needs_reconnection
-    if (account.platform === 'threads' || account.platform === 'instagram') {
-      result.tokenHealthStatus = 'needs_reconnection';
-      return result;
-    }
+    // Instagram and Threads used to be condemned here on the belief that they
+    // "can't refresh tokens". They can — `ig_refresh_token` / `th_refresh_token`
+    // take the current access token and return a fresh one. The belief was the
+    // same one that made `refreshAccountToken` skip them entirely.
+    //
+    // It mattered because `needs_reconnection` is a one-way latch: the
+    // health-check cron refuses to refresh anything already in that state, so a
+    // single failed probe against graph.instagram.com — a blip, a rate limit —
+    // permanently condemned an account whose token was still valid and still
+    // refreshable. They now fall through to the ordinary date-based judgement
+    // below, which is what every other refreshable platform gets.
 
     // For platforms that use lastSyncAt (X, YouTube), the fake expiresAt (1 year)
     // doesn't reflect actual token validity. If API validation failed after a

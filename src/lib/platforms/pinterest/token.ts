@@ -56,13 +56,15 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
       // Mark account as needing reconnection
       try {
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        // Flag it, do not dismantle it. `isActive: false` removes the document
+        // from both crons' `isActive == true` queries and from the Socials
+        // page, which holds the only Reconnect button — so the user could never
+        // recover the account. `token-refresh-service` states this rule for its
+        // own failure path; this one contradicted it.
         await accountRef.update({
-          isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          refreshToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          tokenHealthStatus: 'needs_reconnection',
         });
-        console.log(`Marked Pinterest account ${account.id} as inactive due to invalid token`);
+        console.log(`Flagged Pinterest account ${account.id} for reconnection due to invalid token`);
       } catch (updateError) {
         // Reported. This write is what marks the account inactive so the user is
         // told to reconnect. If it fails the token stays invalid, every future

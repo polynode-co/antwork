@@ -30,6 +30,16 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
 };
 
 /**
+ * Platforms whose refresh genuinely needs a stored `refreshToken`.
+ *
+ * Everything here uses a standard OAuth refresh grant. Instagram and Threads
+ * are deliberately absent: their refresh takes the current access token, so
+ * requiring a `refreshToken` on them is requiring a field the platform never
+ * issues.
+ */
+export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest']);
+
+/**
  * Platform-specific expiration check functions
  */
 const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boolean> = {
@@ -165,7 +175,26 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     };
   }
   
-  if (!account.refreshToken) {
+  // NOT `if (!account.refreshToken)`.
+  //
+  // Instagram and Threads use flows where the ACCESS token is its own refresh
+  // credential — `ig_refresh_token` and `th_refresh_token` take the current
+  // token and return a new one. Their callbacks correctly store no
+  // `refreshToken` at all, so this guard returned before `refreshInstagramToken`
+  // could ever run. Registered in the map, correctly selected by the expiry
+  // check, and unreachable.
+  //
+  // Every night, for as long as the job has existed. Instagram tokens live 60
+  // days and die permanently if not refreshed inside that window, so an
+  // Instagram account could expire, unrecoverable without the user
+  // reconnecting. Threads has the identical bug
+  // and survived only because the 6-hourly metrics job calls its refresh
+  // directly; that job skips posts older than 30 days, which is why Instagram
+  // did not get the same reprieve.
+  //
+  // `REFRESH_FUNCTIONS` already answers "can this platform refresh". Asking a
+  // second, wrong question is what broke it.
+  if (PLATFORMS_NEEDING_REFRESH_TOKEN.has(account.platform) && !account.refreshToken) {
     return {
       success: false,
       error: `No refresh token available for ${account.platform} account`,
@@ -259,8 +288,23 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
   const usesLastSyncAt = new Set(['x', 'youtube']);
 
   for (const account of accounts) {
-    // Check if token needs refresh
-    if (!needsTokenRefresh(account)) {
+    // Guarded. `needsTokenRefresh` THROWS for any non-X/YouTube platform with a
+    // missing `expiresAt`, and this loop used to call it bare — so one
+    // malformed document aborted the run for every account after it, silently,
+    // with the cron still reporting a completed run.
+    let due: boolean;
+    try {
+      due = needsTokenRefresh(account);
+    } catch (error) {
+      // error-reporting: log-only — a malformed account document is a product
+      // outcome for this job, and the run must continue for everyone else
+      console.error(
+        `Skipping ${account.platform} account ${account.id}: ${error instanceof Error ? error.message : error}`,
+      );
+      skipped++;
+      continue;
+    }
+    if (!due) {
       skipped++;
       continue;
     }

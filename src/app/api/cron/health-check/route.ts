@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkAllAccountsHealth } from '@/lib/services/connection-health-service';
-import { refreshAccountToken } from '@/lib/services/token-refresh-service';
+import { refreshAccountToken, PLATFORMS_NEEDING_REFRESH_TOKEN } from '@/lib/services/token-refresh-service';
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
@@ -166,8 +166,13 @@ export async function GET() {
           } as SocialAccount;
           
           // Attempt token refresh for platforms that support it
-          const canRefresh = REFRESHABLE_PLATFORMS.includes(account.platform) && 
-                           account.refreshToken &&
+          // Mirrors `refreshAccountToken`'s own rule rather than restating a
+          // stricter one. Requiring `account.refreshToken` here meant Instagram
+          // and Threads — whose access token IS the refresh credential — could
+          // never be refreshed by this job either, so there was no fallback
+          // when the nightly refresh cron hit the same guard.
+          const canRefresh = REFRESHABLE_PLATFORMS.includes(account.platform) &&
+                           (!PLATFORMS_NEEDING_REFRESH_TOKEN.has(account.platform) || !!account.refreshToken) &&
                            healthResult.tokenHealthStatus !== 'needs_reconnection';
           
           if (canRefresh) {
