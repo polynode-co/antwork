@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'next/navigation'
+import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -13,6 +13,11 @@ import { PageShell } from '@/components/ui/app-page'
 import { StepCard, StepPill } from '@/components/connections/step-card'
 import { SetupStatus } from '@/components/connections/setup-status'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
+import {
+  AccountPickerModal,
+  isPickerPlatform,
+  type PickerPlatform,
+} from '@/components/connections/account-picker-modal'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Check, Loader, Plus } from 'lucide-react'
@@ -37,6 +42,62 @@ export default function ConnectionsPage() {
   const { user, userProfile } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('connections')
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  /**
+   * The account picker, opened by an OAuth callback landing back here with
+   * `?select=<platform>&sessionId=<id>`.
+   *
+   * Lifted out of the URL into state on arrival, rather than derived from it
+   * every render. The params are how the picker OPENS — the round trip leaves
+   * the app entirely, so there is no component state left to open it with — but
+   * they are a poor thing to keep it open with: closing would mean a navigation
+   * just to hide a dialog, and a reload or a back button would reopen a
+   * checkout session that has already been spent.
+   */
+  const [picker, setPicker] = useState<{
+    platform: PickerPlatform
+    sessionId: string
+  } | null>(null)
+
+  const clearPickerParams = useCallback(() => {
+    const params = new URLSearchParams(window.location.search)
+    params.delete('select')
+    params.delete('sessionId')
+    const search = params.toString()
+    window.history.replaceState({}, '', window.location.pathname + (search ? `?${search}` : ''))
+  }, [])
+
+  const selectParam = searchParams.get('select')
+  const sessionIdParam = searchParams.get('sessionId')
+  useEffect(() => {
+    if (!isPickerPlatform(selectParam) || !sessionIdParam) return
+    setPicker({ platform: selectParam, sessionId: sessionIdParam })
+    // Strip them straight away. `history.replaceState` and not `router.replace`
+    // because this page polls for MCP clients every few seconds and a
+    // navigation mid-poll is churn for no gain — `SocialsTab` clears its own
+    // `success` / `error` params the same way.
+    clearPickerParams()
+  }, [selectParam, sessionIdParam, clearPickerParams])
+
+  /**
+   * Connected. Hand off to the `?success=` channel `SocialsTab` already owns:
+   * it toasts and reloads its list from that param, so the modal does not need
+   * a second path into the same two behaviours.
+   *
+   * `router.replace` here, unlike the clear above, precisely BECAUSE it
+   * notifies React — `useSearchParams` does not see a `replaceState`, so the
+   * tab would never run its effect.
+   */
+  const handlePickerConnected = useCallback(
+    (platform: PickerPlatform) => {
+      setPicker(null)
+      router.replace(`${pathname}?success=${platform}_connected`, { scroll: false })
+    },
+    [router, pathname]
+  )
 
   // "I won't be using an AI", read straight off the profile rather than lifted
   // out of `InstallPanel`. The panel keeps its own optimistic copy so the click
@@ -301,6 +362,15 @@ export default function ConnectionsPage() {
           </StepCard>
         </div>
       </div>
+
+      {picker && (
+        <AccountPickerModal
+          platform={picker.platform}
+          sessionId={picker.sessionId}
+          onClose={() => setPicker(null)}
+          onConnected={handlePickerConnected}
+        />
+      )}
     </PageShell>
   )
 }

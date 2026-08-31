@@ -24,8 +24,10 @@ const TAB = readFileSync(
   join(process.cwd(), 'src/components/workspace/socials-tab.tsx'),
   'utf8'
 )
+// The picker moved from a route to a modal on Connections. Same surface, same
+// job: it is where the quantity is chosen, so it is where the price belongs.
 const SELECT_PAGE = readFileSync(
-  join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/socials/[platform]/select/page.tsx'),
+  join(process.cwd(), 'src/components/connections/account-picker-modal.tsx'),
   'utf8'
 )
 const BILLING_BAR = readFileSync(
@@ -74,16 +76,21 @@ describe('the price is stated before the card form', () => {
     expect(TAB).toContain('!isUsageBilled && !subscriptionLoading')
   })
 
-  it('prices the selection on the page where the quantity is chosen', () => {
+  it('prices the selection where the quantity is chosen', () => {
     expect(SELECT_PAGE).toContain('billedCount')
     expect(SELECT_PAGE).toContain('ACCOUNT_PRICE_USD')
     // The allowance is per user, so a second platform must not price itself as
     // if it were the first.
-    expect(SELECT_PAGE).toContain('existingAccountCount')
+    expect(SELECT_PAGE).toContain('paidCount')
+    // And it must count what the SERVER counts. `isActive` and the billable set
+    // disagree about an account whose token has died, and the quote came in
+    // under the invoice.
+    expect(SELECT_PAGE).toContain('isBillableAccount(doc.data())')
+    expect(SELECT_PAGE).not.toContain("where('isActive', '==', true)")
   })
 
   it('says what the button will do', () => {
-    expect(SELECT_PAGE).toContain("'Continue to payment'")
+    expect(SELECT_PAGE).toContain("t('continueToPayment')")
   })
 })
 

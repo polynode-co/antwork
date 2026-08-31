@@ -1,0 +1,510 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
+import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import { Check, Loader2, SquareCheck, X } from 'lucide-react'
+import { collection, getDocs, query, where } from 'firebase/firestore'
+
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
+import { cn } from '@/lib/utils'
+import { db } from '@/lib/firebase'
+import { useAuth } from '@/components/auth/auth-context'
+import { useSubscription } from '@/hooks/use-subscription'
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
+import { isBillableAccount } from '@/lib/socials/billable-account'
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
+import { trackFlowFailure } from '@/lib/analytics'
+
+/**
+ * Which accounts to connect, asked where the accounts live.
+ *
+ * This was a route — `/workspace/[id]/socials/[platform]/select` — that the
+ * OAuth callback redirected to. Nothing about it needed to be one: it is driven
+ * entirely by a `sessionId` query param and fetches everything from
+ * `/api/socials/<platform>/accounts`. What being a route cost was context.
+ * Every way out of it (cancel, an empty result, a failed load, a bad session)
+ * did `router.push('/analytics')`, so backing out of "which LinkedIn pages do
+ * you want" landed you on a chart. As a modal over Connections, cancelling is
+ * just closing, and you are already where you were going.
+ *
+ * Built on the shell `upload-media-modal` established, because it is the same
+ * problem: a scrolling list of things to tick, a count and a consequence in the
+ * footer. The scroll is confined to the body, so the footer — which carries the
+ * price — is never below the fold.
+ */
+
+export type PickerPlatform = 'youtube' | 'facebook' | 'linkedin'
+
+export const PICKER_PLATFORMS: readonly PickerPlatform[] = ['youtube', 'facebook', 'linkedin']
+
+export function isPickerPlatform(value: string | null): value is PickerPlatform {
+  return value !== null && (PICKER_PLATFORMS as readonly string[]).includes(value)
+}
+
+type AccountType = 'personal' | 'organization' | 'page'
+
+interface PickerAccount {
+  id: string
+  name: string
+  handle?: string
+  type: AccountType
+  profileImageUrl?: string | null
+  isConnected?: boolean
+}
+
+/** A hung request must not leave the modal on its spinner with no way out. */
+const ACCOUNTS_FETCH_TIMEOUT_MS = 20_000
+
+/** Only LinkedIn returns two kinds of account, so only it gets sections. */
+const HAS_ACCOUNT_TYPES: Record<PickerPlatform, boolean> = {
+  linkedin: true,
+  youtube: false,
+  facebook: false,
+}
+
+function AccountRow({
+  account,
+  selected,
+  logo,
+  typeLabel,
+  connectedLabel,
+  onToggle,
+}: {
+  account: PickerAccount
+  selected: boolean
+  logo: string
+  typeLabel: string
+  connectedLabel: string
+  onToggle: (id: string) => void
+}) {
+  const connected = account.isConnected ?? false
+  const meta = [typeLabel, account.handle].filter(Boolean).join(' · ')
+
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={connected || selected}
+      disabled={connected}
+      onClick={() => onToggle(account.id)}
+      className={cn(
+        'group flex w-full items-center gap-[11px] rounded-[4px] border-[1.5px] bg-paper px-3.5 py-3 text-left transition-colors',
+        connected
+          ? 'cursor-default border-[#D8D3C9] bg-band'
+          : selected
+            ? 'border-flame'
+            : 'border-[#D8D3C9] hover:border-ink'
+      )}
+    >
+      {/* The account's own avatar when it has one, the platform mark when it
+          does not — the same 30px tile the connected-accounts list draws. */}
+      <span className="relative w-[30px] h-[30px] shrink-0 flex items-center justify-center overflow-hidden bg-band border border-[#D8D3C9] rounded-[4px]">
+        {account.profileImageUrl ? (
+          <Image src={account.profileImageUrl} alt="" fill className="object-cover" unoptimized />
+        ) : (
+          <Image
+            src={logo}
+            alt=""
+            width={15}
+            height={15}
+            className="object-contain w-[15px] h-[15px]"
+            unoptimized
+          />
+        )}
+      </span>
+
+      <span className="flex min-w-0 flex-col gap-px">
+        <span
+          className={cn(
+            'font-sans text-[14px] font-semibold truncate',
+            connected ? 'text-ink-soft' : 'text-ink'
+          )}
+        >
+          {account.name}
+        </span>
+        <span className="font-mono text-[11px] text-ink-muted truncate">
+          {connected ? connectedLabel : meta}
+        </span>
+      </span>
+
+      {/* Same 16px box in every state, so ticking a row does not reflow it. */}
+      <span
+        className={cn(
+          'ml-auto flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] transition-colors',
+          connected
+            ? 'border-[#8C857D] bg-[#8C857D]'
+            : selected
+              ? 'border-flame bg-flame'
+              : 'border-[#D8D3C9] bg-white group-hover:border-ink'
+        )}
+      >
+        {(connected || selected) && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+      </span>
+    </button>
+  )
+}
+
+export function AccountPickerModal({
+  platform,
+  sessionId,
+  onClose,
+  onConnected,
+}: {
+  platform: PickerPlatform
+  sessionId: string
+  /** Dismissed without connecting. */
+  onClose: () => void
+  /** Connected. The caller clears the URL params and refreshes its list. */
+  onConnected: (platform: PickerPlatform) => void
+}) {
+  const t = useTranslations('socials.picker')
+  const tPlatform = useTranslations(`onboardingSocials.platforms.${platform}`)
+  const { user } = useAuth()
+  const { subscription } = useSubscription()
+  const brand = PLATFORM_BRAND[platform]
+
+  const [accounts, setAccounts] = useState<PickerAccount[] | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [saving, setSaving] = useState(false)
+  const fetchedRef = useRef<string | null>(null)
+
+  const isUsageBilled = subscription?.billingModel === 'usage'
+
+  /**
+   * Accounts already paid for, across every workspace. The allowance is per
+   * USER, so a second platform starts where the first left off.
+   *
+   * Counted with `isBillableAccount`, which is what the server counts. The
+   * previous query counted `isActive` instead, and those two disagree about an
+   * account whose token has died — still billable, not active — so the price
+   * quoted here could come in under the invoice.
+   */
+  const [paidCount, setPaidCount] = useState(0)
+  useEffect(() => {
+    if (!user?.uid || !isUsageBilled) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const snapshot = await getDocs(
+          query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid))
+        )
+        if (cancelled) return
+        setPaidCount(snapshot.docs.filter((doc) => isBillableAccount(doc.data())).length)
+      } catch (error) {
+        // error-reporting: log-only — this only drives a price hint and the
+        // server is the authority. A failure shows the conservative figure
+        // rather than blocking the picker.
+        console.error('Could not count billable accounts:', error)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user?.uid, isUsageBilled])
+
+  const includedRemaining = Math.max(0, FREE_ACCOUNT_ALLOWANCE - paidCount)
+  const billedCount = isUsageBilled ? Math.max(0, selected.size - includedRemaining) : 0
+
+  const accountLabelPlural = tPlatform('accountLabelPlural').toLowerCase()
+
+  const loadAccounts = useCallback(async () => {
+    if (!user) return
+
+    // Without a deadline a hung request leaves the modal on its spinner with no
+    // error and no way out.
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), ACCOUNTS_FETCH_TIMEOUT_MS)
+
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+      })
+      if (!response.ok) throw new Error(`Failed to fetch account data (${response.status})`)
+
+      const data = await response.json()
+      const connectedIds = new Set(
+        (data.connectedAccountIds || []).map((id: string | number) => String(id))
+      )
+      const rows: PickerAccount[] = (data.accounts || []).map((account: PickerAccount) => ({
+        ...account,
+        id: String(account.id),
+        isConnected: connectedIds.has(String(account.id)),
+      }))
+
+      setAccounts(rows)
+      // Everything not already connected starts ticked: the user just approved
+      // exactly these on the platform's own consent screen.
+      setSelected(new Set(rows.filter((a) => !a.isConnected).map((a) => a.id)))
+    } catch (error) {
+      // error-reporting: log-only — `trackFlowFailure` below is the product
+      // event for this, and an abort is usually the user closing the modal.
+      const timedOut = error instanceof Error && error.name === 'AbortError'
+      console.error('Error fetching account data:', error)
+      trackFlowFailure(
+        'social_connect',
+        timedOut ? 'accounts_fetch_timeout' : 'accounts_fetch_failed',
+        { platform, sessionId }
+      )
+      toast.error(t('errors.loadFailed', { accounts: accountLabelPlural }))
+      onClose()
+    } finally {
+      clearTimeout(timeout)
+    }
+  }, [user, platform, sessionId, t, accountLabelPlural, onClose])
+
+  useEffect(() => {
+    if (!user) return
+    // Once per session id, however often this effect re-runs.
+    if (fetchedRef.current === sessionId) return
+    fetchedRef.current = sessionId
+    void loadAccounts()
+  }, [user, sessionId, loadAccounts])
+
+  const toggle = (id: string) => {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const handleConnect = async () => {
+    if (selected.size === 0 || !user) return
+
+    try {
+      setSaving(true)
+      const token = await user.getIdToken()
+      const response = await fetch(`/api/socials/${platform}/select`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ sessionId, selectedAccountIds: Array.from(selected) }),
+      })
+
+      // 402: the selection is past the included accounts, so it is a purchase.
+      // Go to Checkout rather than showing an error — the user picked these
+      // deliberately and is being asked to pay, not refused.
+      if (response.status === 402) {
+        // error-reporting: log-only — an unparseable 402 body falls through to
+        // the refusal below, which does report.
+        const body = (await response.json().catch(() => null)) as {
+          checkoutUrl?: string | null
+        } | null
+        if (body?.checkoutUrl) {
+          window.location.href = body.checkoutUrl
+          return
+        }
+      }
+
+      if (!response.ok) {
+        // Not `(await response.json()).error`: a non-OK response is not
+        // guaranteed to be JSON, and a bare `.json()` on an HTML error page put
+        // `Unexpected token '<'` in front of the user instead of a reason.
+        throw await apiResponseError(response, t('errors.saveFailed'))
+      }
+
+      onConnected(platform)
+    } catch (error) {
+      reportClientFailure(error, 'account_picker_modal.connect')
+      trackFlowFailure('social_connect', 'select_save_failed', {
+        platform,
+        sessionId,
+        selectedCount: selected.size,
+        ...(error instanceof ApiResponseError && error.code ? { refusalCode: error.code } : {}),
+      })
+      // Only a verdict our own API returned is fit to show. Anything else is a
+      // network failure or a bug here, and its `message` is written for us.
+      toast.error(error instanceof ApiResponseError ? error.message : t('errors.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const typeLabel = (account: PickerAccount) => {
+    if (platform === 'linkedin') {
+      return account.type === 'personal' ? t('typePersonal') : t('typeOrganization')
+    }
+    return platform === 'youtube' ? t('typeChannel') : t('typePage')
+  }
+
+  const sections = useMemo(() => {
+    if (!accounts) return []
+    if (!HAS_ACCOUNT_TYPES[platform]) {
+      return [{ key: 'all', title: brand.name, rows: accounts }]
+    }
+    return [
+      {
+        key: 'personal',
+        title: t('sectionPersonal'),
+        rows: accounts.filter((a) => a.type === 'personal'),
+      },
+      {
+        key: 'organizations',
+        title: t('sectionOrganizations'),
+        rows: accounts.filter((a) => a.type === 'organization'),
+      },
+    ].filter((section) => section.rows.length > 0)
+  }, [accounts, platform, brand.name, t])
+
+  const empty = accounts !== null && accounts.length === 0
+
+  return (
+    <Dialog open onOpenChange={(next) => !saving && !next && onClose()}>
+      <DialogContent
+        className={cn(
+          // Height follows the list rather than being fixed: a short list in
+          // `upload-media-modal`'s fixed 684px would leave an empty panel. The
+          // cap plus the scrolling body handles a long list, such as a
+          // Facebook consent that returns many pages.
+          'w-[94vw] sm:max-w-[560px] max-h-[min(640px,88vh)] p-0 gap-0 flex flex-col',
+          'bg-paper border-[1.5px] border-ink rounded-[4px]',
+          'shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden',
+          // DialogContent appends its own floating close button; the design
+          // puts one in the header instead.
+          '[&>button:last-child]:hidden'
+        )}
+      >
+        {/* Header */}
+        <div className="shrink-0 flex items-start justify-between gap-5 px-[22px] py-[17px] border-b-[1.5px] border-ink">
+          <div className="flex min-w-0 flex-col items-start gap-[7px]">
+            <span className="flex items-center gap-[7px]">
+              <Image
+                src={brand.logo}
+                alt=""
+                width={13}
+                height={13}
+                className="object-contain w-[13px] h-[13px]"
+                unoptimized
+              />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
+                {brand.name}
+              </span>
+            </span>
+            <DialogTitle className="font-ibm-plex text-[20px] font-bold leading-none text-ink truncate">
+              {t('title', { platform: brand.name })}
+            </DialogTitle>
+            <DialogDescription className="font-sans text-[12.5px] text-ink-soft">
+              {t('subtitle')}
+            </DialogDescription>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label={t('close')}
+            className="w-8 h-8 shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50"
+          >
+            <X className="w-[15px] h-[15px]" />
+          </button>
+        </div>
+
+        {/* Scroll region */}
+        <div className="flex-1 min-h-0 overflow-auto px-[22px] pt-[18px] pb-5">
+          {accounts === null ? (
+            <div className="flex h-full items-center justify-center gap-2.5">
+              <Loader2 className="w-4 h-4 animate-spin text-[#8C857D]" />
+              <span className="font-sans text-[13px] text-ink-soft">
+                {t('loading', { accounts: accountLabelPlural })}
+              </span>
+            </div>
+          ) : empty ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 py-10 text-center">
+              <span className="font-ibm-plex text-[15px] font-bold text-ink">
+                {tPlatform('noAccountsTitle')}
+              </span>
+              <p className="max-w-[380px] font-sans text-[13px] text-ink-muted leading-relaxed">
+                {tPlatform('noAccountsMessage')}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {sections.map((section) => (
+                <div key={section.key} className="flex flex-col gap-2.5">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#8C857D]">
+                      {section.title}
+                    </span>
+                    <span className="font-mono text-[9px] tracking-[0.08em] text-ink-faint">
+                      {t('found', { count: section.rows.length })}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {section.rows.map((account) => (
+                      <AccountRow
+                        key={account.id}
+                        account={account}
+                        selected={selected.has(account.id)}
+                        logo={brand.logo}
+                        typeLabel={typeLabel(account)}
+                        connectedLabel={t('alreadyConnected')}
+                        onToggle={toggle}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <p className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
+                {t(`tips.${platform}`)}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Footer. Priced HERE, where the quantity is chosen, rather than sprung
+            on a Stripe card form afterwards — this is the only screen where the
+            number is the user's to change. */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-[22px] py-[15px] bg-band border-t-[1.5px] border-ink">
+          <div className="flex min-w-0 items-center gap-[9px]">
+            <SquareCheck
+              className={cn(
+                'w-[15px] h-[15px] shrink-0',
+                selected.size > 0 ? 'text-flame' : 'text-[#8C857D]'
+              )}
+            />
+            <span className="font-sans text-[13px] font-semibold text-ink whitespace-nowrap">
+              {t('selectedCount', { count: selected.size })}
+            </span>
+            {isUsageBilled && selected.size > 0 && (
+              <span className="font-sans text-[12.5px] text-ink-muted truncate">
+                {billedCount > 0
+                  ? `${t('priceTotal', { total: billedCount * ACCOUNT_PRICE_USD })} · ${t('priceBilled', {
+                      billed: billedCount,
+                      allowance: FREE_ACCOUNT_ALLOWANCE,
+                      each: ACCOUNT_PRICE_USD,
+                    })}`
+                  : t('priceIncluded')}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            <RaisedButton
+              onClick={onClose}
+              disabled={saving}
+              className="px-[17px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
+            >
+              {t('cancel')}
+            </RaisedButton>
+            <RaisedButton
+              variant="primary"
+              onClick={handleConnect}
+              disabled={saving || selected.size === 0}
+              className="gap-2 px-[18px] py-[11px] rounded-[4px] font-sans text-[13px] font-semibold"
+            >
+              {saving ? t('connecting') : billedCount > 0 ? t('continueToPayment') : t('connect')}
+              {saving && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />}
+            </RaisedButton>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

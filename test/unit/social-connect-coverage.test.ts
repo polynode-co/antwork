@@ -67,10 +67,7 @@ describe('social connect instrumentation coverage', () => {
       'utf8'
     )
     const select = readFileSync(
-      join(
-        process.cwd(),
-        'src/app/[locale]/(app)/workspace/[workspaceId]/socials/[platform]/select/page.tsx'
-      ),
+      join(process.cwd(), 'src/components/connections/account-picker-modal.tsx'),
       'utf8'
     )
     expect(home).not.toContain('socialAccountConnected')
@@ -122,10 +119,7 @@ describe('social callback error-reporting coverage', () => {
  */
 describe('social account picker error handling', () => {
   const selectPage = readFileSync(
-    join(
-      process.cwd(),
-      'src/app/[locale]/(app)/workspace/[workspaceId]/socials/[platform]/select/page.tsx'
-    ),
+    join(process.cwd(), 'src/components/connections/account-picker-modal.tsx'),
     'utf8'
   )
 
@@ -135,10 +129,14 @@ describe('social account picker error handling', () => {
 
   it('never parses a non-OK body directly', () => {
     // The `!response.ok` branch and everything up to its closing brace.
-    const branch = selectPage.slice(
-      selectPage.indexOf('if (!response.ok) {'),
-      selectPage.indexOf('router.push(')
-    )
+    const branch = selectPage
+      .slice(
+        selectPage.indexOf('if (!response.ok) {'),
+        selectPage.indexOf('onConnected(platform)')
+      )
+      // Asserts the CALL, not the mention — the comment there names the very
+      // thing it is warning against.
+      .replace(/\/\/.*$/gm, '')
     expect(branch).not.toContain('response.json()')
   })
 

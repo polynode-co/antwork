@@ -117,7 +117,7 @@ describe('billingState writes', () => {
     // did, and a reconnected account came back for nothing.
     expect(helpers).toContain('isBillableAccount(doc.data())')
     const predicate = readFileSync(
-      join(process.cwd(), 'src/lib/socials/account-billing.ts'),
+      join(process.cwd(), 'src/lib/socials/billable-account.ts'),
       'utf8'
     )
     expect(predicate).toContain('export function isBillableAccount')

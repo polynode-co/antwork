@@ -70,6 +70,9 @@ describe('billingState durability', () => {
     const SANCTIONED = [
       'src/types/database.ts',
       'src/lib/socials/account-billing.ts',
+      // The predicate, in a module that imports nothing so the browser can ask
+      // it too. `account-billing` re-exports it.
+      'src/lib/socials/billable-account.ts',
       'src/app/api/socials/[accountId]/disconnect/route.ts',
       'src/lib/quota-helpers.ts',
       'src/lib/webhook-processing.ts',

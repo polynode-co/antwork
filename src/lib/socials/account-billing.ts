@@ -1,6 +1,14 @@
 import { admin } from '@/lib/firebase-admin';
 
 /**
+ * Re-exported so server code keeps one import for "the billing rules", but
+ * DEFINED in a module with no `firebase-admin` import, because the picker asks
+ * the same question in the browser and cannot bundle the admin SDK. One rule,
+ * one definition, both runtimes.
+ */
+export { isBillableAccount } from '@/lib/socials/billable-account';
+
+/**
  * The billing fields stamped on a newly provisioned social account.
  *
  * Kept in one place because they must be written identically at eleven creation
@@ -43,38 +51,6 @@ export function pendingAccountBillingFields() {
     isActive: false,
     firstConnectedAt: admin.firestore.Timestamp.now(),
   };
-}
-
-/**
- * Is this document one of the accounts the user is paying for?
- *
- * THE ONE DEFINITION. `countBillableAccounts` applies exactly this predicate,
- * and every connect path asks it the same question, because the alternative is
- * what shipped a free account in prd: the pickers decided "is this new?" by
- * looking at `isActive`, the counter decided it by looking at `billingState`,
- * and a dormant document was an addition to one and a reconnect to the other.
- * A rule with two implementations is a rule with two answers.
- *
- * The two legs mirror the two counting queries:
- *
- *   A. `billingState === 'billable'` — a migrated account, INCLUDING one whose
- *      token has died. `isActive` goes false from ~11 publisher and token
- *      modules when a platform stops accepting a token; that must not vacate a
- *      paid slot, so a reauth of one of these stays free.
- *   B. no `billingState` at all AND `isActive` — an unmigrated document.
- *
- * Everything else is NOT billable: `released` (given back), `abandoned` (paid
- * for, never), `pending_payment` (waiting), and a legacy document that is
- * inactive. Reconnecting any of them ADDS to the billable set, so it is a
- * purchase and goes through `checkSocialAccountLimit` like any other addition.
- */
-export function isBillableAccount(
-  data: FirebaseFirestore.DocumentData | undefined
-): boolean {
-  if (!data) return false;
-  const state = data.billingState as string | undefined;
-  if (state === undefined) return data.isActive === true;
-  return state === 'billable';
 }
 
 /**

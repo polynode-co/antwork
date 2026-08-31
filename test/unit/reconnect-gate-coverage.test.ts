@@ -71,8 +71,16 @@ describe('reconnect gate coverage', () => {
   )
 
   it('has one definition of what "already paid for" means', () => {
-    const predicate = read('src/lib/socials/account-billing.ts')
+    // Defined in a module that imports nothing, so the browser can ask the
+    // same question — the picker prices a selection with it. `account-billing`
+    // re-exports it so server code keeps one import for the billing rules.
+    const predicate = read('src/lib/socials/billable-account.ts')
     expect(predicate).toContain('export function isBillableAccount')
+    // Asserts the IMPORT, not the mention — the doc comment names it.
+    expect(predicate).not.toMatch(/^import /m)
+    expect(read('src/lib/socials/account-billing.ts')).toContain(
+      "export { isBillableAccount } from '@/lib/socials/billable-account'"
+    )
 
     // Nobody else may re-derive it. A second implementation is a second answer,
     // and the gap between two answers is where the free account lived.

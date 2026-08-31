@@ -322,7 +322,9 @@ export async function GET(request: NextRequest) {
 
     // For workspace flow OR onboarding with multiple channels, redirect to select page
     // The select page will redirect back to onboarding after selection if onboarding flag is set
-    const redirectPath = `/workspace/${workspaceId}/socials/youtube/select?sessionId=${sessionId}`;
+    // The picker is a modal on Connections now, not a route of its own. See
+    // the same note in linkedin/callback.
+    const redirectPath = `/workspace/${workspaceId}/connections?select=youtube&sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in YouTube OAuth callback:', error);

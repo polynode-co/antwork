@@ -4789,6 +4789,39 @@
       "add": "Añadir una cuenta",
       "connected": "Conectadas",
       "inWorkspace": "{count, plural, =0 {ninguna en este espacio} one {# en este espacio} other {# en este espacio}}"
+    },
+    "picker": {
+      "title": "Conectar {platform}",
+      "subtitle": "Elige las cuentas desde las que quieres publicar. Puedes seleccionar varias.",
+      "loading": "Cargando tus {accounts}…",
+      "sectionPersonal": "Cuenta personal",
+      "sectionOrganizations": "Páginas de empresa",
+      "found": "{count} encontradas",
+      "alreadyConnected": "Ya conectada",
+      "selectedCount": "{count, plural, =1 {1 seleccionada} other {# seleccionadas}}",
+      "connect": "Conectar seleccionadas",
+      "connecting": "Conectando…",
+      "continueToPayment": "Continuar al pago",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "priceBilled": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, a ${each} al mes cada una.",
+      "priceTotal": "${total}/mes",
+      "priceIncluded": "Incluidas en tu plan. Nada que pagar.",
+      "typePersonal": "Perfil personal",
+      "typeOrganization": "Página de empresa",
+      "typeChannel": "Canal",
+      "typePage": "Página",
+      "tips": {
+        "linkedin": "LinkedIn separa los perfiles personales de las páginas de empresa. Conecta todas las que gestiones.",
+        "youtube": "Los canales llegan a través de tu cuenta de Google. Elige aquellos en los que quieras publicar.",
+        "facebook": "Elige las páginas que quieres gestionar desde este espacio de trabajo."
+      },
+      "errors": {
+        "sessionMissing": "Ese enlace de conexión ha caducado. Vuelve a conectar.",
+        "loadFailed": "No hemos podido cargar tus {accounts}. Vuelve a conectar.",
+        "saveFailed": "No hemos podido conectar esas cuentas. Inténtalo de nuevo.",
+        "authRequired": "Vuelve a iniciar sesión para terminar de conectar."
+      }
     }
   },
   "publicSocials": {

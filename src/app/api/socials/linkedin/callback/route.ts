@@ -484,7 +484,12 @@ export async function GET(request: NextRequest) {
 
     // For workspace flow OR onboarding with multiple accounts, redirect to select page
     // The select page will redirect back to onboarding after selection if onboarding flag is set
-    const redirectPath = `/workspace/${workspaceId}/socials/linkedin/select?sessionId=${sessionId}`;
+    // The picker is a modal on Connections now, not a route of its own. The
+    // user came back from LinkedIn to pick which pages to connect; landing them
+    // where the accounts live means closing the picker leaves them somewhere
+    // that makes sense, instead of on a standalone page whose only exit was
+    // /analytics.
+    const redirectPath = `/workspace/${workspaceId}/connections?select=linkedin&sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);

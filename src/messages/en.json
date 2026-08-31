@@ -4789,6 +4789,39 @@
       "add": "Add an account",
       "connected": "Connected",
       "inWorkspace": "{count, plural, =0 {none in this workspace} one {# in this workspace} other {# in this workspace}}"
+    },
+    "picker": {
+      "title": "Connect {platform}",
+      "subtitle": "Pick the accounts you want to post from. You can choose more than one.",
+      "loading": "Loading your {accounts}…",
+      "sectionPersonal": "Personal account",
+      "sectionOrganizations": "Organization pages",
+      "found": "{count} found",
+      "alreadyConnected": "Already connected",
+      "selectedCount": "{count, plural, =1 {1 selected} other {# selected}}",
+      "connect": "Connect selected",
+      "connecting": "Connecting…",
+      "continueToPayment": "Continue to payment",
+      "cancel": "Cancel",
+      "close": "Close",
+      "priceBilled": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, at ${each} a month each.",
+      "priceTotal": "${total}/month",
+      "priceIncluded": "Included in your plan. Nothing to pay.",
+      "typePersonal": "Personal profile",
+      "typeOrganization": "Organization page",
+      "typeChannel": "Channel",
+      "typePage": "Page",
+      "tips": {
+        "linkedin": "LinkedIn keeps personal profiles and organization pages separate. Connect as many of each as you manage.",
+        "youtube": "Channels come through your Google account. Pick the ones you want to publish to.",
+        "facebook": "Pick the pages you want to manage from this workspace."
+      },
+      "errors": {
+        "sessionMissing": "That connection link has expired. Please connect again.",
+        "loadFailed": "We couldn't load your {accounts}. Please connect again.",
+        "saveFailed": "Couldn't connect those accounts. Please try again.",
+        "authRequired": "Please sign in again to finish connecting."
+      }
     }
   },
   "calendarPage": {
