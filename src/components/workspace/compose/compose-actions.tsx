@@ -4,7 +4,7 @@ import React from 'react'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
-import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2 } from 'lucide-react'
+import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AccountChoiceCard } from './account-choice-card'
@@ -16,13 +16,13 @@ import {
   PlatformOptionLabel,
   PlatformOptionNote,
   PlatformOptionToggle,
-  platformOptionSelectClass,
+  platformOptionInputClass,
 } from './platform-option'
 import { DateTimePicker } from './date-time-picker'
 import { SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
@@ -1013,62 +1013,112 @@ export function ComposeActions({
       )}
 
       {/* Create Board Dialog */}
+      {/* Create board.
+          Was the stock dialog — white rounded panel, `text-sm` labels, a
+          `text-red-500` asterisk and two inputs on `bg-gray-100` — opening out
+          of a panel that is paper and ink throughout. Rebuilt on the shape
+          `create-workspace-modal.tsx` established: ink edge, the hard lift, a
+          mono eyebrow over the title, and the design's own close button in the
+          header rather than the one DialogContent floats over it. */}
       <Dialog open={createBoardDialogOpen} onOpenChange={setCreateBoardDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('createBoard')}</DialogTitle>
-            <DialogDescription>
+        <DialogContent
+          className={cn(
+            'w-[440px] max-w-[calc(100vw-2rem)] sm:max-w-[440px]',
+            'p-0 gap-0 bg-paper border-[1.5px] border-ink rounded-[4px]',
+            'shadow-[0_6px_0_0_theme(colors.lift)]',
+            '[&>button]:hidden'
+          )}
+        >
+          <div className="flex items-start justify-between gap-5 px-5 py-[17px] border-b-[1.5px] border-ink">
+            <div className="flex flex-col gap-[5px]">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+                {t('board')}
+              </span>
+              <DialogTitle className="font-sans text-[19px] font-bold leading-none text-ink">
+                {t('createBoard')}
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                {t('createBoardDescription')}
+              </DialogDescription>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreateBoardDialogOpen(false)}
+              disabled={isCreatingBoard}
+              aria-label={t('cancel')}
+              className="w-8 h-8 shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-rule-strong rounded-[4px] text-ink-warm hover:border-ink hover:text-ink transition-colors disabled:opacity-50"
+            >
+              <X className="w-[15px] h-[15px]" />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-5 p-5">
+            <p className="font-sans text-[12.5px] leading-[18px] text-ink-muted">
               {t('createBoardDescription')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-4 py-4">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-ink">
-                {t('boardName')} <span className="text-red-500">*</span>
-              </label>
-              <Input
+            </p>
+
+            <div className="flex flex-col gap-[7px]">
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="pinterest-board-name"
+                  className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm"
+                >
+                  {t('boardName')}
+                </label>
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-flame">
+                  {t('required')}
+                </span>
+              </div>
+              <input
+                id="pinterest-board-name"
                 value={newBoardName}
                 onChange={(e) => setNewBoardName(e.target.value)}
                 placeholder={t('boardNamePlaceholder')}
                 disabled={isCreatingBoard}
-                className="w-full"
+                className={cn(platformOptionInputClass, isCreatingBoard && 'opacity-50')}
               />
             </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-ink">
+
+            <div className="flex flex-col gap-[7px]">
+              <label
+                htmlFor="pinterest-board-description"
+                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm"
+              >
                 {t('boardDescription')}
               </label>
-              <Input
+              <input
+                id="pinterest-board-description"
                 value={newBoardDescription}
                 onChange={(e) => setNewBoardDescription(e.target.value)}
                 placeholder={t('boardDescriptionPlaceholder')}
                 disabled={isCreatingBoard}
-                className="w-full"
+                className={cn(platformOptionInputClass, isCreatingBoard && 'opacity-50')}
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
+
+          <div className="flex items-center justify-end gap-2.5 px-5 py-4 border-t border-rule bg-band">
+            <button
+              type="button"
               onClick={() => setCreateBoardDialogOpen(false)}
               disabled={isCreatingBoard}
+              className={cn(raisedButtonClass('neutral', 'sm'), isCreatingBoard && 'opacity-50 cursor-not-allowed')}
             >
               {t('cancel')}
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={handleCreateBoard}
               disabled={isCreatingBoard || !newBoardName.trim()}
-            >
-              {isCreatingBoard ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('creating')}
-                </>
-              ) : (
-                t('create')
+              className={cn(
+                raisedButtonClass('primary', 'sm'),
+                (isCreatingBoard || !newBoardName.trim()) && 'opacity-50 cursor-not-allowed'
               )}
-            </Button>
-          </DialogFooter>
+            >
+              {isCreatingBoard && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isCreatingBoard ? t('creating') : t('create')}
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -1127,7 +1177,7 @@ export function ComposeActions({
                           }}
                           disabled={isReadOnly}
                         >
-                          <SelectTrigger className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}>
+                          <SelectTrigger className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1167,79 +1217,120 @@ export function ComposeActions({
                       hint={t('tooltips.pinterestBoard')}
                       action={
                         <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleRefreshBoards(account)}
-                                disabled={isLoading || isReadOnly}
-                                className={cn("h-6 w-6 p-0 hover:bg-band", isReadOnly && "opacity-50 cursor-not-allowed")}
-                              >
-                                <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                              <p className="text-sm text-ink-soft">
-                                {t('tooltips.refreshBoards')}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
+                          <span className="flex items-center gap-0.5">
+                            {/* Creating a board used to be an option inside the
+                                menu, so it vanished in the one state where it
+                                is the answer: a failed fetch left a dropdown
+                                holding an error line and nothing else. */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => openCreateBoardDialog(account)}
+                                  disabled={isReadOnly}
+                                  aria-label={t('createBoard')}
+                                  className={cn("h-6 w-6 p-0 hover:bg-band", isReadOnly && "opacity-50 cursor-not-allowed")}
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
+                                <p className="text-sm text-ink-soft">{t('createBoard')}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleRefreshBoards(account)}
+                                  disabled={isLoading || isReadOnly}
+                                  aria-label={t('tooltips.refreshBoards')}
+                                  className={cn("h-6 w-6 p-0 hover:bg-band", isReadOnly && "opacity-50 cursor-not-allowed")}
+                                >
+                                  <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
+                                <p className="text-sm text-ink-soft">
+                                  {t('tooltips.refreshBoards')}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </span>
                         </TooltipProvider>
                       }
                     >
-                      <Select
-                          value={selectedBoardId && selectedBoardId !== '__create_board__' ? selectedBoardId : ''}
+                      {/* Empty is not a dropdown problem — it is the whole
+                          answer. A disabled select next to a note would still
+                          make the reader open something to be told there is
+                          nothing in it, so the field is replaced by the state
+                          and the action that resolves it. */}
+                      {!isLoading && !hasFailed && boards.length === 0 ? (
+                        <AppInlineEmpty
+                          icon={LayoutGrid}
+                          title={t('noBoardsTitle')}
+                          description={t('noBoardsFound')}
+                          action={
+                            <button
+                              type="button"
+                              onClick={() => openCreateBoardDialog(account)}
+                              disabled={isReadOnly}
+                              className={cn(
+                                raisedButtonClass('primary', 'sm'),
+                                isReadOnly && 'opacity-50 cursor-not-allowed'
+                              )}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              {t('createBoard')}
+                            </button>
+                          }
+                        />
+                      ) : (
+                        <Select
+                          value={selectedBoardId || ''}
                           onValueChange={(value) => {
-                            if (value === '__create_board__') {
-                              openCreateBoardDialog(account)
-                              // Reset select value immediately to prevent showing "__create_board__" as selected
-                              setTimeout(() => {
-                                if (onPinterestBoardChange && selectedBoardId) {
-                                  onPinterestBoardChange(account.id, selectedBoardId)
-                                }
-                              }, 0)
-                            } else if (onPinterestBoardChange) {
+                            if (onPinterestBoardChange) {
                               onPinterestBoardChange(account.id, value)
                             }
                           }}
-                          disabled={isReadOnly}
+                          disabled={isReadOnly || isLoading || hasFailed}
                         >
-                          <SelectTrigger className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}>
-                            <SelectValue placeholder={boards.length === 0 ? t('selectBoard') : t('selectBoard')} />
+                          <SelectTrigger
+                            className={cn(
+                              (isReadOnly || isLoading || hasFailed) && 'opacity-50 cursor-not-allowed'
+                            )}
+                          >
+                            <SelectValue
+                              placeholder={
+                                isLoading ? t('loadingBoards')
+                                  : hasFailed ? t('boardsUnavailable')
+                                  : t('selectBoard')
+                              }
+                            />
                           </SelectTrigger>
                           <SelectContent>
-                            {isLoading ? (
-                              <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-ink-muted">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                <span>{t('loadingBoards')}</span>
-                              </div>
-                            ) : hasFailed ? (
-                              <div className="px-2 py-1.5 text-sm text-red-600">
-                                {t('boardsFetchError')}
-                              </div>
-                            ) : boards.length === 0 ? (
-                              <div className="px-2 py-1.5 text-sm text-ink-muted">
-                                {t('noBoardsFound')}
-                              </div>
-                            ) : (
-                              boards.map(board => (
-                                <SelectItem key={board.id} value={board.id}>
-                                  {board.name}
-                                </SelectItem>
-                              ))
-                            )}
-                            {!isLoading && (
-                              <SelectItem 
-                                value="__create_board__" 
-                                className="text-palette-gold font-semibold"
-                              >
-                                + {t('createBoard')}
+                            {boards.map(board => (
+                              <SelectItem key={board.id} value={board.id}>
+                                {board.name}
                               </SelectItem>
-                            )}
+                            ))}
                           </SelectContent>
                         </Select>
+                      )}
+                      {/* The failure is a sentence with an instruction in it,
+                          which is note copy. It was previously a red line
+                          inside the menu, where it could only be read by
+                          opening a dropdown that had nothing to choose. Same
+                          device the TikTok panel below already uses. */}
+                      {hasFailed && (
+                        <PlatformOptionNote tone="warning">
+                          {t('boardsFetchError')}
+                        </PlatformOptionNote>
+                      )}
                     </PlatformOptionField>
 
                     <PlatformOptionField
@@ -1261,7 +1352,7 @@ export function ComposeActions({
                         placeholder={t('pinTitlePlaceholder')}
                         maxLength={100}
                         disabled={isReadOnly}
-                        className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}
+                        className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
                     </PlatformOptionField>
                   </div>
@@ -1285,46 +1376,25 @@ export function ComposeActions({
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                      {getPlatformLogo('x') && (
-                        <div className="relative w-5 h-5 flex-shrink-0">
-                          <Image
-                            src={getPlatformLogo('x')!}
-                            alt="X"
-                            width={20}
-                            height={20}
-                            className="object-contain w-full h-full"
-                          />
-                        </div>
-                      )}
-                      <label className="text-sm font-medium text-ink-soft">
-                        {account.accountName || 'X'}
-                      </label>
-                    </div>
+                    {/* This panel never migrated: it drew its own 20px logo and
+                        a `text-sm` label while the other five moved to the
+                        shared header, and put its explanation in a tooltip
+                        rather than on the page. */}
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
 
-                    {/* Community Selection */}
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-ink-soft uppercase tracking-wide">{t('xCommunity')}</span>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Info className="h-3 w-3 text-ink-faint cursor-help" />
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                              <p className="text-sm text-ink-soft">
-                                {t('tooltips.xCommunity')}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
+                    <PlatformOptionField
+                      label={t('xCommunity')}
+                      hint={t('tooltips.xCommunity')}
+                    >
 
                       {/* Show selected community or search input */}
                       {config.communityId ? (
-                        <div className="flex items-center justify-between p-2 border border-rule bg-band">
+                        <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-paper border-[1.5px] border-rule-strong rounded-[4px]">
                           <div className="flex flex-col min-w-0">
-                            <span className="text-sm font-medium text-ink truncate">{config.communityName || config.communityId}</span>
+                            <span className="font-sans text-[13px] font-semibold text-ink truncate">{config.communityName || config.communityId}</span>
                           </div>
                           <Button
                             variant="ghost"
@@ -1347,7 +1417,7 @@ export function ComposeActions({
                             onChange={(e) => handleXCommunitySearch(account.id, e.target.value)}
                             placeholder={t('searchCommunity')}
                             disabled={isReadOnly}
-                            className={cn("w-full border-rule bg-paper placeholder:text-ink-faint", isReadOnly && "opacity-50 cursor-not-allowed")}
+                            className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                           />
                           {/* Search results dropdown */}
                           {(searchResults.length > 0 || isSearching) && searchQuery.trim() && (
@@ -1361,7 +1431,7 @@ export function ComposeActions({
                                   <button
                                     key={community.id}
                                     type="button"
-                                    className="w-full px-3 py-2 text-left hover:bg-band transition-colors"
+                                    className="w-full px-3 py-2.5 text-left hover:bg-band transition-colors"
                                     onClick={() => {
                                       if (onXCommunityConfigChange) {
                                         onXCommunityConfigChange(account.id, {
@@ -1374,9 +1444,9 @@ export function ComposeActions({
                                       setXCommunitySearchResults(prev => ({ ...prev, [account.id]: [] }))
                                     }}
                                   >
-                                    <div className="text-sm font-medium text-ink">{community.name}</div>
+                                    <div className="font-sans text-[13px] font-semibold text-ink">{community.name}</div>
                                     {community.description && (
-                                      <div className="text-xs text-ink-muted truncate">{community.description}</div>
+                                      <div className="font-sans text-[11.5px] text-ink-muted truncate">{community.description}</div>
                                     )}
                                   </button>
                                 ))
@@ -1385,7 +1455,7 @@ export function ComposeActions({
                           )}
                         </div>
                       )}
-                    </div>
+                    </PlatformOptionField>
 
                     {/* Share with followers toggle - only show when community is selected */}
                     {config.communityId && (
@@ -1453,7 +1523,6 @@ export function ComposeActions({
                       >
                         <SelectTrigger
                           className={cn(
-                            platformOptionSelectClass,
                             (isReadOnly || privacyOptions.length === 0) && 'opacity-50 cursor-not-allowed'
                           )}
                         >
@@ -1639,7 +1708,7 @@ export function ComposeActions({
                         }}
                         disabled={isReadOnly}
                       >
-                        <SelectTrigger className={cn(platformOptionSelectClass, isReadOnly && "opacity-50 cursor-not-allowed")}>
+                        <SelectTrigger className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

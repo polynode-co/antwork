@@ -207,8 +207,18 @@ export function PlatformOptionNote({
   )
 }
 
-/** The select trigger shape the panel uses, so all of them match. */
-export const platformOptionSelectClass =
-  'w-full px-3 py-2.5 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] ' +
-  'font-sans text-[14px] text-ink data-[placeholder]:text-ink-muted ' +
+/**
+ * The field shape, for the one control in this panel whose primitive is still
+ * shadcn's default.
+ *
+ * This used to dress all five: four `SelectTrigger`s and the Pinterest pin
+ * title. `ui/select.tsx` now ships this treatment itself, so the selects drop
+ * it — but `ui/input.tsx` has not been done yet (`h-9`, `rounded-md`,
+ * `bg-gray-100`, a navy focus ring), and without this the title field is the
+ * one box in the panel that looks like a different product. Named for what it
+ * is now, so it reads as debt against `input.tsx` rather than as a decision.
+ */
+export const platformOptionInputClass =
+  'w-full px-3 py-2.5 bg-paper border-[1.5px] border-rule-strong rounded-[4px] ' +
+  'font-sans text-[13px] text-ink placeholder:text-ink-muted ' +
   'focus:outline-none focus:border-ink transition-colors'
