@@ -14,6 +14,7 @@ import {
   SELF_SERVE_ACCOUNT_CEILING,
 } from './plan-limits';
 import { getBillingModel, isUsageBilled } from './billing/billing-model';
+import { isBillableAccount } from './socials/account-billing';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
 import { reportServerError } from './server-error-reporting';
@@ -351,12 +352,14 @@ export async function countBillableAccounts(userId: string): Promise<number> {
       .get(),
   ]);
 
+  // Both snapshots run through `isBillableAccount`, which IS the two legs
+  // above. Applying the shared predicate rather than re-deriving it here is
+  // what keeps this count and the connect paths from disagreeing about the
+  // same document — the disagreement that let a reconnect past the allowance
+  // through for free.
   const ids = new Set<string>();
-  for (const doc of migrated.docs) {
-    ids.add(doc.id);
-  }
-  for (const doc of legacy.docs) {
-    if (doc.data().billingState === undefined) {
+  for (const doc of [...migrated.docs, ...legacy.docs]) {
+    if (isBillableAccount(doc.data())) {
       ids.add(doc.id);
     }
   }

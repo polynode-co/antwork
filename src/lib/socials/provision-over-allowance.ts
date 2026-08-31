@@ -6,11 +6,43 @@ import {
   syncAccountQuantity,
 } from '@/lib/billing/account-subscription';
 import {
+  abandonedAccountFields,
+  isBillableAccount,
   newAccountBillingFields,
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { captureSocialConnectFailed } from '@/lib/social-connect-analytics';
+import {
+  AccountPaymentRequiredError,
+  accountLimitErrorCode,
+  checkSocialAccountLimit,
+} from '@/lib/quota-helpers';
+import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { reportServerError } from '@/lib/server-error-reporting';
+
+/**
+ * `newAccountBillingFields()`, minus the `firstConnectedAt` a reconnect must
+ * not overwrite.
+ *
+ * The field means "when this account first arrived", and every platform already
+ * rewrites `connectedAt` to mean "last connected". Stamping today's date on a
+ * document from May would collapse the only distinction between them. It is
+ * still written when the document does not carry one — a legacy row that
+ * predates the field — because a missing date is worse than a late one.
+ */
+async function billingFieldsFor(
+  ref: FirebaseFirestore.DocumentReference,
+  existingAccountId: string | undefined,
+  base: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const fields: Record<string, unknown> = { ...base };
+  if (!existingAccountId) return fields;
+  const existing = await ref.get();
+  if (existing.data()?.firstConnectedAt !== undefined) {
+    delete fields.firstConnectedAt;
+  }
+  return fields;
+}
 
 /**
  * The user has gone past their included accounts and is billed per account, so
@@ -44,6 +76,17 @@ export async function provisionPaidAccount(input: {
   workspaceId: string;
   platform: string;
   accountFields: Record<string, unknown>;
+  /**
+   * A reconnect: write onto THIS document instead of adding one.
+   *
+   * Set by `gateReconnect` when the user is putting a document that is not
+   * currently billable — released, abandoned, still pending, or a dormant
+   * legacy row — back into the billable set. That is an addition, and it must
+   * cost what an addition costs, but it must land on the existing id: posts,
+   * schedules, metrics and `selectedSocialAccounts` all reference it, and a
+   * fresh document would orphan every one of them.
+   */
+  existingAccountId?: string;
 }): Promise<NextResponse> {
   const connectionsUrl = `${process.env.APP_URL}/workspace/${input.workspaceId}/connections`;
   const refuse = async (reason: string, errorCode: string) => {
@@ -73,16 +116,26 @@ export async function provisionPaidAccount(input: {
   }
 
   if (live) {
-    const ref = await adminDb.collection('social_accounts').add({
-      ...input.accountFields,
-      ownerId: input.userId,
-      workspaceId: input.workspaceId,
-      platform: input.platform,
-      isActive: true,
-      connectedAt: admin.firestore.Timestamp.now(),
-      billableSince: admin.firestore.Timestamp.now(),
-      ...newAccountBillingFields(),
-    });
+    const ref = input.existingAccountId
+      ? adminDb.collection('social_accounts').doc(input.existingAccountId)
+      : adminDb.collection('social_accounts').doc();
+    // `set(merge: true)` covers both: it creates the document when the id is
+    // one we just minted, and it updates in place on a reconnect without
+    // discarding what a reconnect payload does not carry (voice sync stamps,
+    // cached metrics, the original `firstConnectedAt`).
+    await ref.set(
+      {
+        ...input.accountFields,
+        ownerId: input.userId,
+        workspaceId: input.workspaceId,
+        platform: input.platform,
+        isActive: true,
+        connectedAt: admin.firestore.Timestamp.now(),
+        billableSince: admin.firestore.Timestamp.now(),
+        ...(await billingFieldsFor(ref, input.existingAccountId, newAccountBillingFields())),
+      },
+      { merge: true }
+    );
 
     try {
       await syncAccountQuantity(input.userId);
@@ -113,14 +166,20 @@ export async function provisionPaidAccount(input: {
     return refuse('account_checkout_no_email', 'account_billing_unavailable');
   }
 
-  const ref = await adminDb.collection('social_accounts').add({
-    ...input.accountFields,
-    ownerId: input.userId,
-    workspaceId: input.workspaceId,
-    platform: input.platform,
-    connectedAt: admin.firestore.Timestamp.now(),
-    ...pendingAccountBillingFields(),
-  });
+  const ref = input.existingAccountId
+    ? adminDb.collection('social_accounts').doc(input.existingAccountId)
+    : adminDb.collection('social_accounts').doc();
+  await ref.set(
+    {
+      ...input.accountFields,
+      ownerId: input.userId,
+      workspaceId: input.workspaceId,
+      platform: input.platform,
+      connectedAt: admin.firestore.Timestamp.now(),
+      ...(await billingFieldsFor(ref, input.existingAccountId, pendingAccountBillingFields())),
+    },
+    { merge: true }
+  );
 
   try {
     const { url, sessionId } = await createAccountCheckoutSession({
@@ -132,12 +191,129 @@ export async function provisionPaidAccount(input: {
     await ref.update({ pendingCheckoutSessionId: sessionId });
     return NextResponse.redirect(url);
   } catch (error) {
-    // Drop the row rather than leave an account nobody will ever resolve.
-    await ref.delete();
+    // Drop the row rather than leave an account nobody will ever resolve — but
+    // only a row this call created. A reconnect target predates the request and
+    // is referenced by posts, schedules and metrics; it stays parked, and the
+    // nightly `cron/billing-reconcile` drains it to `abandoned`.
+    if (input.existingAccountId) {
+      await ref.update(abandonedAccountFields());
+    } else {
+      await ref.delete();
+    }
     await reportServerError(error, 'billing.account_checkout_create', {
       distinctId: input.userId,
     });
     return refuse('account_checkout_unavailable', 'account_billing_unavailable');
+  }
+}
+
+/**
+ * Stand in front of a reconnect and decide whether it is free.
+ *
+ * THE HOLE THIS CLOSES. Every OAuth callback matched an existing document by
+ * `accountId` and, if it found one, updated it and skipped the allowance check
+ * entirely — "reconnects update an existing doc and must not call this at all".
+ * True for a live account. False for a document the user had disconnected, let
+ * a checkout expire on, or never paid for: those are not in the billable set,
+ * so putting them back is an ADDITION, and it was free. Disconnect a third
+ * account and reconnect it and you kept it for nothing.
+ *
+ * The test is `isBillableAccount`, the same predicate `countBillableAccounts`
+ * applies, because a reconnect is free exactly when the account is already
+ * being paid for. That equivalence is the whole design: ask one question, in
+ * one place, and the check and the write cannot disagree.
+ *
+ * A token that died does NOT make a reconnect payable. `isActive` goes false
+ * from ~11 publisher and token modules while `billingState` stays `billable`,
+ * so a reauth of a paid account still passes leg A and returns null here.
+ *
+ * @returns `null` when the caller should proceed with its own ordinary update —
+ *   the account is already paid for, or there is room inside the allowance. A
+ *   `NextResponse` when this function has handled the connection: it has either
+ *   written the document itself and is redirecting to Checkout, or it is
+ *   refusing. Callers MUST return it untouched and skip their own write.
+ */
+export async function gateReconnect(input: {
+  userId: string;
+  workspaceId: string;
+  platform: string;
+  accountFields: Record<string, unknown>;
+  existingAccountId: string;
+}): Promise<NextResponse | null> {
+  const connectionsUrl = `${process.env.APP_URL}/workspace/${input.workspaceId}/connections`;
+
+  let payable: boolean;
+  try {
+    payable = await reconnectRequiresPayment(input);
+  } catch (error) {
+    const outcome = classifyAccountLimitError(error);
+
+    if (outcome.kind === 'refused') {
+      // A product outcome, not a defect: a legacy-plan user at their limit, or
+      // one past the self-serve ceiling. `accountLimitErrorCode` picks which.
+      await captureSocialConnectFailed({
+        userId: input.userId,
+        workspaceId: input.workspaceId,
+        platform: input.platform,
+        reason: 'account_limit_reached',
+      });
+      return NextResponse.redirect(`${connectionsUrl}?error=${accountLimitErrorCode(error)}`);
+    }
+
+    // The check itself failed. Fail CLOSED — letting the reconnect through on
+    // an unknown error is how the account goes free again, which is the bug
+    // this function exists to fix — and report it, because it is one.
+    await reportServerError(error, 'billing.reconnect_limit_check', {
+      distinctId: input.userId,
+      properties: { platform: input.platform },
+    });
+    return NextResponse.redirect(`${connectionsUrl}?error=account_billing_unavailable`);
+  }
+
+  // Free: already paid for, or there is room inside the allowance. The caller
+  // writes the document as it always did.
+  if (!payable) return null;
+
+  return provisionPaidAccount({
+    userId: input.userId,
+    workspaceId: input.workspaceId,
+    platform: input.platform,
+    accountFields: input.accountFields,
+    existingAccountId: input.existingAccountId,
+  });
+}
+
+/**
+ * The decision inside `gateReconnect`, without the responses.
+ *
+ * Split out for Threads, whose reconnect happens inside `saveThreadsAccount` —
+ * a helper with no way to return a `NextResponse`. It throws through to the
+ * route's outer catch instead, which already knows how to answer a refusal, so
+ * this lets the limit error propagate rather than rendering it.
+ *
+ * @returns true when the reconnect is a purchase.
+ * @throws whatever `checkSocialAccountLimit` throws, EXCEPT
+ *   `AccountPaymentRequiredError`, which is the `true` return.
+ */
+export async function reconnectRequiresPayment(input: {
+  userId: string;
+  existingAccountId: string;
+}): Promise<boolean> {
+  const existing = await getAdminDb()
+    .collection('social_accounts')
+    .doc(input.existingAccountId)
+    .get();
+
+  // Already paid for: the ordinary case, a reauth after a token expiry, and
+  // it must stay instant and free.
+  if (isBillableAccount(existing.data())) return false;
+
+  try {
+    await checkSocialAccountLimit(input.userId, 1);
+    return false;
+  } catch (error) {
+    if (error instanceof AccountPaymentRequiredError) return true;
+    throw error;
   }
 }
 
@@ -153,11 +329,18 @@ export async function provisionPaidAccount(input: {
  */
 export class AccountCheckoutNeeded extends Error {
   readonly accountFields: Record<string, unknown>;
+  /**
+   * Set when the purchase is a RECONNECT: the document already exists and the
+   * checkout must land on it rather than minting a second one. Absent for a
+   * first connection, which has no document yet.
+   */
+  readonly existingAccountId?: string;
 
-  constructor(accountFields: Record<string, unknown>) {
+  constructor(accountFields: Record<string, unknown>, existingAccountId?: string) {
     super('This connection is beyond the included accounts and needs a payment method.');
     this.name = 'AccountCheckoutNeeded';
     this.accountFields = accountFields;
+    this.existingAccountId = existingAccountId;
   }
 }
 

@@ -7,6 +7,7 @@ import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
 import {
+  isBillableAccount,
   newAccountBillingFields,
   parkedAccountBillingFields,
 } from '@/lib/socials/account-billing';
@@ -139,22 +140,26 @@ export async function POST(request: NextRequest) {
     // Check social account limit before creating new accounts
     // Also track which accounts were already connected before this OAuth session
     // This prevents deactivating accounts that were already connected
+    // Which accounts are already PAID FOR, by the same predicate
+    // `countBillableAccounts` applies. Not `isActive`: the two disagreed, and a
+    // paid account whose token had died read as an addition, so a reauth
+    // through the picker opened a checkout for something already billed.
     const existingFacebookAccounts = await adminDb.collection('social_accounts')
       .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'facebook')
-      .where('isActive', '==', true)
       .get();
 
-    const existingAccountIds = new Set(existingFacebookAccounts.docs.map(doc => {
-      const data = doc.data();
-      return String(data.accountId);
-    }));
+    const paidAccountIds = new Set(
+      existingFacebookAccounts.docs
+        .filter(doc => isBillableAccount(doc.data()))
+        .map(doc => String(doc.data().accountId))
+    );
 
     try {
 
       const newAccounts = selectedAccounts.filter((acc: { id: string }) => 
-        !existingAccountIds.has(acc.id)
+        !paidAccountIds.has(acc.id)
       );
 
       // Check limit for each new account (the function checks total count)
@@ -247,7 +252,7 @@ export async function POST(request: NextRequest) {
       // account: the check counted a dormant document as new and charged for
       // it, the write treated the same document as a reconnect and activated
       // it.
-      const parking = pendingPayment && !existingAccountIds.has(accountId);
+      const parking = pendingPayment && !paidAccountIds.has(accountId);
 
       if (!existingAccounts.empty) {
         // Update existing account
@@ -294,11 +299,11 @@ export async function POST(request: NextRequest) {
       // Only deactivate if:
       // 1. The account was part of THIS OAuth session (in sessionAccountIds)
       // 2. AND it's not in the selected accounts list
-      // 3. AND it was NOT already connected before this OAuth session (not in existingAccountIds)
+      // 3. AND it is NOT one the user is already paying for (not in paidAccountIds)
       // This prevents deactivating accounts that were already connected before this session
       if (sessionAccountIds.has(accountId) && 
           !selectedAccountIds.includes(accountId) &&
-          !existingAccountIds.has(accountId)) {
+          !paidAccountIds.has(accountId)) {
         // Page was in this session but no longer selected - mark as inactive
         // Only deactivate if it wasn't already connected before this session
         await accountDoc.ref.update({

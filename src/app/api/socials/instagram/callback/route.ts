@@ -6,7 +6,7 @@ import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
-import { provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
+import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 
@@ -309,6 +309,19 @@ export async function GET(request: NextRequest) {
       }
 
       if (updateDocId) {
+      // A reconnect is free only when the account is ALREADY being paid for.
+      // This branch used to skip the allowance entirely, so a document the user
+      // had disconnected, abandoned a checkout on, or never paid for came back
+      // live for nothing. `gateReconnect` answers with `null` when it is free
+      // and owns the write when it is not.
+        const gated = await gateReconnect({
+          userId,
+          workspaceId,
+          platform: 'instagram',
+          accountFields: accountData,
+          existingAccountId: updateDocId,
+        });
+        if (gated) return gated;
         // Update existing account (reconnection - update connectedAt)
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,

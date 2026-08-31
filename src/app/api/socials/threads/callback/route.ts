@@ -10,6 +10,7 @@ import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
   provisionPaidAccount,
+  reconnectRequiresPayment,
 } from '@/lib/socials/provision-over-allowance';
 
 export const dynamic = 'force-dynamic';
@@ -174,6 +175,8 @@ export async function GET(request: NextRequest) {
           workspaceId: payWorkspaceId,
           platform: 'threads',
           accountFields: error.accountFields,
+          // Absent on a first connection, set on a reconnect.
+          existingAccountId: error.existingAccountId,
         });
       }
     }
@@ -438,6 +441,18 @@ async function saveThreadsAccount(
       ...newAccountBillingFields(),
     });
   } else {
+    // A reconnect is free only when the account is ALREADY being paid for.
+    // This branch used to skip the allowance entirely, so a document the user
+    // had disconnected, abandoned a checkout on, or never paid for came back
+    // live for nothing. The throw carries the doc id as well as the payload, so
+    // the checkout lands on THIS document rather than minting a second one.
+    if (await reconnectRequiresPayment({ userId, existingAccountId: updateDocId })) {
+      throw new AccountCheckoutNeeded(
+        threadsAccount as unknown as Record<string, unknown>,
+        updateDocId
+      );
+    }
+
     await db.collection('social_accounts').doc(updateDocId).update({
       ...threadsAccount,
       connectedAt: admin.firestore.Timestamp.fromDate(new Date()), // Update to current date on reconnection

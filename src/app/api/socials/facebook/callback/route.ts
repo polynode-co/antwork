@@ -8,7 +8,9 @@ import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
 import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import {
+  isBillableAccount,
   newAccountBillingFields,
+  parkedAccountBillingFields,
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
@@ -277,11 +279,18 @@ export async function GET(request: NextRequest) {
       .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'facebook')
-      .where('isActive', '==', true)
       .get();
 
-    const existingAccountIds = new Set(existingFacebookAccounts.docs.map(doc => String(doc.data().accountId)));
-    const newPagesCount = pages.filter((page: { id: string | number }) => !existingAccountIds.has(String(page.id))).length;
+    // Pages already PAID FOR, by the same predicate `countBillableAccounts`
+    // applies — not `isActive`, which the two disagreed about. A page whose
+    // token died is still billable and reconnects free; a page that was given
+    // back is not, and comes back as a purchase.
+    const paidAccountIds = new Set(
+      existingFacebookAccounts.docs
+        .filter(doc => isBillableAccount(doc.data()))
+        .map(doc => String(doc.data().accountId))
+    );
+    const newPagesCount = pages.filter((page: { id: string | number }) => !paidAccountIds.has(String(page.id))).length;
 
     // Set when the batch crosses the allowance. NOT resolved here: unlike every
     // other platform, this callback has no account payload yet — each page's
@@ -393,12 +402,22 @@ export async function GET(request: NextRequest) {
         reauthConsumed = true;
       }
 
+      // Is this page an addition, or a reconnect of one already paid for?
+      // Exactly the question the limit check above asked, asked the same way.
+      // The update branch used to ignore `pendingPayment` entirely, so a
+      // dormant page document was charged for and activated anyway.
+      const parking = pendingPayment && !paidAccountIds.has(String(page.id));
+
       if (updateDocId) {
         // Update existing page
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
+          ...(parking ? parkedAccountBillingFields() : {}),
         });
+        if (parking) {
+          pendingAccountIds.push(updateDocId);
+        }
       } else {
         // Create new page. When the batch crossed the allowance it is parked
         // inert with its real identity and tokens intact, so paying activates a
@@ -409,9 +428,9 @@ export async function GET(request: NextRequest) {
           platform: 'facebook',
           ...accountData,
           connectedAt: admin.firestore.Timestamp.now(),
-          ...(pendingPayment ? pendingAccountBillingFields() : newAccountBillingFields()),
+          ...(parking ? pendingAccountBillingFields() : newAccountBillingFields()),
         });
-        if (pendingPayment) {
+        if (parking) {
           pendingAccountIds.push(created.id);
         }
       }

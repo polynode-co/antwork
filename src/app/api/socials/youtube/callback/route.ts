@@ -8,6 +8,7 @@ import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
+  gateReconnect,
   provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
 
@@ -208,6 +209,19 @@ export async function GET(request: NextRequest) {
         };
 
         if (!existingAccounts.empty) {
+          // A reconnect is free only when the account is ALREADY being paid
+          // for. This branch used to skip the allowance entirely, so a document
+          // the user had disconnected, abandoned a checkout on, or never paid
+          // for came back live for nothing. `gateReconnect` answers with `null`
+          // when it is free and owns the write when it is not.
+          const gated = await gateReconnect({
+            userId,
+            workspaceId,
+            platform: 'youtube',
+            accountFields: accountData,
+            existingAccountId: existingAccounts.docs[0].id,
+          });
+          if (gated) return gated;
           // Update existing account
           await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
             ...accountData,

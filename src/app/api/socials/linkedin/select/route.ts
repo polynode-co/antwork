@@ -8,6 +8,7 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
 import {
+  isBillableAccount,
   newAccountBillingFields,
   parkedAccountBillingFields,
 } from '@/lib/socials/account-billing';
@@ -151,26 +152,32 @@ export async function POST(request: NextRequest) {
     // schedules already reference.
     const createdAccountIds: string[] = [];
 
-    // Which accounts are already live, so already paid for. Hoisted out of the
-    // limit check because the write loop needs the same answer: an account that
-    // was NOT in this set is an addition, and an addition past the allowance
-    // must be parked whether it lands on a new document or an old one.
+    // Which accounts are already PAID FOR, by the same predicate
+    // `countBillableAccounts` applies. Not `isActive`: the two disagreed, and a
+    // paid account whose token had died read as an addition, so a reauth
+    // through the picker opened a checkout for something already billed.
+    //
+    // Hoisted out of the limit check because the write loop needs the same
+    // answer: an account NOT in this set is an addition, and an addition past
+    // the allowance must be parked whether it lands on a new document or an
+    // old one.
     const existingLinkedInAccounts = await adminDb.collection('social_accounts')
       .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'linkedin')
-      .where('isActive', '==', true)
       .get();
 
-    const activeAccountIds = new Set(
-      existingLinkedInAccounts.docs.map(doc => stripLinkedInUrn(doc.data().accountId))
+    const paidAccountIds = new Set(
+      existingLinkedInAccounts.docs
+        .filter(doc => isBillableAccount(doc.data()))
+        .map(doc => stripLinkedInUrn(doc.data().accountId))
     );
 
     // Check social account limit before creating new accounts
     try {
       // Check if we're adding new accounts (not just reconnecting)
       const newAccounts = selectedAccounts.filter((acc: { id: string }) =>
-        !activeAccountIds.has(stripLinkedInUrn(acc.id))
+        !paidAccountIds.has(stripLinkedInUrn(acc.id))
       );
 
       // Check limit for each new account (the function checks total count)
@@ -291,7 +298,7 @@ export async function POST(request: NextRequest) {
         // is what shipped a free account: the check counted a dormant document
         // as new and charged for it, the write treated the same document as a
         // reconnect and activated it.
-        const parking = pendingPayment && !activeAccountIds.has(stripLinkedInUrn(accountId));
+        const parking = pendingPayment && !paidAccountIds.has(stripLinkedInUrn(accountId));
 
         if (existingDocId) {
           console.log(`[LinkedIn Select] Updating existing account: ${existingDocId} (${accountId})`);

@@ -111,7 +111,17 @@ describe('billingState writes', () => {
     const helpers = readFileSync(join(process.cwd(), 'src/lib/quota-helpers.ts'), 'utf8')
     expect(helpers).toContain("where('billingState', '==', 'billable')")
     expect(helpers).toContain("where('isActive', '==', true)")
-    expect(helpers).toContain('billingState === undefined')
+    // The two legs are `isBillableAccount` now, applied here rather than
+    // re-derived. Every connect path asks that same predicate whether a
+    // reconnect is free, so the count and the gate cannot drift apart — they
+    // did, and a reconnected account came back for nothing.
+    expect(helpers).toContain('isBillableAccount(doc.data())')
+    const predicate = readFileSync(
+      join(process.cwd(), 'src/lib/socials/account-billing.ts'),
+      'utf8'
+    )
+    expect(predicate).toContain('export function isBillableAccount')
+    expect(predicate).toContain('state === undefined')
   })
 
   it('releases the slot from the MCP disconnect too', () => {
