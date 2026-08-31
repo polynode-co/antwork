@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
+import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import { PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
@@ -620,13 +621,23 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           <BrandedLoading />
         </div>
       ) : accounts.length > 0 ? (
-        <ConnectedAccountsList
-          accounts={accounts}
-          onDisconnect={handleDisconnectAccount}
-          onRefresh={handleRefreshAccount}
-          onReauthenticate={handleReauthenticateAccount}
-          onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
-        />
+        <>
+          {/* Above the list, not inside it: a health pill in a row is something
+              you find only if you go looking, and "your posts are about to stop
+              going out" is the one state worth interrupting someone for. Same
+              band, same wording as the connections-panel MCP App. */}
+          <AccountAttentionBanner
+            accounts={accounts}
+            onReauthenticate={handleReauthenticateAccount}
+          />
+          <ConnectedAccountsList
+            accounts={accounts}
+            onDisconnect={handleDisconnectAccount}
+            onRefresh={handleRefreshAccount}
+            onReauthenticate={handleReauthenticateAccount}
+            onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
+          />
+        </>
       ) : (
         <div className="border border-[#D8D3C9] rounded-[4px] bg-band py-16 text-center">
           <Share2 className="w-8 h-8 text-[#999999] mx-auto mb-4" />

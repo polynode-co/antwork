@@ -4668,6 +4668,17 @@
       "needsReconnection": "Needs Reconnection",
       "unknown": "Unknown"
     },
+    "attention": {
+      "headlineExpiresIn": "{days, plural, one {expires in # day} other {expires in # days}}",
+      "headlineExpiresToday": "expires today",
+      "headlineExpired": "token has expired",
+      "headlineNeedsReconnection": "needs reconnecting",
+      "consequenceSoon": "Scheduled posts on this account will fail after that.",
+      "consequenceNow": "Scheduled posts on this account are already failing.",
+      "reconnectManually": "Disconnect it and connect it again to fix this.",
+      "othersAlso": "{count, plural, one {# other account also needs attention.} other {# other accounts also need attention.}}",
+      "reconnect": "Reconnect"
+    },
     "actions": {
       "refreshConnection": "Refresh Connection",
       "reauthenticate": "Reauthenticate",

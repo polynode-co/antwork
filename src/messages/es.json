@@ -4668,6 +4668,17 @@
       "needsReconnection": "Requiere Reconexión",
       "unknown": "Desconocido"
     },
+    "attention": {
+      "headlineExpiresIn": "{days, plural, one {caduca en # día} other {caduca en # días}}",
+      "headlineExpiresToday": "caduca hoy",
+      "headlineExpired": "el token ha caducado",
+      "headlineNeedsReconnection": "necesita reconectarse",
+      "consequenceSoon": "Las publicaciones programadas en esta cuenta fallarán a partir de entonces.",
+      "consequenceNow": "Las publicaciones programadas en esta cuenta ya están fallando.",
+      "reconnectManually": "Desconéctala y vuelve a conectarla para solucionarlo.",
+      "othersAlso": "{count, plural, one {# cuenta más necesita atención.} other {# cuentas más necesitan atención.}}",
+      "reconnect": "Reconectar"
+    },
     "actions": {
       "refreshConnection": "Actualizar Conexión",
       "reauthenticate": "Reautenticar",

@@ -1,0 +1,81 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { AlertTriangle } from 'lucide-react';
+import type { SocialAccount } from '@/types/database';
+import { raisedButtonClass } from '@/components/ui/raised-button';
+import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import { selectAttention } from '@/lib/socials/account-attention';
+
+/**
+ * "One of these is about to stop publishing", above the connected list.
+ *
+ * The list already carries a health pill per row, but a pill is something you
+ * find only if you go looking — and the one state worth interrupting someone
+ * for is the one where scheduled posts are about to start failing. So the
+ * account in trouble gets said out loud, at the top, with the fix attached.
+ *
+ * Mirrors the attention band in the connections-panel MCP App on purpose: the
+ * same fact, the same wording and the same accent, whether the user is looking
+ * at Antwork through the web app or through their assistant.
+ *
+ * Only ever renders for an account that genuinely needs the user. Healthy
+ * workspaces show nothing, which is what makes the accent mean something when
+ * it does appear. Ranking lives in `lib/socials/account-attention` so it can be
+ * tested without a DOM.
+ */
+export function AccountAttentionBanner({
+  accounts,
+  onReauthenticate,
+}: {
+  accounts: SocialAccount[];
+  onReauthenticate?: (accountId: string, accountName: string, platform: string) => void;
+}) {
+  const t = useTranslations('socials.attention');
+  const attention = useMemo(() => selectAttention(accounts), [accounts]);
+
+  if (!attention) return null;
+
+  const { account, kind, days, others, canReauthInPlace } = attention;
+  const platformLabel =
+    PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND]?.name ?? account.platform;
+  const showButton = canReauthInPlace && Boolean(onReauthenticate);
+
+  let headline: string;
+  if (kind === 'expired') headline = t('headlineExpired');
+  else if (kind === 'needsReconnection') headline = t('headlineNeedsReconnection');
+  else if (days !== null && days > 0) headline = t('headlineExpiresIn', { days });
+  else headline = t('headlineExpiresToday');
+
+  const consequence = kind === 'expiring' ? t('consequenceSoon') : t('consequenceNow');
+
+  return (
+    <div
+      role="status"
+      className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-[11px] mb-3 py-3.5 pl-3 pr-3.5 bg-flame-tint border-l-[3px] border-l-flame border-y border-r border-y-rule border-r-rule rounded-r-[4px]"
+    >
+      <AlertTriangle className="w-4 h-4 shrink-0 text-flame" aria-hidden="true" />
+
+      <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
+        <p className="font-sans text-[13.5px] font-semibold text-ink">
+          {account.accountName} · {platformLabel} {headline}
+        </p>
+        <p className="font-sans text-[12.5px] text-ink-soft">
+          {canReauthInPlace ? consequence : `${consequence} ${t('reconnectManually')}`}
+          {others > 0 ? ` ${t('othersAlso', { count: others })}` : ''}
+        </p>
+      </div>
+
+      {showButton && (
+        <button
+          type="button"
+          className={raisedButtonClass('primary', 'sm', 'shrink-0 self-start sm:self-auto')}
+          onClick={() => onReauthenticate?.(account.id, account.accountName, account.platform)}
+        >
+          {t('reconnect')}
+        </button>
+      )}
+    </div>
+  );
+}
