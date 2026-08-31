@@ -25,6 +25,8 @@ const QUOTA = read('src/lib/quota-helpers.ts')
 const CHECKOUT = read('src/lib/billing/account-subscription.ts')
 const PROVISION = read('src/lib/socials/provision-over-allowance.ts')
 const WEBHOOK = read('src/lib/webhook-processing.ts')
+const RECONCILE = read('src/app/api/cron/billing-reconcile/route.ts')
+const SOCIALS_TAB = read('src/components/workspace/socials-tab.tsx')
 
 describe('paywall is recorded before the throw that leaves the function', () => {
   it('emits account_paywall_reached ahead of AccountPaymentRequiredError', () => {
@@ -167,5 +169,60 @@ describe('activation is emitted on every path that makes an account billable', (
       PROVISION.indexOf("return { outcome: 'activated', quantity: null }")
     )
     expect(branch).toContain('activated(undefined)')
+  })
+})
+
+/**
+ * Abandonment has three paths and they are not redundant.
+ *
+ * `returned` is fast but lossy (ad blockers, closed tabs). `expired` is
+ * reliable but a day late. `swept` only runs when the webhook never arrived, so
+ * a rising `swept` share reads as a delivery problem rather than as more users
+ * changing their minds. Losing any one of them silently narrows the funnel
+ * without narrowing the number.
+ */
+describe('abandonment is captured on all three paths', () => {
+  it('the expiry webhook emits', () => {
+    const handler = WEBHOOK.slice(WEBHOOK.indexOf('async function handleCheckoutExpired'))
+    expect(handler).toContain("reason: 'expired'")
+  })
+
+  it('the nightly sweep emits, grouped per owner rather than per document', () => {
+    // This job sweeps every user at once. One event per document would report
+    // a single person's abandonment as several, and the funnel counts people.
+    expect(RECONCILE).toContain("reason: 'swept'")
+    expect(RECONCILE).toContain('byOwner')
+    const emit = RECONCILE.indexOf('captureAccountCheckoutAbandoned({')
+    const loop = RECONCILE.indexOf('for (const [ownerId, entry] of byOwner)')
+    expect(loop).toBeGreaterThan(-1)
+    expect(emit).toBeGreaterThan(loop)
+  })
+
+  it('the browser emits on the cancel return', () => {
+    const branch = SOCIALS_TAB.slice(SOCIALS_TAB.indexOf("case 'account_billing_cancelled'"))
+    expect(branch.slice(0, branch.indexOf('break;'))).toContain(
+      'EVENTS.ACCOUNT_CHECKOUT_ABANDONED'
+    )
+  })
+
+  it('every billing return code reaches a case of its own', () => {
+    // All four used to fall through to a generic toast, which told a user who
+    // had just paid that their "social account connected" and a user who had
+    // just declined that something broke.
+    for (const code of [
+      'account_billing_started',
+      'account_billing_cancelled',
+      'account_billing_unavailable',
+      'account_added_to_subscription',
+    ]) {
+      expect(SOCIALS_TAB).toContain(`case '${code}':`)
+    }
+  })
+
+  it('the paid return leg does NOT emit its own activation event', () => {
+    // The webhook owns activation and does not need this page to load. A
+    // browser copy would double-count every payment.
+    const branch = SOCIALS_TAB.slice(SOCIALS_TAB.indexOf("case 'account_billing_started'"))
+    expect(branch.slice(0, branch.indexOf('break;'))).not.toContain('trackEvent')
   })
 })

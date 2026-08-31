@@ -4702,7 +4702,8 @@
         "tiktok": "¡Cuenta de TikTok conectada exitosamente!",
         "pinterest": "¡Cuenta de Pinterest conectada exitosamente!",
         "default": "¡Cuenta social conectada exitosamente!",
-        "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago."
+        "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago.",
+        "billingStarted": "Pago completado. Tus cuentas se están activando y estarán listas en un momento."
       },
       "connectionFailed": {
         "x": "Error al conectar la cuenta de X (Twitter). Por favor, inténtalo de nuevo.",

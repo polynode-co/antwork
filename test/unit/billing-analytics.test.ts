@@ -40,6 +40,7 @@ import {
   captureAccountPaywallReached,
   captureAccountCheckoutStarted,
   captureAccountBillingActivated,
+  captureAccountCheckoutAbandoned,
 } from '@/lib/billing-analytics'
 import { EVENTS } from '@/lib/events'
 
@@ -268,6 +269,30 @@ describe('per-account billing analytics', () => {
     expect(set.subscription_status).toBe('active')
   })
 
+  it('abandonment writes no person properties', async () => {
+    // Nothing about the person changed: they still are not paying, and their
+    // seat count is whatever it already was. A `$set` here would restate stale
+    // state on every abandonment and could overwrite a fresher value.
+    await captureAccountCheckoutAbandoned({
+      userId: 'uid-1',
+      reason: 'expired',
+      checkoutSessionId: 'cs_1',
+      releasedAccounts: 2,
+      platforms: ['x', 'linkedin'],
+    })
+    expect(captured[0].properties.$set).toBeUndefined()
+    expect(captured[0].properties.released_accounts).toBe(2)
+  })
+
+  it('keeps the three abandonment reasons apart', async () => {
+    // `swept` only happens when the expiry webhook never arrived, so a rising
+    // share of it is a delivery problem, not a change in user behaviour.
+    for (const reason of ['returned', 'expired', 'swept'] as const) {
+      await captureAccountCheckoutAbandoned({ userId: 'uid-1', reason, releasedAccounts: 0 })
+    }
+    expect(captured.map((c) => c.properties.reason)).toEqual(['returned', 'expired', 'swept'])
+  })
+
   /**
    * THE design rule, made executable.
    *
@@ -302,6 +327,11 @@ describe('per-account billing analytics', () => {
       accountsActivated: 1,
       billableAccounts: 3,
       isFirstPayment: true,
+    })
+    await captureAccountCheckoutAbandoned({
+      userId: 'uid-1',
+      reason: 'expired',
+      releasedAccounts: 1,
     })
 
     const forbidden = /amount|mrr|arr|revenue|price|total|currency|cents/i

@@ -5,6 +5,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { syncAccountQuantity } from '@/lib/billing/account-subscription';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
+import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
@@ -184,15 +185,46 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
   }
 
   let released = 0;
+  // Grouped by owner, not emitted per document. This job sweeps every user at
+  // once, so one event per document would report a single person's abandonment
+  // as several — and the funnel counts people, not rows.
+  const byOwner = new Map<string, { platforms: string[]; oldestHours: number }>();
+
   for (const doc of stale) {
     try {
       await doc.ref.update(abandonedAccountFields());
       released += 1;
+
+      const data = doc.data();
+      const ownerId = data.ownerId as string | undefined;
+      if (!ownerId) continue;
+
+      const connectedAt = data.connectedAt as admin.firestore.Timestamp | undefined;
+      const hours = connectedAt ? (Date.now() - connectedAt.toMillis()) / 3_600_000 : 0;
+      const entry = byOwner.get(ownerId) ?? { platforms: [], oldestHours: 0 };
+      const platform = data.platform as string | undefined;
+      if (platform) entry.platforms.push(platform);
+      entry.oldestHours = Math.max(entry.oldestHours, hours);
+      byOwner.set(ownerId, entry);
     } catch (error) {
       await reportServerError(error, 'billing.reconcile_release_pending', {
         accountId: doc.id,
       });
     }
+  }
+
+  // The third abandonment path, and the quietest: it only runs when the
+  // `checkout.session.expired` webhook never arrived. Distinguished by
+  // `reason` so a rising `swept` share reads as a webhook-delivery problem
+  // rather than as more users changing their minds.
+  for (const [ownerId, entry] of byOwner) {
+    await captureAccountCheckoutAbandoned({
+      userId: ownerId,
+      reason: 'swept',
+      releasedAccounts: entry.platforms.length,
+      platforms: entry.platforms,
+      hoursPending: Math.round(entry.oldestHours),
+    });
   }
 
   return released;

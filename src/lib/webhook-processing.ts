@@ -15,6 +15,7 @@ import {
   capturePaymentFailed,
   syncPlanToPerson,
   captureAccountBillingActivated,
+  captureAccountCheckoutAbandoned,
 } from '@/lib/billing-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
@@ -1105,12 +1106,31 @@ async function handleCheckoutExpired(checkoutSession: Stripe.Checkout.Session): 
     .where('billingState', '==', 'pending_payment')
     .get();
 
+  const platforms: string[] = [];
+  let released = 0;
   for (const doc of pending.docs) {
     if (doc.data().pendingCheckoutSessionId !== checkoutSession.id) {
       continue;
     }
     await doc.ref.update(abandonedAccountFields());
+    const platform = doc.data()?.platform as string | undefined;
+    if (platform) platforms.push(platform);
+    released += 1;
   }
 
   console.log(`[Webhook] 🧹 Released abandoned checkout ${checkoutSession.id}`);
+
+  // An expired session leaves no artefact in any
+  // synced Stripe table, so without this the difference between "nobody
+  // reached checkout" and "everybody reached it and left" is unmeasurable.
+  //
+  // `released` also counts the OAuth work thrown away: each of these accounts
+  // had its tokens taken and then discarded unused.
+  await captureAccountCheckoutAbandoned({
+    userId,
+    reason: 'expired',
+    checkoutSessionId: checkoutSession.id,
+    releasedAccounts: released,
+    platforms,
+  });
 }

@@ -4702,7 +4702,8 @@
         "tiktok": "TikTok account connected successfully!",
         "pinterest": "Pinterest account connected successfully!",
         "default": "Social account connected successfully!",
-        "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed."
+        "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
+        "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment."
       },
       "connectionFailed": {
         "x": "Failed to connect X (Twitter) account. Please try again.",

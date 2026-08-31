@@ -335,3 +335,47 @@ export async function captureAccountBillingActivated(ctx: {
     console.error('[billing-analytics] activation capture failed', error)
   }
 }
+
+/**
+ * A checkout was opened and never paid for.
+ *
+ * Three ways it happens, and none of them leaves anything in Stripe:
+ *
+ *  - `returned`  the user came back through the cancel URL. Observable ONLY in
+ *                the browser — Stripe emits nothing when someone presses back —
+ *                and it arrives seconds after the decision rather than a day
+ *                later. Lossy behind ad blockers, which is why the other two
+ *                exist.
+ *  - `expired`   Stripe expired the session, ~24h later.
+ *  - `swept`     the nightly reconciler released accounts parked past 48h,
+ *                backstopping an `expired` webhook that never arrived.
+ *
+ * Before this event the only trace of any of it was a console.log. Also the
+ * only measure of how much OAuth work gets thrown away:
+ * `releasedAccounts` accounts had their tokens taken and discarded unused.
+ *
+ * No person properties. Nothing about the person changed — they still are not
+ * paying, and `billable_accounts` is whatever it already was.
+ */
+export async function captureAccountCheckoutAbandoned(ctx: {
+  userId: string | undefined | null
+  reason: 'returned' | 'expired' | 'swept'
+  checkoutSessionId?: string | null
+  releasedAccounts: number
+  platforms?: string[]
+  hoursPending?: number | null
+}): Promise<void> {
+  try {
+    await captureServer(ctx.userId, EVENTS.ACCOUNT_CHECKOUT_ABANDONED, {
+      reason: ctx.reason,
+      checkout_session_id: ctx.checkoutSessionId ?? null,
+      released_accounts: ctx.releasedAccounts,
+      platforms: ctx.platforms ?? null,
+      hours_pending: ctx.hoursPending ?? null,
+    })
+  } catch (error) {
+    // error-reporting: log-only — reporting an analytics failure needs analytics;
+    // /health carries the bridge counters instead
+    console.error('[billing-analytics] abandonment capture failed', error)
+  }
+}

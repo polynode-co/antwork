@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
+import { trackEvent } from '@/lib/analytics';
+import { EVENTS } from '@/lib/events';
 import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
@@ -223,6 +225,17 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         case 'account_added_to_subscription':
           toast.success(tConnectedToasts('addedToSubscription'));
           break;
+        // The return leg of a PAID checkout, and the last billing code with no
+        // case of its own — it fell to the generic "social account connected!"
+        // toast, which is the wrong thing to say to someone who has just been
+        // charged and wants to know what they bought.
+        //
+        // No event here. `account_billing_activated` is emitted by the webhook,
+        // which owns that moment authoritatively and does not need this page to
+        // ever load; a browser copy would double-count it.
+        case 'account_billing_started':
+          toast.success(tConnectedToasts('billingStarted'));
+          break;
         default:
           toast.success(tConnectedToasts('default'));
       }
@@ -255,6 +268,21 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           // that something had broken. The account is parked and the pending
           // strip below carries the "Finish setup" CTA.
           case 'account_billing_cancelled':
+            // The ONE abandonment leg only the browser can see: Stripe emits
+            // nothing when someone presses back on its page, and the `expired`
+            // webhook is a day away. Lossy behind ad blockers, which is why
+            // the webhook and the 48h sweep emit the same event with a
+            // different `reason` — this is the fast signal, not the only one.
+            //
+            // `released_accounts: 0` is the point rather than a gap: a returned
+            // checkout leaves the accounts parked and resumable through the
+            // pending strip below, and only `expired` and `swept` discard the
+            // tokens. A count here would erase the difference between a
+            // recoverable abandonment and a destroyed one.
+            trackEvent(EVENTS.ACCOUNT_CHECKOUT_ABANDONED, {
+              reason: 'returned',
+              released_accounts: 0,
+            });
             toast.info(tErrorToasts('accountBillingCancelled'), { duration: 8000 });
             break;
           // This one IS a failure: the checkout could not be created, so there
