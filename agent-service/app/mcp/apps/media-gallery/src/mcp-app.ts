@@ -7,6 +7,7 @@ import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";
 import { openLightbox, type LightboxItem } from "../../_shared/lightbox";
 import { buildBackBar } from "../../_shared/back-bar";
+import { appendMediaThumb } from "../../_shared/media-thumb";
 
 // External-link glyph used on the corner button on video tiles. Stroke-based
 // so it inherits color from currentColor (white on the dark overlay).
@@ -121,19 +122,12 @@ function renderTile(item: MediaItem): HTMLElement {
   if (t === "video") tileClasses.push("video");
   const tile = el("div", { class: tileClasses.join(" ") });
 
-  // Sandbox iframes (e.g. Claude.ai) enforce strict CSPs that block external
-  // HTTPS image/video sources. Only inlined `data:` previews can render here
-  // — never fall back to the Firebase URL or the host throws a CSP error.
-  // The server provides previewDataUrl for images, videos (ffmpeg first
-  // frame), and PDFs (pypdfium2 page 1). When extraction fails server-side
-  // (e.g. ffmpeg missing in local dev, pypdfium2 not loaded yet), render
-  // the labeled placeholder.
-  if ((t === "image" || t === "video" || t === "document") && item.previewDataUrl) {
-    tile.appendChild(el("img", { src: item.previewDataUrl, alt: item.name || "" }));
-  } else {
-    const label = t === "video" ? "VIDEO" : t === "document" ? "PDF" : "IMG";
-    tile.appendChild(el("div", { class: "tile-placeholder" }, label));
-  }
+  // Inlined preview first, signed URL second, labeled placeholder last — see
+  // media-thumb.ts. The server provides previewDataUrl for images, videos
+  // (ffmpeg first frame) and PDFs (pypdfium2 page 1) on hosts that get them
+  // at all; where it doesn't, the URL is what makes the tile a picture
+  // instead of a grey box.
+  appendMediaThumb(tile, { ...item, type: t }, { placeholderClass: "tile-placeholder" });
 
   // Type badge — orange for AI-generated, dark surface otherwise. Mono caps.
   const isAi = item.source === "ai" || item.source === "ai-video";
@@ -232,12 +226,10 @@ function openDetail(item: MediaItem) {
   const preview = $("detail-preview");
   preview.innerHTML = "";
 
-  // Same CSP constraint as renderTile — only inlined `data:` previews work
-  // inside the sandbox iframe. For videos / PDFs / un-inlined images, show a
-  // labeled placeholder. (No URL row anymore — the picker focuses on the
-  // visual, not the raw Firebase URL.)
-  if (item.previewDataUrl) {
-    preview.appendChild(el("img", { src: item.previewDataUrl, alt: item.name || "" }));
+  // Same precedence as renderTile — see media-thumb.ts. No placeholderClass:
+  // this pane says a full sentence rather than `IMG`, so it draws its own.
+  const hasPicture = appendMediaThumb(preview, { ...item, type: t });
+  if (hasPicture) {
     if (t === "video") {
       // Video frame thumbnails come from the server's ffmpeg pipeline; mark
       // them with the same play overlay used on grid tiles so the user
@@ -256,7 +248,9 @@ function openDetail(item: MediaItem) {
   // item has something worth enlarging. Items without an inline preview fall
   // back to host-open (videos/PDFs) — those still get the lightbox button
   // since the lightbox itself routes through openLink.
-  preview.classList.toggle("zoomable", !!item.previewDataUrl);
+  // Follows "is there a picture on screen", not "did the server inline one" —
+  // a URL-rendered tile is just as worth enlarging.
+  preview.classList.toggle("zoomable", hasPicture);
 
   $("detail-title").textContent = item.name || "(untitled)";
 

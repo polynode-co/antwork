@@ -16,6 +16,7 @@ import { openLightbox, type LightboxItem } from "./lightbox";
 import { mountDateTimePicker } from "./datetime-picker";
 import { buildBackBar, buildBackButton } from "./back-bar";
 import { textLimitFor } from "./platform-text-limits";
+import { appendMediaThumb } from "./media-thumb";
 
 export interface PostPayload {
   id?: string;
@@ -2359,24 +2360,17 @@ export function mountPostCard(
       }) as HTMLButtonElement;
       tile.dataset.url = item.url;
       const itemType = (item.type || "").toLowerCase();
-      // Sandbox iframes block cross-origin <img src> (host CSP usually only
-      // allows `data:` and `blob:`). Use the inlined preview when it exists;
-      // otherwise show a labeled placeholder. Never fall back to the Firebase
-      // URL — it'll just trigger a CSP error in the host. The cache also
-      // surfaces thumbnails captured client-side at upload time, which is the
-      // only way videos get a preview at all (server list_media skips them).
-      const tilePreview = item.previewDataUrl || mediaPreviewByUrl.get(item.url);
-      if (tilePreview) {
-        tile.appendChild(el("img", { src: tilePreview, alt: item.name || "" }));
-        if (itemType === "video") {
-          tile.appendChild(el("div", { class: "media-picker-play" }, "▶"));
-        }
-      } else {
-        const label =
-          itemType === "video" ? "VIDEO" :
-          itemType === "document" ? "PDF" :
-          itemType === "image" ? "IMG" : "FILE";
-        tile.appendChild(el("div", { class: "media-picker-placeholder" }, label));
+      // Prefers the inlined preview, falls back to the signed URL, and only
+      // then to a labeled placeholder — see media-thumb.ts for why the URL is
+      // the right fallback and why ChatGPT is the host that needs it. The
+      // cache also surfaces thumbnails captured client-side at upload time,
+      // which is the only way videos get one (server list_media skips them).
+      const painted = appendMediaThumb(tile, item, {
+        placeholderClass: "media-picker-placeholder",
+        cachedPreview: mediaPreviewByUrl.get(item.url),
+      });
+      if (painted && itemType === "video") {
+        tile.appendChild(el("div", { class: "media-picker-play" }, "▶"));
       }
       // Type badge for PDFs — page-1 thumbnails look like image tiles, so a
       // small corner pill keeps the file type readable at a glance.
