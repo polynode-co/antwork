@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata, breadcrumbStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
+import { docsSectionNav } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -189,12 +190,14 @@ export default async function PlatformsDocsPage({
         subtitle={t('header.subtitle')}
         lastUpdated={t('header.lastUpdated')}
         lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
-        breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
+        breadcrumb={[{ label: t('header.breadcrumbRoot'), href: '/docs' }, t('header.breadcrumbCurrent')]}
         metaChips={[
           { label: t('header.chips.platformsLabel'), value: String(platforms.length) },
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
+        sectionNav={docsSectionNav(locale, '/docs/platforms')}
+        sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
         tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
         sections={sections}
         contactEmail="iker.gonzalez@antwork.io"
@@ -208,6 +211,11 @@ export default async function PlatformsDocsPage({
           { href: '/socials', label: t('crossLinks.socials') },
           { href: '/docs/mcp', label: t('crossLinks.mcp') },
           { href: '/docs/cli', label: t('crossLinks.cli') },
+          // The two free tools that answer a question this page raises. Nothing
+          // outside the footer linked into /tools before, so the cluster was a
+          // dead end fed by one edge.
+          { href: '/tools/character-counter', label: t('crossLinks.counter') },
+          { href: '/tools/image-size-guide', label: t('crossLinks.sizes') },
         ]}
       />
     </>

@@ -93,11 +93,15 @@ export function LandingFooter() {
         // and the six feature pages each carry inbound links elsewhere.
         { label: t('sections.features'), href: '/#features' },
         { label: t('links.pricing'), href: '/pricing' },
-        // The index, not /docs/mcp. It is the cluster's entry point and now
-        // lists four surfaces; linking past it hid two of them.
+        // The index, not a page beneath it: it is the cluster's entry point
+        // and lists all four surfaces, which the rail on every docs page now
+        // repeats. `/docs/mcp` is here as well because it is the one page
+        // people arrive looking for by name.
         { label: t('links.docs'), href: '/docs' },
-        { label: t('links.cli'), href: '/docs/cli' },
-        { label: t('links.platformSpecs'), href: '/docs/platforms' },
+        { label: t('links.mcpServer'), href: '/docs/mcp' },
+        // Nothing in the site chrome linked /skills, so its only inbound edges
+        // were from the automate and socials clusters.
+        { label: t('links.skills'), href: '/skills' },
         // Kept beyond the canvas's six: this is the cluster's index and the
         // site's entry point into it, which automation-linking.test.ts pins.
         // The agent chips below link to leaves; nothing else links the index.

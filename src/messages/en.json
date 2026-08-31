@@ -6894,7 +6894,8 @@
         "useCases": "Use cases",
         "examples": "Examples",
         "pricing": "Pricing",
-        "docs": "MCP server",
+        "docs": "Documentation",
+        "mcpServer": "MCP server",
         "cli": "CLI",
         "platformSpecs": "Platform specs",
         "skills": "Agent skills",
@@ -7893,7 +7894,9 @@
       "index": "All docs",
       "socials": "Platforms overview",
       "mcp": "MCP",
-      "cli": "CLI"
+      "cli": "CLI",
+      "counter": "Character counter",
+      "sizes": "Image size guide"
     }
   },
   "docsIndex": {

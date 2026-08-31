@@ -5,6 +5,7 @@ import { Link } from '@/i18n/routing'
 import { generatePageMetadata, siteConfig, breadcrumbStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
+import { docsSectionNav } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -201,7 +202,7 @@ export default async function LimitsDocsPage({
         subtitle={t('header.subtitle')}
         lastUpdated={t('header.lastUpdated')}
         lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
-        breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
+        breadcrumb={[{ label: t('header.breadcrumbRoot'), href: '/docs' }, t('header.breadcrumbCurrent')]}
         metaChips={[
           { label: t('header.chips.allowanceLabel'), value: allowance },
           ...(postsMetered
@@ -210,6 +211,8 @@ export default async function LimitsDocsPage({
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
+        sectionNav={docsSectionNav(locale, '/docs/limits')}
+        sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
         tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
         sections={sections}
         contactEmail="iker.gonzalez@antwork.io"

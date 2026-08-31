@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
+import { docsSectionNav } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -314,7 +315,7 @@ export default async function CliDocsPage({
       subtitle={t('header.subtitle')}
       lastUpdated={t('header.lastUpdated')}
       lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
-      breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
+      breadcrumb={[{ label: t('header.breadcrumbRoot'), href: '/docs' }, t('header.breadcrumbCurrent')]}
       metaChips={[
         { label: t('header.chips.versionLabel'), value: `v${CLI_VERSION}` },
         { label: t('header.chips.commandsLabel'), value: commandCount },
@@ -324,6 +325,8 @@ export default async function CliDocsPage({
       heroUrl={{ value: INSTALL_COMMAND, ...copy }}
       heroCta={{ href: '#quick-start', label: t('header.quickStartCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
+      sectionNav={docsSectionNav(locale, '/docs/cli')}
+      sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
       tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
       contactEmail="iker.gonzalez@antwork.io"

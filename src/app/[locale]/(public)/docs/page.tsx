@@ -1,7 +1,7 @@
 import React from 'react'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight, BookOpen, Terminal, Layers, Gauge } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
@@ -9,6 +9,7 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedCardClass } from '@/components/ui/raised-button'
+import { DOCS_SURFACES } from '@/lib/docs-surfaces'
 
 export const revalidate = 3600
 
@@ -37,12 +38,6 @@ export const revalidate = 3600
  */
 
 /** Every docs surface, in reading order. */
-const SURFACES = [
-  { href: '/docs/mcp', key: 'mcp', icon: BookOpen },
-  { href: '/docs/cli', key: 'cli', icon: Terminal },
-  { href: '/docs/platforms', key: 'platforms', icon: Layers },
-  { href: '/docs/limits', key: 'limits', icon: Gauge },
-] as const
 
 export async function generateMetadata({
   params,
@@ -104,7 +99,7 @@ export default async function DocsIndexPage({
 
         <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-16 pb-24 md:pb-28">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-[1000px]">
-            {SURFACES.map((s) => {
+            {DOCS_SURFACES.map((s) => {
               const Icon = s.icon
               return (
                 <Link

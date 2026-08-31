@@ -6894,7 +6894,8 @@
         "useCases": "Casos de uso",
         "examples": "Ejemplos",
         "pricing": "Precios",
-        "docs": "Servidor MCP",
+        "docs": "Documentación",
+        "mcpServer": "Servidor MCP",
         "cli": "CLI",
         "platformSpecs": "Especificaciones",
         "skills": "Skills para agentes",
@@ -7893,7 +7894,9 @@
       "index": "Toda la documentación",
       "socials": "Resumen de plataformas",
       "mcp": "MCP",
-      "cli": "CLI"
+      "cli": "CLI",
+      "counter": "Contador de caracteres",
+      "sizes": "Guía de tamaños de imagen"
     }
   },
   "docsIndex": {

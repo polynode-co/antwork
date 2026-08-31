@@ -1,8 +1,8 @@
 # Antwork
 
-> AI-powered social media management platform that learns your brand voice from your website and automates content creation across 8+ platforms.
+> Social media management driven from the AI assistant you already use. Antwork connects over MCP, so drafting, scheduling and publishing happen in the chat rather than in another dashboard.
 
-Antwork is a social media management tool that extracts your brand identity (voice, tone, colors, target audience) directly from your website URL in ~30 seconds. It then generates on-brand content, schedules posts, and manages publishing across LinkedIn, X (Twitter), Instagram, Facebook, YouTube, TikTok, Pinterest, and Threads. Available in English and Spanish at [antwork.io](https://antwork.io).
+Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok and Pinterest. Drafts sound like the account because the model reads that account's own recent posts before writing — there is no brand questionnaire and no stored voice profile to maintain. It is usable from a browser, but the primary surface is an MCP client: Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI or OpenClaw. Available in English and Spanish at [antwork.io](https://antwork.io).
 
 ## Product
 
@@ -15,6 +15,7 @@ Antwork is a social media management tool that extracts your brand identity (voi
 
 ## Connect an AI agent
 
+- [Documentation](https://antwork.io/docs): The four reference surfaces — MCP server, CLI, platform specifications, limits
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
 - [Agent Skills](https://antwork.io/skills): Open-source Claude Code skills that drive Antwork
 - [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
@@ -37,7 +38,8 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 
 ## Pricing
 
-- [Pricing](https://antwork.io/pricing): Plans from €19/mo (Starter) to €199/mo (Agency). Includes Starter, Growth, Business, and Agency tiers.
+- [Pricing](https://antwork.io/pricing): Per connected account. The first 2 are free forever, with no card and no trial clock; every account after that is $5 a month. Posts, drafts and workspaces are not metered.
+- [Limits and allowances](https://antwork.io/docs/limits): What the allowance covers, the upload ceilings, and what each post status means — every figure read from the constant the server enforces.
 
 ## Platforms
 
@@ -64,7 +66,7 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 
 - [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE — there are no API keys.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
-- [Connect an AI assistant](https://antwork.io/connect): One-click install for Claude, ChatGPT, Cursor, VS Code, Windsurf, Gemini CLI and others.
+- [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.
 - [Agent skills](https://antwork.io/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
 
 ## Resources

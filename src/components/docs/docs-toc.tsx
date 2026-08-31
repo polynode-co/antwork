@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
+import type { DocsSectionNavItem } from '@/lib/docs-surfaces'
 
 export interface DocsTocItem {
   id: string
@@ -18,6 +20,9 @@ interface DocsTocProps {
   contactLabel?: string
   headerLabel?: string
   help?: { title: string; body: string }
+  /** The other pages in the section. Rendered above the in-page index. */
+  sectionNav?: DocsSectionNavItem[]
+  sectionNavLabel?: string
 }
 
 /**
@@ -37,6 +42,8 @@ export function DocsToc({
   contactLabel = 'Contact',
   headerLabel = 'On this page',
   help,
+  sectionNav,
+  sectionNavLabel = 'Documentation',
 }: DocsTocProps) {
   const [activeId, setActiveId] = useState(items[0]?.id || '')
 
@@ -71,6 +78,39 @@ export function DocsToc({
 
   return (
     <aside className="hidden lg:flex w-[228px] shrink-0 h-fit sticky top-24 flex-col gap-3.5">
+      {/* The section, before this page's own headings.
+          Every docs page listed its own sections and nothing else, so the only
+          surface that knew the section had four pages was the index — and a
+          reader arriving on one from search had no way to see the other three
+          without going back up. The current page is marked rather than linked
+          away from. */}
+      {sectionNav && sectionNav.length > 0 ? (
+        <>
+          <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+            {sectionNavLabel}
+          </span>
+          <span className="h-px bg-rule" />
+          <nav className="flex flex-col gap-px">
+            {sectionNav.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={item.current ? 'page' : undefined}
+                className={cn(
+                  'px-2.5 py-[7px] rounded-[3px] font-sans text-[13px] leading-[18px] transition-colors',
+                  item.current
+                    ? 'bg-band font-semibold text-ink'
+                    : 'text-ink-soft hover:bg-band hover:text-ink'
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <span className="h-2" />
+        </>
+      ) : null}
+
       <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
         {headerLabel}
       </span>

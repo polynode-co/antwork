@@ -89,8 +89,11 @@ export default function ToolCTA({
               {resolvedCtaText}
               <ArrowRight className="w-4 h-4" />
             </Link>
+            {/* `/features` is a redirect to this anchor — the /features index
+                was retired with the solutions one. Linking the hop cost every
+                tool page its only outbound edge. */}
             <Link
-              href="/features"
+              href="/#features"
               className="inline-flex items-center px-7 py-3.5 border border-[#E5E2DC] text-[#1A1A1A] font-sans text-sm hover:bg-[#F0EBE0] transition-colors"
             >
               {tCta('learnMore')}

@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from '@/i18n/routing'
 import { ArrowRight } from 'lucide-react'
 import { DocsToc } from '@/components/docs/docs-toc'
+import type { DocsSectionNavItem } from '@/lib/docs-surfaces'
 import { CopyButton } from '@/components/docs/copy-button'
 import { raisedButtonClass, raisedCardClass } from '@/components/ui/raised-button'
 import { Band } from '@/components/ui/site-container'
@@ -41,8 +42,15 @@ interface DocsPageLayoutProps {
   subtitle: string
   lastUpdated?: string
   lastUpdatedLabel?: string
-  /** Docs-bar trail. The last entry is the current page and is not a link. */
-  breadcrumb?: string[]
+  /**
+   * Docs-bar trail. The last entry is the current page and is not a link.
+   *
+   * A plain string is unlinked; `{ label, href }` renders a link. The trail was
+   * entirely unlinked, which made the visible breadcrumb decoration — the
+   * `BreadcrumbList` JSON-LD beside it carried real URLs, so crawlers had a
+   * path back to `/docs` and readers did not.
+   */
+  breadcrumb?: (string | { label: string; href: string })[]
   metaChips?: DocsMetaChip[]
   /** The one string a reader comes to copy, in the ink pill under the hero. */
   heroUrl?: { value: string; copyLabel: string; copiedLabel: string }
@@ -60,6 +68,9 @@ interface DocsPageLayoutProps {
   contactSectionLabel?: string
   tocHeaderLabel?: string
   tocHelp?: { title: string; body: string }
+  /** The section rail — the other docs pages. See `docsSectionNav`. */
+  sectionNav?: DocsSectionNavItem[]
+  sectionNavLabel?: string
   crossLinks?: DocsCrossLink[]
 }
 
@@ -98,6 +109,8 @@ export function DocsPageLayout({
   contactSectionLabel = 'Contact',
   tocHeaderLabel,
   tocHelp,
+  sectionNav,
+  sectionNavLabel,
   crossLinks,
 }: DocsPageLayoutProps) {
   return (
@@ -113,11 +126,18 @@ export function DocsPageLayout({
           <>
           {breadcrumb && breadcrumb.length > 0 ? (
             <nav
-              aria-label={breadcrumb[0]}
+              aria-label={typeof breadcrumb[0] === 'string' ? breadcrumb[0] : breadcrumb[0].label}
               className="flex items-center gap-[9px] min-w-0"
             >
-              {breadcrumb.map((crumb, i) => (
-                <React.Fragment key={`${crumb}-${i}`}>
+              {breadcrumb.map((crumb, i) => {
+                const label = typeof crumb === 'string' ? crumb : crumb.label
+                const href = typeof crumb === 'string' ? null : crumb.href
+                const className = cn(
+                  'font-mono text-[10px] tracking-[0.12em] uppercase truncate',
+                  i === breadcrumb.length - 1 ? 'font-semibold text-ink' : 'text-[#8C857D]'
+                )
+                return (
+                <React.Fragment key={`${label}-${i}`}>
                   {i > 0 && (
                     <span
                       aria-hidden="true"
@@ -126,18 +146,16 @@ export function DocsPageLayout({
                       /
                     </span>
                   )}
-                  <span
-                    className={cn(
-                      'font-mono text-[10px] tracking-[0.12em] uppercase truncate',
-                      i === breadcrumb.length - 1
-                        ? 'font-semibold text-ink'
-                        : 'text-[#8C857D]'
-                    )}
-                  >
-                    {crumb}
-                  </span>
+                  {href ? (
+                    <Link href={href} className={cn(className, 'hover:text-flame transition-colors')}>
+                      {label}
+                    </Link>
+                  ) : (
+                    <span className={className}>{label}</span>
+                  )}
                 </React.Fragment>
-              ))}
+                )
+              })}
             </nav>
           ) : (
             <span />
@@ -228,6 +246,8 @@ export function DocsPageLayout({
           contactLabel={contactSectionLabel}
           headerLabel={tocHeaderLabel}
           help={tocHelp}
+          sectionNav={sectionNav}
+          sectionNavLabel={sectionNavLabel}
         />
 
         <main className="flex-1 min-w-0 flex flex-col gap-12 md:gap-14">

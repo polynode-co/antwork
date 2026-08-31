@@ -20,7 +20,13 @@ import fs from 'fs';
 import path from 'path';
 
 const DOCS_DIR = path.join(process.cwd(), 'src/app/[locale]/(public)/docs');
-const INDEX = path.join(DOCS_DIR, 'page.tsx');
+/**
+ * The card list moved out of `docs/page.tsx` into `src/lib/docs-surfaces.ts`
+ * when the section rail started reading it too — one list, two renderers. The
+ * assertions are unchanged in substance: a directory under `docs/` with no
+ * entry fails, and an entry with no directory fails.
+ */
+const INDEX = path.join(process.cwd(), 'src/lib/docs-surfaces.ts');
 
 /** Top-level docs routes: a directory holding its own page.tsx. */
 function topLevelDocsRoutes(): string[] {

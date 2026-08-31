@@ -105,7 +105,7 @@ export default async function Page({
                   <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
                 </a>
                 <Link
-                  href="/connect"
+                  href="/automate"
                   className={raisedClass(
                     'neutral',
                     'gap-2.5 px-6 py-3.5 font-sans text-[15px] font-medium'
@@ -222,7 +222,7 @@ export default async function Page({
             <p className="font-sans text-[16px] leading-[1.6] text-[#FDFCF9]/70">{c.ctaBody}</p>
           </div>
           <Link
-            href="/connect"
+            href="/automate"
             className={raisedClass(
               'primary',
               'shrink-0 gap-2.5 px-7 py-4 font-sans text-[16px] font-semibold border-[#FDFCF9]'
