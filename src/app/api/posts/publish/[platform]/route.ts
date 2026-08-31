@@ -14,7 +14,7 @@ import {
   publishToPinterest,
   parsePlatformError,
   wasRecognised,
-  PreflightRejectionError,
+  isPreflightRejection,
 } from '@/lib/platforms';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -410,12 +410,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
-      // cannot succeed on retry, so it is permanent, not transient.
-      const isPreflightRejection = publishError instanceof PreflightRejectionError;
+      // cannot succeed on retry, so it is permanent, not transient. Brand
+      // check, not `instanceof` — see `isPreflightRejection`.
+      const isPreflight = isPreflightRejection(publishError);
 
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch ||
-        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflightRejection;
+        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight;
 
       // Retrying is only worth anything while attempts remain. On the last one
       // there is nothing left to wait for, so the post is marked failed and the
@@ -438,7 +439,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       let statusCode: number;
       if (isInvalidToken || isAuthError || isSandboxTokenMismatch) {
         statusCode = 410; // reconnect required
-      } else if (isPermanentStatus || isValidation || isTikTokRateLimit || isPreflightRejection) {
+      } else if (isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight) {
         statusCode = 400;
       } else {
         // Non-2xx so Cloud Tasks retries. Still 500 on the final attempt: the

@@ -26,10 +26,44 @@ export const UNRECOGNISED_ADVICE = 'Please contact support if this issue persist
  * Cloud Tasks does not retry it.
  */
 export class PreflightRejectionError extends Error {
+  /**
+   * The brand `isPreflightRejection` actually tests. See that function: an
+   * `instanceof` against this class is not reliable here.
+   */
+  readonly isPreflightRejection = true as const;
+
   constructor(message: string) {
     super(message);
     this.name = 'PreflightRejectionError';
   }
+}
+
+/**
+ * Is this our own pre-flight refusal?
+ *
+ * Deliberately NOT `instanceof`. The publisher that throws and the code that
+ * catches land in different server chunks — the stack of the failure this fixes
+ * shows the throw in `[root-of-the-server]__1heo28d._.js` and the route handler
+ * in `_0wxj1nt._.js` — and each chunk carries its own copy of this module, so
+ * the class the publisher constructs is not the class the catcher compares
+ * against. Both `instanceof` sites returned false in production while the
+ * source read as though they could not.
+ *
+ * The cost was not cosmetic. A YouTube Shorts video over the 3-minute cap is
+ * the most deterministic failure this codebase has, and on 2026-08-30 it was
+ * retried three times by Cloud Tasks, answered 500 each time, and filed as
+ * `publish:youtube:unclassified` — an Error Tracking issue that feeds an
+ * automated repair loop, for a video the user simply needs to trim. The same
+ * throw exists in the TikTok and X publishers.
+ *
+ * A brand on the instance survives module duplication because it is read off
+ * the object, not off a class identity.
+ */
+export function isPreflightRejection(error: unknown): error is PreflightRejectionError {
+  return (
+    error instanceof Error &&
+    (error as Partial<PreflightRejectionError>).isPreflightRejection === true
+  );
 }
 
 /**
@@ -55,7 +89,7 @@ export function parsePlatformError(
 
   // Our own pre-flight refusal (e.g. video too long). Recognised so no
   // $exception is filed, and the message is already the advice for the user.
-  if (error instanceof PreflightRejectionError) {
+  if (isPreflightRejection(error)) {
     return {
       status: 'failed',
       errorMessage: errorMessage.length > 200 ? errorMessage.substring(0, 200) + '...' : errorMessage,
