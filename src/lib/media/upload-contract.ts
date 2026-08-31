@@ -8,6 +8,8 @@
  * signed path enforces.
  */
 
+import { uploadCapForFile } from '@/lib/media/upload-limits';
+
 export type UploadKind = 'media' | 'logo';
 
 /**
@@ -23,30 +25,14 @@ export type UploadKind = 'media' | 'logo';
 export const MAX_LOGO_BYTES = 10 * 1024 * 1024; // 10 MB
 
 /**
- * The media ceiling on the signed-URL path.
+ * The proxy path's own ceiling, and the reason it is separate.
  *
- * NOTE, and it is not a small one: this is 1 GB, while
- * `upload-limits.ts` documents 100 MB for video and PDF, `/docs/limits`
- * publishes that figure, the media page enforces it in the browser, and
- * `upload_size_cap_for_mime` in agent-service refuses above it. So a file
- * between 100 MB and 1 GB is refused everywhere except a direct PUT to the
- * signed URL this route mints, which nothing downstream re-checks because the
- * bytes go straight to GCS.
- *
- * Left as it is deliberately: lowering it is a behaviour change that starts
- * refusing uploads that currently succeed, which is a product decision rather
- * than a documentation one.
+ * Those bytes are buffered in the server's memory instead of streaming past
+ * it, and Cloud Run caps request bodies at 32 MB — which is exactly why the
+ * signed path exists. The fallback is a local convenience, not a second way to
+ * move a gigabyte.
  */
-export const MAX_MEDIA_BYTES = 1024 * 1024 * 1024; // 1 GB
 
-/**
- * The ceiling on the fallback path specifically.
- *
- * Those bytes are buffered in the server's memory instead of streaming past it,
- * and Cloud Run caps request bodies at 32 MB — which is exactly why the signed
- * path exists. The fallback is a local convenience, not a second way to move a
- * gigabyte.
- */
 export const MAX_PROXY_UPLOAD_BYTES = 32 * 1024 * 1024; // 32 MB
 
 export function isAllowedContentType(kind: UploadKind, contentType: string): boolean {
@@ -58,8 +44,24 @@ export function isAllowedContentType(kind: UploadKind, contentType: string): boo
   );
 }
 
-export function maxBytesFor(kind: UploadKind): number {
-  return kind === 'logo' ? MAX_LOGO_BYTES : MAX_MEDIA_BYTES;
+/**
+ * The cap for one upload, by kind and by what the file claims to be.
+ *
+ * Media used to be a flat 1 GB here while `upload-limits.ts` said 100 MB for
+ * video and PDF and 10 MB for an image, `/docs/limits` published those figures,
+ * the media page enforced them in the browser and `upload_size_cap_for_mime` in
+ * agent-service refused above them. A file between the two was refused
+ * everywhere except a direct PUT to the signed URL this route mints — and
+ * nothing re-checks those bytes, because they go straight to GCS.
+ *
+ * So the ceiling is `uploadCapForFile` now: one definition, shared with the
+ * browser, matching `_MAX_BYTES_IMAGE` / `_MAX_BYTES_VIDEO_PDF` in the Python.
+ * `name` is unused by that helper — the content type is what decides — so the
+ * empty string is not a shortcut, it is the whole input this route has.
+ */
+export function maxBytesFor(kind: UploadKind, contentType: string): number {
+  if (kind === 'logo') return MAX_LOGO_BYTES;
+  return uploadCapForFile({ type: contentType, name: '' });
 }
 
 /**

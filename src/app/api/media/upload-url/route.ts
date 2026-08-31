@@ -10,6 +10,7 @@ import {
   publicMediaUrl,
   type UploadKind,
 } from '@/lib/media/upload-contract';
+import { formatUploadCap } from '@/lib/media/upload-limits';
 
 /**
  * Mint a short-lived signed URL for uploading a single object into a
@@ -72,9 +73,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (size > maxBytesFor(uploadKind)) {
+    const sizeLimit = maxBytesFor(uploadKind, contentType);
+    if (size > sizeLimit) {
       return NextResponse.json(
-        { error: `File exceeds the ${maxBytesFor(uploadKind)} byte limit` },
+        {
+          error: `File exceeds the ${formatUploadCap(sizeLimit)} limit for ${contentType}`,
+          limitBytes: sizeLimit,
+        },
         { status: 413 }
       );
     }

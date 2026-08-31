@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     // Two ceilings apply, and the lower one wins. The kind's own limit is the
     // product rule; the proxy limit exists because these bytes are buffered in
     // the server's memory rather than streamed past it.
-    const limit = Math.min(maxBytesFor(uploadKind), MAX_PROXY_UPLOAD_BYTES);
+    const limit = Math.min(maxBytesFor(uploadKind, contentType), MAX_PROXY_UPLOAD_BYTES);
     if (body.byteLength > limit) {
       return NextResponse.json(
         {
