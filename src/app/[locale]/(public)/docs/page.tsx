@@ -1,7 +1,7 @@
 import React from 'react'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight, BookOpen, Terminal, Layers } from 'lucide-react'
+import { ArrowRight, BookOpen, Terminal, Layers, Gauge } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
@@ -41,6 +41,7 @@ const SURFACES = [
   { href: '/docs/mcp', key: 'mcp', icon: BookOpen },
   { href: '/docs/cli', key: 'cli', icon: Terminal },
   { href: '/docs/platforms', key: 'platforms', icon: Layers },
+  { href: '/docs/limits', key: 'limits', icon: Gauge },
 ] as const
 
 export async function generateMetadata({

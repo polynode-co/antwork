@@ -7995,7 +7995,89 @@
         "name": "Platform specifications",
         "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
         "meta": "Eight platforms · derived, never typed"
+      },
+      "limits": {
+        "name": "Limits and allowances",
+        "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, post quotas, upload sizes and post statuses.",
+        "meta": "2 accounts free · derived from the code"
       }
+    }
+  },
+  "docsLimits": {
+    "meta": {
+      "title": "Limits and allowances — Antwork docs",
+      "description": "Connected-account allowance, post quotas, upload sizes and what each post status means. Read from the constants the server enforces."
+    },
+    "header": {
+      "eyebrow": "Docs",
+      "title": "Limits and allowances",
+      "subtitle": "What is included, what is metered, and what happens when a post cannot go out.",
+      "lastUpdated": "31 Aug 2026",
+      "breadcrumbRoot": "Docs",
+      "breadcrumbCurrent": "Limits",
+      "chips": {
+        "allowanceLabel": "Free accounts",
+        "postsLabel": "Free posts / cycle",
+        "sourceLabel": "Source",
+        "sourceValue": "Derived"
+      },
+      "tocHelp": {
+        "title": "Numbers, not estimates",
+        "body": "Every figure here is imported from the constant the server checks against, so this page cannot describe an allowance the product does not actually give you."
+      }
+    },
+    "accounts": {
+      "title": "Connected accounts",
+      "meta": "{count} included",
+      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number.",
+      "callout": "The allowance is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
+      "crossingTitle": "Crossing the allowance",
+      "crossingBody": "Connecting one more is a purchase rather than a refusal. What happens next depends on whether we already have a card:",
+      "cardOnFile": "A card on file: the account connects immediately and the subscription quantity adjusts in the background. No checkout, no interruption.",
+      "noCard": "No card yet: the account is parked and you are sent to a checkout. Abandon it and the account is released within 48 hours, along with the access tokens it was holding.",
+      "disconnect": "Disconnecting an account releases the seat and credits the remainder of the period.",
+      "ceilingTitle": "The self-serve ceiling",
+      "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price. Nobody has reached it."
+    },
+    "posts": {
+      "title": "Posts",
+      "meta": "{count} / cycle on free",
+      "intro": "The free tier includes {count} posts per billing cycle. Per-account plans do not meter posts at all — connected accounts are the only thing counted.",
+      "consumesTitle": "What consumes a post",
+      "consumesBody": "Only a post that reaches `{statuses}`. Drafts are free and unlimited, and a post that fails to publish does not consume one either — so retrying a failure costs nothing."
+    },
+    "media": {
+      "title": "Media uploads",
+      "intro": "Two ceilings apply to anything you upload, before the platform gets a say:",
+      "image": "Images up to {size}",
+      "video": "Video and PDF up to {size}",
+      "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger — see the platform specifications for the exact figure per network."
+    },
+    "lifecycle": {
+      "title": "Post statuses",
+      "intro": "A post moves through four states. Only two of them consume quota.",
+      "colStatus": "Status",
+      "colMeaning": "What it means",
+      "status": {
+        "draft": "Written and saved, going nowhere until you schedule or publish it. Free, unlimited, and editable.",
+        "scheduled": "Queued with a delivery time. Consumes a post from the cycle at the moment it is scheduled, not when it goes out.",
+        "published": "Delivered to the platform. Metrics start arriving within a few hours.",
+        "failed": "The platform refused it, or a check refused it before the platform saw it. The post is kept, with the reason on it."
+      },
+      "failedTitle": "When a post fails",
+      "failedBody": "The reason is stored on the post and shown in the app. A failure does not consume quota and does not retry on its own — most are content the platform will refuse every time, such as a video over that network's duration ceiling, and retrying without changing it produces the same answer."
+    },
+    "contact": {
+      "formCta": "Send a message",
+      "title": "Contact",
+      "subtitle": "Need more than the self-serve ceiling allows, or think a limit is wrong? Get in touch.",
+      "location": "Antwork · Spain · EU"
+    },
+    "crossLinks": {
+      "index": "All docs",
+      "platforms": "Platform specs",
+      "pricing": "Pricing",
+      "mcp": "MCP"
     }
   }
 }

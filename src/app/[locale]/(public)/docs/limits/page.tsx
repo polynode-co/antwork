@@ -1,0 +1,215 @@
+import React from 'react'
+import type { Metadata } from 'next'
+import { setRequestLocale } from 'next-intl/server'
+import { generatePageMetadata, breadcrumbStructuredData } from '@/lib/seo'
+import { StructuredData } from '@/components/seo/structured-data'
+import { getMessages, createTranslator } from '@/lib/translations'
+import {
+  DocsPageLayout,
+  type DocsSection,
+  P,
+  Sub,
+  List,
+  Callout,
+  Code,
+  ToolTable,
+} from '@/components/docs/docs-page-layout'
+import { FREE_ACCOUNT_ALLOWANCE, SELF_SERVE_ACCOUNT_CEILING, PLAN_LIMITS } from '@/lib/plan-limits'
+import { COMMITTED_STATUSES } from '@/lib/quota-helpers'
+import {
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_VIDEO_PDF_UPLOAD_BYTES,
+} from '@/lib/media/upload-limits'
+import { formatFileSize } from '@/lib/platforms/common/media-specs'
+
+/**
+ * Limits, allowances and the post lifecycle.
+ *
+ * Same rule as `/docs/platforms`: every number is imported from the constant
+ * the server enforces, never typed. `FREE_ACCOUNT_ALLOWANCE` is the one that
+ * matters most — it is simultaneously the free tier, the price boundary and
+ * the number `checkSocialAccountLimit` compares against, so a page quoting a
+ * different figure would be describing a product we do not sell.
+ *
+ * Deliberately explains what a FAILED post means. A real user scheduled a
+ * 4:23 video to YouTube Shorts on 2026-08-30, it failed at midnight against a
+ * 3:00 cap, and the only place that said so was the post itself. The limit was
+ * published; the consequence of crossing it was not.
+ */
+
+export const revalidate = 3600
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  setRequestLocale(locale)
+  const messages = getMessages(locale)
+  const t = createTranslator(messages, 'docsLimits.meta')
+  const isDev =
+    process.env.NEXT_PUBLIC_ENV === 'dev' ||
+    process.env.NEXT_PUBLIC_ENV === 'stg' ||
+    process.env.NODE_ENV === 'development'
+  return generatePageMetadata({
+    locale,
+    title: t('title'),
+    description: t('description'),
+    type: 'docs',
+    path: '/docs/limits',
+    noIndex: isDev,
+  })
+}
+
+/** Mirrors the helper in the sibling docs pages rather than sharing it. */
+function renderInlineCode(text: string): React.ReactNode {
+  const parts = text.split(/(`[^`]+`)/g)
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith('`') && part.endsWith('`') && part.length > 1 ? (
+          <Code key={i}>{part.slice(1, -1)}</Code>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        ),
+      )}
+    </>
+  )
+}
+
+export default async function LimitsDocsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  const { locale } = await params
+  setRequestLocale(locale)
+  const messages = getMessages(locale)
+  const t = createTranslator(messages, 'docsLimits')
+
+  const allowance = String(FREE_ACCOUNT_ALLOWANCE)
+  const ceiling = SELF_SERVE_ACCOUNT_CEILING.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
+  const freePosts = String(PLAN_LIMITS.free.postsPerCycle)
+
+  const statusRows = (['draft', 'scheduled', 'published', 'failed'] as const).map((status) => ({
+    name: status,
+    desc: t(`lifecycle.status.${status}`),
+  }))
+
+  const sections: DocsSection[] = [
+    {
+      id: 'accounts',
+      title: t('accounts.title'),
+      headMeta: t('accounts.meta', { count: allowance }),
+      content: (
+        <>
+          <P>{t('accounts.intro', { count: allowance })}</P>
+          <Callout>{renderInlineCode(t('accounts.callout', { count: allowance }))}</Callout>
+          <Sub>{t('accounts.crossingTitle')}</Sub>
+          <P>{t('accounts.crossingBody')}</P>
+          <List
+            marker="chevron"
+            items={[
+              t('accounts.cardOnFile'),
+              t('accounts.noCard'),
+              t('accounts.disconnect'),
+            ]}
+          />
+          <Sub>{t('accounts.ceilingTitle')}</Sub>
+          <P>{t('accounts.ceilingBody', { count: ceiling })}</P>
+        </>
+      ),
+    },
+    {
+      id: 'posts',
+      title: t('posts.title'),
+      headMeta: t('posts.meta', { count: freePosts }),
+      content: (
+        <>
+          <P>{t('posts.intro', { count: freePosts })}</P>
+          <Sub>{t('posts.consumesTitle')}</Sub>
+          {/* Derived from COMMITTED_STATUSES: a draft costs nothing precisely
+              because it is not in that tuple, and saying so here keeps the page
+              honest if the tuple ever changes. */}
+          <P>
+            {renderInlineCode(
+              t('posts.consumesBody', { statuses: COMMITTED_STATUSES.join(', ') }),
+            )}
+          </P>
+        </>
+      ),
+    },
+    {
+      id: 'media',
+      title: t('media.title'),
+      content: (
+        <>
+          <P>{t('media.intro')}</P>
+          <List
+            marker="chevron"
+            items={[
+              t('media.image', { size: formatFileSize(MAX_IMAGE_UPLOAD_BYTES) }),
+              t('media.video', { size: formatFileSize(MAX_VIDEO_PDF_UPLOAD_BYTES) }),
+            ]}
+          />
+          <Callout>{renderInlineCode(t('media.platformNote'))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'lifecycle',
+      title: t('lifecycle.title'),
+      content: (
+        <>
+          <P>{t('lifecycle.intro')}</P>
+          <ToolTable
+            headers={{ name: t('lifecycle.colStatus'), desc: t('lifecycle.colMeaning') }}
+            rows={statusRows}
+          />
+          <Sub>{t('lifecycle.failedTitle')}</Sub>
+          <P>{renderInlineCode(t('lifecycle.failedBody'))}</P>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <StructuredData
+        data={breadcrumbStructuredData([
+          { name: t('header.breadcrumbRoot'), url: '/docs' },
+          { name: t('header.breadcrumbCurrent'), url: '/docs/limits' },
+        ])}
+      />
+      <DocsPageLayout
+        eyebrow={t('header.eyebrow')}
+        title={t('header.title')}
+        subtitle={t('header.subtitle')}
+        lastUpdated={t('header.lastUpdated')}
+        lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
+        breadcrumb={[t('header.breadcrumbRoot'), t('header.breadcrumbCurrent')]}
+        metaChips={[
+          { label: t('header.chips.allowanceLabel'), value: allowance },
+          { label: t('header.chips.postsLabel'), value: freePosts },
+          { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
+        ]}
+        tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
+        tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
+        sections={sections}
+        contactEmail="iker.gonzalez@antwork.io"
+        contactFormLabel={t('contact.formCta')}
+        contactTitle={t('contact.title')}
+        contactSubtitle={t('contact.subtitle')}
+        contactLocation={t('contact.location')}
+        contactSectionLabel={t('contact.title')}
+        crossLinks={[
+          { href: '/docs', label: t('crossLinks.index') },
+          { href: '/docs/platforms', label: t('crossLinks.platforms') },
+          { href: '/pricing', label: t('crossLinks.pricing') },
+          { href: '/docs/mcp', label: t('crossLinks.mcp') },
+        ]}
+      />
+    </>
+  )
+}

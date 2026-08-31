@@ -26,6 +26,7 @@ const PAGES = [
   'src/app/[locale]/(public)/docs/mcp/[client]/page.tsx',
   'src/app/[locale]/(public)/docs/cli/page.tsx',
   'src/app/[locale]/(public)/docs/platforms/page.tsx',
+  'src/app/[locale]/(public)/docs/limits/page.tsx',
   'src/components/contact/contact-form.tsx',
 ];
 
@@ -49,6 +50,8 @@ const DYNAMIC_KEYS: Record<string, string[]> = {
   ].flatMap((id) => [`${id}.title`, `${id}.tab`, `${id}.rows`]),
   // One blurb per platform, keyed off the rules file rather than this list —
   // see `docs-platform-coverage.test.ts`, which fails if the two disagree.
+  // One entry per post status, iterated from a literal tuple in the page.
+  'docsLimits.lifecycle.status': ['draft', 'scheduled', 'published', 'failed'],
   'docsPlatforms.platform.blurb': [
     'x',
     'linkedin',

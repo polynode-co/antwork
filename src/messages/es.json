@@ -7995,7 +7995,89 @@
         "name": "Especificaciones por plataforma",
         "lede": "Lo que acepta cada plataforma: límites de caracteres, formatos, tamaños de archivo y duraciones máximas. Leído de las reglas que aplica el publicador.",
         "meta": "Ocho plataformas · derivado, nunca escrito a mano"
+      },
+      "limits": {
+        "name": "Límites y cuotas",
+        "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, cuotas, tamaños de subida y estados.",
+        "meta": "2 cuentas gratis · derivado del código"
       }
+    }
+  },
+  "docsLimits": {
+    "meta": {
+      "title": "Límites y cuotas — Documentación de Antwork",
+      "description": "Cuentas incluidas, cuotas de publicaciones, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
+    },
+    "header": {
+      "eyebrow": "Documentación",
+      "title": "Límites y cuotas",
+      "subtitle": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir.",
+      "lastUpdated": "31 ago 2026",
+      "breadcrumbRoot": "Documentación",
+      "breadcrumbCurrent": "Límites",
+      "chips": {
+        "allowanceLabel": "Cuentas gratuitas",
+        "postsLabel": "Publicaciones / ciclo",
+        "sourceLabel": "Origen",
+        "sourceValue": "Derivado"
+      },
+      "tocHelp": {
+        "title": "Números, no estimaciones",
+        "body": "Cada cifra se importa de la constante con la que comprueba el servidor, así que esta página no puede describir una cuota que el producto no da."
+      }
+    },
+    "accounts": {
+      "title": "Cuentas conectadas",
+      "meta": "{count} incluidas",
+      "intro": "Cada espacio de trabajo incluye {count} cuentas sociales conectadas sin coste. No hay periodo de prueba ni hace falta tarjeta para llegar a ese número.",
+      "callout": "La cuota es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
+      "crossingTitle": "Superar la cuota",
+      "crossingBody": "Conectar una más es una compra, no un rechazo. Lo que ocurre depende de si ya tenemos una tarjeta:",
+      "cardOnFile": "Con tarjeta guardada: la cuenta se conecta al momento y la cantidad de la suscripción se ajusta en segundo plano. Sin pago, sin interrupción.",
+      "noCard": "Sin tarjeta: la cuenta queda en espera y se abre un pago. Si lo abandonas, la cuenta se libera en 48 horas junto con los tokens que guardaba.",
+      "disconnect": "Desconectar una cuenta libera la plaza y abona la parte restante del periodo.",
+      "ceilingTitle": "El techo de autoservicio",
+      "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio. Nadie ha llegado."
+    },
+    "posts": {
+      "title": "Publicaciones",
+      "meta": "{count} / ciclo en gratis",
+      "intro": "El plan gratuito incluye {count} publicaciones por ciclo de facturación. Los planes por cuenta no miden publicaciones: lo único que se cuenta son las cuentas conectadas.",
+      "consumesTitle": "Qué consume una publicación",
+      "consumesBody": "Solo una publicación que llega a `{statuses}`. Los borradores son gratis e ilimitados, y una publicación que falla tampoco consume, así que reintentar un fallo no cuesta nada."
+    },
+    "media": {
+      "title": "Subida de archivos",
+      "intro": "Se aplican dos techos a lo que subes, antes de que la plataforma opine:",
+      "image": "Imágenes hasta {size}",
+      "video": "Vídeo y PDF hasta {size}",
+      "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores. Consulta las especificaciones por plataforma para la cifra exacta de cada red."
+    },
+    "lifecycle": {
+      "title": "Estados de una publicación",
+      "intro": "Una publicación pasa por cuatro estados. Solo dos consumen cuota.",
+      "colStatus": "Estado",
+      "colMeaning": "Qué significa",
+      "status": {
+        "draft": "Escrita y guardada, sin ir a ningún sitio hasta que la programes o publiques. Gratis, ilimitada y editable.",
+        "scheduled": "En cola con una hora de entrega. Consume una publicación del ciclo al programarla, no al enviarse.",
+        "published": "Entregada a la plataforma. Las métricas empiezan a llegar en unas horas.",
+        "failed": "La plataforma la rechazó, o una comprobación la rechazó antes de que la plataforma la viera. La publicación se conserva, con el motivo."
+      },
+      "failedTitle": "Cuando una publicación falla",
+      "failedBody": "El motivo se guarda en la publicación y se muestra en la aplicación. Un fallo no consume cuota y no se reintenta solo: la mayoría son contenido que la plataforma rechazará siempre, como un vídeo por encima del límite de duración de esa red, y reintentar sin cambiarlo da la misma respuesta."
+    },
+    "contact": {
+      "formCta": "Enviar un mensaje",
+      "title": "Contacto",
+      "subtitle": "¿Necesitas más de lo que permite el autoservicio, o crees que un límite está mal? Escríbenos.",
+      "location": "Antwork · España · UE"
+    },
+    "crossLinks": {
+      "index": "Toda la documentación",
+      "platforms": "Especificaciones",
+      "pricing": "Precios",
+      "mcp": "MCP"
     }
   }
 }
