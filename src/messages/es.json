@@ -8016,5 +8016,10 @@
       "intro": "Así aparecerás si lo publicamos. Ambos campos vienen de tu cuenta y puedes cambiarlos."
     },
     "goToApp": "Ir a la app"
+  },
+  "reviewerAccess": {
+    "signingIn": "Iniciando sesión",
+    "failedTitle": "Este enlace no es válido",
+    "failedBody": "Falta el enlace de acceso, ha caducado o ha sido revocado. Solicita uno nuevo."
   }
 }

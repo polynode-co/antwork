@@ -8016,5 +8016,10 @@
       "intro": "How you will be credited if we publish it. Both are prefilled from your account, and both can be changed."
     },
     "goToApp": "Go to app"
+  },
+  "reviewerAccess": {
+    "signingIn": "Signing you in",
+    "failedTitle": "This link is not valid",
+    "failedBody": "The access link is missing, expired or has been revoked. Ask for a fresh one."
   }
 }
