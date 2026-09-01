@@ -210,3 +210,39 @@ class TestCallToolWrapper:
         server._normalize_registered_tool_arguments(FakeServer(manager))
         await manager.call_tool("unknown", {"accountId": "a1"})
         assert seen["arguments"] == {"accountId": "a1"}
+
+
+class TestNormalizeHashtags:
+    """The key-shape normalizer above cannot help a wrong VALUE shape.
+
+    `_normalize_tool_arguments` fixes `accountId` -> `account_id`. It does not
+    look at what the value is, so `hashtags='a,b,c'` still reached pydantic as a
+    string against a `list[str]` and lost the whole call — a real prd
+    `create_post` on 2026-08-31, with every hashtag present in the string.
+    """
+
+    def test_a_comma_separated_string_becomes_a_list(self):
+        assert server._normalize_hashtags("alpha,beta,gamma") == [
+            "alpha",
+            "beta",
+            "gamma",
+        ]
+
+    def test_spaces_and_mixed_separators_split_too(self):
+        assert server._normalize_hashtags("one, two  three") == ["one", "two", "three"]
+
+    def test_the_hash_prefix_is_stripped_from_either_shape(self):
+        assert server._normalize_hashtags("#one,#two") == ["one", "two"]
+        assert server._normalize_hashtags(["#one", "two"]) == ["one", "two"]
+
+    def test_a_correct_list_is_unchanged(self):
+        assert server._normalize_hashtags(["one", "two"]) == ["one", "two"]
+
+    def test_none_stays_none(self):
+        """`update_post` reads None as "leave hashtags alone", not "clear them"."""
+        assert server._normalize_hashtags(None) is None
+
+    def test_empty_and_junk_entries_are_dropped(self):
+        assert server._normalize_hashtags("one,,  ,two") == ["one", "two"]
+        assert server._normalize_hashtags([]) == []
+        assert server._normalize_hashtags("") == []

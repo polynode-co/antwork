@@ -50,6 +50,56 @@ describe('classifyClientFailure', () => {
 
       expect(classifyClientFailure(abort).report).toBe(false)
     })
+
+    describe('separating a broken page from an absent user', () => {
+      // Both arrive as the same TypeError. Counting them together is what made
+      // `subscription_context.load / network` unreadable: an interval poll from
+      // a sleeping laptop looks identical to a user staring at a failed page.
+      //
+      // These run under `jest-environment-node`, so the globals the browser
+      // would supply are installed here and removed again. That the suite's
+      // other cases still report `network` with neither global present is the
+      // server-side path, and it is the correct one — nothing is watching a
+      // page there either way.
+      const g = globalThis as { document?: unknown; navigator?: unknown }
+
+      afterEach(() => {
+        delete g.document
+        delete g.navigator
+      })
+
+      const browser = (visibilityState: string, onLine: boolean) => {
+        g.document = { visibilityState }
+        g.navigator = { onLine }
+      }
+
+      it('calls a backgrounded tab network_hidden', () => {
+        browser('hidden', true)
+
+        expect(classifyClientFailure(new TypeError('Failed to fetch'))).toEqual({
+          reason: 'network_hidden',
+          report: false,
+        })
+      })
+
+      it('calls a disconnected machine offline, even in the foreground', () => {
+        browser('visible', false)
+
+        expect(classifyClientFailure(new TypeError('Failed to fetch'))).toEqual({
+          reason: 'offline',
+          report: false,
+        })
+      })
+
+      it('leaves a visible, online failure as plain network', () => {
+        browser('visible', true)
+
+        expect(classifyClientFailure(new TypeError('Failed to fetch'))).toEqual({
+          reason: 'network',
+          report: false,
+        })
+      })
+    })
   })
 
   describe('Firebase', () => {

@@ -217,7 +217,7 @@ class TestRefreshTokenBackendFault:
         def _raise(_token):
             raise storage.StorageUnavailable("boom")
 
-        monkeypatch.setattr(router, "verify_refresh_token", _raise)
+        monkeypatch.setattr(router, "verify_refresh_token_detailed", _raise)
         with pytest.raises(HTTPException) as exc:
             router._handle_refresh_token(
                 TokenRequest(grant_type="refresh_token", refresh_token="rt")
@@ -225,9 +225,85 @@ class TestRefreshTokenBackendFault:
         assert exc.value.status_code == 503
 
     def test_unknown_token_still_maps_to_400(self, monkeypatch):
-        monkeypatch.setattr(router, "verify_refresh_token", lambda _token: None)
+        monkeypatch.setattr(
+            router,
+            "verify_refresh_token_detailed",
+            lambda _token: storage.RefreshVerification(data=None, reason="unknown_token"),
+        )
         with pytest.raises(HTTPException) as exc:
             router._handle_refresh_token(
                 TokenRequest(grant_type="refresh_token", refresh_token="rt")
             )
         assert exc.value.status_code == 400
+
+
+class TestRefreshRejectionIsCounted:
+    """A rejected refresh is where a connected AI silently disconnects.
+
+    The client's only move is to push the user back through consent, where
+    `ai_client_connected` fires again and looks exactly like a voluntary
+    reconnect. Without this event the two are indistinguishable.
+    """
+
+    def _capture_spy(self, monkeypatch):
+        captured: list[dict] = []
+        monkeypatch.setattr(
+            router.analytics,
+            "capture",
+            lambda **kwargs: captured.append(kwargs),
+        )
+        return captured
+
+    def test_expired_grant_is_attributed_to_its_user(self, monkeypatch):
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(
+            router,
+            "verify_refresh_token_detailed",
+            lambda _token: storage.RefreshVerification(
+                data=None, reason="expired", user_id="uid-1", client_id="mcp_abc"
+            ),
+        )
+        with pytest.raises(HTTPException):
+            router._handle_refresh_token(
+                TokenRequest(grant_type="refresh_token", refresh_token="rt")
+            )
+
+        assert len(captured) == 1
+        assert captured[0]["distinct_id"] == "uid-1"
+        assert captured[0]["event"] == "ai_client_reconnect_required"
+        assert captured[0]["properties"]["reason"] == "expired"
+        assert captured[0]["properties"]["client_id"] == "mcp_abc"
+
+    def test_unknown_token_invents_nobody(self, monkeypatch):
+        """No document means no owner. Attributing it would fabricate a person."""
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(
+            router,
+            "verify_refresh_token_detailed",
+            lambda _token: storage.RefreshVerification(data=None, reason="unknown_token"),
+        )
+        with pytest.raises(HTTPException):
+            router._handle_refresh_token(
+                TokenRequest(grant_type="refresh_token", refresh_token="rt")
+            )
+
+        assert captured == []
+
+    def test_a_good_refresh_counts_nothing(self, monkeypatch):
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(
+            router,
+            "verify_refresh_token_detailed",
+            lambda _token: storage.RefreshVerification(
+                data={"user_id": "uid-1", "client_id": "mcp_abc", "scope": "read write"}
+            ),
+        )
+        monkeypatch.setattr(router, "revoke_refresh_token", lambda _token: True)
+        monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
+
+        result = router._handle_refresh_token(
+            TokenRequest(grant_type="refresh_token", refresh_token="rt")
+        )
+
+        assert result["token_type"] == "Bearer"
+        assert captured == []

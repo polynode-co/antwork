@@ -62,18 +62,44 @@ _EXPECTED_CODES = frozenset(
         "account_needs_reconnect",
         "post_quota_exceeded",
         "scheduled_time_required",
+        # The pre-flight content rules in `platform_rules.py`. Every one of
+        # these is the product reading the platform's own spec and refusing
+        # before the post is sent — a Reel with no video, a YouTube Short over
+        # the cap, a TikTok without its privacy level. The user has to change
+        # the content; there is no line of ours to fix. `media_required` was
+        # scoring `unexpected` on 2026-08-31 for exactly this.
+        "media_required",
+        "text_required",
+        "unsupported_media",
+        "video_too_long",
+        "tiktok_privacy_required",
+        # A plan limit, the same as `post_quota_exceeded` above.
+        "workspace_limit_reached",
     }
 )
 
 # Prose refusals that are equally deliberate — the model asked for something
-# that is not there, or left out a required argument.
+# that is not there, left out a required argument, or reached for a tool it
+# cannot call from where it is.
 #
 # A heuristic, and allowed to be one: this feeds `failure_class`, a property on
 # a product event. It never decides whether an issue is filed, so getting it
 # wrong costs a mislabelled row on a chart, not a phantom pull request.
+#
+# Every alternative below earned its place from a real prd message that scored
+# `unexpected` while being the product working as designed. In order: the
+# ChatGPT mobile placeholder (`attach_chatgpt_file`),
+# an iframe-internal tool called from chat
+# (`upload_media_inline`), a signed-in-elsewhere user (`get_connection_urls`),
+# and two tools telling the model which argument to pass next
+# (`get_post_context`, `refresh_post_metrics`). Do NOT add a pattern here
+# speculatively — a phrase nothing in prd has said is a phrase that will match
+# something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
     r"(not found|is required|no fields to update|invalid |must be|"
-    r"do not have permission|cannot be empty|access denied)",
+    r"do not have permission|cannot be empty|access denied|"
+    r"did not send|cannot be called|\bneeds an? |provide at least|"
+    r"no antwork account found)",
     re.IGNORECASE,
 )
 

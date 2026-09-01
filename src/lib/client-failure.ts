@@ -132,6 +132,32 @@ function isNetworkFailure(error: unknown): boolean {
   return name === 'AbortError' || name === 'NetworkError' || name === 'TimeoutError'
 }
 
+/**
+ * Why a fetch could not have worked, when the browser already knows.
+ *
+ * A network failure is not one outcome. A request that dies while the user is
+ * staring at the page is a broken page; the same rejection from a tab that has
+ * been backgrounded for an hour, or from a laptop with its lid shut, is the
+ * environment doing exactly what it does, and no human saw an error.
+ *
+ * Both arrive as `TypeError: Failed to fetch`, so a single `network` reason
+ * counts them together and the total means nothing. `subscription_context.load`
+ * is the case that forced this: it polls on an interval, so a sleeping machine
+ * files a "failed to load subscription data" for a user who was not there —
+ * two such reports for one user on 2026-08-25, twelve minutes apart, on a page
+ * they had already stopped looking at.
+ *
+ * Returns null when the browser gives no such excuse, which is the case that
+ * genuinely deserves attention.
+ */
+function unattendedReason(): string | null {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    return 'network_hidden'
+  }
+  return null
+}
+
 export type ClientFailure = { reason: string; report: boolean }
 
 export function classifyClientFailure(error: unknown): ClientFailure {
@@ -144,7 +170,10 @@ export function classifyClientFailure(error: unknown): ClientFailure {
   }
 
   if (isNetworkFailure(error)) {
-    return { reason: 'network', report: false }
+    // Still `report: false` either way — none of these is a line of ours to
+    // change. The split is so the count can be read: `network` alone now means
+    // "the request failed while someone was watching".
+    return { reason: unattendedReason() ?? 'network', report: false }
   }
 
   const code = firebaseCode(error)

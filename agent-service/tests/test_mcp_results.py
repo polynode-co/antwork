@@ -291,11 +291,75 @@ class TestFailureClass:
             )
             assert outcome.expected is True, message
 
+    def test_platform_content_rules_are_expected(self):
+        """`platform_rules.py` refusals are the platform's spec, not our defect.
+
+        The user has to change the content — trim the video, attach the image.
+        Scoring these `unexpected` puts the product working correctly on the
+        chart that is supposed to show it broken.
+        """
+        for code in (
+            "media_required",
+            "text_required",
+            "unsupported_media",
+            "video_too_long",
+            "tiktok_privacy_required",
+            "workspace_limit_reached",
+        ):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"error": code})
+            )
+            assert outcome.expected is True, code
+
+    def test_prd_prose_refusals_are_expected(self):
+        """Verbatim prd messages that scored `unexpected` before 2026-09-01.
+
+        Kept verbatim on purpose: these are the strings the tools actually
+        return, so a reworded refusal that stops matching fails here rather
+        than silently going back to reading as a defect.
+        """
+        for message in (
+            # attach_chatgpt_file — the ChatGPT mobile placeholder.
+            "ChatGPT did not send a downloadable file. The mobile apps send a "
+            "placeholder instead of a real file reference "
+            "(openai/openai-apps-sdk-examples#185); the web and desktop apps "
+            "send a working one.",
+            # upload_media_inline — reached for from chat, where it cannot run.
+            "upload_media_inline is iframe-internal and cannot be called from chat.",
+            # get_connection_urls — signed in to the AI, not to Antwork.
+            "No Antwork account found for this user. Sign up at "
+            "https://antwork.io to get started.",
+            # get_post_context / refresh_post_metrics — naming the next argument.
+            "`get_post_context` needs a `platform`. This workspace has 2 active "
+            "account(s) across: linkedin, x.",
+            "Provide at least one post_id: a post ID string or a list of post ID strings.",
+        ):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"error": message})
+            )
+            assert outcome.expected is True, message
+
     def test_a_broken_tool_is_unexpected(self):
         outcome = mcp_results.read_tool_outcome(
             200, "application/json", _result({"error": "Failed to create post."})
         )
         assert outcome.expected is False
+
+    def test_widening_did_not_swallow_real_defects(self):
+        """The new patterns must not match a genuine failure.
+
+        `needs a` is the narrowest of them and the easiest to over-apply, so
+        the guard is here rather than in review.
+        """
+        for message in (
+            "Failed to create post.",
+            "Could not reach LinkedIn.",
+            "Unexpected response from the media service.",
+        ):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"error": message})
+            )
+            assert outcome.expected is False, message
 
     def test_transport_and_protocol_failures_are_unexpected(self):
         assert mcp_results.read_tool_outcome(503, "application/json", b"").expected is False

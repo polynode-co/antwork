@@ -25,6 +25,20 @@ Never build an event name by interpolation. The web app shipped
 SIGN_UP = "sign_up"
 
 AI_CLIENT_CONNECTED = "ai_client_connected"
+
+# The other half of AI_CLIENT_CONNECTED, and the reason it exists: a connection
+# ENDING without the user asking. When a refresh token is rejected the client
+# has no move left but to send the user back through the consent screen, and
+# `ai_client_connected` fires again when they approve — indistinguishable from a
+# user who simply ran `/mcp` a second time.
+#
+# One prd user re-consented on 2026-08-31, six days into a thirty-day refresh
+# TTL, and nothing in the data could say whether their grant had broken. That is
+# a product outcome to COUNT (a grant died, the user paid for it in friction),
+# not an `$exception` — there is no line of ours to change when a token
+# legitimately expires. See the tier table in CLAUDE.md.
+AI_CLIENT_RECONNECT_REQUIRED = "ai_client_reconnect_required"
+
 MCP_SESSION_STARTED = "mcp_session_started"
 
 # Tool-level usage. Replaces the Firestore `mcp_tool_calls` collection (and the

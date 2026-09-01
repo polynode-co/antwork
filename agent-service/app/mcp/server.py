@@ -168,6 +168,30 @@ def _post_media_urls(post: dict) -> list[str]:
     return [u for u in urls if isinstance(u, str) and u]
 
 
+def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
+    """Accept the two shapes models actually send, return the one we store.
+
+    The schema asks for a list. On 2026-08-31 a prd `create_post` arrived with
+    `hashtags='alpha,beta,gamma,delta'` and pydantic
+    refused the whole call — the draft was lost over punctuation, and the tool
+    had every hashtag it needed sitting in the string.
+
+    Splitting on commas and whitespace covers what a model produces when it
+    flattens a list. Leading `#` is stripped because the field is documented
+    without it and both shapes turn up.
+
+    Deliberately NOT extended to the other near-miss shapes. A `create_post`
+    that sends `accountId` for `account_id` is also refused by pydantic, and
+    that one stays refused: making a required field optional so a misspelling
+    can reach the body would cost every correct call the schema's own
+    instruction, to save a call the model reliably retries.
+    """
+    if hashtags is None:
+        return None
+    raw = re.split(r"[,\s]+", hashtags) if isinstance(hashtags, str) else hashtags
+    return [tag.lstrip("#").strip() for tag in raw if isinstance(tag, str) and tag.strip()]
+
+
 async def _measure_video_duration(url: str, mime_type: str | None) -> float | None:
     """Video length to store alongside a fresh upload, or None if unmeasurable.
 
@@ -2648,7 +2672,7 @@ async def get_optimal_posting_times(workspace_id: str | None = None) -> dict[str
 async def create_post(
     text: str,
     account_id: str,
-    hashtags: list[str] | None = None,
+    hashtags: list[str] | str | None = None,
     goal: str | None = None,
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
@@ -2709,7 +2733,7 @@ async def create_post(
     Args:
         text: Post copy. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use `user_tags`.
         account_id: Social-account doc ID (from list_social_accounts) the post will publish to. Required.
-        hashtags: Hashtags without the # prefix.
+        hashtags: Hashtags without the # prefix. A list; a comma- or space-separated string is also accepted.
         goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — call schedule_post separately.
         campaign_id: Optional opaque ID grouping related drafts (e.g. cross-platform variants of one announcement). Reuse the same string across multiple create_post calls to link them.
@@ -2724,6 +2748,8 @@ async def create_post(
 
     if not account_id or not isinstance(account_id, str):
         return {"error": "account_id is required. Call list_social_accounts to find the right one."}
+
+    hashtags = _normalize_hashtags(hashtags)
 
     parsed_schedule = None
     if scheduled_for:
@@ -2862,7 +2888,7 @@ async def update_post_tool(
     post_id: str,
     text: str | None = None,
     account_id: str | None = None,
-    hashtags: list[str] | None = None,
+    hashtags: list[str] | str | None = None,
     goal: str | None = None,
     status: str | None = None,
     scheduled_for: str | None = None,
@@ -2883,7 +2909,7 @@ async def update_post_tool(
         account_id: Optional — switch the post's target social account (also
             re-derives `platform`). Must be a social_account doc ID in this
             workspace, from list_social_accounts.
-        hashtags: Updated hashtags without # prefix.
+        hashtags: Updated hashtags without # prefix. A list; a comma- or space-separated string is also accepted.
         goal: Updated goal.
         status: "draft" or "scheduled".
         scheduled_for: ISO 8601 datetime for scheduling.
@@ -2918,6 +2944,10 @@ async def update_post_tool(
         new_platform = account.get("platform", "") or None
         if new_platform not in VALID_PLATFORMS:
             return {"error": f"Account is bound to an unknown platform: {new_platform!r}"}
+
+    # Same coercion as create_post: a flattened list must not cost the edit.
+    # `None` survives as `None`, which is this tool's "leave it alone".
+    hashtags = _normalize_hashtags(hashtags)
 
     # Determine whether the scheduled time actually changed. Without this,
     # every edit to a scheduled post's text/hashtags re-mints Cloud Tasks

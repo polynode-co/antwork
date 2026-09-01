@@ -35,7 +35,7 @@ from app.oauth.storage import (
     revoke_refresh_token,
     set_auth_request_user,
     store_refresh_token,
-    verify_refresh_token,
+    verify_refresh_token_detailed,
 )
 
 logger = logging.getLogger(__name__)
@@ -448,7 +448,7 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
         raise HTTPException(400, "refresh_token is required")
 
     try:
-        token_data = verify_refresh_token(body.refresh_token)
+        verification = verify_refresh_token_detailed(body.refresh_token)
     except StorageUnavailable:
         # A transient backend fault, not a bad token. Return 503 so the client
         # retries instead of treating refresh as a hard auth failure and
@@ -456,9 +456,25 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
         # logged the fault with frames.
         raise HTTPException(503, "Token verification temporarily unavailable")
 
-    if not token_data:
+    if not verification.ok:
         logger.warning("[OAuth] Refresh token rejected (token=%s...)", body.refresh_token[:12] if body.refresh_token else "None")
+        # The user is about to be sent back through consent by their client, and
+        # this is the only place that knows why. Attributable only when the
+        # document still existed — an `unknown_token` has no owner to name, so
+        # it is counted against the client instead of inventing a person.
+        if verification.user_id:
+            analytics.capture(
+                distinct_id=verification.user_id,
+                event=events.AI_CLIENT_RECONNECT_REQUIRED,
+                properties={
+                    "reason": verification.reason,
+                    "client_id": verification.client_id or body.client_id,
+                },
+            )
         raise HTTPException(400, "Invalid or expired refresh token")
+
+    token_data = verification.data
+    assert token_data is not None  # `verification.ok` is exactly this check
 
     # Revoke old refresh token (rotation)
     revoke_refresh_token(body.refresh_token)

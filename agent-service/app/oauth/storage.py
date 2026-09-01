@@ -6,6 +6,7 @@ import hashlib
 import logging
 import secrets
 import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -342,34 +343,84 @@ def has_live_grant(user_id: str, *, exclude_client_id: str | None = None) -> boo
         return False
 
 
-def verify_refresh_token(token: str) -> dict[str, Any] | None:
-    """Verify a refresh token. Returns metadata or None.
+@dataclass(frozen=True)
+class RefreshVerification:
+    """The outcome of checking one refresh token.
+
+    `data` is the token metadata when it is good. When it is not, `reason` says
+    why and `user_id` / `client_id` name whose grant just died — read off the
+    document BEFORE it is deleted, because after the delete there is nothing
+    left to attribute the rejection to.
+
+    That attribution is the whole point. A rejected refresh is the moment a
+    connected AI silently becomes a disconnected one: the client has no choice
+    but to send the user back through the consent screen, and until this existed
+    nothing in the data distinguished "their grant broke" from "they ran /mcp
+    again". One prd user re-consented six days into a thirty-day refresh TTL on
+    2026-08-31 and there was no way to tell which had happened.
+    """
+
+    data: dict[str, Any] | None
+    reason: str | None = None
+    user_id: str | None = None
+    client_id: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.data is not None
+
+
+def verify_refresh_token_detailed(token: str) -> RefreshVerification:
+    """Verify a refresh token, and say why when it fails.
 
     Supports a grace period after rotation: if the token has been rotated
     but is still within REFRESH_ROTATION_GRACE seconds, it remains valid.
     This prevents failures when MCP clients send concurrent refresh requests.
+
+    The three rejection reasons are deliberately distinct, because they have
+    different fixes: `unknown_token` is a client holding something we never
+    issued or already hard-deleted, `expired` is the 30-day TTL doing its job,
+    and `rotated` is a token used past the rotation grace — which, if it ever
+    becomes common, means concurrent refreshes are outracing the grace window
+    and the window is what needs changing.
     """
     token_hash = _hash(token)
     doc = _get_doc_with_retry(
         get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
     )
     if not doc.exists:
-        return None
+        return RefreshVerification(data=None, reason="unknown_token")
     data = doc.to_dict() or {}
+    # Captured before either delete below: the document is the only record of
+    # whose grant this was.
+    owner = {
+        "user_id": data.get("user_id"),
+        "client_id": data.get("client_id"),
+    }
     now = datetime.now(timezone.utc)
     expires_at = _as_datetime(data["expires_at"])
     if now > expires_at:
         get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
-        return None
+        return RefreshVerification(data=None, reason="expired", **owner)
     # Check if token was soft-revoked (rotated) but still within grace period
     revoked_at = data.get("revoked_at")
     if revoked_at:
         revoked_time = _as_datetime(revoked_at)
         if now > revoked_time + REFRESH_ROTATION_GRACE:
             get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash).delete()
-            return None
+            return RefreshVerification(data=None, reason="rotated", **owner)
         logger.info("[OAuth] Refresh token reused within grace period (rotated %s ago)", now - revoked_time)
-    return data
+    return RefreshVerification(data=data)
+
+
+def verify_refresh_token(token: str) -> dict[str, Any] | None:
+    """Verify a refresh token. Returns metadata or None.
+
+    The plain form, kept for callers that only need the verdict.
+    `verify_refresh_token_detailed` is the one to use when the rejection itself
+    is worth recording.
+    """
+    return verify_refresh_token_detailed(token).data
 
 
 def revoke_refresh_token(token: str, *, disconnect_client: bool = False) -> bool:
