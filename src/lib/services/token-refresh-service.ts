@@ -1,4 +1,5 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { log } from '@/lib/log';
 import type { SocialAccount } from '@/types/database';
 import { refreshLinkedInToken } from '@/lib/platforms/linkedin/token';
 import { refreshXToken } from '@/lib/platforms/x/token';
@@ -163,15 +164,81 @@ export function needsTokenRefresh(account: SocialAccount): boolean {
 }
 
 /**
- * Refresh token for a single account
+ * Why a refresh ended the way it did.
+ *
+ * Deliberately coarse and closed, for the same reason the publish-failure metric's
+ * `reason` is: this becomes a Cloud Monitoring label, and a label with a
+ * hundred values is a message field that cannot be grouped. Eight platforms x
+ * five outcomes is the whole cardinality.
  */
-export async function refreshAccountToken(account: SocialAccount): Promise<{ success: boolean; error?: string }> {
+export type RefreshOutcome =
+  /** The platform issued a new token. */
+  | 'refreshed'
+  /** No refresh function for this platform — Facebook, by design. */
+  | 'unsupported'
+  /** Needs a stored refresh token and has none. */
+  | 'no_refresh_token'
+  /** The platform refused: expired, revoked, invalid_grant. Only the user can fix it. */
+  | 'rejected'
+  /** Anything else — a 5xx, a timeout, a shape we did not expect. */
+  | 'error';
+
+/**
+ * Refresh token for a single account.
+ *
+ * Two stages so that EVERY outcome is counted. `attemptRefresh` returns from
+ * six places; the wrapper is the one funnel where the result is recorded.
+ *
+ * Before this, successes were logged nowhere at all — the failure path had a
+ * `console.error` per account and the success path had nothing. So "is token
+ * renewal working?" could only be answered by reading `lastSyncAt` out of
+ * Firestore and inferring, which is both laborious and wrong: LinkedIn's
+ * refresh does not write `lastSyncAt`, so its accounts were unmeasurable,
+ * and reading `expiresAt` instead cannot tell a refresh from a reconnection.
+ * The first attempt at answering it this way got the number wrong.
+ *
+ * a log-based metric in the infrastructure repo counts the line below,
+ * labelled by platform and outcome. This is a machine question, so it belongs
+ * in Cloud Monitoring rather than PostHog — the user-facing half is already
+ * `social_account_token_expired`.
+ */
+export async function refreshAccountToken(
+  account: SocialAccount,
+): Promise<{ success: boolean; error?: string }> {
+  const startedAt = Date.now();
+  const result = await attemptRefresh(account);
+
+  log[result.success ? 'info' : 'warn'](
+    result.success
+      ? `Refreshed ${account.platform} token for ${account.accountName}`
+      : `Could not refresh ${account.platform} token for ${account.accountName}: ${result.outcome}`,
+    {
+      job: 'token_refresh',
+      event: 'token_refresh_completed',
+      platform: account.platform,
+      outcome: result.outcome,
+      // Ids live in the payload, never in a label: cardinality is free here and
+      // fatal there.
+      account_id: account.id,
+      owner_id: account.ownerId,
+      duration_ms: Date.now() - startedAt,
+      ...(result.error ? { error: result.error } : {}),
+    },
+  );
+
+  return { success: result.success, ...(result.error ? { error: result.error } : {}) };
+}
+
+async function attemptRefresh(
+  account: SocialAccount,
+): Promise<{ success: boolean; error?: string; outcome: RefreshOutcome }> {
   const refreshFn = REFRESH_FUNCTIONS[account.platform];
   
   if (!refreshFn) {
     return {
       success: false,
       error: `Token refresh not supported for ${account.platform} accounts`,
+      outcome: 'unsupported',
     };
   }
   
@@ -198,6 +265,7 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     return {
       success: false,
       error: `No refresh token available for ${account.platform} account`,
+      outcome: 'no_refresh_token',
     };
   }
   
@@ -211,7 +279,7 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
       lastHealthCheckAt: admin.firestore.Timestamp.now(),
     });
     
-    return { success: true };
+    return { success: true, outcome: 'refreshed' };
   } catch (error) {
     // error-reporting: log-only — an invalid or unrefreshable token is a product
     // outcome — the account is flagged for reconnection, not a defect here
@@ -243,6 +311,9 @@ export async function refreshAccountToken(account: SocialAccount): Promise<{ suc
     return {
       success: false,
       error: errorMessage,
+      // `needsReconnection` is the same string test that decides the health
+      // status above, so the counter and the account agree by construction.
+      outcome: needsReconnection ? 'rejected' : 'error',
     };
   }
 }
