@@ -453,20 +453,6 @@
       "fieldPath": "expires_at",
       "ttl": true,
       "indexes": []
-    },
-    {
-      "collectionGroup": "metrics_history",
-      "fieldPath": "date",
-      "indexes": [
-        {
-          "order": "ASCENDING",
-          "queryScope": "COLLECTION"
-        },
-        {
-          "order": "ASCENDING",
-          "queryScope": "COLLECTION_GROUP"
-        }
-      ]
     }
   ]
 }
