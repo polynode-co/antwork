@@ -7,6 +7,7 @@ import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Share2 } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
@@ -30,7 +31,7 @@ import {
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
-import { PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
@@ -567,8 +568,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     setReleasingPendingId(accountId);
     try {
       const token = await user.getIdToken();
+      // POST, not DELETE. The route exports only `POST`, so `DELETE` was a 405
+      // every single time — Remove could never have worked, and the failure
+      // surfaced as "Couldn't remove the account. Please try again", which
+      // reads like something transient rather than a method that does not
+      // exist. `confirmDisconnect` above calls the same endpoint correctly.
       const response = await fetch(`/api/socials/${accountId}/disconnect`, {
-        method: 'DELETE',
+        method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw await apiResponseError(response, 'Could not remove pending account');
@@ -610,14 +616,44 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           explicit and give each one a way out. */}
       {pendingAccounts.length > 0 && (
         <div className="mb-6 -mt-4 border-[1.5px] border-t-0 border-ink divide-y-[1.5px] divide-ink">
-          {pendingAccounts.map((pending) => (
+          {pendingAccounts.map((pending) => {
+            const brand = PLATFORM_BRAND[pending.platform as keyof typeof PLATFORM_BRAND];
+            const name = pending.accountName || pending.platform;
+            const handle = pending.accountHandle?.replace(/^@/, '');
+            return (
             <div
               key={pending.id}
               className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 bg-paper"
             >
-              <p className="grow font-sans text-[13px] text-ink truncate">
-                {pending.accountName || pending.platform}
-              </p>
+              {/* Same identity block as `ConnectedAccountsList`, deliberately.
+                  These rows named the account and nothing else, so two parked
+                  LinkedIn connections read as two identical lines and the only
+                  way to tell which was which — or which network either was —
+                  was to finish a checkout and see what appeared. The platform
+                  mark is the thing you scan a connection list for; the handle
+                  is what separates two accounts with the same display name. */}
+              <div className="grow min-w-0 flex items-center gap-[11px]">
+                <span className="w-[30px] h-[30px] shrink-0 flex items-center justify-center bg-band border border-[#D8D3C9] rounded-[4px]">
+                  {brand ? (
+                    <Image
+                      src={brand.logo}
+                      alt=""
+                      width={15}
+                      height={15}
+                      className="object-contain w-[15px] h-[15px]"
+                      unoptimized
+                    />
+                  ) : null}
+                </span>
+                <span className="flex flex-col gap-px min-w-0">
+                  <span className="font-sans text-[14px] font-semibold text-ink truncate">
+                    {name}
+                  </span>
+                  {handle && handle.toLowerCase() !== name.toLowerCase() && (
+                    <span className="font-mono text-[11px] text-ink-muted truncate">@{handle}</span>
+                  )}
+                </span>
+              </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
@@ -639,7 +675,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                 </RaisedButton>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
