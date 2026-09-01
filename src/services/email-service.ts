@@ -1,6 +1,13 @@
 import { Resend } from 'resend';
 import { TemplateEngine } from '@/lib/template-engine';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { renderWelcomeEmail } from '@/lib/emails/welcome';
+import { renderWorkspaceInvitation } from '@/lib/emails/workspace-invitation';
+import {
+  renderDataDeletionConfirmation,
+  renderDataDeletionNotification,
+  renderDataDeletionVerification,
+} from '@/lib/emails/data-deletion';
 
 export interface NewUserNotificationData {
   email: string;
@@ -81,19 +88,14 @@ export class EmailService {
     try {
       const resend = this.getResendClient();
       const locale = data.locale === 'es' ? 'es' : 'en';
-      const subject = locale === 'es'
-        ? 'bienvenido a antwork'
-        : 'welcome to antwork';
-      const templateName = `welcome-email-${locale}`;
+      const firstName = (data.displayName || (locale === 'es' ? 'amigo' : 'there')).split(' ')[0];
+      const { subject, html } = renderWelcomeEmail(locale, firstName);
       const result = await resend.emails.send({
         from: this.fromEmail,
         replyTo: this.replyToEmail,
         to: data.email,
         subject,
-        html: TemplateEngine.render(templateName, {
-          displayName: (data.displayName || (locale === 'es' ? 'amigo' : 'there')).split(' ')[0],
-          currentYear: new Date().getFullYear().toString(),
-        }),
+        html,
       });
 
       console.log('✅ Welcome email sent successfully to', data.email, '- Result:', result);
@@ -197,120 +199,14 @@ export class EmailService {
     try {
       const resend = this.getResendClient();
       
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <style>
-            body {
-              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-              line-height: 1.6;
-              color: #333;
-              max-width: 600px;
-              margin: 0 auto;
-              padding: 20px;
-            }
-            .container {
-              background: #ffffff;
-              border: 1px solid #e0e0e0;
-              border-radius: 8px;
-              padding: 32px;
-              margin: 20px 0;
-            }
-            .header {
-              text-align: center;
-              margin-bottom: 32px;
-            }
-            .logo {
-              font-size: 28px;
-              font-weight: bold;
-              color: #1a1a1a;
-            }
-            h1 {
-              color: #1a1a1a;
-              font-size: 24px;
-              margin: 0 0 16px 0;
-            }
-            .invitation-details {
-              background: #f5f5f5;
-              border-radius: 6px;
-              padding: 20px;
-              margin: 24px 0;
-            }
-            .invitation-details p {
-              margin: 8px 0;
-            }
-            .button-container {
-              text-align: center;
-              margin: 32px 0;
-            }
-            .button {
-              display: inline-block;
-              padding: 12px 32px;
-              margin: 8px;
-              border-radius: 6px;
-              text-decoration: none;
-              font-weight: 600;
-              font-size: 16px;
-            }
-            .button-accept {
-              background: #10b981;
-              color: #ffffff;
-            }
-            .button-decline {
-              background: #ef4444;
-              color: #ffffff;
-            }
-            .footer {
-              text-align: center;
-              color: #666;
-              font-size: 14px;
-              margin-top: 32px;
-              padding-top: 24px;
-              border-top: 1px solid #e0e0e0;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <div class="logo">Antwork</div>
-            </div>
-            
-            <h1>You've been invited to join a workspace!</h1>
-            
-            <p>Hi there,</p>
-            
-            <p><strong>${data.invitedByName}</strong> has invited you to collaborate on the <strong>${data.workspaceName}</strong> workspace on Antwork.</p>
-            
-            <div class="invitation-details">
-              <p><strong>Workspace:</strong> ${data.workspaceName}</p>
-              <p><strong>Invited by:</strong> ${data.invitedByName}</p>
-              <p><strong>Role:</strong> ${data.role.charAt(0).toUpperCase() + data.role.slice(1)}</p>
-            </div>
-            
-            <p>Accept this invitation to start collaborating on social media content and posts together.</p>
-            
-            <div class="button-container">
-              <a href="${data.acceptUrl}" class="button button-accept">Accept Invitation</a>
-              <a href="${data.declineUrl}" class="button button-decline">Decline</a>
-            </div>
-            
-            <div style="text-align: center; padding: 0 32px 24px;">
-              <img src="https://antwork.io/profile.jpg" alt="Iker" width="48" height="48" style="border-radius: 50%; width: 48px; height: 48px; object-fit: cover; margin-bottom: 8px;" /><br>
-              <span style="font-size: 14px; color: #666;">Iker from antwork</span>
-            </div>
-            <div class="footer">
-              <p>This invitation will expire in 7 days.</p>
-              <p>&copy; ${new Date().getFullYear()} Antwork. All rights reserved.</p>
-            </div>
-          </div>
-        </body>
-        </html>
-      `;
-      
+      const html = renderWorkspaceInvitation({
+        invitedByName: data.invitedByName,
+        workspaceName: data.workspaceName,
+        role: data.role,
+        acceptUrl: data.acceptUrl,
+        declineUrl: data.declineUrl,
+      });
+
       const result = await resend.emails.send({
         from: this.fromEmail,
         replyTo: this.replyToEmail,
@@ -332,16 +228,17 @@ export class EmailService {
   static async sendDataDeletionVerification(data: DataDeletionVerificationData): Promise<void> {
     try {
       const resend = this.getResendClient();
+      const verification = renderDataDeletionVerification(
+        (data.displayName || 'there').split(' ')[0],
+        data.verificationLink,
+      );
       const result = await resend.emails.send({
         from: this.fromEmail,
         replyTo: this.replyToEmail,
         to: data.email,
-        subject: 'Verify Your Data Deletion Request - Antwork',
-        text: TemplateEngine.render('data-deletion-verification', {
-          displayName: (data.displayName || 'there').split(' ')[0],
-          verificationLink: data.verificationLink,
-          currentYear: new Date().getFullYear().toString(),
-        }),
+        subject: 'Verify your data deletion request - Antwork',
+        html: verification.html,
+        text: verification.text,
       });
       
       console.log('✅ Data deletion verification email sent successfully to', data.email, '- Result:', result);
@@ -358,80 +255,12 @@ export class EmailService {
     try {
       const resend = this.getResendClient();
       
-      // Build accounts list HTML
-      const accountsList = data.accounts.map(account => {
-        const appScopedId = account.appScopedUserId ? `<br><strong>App-Scoped User ID:</strong> ${account.appScopedUserId}` : '';
-        return `
-          <li style="margin-bottom: 12px; padding: 12px; background: #f5f5f5; border-radius: 4px;">
-            <strong>${account.platform.toUpperCase()}</strong><br>
-            <strong>Account:</strong> ${account.accountName} (@${account.accountHandle})<br>
-            <strong>Account ID:</strong> ${account.accountId}${appScopedId}
-          </li>
-        `;
-      }).join('');
-
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        </head>
-        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px;">
-            <h1 style="color: #d32f2f; margin-top: 0; font-size: 24px;">🗑️ Data Deletion Request</h1>
-            
-            <p style="font-size: 16px; margin-bottom: 20px;">
-              A user has requested deletion of their social media account data.
-            </p>
-
-            <div style="background: #f5f5f5; padding: 16px; border-radius: 4px; margin-bottom: 20px;">
-              <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 12px;">Request Details</h2>
-              <p style="margin: 8px 0;"><strong>Requestor Email:</strong> ${data.requestorEmail}</p>
-              ${data.userId ? `<p style="margin: 8px 0;"><strong>User ID:</strong> ${data.userId}</p>` : ''}
-              <p style="margin: 8px 0;"><strong>Confirmation Code:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">${data.confirmationCode}</code></p>
-              <p style="margin: 8px 0;"><strong>Accounts to Delete:</strong> ${data.accounts.length}</p>
-            </div>
-
-            <div style="margin-bottom: 20px;">
-              <h2 style="font-size: 18px; margin-bottom: 12px;">Connected Accounts</h2>
-              <ul style="list-style: none; padding: 0; margin: 0;">
-                ${accountsList}
-              </ul>
-            </div>
-
-            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 12px; margin-bottom: 20px;">
-              <p style="margin: 0; font-size: 14px; color: #856404;">
-                <strong>⚠️ Action Required:</strong> Please review and manually process this deletion request. 
-                Deletion is not automatic to prevent unintended data loss.
-              </p>
-            </div>
-
-            <div style="text-align: center; margin: 24px 0;">
-              <p style="margin-bottom: 12px; font-size: 14px; color: #666;">
-                To process this deletion request:
-              </p>
-              <div style="background: #f5f5f5; padding: 12px; border-radius: 4px; margin-bottom: 12px;">
-                <p style="margin: 0 0 8px 0; font-size: 12px; color: #666; font-weight: 600;">Using the script:</p>
-                <code style="display: block; background: #fff; padding: 8px; border-radius: 4px; font-size: 11px; word-break: break-all; margin-bottom: 8px;">
-                  node scripts/process-deletion-request.js ${data.confirmationCode}
-                </code>
-                <p style="margin: 8px 0 0 0; font-size: 11px; color: #666;">
-                  Or make a POST request with <code style="background: #fff; padding: 2px 4px; border-radius: 2px;">x-admin-token</code> header
-                </p>
-              </div>
-              <p style="margin: 0; font-size: 11px; color: #666;">
-                Confirmation Code: <strong>${data.confirmationCode}</strong>
-              </p>
-            </div>
-
-            <p style="font-size: 14px; color: #666; margin-bottom: 0;">
-              This is an automated notification from AntWork's data deletion system.
-            </p>
-          </div>
-        </body>
-        </html>
-      `;
+      const html = renderDataDeletionNotification({
+        requestorEmail: data.requestorEmail,
+        userId: data.userId,
+        confirmationCode: data.confirmationCode,
+        accounts: data.accounts,
+      });
 
       const result = await resend.emails.send({
         from: this.fromEmail,
@@ -455,74 +284,13 @@ export class EmailService {
     try {
       const resend = this.getResendClient();
       
-      // Build platforms list
-      const platformsList = data.deletedPlatforms.length > 0
-        ? data.deletedPlatforms.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(', ')
-        : 'None';
-
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        </head>
-        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 24px;">
-            <h1 style="color: #10b981; margin-top: 0; font-size: 24px;">✅ Data Deletion Completed</h1>
-            
-            <p style="font-size: 16px; margin-bottom: 20px;">
-              Hi ${data.displayName},
-            </p>
-
-            <p style="font-size: 16px; margin-bottom: 20px;">
-              Your data deletion request has been processed successfully. All your connected social media account data has been permanently deleted from our system.
-            </p>
-
-            <div style="background: #f0fdf4; border: 1px solid #10b981; border-radius: 4px; padding: 16px; margin-bottom: 20px;">
-              <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 12px; color: #10b981;">Deletion Summary</h2>
-              <p style="margin: 8px 0;"><strong>Confirmation Code:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">${data.confirmationCode}</code></p>
-              <p style="margin: 8px 0;"><strong>Accounts Deleted:</strong> ${data.deletedAccountsCount}</p>
-              <p style="margin: 8px 0;"><strong>Platforms:</strong> ${platformsList}</p>
-            </div>
-
-            <div style="background: #f5f5f5; padding: 16px; border-radius: 4px; margin-bottom: 20px;">
-              <h2 style="font-size: 18px; margin-top: 0; margin-bottom: 12px;">What Was Deleted</h2>
-              <ul style="margin: 8px 0; padding-left: 20px;">
-                <li>All stored social account connections</li>
-                <li>Authentication tokens and access tokens</li>
-                <li>Any cached content from these platforms</li>
-              </ul>
-              <p style="margin: 12px 0 0 0; font-size: 14px; color: #666;">
-                <strong>Note:</strong> Your AntWork account and other data were not affected. Only social media account connections were removed.
-              </p>
-            </div>
-
-            <div style="text-align: center; margin: 24px 0;">
-              <a href="${data.statusUrl}" style="display: inline-block; padding: 12px 24px; background: #FFC700; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: 600;">
-                View Deletion Status →
-              </a>
-            </div>
-
-            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 12px; margin-bottom: 20px;">
-              <p style="margin: 0; font-size: 14px; color: #856404;">
-                <strong>Important:</strong> Data deletion is permanent and cannot be undone. If you wish to use our service again, you will need to reconnect your accounts.
-              </p>
-            </div>
-
-            <p style="font-size: 14px; color: #666; margin-bottom: 0;">
-              If you have any questions, please contact our support team at <strong>iker.gonzalez@antwork.io</strong>.
-            </p>
-
-            <p style="font-size: 14px; color: #666; margin-top: 20px; text-align: center;">
-              <img src="https://antwork.io/profile.jpg" alt="Iker" width="48" height="48" style="border-radius: 50%; width: 48px; height: 48px; object-fit: cover; margin-bottom: 8px;" /><br>
-              Best regards,<br>
-              <strong>Iker from antwork</strong>
-            </p>
-          </div>
-        </body>
-        </html>
-      `;
+      const html = renderDataDeletionConfirmation({
+        displayName: data.displayName,
+        confirmationCode: data.confirmationCode,
+        deletedAccountsCount: data.deletedAccountsCount,
+        deletedPlatforms: data.deletedPlatforms,
+        statusUrl: data.statusUrl,
+      });
 
       const result = await resend.emails.send({
         from: this.fromEmail,

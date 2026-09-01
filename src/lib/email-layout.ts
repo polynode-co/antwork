@@ -1,0 +1,265 @@
+/**
+ * The email design system: the "automate" language the app and marketing site
+ * already use, rebuilt in the subset of HTML that mail clients render.
+ *
+ * Why a shell instead of per-email markup: before this, every email invented
+ * its own design. The workspace invitation shipped a white card with a green
+ * and a red button, the deletion confirmation used `#FFC700` — a gold from the
+ * palette the product stopped using — and the welcome email was a `pre-line`
+ * div. Nothing shared a colour, and each new email started from whichever one
+ * got copied.
+ *
+ * Colours come from `surfaceColors` in `./colors`, so a palette change reaches
+ * email without anyone remembering that email exists. The mail-client rules
+ * that shape everything here:
+ *
+ *   - Tables for layout, not divs. Outlook's engine is Word.
+ *   - Inline styles only. Gmail strips `<style>` on some clients, and no client
+ *     is required to keep it.
+ *   - No web fonts. Inter is the app's face, so the stack asks for it and falls
+ *     through to the system UI face, which is what most mail clients show.
+ *   - `box-shadow` for the offset lift on buttons. Unsupported in Outlook, and
+ *     that is fine: the button is a solid ink block with or without it.
+ *
+ * PostHog's lifecycle workflows send their own copies of this shell, pasted
+ * into their Unlayer designs — PostHog stores the HTML, so it cannot import
+ * anything. If you change a token here, the five workflow emails in the
+ * PostHog "Workflows" section need the same edit.
+ */
+
+import { surfaceColors } from './colors';
+
+const {
+  paper,
+  shell,
+  band,
+  rule,
+  ruleStrong,
+  ink,
+  inkSoft,
+  inkMuted,
+  inkWarm,
+  flame,
+  lift,
+  danger,
+} = surfaceColors;
+
+/** Inter is the app's face; everything after it is a fallback that exists on a
+ *  mail client without loading anything. */
+const SANS =
+  "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+/** The wordmark's face on the site. Falls through to the same stack as SANS,
+ *  so a client without it still gets the right weight and colour. */
+const DISPLAY =
+  "'IBM Plex Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+/** The app sets mono meta labels in JetBrains Mono. Same idea, system-first. */
+const MONO =
+  "ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace";
+
+const BODY_SIZE = '15px';
+const LINE_HEIGHT = '1.65';
+
+/**
+ * Escape a value that came from a user before it goes into email HTML.
+ *
+ * The inline emails this replaces interpolated names, workspace titles and
+ * platform handles straight into the markup. An email is not a page — there is
+ * no script to run — but an apostrophe in a workspace name closing a `style`
+ * attribute is enough to break the layout of the message someone receives.
+ */
+export function escapeHtml(value: string | number | null | undefined): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** Body copy. Pass HTML — call `escapeHtml` on anything a user typed. */
+export function emailText(html: string, opts: { last?: boolean } = {}): string {
+  return `<p style="margin:0 0 ${opts.last ? '0' : '18px'};font-family:${SANS};font-size:${BODY_SIZE};line-height:${LINE_HEIGHT};color:${inkSoft};">${html}</p>`;
+}
+
+/** The one heading an email gets. Emails are short; a hierarchy is noise. */
+export function emailHeading(text: string): string {
+  return `<h1 style="margin:0 0 18px;font-family:${SANS};font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-0.01em;color:${ink};">${text}</h1>`;
+}
+
+/**
+ * The mono, uppercase, wide-tracked label the app uses for meta text.
+ * Section captions, footer lines, panel titles.
+ */
+export function emailMonoLabel(text: string, color: string = inkWarm): string {
+  return `<span style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${color};">${text}</span>`;
+}
+
+/**
+ * Primary action. Ink block, square corners, hard offset shadow — the app's
+ * button, minus the hover it cannot have.
+ *
+ * A table, not a styled `<a>`: Outlook ignores padding on an anchor, which
+ * collapses the button to underlined text.
+ */
+export function emailButton(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
+  <tr>
+    <td bgcolor="${ink}" style="background-color:${ink};box-shadow:3px 3px 0 ${lift};">
+      <a href="${escapeHtml(href)}" style="display:block;padding:13px 24px;font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.01em;color:${paper};text-decoration:none;">${label}</a>
+    </td>
+  </tr>
+</table>`;
+}
+
+/** Secondary action, for the second of a pair. Outlined, never coloured. */
+export function emailButtonSecondary(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
+  <tr>
+    <td bgcolor="${paper}" style="background-color:${paper};border:1px solid ${ruleStrong};">
+      <a href="${escapeHtml(href)}" style="display:block;padding:12px 23px;font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.01em;color:${ink};text-decoration:none;">${label}</a>
+    </td>
+  </tr>
+</table>`;
+}
+
+/**
+ * The tinted inset the app uses for readouts and table headers: `band` ground,
+ * hairline rule, no radius.
+ */
+export function emailPanel(innerHtml: string, opts: { label?: string } = {}): string {
+  const label = opts.label
+    ? `<div style="margin:0 0 12px;">${emailMonoLabel(opts.label)}</div>`
+    : '';
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
+  <tr>
+    <td bgcolor="${band}" style="background-color:${band};border:1px solid ${rule};padding:20px;">${label}${innerHtml}</td>
+  </tr>
+</table>`;
+}
+
+/** One `label: value` line inside a panel. */
+export function emailMetaRow(label: string, value: string): string {
+  return `<p style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:1.5;color:${inkSoft};"><span style="color:${inkMuted};">${label}</span> <span style="color:${ink};font-weight:500;">${value}</span></p>`;
+}
+
+/** Monospaced literal: a prompt to paste, a confirmation code, a command. */
+export function emailCode(text: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
+  <tr>
+    <td bgcolor="${band}" style="background-color:${band};border:1px solid ${rule};border-left:2px solid ${flame};padding:16px 18px;font-family:${MONO};font-size:13px;line-height:1.5;color:${ink};word-break:break-word;">${text}</td>
+  </tr>
+</table>`;
+}
+
+/** A line that must be read before acting. Flame rule, never a coloured box. */
+export function emailNotice(html: string, opts: { tone?: 'flame' | 'danger' } = {}): string {
+  const edge = opts.tone === 'danger' ? danger : flame;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
+  <tr>
+    <td style="border-left:2px solid ${edge};padding:2px 0 2px 16px;font-family:${SANS};font-size:13px;line-height:1.6;color:${inkSoft};">${html}</td>
+  </tr>
+</table>`;
+}
+
+/**
+ * Two actions on one line. Each button is its own table so it can size to its
+ * label; this puts them in one row rather than stacking them, which is what a
+ * pair of them does otherwise.
+ */
+export function emailButtonPair(primary: string, secondary: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td valign="top" style="padding-right:12px;">${primary}</td>
+    <td valign="top">${secondary}</td>
+  </tr>
+</table>`;
+}
+
+/**
+ * The sign-off. Every user-facing email is from a person, and the avatar is the
+ * cheapest way to say so — square, hairline-ruled, matching the app's cards
+ * rather than the round avatar the old emails used.
+ */
+export function emailSignature(): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;">
+  <tr>
+    <td width="40" style="padding-right:12px;">
+      <img src="https://antwork.io/profile.jpg" alt="Iker" width="40" height="40" style="display:block;width:40px;height:40px;border:1px solid ${rule};" />
+    </td>
+    <td style="font-family:${SANS};font-size:13px;line-height:1.4;color:${ink};">
+      <strong style="font-weight:600;">Iker</strong><br />
+      <span style="color:${inkMuted};">antwork.io</span>
+    </td>
+  </tr>
+</table>`;
+}
+
+export interface EmailShellOptions {
+  /** The line clients show after the subject. Never leave it to chance —
+   *  without one, Gmail previews whatever the first words of the body are. */
+  preheader: string;
+  /** The email itself, built from the helpers above. */
+  body: string;
+  /** Replaces the default footer line. Legal or unsubscribe copy goes here. */
+  footer?: string;
+}
+
+/**
+ * Wrap a body in the brand shell: `shell` ground, a `paper` card with a
+ * hairline rule, the wordmark, and a mono footer.
+ */
+export function emailShell({ preheader, body, footer }: EmailShellOptions): string {
+  const year = new Date().getFullYear();
+  const footerHtml =
+    footer ??
+    `${emailMonoLabel(`© ${year} Antwork`)} <span style="font-family:${MONO};font-size:10px;color:${rule};">·</span> <a href="https://antwork.io" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">antwork.io</a>`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="color-scheme" content="light" />
+<meta name="supported-color-schemes" content="light" />
+<meta name="x-apple-disable-message-reformatting" />
+</head>
+<body style="margin:0;padding:0;background-color:${shell};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${shell};">${escapeHtml(preheader)}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${shell}" style="background-color:${shell};width:100%;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;">
+        <tr>
+          <td bgcolor="${paper}" style="background-color:${paper};border:1px solid ${rule};">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td style="padding:20px 32px;border-bottom:1px solid ${rule};">
+                  <a href="https://antwork.io" style="text-decoration:none;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td width="24" style="padding-right:9px;">
+                          <img src="https://antwork.io/icon-192.png" alt="Antwork" width="24" height="24" style="display:block;width:24px;height:24px;" />
+                        </td>
+                        <td style="font-family:${DISPLAY};font-size:20px;font-weight:700;letter-spacing:-0.5px;color:${ink};">Antwork</td>
+                      </tr>
+                    </table>
+                  </a>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:32px;">${body}</td>
+              </tr>
+              <tr>
+                <td bgcolor="${band}" style="background-color:${band};border-top:1px solid ${rule};padding:16px 32px;">${footerHtml}</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+}
