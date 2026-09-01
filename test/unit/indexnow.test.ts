@@ -93,6 +93,28 @@ describe('submission behaviour', () => {
     expect(tail).toContain('process.exit(0)')
   })
 
+  it('backfills the pages the diff can never reach', () => {
+    // The diff's blind spot is its own first run: every URL already live then
+    // is in the baseline forever, so nothing submits it. A dry run must offer to
+    // send the whole sitemap, not a diff of it.
+    const out = run(['--backfill', '--dry-run'])
+    expect(out).toMatch(/would backfill \d+ URL\(s\)/)
+    const count = Number(/would backfill (\d+) URL/.exec(out)?.[1])
+    expect(count).toBeGreaterThan(100)
+  })
+
+  it('keeps the backfill out of the deploy', () => {
+    // A full submission is correct exactly once. On a schedule it is the
+    // crying-wolf behaviour the diff exists to avoid.
+    expect(BUILD_TF).not.toContain('--backfill')
+  })
+
+  it('reports a failed backfill, since no deploy retries it', () => {
+    const tail = SCRIPT.slice(SCRIPT.indexOf('main().catch'))
+    expect(tail).toContain("--backfill")
+    expect(tail).toContain('process.exit(1)')
+  })
+
   it('follows a sitemap index if next-sitemap ever splits the file', () => {
     // Flat today, an index past next-sitemap's per-file limit. Handling only
     // the flat case would turn this into a silent no-op the day it splits.

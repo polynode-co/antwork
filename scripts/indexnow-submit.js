@@ -25,6 +25,22 @@
  * and must send nothing: re-submitting every unchanged URL on every merge is how
  * a site earns a reputation for crying wolf, and IndexNow's own guidance is to
  * send a URL when its content actually changed.
+ *
+ * AND ONE MODE THAT IS NOT PART OF THE DEPLOY:
+ *
+ *   --backfill          Submit the entire live sitemap. Run by hand, once.
+ *
+ * The diff has a blind spot at its own start. Every URL that was already live
+ * when the two halves above first ran is, by construction, in the baseline —
+ * so it is never new, and nothing will ever submit it: a real page, in the
+ * sitemap, that predates the mechanism meant to announce it. No future deploy
+ * fixes a single one.
+ *
+ * A one-time full submission is what IndexNow expects when a site adopts it —
+ * the protocol's own onboarding advice, and the 10,000-per-request ceiling
+ * exists to allow it. What it must not become is a habit, so this mode is
+ * deliberately kept out of `build.tf` (a test asserts that) and takes no
+ * snapshot file: there is nothing to diff and nothing to schedule.
  */
 
 const fs = require('fs');
@@ -142,15 +158,20 @@ async function main() {
   const dryRun = args.includes('--dry-run');
   const [mode, file] = args.filter((a) => a !== '--dry-run');
 
-  if (!['--snapshot', '--submit'].includes(mode) || !file) {
+  // --backfill is the only mode with nothing to diff against, so it is the only
+  // one that does not need a file.
+  const needsFile = mode !== '--backfill';
+
+  if (!['--snapshot', '--submit', '--backfill'].includes(mode) || (needsFile && !file)) {
     console.error(
       [
         '',
         '  Usage:',
         '    node scripts/indexnow-submit.js --snapshot <file>   (before deploy)',
         '    node scripts/indexnow-submit.js --submit <file>     (after deploy)',
+        '    node scripts/indexnow-submit.js --backfill          (by hand, once)',
         '',
-        '  Add --dry-run to a --submit to print the diff without sending it.',
+        '  Add --dry-run to a --submit or --backfill to print what it would send.',
         '',
       ].join('\n')
     );
@@ -161,6 +182,39 @@ async function main() {
     const urls = await liveSitemapUrls();
     fs.writeFileSync(file, urls.join('\n'));
     console.log(`[indexnow] snapshot: ${urls.length} live URLs → ${file}`);
+    return;
+  }
+
+  if (mode === '--backfill') {
+    const key = readKey();
+    if (!key) {
+      console.error('[indexnow] no key file in public/ whose contents match its name');
+      process.exit(1);
+    }
+
+    const urls = (await liveSitemapUrls()).filter((url) => url.startsWith(`${ORIGIN}/`));
+    if (urls.length === 0) {
+      console.error('[indexnow] live sitemap yielded no URLs on our origin; refusing');
+      process.exit(1);
+    }
+    if (urls.length > MAX_URLS_PER_REQUEST) {
+      // Silently truncating would leave the tail of the sitemap permanently
+      // unannounced, which is the bug this mode exists to fix.
+      console.error(
+        `[indexnow] ${urls.length} URLs exceeds the ${MAX_URLS_PER_REQUEST} per-request ` +
+          'ceiling; batching is not implemented because the site is nowhere near it'
+      );
+      process.exit(1);
+    }
+
+    if (dryRun) {
+      console.log(`[indexnow] DRY RUN: would backfill ${urls.length} URL(s)`);
+    } else {
+      const status = await submit(urls, key);
+      console.log(`[indexnow] backfilled ${urls.length} URL(s), HTTP ${status}`);
+    }
+    for (const url of urls.slice(0, 20)) console.log(`  + ${url}`);
+    if (urls.length > 20) console.log(`  … and ${urls.length - 20} more`);
     return;
   }
 
@@ -208,9 +262,12 @@ async function main() {
 }
 
 main().catch((error) => {
-  // Never fail the deploy over this. The pages are live either way; IndexNow
-  // only changes how soon Bing hears about them, and the next deploy that adds
-  // a page will submit it.
   console.error(`[indexnow] ${error.message}`);
+
+  // A hand-run backfill has a human reading the exit code, and it is the one
+  // mode no later deploy retries. Everything else must never fail the deploy:
+  // the pages are live either way, IndexNow only changes how soon Bing hears
+  // about them, and the next deploy that adds a page will submit it.
+  if (process.argv.includes('--backfill')) process.exit(1);
   process.exit(0);
 });
