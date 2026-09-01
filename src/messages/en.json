@@ -4719,7 +4719,11 @@
       "cta": "Finish setup",
       "resuming": "Opening checkout…",
       "resumeError": "Couldn't open checkout. Please try again.",
-      "activated": "Account connected and added to your subscription."
+      "activated": "Account connected and added to your subscription.",
+      "remove": "Remove",
+      "removing": "Removing…",
+      "removed": "Account removed.",
+      "removeError": "Couldn't remove the account. Please try again."
     },
     "connectPrice": {
       "perMonth": "${price}/month"

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { releasedAccountFields } from '@/lib/socials/account-billing';
+import { abandonedAccountFields, releasedAccountFields } from '@/lib/socials/account-billing';
 import {
   syncAccountQuantity,
   type QuantitySyncResult,
@@ -58,9 +58,24 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const alreadyReleased = account?.billingState === 'released';
+    const alreadyReleased =
+      account?.billingState === 'released' || account?.billingState === 'abandoned';
 
-    await accountRef.update(releasedAccountFields());
+    // A parked account is given back as ABANDONED, not released.
+    //
+    // Same user gesture, different fact: `pending_payment` means the checkout
+    // never completed, which is exactly what `checkout.session.expired` and the
+    // nightly sweep already record. Reaching that state by clicking is not a
+    // different event, so it must not produce a different one.
+    //
+    // It matters beyond tidiness: `abandonedAccountFields` DISCARDS the stored
+    // OAuth tokens and `releasedAccountFields` does not. Keeping an unpaid
+    // user's platform credentials because they clicked instead of waiting out
+    // the 48-hour sweep is the data-minimisation problem that function was
+    // written to avoid.
+    const wasPending = account?.billingState === 'pending_payment';
+
+    await accountRef.update(wasPending ? abandonedAccountFields() : releasedAccountFields());
 
     // Host-memory caches key on this; a disconnected account must stop being
     // offered as a publish target.

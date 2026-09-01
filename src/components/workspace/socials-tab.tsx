@@ -111,6 +111,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   const processedParamsRef = useRef<string>('');
   const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
+  const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
 
   const loadSocialAccounts = useCallback(async () => {
@@ -548,6 +549,39 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   };
 
+  /**
+   * Give back a parked account instead of paying for it.
+   *
+   * The only exits used to be pay, or wait 48 hours for
+   * `cron/billing-reconcile` to sweep it. A parked account is
+   * `isActive: false`, so it never reaches `ConnectedAccountsList` and never
+   * gets the row whose menu holds Disconnect — the user could see it named in
+   * the banner and had no way to act on it.
+   *
+   * Reuses the disconnect endpoint, which now records a parked account as
+   * abandoned rather than released, so clicking this and letting the sweep run
+   * produce the same state and discard the same tokens.
+   */
+  const releasePending = async (accountId: string) => {
+    if (!user) return;
+    setReleasingPendingId(accountId);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/socials/${accountId}/disconnect`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw await apiResponseError(response, 'Could not remove pending account');
+      toast.success(tPending('removed'));
+      await loadSocialAccounts();
+    } catch (error) {
+      reportClientFailure(error, 'socials_tab.release_pending');
+      toast.error(tPending('removeError'));
+    } finally {
+      setReleasingPendingId(null);
+    }
+  };
+
   return (
     <>
       {/* An account connected but not yet paid for. Without this the user sees
@@ -566,14 +600,46 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               })}
             </p>
           </div>
-          <RaisedButton
-            variant="primary"
-            className="px-4 py-2 text-[13px] font-semibold shrink-0"
-            disabled={resumingCheckout}
-            onClick={() => resumeCheckout(pendingAccounts[0].id)}
-          >
-            {resumingCheckout ? tPending('resuming') : tPending('cta')}
-          </RaisedButton>
+        </div>
+      )}
+
+      {/* One row per parked account.
+          The single shared button called `resumeCheckout(pendingAccounts[0].id)`
+          — always the first — so with two pending it named both and paid for
+          one, with nothing saying which. Per-account rows make the target
+          explicit and give each one a way out. */}
+      {pendingAccounts.length > 0 && (
+        <div className="mb-6 -mt-4 border-[1.5px] border-t-0 border-ink divide-y-[1.5px] divide-ink">
+          {pendingAccounts.map((pending) => (
+            <div
+              key={pending.id}
+              className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 bg-paper"
+            >
+              <p className="grow font-sans text-[13px] text-ink truncate">
+                {pending.accountName || pending.platform}
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  className="font-sans text-[12px] text-ink-soft underline underline-offset-2 hover:text-ink disabled:opacity-50"
+                  disabled={releasingPendingId === pending.id}
+                  onClick={() => releasePending(pending.id)}
+                >
+                  {releasingPendingId === pending.id
+                    ? tPending('removing')
+                    : tPending('remove')}
+                </button>
+                <RaisedButton
+                  variant="primary"
+                  className="px-4 py-2 text-[13px] font-semibold"
+                  disabled={resumingCheckout || releasingPendingId === pending.id}
+                  onClick={() => resumeCheckout(pending.id)}
+                >
+                  {resumingCheckout ? tPending('resuming') : tPending('cta')}
+                </RaisedButton>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
