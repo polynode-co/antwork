@@ -1984,7 +1984,7 @@
       "eyebrow": "Developer Docs",
       "title": "Antwork CLI",
       "subtitle": "Draft, schedule and publish from a terminal, without opening an AI host. Sign in once through your browser, then script it.",
-      "lastUpdated": "August 24, 2026",
+      "lastUpdated": "September 1, 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "CLI",
       "chips": {
@@ -2019,9 +2019,7 @@
       "title": "Install",
       "intro": "Node 20.9 or newer. The package has no runtime dependencies, so nothing else is pulled in.",
       "verifyTitle": "Verify",
-      "verifyNote": "If `antwork` is not found after installing, your npm global bin directory is not on `PATH`. `npm prefix -g` prints where it went.",
-      "fromSourceTitle": "Or build from source",
-      "fromSourceBody": "The CLI lives in `packages/cli` in the antwork.io repository. `dist/` is not committed, so build once after cloning; `npm link` then puts a real `antwork` on your PATH, exactly as the published install does."
+      "verifyNote": "If `antwork` is not found after installing, your npm global bin directory is not on `PATH`. `npm prefix -g` prints where it went."
     },
     "quickStart": {
       "title": "Quick start",
@@ -2096,7 +2094,7 @@
       "storageTitle": "Where credentials live",
       "storageBody": "A refresh token — not a password — is written to `~/.antwork/credentials.json` with file mode `0600`.",
       "securityTitle": "Treat that file like a password",
-      "securityBody": "That token grants full access to your Antwork account, including publishing to connected social accounts. Treat it the way you treat `~/.aws/credentials`. `antwork logout` deletes it, and you can revoke the CLI from your connected-AI settings at any time.",
+      "securityBody": "That token grants full access to your Antwork account, including publishing to connected social accounts. Treat it the way you treat `~/.aws/credentials`. `antwork logout` revokes it server-side and deletes the file, and you can revoke the CLI from your connected-AI settings at any time.",
       "lifetimeTitle": "How long sign-in lasts",
       "lifetimeBody": "Access tokens last five minutes and refresh automatically. The refresh token lasts thirty days and renews every time it is used, so a CLI you touch weekly never asks you to sign in again. Leave it a month and it will."
     },
@@ -2142,7 +2140,7 @@
       "items": [
         {
           "title": "\"Not signed in\" straight after signing in",
-          "body": "The credentials file is written on sign-in; if `ANTWORK_CREDENTIALS` is set in one shell and not another, each shell sees a different file. `antwork whoami --json` reports which server the stored token belongs to."
+          "body": "The credentials file is written on sign-in; if `ANTWORK_CREDENTIALS` is set in one shell and not another, each shell sees a different file. The file records the server its token belongs to, under `mcpUrl` — check that it matches the endpoint you are calling."
         },
         {
           "title": "\"Session expired\"",
@@ -2158,7 +2156,7 @@
         },
         {
           "title": "\"MCP endpoint not found\"",
-          "body": "If you set `ANTWORK_MCP_URL` by hand, drop any trailing slash. The server matches the path exactly and a trailing slash produces a 404 that looks like an outage."
+          "body": "The host or path in `ANTWORK_MCP_URL` does not serve MCP. A trailing slash is not the cause — the CLI strips those before every request — so check the host itself, and that the value ends in `/mcp`."
         }
       ]
     },
@@ -2183,7 +2181,6 @@
     "codeLabels": {
       "install": "Install",
       "verify": "Verify",
-      "fromSource": "From source",
       "login": "Sign in",
       "whoami": "Check the session",
       "toolsList": "List the tools",

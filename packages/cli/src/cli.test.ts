@@ -2,8 +2,10 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { parseToolArgs } from './args.js'
+import { UsageError, parseToolArgs } from './args.js'
 import { mcpUrl } from './config.js'
+import { formatWhoami } from './format.js'
+import { ToolError, callTool } from './mcp.js'
 import { LOGIN_TIMEOUT_MS, challengeFor, pkce } from './oauth.js'
 import * as store from './store.js'
 
@@ -126,6 +128,14 @@ describe('tool argument parsing', () => {
     expect(() => parseToolArgs(['=value'])).toThrow(/key=value/)
   })
 
+  // The exit code is the contract a script reads: 2 means the command line was
+  // wrong, 1 means the request was refused. A plain Error lands in the generic
+  // catch and exits 1, which made a typo indistinguishable from a quota.
+  it('throws UsageError, so the process exits 2 rather than 1', () => {
+    expect(() => parseToolArgs(['platform'])).toThrow(UsageError)
+    expect(() => parseToolArgs(['=value'])).toThrow(UsageError)
+  })
+
   it('reads and parses @file.json', () => {
     const dir = mkdtempSync(join(tmpdir(), 'antwork-cli-'))
     const file = join(dir, 'analysis.json')
@@ -138,6 +148,152 @@ describe('tool argument parsing', () => {
     const file = join(dir, 'broken.json')
     writeFileSync(file, '{oops')
     expect(() => parseToolArgs([`analysis=@${file}`])).toThrow(/broken\.json is not valid JSON/)
+  })
+})
+
+describe('whoami rendering', () => {
+  // The exact payload `agent-service/app/mcp/server.py` returns. Both bugs this
+  // guards were the CLI reading a shape the server does not send, so these
+  // fixtures are only useful while they stay faithful to that function.
+  const payload = {
+    userId: 'RedactedUid05000000000000000',
+    email: 'someone@example.com',
+    displayName: 'Someone',
+    plan: 'pro',
+    subscriptionStatus: 'active',
+    defaultWorkspaceId: 'AcmeWorkspace0000001',
+    quota: {
+      posts: { used: 3, limit: 20, remaining: 17, cycleEnd: '2026-10-01T00:00:00.000Z', unlimited: false },
+      workspaces: { used: 1, limit: null, remaining: null, unlimited: true },
+    },
+  }
+
+  it('shows the workspace, which is sent as defaultWorkspaceId', () => {
+    // This read `me.defaultWorkspace.name`. No such field is ever sent, so the
+    // line silently vanished while --help and the docs both promised it.
+    expect(formatWhoami(payload)).toContain('AcmeWorkspace0000001')
+  })
+
+  it('prefers a workspace name if the tool ever grows one', () => {
+    const named = { ...payload, defaultWorkspace: { id: 'w1', name: 'Acme' } }
+    expect(formatWhoami(named)).toContain('Acme')
+    expect(formatWhoami(named)).not.toContain('AcmeWorkspace0000001')
+  })
+
+  it('reads posts from quota.posts, not quota', () => {
+    // The old code read `quota.used` / `quota.limit` — one level too shallow —
+    // so both were undefined and every user saw "0 / unlimited" regardless of
+    // plan or usage. It looked right only on an unlimited account at zero.
+    expect(formatWhoami(payload)).toContain('3 / 20 this cycle')
+  })
+
+  it('does not report a limit as unlimited', () => {
+    expect(formatWhoami(payload)).not.toContain('unlimited')
+  })
+
+  it('says no limit when the plan really is unlimited', () => {
+    const unlimited = {
+      ...payload,
+      quota: { ...payload.quota, posts: { used: 0, limit: null, unlimited: true } },
+    }
+    expect(formatWhoami(unlimited)).toMatch(/no limit/)
+  })
+
+  it('refuses to report usage the server said is not real', () => {
+    // `usageUnavailable` means `used` is not a count. Printing it would report
+    // zero usage as fact, which is the one number a user would act on.
+    const degraded = {
+      ...payload,
+      quota: { ...payload.quota, posts: { used: 0, limit: 20, unlimited: false, usageUnavailable: true } },
+    }
+    expect(formatWhoami(degraded)).toContain('usage unavailable')
+    expect(formatWhoami(degraded)).not.toContain('0 / 20')
+  })
+
+  it('falls back to the user id, and omits absent fields rather than printing empties', () => {
+    // The server sends "" for an absent string, which `??` does not catch.
+    const sparse = { userId: 'abc', email: '', plan: '', defaultWorkspaceId: null }
+    const out = formatWhoami(sparse)
+    expect(out).toContain('abc')
+    expect(out).toContain('unknown')
+    expect(out).not.toContain('Workspace')
+    expect(out).not.toContain('Posts')
+  })
+})
+
+describe('tool call failures', () => {
+  const original = process.env.ANTWORK_CREDENTIALS
+  const realFetch = global.fetch
+  let rpcResult: unknown
+
+  beforeEach(() => {
+    const dir = mkdtempSync(join(tmpdir(), 'antwork-mcp-'))
+    process.env.ANTWORK_CREDENTIALS = join(dir, 'credentials.json')
+    store.save({
+      clientId: 'mcp_abc',
+      refreshToken: 'rt_1',
+      scope: 'read write publish media',
+      mcpUrl: 'https://api.antwork.io/mcp',
+      updatedAt: '2026-08-24T00:00:00.000Z',
+    })
+
+    const json = (body: unknown) =>
+      Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) } as Response)
+
+    global.fetch = jest.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('oauth-protected-resource')) {
+        return json({ authorization_servers: ['https://api.antwork.io'] })
+      }
+      if (url.includes('oauth-authorization-server')) {
+        return json({
+          authorization_endpoint: 'https://api.antwork.io/oauth/authorize',
+          token_endpoint: 'https://api.antwork.io/oauth/token',
+          registration_endpoint: 'https://api.antwork.io/oauth/register',
+        })
+      }
+      if (url.includes('/oauth/token')) return json({ access_token: 'at_1' })
+      return json({ jsonrpc: '2.0', id: 1, result: rpcResult })
+    }) as unknown as typeof fetch
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+    if (original === undefined) delete process.env.ANTWORK_CREDENTIALS
+    else process.env.ANTWORK_CREDENTIALS = original
+  })
+
+  // A tool the server has never heard of never reaches server.py, so it comes
+  // back with no structuredContent and a plain-text message — the one shape
+  // that carries `isError`. Nothing read that flag, so the message was returned
+  // as a successful result: printed to stdout, exit 0. A mistyped tool name was
+  // indistinguishable from success to any script.
+  it('throws on isError with a plain-text body', async () => {
+    rpcResult = { content: [{ type: 'text', text: 'Unknown tool: no_such_tool' }], isError: true }
+    await expect(callTool('no_such_tool', {})).rejects.toThrow(ToolError)
+    await expect(callTool('no_such_tool', {})).rejects.toThrow(/Unknown tool: no_such_tool/)
+  })
+
+  it('names the tool when isError carries no message at all', async () => {
+    rpcResult = { content: [], isError: true }
+    await expect(callTool('list_posts', {})).rejects.toThrow(/list_posts/)
+  })
+
+  it('still throws on the structuredContent error shape server.py returns', async () => {
+    rpcResult = { structuredContent: { error: 'Post not found' } }
+    await expect(callTool('get_post', { post_id: 'x' })).rejects.toThrow(/Post not found/)
+  })
+
+  it('still returns a successful payload untouched', async () => {
+    rpcResult = { structuredContent: { posts: [{ id: 'p1' }] } }
+    await expect(callTool('list_posts', {})).resolves.toEqual({ posts: [{ id: 'p1' }] })
+  })
+
+  // `isError` is absent on the success path, and a falsy check must not turn a
+  // legitimate result into a failure.
+  it('does not treat a missing isError as a failure', async () => {
+    rpcResult = { content: [{ type: 'text', text: '{"ok":true}' }] }
+    await expect(callTool('whoami', {})).resolves.toEqual({ ok: true })
   })
 })
 

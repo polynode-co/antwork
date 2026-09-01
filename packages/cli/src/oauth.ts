@@ -10,6 +10,8 @@ export interface Endpoints {
   authorization: string
   token: string
   registration: string
+  /** Optional in RFC 8414, so treat its absence as "cannot revoke", not an error. */
+  revocation?: string
 }
 
 /**
@@ -75,7 +77,39 @@ export async function discover(resource = mcpUrl()): Promise<Endpoints> {
   if (!authorization || !token || !registration) {
     throw new Error(`Authorization server metadata at ${issuer} is missing required endpoints`)
   }
-  return { authorization, token, registration }
+  return { authorization, token, registration, revocation: meta.revocation_endpoint }
+}
+
+/**
+ * Best-effort server-side revocation, for `logout`.
+ *
+ * Deleting the local file used to be the whole of `logout`, which left the
+ * refresh token live on the server for the rest of its 30-day TTL — a bearer
+ * credential for the user's whole account, still valid, with nothing on this
+ * machine to show for it. "Logged out" has to mean the token stops working.
+ *
+ * Never throws. A revoke that fails offline, or against a server with no
+ * revocation endpoint, must not stop `logout` from deleting the file: leaving
+ * the credential on disk *and* live is strictly worse than leaving it live.
+ * The caller reports what actually happened.
+ */
+export async function revoke(credentials: store.Credentials): Promise<boolean> {
+  try {
+    const endpoints = await discover(credentials.mcpUrl || mcpUrl())
+    if (!endpoints.revocation) return false
+    const res = await fetch(endpoints.revocation, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: credentials.refreshToken,
+        client_id: credentials.clientId,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 /**

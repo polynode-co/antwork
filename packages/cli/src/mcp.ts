@@ -97,6 +97,21 @@ export async function callTool(name: string, args: Record<string, unknown>): Pro
     throw new ToolError(response.error.message)
   }
 
+  // The one failure the SDK *does* flag. A tool the server has never heard of
+  // never reaches `server.py` at all, so it returns no `structuredContent` and
+  // no JSON — just `isError: true` with the message as plain text:
+  //
+  //   {"result":{"content":[{"text":"Unknown tool: no_such_tool"}],"isError":true}}
+  //
+  // Read before the payload checks below, because none of them match that shape:
+  // the text is not JSON, so it fell through to `return text` and the caller
+  // printed "Unknown tool: …" to stdout and exited 0. A typo in a tool name
+  // looked exactly like success to any script.
+  if (response.result?.isError) {
+    const message = response.result.content?.find((c) => c.type === 'text')?.text
+    throw new ToolError(message || `Tool call failed: ${name}`, response.result)
+  }
+
   const structured = response.result?.structuredContent
   // server.py returns `{"error": ...}` from tools rather than raising — 107 times,
   // with zero `raise` — so the SDK leaves `isError` unset and a failed call looks

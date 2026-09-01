@@ -20,16 +20,16 @@ import { CLI_VERSION } from '@/lib/cli-version'
 // The one string a reader comes to this page to copy.
 const INSTALL_COMMAND = 'npm install -g antwork'
 
+// There was a "build from source" block here, with a `git clone` of
+// polynode-co/antwork. That repository is private — anonymously GitHub
+// answers 404 for the page and 401 for git-upload-pack — so step one failed
+// for every reader of this public page, and the npm tarball ships only `dist/`,
+// so there is no second route to the source either. Restore the section if the
+// CLI ever gets a public repo of its own; until then it only misled people.
+
 // Hoisted so each block's copy button and its rendered text are the same
 // string — a copy control that hands over something other than what is on
 // screen is worse than none.
-const FROM_SOURCE = [
-  'git clone https://github.com/polynode-co/antwork.git',
-  'cd antwork.io && npm ci',
-  'npm run cli:build',
-  'cd packages/cli && npm link',
-]
-
 const TOOL_EXAMPLES = [
   'antwork tool list_posts status=draft limit=20',
   'antwork tool get_post_context platform=linkedin',
@@ -151,15 +151,6 @@ export default async function CliDocsPage({
             antwork --version
           </Pre>
           <P>{renderInlineCode(t('install.verifyNote'))}</P>
-          <Sub>{t('install.fromSourceTitle')}</Sub>
-          <P>{renderInlineCode(t('install.fromSourceBody'))}</P>
-          <Pre
-            label={t('codeLabels.fromSource')}
-            copyValue={FROM_SOURCE.join('\n')}
-            {...copy}
-          >
-            {FROM_SOURCE.join('\n')}
-          </Pre>
         </>
       ),
     },

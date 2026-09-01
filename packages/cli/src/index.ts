@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 
-import { parseToolArgs } from './args.js'
+import { UsageError, parseToolArgs } from './args.js'
 import { CLIENT_VERSION, mcpUrl } from './config.js'
+import { formatWhoami } from './format.js'
 import { ToolError, callTool, initialize, listTools } from './mcp.js'
 import * as oauth from './oauth.js'
 import * as store from './store.js'
@@ -22,8 +23,10 @@ Options
   --help         Print this
 
 Environment
-  ANTWORK_MCP_URL       Override the MCP endpoint (default ${mcpUrl()})
-  ANTWORK_CREDENTIALS   Override the credentials path (default ~/.antwork/credentials.json)
+  ANTWORK_MCP_URL         Override the MCP endpoint (default ${mcpUrl()})
+  ANTWORK_CREDENTIALS     Override the credentials path (default ~/.antwork/credentials.json)
+  ANTWORK_CALLBACK_PORT   Pin the sign-in callback port, for SSH forwarding
+  ANTWORK_DEBUG           Print a stack trace when something fails
 `
 
 /** Structured data goes to stdout so it can be piped; everything else to stderr. */
@@ -45,19 +48,7 @@ async function whoami(json: boolean): Promise<void> {
     emit(me, true)
     return
   }
-  const lines = [
-    `Signed in as   ${me.email ?? me.userId ?? 'unknown'}`,
-    `Plan           ${me.plan ?? 'unknown'}`,
-  ]
-  const workspace = me.defaultWorkspace as Record<string, unknown> | undefined
-  if (workspace?.name) lines.push(`Workspace      ${workspace.name}`)
-  const quota = (me.postQuota ?? me.quota) as Record<string, unknown> | undefined
-  if (quota) {
-    const used = quota.used ?? 0
-    const limit = quota.limit ?? 'unlimited'
-    lines.push(`Posts          ${used} / ${limit} this cycle`)
-  }
-  emit(lines.join('\n'), false)
+  emit(formatWhoami(me), false)
 }
 
 async function main(): Promise<number> {
@@ -73,12 +64,22 @@ async function main(): Promise<number> {
 
   const command = argv[0]
   const rest = argv.slice(1)
-  const { values, positionals } = parseArgs({
-    args: rest,
-    options: { json: { type: 'boolean', default: false } },
-    allowPositionals: true,
-    strict: false,
-  })
+  // `strict: true` so an unknown flag is refused instead of ignored. It was
+  // `false`, which meant `antwork whoami --wat` ran normally and exited 0 —
+  // the docs promised exit 2 for exactly that, and a mistyped flag silently
+  // doing something other than what was asked is the worst of both.
+  let values: Record<string, unknown>
+  let positionals: string[]
+  try {
+    ;({ values, positionals } = parseArgs({
+      args: rest,
+      options: { json: { type: 'boolean', default: false } },
+      allowPositionals: true,
+      strict: true,
+    }))
+  } catch (error) {
+    throw new UsageError((error as Error).message)
+  }
   const json = values.json === true
 
   switch (command) {
@@ -92,8 +93,26 @@ async function main(): Promise<number> {
     }
 
     case 'logout': {
+      // Revoke first, delete second, and delete either way.
+      //
+      // This used to only delete the file, which left the refresh token live
+      // on the server for the rest of its 30-day TTL. "Signed out" has to mean
+      // the credential stops working, not that this machine forgot it.
+      const credentials = store.load()
+      // RFC 7009 §2.2 has the endpoint answer 200 for an unknown or
+      // already-revoked token too, so clients cannot probe validity through
+      // it. A `true` here therefore means "the server accepted the request",
+      // which for a token it issued us moments ago is the same thing — but do
+      // not read it as a verified revocation.
+      const accepted = credentials ? await oauth.revoke(credentials) : false
       store.clear()
-      process.stderr.write('Signed out.\n')
+      process.stderr.write(
+        accepted
+          ? 'Signed out. The token was revoked.\n'
+          : credentials
+            ? 'Signed out locally. The token could not be revoked — remove the CLI from your connected-AI settings to be sure.\n'
+            : 'Signed out.\n'
+      )
       return 0
     }
 
@@ -143,6 +162,15 @@ main()
     process.exitCode = code
   })
   .catch((error: unknown) => {
+    // A UsageError is the command line being wrong, which the documented exit
+    // codes separate from the request being refused: 2 for "you used it wrong",
+    // 1 for "the operation failed". Both used to land here and exit 1, so a
+    // script could not tell a typo from a quota.
+    if (error instanceof UsageError) {
+      process.stderr.write(`${error.message}\n`)
+      process.exitCode = 2
+      return
+    }
     // A ToolError is the product saying no — a quota, a missing scope, a bad id.
     // Those are the user's problem to fix and a stack trace only buries the
     // message, so print it plainly. Anything else is ours and gets the stack.

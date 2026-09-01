@@ -1984,7 +1984,7 @@
       "eyebrow": "Docs para desarrolladores",
       "title": "Antwork CLI",
       "subtitle": "Redacta, programa y publica desde la terminal, sin abrir un asistente de IA. Inicia sesión una vez en el navegador y automatiza el resto.",
-      "lastUpdated": "24 de agosto de 2026",
+      "lastUpdated": "1 de septiembre de 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "CLI",
       "chips": {
@@ -2019,9 +2019,7 @@
       "title": "Instalación",
       "intro": "Node 20.9 o superior. El paquete no tiene dependencias en tiempo de ejecución, así que no arrastra nada más.",
       "verifyTitle": "Comprobar",
-      "verifyNote": "Si `antwork` no aparece tras instalarlo, tu carpeta global de binarios de npm no está en el `PATH`. `npm prefix -g` indica dónde se instaló.",
-      "fromSourceTitle": "O compílala desde el código",
-      "fromSourceBody": "La CLI está en `packages/cli` del repositorio de antwork.io. `dist/` no se versiona, así que compila una vez tras clonar; después `npm link` deja un comando `antwork` real en tu PATH, igual que la instalación publicada."
+      "verifyNote": "Si `antwork` no aparece tras instalarlo, tu carpeta global de binarios de npm no está en el `PATH`. `npm prefix -g` indica dónde se instaló."
     },
     "quickStart": {
       "title": "Primeros pasos",
@@ -2096,7 +2094,7 @@
       "storageTitle": "Dónde se guardan las credenciales",
       "storageBody": "Se escribe un token de actualización —no una contraseña— en `~/.antwork/credentials.json` con permisos `0600`.",
       "securityTitle": "Trata ese archivo como una contraseña",
-      "securityBody": "Ese token da acceso completo a tu cuenta de Antwork, incluida la publicación en tus cuentas conectadas. Trátalo como tratas `~/.aws/credentials`. `antwork logout` lo borra y puedes revocar la CLI desde los ajustes de IA conectadas cuando quieras.",
+      "securityBody": "Ese token da acceso completo a tu cuenta de Antwork, incluida la publicación en tus cuentas conectadas. Trátalo como tratas `~/.aws/credentials`. `antwork logout` lo revoca en el servidor y borra el archivo, y puedes revocar la CLI desde los ajustes de IA conectadas cuando quieras.",
       "lifetimeTitle": "Cuánto dura la sesión",
       "lifetimeBody": "Los tokens de acceso duran cinco minutos y se renuevan solos. El token de actualización dura treinta días y se renueva cada vez que se usa, así que una CLI que uses cada semana no vuelve a pedirte iniciar sesión. Si la dejas un mes, sí."
     },
@@ -2142,7 +2140,7 @@
       "items": [
         {
           "title": "«No has iniciado sesión» justo después de iniciar sesión",
-          "body": "El archivo de credenciales se escribe al iniciar sesión; si `ANTWORK_CREDENTIALS` está definida en una terminal y no en otra, cada una ve un archivo distinto. `antwork whoami --json` indica a qué servidor pertenece el token guardado."
+          "body": "El archivo de credenciales se escribe al iniciar sesión; si `ANTWORK_CREDENTIALS` está definida en una terminal y no en otra, cada una ve un archivo distinto. El archivo guarda a qué servidor pertenece su token, en `mcpUrl`: comprueba que coincide con el endpoint que estás llamando."
         },
         {
           "title": "«La sesión ha caducado»",
@@ -2158,7 +2156,7 @@
         },
         {
           "title": "«MCP endpoint not found»",
-          "body": "Si has puesto `ANTWORK_MCP_URL` a mano, quita la barra final. El servidor compara la ruta exacta y una barra de más da un 404 que parece una caída."
+          "body": "El host o la ruta de `ANTWORK_MCP_URL` no sirven MCP. La barra final no es la causa: la CLI la quita antes de cada petición. Revisa el host y que el valor termine en `/mcp`."
         }
       ]
     },
@@ -2183,7 +2181,6 @@
     "codeLabels": {
       "install": "Instalación",
       "verify": "Verificar",
-      "fromSource": "Desde el código",
       "login": "Iniciar sesión",
       "whoami": "Comprobar la sesión",
       "toolsList": "Listar las tools",

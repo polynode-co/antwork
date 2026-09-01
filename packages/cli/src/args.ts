@@ -1,6 +1,21 @@
 import { readFileSync } from 'node:fs'
 
 /**
+ * The command line was wrong, as opposed to the request being refused.
+ *
+ * Exists so `main` can exit 2 for it. The docs promise `2` for "you used it
+ * wrong" and `1` for "the operation failed", and without a distinct type every
+ * one of these landed in the generic catch and exited 1 — so a typo in a flag
+ * was indistinguishable from a quota refusal to anything reading `$?`.
+ */
+export class UsageError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'UsageError'
+  }
+}
+
+/**
  * Parse `key=value` pairs for the raw-tool escape hatch.
  *
  * Values are typed by shape rather than by schema, because `tools/list` gives us
@@ -24,7 +39,7 @@ export function parseToolArgs(pairs: string[]): Record<string, unknown> {
   for (const pair of pairs) {
     const eq = pair.indexOf('=')
     if (eq <= 0) {
-      throw new Error(`Expected key=value, got "${pair}"`)
+      throw new UsageError(`Expected key=value, got "${pair}"`)
     }
     const key = pair.slice(0, eq)
     const raw = pair.slice(eq + 1)
