@@ -163,6 +163,37 @@ export function needsTokenRefresh(account: SocialAccount): boolean {
   return checkFn(account);
 }
 
+
+/**
+ * Record that only the user can fix this account.
+ *
+ * The two guards below return BEFORE the try/catch that writes
+ * `tokenHealthStatus`, so the one pair of paths that knows for certain a
+ * refresh is impossible were the only ones that never said so. Accounts sat at `expired` —
+ * which reads as "might come back" — while the
+ * nightly job retried them forever at a guaranteed instant failure.
+ *
+ * `needs_reconnection` blocks future refresh attempts, and that is the point
+ * here. It was WRONG for Instagram (#1063), where a transient probe failure
+ * condemned a token that was still refreshable; it is right for this, because
+ * "has no refresh token" is structural, not transient. The OAuth callback sets
+ * `tokenHealthStatus: 'healthy'` again, so it self-heals the moment the user
+ * reconnects.
+ */
+async function markUnrefreshable(account: SocialAccount): Promise<void> {
+  if (account.tokenHealthStatus === 'needs_reconnection') return;
+  try {
+    await adminDb.collection('social_accounts').doc(account.id).update({
+      tokenHealthStatus: 'needs_reconnection',
+      lastHealthCheckAt: admin.firestore.Timestamp.now(),
+    });
+  } catch (error) {
+    // error-reporting: log-only — failing to record the state must not turn one
+    // unrefreshable account into a failed run for everyone after it.
+    console.error(`Could not mark ${account.platform} account ${account.id} unrefreshable:`, error);
+  }
+}
+
 /**
  * Why a refresh ended the way it did.
  *
@@ -235,6 +266,7 @@ async function attemptRefresh(
   const refreshFn = REFRESH_FUNCTIONS[account.platform];
   
   if (!refreshFn) {
+    await markUnrefreshable(account);
     return {
       success: false,
       error: `Token refresh not supported for ${account.platform} accounts`,
@@ -262,6 +294,7 @@ async function attemptRefresh(
   // `REFRESH_FUNCTIONS` already answers "can this platform refresh". Asking a
   // second, wrong question is what broke it.
   if (PLATFORMS_NEEDING_REFRESH_TOKEN.has(account.platform) && !account.refreshToken) {
+    await markUnrefreshable(account);
     return {
       success: false,
       error: `No refresh token available for ${account.platform} account`,
@@ -376,6 +409,19 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
       continue;
     }
     if (!due) {
+      skipped++;
+      continue;
+    }
+
+    // Already settled: only the user can fix it, so retrying is noise.
+    //
+    // The health-check cron has always refused to refresh anything in this
+    // state; this job never learned the same rule, so accounts with no stored refresh token
+    // were attempted every night for a guaranteed instant
+    // failure. Combined with `markUnrefreshable` above, an account produces
+    // exactly ONE `no_refresh_token` point — the transition, which is the event
+    // worth seeing — and is then quiet.
+    if (account.tokenHealthStatus === 'needs_reconnection') {
       skipped++;
       continue;
     }
