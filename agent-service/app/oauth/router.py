@@ -546,14 +546,25 @@ async def oauth_revoke(request: Request):
         return JSONResponse(content={}, status_code=200)
 
     # For refresh_token (or unspecified hint), soft-revoke if it exists.
-    # revoke_refresh_token is idempotent and returns False for unknown
+    # revoke_refresh_token is idempotent and returns None for unknown
     # tokens — we deliberately don't surface that (RFC 7009 §2.2).
     # disconnect_client=True clears last_active_user_id so the AI-gate
     # picks up the disconnect on its next 3s poll (rotation calls in
     # _handle_refresh_token deliberately leave that flag false).
-    revoked = revoke_refresh_token(token, disconnect_client=True)
-    if revoked:
+    grant = revoke_refresh_token(token, disconnect_client=True)
+    if grant and not grant.already_revoked:
         logger.info("[OAuth] Refresh token revoked via /revoke (token=%s...)", token[:12])
+        # The one place that sees a user deliberately removing us. Counted here
+        # and not on the already-revoked branch, because Claude.ai sends two
+        # /revoke calls per disconnect and a repeat is the same disconnect.
+        # No user on the document means no person to attribute it to — the same
+        # rule `ai_client_reconnect_required` follows for an unknown token.
+        if grant.user_id:
+            analytics.capture(
+                distinct_id=grant.user_id,
+                event=events.AI_CLIENT_DISCONNECTED,
+                properties={"client_id": grant.client_id},
+            )
     else:
         # Unknown/already-revoked — still return 200 per spec.
         logger.debug("[OAuth] /revoke called for unknown or already-revoked token")

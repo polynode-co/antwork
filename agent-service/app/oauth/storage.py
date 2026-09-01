@@ -423,7 +423,25 @@ def verify_refresh_token(token: str) -> dict[str, Any] | None:
     return verify_refresh_token_detailed(token).data
 
 
-def revoke_refresh_token(token: str, *, disconnect_client: bool = False) -> bool:
+@dataclass(frozen=True)
+class RevokedGrant:
+    """Who owned the grant a revoke just ended.
+
+    Same reason `RefreshVerification` carries an owner: the identity is read off
+    the token document, and the caller that wants to count the disconnect has
+    nowhere else to get it. `already_revoked` marks the idempotent no-op —
+    Claude.ai sends two /revoke calls per disconnect, and a repeat of one that
+    already carries `revoked_at` is not a second disconnect to count.
+    """
+
+    user_id: str | None = None
+    client_id: str | None = None
+    already_revoked: bool = False
+
+
+def revoke_refresh_token(
+    token: str, *, disconnect_client: bool = False
+) -> RevokedGrant | None:
     """Soft-revoke a refresh token by marking it with a revoked_at timestamp.
 
     The token remains valid for REFRESH_ROTATION_GRACE seconds to handle
@@ -434,20 +452,25 @@ def revoke_refresh_token(token: str, *, disconnect_client: bool = False) -> bool
     connected-AI list (and the AI-gate kicks back in). Pass this from explicit
     /oauth/revoke (user-initiated disconnect) but NOT from rotation in
     /oauth/token, where the client is still connected.
+
+    Returns the grant's owner, or None for a token we hold no document for.
+    Both are falsy/truthy the way the old bool was, so `if revoke_...` still
+    reads as "did this token exist".
     """
     token_hash = _hash(token)
     doc_ref = get_db().collection(REFRESH_TOKENS_COLLECTION).document(token_hash)
     doc = doc_ref.get()
     if not doc.exists:
-        return False
+        return None
     data = doc.to_dict() or {}
+    user_id = data.get("user_id")
+    client_id = data.get("client_id")
     if data.get("revoked_at"):
-        return True  # Already revoked, skip update
+        # Already revoked, skip the update.
+        return RevokedGrant(user_id=user_id, client_id=client_id, already_revoked=True)
     doc_ref.update({"revoked_at": datetime.now(timezone.utc)})
 
     if disconnect_client:
-        client_id = data.get("client_id")
-        user_id = data.get("user_id")
         if client_id and user_id:
             try:
                 client_ref = get_db().collection(CLIENTS_COLLECTION).document(client_id)
@@ -463,4 +486,4 @@ def revoke_refresh_token(token: str, *, disconnect_client: bool = False) -> bool
             except Exception:
                 logger.exception("[OAuth] Failed to clear last_active_user_id on client disconnect")
 
-    return True
+    return RevokedGrant(user_id=user_id, client_id=client_id)

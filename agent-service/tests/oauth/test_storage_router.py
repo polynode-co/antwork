@@ -307,3 +307,137 @@ class TestRefreshRejectionIsCounted:
 
         assert result["token_type"] == "Bearer"
         assert captured == []
+
+
+class _FakeRequest:
+    """The two bits of `Request` that `/oauth/revoke` touches."""
+
+    def __init__(self, body: dict, content_type: str = "application/json"):
+        self.headers = {"content-type": content_type}
+        self._body = body
+
+    async def json(self):
+        return self._body
+
+
+class TestDeliberateDisconnectIsCounted:
+    """`ai_client_reconnect_required` counts grants that broke. This counts the
+    user who chose to remove us, which is the churn signal and, until now, only
+    ever reached a log line.
+    """
+
+    def _capture_spy(self, monkeypatch):
+        captured: list[dict] = []
+        monkeypatch.setattr(
+            router.analytics,
+            "capture",
+            lambda **kwargs: captured.append(kwargs),
+        )
+        return captured
+
+    async def test_revoke_is_attributed_to_its_user(self, monkeypatch):
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(
+            router,
+            "revoke_refresh_token",
+            lambda _token, **_kw: storage.RevokedGrant(
+                user_id="uid-1", client_id="mcp_abc"
+            ),
+        )
+
+        await router.oauth_revoke(_FakeRequest({"token": "rt"}))
+
+        assert len(captured) == 1
+        assert captured[0]["distinct_id"] == "uid-1"
+        assert captured[0]["event"] == "ai_client_disconnected"
+        assert captured[0]["properties"]["client_id"] == "mcp_abc"
+
+    async def test_second_call_for_the_same_disconnect_counts_once(self, monkeypatch):
+        """Claude.ai sends two /revoke calls per disconnect. The repeat finds a
+        `revoked_at` already set, and is the same disconnect, not another one.
+        """
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(
+            router,
+            "revoke_refresh_token",
+            lambda _token, **_kw: storage.RevokedGrant(
+                user_id="uid-1", client_id="mcp_abc", already_revoked=True
+            ),
+        )
+
+        await router.oauth_revoke(_FakeRequest({"token": "rt"}))
+
+        assert captured == []
+
+    async def test_unknown_token_invents_nobody(self, monkeypatch):
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(router, "revoke_refresh_token", lambda _token, **_kw: None)
+
+        await router.oauth_revoke(_FakeRequest({"token": "rt"}))
+
+        assert captured == []
+
+    async def test_access_token_hint_counts_nothing(self, monkeypatch):
+        """The first of Claude.ai's two calls. Stateless JWT, nothing revoked."""
+        captured = self._capture_spy(monkeypatch)
+        monkeypatch.setattr(
+            router,
+            "revoke_refresh_token",
+            lambda _token, **_kw: pytest.fail("access_token hint must not revoke"),
+        )
+
+        await router.oauth_revoke(
+            _FakeRequest({"token": "at", "token_type_hint": "access_token"})
+        )
+
+        assert captured == []
+
+
+class TestRevokeReturnsTheGrantOwner:
+    """The router can only attribute a disconnect if storage hands back who owned
+    the grant — the document is the only place that knows.
+    """
+
+    def _db(self, monkeypatch, token_doc):
+        doc_ref = MagicMock()
+        doc_ref.get.return_value = token_doc
+        collection = MagicMock()
+        collection.document.return_value = doc_ref
+        db = MagicMock()
+        db.collection.return_value = collection
+        monkeypatch.setattr(storage, "get_db", lambda: db)
+        return doc_ref
+
+    def test_live_token_returns_its_owner(self, monkeypatch):
+        doc = MagicMock()
+        doc.exists = True
+        doc.to_dict.return_value = {"user_id": "uid-1", "client_id": "mcp_abc"}
+        doc_ref = self._db(monkeypatch, doc)
+
+        grant = storage.revoke_refresh_token("rt")
+
+        assert grant == storage.RevokedGrant(user_id="uid-1", client_id="mcp_abc")
+        assert "revoked_at" in doc_ref.update.call_args[0][0]
+
+    def test_already_revoked_says_so_and_writes_nothing(self, monkeypatch):
+        doc = MagicMock()
+        doc.exists = True
+        doc.to_dict.return_value = {
+            "user_id": "uid-1",
+            "client_id": "mcp_abc",
+            "revoked_at": datetime.now(timezone.utc),
+        }
+        doc_ref = self._db(monkeypatch, doc)
+
+        grant = storage.revoke_refresh_token("rt")
+
+        assert grant.already_revoked is True
+        assert grant.user_id == "uid-1"
+        doc_ref.update.assert_not_called()
+
+    def test_missing_document_is_falsy(self, monkeypatch):
+        doc = MagicMock()
+        doc.exists = False
+        self._db(monkeypatch, doc)
+
+        assert storage.revoke_refresh_token("rt") is None

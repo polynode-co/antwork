@@ -39,6 +39,22 @@ AI_CLIENT_CONNECTED = "ai_client_connected"
 # legitimately expires. See the tier table in CLAUDE.md.
 AI_CLIENT_RECONNECT_REQUIRED = "ai_client_reconnect_required"
 
+# The deliberate end of a connection, and the one churn signal the other two
+# events cannot produce. `ai_client_reconnect_required` says a grant broke;
+# this says a person chose to remove us. Claude.ai calls RFC 7009 /revoke on
+# disconnect (twice — an access_token hint we no-op, then the refresh token),
+# so the moment is observable; before this event it reached nothing but a log
+# line.
+#
+# A product event, not an `$exception`: a user disconnecting is an outcome to
+# count, and there is no line of ours to change when it happens. Pairs with
+# `ai_client_connected` on the same `distinct_id` for a retention curve.
+#
+# Absent from this event: the client that deletes its local config and never
+# calls /revoke. Nothing observes that — the grant just expires on its 30-day
+# TTL. Do not read a low disconnect count as low churn.
+AI_CLIENT_DISCONNECTED = "ai_client_disconnected"
+
 MCP_SESSION_STARTED = "mcp_session_started"
 
 # Tool-level usage. Replaces the Firestore `mcp_tool_calls` collection (and the
