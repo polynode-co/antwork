@@ -1,0 +1,135 @@
+import { execFileSync } from 'child_process'
+import { readFileSync, readdirSync, writeFileSync, mkdtempSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+/**
+ * IndexNow: the key that was hosted for nothing, and the deploy wiring.
+ *
+ * Bing had been reporting "recently published pages were not submitted via
+ * IndexNow" against a key file that has been live since it was committed by
+ * accident inside an unrelated change. Verification was done; nothing ever
+ * submitted a URL. Programmatic pages such as `/automate/[client]/[platform]`
+ * are the ones a crawler reaches last.
+ */
+
+const ROOT = process.cwd()
+const read = (p: string) => readFileSync(join(ROOT, p), 'utf8')
+
+const SCRIPT = read('scripts/indexnow-submit.js')
+const BUILD_TF = read('terraform/app/build.tf')
+
+describe('the key file', () => {
+  it('is a valid IndexNow key: filename and contents match', () => {
+    // This is exactly what Bing fetches and compares. If they ever diverge,
+    // every submission is rejected and the only symptom is silence.
+    const candidates = readdirSync(join(ROOT, 'public')).filter((n) =>
+      /^[A-Za-z0-9-]{8,128}\.txt$/.test(n)
+    )
+    const matching = candidates.filter(
+      (name) => read(`public/${name}`).trim() === name.replace(/\.txt$/, '')
+    )
+    expect(matching).toHaveLength(1)
+  })
+})
+
+describe('submission behaviour', () => {
+  const run = (args: string[]) =>
+    execFileSync('node', [join(ROOT, 'scripts/indexnow-submit.js'), ...args], {
+      encoding: 'utf8',
+      cwd: ROOT,
+    })
+
+  it('sends nothing when the snapshot is missing', () => {
+    // No baseline means new and existing are indistinguishable. Submitting the
+    // whole sitemap on that guess is worse than submitting nothing.
+    const out = run(['--submit', join(mkdtempSync(join(tmpdir(), 'in-')), 'absent.txt')])
+    expect(out).toContain('nothing to compare')
+    expect(out).not.toContain('submitted')
+  })
+
+  it('sends nothing when a deploy adds no pages', () => {
+    // The common case, and the one that matters: re-submitting every unchanged
+    // URL on each merge is how a site earns a reputation for crying wolf.
+    const dir = mkdtempSync(join(tmpdir(), 'in-'))
+    const snapshot = join(dir, 'before.txt')
+    run(['--snapshot', snapshot])
+    const out = run(['--submit', snapshot, '--dry-run'])
+    expect(out).toContain('nothing to submit')
+    expect(out).not.toContain('would submit')
+  })
+
+  it('refuses a diff too large to be real', () => {
+    // A near-empty snapshot means every live URL looks new. That is a broken
+    // baseline, not a launch, and submitting on it is the one unrecoverable
+    // mistake here.
+    const dir = mkdtempSync(join(tmpdir(), 'in-'))
+    const snapshot = join(dir, 'stale.txt')
+    writeFileSync(snapshot, 'https://antwork.io/only-this-one')
+    let output = ''
+    try {
+      run(['--submit', snapshot, '--dry-run'])
+    } catch (error) {
+      output = String((error as { stderr?: string }).stderr ?? '')
+    }
+    expect(output).toContain('sanity limit')
+    expect(output).not.toContain('would submit')
+  })
+
+  it('sizes that limit against the sitemap, not a fixed count', () => {
+    // A fixed count can be larger than the whole site, so a stale snapshot
+    // would submit every URL and pass.
+    expect(SCRIPT).toContain('const sanityLimit = (liveCount)')
+    expect(SCRIPT).toContain('Math.floor(liveCount / 2)')
+  })
+
+  it('only ever submits URLs on our own origin', () => {
+    expect(SCRIPT).toContain('url.startsWith(`${ORIGIN}/`)')
+  })
+
+  it('cannot fail a deploy', () => {
+    // The pages are live either way; IndexNow only changes how soon Bing hears.
+    const tail = SCRIPT.slice(SCRIPT.indexOf('main().catch'))
+    expect(tail).toContain('process.exit(0)')
+  })
+
+  it('follows a sitemap index if next-sitemap ever splits the file', () => {
+    // Flat today, an index past next-sitemap's per-file limit. Handling only
+    // the flat case would turn this into a silent no-op the day it splits.
+    expect(SCRIPT).toContain('sitemapindex')
+  })
+})
+
+describe('deploy wiring', () => {
+  it('snapshots before the deploy and submits after it', () => {
+    expect(BUILD_TF).toContain('id         = "indexnow-snapshot"')
+    expect(BUILD_TF).toContain('id         = "indexnow-submit"')
+
+    // Ordering is the whole design. The snapshot has to see the OLD site, and
+    // the submit has to run once the URLs resolve — a 404 on a submitted URL is
+    // worse than never submitting it.
+    const snapshot = BUILD_TF.slice(BUILD_TF.indexOf('"indexnow-snapshot"'))
+    expect(snapshot.slice(0, 300)).toContain('wait_for   = ["-"]')
+    const submit = BUILD_TF.slice(BUILD_TF.indexOf('"indexnow-submit"'))
+    expect(submit.slice(0, 300)).toContain('wait_for   = ["update-app"]')
+  })
+
+  it('runs in prd only', () => {
+    for (const id of ['"indexnow-snapshot"', '"indexnow-submit"']) {
+      const before = BUILD_TF.slice(0, BUILD_TF.indexOf(id))
+      expect(before.slice(-400)).toContain('var.env == "prd"')
+    }
+  })
+
+  it('defines every local it references', () => {
+    // `terraform validate` does NOT catch an undefined local here — verified
+    // against a build.tf that referenced `local.indexnow_snapshot_script`
+    // before it existed, and validate returned "Success!". So the check lives
+    // here instead.
+    const referenced = [...BUILD_TF.matchAll(/local\.([a-z0-9_]+)/g)].map((m) => m[1])
+    const defined = [...BUILD_TF.matchAll(/^\s{2}([a-z0-9_]+)\s*=\s*<<-EOT/gm)].map((m) => m[1])
+    for (const name of new Set(referenced)) {
+      expect(defined).toContain(name)
+    }
+  })
+})

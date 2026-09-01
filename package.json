@@ -35,7 +35,8 @@
     "platform-rules:check": "node scripts/generate-platform-rules.mjs --check",
     "mcp-apps": "node scripts/build-mcp-apps.js",
     "knip": "knip",
-    "test:rules": "npx -y firebase-tools@13.35.1 emulators:exec --only firestore --project antwork-rules-test \"RUN_RULES_TESTS=true jest test/rules\""
+    "test:rules": "npx -y firebase-tools@13.35.1 emulators:exec --only firestore --project antwork-rules-test \"RUN_RULES_TESTS=true jest test/rules\"",
+    "indexnow": "node scripts/indexnow-submit.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
