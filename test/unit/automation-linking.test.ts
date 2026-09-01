@@ -199,7 +199,7 @@ describe('/automate link graph', () => {
 
     it('the socials hub carries the onward row', () => {
       const src = read(SOCIALS_HUB)
-      for (const href of ['/automate', '/docs/mcp', '/skills', '/pricing']) {
+      for (const href of ['/automate', '/docs/mcp', '/docs/skills', '/pricing']) {
         expect(src).toContain(`href="${href}"`)
       }
     })

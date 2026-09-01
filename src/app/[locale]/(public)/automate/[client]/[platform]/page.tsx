@@ -383,7 +383,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           { href: `/automate/${client}`, label: t.linkHub(c.name) },
           { href: '/docs/mcp', label: t.linkClientDocs },
           { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName) },
-          { href: '/skills', label: t.linkSkills },
+          { href: '/docs/skills', label: t.linkSkills },
         ]}
       />
 

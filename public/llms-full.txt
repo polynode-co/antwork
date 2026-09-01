@@ -107,7 +107,7 @@ There are no API keys and no way to obtain one. The authorization server offers 
 
 Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
 
-**Agent skills** (https://antwork.io/skills): an open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
+**Agent skills** (https://antwork.io/docs/skills): an open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
 
 ---
 

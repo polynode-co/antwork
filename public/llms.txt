@@ -17,7 +17,7 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 
 - [Documentation](https://antwork.io/docs): The four reference surfaces — MCP server, CLI, platform specifications, limits
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
-- [Agent Skills](https://antwork.io/skills): Open-source Claude Code skills that drive Antwork
+- [Agent Skills](https://antwork.io/docs/skills): Open-source Claude Code skills that drive Antwork
 - [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
 - [Automate with Claude](https://antwork.io/automate/claude-desktop): Custom connector setup, and the panels Claude renders inline
 - [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Developer-mode custom app, the longest setup of any client
@@ -67,7 +67,7 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 - [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE — there are no API keys.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
 - [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.
-- [Agent skills](https://antwork.io/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
+- [Agent skills](https://antwork.io/docs/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
 
 ## Resources
 

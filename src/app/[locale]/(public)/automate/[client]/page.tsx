@@ -280,7 +280,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           { href: '/automate', label: t.linkIndex },
           { href: '/docs/mcp', label: t.linkClientDocs },
           { href: '/socials', label: t.linkSocials },
-          { href: '/skills', label: t.linkSkills },
+          { href: '/docs/skills', label: t.linkSkills },
         ]}
       />
 

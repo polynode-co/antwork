@@ -281,7 +281,7 @@ export function SocialsHubPage({ facts, agents, pairCount }: SocialsHubPageProps
             <div className="flex flex-wrap gap-3.5">
               <OnwardLink href="/automate" label={t('hub.linkAutomate')} />
               <OnwardLink href="/docs/mcp" label={t('hub.linkDocs')} />
-              <OnwardLink href="/skills" label={t('hub.linkSkills')} />
+              <OnwardLink href="/docs/skills" label={t('hub.linkSkills')} />
               <OnwardLink href="/pricing" label={t('hub.linkPricing')} />
             </div>
           </section>

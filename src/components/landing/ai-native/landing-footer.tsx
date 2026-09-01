@@ -101,7 +101,7 @@ export function LandingFooter() {
         { label: t('links.mcpServer'), href: '/docs/mcp' },
         // Nothing in the site chrome linked /skills, so its only inbound edges
         // were from the automate and socials clusters.
-        { label: t('links.skills'), href: '/skills' },
+        { label: t('links.skills'), href: '/docs/skills' },
         // Kept beyond the canvas's six: this is the cluster's index and the
         // site's entry point into it, which automation-linking.test.ts pins.
         // The agent chips below link to leaves; nothing else links the index.

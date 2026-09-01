@@ -1,4 +1,4 @@
-import { BookOpen, Gauge, Layers, Terminal, type LucideIcon } from 'lucide-react'
+import { BookOpen, Gauge, Layers, Puzzle, Terminal, type LucideIcon } from 'lucide-react'
 import { getMessages, createTranslator } from '@/lib/translations'
 
 /**
@@ -43,6 +43,7 @@ export const DOCS_SURFACES: ReadonlyArray<DocsSurface> = [
   { href: '/docs/cli', key: 'cli', icon: Terminal },
   { href: '/docs/platforms', key: 'platforms', icon: Layers },
   { href: '/docs/limits', key: 'limits', icon: Gauge },
+  { href: '/docs/skills', key: 'skills', icon: Puzzle },
 ]
 
 /** Every docs URL, flat, in reading order. Drives prev/next. */

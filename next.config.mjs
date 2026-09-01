@@ -215,6 +215,23 @@ const nextConfig = {
         destination: '/:locale/automate',
         permanent: true,
       },
+      // `/skills` moved into the docs section 2026-09-01. It is reference
+      // material — an install block, what the plugin contains, four questions —
+      // and it was in neither the header nor the docs it belongs to.
+      //
+      // The URL has to keep resolving: it is the landing target for the
+      // registry listings (ClawHub, PulseMCP, mcpservers.org, the official MCP
+      // registry), and those entries are not ours to edit.
+      {
+        source: '/skills',
+        destination: '/docs/skills',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/skills',
+        destination: '/:locale/docs/skills',
+        permanent: true,
+      },
       // `/docs/mcp/<client>` retired 2026-08-31. Eight URLs generated from
       // MCP_CLIENTS that answered "how do I connect <client>" — which is what
       // `/automate/<client>` answers, off the same array, with a fuller page.

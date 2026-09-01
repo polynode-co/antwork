@@ -8018,7 +8018,9 @@
         "name": "Solución de problemas"
       },
       "skills": {
-        "name": "Skills de agente"
+        "name": "Skills de agente",
+        "lede": "Un plugin de Claude Code de código abierto que envuelve las tools MCP en flujos más completos: redacción, calendarios, campañas, auditorías.",
+        "meta": "MIT · se instala con un comando"
       }
     }
   },

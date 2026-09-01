@@ -33,7 +33,6 @@ export default async function DocsLayout({
     groups: docsNavTree(locale),
     pageNames: docsPageNames(locale),
     label: isEs ? 'Documentación' : 'Documentation',
-    outboundLabel: isEs ? 'Skills de agente' : 'Agent skills',
     menuLabel: 'Docs',
   }
 
@@ -46,7 +45,9 @@ export default async function DocsLayout({
         <DocsSidebarDrawer {...nav} />
       </div>
       <div className="mx-auto w-full max-w-[1240px] px-5 md:px-8 flex gap-10 lg:gap-14">
-        <div className="hidden lg:block pt-12">
+        {/* The rail's containing block: a flex item, so it stretches to the
+            row and the sticky child can travel the whole article. */}
+        <div className="hidden lg:block w-[232px] shrink-0 pt-12">
           <DocsSidebarRail {...nav} />
         </div>
         <div className="flex-1 min-w-0">{children}</div>

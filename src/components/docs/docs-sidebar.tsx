@@ -30,8 +30,6 @@ import type { DocsNavGroup } from '@/lib/docs-surfaces'
 export interface DocsSidebarProps {
   groups: DocsNavGroup[]
   label: string
-  /** `/skills` — reference material that keeps its own URL and chrome. */
-  outboundLabel: string
   /** Page name by href, for the mobile bar. Built on the server. */
   pageNames: Record<string, string>
   menuLabel: string
@@ -49,13 +47,11 @@ export interface DocsSidebarProps {
 function NavTree({
   groups,
   label,
-  outboundLabel,
   pathname,
   onNavigate,
 }: {
   groups: DocsNavGroup[]
   label: string
-  outboundLabel: string
   pathname: string
   onNavigate: () => void
 }) {
@@ -67,38 +63,33 @@ function NavTree({
       {groups.map((group) => (
         <DocsNavEntry key={group.href} group={group} pathname={pathname} onNavigate={onNavigate} />
       ))}
-      <span className="h-px bg-rule my-2.5" />
-      <Link
-        href="/skills"
-        onClick={onNavigate}
-        className="px-2.5 py-[7px] rounded-[3px] font-sans text-[13px] leading-[18px] text-ink-soft hover:bg-band hover:text-ink transition-colors"
-      >
-        {outboundLabel} ↗
-      </Link>
     </nav>
   )
 }
 
 /**
- * The rail, beside the article.
+ * The rail, beside the article. Pinned while the article scrolls.
  *
- * Its own scroll container, so a long tree scrolls inside the rail rather than
- * dragging the article with it — the old rail was `sticky top-24 h-fit` and
- * scrolled out of the viewport with the page.
+ * It returns the sticky element itself and nothing around it, deliberately.
+ * `position: sticky` only travels inside its containing block, so the parent
+ * has to be the full-height flex item — the layout's column. Wrapping this in
+ * a `w-[232px]` div of its own put a content-height box between the two, and
+ * the rail unpinned after 367px of a 4,300px page: exactly the height of the
+ * nav it was holding.
+ *
+ * `max-h` plus its own scroll so a tree taller than the viewport scrolls inside
+ * the rail rather than dragging the article with it.
  */
 export function DocsSidebarRail(props: DocsSidebarProps) {
   const pathname = usePathname()
   return (
-    <div className="w-[232px] shrink-0">
-      <div className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
-        <NavTree
-          groups={props.groups}
-          label={props.label}
-          outboundLabel={props.outboundLabel}
-          pathname={pathname}
-          onNavigate={() => {}}
-        />
-      </div>
+    <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2">
+      <NavTree
+        groups={props.groups}
+        label={props.label}
+        pathname={pathname}
+        onNavigate={() => {}}
+      />
     </div>
   )
 }
@@ -111,7 +102,7 @@ export function DocsSidebarRail(props: DocsSidebarProps) {
  * the article. A docs reader is often holding a phone next
  * to an open laptop.
  */
-export function DocsSidebarDrawer({ groups, label, outboundLabel, pageNames, menuLabel }: DocsSidebarProps) {
+export function DocsSidebarDrawer({ groups, label, pageNames, menuLabel }: DocsSidebarProps) {
   const [open, setOpen] = useState(false)
   // next-intl's `usePathname` returns the path WITHOUT the locale prefix, which
   // is the form DOCS_SURFACES stores.
@@ -148,7 +139,6 @@ export function DocsSidebarDrawer({ groups, label, outboundLabel, pageNames, men
           <NavTree
             groups={groups}
             label={label}
-            outboundLabel={outboundLabel}
             pathname={pathname}
             onNavigate={() => setOpen(false)}
           />

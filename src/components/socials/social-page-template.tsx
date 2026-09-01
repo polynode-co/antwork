@@ -372,7 +372,7 @@ export function SocialPageTemplate({
             <div className="flex flex-wrap gap-3.5">
               <OnwardLink href="/automate" label={t('linkAutomate')} />
               <OnwardLink href="/docs/mcp" label={t('linkDocs')} />
-              <OnwardLink href="/skills" label={t('linkSkills')} />
+              <OnwardLink href="/docs/skills" label={t('linkSkills')} />
             </div>
           </section>
         </div>

@@ -200,7 +200,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         links={[
           { href: '/docs/mcp', label: t.linkDocs },
           { href: '/socials', label: t.linkSocials },
-          { href: '/skills', label: t.linkSkills },
+          { href: '/docs/skills', label: t.linkSkills },
         ]}
       />
 

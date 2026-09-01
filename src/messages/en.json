@@ -8018,7 +8018,9 @@
         "name": "Troubleshooting"
       },
       "skills": {
-        "name": "Agent skills"
+        "name": "Agent skills",
+        "lede": "An open-source Claude Code plugin that wraps the MCP tools in higher-level workflows: drafting, calendars, campaigns, audits.",
+        "meta": "MIT · install in one command"
       }
     }
   },
