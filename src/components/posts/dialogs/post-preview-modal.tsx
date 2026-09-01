@@ -48,6 +48,15 @@ interface PostPreviewModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onUpdate?: () => void | Promise<void>
+  /**
+   * Show the modal for THIS platform rather than the post's bound account.
+   *
+   * Set by surfaces that list one row per platform — the analytics table — so a
+   * post carrying metrics for a platform it is no longer bound to opens as the
+   * row the reader clicked. Omit it everywhere else and the bound account wins,
+   * which is what every other caller wants.
+   */
+  platform?: string
 }
 
 const toDate = (timestamp: Date | string | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined): Date => {
@@ -96,6 +105,7 @@ export function PostPreviewModal({
   open,
   onOpenChange,
   onUpdate,
+  platform: platformOverride,
 }: PostPreviewModalProps) {
   const router = useRouter()
   const params = useParams()
@@ -207,9 +217,25 @@ export function PostPreviewModal({
 
   if (!post) return null
 
-  // Single-account model: one platform, one account, one published URL.
-  const platform = platformAccounts[0]?.platform || post.platform || ''
-  const account = platformAccounts[0]?.account || null
+  /**
+   * Which platform this modal is about.
+   *
+   * Normally the post's one bound account. But a caller can open the modal FOR
+   * A SPECIFIC PLATFORM, and the analytics table has to: posts published before
+   * the single-account migration still carry `platformMetrics` for platforms
+   * they are no longer bound to, so the table legitimately shows one row per
+   * set of metrics. Clicking the LinkedIn row of a post now bound to X used to
+   * open an X post — different handle, different link, different numbers, no
+   * explanation.
+   */
+  const platform = platformOverride || platformAccounts[0]?.platform || post.platform || ''
+  /**
+   * Only the bound platform has a connected account. For an archived one there
+   * is no handle and no published URL, and the header already degrades to the
+   * platform name when `account` is null.
+   */
+  const isBoundPlatform = !platformOverride || platformOverride === (platformAccounts[0]?.platform || post.platform)
+  const account = isBoundPlatform ? platformAccounts[0]?.account || null : null
   const platformName = platform ? getPlatformDisplayName(platform) : ''
   const platformLogo = platform ? getPlatformLogo(platform) : null
   const publishedUrl = platform ? getPublishedUrl(post, platform, account) : null
@@ -275,12 +301,14 @@ export function PostPreviewModal({
       ? tDetails('whenDraft', { datetime: longStamp(post.createdAt) })
       : tDetails('whenScheduled', { datetime: longStamp(post.scheduledFor) })
 
-  // Metrics live under the bound platform. Posts written before the
-  // single-account migration can carry them under a different key, so the
-  // first entry stands in rather than showing a card full of dashes.
-  const metricsEntry =
-    (platform ? post.platformMetrics?.[platform as keyof typeof post.platformMetrics] : undefined) ||
-    Object.values(post.platformMetrics || {})[0]
+  // Metrics live under the platform being shown. The `Object.values(...)[0]`
+  // fallback applies ONLY when no platform was asked for — with an explicit
+  // one, showing another platform's numbers under its name is the bug this
+  // modal had.
+  const metricsEntry = platformOverride
+    ? post.platformMetrics?.[platformOverride as keyof typeof post.platformMetrics]
+    : (platform ? post.platformMetrics?.[platform as keyof typeof post.platformMetrics] : undefined) ||
+      Object.values(post.platformMetrics || {})[0]
   const metrics = metricsEntry?.metrics
   const isPinterest = platform === 'pinterest'
   const secondaryMetrics = metrics
@@ -640,7 +668,11 @@ export function PostPreviewModal({
               gets Edit as its primary and Duplicate beside it; a published one
               cannot be edited, and reusing it IS posting it again. */}
           <div className="flex items-center gap-[9px]">
-            {canEdit ? (
+            {/* Reuse copies the post into compose bound to its CURRENT account.
+                From an archived platform's row that would silently target a
+                different network than the one on screen, so the action is not
+                offered there. */}
+            {!isBoundPlatform ? null : canEdit ? (
               <>
                 <button
                   type="button"

@@ -48,11 +48,13 @@ export function TopPostsPanel({
   const [selected, setSelected] = React.useState<{
     post: ScheduledPost
     socialAccounts: SocialAccount[]
+    /** The row's platform, which is not always the post's bound one. */
+    platform: string
   } | null>(null)
   const [pendingId, setPendingId] = React.useState<string | null>(null)
 
   const openPost = React.useCallback(
-    async (postId: string) => {
+    async (postId: string, platform: string) => {
       if (!user || !workspaceId) return
       setPendingId(postId)
       try {
@@ -66,7 +68,7 @@ export function TopPostsPanel({
           post: ScheduledPost
           socialAccounts?: SocialAccount[]
         }
-        setSelected({ post: json.post, socialAccounts: json.socialAccounts ?? [] })
+        setSelected({ post: json.post, socialAccounts: json.socialAccounts ?? [], platform })
       } catch {
         // error-reporting: log-only — the route reports its own failures with
         // frames, and a 404 here just means the post was deleted since the
@@ -123,7 +125,7 @@ export function TopPostsPanel({
               <li key={row.postId} className={i < top.length - 1 ? 'border-b border-rule' : undefined}>
                 <button
                   type="button"
-                  onClick={() => openPost(row.postId)}
+                  onClick={() => openPost(row.postId, row.platform)}
                   disabled={pendingId !== null}
                   title={t('openPost')}
                   className={`flex w-full items-center gap-4 px-5 py-[13px] text-left transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40 disabled:cursor-wait${
@@ -177,6 +179,8 @@ export function TopPostsPanel({
         <PostPreviewModal
           post={selected.post}
           socialAccounts={selected.socialAccounts}
+          // The row's platform, not the post's binding — see the modal prop.
+          platform={selected.platform}
           open
           onOpenChange={(open) => !open && setSelected(null)}
         />
