@@ -215,6 +215,9 @@ export async function GET(request: NextRequest) {
     // scheduled post fails silently until someone notices.
     const SHORT_LIVED_FALLBACK_SECONDS = 60 * 60;
     let longLivedExpiresIn = expires_in || SHORT_LIVED_FALLBACK_SECONDS;
+    // Whether the exchange below actually happened. It decides the page token's
+    // life, so it cannot be inferred later from the token string alone.
+    let exchangedForLongLived = false;
     
     try {
       const longLivedTokenResponse = await fetch(
@@ -229,6 +232,7 @@ export async function GET(request: NextRequest) {
         if (longLivedTokenData.access_token) {
           longLivedToken = longLivedTokenData.access_token;
           longLivedExpiresIn = longLivedTokenData.expires_in || 5184000; // 60 days
+          exchangedForLongLived = true;
           console.log(`Successfully exchanged for long-lived Facebook token, expires in ${longLivedExpiresIn} seconds (${(longLivedExpiresIn / 86400).toFixed(1)} days)`);
         }
       } else {
@@ -270,8 +274,33 @@ export async function GET(request: NextRequest) {
       throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
     }
 
-    // Calculate expiration time (use long-lived token expiration)
-    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + longLivedExpiresIn * 1000));
+    // What we store is the life of the PAGE token, which is what gets used to
+    // publish — not the user token's sixty days.
+    //
+    // A page access token derived from a long-lived user token does not expire
+    // at all (https://developers.facebook.com/docs/facebook-login/guides/access-tokens/#pagetokens).
+    // Recording the user token's 60 days against it meant `checkAccountHealth`
+    // marked the connection `expired` on day 60 and `tokenCanPublish` refused
+    // to publish, forcing a reconnection on a credential that still worked. We
+    // were the only thing making Facebook a 60-day platform.
+    //
+    // A year is a tracking value, the same device X and YouTube use for tokens
+    // that do not expire: it keeps `expiresAt` populated, which
+    // `checkAccountHealth` requires, while the nightly API probe is what
+    // actually detects a page token revoked, unpermissioned, or invalidated by
+    // a password change.
+    //
+    // Conditional on the exchange having SUCCEEDED. If it failed we are holding
+    // a short-lived user token, the page tokens minted from it die within the
+    // hour, and claiming a year would be the bug this replaces, in reverse and
+    // twelve times worse.
+    const PAGE_TOKEN_TRACKING_SECONDS = 365 * 24 * 60 * 60;
+    const pageTokenLifeSeconds = exchangedForLongLived
+      ? PAGE_TOKEN_TRACKING_SECONDS
+      : longLivedExpiresIn;
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + pageTokenLifeSeconds * 1000),
+    );
 
     // The /me/accounts endpoint returns ONLY the pages the user selected during Facebook's OAuth flow
     // Facebook handles page selection in their OAuth screen, so we save all returned pages directly

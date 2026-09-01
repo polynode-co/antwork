@@ -56,10 +56,13 @@ describe('the page token outlives the hour', () => {
     expect(url).not.toContain('${access_token}');
   });
 
-  it('still stamps expiresAt from the long-lived lifetime', () => {
-    // The two have to agree. Fixing the ordering without this would leave the
-    // opposite skew — a 60-day page token recorded as expiring in an hour.
-    expect(CODE).toContain('new Date(Date.now() + longLivedExpiresIn * 1000)');
+  it('stamps expiresAt from the page token life, never from the raw user token', () => {
+    // The two have to agree, and the thing they must agree ON is the PAGE
+    // token, which is what publishing uses. `longLivedExpiresIn` is the user
+    // token's sixty days and is only correct when the exchange failed, where it
+    // is reached through `pageTokenLifeSeconds`.
+    expect(CODE).toContain('pageTokenLifeSeconds');
+    expect(CODE).not.toContain('new Date(Date.now() + longLivedExpiresIn * 1000)');
   });
 
   it('does not fall back to a 60-day expiry it has not earned', () => {
@@ -68,5 +71,38 @@ describe('the page token outlives the hour', () => {
     // months. The fallback must stay one hour.
     expect(CODE).toContain('const SHORT_LIVED_FALLBACK_SECONDS = 60 * 60;');
     expect(CODE).toContain('expires_in || SHORT_LIVED_FALLBACK_SECONDS');
+  });
+});
+
+describe('the stored expiry is the page token\'s, not the user token\'s', () => {
+  it('records a tracking year once the exchange succeeds', () => {
+    // A page token derived from a LONG-LIVED user token does not expire. Storing
+    // the user token's sixty days against it made `checkAccountHealth` mark the
+    // connection `expired` on day 60, and `tokenCanPublish` refuses `expired` —
+    // so we forced an annual-platform-style reconnection every two months on a
+    // credential that still worked. Facebook was only a 60-day platform because
+    // of this line.
+    expect(CODE).toContain('const PAGE_TOKEN_TRACKING_SECONDS = 365 * 24 * 60 * 60;');
+    expect(CODE).toContain('exchangedForLongLived');
+  });
+
+  it('keeps the short life when the exchange did NOT succeed', () => {
+    // The dangerous half. A failed exchange leaves a short-lived user token,
+    // whose page tokens die within the hour; claiming a year there would be the
+    // original bug in reverse and twelve times worse. The year must be reachable
+    // only through the success flag.
+    const pick = CODE.slice(CODE.indexOf('const pageTokenLifeSeconds'));
+    const expr = pick.slice(0, pick.indexOf(';'));
+    expect(expr).toContain('exchangedForLongLived');
+    expect(expr).toContain('PAGE_TOKEN_TRACKING_SECONDS');
+    expect(expr).toContain('longLivedExpiresIn');
+  });
+
+  it('only sets the flag inside the successful-exchange branch', () => {
+    // If it were set unconditionally, every failed exchange would record a year
+    // against a one-hour token and nothing would ever flag the account.
+    const before = CODE.slice(0, CODE.indexOf('exchangedForLongLived = true;'));
+    expect(before).toContain('fb_exchange_token');
+    expect(before).toContain('longLivedTokenData.access_token');
   });
 });
