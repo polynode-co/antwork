@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatRate,
@@ -121,24 +120,6 @@ export function SlotHeatmapPanel({
         </div>
       </div>
 
-      {/* Shown only when there is a strongest slot to name.
-          It used to fall back to "not enough history yet: a slot needs 3 posts
-          to mean anything", which is a paragraph explaining that the panel
-          above it is empty — visible directly under an empty grid that already
-          said so. Same rule KpiRow follows with its delta badge: an empty space
-          is a better answer than a sentence about not having one. */}
-      {heatmap.best && (
-        <div className="mt-auto flex items-center gap-2.5 rounded-[3px] bg-flame-tint px-3 py-2.5">
-          <Zap className="h-[13px] w-[13px] shrink-0 text-flame" />
-          <p className="flex-1 font-sans text-[12px] leading-[1.45] text-ink">
-            {t('best', {
-              day: t(`dayLong.${DAY_KEYS[heatmap.best.weekday]}`),
-              from: TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey)?.startHour ?? 0,
-              to: TIME_BANDS.find((b) => b.key === heatmap.best?.bandKey)?.endHour ?? 0,
-            })}
-          </p>
-        </div>
-      )}
     </div>
   )
 }

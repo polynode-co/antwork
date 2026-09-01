@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { EngagementDay } from '@/lib/metrics/engagement-series'
+import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
 
 /**
  * Engagement EARNED per day.
@@ -41,7 +42,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
   )
 
   const measuredDays = series.filter((d) => d.engagement !== null).length
-  const tickEvery = Math.max(1, Math.ceil(series.length / 12))
+  const ticks = React.useMemo(() => buildTicks(series.map((d) => d.date)), [series])
 
   return (
     <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
@@ -76,7 +77,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
         </div>
       ) : (
         <>
-          <div className="flex min-h-[120px] flex-1 items-end gap-[7px]">
+          <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
             {series.map((day) => {
               const value = day.engagement
               const ratio = peak > 0 && value !== null ? value / peak : 0
@@ -89,7 +90,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
               return (
                 <div
                   key={day.date}
-                  className="group relative flex h-full flex-1 flex-col justify-end"
+                  className="group relative flex h-full min-w-0 flex-1 flex-col justify-end"
                   onMouseEnter={() => setHovered(day.date)}
                   onMouseLeave={() =>
                     setHovered((current) => (current === day.date ? null : current))
@@ -144,13 +145,17 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
             })}
           </div>
 
-          <div className="flex gap-[7px]">
-            {series.map((day, i) => (
-              <div key={day.date} className="flex flex-1 justify-center">
-                <span className="font-mono text-[9px] tabular-nums text-[#8C857D]">
-                  {i % tickEvery === 0 ? Number(day.date.slice(8, 10)) : ''}
-                </span>
-              </div>
+          {/* Absolutely positioned — see the sibling chart for why a flex cell
+              per day overflows once the window is long. */}
+          <div className="relative h-[12px]">
+            {ticks.map(({ index, label }) => (
+              <span
+                key={index}
+                className="absolute -translate-x-1/2 font-mono text-[9px] tabular-nums text-[#8C857D]"
+                style={{ left: `${((index + 0.5) / series.length) * 100}%` }}
+              >
+                {label}
+              </span>
             ))}
           </div>
         </>

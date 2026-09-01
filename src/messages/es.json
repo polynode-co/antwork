@@ -2885,9 +2885,8 @@
       "title": "Cuándo aparece tu audiencia",
       "subtitle": "Tasa de interacción por franja, en el periodo seleccionado.",
       "band": "{from}–{to}",
-      "cell": "{rate}% en {posts, plural, =1 {1 publicación} other {# publicaciones}}",
+      "cell": "{rate} en {posts, plural, =1 {1 publicación} other {# publicaciones}}",
       "cellEmpty": "No has publicado en esta franja.",
-      "best": "{day} de {from}:00 a {to}:00 es tu mejor franja.",
       "day": {
         "mon": "L",
         "tue": "M",

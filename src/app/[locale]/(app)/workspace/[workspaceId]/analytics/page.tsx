@@ -322,8 +322,15 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Top posts takes what is left after the two fixed-width panels,
-              which is why it is the only flexible item in the row. */}
-          <div className="flex w-full flex-col gap-4 lg:h-[330px] lg:flex-row">
+              which is why it is the only flexible item in the row.
+
+              `min-h` rather than `h`: the heatmap is a fixed grid — six bands of
+              38px plus its header and weekday labels — and at 330px its labels
+              rendered 17px BELOW the panel border, outside the box. Letting the
+              row stretch to its tallest child sizes it correctly and keeps
+              doing so if a band is ever added. Top posts still fills the height
+              and scrolls its list internally. */}
+          <div className="flex w-full flex-col gap-4 lg:min-h-[330px] lg:flex-row">
             <TopPostsPanel
               rows={slotRows}
               workspaceId={workspaceId ?? ''}

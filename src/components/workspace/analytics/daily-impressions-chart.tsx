@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DayBucket } from '@/lib/metrics/analytics-summary'
+import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
 
 /**
  * Impressions per day, with the empty days drawn as empty days.
@@ -13,6 +14,7 @@ import type { DayBucket } from '@/lib/metrics/analytics-summary'
  * of the notorious 0.6 on the y-axis. Here a day you did not publish is a flat
  * grey stub, which is both the honest rendering and the actionable one.
  */
+
 export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
   const t = useTranslations('analytics.daily')
 
@@ -23,8 +25,7 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
     [series]
   )
 
-  // Every ~n-th day, so a 90-day window does not print 90 overlapping labels.
-  const tickEvery = Math.max(1, Math.ceil(series.length / 12))
+  const ticks = React.useMemo(() => buildTicks(series.map((d) => d.date)), [series])
 
   return (
     <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
@@ -48,7 +49,7 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
         </div>
       </div>
 
-      <div className="flex min-h-[120px] flex-1 items-end gap-[7px]">
+      <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
         {series.map((day) => {
           // A published day with zero measured impressions still gets a visible
           // stub, so "posted, nothing measurable" is distinguishable from
@@ -61,7 +62,7 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
           return (
             <div
               key={day.date}
-              className="group relative flex h-full flex-1 flex-col justify-end"
+              className="group relative flex h-full min-w-0 flex-1 flex-col justify-end"
               onMouseEnter={() => setHovered(day.date)}
               onMouseLeave={() => setHovered((current) => (current === day.date ? null : current))}
             >
@@ -96,13 +97,20 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
         })}
       </div>
 
-      <div className="flex gap-[7px]">
-        {series.map((day, i) => (
-          <div key={day.date} className="flex flex-1 justify-center">
-            <span className="font-mono text-[9px] text-[#8C857D] tabular-nums">
-              {i % tickEvery === 0 ? Number(day.date.slice(8, 10)) : ''}
-            </span>
-          </div>
+      {/* Absolutely positioned, NOT one flex cell per day.
+          As a flex row each label sat in a cell `(width - gaps) / n` wide — 3px
+          on a 90-day window — so a two-digit number overflowed its cell and the
+          last one escaped the panel entirely. Position is a percentage of the
+          series instead, which is independent of how many days there are. */}
+      <div className="relative h-[12px]">
+        {ticks.map(({ index, label }) => (
+          <span
+            key={index}
+            className="absolute -translate-x-1/2 font-mono text-[9px] text-[#8C857D] tabular-nums"
+            style={{ left: `${((index + 0.5) / series.length) * 100}%` }}
+          >
+            {label}
+          </span>
         ))}
       </div>
     </div>

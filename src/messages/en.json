@@ -2885,9 +2885,8 @@
       "title": "When your audience shows up",
       "subtitle": "Engagement rate by slot, over the selected window.",
       "band": "{from}–{to}",
-      "cell": "{rate}% across {posts, plural, =1 {1 post} other {# posts}}",
+      "cell": "{rate} across {posts, plural, =1 {1 post} other {# posts}}",
       "cellEmpty": "You have not published in this slot.",
-      "best": "{day} {from}:00–{to}:00 is your strongest slot.",
       "day": {
         "mon": "M",
         "tue": "T",
