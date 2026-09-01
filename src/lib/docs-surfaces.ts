@@ -20,19 +20,34 @@ import { getMessages, createTranslator } from '@/lib/translations'
  * added under `docs/` with no entry here fails, and an entry pointing at a
  * directory that no longer exists fails too.
  */
+export type DocsGroup = 'ways' | 'rules' | 'more'
+
 export interface DocsSurface {
   href: string
   /** Key under `docsIndex.surfaces` for the name, lede and card meta. */
   key: string
   icon: LucideIcon
+  /**
+   * Which heading this sits under on `/docs`.
+   *
+   * The index used to be one flat grid of cards under a headline that said
+   * "Three ways to drive Antwork" while listing five — and only two of the five
+   * are a way to drive anything. Grouping is what makes the count true and
+   * stops the fifth card reading as a hole in a two-column grid.
+   */
+  group: DocsGroup
   children?: ReadonlyArray<{ href: string; key: string }>
 }
+
+/** Group order on the index. */
+export const DOCS_GROUPS: ReadonlyArray<DocsGroup> = ['ways', 'rules', 'more']
 
 export const DOCS_SURFACES: ReadonlyArray<DocsSurface> = [
   {
     href: '/docs/mcp',
     key: 'mcp',
     icon: BookOpen,
+    group: 'ways',
     children: [
       { href: '/docs/mcp', key: 'mcpConnect' },
       { href: '/docs/mcp/auth', key: 'mcpAuth' },
@@ -40,10 +55,10 @@ export const DOCS_SURFACES: ReadonlyArray<DocsSurface> = [
       { href: '/docs/mcp/troubleshooting', key: 'mcpTroubleshooting' },
     ],
   },
-  { href: '/docs/cli', key: 'cli', icon: Terminal },
-  { href: '/docs/platforms', key: 'platforms', icon: Layers },
-  { href: '/docs/limits', key: 'limits', icon: Gauge },
-  { href: '/docs/skills', key: 'skills', icon: Puzzle },
+  { href: '/docs/cli', key: 'cli', icon: Terminal, group: 'ways' },
+  { href: '/docs/platforms', key: 'platforms', icon: Layers, group: 'rules' },
+  { href: '/docs/limits', key: 'limits', icon: Gauge, group: 'rules' },
+  { href: '/docs/skills', key: 'skills', icon: Puzzle, group: 'more' },
 ]
 
 /** Every docs URL, flat, in reading order. Drives prev/next. */

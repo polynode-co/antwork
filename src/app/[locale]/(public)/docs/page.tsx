@@ -7,7 +7,7 @@ import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/li
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { raisedCardClass } from '@/components/ui/raised-button'
-import { DOCS_SURFACES } from '@/lib/docs-surfaces'
+import { DOCS_GROUPS, DOCS_SURFACES } from '@/lib/docs-surfaces'
 
 export const revalidate = 3600
 
@@ -24,10 +24,17 @@ export const revalidate = 3600
  *
  * Deliberately a directory, not a landing page, and NOT built on
  * `DocsPageLayout`. That frame is a spec sheet: hero, sticky table-of-contents
- * rail, numbered sections. An index of four cards has no sections to number,
- * and a rail listing them twice is chrome pretending to be navigation. The
- * cards use `raisedCardClass` and the surface tokens, so it is the same design
+ * rail, numbered sections. An index has no sections of its own to number, and
+ * an in-page rail listing the same cards again is chrome pretending to be
+ * navigation — the sidebar in `docs/layout.tsx` is the navigation. The cards
+ * use `raisedCardClass` and the surface tokens, so it is the same design
  * language as its children without wearing their layout.
+ *
+ * It DID wear a landing page for a while: a 74px split headline reading "Three
+ * ways to drive Antwork" above five cards, only two of which are a way to drive
+ * anything, and a fifth card orphaned in a two-column grid. The headline is
+ * true now, the type is at the same scale as every other page in the section,
+ * and the cards sit under three headings that say what each group is for.
  *
  * The surface list is the ONE hand-maintained thing here, which is why
  * `docs-index-coverage.test.ts` fails when a `/docs/*` route exists that no
@@ -73,60 +80,73 @@ export default async function DocsIndexPage({
   const t = createTranslator(messages, 'docsIndex')
 
   return (
-    <div className="bg-paper text-ink min-h-screen">
+    <>
+      <section className="pt-10 md:pt-12 pb-9 md:pb-11 border-b border-rule flex flex-col gap-5">
+        <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+          {t('eyebrow')}
+        </span>
+        <h1 className="font-ibm-plex text-[34px] md:text-[46px] font-bold leading-[1.05] tracking-[-0.01em] text-ink">
+          {t('titleLead')} <span className="text-flame">{t('titleAccent')}</span>
+        </h1>
+        <p className="font-sans text-[16px] md:text-[17px] leading-[27px] text-ink-soft max-w-[640px]">
+          {t('lede')}
+        </p>
+      </section>
 
-      <main>
-        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-20">
-          <div className="flex items-baseline gap-4 mb-7">
-            <span className="font-mono text-[12px] font-bold tracking-[0.28em] text-flame uppercase">
-              {t('eyebrow')}
-            </span>
-            <span className="grow h-px bg-rule-soft" />
-          </div>
+      <div className="flex flex-col gap-12 md:gap-14 pt-10 md:pt-11 pb-16 md:pb-[72px]">
+        {DOCS_GROUPS.map((group) => {
+          const surfaces = DOCS_SURFACES.filter((s) => s.group === group)
+          if (surfaces.length === 0) return null
+          return (
+            <section key={group} className="flex flex-col gap-5">
+              {/* Same head motif as every page beneath this one: mono ordinal,
+                  title, ink rule. */}
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pb-1 border-b-[1.5px] border-ink">
+                <span className="font-mono text-[12px] font-semibold text-flame">
+                  {String(DOCS_GROUPS.indexOf(group) + 1).padStart(2, '0')}
+                </span>
+                <h2 className="flex-1 min-w-0 font-ibm-plex text-[22px] md:text-[27px] font-bold leading-tight text-ink">
+                  {t(`groups.${group}`)}
+                </h2>
+              </div>
 
-          <div className="flex flex-col gap-6 max-w-[900px]">
-            <h1 className="text-[42px] md:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.035em] leading-[0.98]">
-              {t('titleLead')} <span className="text-flame">{t('titleAccent')}</span>
-            </h1>
-            <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-ink-soft max-w-[52ch]">
-              {t('lede')}
-            </p>
-          </div>
-        </section>
-
-        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-16 pb-24 md:pb-28">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-[1000px]">
-            {DOCS_SURFACES.map((s) => {
-              const Icon = s.icon
-              return (
-                <Link
-                  key={s.href}
-                  href={s.href as never}
-                  className={raisedCardClass('group bg-paper p-7 flex flex-col gap-4')}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon aria-hidden strokeWidth={1.75} className="w-5 h-5 shrink-0 text-flame" />
-                    <h2 className="font-semibold text-[20px] tracking-[-0.02em]">
-                      {t(`surfaces.${s.key}.name`)}
-                    </h2>
-                  </div>
-                  <p className="font-sans text-[14.5px] leading-[1.65] text-ink-soft">
-                    {t(`surfaces.${s.key}.lede`)}
-                  </p>
-                  <span className="font-mono text-[11px] tracking-[0.08em] text-ink-muted">
-                    {t(`surfaces.${s.key}.meta`)}
-                  </span>
-                  <span className="mt-auto pt-2 inline-flex items-center gap-2 font-sans text-[13px] font-semibold text-ink">
-                    {t('readCta')}
-                    <ArrowRight className="w-4 h-4 text-flame transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </Link>
-              )
-            })}
-          </div>
-        </section>
-      </main>
-
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {surfaces.map((s) => {
+                  const Icon = s.icon
+                  return (
+                    <Link
+                      key={s.href}
+                      href={s.href as never}
+                      className={raisedCardClass('group bg-paper p-6 flex flex-col gap-3.5')}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Icon
+                          aria-hidden
+                          strokeWidth={1.75}
+                          className="w-[18px] h-[18px] shrink-0 text-flame"
+                        />
+                        <h3 className="font-sans font-semibold text-[17px] tracking-[-0.01em]">
+                          {t(`surfaces.${s.key}.name`)}
+                        </h3>
+                      </div>
+                      <p className="font-sans text-[14px] leading-[23px] text-ink-soft">
+                        {t(`surfaces.${s.key}.lede`)}
+                      </p>
+                      <span className="font-mono text-[10px] tracking-[0.08em] text-ink-muted">
+                        {t(`surfaces.${s.key}.meta`)}
+                      </span>
+                      <span className="mt-auto pt-1 inline-flex items-center gap-2 font-sans text-[12.5px] font-semibold text-ink">
+                        {t('readCta')}
+                        <ArrowRight className="w-3.5 h-3.5 text-flame transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </Link>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })}
+      </div>
 
       <StructuredData
         data={breadcrumbStructuredData([
@@ -134,6 +154,6 @@ export default async function DocsIndexPage({
           { name: t('eyebrow'), url: `${siteConfig.url}/docs` },
         ])}
       />
-    </div>
+    </>
   )
 }

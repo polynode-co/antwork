@@ -7977,9 +7977,9 @@
       "description": "Developer documentation for Antwork: the MCP server with its tool catalogue and OAuth, the CLI for posting from a terminal, and what every platform accepts."
     },
     "eyebrow": "Docs",
-    "titleLead": "Three ways to",
-    "titleAccent": "drive Antwork",
-    "lede": "From the AI assistant you already use, or from your terminal. Both speak to the same server, see the same data, and are held to the same platform limits.",
+    "titleLead": "Two ways in,",
+    "titleAccent": "one server",
+    "lede": "Connect the assistant you already use, or install the CLI. Both talk to the same server, see the same data, and hit the same platform limits.",
     "readCta": "Read the docs",
     "surfaces": {
       "mcp": {
@@ -8022,6 +8022,11 @@
         "lede": "An open-source Claude Code plugin that wraps the MCP tools in higher-level workflows: drafting, calendars, campaigns, audits.",
         "meta": "MIT · install in one command"
       }
+    },
+    "groups": {
+      "ways": "Connect it",
+      "rules": "What both are held to",
+      "more": "Going further"
     }
   },
   "docsLimits": {

@@ -165,7 +165,12 @@ function DocsNavEntry({
   const groupCurrent = hasChildren
     ? pathname === group.href || pathname.startsWith(`${group.href}/`)
     : pathname === group.href
-  const [expanded, setExpanded] = useState(groupCurrent)
+  // Open by default, everywhere. It opened only for the group you were already
+  // inside, which meant the four MCP pages were invisible from `/docs`, the CLI
+  // page, and everywhere else — a reader had to know they existed to find the
+  // control that reveals them. One group and four children is not a tree that
+  // needs hiding; the toggle stays for anyone who wants the rail shorter.
+  const [expanded, setExpanded] = useState(true)
   const rowClass = (current: boolean) =>
     cn(
       'flex-1 min-w-0 px-2.5 py-[7px] rounded-[3px] font-sans text-[13px] leading-[18px] transition-colors',
