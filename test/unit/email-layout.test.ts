@@ -127,6 +127,26 @@ describe('platform names', () => {
   })
 })
 
+describe('the signature avatar', () => {
+  /**
+   * `profile.jpg` is 7952x4472. Rendering it at 40x40 squashed the face in
+   * every email that carried a sign-off, and no mail client crops for you.
+   */
+  it('declares the portrait source at its own ratio, not a forced square', () => {
+    const html = renderWelcomeEmail('en', 'Iker').html
+    expect(html).toContain('profile-croped.jpg')
+    expect(html).not.toContain('profile.jpg"')
+
+    const img = html.match(/<img[^>]*profile-croped\.jpg[^>]*>/)?.[0] ?? ''
+    const width = Number(img.match(/width="(\d+)"/)?.[1])
+    const height = Number(img.match(/height="(\d+)"/)?.[1])
+    // The source is 2344x2776. Rounded to whole pixels at this size, 34x40 is
+    // the closest the ratio gets; what matters is that it is not 1:1.
+    expect(width).not.toBe(height)
+    expect(width / height).toBeCloseTo(2344 / 2776, 1)
+  })
+})
+
 describe('the welcome email', () => {
   it('keeps its subject per locale', () => {
     expect(renderWelcomeEmail('en', 'Iker').subject).toBe('welcome to antwork')

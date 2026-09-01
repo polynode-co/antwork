@@ -177,14 +177,20 @@ export function emailButtonPair(primary: string, secondary: string): string {
 
 /**
  * The sign-off. Every user-facing email is from a person, and the avatar is the
- * cheapest way to say so — square, hairline-ruled, matching the app's cards
- * rather than the round avatar the old emails used.
+ * cheapest way to say so — hairline-ruled and square-cornered, matching the
+ * app's cards rather than the round avatar the old emails used.
+ *
+ * `profile-croped.jpg`, not `profile.jpg`: the latter is the 7952x4472
+ * landscape original, and no mail client crops for you. Forced into a 40x40 box
+ * it renders as a squashed face. The dimensions here are the portrait's real
+ * 2344x2776 ratio scaled down, so nothing is distorted. `object-fit` is not the
+ * fix — Gmail's web client ignores it, which is where it matters most.
  */
 export function emailSignature(): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;">
   <tr>
-    <td width="40" style="padding-right:12px;">
-      <img src="https://antwork.io/profile.jpg" alt="Iker" width="40" height="40" style="display:block;width:40px;height:40px;border:1px solid ${rule};" />
+    <td width="34" style="padding-right:12px;">
+      <img src="https://antwork.io/profile-croped.jpg" alt="Iker" width="34" height="40" style="display:block;width:34px;height:40px;border:1px solid ${rule};" />
     </td>
     <td style="font-family:${SANS};font-size:13px;line-height:1.4;color:${ink};">
       <strong style="font-weight:600;">Iker</strong><br />
