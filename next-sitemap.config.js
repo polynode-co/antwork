@@ -104,13 +104,26 @@ module.exports = {
     '/en/verify-email',
     '/en/blog',
     '/en/blog/*',
-    // Exclude verify-email from all locales
+    // Every auth surface serves `noindex, nofollow`, so none of them belong in
+    // the sitemap either. A noindexed URL in a sitemap is a contradiction: it
+    // asks Google to crawl a page whose only instruction is to go away. These
+    // were absent by accident (route discovery never reached them) rather than
+    // by rule; now that robots.txt no longer blocks them, make it a rule.
+    // `/en/login` and `/en/verify-email` are already excluded above as default-
+    // locale duplicates.
     '/verify-email',
     '/es/verify-email',
-    // Exclude OAuth consent pages (noindex)
     '/oauth/*',
     '/en/oauth/*',
     '/es/oauth/*',
+    '/login',
+    '/es/login',
+    '/reset-password',
+    '/en/reset-password',
+    '/es/reset-password',
+    '/auth/*',
+    '/en/auth/*',
+    '/es/auth/*',
   ],
   robotsTxtOptions: {
     policies: [
@@ -161,11 +174,15 @@ module.exports = {
             '/settings/*',
             '/usage',
             '/data-deletion-status',
-            '/verify-email',
-            '/oauth/*',
-            '/reset-password',
-            '/auth/*',
-            '/login',
+            // The auth surfaces (/login, /reset-password, /verify-email,
+            // /auth/*, /oauth/*) are deliberately NOT disallowed here. They
+            // each serve `noindex, nofollow`, and a crawler blocked in
+            // robots.txt never fetches the page, so it never reads that tag --
+            // leaving the URL eligible for link-only indexing with no way to
+            // drop out. Two conflicting signals cancelled each other; the meta
+            // tag is the one that actually de-indexes, so it wins alone.
+            // These patterns were also anchored at the root, so they never
+            // matched the localized `/en/...` and `/es/...` copies anyway.
           ],
         } : {
           disallow: ['/'],
