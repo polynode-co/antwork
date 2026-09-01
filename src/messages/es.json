@@ -630,39 +630,6 @@
         "paragraph3": "Así que construí Antwork, un agente IA que aprende tu voz de marca desde tu web, tus cuentas sociales conectadas y tus datos de rendimiento. No solo genera posts. Entiende tu marca y te ayuda a gestionar toda tu presencia en redes sociales en 8+ plataformas."
       }
     },
-    "socialProof": {
-      "trustedBy": "Confiado por",
-      "trustedByHighlight": "1,000+",
-      "trustedBySuffix": "marcas, agencias y fundadores SaaS",
-      "stats": [
-        {
-          "label": "Usuarios Activos",
-          "sublabel": null
-        },
-        {
-          "label": "Posts Creados",
-          "sublabel": null
-        },
-        {
-          "label": "Ahorradas por cliente por semana",
-          "sublabel": "Promedio de agencias"
-        }
-      ],
-      "trustBadges": [
-        {
-          "text": "Seguro y Encriptado",
-          "description": "Seguridad de nivel empresarial"
-        },
-        {
-          "text": "Cumple con GDPR",
-          "description": "Tus datos están protegidos"
-        },
-        {
-          "text": "Cancela en Cualquier Momento",
-          "description": "Sin contratos a largo plazo"
-        }
-      ]
-    },
     "aiContentDemo": {
       "title": "Chatea con la IA para refinar tu contenido en tiempo real",
       "postPreview": "Vista Previa del Post",
@@ -8101,6 +8068,48 @@
       "platforms": "Especificaciones",
       "pricing": "Precios",
       "mcp": "MCP"
+    }
+  },
+  "testimonialForm": {
+    "meta": {
+      "title": "Cuenta tu experiencia con Antwork",
+      "description": "Cuéntanos qué cambió Antwork en tu forma de publicar."
+    },
+    "eyebrow": "TESTIMONIO",
+    "title": "¿Qué ha cambiado para ti?",
+    "intro": "Si Antwork te ha facilitado algo, un par de frases con tus palabras valen más que cualquier cosa que podamos escribir nosotros. Las leemos todas.",
+    "optional": "(opcional)",
+    "fields": {
+      "text": "Tus palabras",
+      "rating": "¿Qué tal va?",
+      "name": "Nombre",
+      "email": "Email",
+      "role": "Cargo",
+      "company": "Empresa"
+    },
+    "placeholders": {
+      "text": "¿Qué hacías antes y cómo es ahora?",
+      "role": "Fundador"
+    },
+    "hints": {
+      "text": "Entre {min} y {max} caracteres. Mejor concreto que entusiasta."
+    },
+    "ratingOf": "{value} de 5",
+    "consent": "Puede que lo mostremos en antwork.io con tu nombre, cargo y empresa. No publicamos nada sin revisarlo antes, y tu email nunca se publica.",
+    "submit": "Enviar",
+    "success": "Gracias. De verdad.",
+    "thanksTitle": "Gracias.",
+    "thanksBody": "Es más útil de lo que parece. Si queremos ponerlo en la web, te lo consultamos antes.",
+    "rateLimited": "Son varios envíos en poco tiempo. Inténtalo un poco más tarde.",
+    "error": "No se ha enviado. Inténtalo de nuevo en un momento.",
+    "errors": {
+      "name": "Un nombre, hasta {max} caracteres.",
+      "email": "Ese email no parece correcto.",
+      "role": "El cargo puede tener hasta {max} caracteres.",
+      "company": "La empresa puede tener hasta {max} caracteres.",
+      "linkUrl": "Ese enlace es demasiado largo (máx. {max} caracteres).",
+      "text": "Un poco más, por favor: al menos {min} caracteres.",
+      "rating": "Elige una valoración del 1 al 5."
     }
   }
 }

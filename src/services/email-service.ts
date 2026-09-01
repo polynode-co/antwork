@@ -64,6 +64,16 @@ export interface ContactMessageData {
   type: string;
 }
 
+export interface TestimonialNotificationData {
+  id: string;
+  name: string;
+  email: string | null;
+  role: string | null;
+  company: string | null;
+  rating: number | null;
+  text: string;
+}
+
 export interface WelcomeEmailData {
   email: string;
   displayName: string;
@@ -304,6 +314,61 @@ export class EmailService {
     } catch (error) {
       console.error('❌ Failed to send data deletion confirmation email:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Tell the operator a testimonial is waiting.
+   *
+   * Carries the full text, because the decision is "is this real and do I want
+   * it on the landing page", and that is answerable from the email itself. It
+   * ends with the exact command that publishes it: approval is a token-guarded
+   * POST rather than a link, so that a mail scanner prefetching a URL can never
+   * publish a stranger's words. See the admin route for that reasoning.
+   */
+  static async sendTestimonialNotification(data: TestimonialNotificationData): Promise<void> {
+    const env = process.env.NEXT_PUBLIC_ENV || 'dev';
+    const appUrl = process.env.APP_URL || 'https://antwork.io';
+    const attribution = [data.role, data.company].filter(Boolean).join(', ') || '—';
+    const stars = data.rating ? '★'.repeat(data.rating) + '☆'.repeat(5 - data.rating) : '—';
+    const escape = (value: string) =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const html = `
+      <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;color:#1A1A1A">
+        <p style="font-size:13px;color:#777;margin:0 0 18px">New testimonial awaiting approval (${escape(env)})</p>
+        <blockquote style="margin:0 0 18px;padding:16px 18px;background:#FAF7F1;border-left:3px solid #FF6D1F;font-size:15px;line-height:1.6">
+          ${escape(data.text)}
+        </blockquote>
+        <p style="font-size:14px;margin:0 0 4px"><strong>${escape(data.name)}</strong></p>
+        <p style="font-size:13px;color:#777;margin:0 0 4px">${escape(attribution)}</p>
+        <p style="font-size:13px;color:#777;margin:0 0 4px">Rating: ${stars}</p>
+        <p style="font-size:13px;color:#777;margin:0 0 18px">Contact: ${escape(data.email || 'not given')}</p>
+        <p style="font-size:13px;color:#777;margin:0 0 6px">Publish it:</p>
+        <pre style="font-size:12px;background:#F4F1EB;padding:12px;overflow-x:auto;border-radius:4px">curl -X POST ${escape(appUrl)}/api/admin/testimonials/${escape(data.id)} \\
+  -H "x-admin-token: $ADMIN_API_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"action":"approve"}'</pre>
+      </div>
+    `;
+
+    try {
+      const resend = this.getResendClient();
+      await resend.emails.send({
+        from: this.fromEmail,
+        replyTo: this.replyToEmail,
+        to: this.adminEmail,
+        subject: `\u{1F4AC} New testimonial from ${data.name}`,
+        html,
+      });
+    } catch (error) {
+      // Reported: a testimonial can sit unnoticed in the queue indefinitely,
+      // and nothing else in the product would surface that. The submission
+      // itself is already saved, so this never fails the visitor's request.
+      await reportServerError(error, 'email.testimonialNotification');
     }
   }
 

@@ -3,7 +3,7 @@ import Image from 'next/image'
 import { Star } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { raisedCardClass } from '@/components/ui/raised-button'
-import { getWallTestimonials, type WallTestimonial } from '@/lib/senja'
+import { getWallTestimonials, type WallTestimonial } from '@/lib/testimonials'
 
 function Initials({ name }: { name: string }) {
   const initials = name

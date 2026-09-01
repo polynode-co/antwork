@@ -134,6 +134,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Testimonials collection
+    match /testimonials/{testimonialId} {
+      // Server-only, both ways. Submissions arrive through /api/testimonials
+      // and are read back by the landing page through the Admin SDK, so no
+      // client ever needs access — and `approved` is the only thing standing
+      // between a stranger's text and the landing page. A client-writable
+      // `approved` would be a self-publish button.
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;
