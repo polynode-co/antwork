@@ -8056,19 +8056,13 @@
     }
   },
   "testimonialForm": {
-    "meta": {
-      "title": "Share your Antwork story",
-      "description": "Tell us what Antwork changed about how you post."
-    },
     "eyebrow": "TESTIMONIAL",
     "title": "What changed for you?",
     "intro": "If Antwork made something easier, a couple of sentences in your own words is worth more to us than anything we could write about ourselves. We read every one.",
-    "optional": "(optional)",
     "fields": {
       "text": "Your words",
       "rating": "How is it going?",
       "name": "Name",
-      "email": "Email",
       "role": "Role",
       "company": "Company"
     },
@@ -8077,24 +8071,26 @@
       "role": "Founder"
     },
     "hints": {
-      "text": "Between {min} and {max} characters. Specific beats glowing."
+      "text": "At least {min} characters. Specific beats glowing."
     },
     "ratingOf": "{value} out of 5",
     "consent": "We may show this on antwork.io with your name, role and company. Nothing goes up until we have reviewed it, and your email is never published.",
     "submit": "Send it",
     "success": "Thank you. Genuinely.",
     "thanksTitle": "Thank you.",
-    "thanksBody": "That is more useful than you might think. If we want to put it on the site we will check with you first.",
+    "thanksBody": "That is more useful than you might think. If we want to put it on the site we will check with you first. Coming back here lets you rewrite it.",
     "rateLimited": "That is a few submissions in a short time. Try again a little later.",
     "error": "That did not send. Try again in a moment.",
     "errors": {
       "name": "A name, up to {max} characters.",
-      "email": "That email address does not look right.",
       "role": "Role can be up to {max} characters.",
       "company": "Company can be up to {max} characters.",
       "linkUrl": "That link is too long (max {max} characters).",
       "text": "A little more, please: at least {min} characters.",
       "rating": "Pick a rating from 1 to 5."
+    },
+    "attribution": {
+      "intro": "How you will be credited if we publish it. Both are prefilled from your account, and both can be changed."
     }
   }
 }

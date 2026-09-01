@@ -13,6 +13,10 @@ const AUTH_ONLY_ROUTE_PATTERNS = [
   '/workspace/new',
   '/billing',
   '/home',
+  // Leaving a testimonial is a favour to us, not a feature to be entitled to.
+  // Gating it on billing would bounce exactly the people worth hearing from —
+  // anyone whose paid accounts lapsed — to the billing page instead.
+  '/testimonial',
 ] as const;
 
 /**

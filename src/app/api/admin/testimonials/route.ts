@@ -99,6 +99,9 @@ export async function POST(request: NextRequest) {
     company: str(body.company) || null,
     linkUrl: str(body.linkUrl) || null,
     email: str(body.email) || null,
+    // Manual entries have no account behind them; that is the point of the
+    // path, and `uid: null` is what records it.
+    uid: null,
     locale: str(body.locale) === 'es' ? 'es' : 'en',
     source: 'manual',
     approved,

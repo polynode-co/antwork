@@ -1,26 +1,34 @@
 /**
  * The guards in front of the testimonial endpoint.
  *
- * This route is open to strangers and the text it accepts is destined for the
- * landing page, so two things are worth pinning: which requests reach the
- * write, and — the one that actually matters — that nothing arriving here can
- * publish itself. `approved` is the only gate between a stranger's words and
- * the front page, and the route must set it to false whatever the body says.
+ * The endpoint is signed in only, which replaced a honeypot, a fill timer and
+ * a per-IP rate limit. Two things are worth pinning as a result: that an
+ * unauthenticated caller gets nothing, and that nothing arriving here can
+ * publish itself. `approved` is the only gate between someone's words and the
+ * landing page, and the route must set it false whatever the body says.
  *
- * Firestore and the notification email are both mocked. What is under test is
- * the shape of what reaches them.
+ * The document ID is the caller's UID, so a person has exactly one testimonial
+ * and resubmitting replaces it. That is asserted directly, because it is the
+ * reason no duplicate handling exists anywhere else.
  */
 
+import { NextResponse } from 'next/server'
 import { POST } from '@/app/api/testimonials/route'
 import { EmailService } from '@/services/email-service'
-import { getAdminDb } from '@/lib/firebase-admin'
+import { verifyAuthOrRespond } from '@/lib/api-auth'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
 
-const add = jest.fn(async () => ({ id: 'doc-1' }))
+type WrittenDoc = Record<string, unknown>
+const set = jest.fn(async (_doc: WrittenDoc) => undefined)
+const doc = jest.fn(() => ({ set, get: async () => ({ data: () => ({ email: 'marta@estudio.example' }) }) }))
+const collection = jest.fn(() => ({ doc }))
 
 jest.mock('@/lib/firebase-admin', () => ({
-  getAdminDb: jest.fn(() => ({ collection: () => ({ add }) })),
+  getAdminDb: jest.fn(() => ({ collection })),
+}))
+jest.mock('@/lib/api-auth', () => ({
+  verifyAuthOrRespond: jest.fn(async () => ({ userId: 'uid-123' })),
 }))
 jest.mock('@/services/email-service', () => ({
   EmailService: { sendTestimonialNotification: jest.fn(async () => undefined) },
@@ -32,79 +40,75 @@ jest.mock('@/lib/api-error', () => ({
 }))
 
 const notify = EmailService.sendTestimonialNotification as jest.Mock
+const auth = verifyAuthOrRespond as jest.Mock
 
 const VALID = {
   name: 'Marta Ruiz',
-  email: 'marta@estudio.example',
   role: 'Founder',
   company: 'Estudio',
-  text: 'I used to spend Sunday evening scheduling a week of posts. Now it is one message and I go and do something else entirely.',
+  text: 'I used to spend Sunday evening scheduling a week of posts. Now it is one message and I go do something else entirely.',
   rating: 5,
-  elapsedMs: 30_000,
 }
 
-// Each test gets its own IP so the limiter's per-key counting does not leak
-// between them.
-let ipCounter = 0
-const post = (body: unknown, ip = `198.51.100.${++ipCounter}`) =>
+const post = (body: unknown) =>
   POST({
     json: async () => body,
-    headers: new Headers({ 'x-forwarded-for': ip }),
+    headers: new Headers(),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any)
+
+/** The doc written by the first successful call. */
+const written = (): WrittenDoc => set.mock.calls[0]![0]
 
 describe('POST /api/testimonials', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     __resetRateLimitForTests()
+    auth.mockResolvedValue({ userId: 'uid-123' })
   })
 
   it('stores a valid testimonial', async () => {
     const res = await post(VALID)
     expect(res.status).toBe(200)
-    expect(add).toHaveBeenCalledTimes(1)
-    expect(add).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Marta Ruiz', role: 'Founder', rating: 5, source: 'form' })
-    )
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(written()).toMatchObject({ name: 'Marta Ruiz', role: 'Founder', rating: 5, source: 'form' })
   })
 
-  // The load-bearing one. Everything else here is hygiene; this is the gate.
+  it('refuses an unauthenticated caller', async () => {
+    // A real NextResponse, because the route branches on `instanceof
+    // NextResponse` — the same shape `verifyAuthOrRespond` returns and the
+    // pattern every other authed route in the app uses.
+    auth.mockResolvedValueOnce(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
+    const res = await post(VALID)
+    expect(res.status).toBe(401)
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  // The load-bearing one. Everything else is hygiene; this is the gate.
   it('stores as unapproved even when the body asks to be approved', async () => {
     await post({ ...VALID, approved: true, approvedAt: new Date() })
-    expect(add).toHaveBeenCalledWith(
-      expect.objectContaining({ approved: false, approvedAt: null })
-    )
+    expect(written()).toMatchObject({ approved: false, approvedAt: null })
   })
 
   it('cannot be talked into a manual source', async () => {
-    // `source` distinguishes what we transcribed from what a stranger sent.
     await post({ ...VALID, source: 'manual' })
-    expect(add).toHaveBeenCalledWith(expect.objectContaining({ source: 'form' }))
+    expect(written()).toMatchObject({ source: 'form' })
   })
 
-  it('swallows a filled honeypot without storing', async () => {
-    const res = await post({ ...VALID, website: 'https://acme.example' })
-    // 200, not 400: a bot that learns which shape gets rejected can adapt.
-    expect(res.status).toBe(200)
-    expect(add).not.toHaveBeenCalled()
+  it('keys the document on the caller UID so a person has exactly one', async () => {
+    await post(VALID)
+    expect(doc).toHaveBeenCalledWith('uid-123')
+    expect(written()).toMatchObject({ uid: 'uid-123' })
   })
 
-  it('swallows a submit that arrived too fast to have been written', async () => {
-    const res = await post({ ...VALID, elapsedMs: 200 })
-    expect(res.status).toBe(200)
-    expect(add).not.toHaveBeenCalled()
-  })
-
-  it('rejects a direct POST that omits the fill time entirely', async () => {
-    const { elapsedMs: _drop, ...noTiming } = VALID
-    await post(noTiming)
-    expect(add).not.toHaveBeenCalled()
+  it('takes the email from the account and ignores one in the body', async () => {
+    await post({ ...VALID, email: 'attacker@example.com' })
+    expect(written()).toMatchObject({ email: 'marta@estudio.example' })
   })
 
   it.each([
     ['a missing name', { name: '' }, 'name'],
     ['a name past the limit', { name: 'x'.repeat(101) }, 'name'],
-    ['an address that is not one', { email: 'not-an-address' }, 'email'],
     ['a role past the limit', { role: 'x'.repeat(81) }, 'role'],
     ['a company past the limit', { company: 'x'.repeat(81) }, 'company'],
     ['a testimonial too short to be one', { text: 'great!' }, 'text'],
@@ -115,23 +119,18 @@ describe('POST /api/testimonials', () => {
     const res = await post({ ...VALID, ...patch })
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'invalid_fields', field })
-    expect(add).not.toHaveBeenCalled()
+    expect(set).not.toHaveBeenCalled()
   })
 
-  it('accepts a testimonial with no email, role or company', async () => {
-    // Only words and a name are required; the rest is a nicety, and demanding
-    // an address turns away someone who was willing to say something kind.
-    const res = await post({ name: 'Ana', text: 'x'.repeat(60), elapsedMs: 30_000 })
+  it('accepts a testimonial with no role or company', async () => {
+    const res = await post({ name: 'Ana', text: 'x'.repeat(60) })
     expect(res.status).toBe(200)
-    expect(add).toHaveBeenCalledWith(
-      expect.objectContaining({ email: null, role: null, company: null, rating: null })
-    )
+    expect(written()).toMatchObject({ role: null, company: null, rating: null })
   })
 
   it('accepts text of exactly the minimum length', async () => {
     const res = await post({ ...VALID, text: 'x'.repeat(TESTIMONIAL_LIMITS.text.min) })
     expect(res.status).toBe(200)
-    expect(add).toHaveBeenCalledTimes(1)
   })
 
   it('refuses text one character short of the minimum', async () => {
@@ -147,23 +146,15 @@ describe('POST /api/testimonials', () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any)
     expect(res.status).toBe(400)
-    expect(add).not.toHaveBeenCalled()
+    expect(set).not.toHaveBeenCalled()
   })
 
-  it('rate limits a repeating sender and says how long to wait', async () => {
-    const ip = '203.0.113.52'
-    for (let i = 0; i < 3; i++) expect((await post(VALID, ip)).status).toBe(200)
-
-    const refused = await post(VALID, ip)
+  it('bounds a runaway client rather than letting it spend writes in a loop', async () => {
+    for (let i = 0; i < 10; i++) expect((await post(VALID)).status).toBe(200)
+    const refused = await post(VALID)
     expect(refused.status).toBe(429)
     expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0)
-    expect(add).toHaveBeenCalledTimes(3)
-  })
-
-  it("does not let one sender consume another sender's budget", async () => {
-    const ip = '203.0.113.53'
-    for (let i = 0; i < 4; i++) await post(VALID, ip)
-    expect((await post(VALID, '203.0.113.54')).status).toBe(200)
+    expect(set).toHaveBeenCalledTimes(10)
   })
 
   it('still succeeds when the notification email fails', async () => {
@@ -175,9 +166,8 @@ describe('POST /api/testimonials', () => {
   })
 
   it('reports a failed write rather than claiming success', async () => {
-    add.mockRejectedValueOnce(new Error('firestore unavailable'))
+    set.mockRejectedValueOnce(new Error('firestore unavailable'))
     const res = await post(VALID)
     expect(res.status).toBe(500)
-    expect(getAdminDb).toHaveBeenCalled()
   })
 })

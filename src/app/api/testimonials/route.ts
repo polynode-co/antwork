@@ -1,59 +1,56 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { EmailService } from '@/services/email-service';
-import { callerIp, rateLimit } from '@/lib/rate-limit';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { rateLimit } from '@/lib/rate-limit';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { TESTIMONIALS_COLLECTION, type TestimonialDoc } from '@/lib/testimonials';
 import { TESTIMONIAL_LIMITS, type TestimonialField } from '@/lib/testimonial-limits';
 
 /**
- * Testimonial submission.
+ * Testimonial submission. Signed in only.
  *
- * Public and unauthenticated, and the text it accepts is destined for the
- * landing page — so it carries the same three cheap checks as the contact form
- * (`src/app/api/contact/route.ts`), in increasing order of cost:
+ * This used to be a public form behind a honeypot, a fill timer and a per-IP
+ * rate limit. Requiring a session replaces all three with something stronger
+ * and simpler: the words on the landing page now provably come from an account
+ * with real usage behind it, rather than from anyone who found the URL. An
+ * anonymous form cannot tell a customer from a competitor.
  *
- * 1. A honeypot field the form renders hidden. A human never fills it.
- * 2. A minimum fill time. Writing a testimonial takes longer than a script does.
- * 3. A per-IP rate limit, held in this instance's memory.
+ * It also makes the form shorter rather than longer. The email is taken from
+ * the verified token and never from the body, and the name defaults to the
+ * profile, so the only thing anyone has to write is the testimonial itself.
  *
- * None of the three is a security boundary. The boundary is `approved: false`:
- * nothing submitted here reaches production until it is approved through the
- * admin route, so the worst a flood achieves is junk in a collection nobody
- * renders. That is the whole reason this endpoint can stay open to strangers.
+ * The document ID is the user's UID, so a person has exactly one testimonial.
+ * Submitting again replaces it and returns it to the review queue, which is
+ * both the natural "edit mine" behaviour and the reason no duplicate handling
+ * is needed anywhere else.
+ *
+ * People who are not users - someone who churned, or praise from a tweet -
+ * come in through the admin route as `source: 'manual'`.
  */
 
 export const dynamic = 'force-dynamic';
 
-/** A testimonial takes longer to write than a contact message. */
-const MIN_FILL_MS = 5_000;
-
-const RATE_LIMIT = { count: 3, windowMs: 30 * 60 * 1_000 };
-
-/** Deliberately loose; see the note in the contact route. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
+/**
+ * Not an anti-abuse control: a session is that. This only bounds a runaway
+ * client from spending Firestore writes in a loop.
+ */
+const RATE_LIMIT = { count: 10, windowMs: 10 * 60 * 1_000 };
 
 type Body = {
   name?: unknown;
-  email?: unknown;
   role?: unknown;
   company?: unknown;
   linkUrl?: unknown;
   text?: unknown;
   rating?: unknown;
-  /** Honeypot. Rendered hidden; anything here means a bot filled it. */
-  website?: unknown;
-  /** Milliseconds between the form mounting and the visitor submitting. */
-  elapsedMs?: unknown;
   locale?: unknown;
 };
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-/** Empty is allowed for every optional field; a value present must still fit. */
 function firstInvalidField(f: {
   name: string;
-  email: string;
   role: string;
   company: string;
   linkUrl: string;
@@ -61,10 +58,6 @@ function firstInvalidField(f: {
   rating: number | null;
 }): TestimonialField | null {
   if (!f.name || f.name.length > TESTIMONIAL_LIMITS.name.max) return 'name';
-  // Optional: we ask so we can follow up before publishing, but a person who
-  // would rather not leave one should still be able to say something nice.
-  if (f.email && (f.email.length > TESTIMONIAL_LIMITS.email.max || !EMAIL_SHAPE.test(f.email)))
-    return 'email';
   if (f.role.length > TESTIMONIAL_LIMITS.role.max) return 'role';
   if (f.company.length > TESTIMONIAL_LIMITS.company.max) return 'company';
   if (f.linkUrl.length > TESTIMONIAL_LIMITS.linkUrl.max) return 'linkUrl';
@@ -76,28 +69,28 @@ function firstInvalidField(f: {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await verifyAuthOrRespond(request);
+  if (auth instanceof NextResponse) return auth;
+  const { userId } = auth;
+
   let body: Body;
   try {
     body = await request.json();
   } catch {
-    // error-reporting: log-only — arbitrary bytes from an open endpoint.
+    // error-reporting: log-only — a malformed body is the caller's problem and
+    // there is no line of our code anyone would change on the strength of it.
     return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
   }
 
-  // 1. Honeypot. Answer 200 rather than 400: a bot that learns which shape gets
-  // rejected can adapt, and there is no human on the other end to inform.
-  if (str(body.website)) {
-    return NextResponse.json({ ok: true });
-  }
-
-  // 2. Fill time.
-  const elapsedMs = typeof body.elapsedMs === 'number' ? body.elapsedMs : 0;
-  if (elapsedMs < MIN_FILL_MS) {
-    return NextResponse.json({ ok: true });
+  const verdict = rateLimit(`testimonial:${userId}`, RATE_LIMIT.count, RATE_LIMIT.windowMs);
+  if (!verdict.allowed) {
+    return NextResponse.json(
+      { error: 'rate_limited' },
+      { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSeconds) } }
+    );
   }
 
   const name = str(body.name);
-  const email = str(body.email);
   const role = str(body.role);
   const company = str(body.company);
   const linkUrl = str(body.linkUrl);
@@ -105,67 +98,58 @@ export async function POST(request: NextRequest) {
   const rating = typeof body.rating === 'number' ? body.rating : null;
   const locale = str(body.locale) === 'es' ? 'es' : 'en';
 
-  const invalid = firstInvalidField({ name, email, role, company, linkUrl, text, rating });
+  const invalid = firstInvalidField({ name, role, company, linkUrl, text, rating });
   if (invalid) {
     return NextResponse.json({ error: 'invalid_fields', field: invalid }, { status: 400 });
   }
 
-  // 3. Rate limit. A caller we cannot identify gets its own bucket rather than
-  // a shared one, so unidentified callers cannot lock each other out.
-  const ip = callerIp(request.headers);
-  if (ip) {
-    const verdict = rateLimit(`testimonial:${ip}`, RATE_LIMIT.count, RATE_LIMIT.windowMs);
-    if (!verdict.allowed) {
-      return NextResponse.json(
-        { error: 'rate_limited' },
-        { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSeconds) } }
-      );
-    }
-  }
-
-  const doc: TestimonialDoc = {
-    text,
-    rating,
-    name,
-    role: role || null,
-    company: company || null,
-    linkUrl: linkUrl || null,
-    email: email || null,
-    locale,
-    source: 'form',
-    // The gate. Never true on this path, whatever the body said.
-    approved: false,
-    createdAt: new Date(),
-    approvedAt: null,
-  };
-
   try {
-    const ref = await getAdminDb().collection(TESTIMONIALS_COLLECTION).add(doc);
+    const db = getAdminDb();
 
-    // Best-effort: the testimonial is already saved, and a failed notification
-    // must not tell the visitor their words were lost. Approval is a pull —
-    // the admin list route — not a push, so the email is a convenience.
-    await EmailService.sendTestimonialNotification({
-      id: ref.id,
+    // The address comes from the account, never from the body. It is only ever
+    // used to follow up before publishing, and is never rendered.
+    const profile = await db.collection('users').doc(userId).get();
+    const email = str(profile.data()?.email) || null;
+
+    const doc: TestimonialDoc = {
+      text,
+      rating,
       name,
-      email: email || null,
+      role: role || null,
+      company: company || null,
+      linkUrl: linkUrl || null,
+      email,
+      uid: userId,
+      locale,
+      source: 'form',
+      // The gate, and the reason an edit is safe: any change goes back to the
+      // queue rather than silently republishing different words.
+      approved: false,
+      createdAt: new Date(),
+      approvedAt: null,
+    };
+
+    await db.collection(TESTIMONIALS_COLLECTION).doc(userId).set(doc);
+
+    await EmailService.sendTestimonialNotification({
+      id: userId,
+      name,
+      email,
       role: role || null,
       company: company || null,
       rating,
       text,
     })
       // error-reporting: log-only — the testimonial is already saved and the
-      // visitor has been told so. `sendTestimonialNotification` reports its own
-      // failures with frames; this catch only stops a mail problem from
-      // turning a successful submission into a 500.
+      // person has been told so. `sendTestimonialNotification` reports its own
+      // failures with frames; this only stops a mail problem from turning a
+      // successful submission into a 500.
       .catch(() => {});
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    // `$exception`: the visitor wrote something and was told it arrived. The
-    // causes are all ours — Firestore credentials, rules, quota.
-    //
-    // Fingerprint carries no id, so recurrences stack on one issue.
+    // `$exception`: someone wrote something and was told it arrived. The causes
+    // are all ours — Firestore credentials, rules, quota.
     return serverErrorResponse(error, 'api.testimonials.submit', {
       body: { error: 'save_failed' },
       fingerprint: 'testimonial:save_failed',

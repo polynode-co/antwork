@@ -8,8 +8,9 @@
  * This replaced a Senja integration. The half of the job it was doing —
  * storing six short strings — is a Firestore collection. The half worth
  * keeping, the card markup, was ours already. Submissions come from `/testimonial`, which is signed in only, so
- * already. Submissions come from `/testimonial`; praise that arrives by email
- * or DM is entered through the admin route with `source: 'manual'`.
+ * the document ID is the author's UID and each account has exactly one
+ * testimonial. Praise from anyone without an account — a churned user, a tweet
+ * worth quoting — is entered through the admin route with `source: 'manual'`.
  */
 
 import { getAdminDb } from './firebase-admin'
@@ -36,6 +37,12 @@ export type TestimonialDoc = {
   linkUrl: string | null
   /** For following up and for consent. Never rendered. */
   email: string | null
+  /**
+   * The account that wrote it, for form submissions. Null for `manual`
+   * entries, which is exactly the distinction that matters: a testimonial
+   * carrying a UID is provably from a real account with usage behind it.
+   */
+  uid: string | null
   locale: string
   /** 'form' came through the public page; 'manual' was entered by us. */
   source: 'form' | 'manual'
