@@ -79,14 +79,17 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
 
   return (
     <WorkspaceErrorBoundary>
-      {/* `!min-h-0` is intentional: shadcn's SidebarProvider hard-codes
-          `min-h-svh`, and our `tailwind-merge` (v1.14) predates svh viewport
-          units, so the merge keeps both classes and `min-h-svh` wins in the
-          generated CSS — which forces the provider to ≥100svh, overflowing
-          AppLayout's (viewport − topbar) flex slot and getting clipped by
-          the outer `overflow-hidden`. The `!` forces `min-h-0` to override
-          via !important. Drop the `!` once we upgrade tailwind-merge. */}
-      <SidebarProvider className="!min-h-0 h-full flex-1 overflow-hidden">
+      {/* `min-h-0` overrides shadcn's SidebarProvider, which hard-codes
+          `min-h-svh` — left standing that forces the provider to ≥100svh,
+          overflowing AppLayout's (viewport − topbar) flex slot and getting
+          clipped by the outer `overflow-hidden`.
+
+          This was `!min-h-0` because tailwind-merge 1.14 predates svh viewport
+          units: it did not recognise `min-h-svh` as the same group, kept both
+          classes, and `min-h-svh` then won in the generated CSS. `!important`
+          was the only way to override it. tailwind-merge 2.6 knows the group
+          and drops `min-h-svh` from the merge, so the `!` is redundant. */}
+      <SidebarProvider className="min-h-0 h-full flex-1 overflow-hidden">
         <AppSidebar />
         {/* `overflow-hidden`, not `auto`: every workspace page declares its own
             scroll container at its root — PageShell on media and connections,

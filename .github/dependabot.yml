@@ -35,6 +35,24 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: react-dom
         update-types: [version-update:semver-major]
+      # These two track something other than the registry, so a scheduled PR
+      # for them is never actionable — it just occupies one of the five slots
+      # until someone closes it by hand. Both were opened, assessed, and shut.
+      #
+      # tailwind-merge 3 is built for Tailwind v4's utility set; we are on
+      # Tailwind 3.4. It reads `bg-opacity-*` as part of the `bg-` group and
+      # deletes it, which is a silent CSS change no test can see. Lift this
+      # with the Tailwind major, not before. (#1096)
+      - dependency-name: tailwind-merge
+        update-types: [version-update:semver-major]
+      # @types/node majors track Node majors, and both Dockerfiles are
+      # node:20-alpine (verify.yml pins node-version: 20 to match). Types ahead
+      # of the runtime let `tsc` bless an API that is not there at run time, so
+      # this moves when the base image moves — see the docker ecosystem
+      # below, which now watches both Dockerfiles so that bump is proposed
+      # rather than remembered. (#1094)
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   # ── MCP-App iframes (five separate bundles) ───────────────────────────
   # One entry covers all five; they share a dependency set, so a single
@@ -78,11 +96,17 @@ updates:
       actions:
         patterns: ['*']
 
-  # ── Container base image ──────────────────────────────────────────────
-  # Monthly: the Dockerfile pins node:20-alpine to match CI's node-version,
-  # so a bump here needs the workflow changed in the same PR.
+  # ── Container base images ─────────────────────────────────────────────
+  # Both Dockerfiles, not just the agent's. The root one — the Next.js app,
+  # `node:20-alpine` — was not listed, so the base image that decides when
+  # @types/node may move was the one thing nothing proposed bumps for.
+  #
+  # Monthly: both pin node:20-alpine to match CI's node-version, so a bump
+  # here needs `verify.yml` changed in the same PR.
   - package-ecosystem: docker
-    directory: /agent-service
+    directories:
+      - /
+      - /agent-service
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
