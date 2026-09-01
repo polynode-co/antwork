@@ -435,15 +435,6 @@ export class SubscriptionService {
   }
 
   /**
-   * Check if user can access a specific workspace stage
-   * DEVELOPMENT MODE: All stages are accessible without subscription
-   */
-  static canAccessStage(): boolean {
-    // DEVELOPMENT MODE: Allow access to all stages
-    return true;
-  }
-
-  /**
    * Get subscription limits based on plan
    * Delegates to client-safe utility function
    */

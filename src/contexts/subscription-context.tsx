@@ -319,11 +319,6 @@ export function useSubscriptionHelpers() {
     return true;
   }, []);
 
-  const canAccessStage = useCallback((): boolean => {
-    // DEVELOPMENT MODE: Allow access to all stages
-    return true;
-  }, []);
-
   const getCurrentPlan = useCallback((): UserSubscription['plan'] => {
     return subscription?.plan || 'free';
   }, [subscription?.plan]);
@@ -366,7 +361,6 @@ export function useSubscriptionHelpers() {
   return {
     hasAccess,
     canCreateWorkspace,
-    canAccessStage,
     getCurrentPlan,
     getEffectivePlan,
     getSubscriptionLimits: getSubscriptionLimitsForPlan,

@@ -30,7 +30,6 @@ export function useSubscription() {
     refreshSubscription,
     hasAccess: helpers.hasAccess,
     canCreateWorkspace: helpers.canCreateWorkspace,
-    canAccessStage: helpers.canAccessStage,
     getCurrentPlan: helpers.getCurrentPlan,
     getEffectivePlan: helpers.getEffectivePlan,
     getSubscriptionLimits: helpers.getSubscriptionLimits,
