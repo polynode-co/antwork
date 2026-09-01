@@ -91,6 +91,8 @@ export default async function PlatformsDocsPage({
   const messages = getMessages(locale)
   const t = createTranslator(messages, 'docsPlatforms')
   const loc: AutomationLocale = locale === 'es' ? 'es' : 'en'
+  // `localePrefix` is `as-needed`, so only `es` carries one.
+  const localePath = locale === 'es' ? '/es' : ''
 
   const platforms = PLATFORM_ORDER.map((platform) => ({
     platform,
@@ -180,8 +182,11 @@ export default async function PlatformsDocsPage({
     <>
       <StructuredData
         data={breadcrumbStructuredData([
-          { name: t('header.breadcrumbRoot'), url: '/docs' },
-          { name: t('header.breadcrumbCurrent'), url: '/docs/platforms' },
+          // Locale-prefixed, like the solutions pages. Unprefixed, the Spanish
+          // page's breadcrumb pointed at the English one — `localePrefix` is
+          // `as-needed`, so only `es` carries a prefix.
+          { name: t('header.breadcrumbRoot'), url: `${localePath}/docs` },
+          { name: t('header.breadcrumbCurrent'), url: `${localePath}/docs/platforms` },
         ])}
       />
       <DocsPageLayout

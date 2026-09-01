@@ -278,6 +278,23 @@ export const collectionPageStructuredData = (options: {
   }
 }
 
+/**
+ * Absolute form of `url`, which is the only form Google accepts here.
+ *
+ * `item` maps to `@id` in Google's parser, and an `@id` has to be a resolvable
+ * URL — a path is not. Google rejects it as
+ * "Invalid URL in field 'id' (in 'itemListElement.item')", while a relative
+ * path is perfectly valid JSON-LD and nothing local can tell it is wrong.
+ *
+ * Absolutizing here rather than at each call site: five pages build
+ * breadcrumbs, four already passed absolute URLs, and the one that did not
+ * looked exactly like the others.
+ */
+const absoluteUrl = (url: string): string =>
+  url.startsWith('http://') || url.startsWith('https://')
+    ? url
+    : `${siteConfig.url}${url.startsWith('/') ? '' : '/'}${url}`
+
 export const breadcrumbStructuredData = (items: { name: string; url: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
@@ -285,7 +302,7 @@ export const breadcrumbStructuredData = (items: { name: string; url: string }[])
     "@type": "ListItem",
     "position": i + 1,
     "name": item.name,
-    "item": item.url,
+    "item": absoluteUrl(item.url),
   })),
 })
 

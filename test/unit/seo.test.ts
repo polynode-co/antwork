@@ -123,6 +123,45 @@ describe('seo structured-data builders', () => {
       });
       expect(crumbs.itemListElement[1].position).toBe(2);
     });
+
+    it('absolutizes a relative path', () => {
+      // Google maps `item` to `@id`, and an `@id` must be a resolvable URL.
+      // Google reads a relative one as "Invalid URL in field 'id' (in
+      // 'itemListElement.item')"; /docs/platforms passed '/docs' —
+      // perfectly valid JSON-LD, so nothing local could tell it was wrong.
+      const crumbs = breadcrumbStructuredData([
+        { name: 'Docs', url: '/docs' },
+        { name: 'Platforms', url: '/es/docs/platforms' },
+      ]);
+      expect(crumbs.itemListElement.map((e) => e.item)).toEqual([
+        `${siteConfig.url}/docs`,
+        `${siteConfig.url}/es/docs/platforms`,
+      ]);
+    });
+
+    it('leaves an absolute URL alone', () => {
+      // Four of the five call sites already pass absolute URLs; absolutizing
+      // must not double-prefix them.
+      const crumbs = breadcrumbStructuredData([
+        { name: 'Home', url: siteConfig.url },
+        { name: 'Agencies', url: `${siteConfig.url}/es/solutions/agencies` },
+      ]);
+      expect(crumbs.itemListElement.map((e) => e.item)).toEqual([
+        siteConfig.url,
+        `${siteConfig.url}/es/solutions/agencies`,
+      ]);
+    });
+
+    it('every item is a URL Google can resolve', () => {
+      const crumbs = breadcrumbStructuredData([
+        { name: 'A', url: '/a' },
+        { name: 'B', url: 'b' },
+        { name: 'C', url: 'https://antwork.io/c' },
+      ]);
+      for (const entry of crumbs.itemListElement) {
+        expect(() => new URL(entry.item)).not.toThrow();
+      }
+    });
   });
 
   describe('blogPostingStructuredData', () => {
