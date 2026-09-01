@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsSectionNav } from '@/lib/docs-surfaces'
+import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -325,10 +325,10 @@ export default async function CliDocsPage({
       heroUrl={{ value: INSTALL_COMMAND, ...copy }}
       heroCta={{ href: '#quick-start', label: t('header.quickStartCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
-      sectionNav={docsSectionNav(locale, '/docs/cli')}
-      sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
       tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
+      neighbours={docsNeighbours(locale, '/docs/cli')}
+      neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
       contactEmail="iker.gonzalez@antwork.io"
       contactFormLabel={t('contact.formCta')}
       contactTitle={t('contact.title')}
@@ -336,10 +336,8 @@ export default async function CliDocsPage({
       contactLocation={t('contact.location')}
       contactSectionLabel={t('contact.title')}
       crossLinks={[
-        { href: '/docs', label: t('crossLinks.index') },
         { href: '/automate', label: t('crossLinks.automate') },
         { href: '/socials', label: t('crossLinks.socials') },
-        { href: '/docs/mcp', label: t('crossLinks.mcp') },
         { href: '/terms', label: t('crossLinks.terms') },
       ]}
     />

@@ -226,13 +226,20 @@ const nextConfig = {
       // `/automate/<client>` directly — and the Spanish template links the
       // Spanish page for the first time; it had always sent Spanish readers to
       // the English URL.
+      //
+      // Enumerated rather than `:client`, because `/docs/mcp` grew real children
+      // afterwards. A catch-all here sent `/docs/mcp/tools` to `/automate/tools`,
+      // which is not a client and 404s — a redirect that eats its own section's
+      // new pages, silently, the moment someone adds one. These eight ids are
+      // the only ones that ever existed, so anything else under `/docs/mcp/` is
+      // either a real page or a genuine 404.
       {
-        source: '/docs/mcp/:client',
+        source: '/docs/mcp/:client(claude-desktop|chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/docs/mcp/:client',
+        source: '/:locale(en|es)/docs/mcp/:client(claude-desktop|chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },

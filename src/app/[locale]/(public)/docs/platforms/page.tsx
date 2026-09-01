@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata, breadcrumbStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsSectionNav } from '@/lib/docs-surfaces'
+import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -201,10 +201,10 @@ export default async function PlatformsDocsPage({
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
-        sectionNav={docsSectionNav(locale, '/docs/platforms')}
-        sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
         tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
         sections={sections}
+        neighbours={docsNeighbours(locale, '/docs/platforms')}
+        neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
         contactEmail="iker.gonzalez@antwork.io"
         contactFormLabel={t('contact.formCta')}
         contactTitle={t('contact.title')}
@@ -212,10 +212,7 @@ export default async function PlatformsDocsPage({
         contactLocation={t('contact.location')}
         contactSectionLabel={t('contact.title')}
         crossLinks={[
-          { href: '/docs', label: t('crossLinks.index') },
           { href: '/socials', label: t('crossLinks.socials') },
-          { href: '/docs/mcp', label: t('crossLinks.mcp') },
-          { href: '/docs/cli', label: t('crossLinks.cli') },
           // The two free tools that answer a question this page raises. Nothing
           // outside the footer linked into /tools before, so the cluster was a
           // dead end fed by one edge.

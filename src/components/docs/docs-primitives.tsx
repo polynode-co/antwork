@@ -254,3 +254,26 @@ export function ToolTable({
     </div>
   )
 }
+
+/**
+ * Renders `backticked` fragments of a translated string as <Code>.
+ *
+ * Copied into four page files before this, each with a comment saying it
+ * mirrors the others deliberately. That held at four pages; the MCP split takes
+ * it to seven, which is where "deliberately duplicated" stops being a decision
+ * and starts being a chore.
+ */
+export function renderInlineCode(text: string): React.ReactNode {
+  const parts = text.split(/(`[^`]+`)/g)
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith('`') && part.endsWith('`') && part.length > 1 ? (
+          <Code key={i}>{part.slice(1, -1)}</Code>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        ),
+      )}
+    </>
+  )
+}

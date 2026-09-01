@@ -1917,6 +1917,62 @@
       "tools": "{count} tools",
       "panels": "{count} paneles",
       "issues": "{count} problemas"
+    },
+    "pages": {
+      "auth": {
+        "metaTitle": "Autenticación MCP — Documentación de Antwork",
+        "metaDescription": "OAuth 2.1 con PKCE y registro dinámico de clientes: scopes, duración de los tokens, endpoints de descubrimiento y cómo se conecta un cliente de terceros en nombre de un usuario.",
+        "title": "Autenticación",
+        "subtitle": "OAuth 2.1 con PKCE. No existen claves de API, y no hay forma de obtener una.",
+        "breadcrumbCurrent": "Autenticación",
+        "endpointsTitle": "Los endpoints",
+        "endpointsIntro": "Todo lo de abajo lo sirve el servidor de autorización en `https://api.antwork.io`. Un cliente que lea los dos documentos de descubrimiento no necesita nada más de esta página.",
+        "endpoints": [
+          {
+            "name": "/.well-known/oauth-protected-resource",
+            "desc": "RFC 9728. Nombra el recurso y el servidor de autorización."
+          },
+          {
+            "name": "/.well-known/oauth-authorization-server",
+            "desc": "RFC 8414. Todos los endpoints de abajo, más los scopes, grants y métodos PKCE admitidos."
+          },
+          {
+            "name": "POST /oauth/register",
+            "desc": "Registro dinámico de clientes (RFC 7591). Recibe un nombre y redirect URIs, devuelve un client id. Sin secreto: los clientes son públicos."
+          },
+          {
+            "name": "GET /oauth/authorize",
+            "desc": "Lleva al usuario a la pantalla de consentimiento de Antwork. `code_challenge` es obligatorio y debe ser S256."
+          },
+          {
+            "name": "POST /oauth/token",
+            "desc": "Intercambia el código más el verifier, o un refresh token. Acepta form-urlencoded y JSON."
+          },
+          {
+            "name": "POST /oauth/revoke",
+            "desc": "RFC 7009. Invalida un refresh token; devuelve 200 le mandes lo que le mandes."
+          }
+        ],
+        "dcrTitle": "Conectar un cliente propio",
+        "dcrBody": "El registro está abierto, así que puede conectarse un cliente MCP del que nadie ha oído hablar: `POST /oauth/register` con un nombre y una redirect URI, manda al usuario por `/oauth/authorize` e intercambia el código. La pantalla de consentimiento le nombra tu cliente al usuario, y el permiso es suyo y suyo es revocarlo. Así se conecta cada cliente de la lista de inicio rápido: no hay acuerdo privado con ninguno.",
+        "noCiTitle": "No hay acceso desatendido",
+        "noCiBody": "El servidor de autorización ofrece `authorization_code` y `refresh_token`, y nada más. Ni `client_credentials`, ni device code, ni claves de API, ni una UI que pudiera emitir una. Cada token está ligado a un usuario que lo aprobó en un navegador, que es también la razón por la que el CLI no funciona en CI."
+      },
+      "tools": {
+        "metaTitle": "Referencia de tools MCP — Documentación de Antwork",
+        "metaDescription": "Todas las tools que expone el servidor MCP de Antwork, por categoría, y qué lee o escribe cada una. Los esquemas se introspeccionan en vivo con tools/list.",
+        "title": "Referencia de tools",
+        "subtitle": "Lo que tu asistente puede llamar, y cuáles de esas llamadas cambian algo.",
+        "breadcrumbCurrent": "Referencia de tools",
+        "sectionTitle": "El catálogo"
+      },
+      "troubleshooting": {
+        "metaTitle": "Solución de problemas MCP — Documentación de Antwork",
+        "metaDescription": "Los fallos de conexión y publicación más habituales, y qué significa cada uno en realidad.",
+        "title": "Solución de problemas",
+        "subtitle": "Qué significan los fallos habituales y cuáles puedes arreglar desde tu lado.",
+        "breadcrumbCurrent": "Solución de problemas"
+      }
     }
   },
   "docsCli": {
@@ -7945,6 +8001,24 @@
         "name": "Límites y cuotas",
         "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, cuotas, tamaños de subida y estados.",
         "meta": "2 cuentas gratis · derivado del código"
+      },
+      "index": {
+        "name": "Resumen"
+      },
+      "mcpConnect": {
+        "name": "Conectar"
+      },
+      "mcpAuth": {
+        "name": "Autenticación"
+      },
+      "mcpTools": {
+        "name": "Referencia de tools"
+      },
+      "mcpTroubleshooting": {
+        "name": "Solución de problemas"
+      },
+      "skills": {
+        "name": "Skills de agente"
       }
     }
   },

@@ -1,163 +1,139 @@
 # Antwork
 
-> AI-powered social media management platform that learns your brand voice from your website and automates content creation across 8+ platforms.
+> Social media management driven from the AI assistant you already use. Antwork connects over MCP, so drafting, scheduling and publishing happen in the chat rather than in another dashboard.
 
 ## Overview
 
-Antwork (https://antwork.io) is an AI social media management platform that extracts your brand identity directly from your website URL. In approximately 30 seconds, it analyzes your site to determine your brand voice, tone of voice, colors, target audience, and content guidelines. It then uses this "Brand DNA" to generate on-brand social media content, schedule posts, and manage publishing across all major platforms.
+Antwork (https://antwork.io) drafts, schedules and publishes social posts to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok and Pinterest.
 
-Antwork is available in English and Spanish.
+The primary surface is not a dashboard. Antwork runs an MCP server, so any MCP-aware client — Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Gemini CLI, OpenClaw — connects with one URL and one consent screen and can then draft, schedule, publish and read analytics on the user's behalf. A web app exists for the things a chat window is bad at: the media library, the calendar, and connecting social accounts.
 
-### How It Works
+Drafts sound like the account because the model reads that account's own recent published posts before writing. There is no brand questionnaire, no website analysis and no stored voice profile to maintain or refresh.
 
-1. **Enter your website URL** — Antwork scans your site
-2. **AI extracts your brand** — Voice, tone, colors, audience, and content guidelines are identified automatically
-3. **Connect your social accounts** — Link LinkedIn, X, Instagram, Facebook, YouTube, TikTok, Pinterest, and/or Threads
-4. **Create content** — Use AI to generate on-brand posts tailored to each platform
-5. **Review and schedule** — Use the content calendar to plan and schedule posts
-6. **Auto-post** — Antwork publishes automatically at your scheduled times
+Available in English and Spanish.
 
-### Key Differentiators
+### How it works
 
-- **Brand DNA extraction**: Unlike generic AI content tools, Antwork learns your specific brand identity from your website — no lengthy questionnaires or manual setup
-- **Multi-platform native content**: Generates content optimized for each platform's format and audience, not one-size-fits-all
-- **Multi-workspace architecture**: Manage multiple brands/clients from a single account with isolated workspaces
-- **Bilingual platform**: Full English and Spanish support for both the interface and content generation
+1. Sign up at https://antwork.io and connect a social account.
+2. Add the MCP server to an AI client — one URL, https://api.antwork.io/mcp, then approve OAuth in the browser.
+3. Ask the assistant for a post. It pulls the workspace, the target account and that account's recent posts, then drafts.
+4. Approve, schedule or publish from the same conversation. Interactive panels render inline in clients that support MCP Apps.
+
+### Key differentiators
+
+- **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
+- **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
+- **Interactive panels.** Post cards, a calendar and the media library render inside the AI client itself, so approving a draft is a click rather than a paragraph of instructions.
+- **Per-account pricing.** The first two connected accounts are free forever, with no card. Posts, drafts and workspaces are never metered.
 
 ---
 
 ## Features
 
-### Brand DNA (https://antwork.io/features/brand-dna)
+### AI content generation (https://antwork.io/features/ai-content)
 
-AI brand kit generator that extracts and maintains your brand identity:
-- Automatic brand voice and tone extraction from your website
-- Visual identity detection (colors, style)
-- Target audience identification
-- Content guidelines generation (main goals, tone of voice, additional guidance)
-- Bilingual brand profiles (English/Spanish)
-- Editable brand profile that improves over time
+Drafts written against the target account's recent posts, per platform, inside the character and media limits that platform enforces.
 
-### AI Content Generation (https://antwork.io/features/ai-content)
+### Voice profiles (https://antwork.io/features/voice-profiles)
 
-AI social media post generator that creates on-brand content:
-- Platform-specific content generation (optimized for each network's format, character limits, and best practices)
-- Brand-voice-aligned writing using your Brand DNA
-- Multi-format support: text posts, threads, captions, descriptions
-- AI credits system for content generation
-- Built-in editor for refining AI-generated content
+How an account already writes, taken from what it has published rather than from a form. Nothing to fill in and nothing to keep up to date.
 
 ### Scheduling (https://antwork.io/features/scheduling)
 
-Social media scheduler and content calendar:
-- Visual content calendar for planning posts
-- Automated publishing at scheduled times
-- Multi-platform simultaneous scheduling
-- Post queue management
-- Scheduled post limits based on plan tier
+A content calendar and automated publishing. A scheduled post is queued with a delivery time and can be changed until it goes out.
 
-### AI Agent (https://antwork.io/features/ai-agent)
+### MCP Apps (https://antwork.io/features/mcp-apps)
 
-Chat-based AI brand assistant:
-- Conversational interface for content creation
-- Brand-aware responses based on your Brand DNA
-- Social media strategy suggestions
-- Content ideation and brainstorming
+Clickable panels — post cards, calendar, media gallery, connections — rendered inside the AI client.
 
----
+### Analytics (https://antwork.io/features/analytics)
 
-## Supported Platforms
+Engagement metrics per post and per platform, and the history behind them.
 
-Antwork supports scheduling and publishing to 8 social media networks:
+### Workspaces (https://antwork.io/features/workspaces)
 
-| Platform | URL | Capabilities |
-|----------|-----|-------------|
-| LinkedIn | https://antwork.io/socials/linkedin | Post scheduling, content management |
-| Instagram | https://antwork.io/socials/instagram | Post scheduling with AI |
-| X (Twitter) | https://antwork.io/socials/x | Post scheduling, thread management |
-| Facebook | https://antwork.io/socials/facebook | Post scheduling, page management |
-| YouTube | https://antwork.io/socials/youtube | Video scheduling, description generation |
-| TikTok | https://antwork.io/socials/tiktok | Video scheduling, caption generation |
-| Pinterest | https://antwork.io/socials/pinterest | Pin scheduling, board management |
-| Threads | https://antwork.io/socials/threads | Post scheduling |
-
-All platforms: https://antwork.io/socials
+Separate brands or clients, each with its own connected accounts. The account allowance is per user, not per workspace.
 
 ---
 
-## Pricing
+## Supported platforms
 
-All prices are per month (EUR). Visit https://antwork.io/pricing for current pricing.
+LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest.
 
-### Starter — €19/month
-Best for: Individual content creators and solo founders
-- 5 social accounts
-- 1 workspace
-- 100 scheduled posts
-- 200 AI credits/month
-- Brand DNA
-- AI assistant
-
-### Growth — €39/month
-Best for: Startups and small brands
-- 20 social accounts
-- 5 workspaces
-- 500 scheduled posts
-- 800 AI credits/month
-- Brand DNA
-- AI assistant
-- Team members
-
-### Business — €79/month (Most Popular)
-Best for: Multi-brand organizations
-- 75 social accounts
-- 15 workspaces
-- 5,000 scheduled posts
-- 3,000 AI credits/month
-- Brand DNA
-- AI assistant
-- Team members
-- Team collaboration
-- Priority support
-
-### Agency — €199/month
-Best for: Agencies with multiple clients
-- 250 social accounts
-- 50 workspaces
-- Unlimited scheduled posts
-- 8,000 AI credits/month
-- Brand DNA
-- AI assistant
-- Team members
-- Team collaboration
-- Priority support
-- White label
-- Client approvals
+What each one accepts — character limits, media formats, file sizes, duration ceilings — is published at https://antwork.io/docs/platforms and read from the same rules file the publishers validate against. Per-platform pages: https://antwork.io/socials
 
 ---
 
-## Target Audiences
+## Pricing (https://antwork.io/pricing)
+
+Per connected account. The first 2 are free forever, with no card and no trial clock. Every account after that is $5 a month, and disconnecting one drops the bill.
+
+Posts, drafts and workspaces are not metered on any plan. Connected accounts are the only thing counted.
+
+Limits, allowances and what each post status means: https://antwork.io/docs/limits
+
+---
+
+## Documentation
+
+- **Docs index**: https://antwork.io/docs
+- **MCP server**: https://antwork.io/docs/mcp — what it is and how to connect a client
+- **Authentication**: https://antwork.io/docs/mcp/auth — OAuth 2.1 with PKCE, scopes, token lifetimes, the discovery endpoints and dynamic client registration
+- **Tool reference**: https://antwork.io/docs/mcp/tools — every tool the server exposes, by category
+- **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
+- **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in, no API keys
+- **Platform specifications**: https://antwork.io/docs/platforms
+- **Limits and allowances**: https://antwork.io/docs/limits
+
+### For developers
+
+The MCP server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE. Registration is open (RFC 7591), so a third-party client can register and connect on behalf of a consenting user.
+
+There are no API keys and no way to obtain one. The authorization server offers `authorization_code` and `refresh_token` and nothing else — no `client_credentials`, no device code — so every token belongs to a user who approved it in a browser. That is also why the CLI cannot run in CI.
+
+---
+
+## Connect an AI client
+
+- **All clients**: https://antwork.io/automate
+- Claude: https://antwork.io/automate/claude-desktop
+- ChatGPT: https://antwork.io/automate/chatgpt
+- Claude Code: https://antwork.io/automate/claude-code
+- OpenClaw: https://antwork.io/automate/openclaw
+- Cursor: https://antwork.io/automate/cursor
+- VS Code: https://antwork.io/automate/vscode
+- Windsurf: https://antwork.io/automate/windsurf
+- Gemini CLI: https://antwork.io/automate/gemini-cli
+
+Each client hub links to a page per platform, covering what that platform enforces and what only it can do.
+
+**Agent skills** (https://antwork.io/skills): an open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
+
+---
+
+## Target audiences
 
 ### Agencies & community managers (https://antwork.io/solutions/agencies)
-For anyone running accounts that belong to someone else, several at once. One workspace per client walls off accounts, calendar, media and voice profile, so brands never bleed into each other. Reviewers are added per workspace and can see only that client. Covers agencies, freelancers and in-house community managers, who share the same problem regardless of how they are employed.
+
+Running social for clients or communities that belong to someone else, several at once, each with its own voice and its own sign-off.
 
 ### Businesses & startups (https://antwork.io/solutions/businesses)
-For companies where social matters but is nobody's main job. Write a week of posts in one sitting from the AI assistant you already use, then let it publish on its own. Includes the moments that actually matter for a young company: launch day, building in public, hiring, customer stories and recurring updates.
+
+Companies where social matters but is nobody's main job, including launch days, building in public and hiring.
 
 ### Content creators (https://antwork.io/solutions/content-creators)
-For creators who are the brand. Turn one video, newsletter or long post into a week of platform-shaped posts, each written from a voice profile derived from what you have actually published rather than from a prompt.
+
+Creators who are the brand, turning one thing they made into a week of posts without losing their own voice.
 
 ---
 
-## Free Tools
+## Free tools
 
-Antwork offers free social media utilities (no account required):
-
-- **Engagement Rate Calculator** (https://antwork.io/tools/engagement-calculator): Calculate engagement rates for Instagram, TikTok, LinkedIn, and X
-- **Character Counter** (https://antwork.io/tools/character-counter): Twitter/X character counter with thread splitter
-- **Caption Generator** (https://antwork.io/tools/caption-generator): AI-powered Instagram caption generator with hashtag suggestions
-- **Font Generator** (https://antwork.io/tools/font-generator): Fancy text font generator for Instagram bios and posts
-- **Image Size Guide** (https://antwork.io/tools/image-size-guide): Complete social media image size reference and resizer for 2026
+- **Engagement calculator**: https://antwork.io/tools/engagement-calculator
+- **Character counter**: https://antwork.io/tools/character-counter
+- **Best time to post**: https://antwork.io/tools/best-time-to-post
+- **Font generator**: https://antwork.io/tools/font-generator
+- **Image size guide**: https://antwork.io/tools/image-size-guide
 
 All free tools: https://antwork.io/tools
 
@@ -165,8 +141,9 @@ All free tools: https://antwork.io/tools
 
 ## Resources
 
-- **Blog**: https://antwork.io/blog — Social media marketing tips, AI content strategy guides, and product updates
-- **Contact**: https://antwork.io/contact — Get in touch with the Antwork team
+- **Blog**: https://antwork.io/blog — social media marketing tips, AI content strategy guides, and product updates
+- **Comparisons**: https://antwork.io/compare — how Antwork compares to other social media tools
+- **Contact**: https://antwork.io/contact
 - **Privacy Policy**: https://antwork.io/privacy
 - **Terms of Service**: https://antwork.io/terms
 
@@ -174,7 +151,4 @@ All free tools: https://antwork.io/tools
 
 ## Company
 
-Antwork is built by a founder for founders. The platform is designed to make AI-powered social media management accessible to businesses of all sizes, from solo creators to large agencies.
-
-Website: https://antwork.io
-Login: https://antwork.io/login
+Antwork is built by a solo founder. Website: https://antwork.io — Login: https://antwork.io/login

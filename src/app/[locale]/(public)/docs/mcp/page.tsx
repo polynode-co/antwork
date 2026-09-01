@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsSectionNav } from '@/lib/docs-surfaces'
+import { docsNeighbours } from '@/lib/docs-surfaces'
 import { Link } from '@/i18n/routing'
 import { MCP_TOOL_COUNT } from '@/lib/mcp-tool-count'
 import {
@@ -15,9 +15,7 @@ import {
   Callout,
   Code,
   Pre,
-  ToolTable,
 } from '@/components/docs/docs-page-layout'
-import { ToolCatalog, type ToolCategory } from '@/components/docs/tool-catalog'
 import { McpClientGrid } from '@/components/docs/mcp-client-grid'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 
@@ -54,20 +52,10 @@ export const revalidate = 3600
 
 const SERVER_URL = 'https://api.antwork.io/mcp'
 
-interface ToolRow {
-  name: string
-  kind?: 'read' | 'write' | 'destructive'
-  desc: string
-}
-type ScopeRow = ToolRow
 interface AppRow {
   tools: string
   name: string
   desc: string
-}
-interface TroubleshootItem {
-  title: string
-  body: string
 }
 
 export async function generateMetadata({
@@ -122,31 +110,11 @@ export default async function McpDocsPage({
   const messages = getMessages(locale)
   const t = createTranslator(messages, 'docsMcp')
 
-  // One source for the catalog: the tables, the tab counts, the "TOOLS" chip
-  // and both "N tools" notes all read these rows, so a tool added to the
-  // message catalogue changes every number on the page at once.
-  const CATEGORY_IDS = [
-    'identity',
-    'social',
-    'postsRead',
-    'postsWrite',
-    'publishing',
-    'analytics',
-    'media',
-  ] as const
-
-  const toolCategories: ToolCategory[] = CATEGORY_IDS.map((id) => ({
-    id,
-    title: t(`tools.categories.${id}.title`),
-    tab: t(`tools.categories.${id}.tab`),
-    rows: t.raw(`tools.categories.${id}.rows`) as ToolRow[],
-  }))
-  // Same number as `/docs/mcp/<client>` quotes, from the same module.
+  // The catalogue moved to `/docs/mcp/tools`; the chip still states its size,
+  // from the same module that page counts with.
   const toolCount = String(MCP_TOOL_COUNT)
 
-  const scopeRows = t.raw('authentication.scopes') as ScopeRow[]
   const appRows = t.raw('mcpApps.apps') as AppRow[]
-  const troubleshootItems = t.raw('troubleshooting.items') as TroubleshootItem[]
 
   const sections: DocsSection[] = [
     {
@@ -230,67 +198,6 @@ export default async function McpDocsPage({
       ),
     },
     {
-      id: 'authentication',
-      title: t('authentication.title'),
-      tocMeta: t('toc.scopes', { count: String(scopeRows.length) }),
-      content: (
-        <>
-          <P>{renderInlineCode(t('authentication.intro'))}</P>
-
-          <Sub>{t('authentication.scopesTitle')}</Sub>
-          <P>{t('authentication.scopesIntro')}</P>
-          <ToolTable
-            rows={scopeRows}
-            headers={{
-              name: t('authentication.tableHeaders.name'),
-              kind: t('authentication.tableHeaders.kind'),
-              desc: t('authentication.tableHeaders.desc'),
-            }}
-          />
-
-          <Sub>{t('authentication.lifecycleTitle')}</Sub>
-          <List
-            items={(t.raw('authentication.lifecycle') as string[]).map((item, i) => (
-              <React.Fragment key={i}>{renderInlineCode(item)}</React.Fragment>
-            ))}
-          />
-
-          <Sub>{t('authentication.discoveryTitle')}</Sub>
-          <List
-            items={(t.raw('authentication.discovery') as string[]).map((item, i) => (
-              <React.Fragment key={i}>{renderInlineCode(item)}</React.Fragment>
-            ))}
-          />
-        </>
-      ),
-    },
-    {
-      id: 'tools',
-      title: t('tools.title'),
-      headMeta: t('tools.headMeta', {
-        tools: toolCount,
-        categories: String(toolCategories.length),
-      }),
-      tocMeta: t('toc.tools', { count: toolCount }),
-      content: (
-        <>
-          <P>{renderInlineCode(t('tools.intro'))}</P>
-          <ToolCatalog
-            categories={toolCategories}
-            allLabel={t('tools.allLabel')}
-            filterPlaceholder={t('tools.filterPlaceholder')}
-            emptyLabel={t('tools.noMatches')}
-            headers={{
-              name: t('tools.tableHeaders.name'),
-              kind: t('tools.tableHeaders.kind'),
-              desc: t('tools.tableHeaders.desc'),
-            }}
-          />
-          <Callout>{renderInlineCode(t('callouts.toolSchemas'))}</Callout>
-        </>
-      ),
-    },
-    {
       id: 'mcp-apps',
       title: t('mcpApps.title'),
       tocMeta: t('toc.panels', { count: String(appRows.length) }),
@@ -316,21 +223,6 @@ export default async function McpDocsPage({
             ))}
           />
           <P>{t('callouts.rawOutput')}</P>
-        </>
-      ),
-    },
-    {
-      id: 'troubleshooting',
-      title: t('troubleshooting.title'),
-      tocMeta: t('toc.issues', { count: String(troubleshootItems.length) }),
-      content: (
-        <>
-          {troubleshootItems.map((item, i) => (
-            <React.Fragment key={i}>
-              <Sub>{item.title}</Sub>
-              <P>{renderInlineCode(item.body)}</P>
-            </React.Fragment>
-          ))}
         </>
       ),
     },
@@ -386,10 +278,10 @@ export default async function McpDocsPage({
       }}
       heroCta={{ href: '#quick-start', label: t('header.quickStartCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
-      sectionNav={docsSectionNav(locale, '/docs/mcp')}
-      sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
       tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
+      neighbours={docsNeighbours(locale, '/docs/mcp')}
+      neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
       contactEmail="iker.gonzalez@antwork.io"
       contactFormLabel={t('contact.formCta')}
       contactTitle={t('contact.title')}
@@ -397,10 +289,8 @@ export default async function McpDocsPage({
       contactLocation={t('contact.location')}
       contactSectionLabel={t('contact.title')}
       crossLinks={[
-        { href: '/docs', label: t('crossLinks.index') },
         { href: '/automate', label: t('crossLinks.automate') },
         { href: '/socials', label: t('crossLinks.socials') },
-        { href: '/docs/cli', label: t('crossLinks.cli') },
         { href: '/privacy', label: t('crossLinks.privacy') },
         { href: '/terms', label: t('crossLinks.terms') },
       ]}

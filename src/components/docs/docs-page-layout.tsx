@@ -2,12 +2,8 @@ import React from 'react'
 import { Link } from '@/i18n/routing'
 import { ArrowRight } from 'lucide-react'
 import { DocsToc } from '@/components/docs/docs-toc'
-import type { DocsSectionNavItem } from '@/lib/docs-surfaces'
 import { CopyButton } from '@/components/docs/copy-button'
 import { raisedButtonClass, raisedCardClass } from '@/components/ui/raised-button'
-import { Band } from '@/components/ui/site-container'
-import { LandingHeader } from '@/components/landing/ai-native/landing-header'
-import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { P } from '@/components/docs/docs-primitives'
 import { cn } from '@/lib/utils'
 
@@ -56,6 +52,15 @@ interface DocsPageLayoutProps {
   heroUrl?: { value: string; copyLabel: string; copiedLabel: string }
   heroCta?: { href: string; label: string }
   sections: DocsSection[]
+  /**
+   * Show the contact section. Off by default.
+   *
+   * It used to be unconditional, which was fine at four pages and is not at
+   * seven — the same card seven times, each taking the last row of that page's
+   * index. It stays on the two pages where "this looks wrong" is the natural
+   * next action.
+   */
+  showContact?: boolean
   contactEmail: string
   /**
    * Label for the contact-form button. Optional so the three docs pages that
@@ -68,10 +73,19 @@ interface DocsPageLayoutProps {
   contactSectionLabel?: string
   tocHeaderLabel?: string
   tocHelp?: { title: string; body: string }
-  /** The section rail — the other docs pages. See `docsSectionNav`. */
-  sectionNav?: DocsSectionNavItem[]
-  sectionNavLabel?: string
   crossLinks?: DocsCrossLink[]
+  /**
+   * The pages either side of this one, from `DOCS_SURFACES`.
+   *
+   * That reading order has existed since the list did and nothing had ever
+   * used it — the only way onward from the foot of a page was a flat pile of
+   * cross-link chips pointing half of it out of the section.
+   */
+  neighbours?: {
+    prev: { href: string; label: string } | null
+    next: { href: string; label: string } | null
+  }
+  neighbourLabels?: { prev: string; next: string }
 }
 
 /**
@@ -101,6 +115,7 @@ export function DocsPageLayout({
   heroUrl,
   heroCta,
   sections,
+  showContact = false,
   contactEmail,
   contactFormLabel = 'Send a message',
   contactTitle = 'Contact',
@@ -109,20 +124,15 @@ export function DocsPageLayout({
   contactSectionLabel = 'Contact',
   tocHeaderLabel,
   tocHelp,
-  sectionNav,
-  sectionNavLabel,
   crossLinks,
+  neighbours,
+  neighbourLabels,
 }: DocsPageLayoutProps) {
+  const allTocRows = sections.length + (showContact ? 1 : 0)
   return (
-    <div className="bg-paper text-ink min-h-screen">
-      <LandingHeader />
-
+    <>
       {(breadcrumb?.length || lastUpdated) && (
-        <Band
-          as="div"
-          outerClassName="bg-band border-b border-[#D8D3C9]"
-          className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3"
-        >
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3 border-b border-[#D8D3C9]">
           <>
           {breadcrumb && breadcrumb.length > 0 ? (
             <nav
@@ -166,13 +176,10 @@ export function DocsPageLayout({
             </span>
           )}
           </>
-        </Band>
+        </div>
       )}
 
-      <Band
-        outerClassName="border-b border-rule"
-        className="flex flex-col gap-6 pt-10 md:pt-[54px] pb-9 md:pb-11"
-      >
+      <section className="flex flex-col gap-6 pt-9 md:pt-12 pb-9 md:pb-11 border-b border-rule">
         <div className="flex flex-col gap-3.5">
           <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
             {eyebrow}
@@ -233,23 +240,12 @@ export function DocsPageLayout({
             )}
           </div>
         )}
-      </Band>
+      </section>
 
-      <Band as="div" className="flex gap-10 lg:gap-16 pt-10 md:pt-11 pb-16 md:pb-[72px]">
-        <DocsToc
-          items={sections.map((s) => ({
-            id: s.id,
-            title: s.title,
-            meta: s.tocMeta,
-            subItems: s.subItems,
-          }))}
-          contactLabel={contactSectionLabel}
-          headerLabel={tocHeaderLabel}
-          help={tocHelp}
-          sectionNav={sectionNav}
-          sectionNavLabel={sectionNavLabel}
-        />
-
+      {/* The in-page index moves to the RIGHT of the article. The section's own
+          pages are the left sidebar now, and two rails on the same side would
+          be one list of pages stacked on a different list of headings. */}
+      <div className="flex gap-10 xl:gap-14 pt-10 md:pt-11 pb-16 md:pb-[72px]">
         <main className="flex-1 min-w-0 flex flex-col gap-12 md:gap-14">
           {sections.map((section, i) => (
             <section key={section.id} id={section.id} className="scroll-mt-24 flex flex-col gap-5">
@@ -258,6 +254,7 @@ export function DocsPageLayout({
             </section>
           ))}
 
+          {showContact && (
           <section id="contact" className="scroll-mt-24 flex flex-col gap-5">
             <SectionHead num={sections.length + 1} title={contactTitle} />
             <P>{contactSubtitle}</P>
@@ -296,6 +293,42 @@ export function DocsPageLayout({
               </div>
             </div>
           </section>
+          )}
+
+          {neighbours && (neighbours.prev || neighbours.next) ? (
+            <nav className="flex flex-col sm:flex-row gap-3 pt-2">
+              {neighbours.prev ? (
+                <Link
+                  href={neighbours.prev.href}
+                  className="flex-1 flex flex-col gap-1 p-4 border border-rule rounded-[4px] hover:border-ink transition-colors"
+                >
+                  <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
+                    {neighbourLabels?.prev}
+                  </span>
+                  <span className="font-sans text-[15px] font-semibold text-ink">
+                    {neighbours.prev.label}
+                  </span>
+                </Link>
+              ) : (
+                <span className="flex-1" />
+              )}
+              {neighbours.next ? (
+                <Link
+                  href={neighbours.next.href}
+                  className="flex-1 flex flex-col gap-1 p-4 border border-rule rounded-[4px] hover:border-ink transition-colors sm:text-right"
+                >
+                  <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
+                    {neighbourLabels?.next}
+                  </span>
+                  <span className="font-sans text-[15px] font-semibold text-ink">
+                    {neighbours.next.label}
+                  </span>
+                </Link>
+              ) : (
+                <span className="flex-1" />
+              )}
+            </nav>
+          ) : null}
 
           {crossLinks && crossLinks.length > 0 ? (
             <div className="flex flex-col gap-5">
@@ -315,10 +348,24 @@ export function DocsPageLayout({
             </div>
           ) : null}
         </main>
-      </Band>
 
-      <LandingFooter />
-    </div>
+        {/* One row is not an index. A single-section page (the tool
+            catalogue) gets its width back instead. */}
+        {allTocRows > 1 ? (
+        <DocsToc
+          items={sections.map((section) => ({
+            id: section.id,
+            title: section.title,
+            meta: section.tocMeta,
+            subItems: section.subItems,
+          }))}
+          contactLabel={showContact ? contactSectionLabel : undefined}
+          headerLabel={tocHeaderLabel}
+          help={tocHelp}
+        />
+        ) : null}
+      </div>
+    </>
   )
 }
 
@@ -354,6 +401,7 @@ export {
   Callout,
   Code,
   Pre,
+  renderInlineCode,
   KindBadge,
   ToolTable,
   type ToolKind,

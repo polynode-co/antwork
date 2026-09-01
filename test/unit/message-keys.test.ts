@@ -23,6 +23,9 @@ import es from '@/messages/es.json';
 
 const PAGES = [
   'src/app/[locale]/(public)/docs/mcp/page.tsx',
+  'src/app/[locale]/(public)/docs/mcp/auth/page.tsx',
+  'src/app/[locale]/(public)/docs/mcp/tools/page.tsx',
+  'src/app/[locale]/(public)/docs/mcp/troubleshooting/page.tsx',
   'src/app/[locale]/(public)/docs/cli/page.tsx',
   'src/app/[locale]/(public)/docs/platforms/page.tsx',
   'src/app/[locale]/(public)/docs/limits/page.tsx',
@@ -30,8 +33,12 @@ const PAGES = [
 ];
 
 /** Files that read fewer keys than the docs pages, so the scan-sanity floor
- *  below would fail them for no reason. */
-const SMALL_SURFACES = new Set(['src/components/contact/contact-form.tsx']);
+ *  below would fail them for no reason. `/docs/mcp/troubleshooting` renders one
+ *  array of items through a loop, so almost all of its content is one key. */
+const SMALL_SURFACES = new Set([
+  'src/components/contact/contact-form.tsx',
+  'src/app/[locale]/(public)/docs/mcp/troubleshooting/page.tsx',
+]);
 
 /**
  * Keys built by interpolation, which the literal scan below cannot see.

@@ -6,8 +6,6 @@ import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { LandingHeader } from '@/components/landing/ai-native/landing-header'
-import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { DOCS_SURFACES } from '@/lib/docs-surfaces'
 
@@ -76,7 +74,6 @@ export default async function DocsIndexPage({
 
   return (
     <div className="bg-paper text-ink min-h-screen">
-      <LandingHeader />
 
       <main>
         <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-20">
@@ -130,7 +127,6 @@ export default async function DocsIndexPage({
         </section>
       </main>
 
-      <LandingFooter />
 
       <StructuredData
         data={breadcrumbStructuredData([

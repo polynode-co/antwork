@@ -1917,6 +1917,62 @@
       "tools": "{count} tools",
       "panels": "{count} panels",
       "issues": "{count} issues"
+    },
+    "pages": {
+      "auth": {
+        "metaTitle": "MCP authentication — Antwork docs",
+        "metaDescription": "OAuth 2.1 with PKCE and dynamic client registration: scopes, token lifetimes, the discovery endpoints, and how a third-party client connects on a user’s behalf.",
+        "title": "Authentication",
+        "subtitle": "OAuth 2.1 with PKCE. No API keys exist, and there is no way to get one.",
+        "breadcrumbCurrent": "Authentication",
+        "endpointsTitle": "The endpoints",
+        "endpointsIntro": "Everything below is served by the authorization server at `https://api.antwork.io`. A client that reads the two discovery documents needs nothing else from this page.",
+        "endpoints": [
+          {
+            "name": "/.well-known/oauth-protected-resource",
+            "desc": "RFC 9728. Names the resource and the authorization server."
+          },
+          {
+            "name": "/.well-known/oauth-authorization-server",
+            "desc": "RFC 8414. Every endpoint below, plus the supported scopes, grants and PKCE methods."
+          },
+          {
+            "name": "POST /oauth/register",
+            "desc": "RFC 7591 dynamic client registration. Takes a client name and redirect URIs, returns a client id. No secret: clients are public."
+          },
+          {
+            "name": "GET /oauth/authorize",
+            "desc": "Sends the user to the Antwork consent screen. `code_challenge` is required and must be S256."
+          },
+          {
+            "name": "POST /oauth/token",
+            "desc": "Exchanges the code plus verifier, or a refresh token. Accepts form-urlencoded and JSON."
+          },
+          {
+            "name": "POST /oauth/revoke",
+            "desc": "RFC 7009. Invalidates a refresh token; returns 200 whatever you send it."
+          }
+        ],
+        "dcrTitle": "Connecting a client of your own",
+        "dcrBody": "Registration is open, so an MCP client nobody has heard of can connect: `POST /oauth/register` with a name and a redirect URI, send the user through `/oauth/authorize`, and exchange the code. The consent screen names your client to the user, and the grant is theirs to revoke. This is how every client on the quick-start list connects — there is no private arrangement for any of them.",
+        "noCiTitle": "There is no unattended access",
+        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else. No `client_credentials`, no device code, no API keys, and no UI that could issue one. Every token is bound to a user who approved it in a browser, which is also why the CLI cannot run in CI."
+      },
+      "tools": {
+        "metaTitle": "MCP tool reference — Antwork docs",
+        "metaDescription": "Every tool the Antwork MCP server exposes, by category, with what each one reads or writes. Schemas are introspected live over tools/list.",
+        "title": "Tool reference",
+        "subtitle": "What your assistant can call, and which of those calls change something.",
+        "breadcrumbCurrent": "Tool reference",
+        "sectionTitle": "The catalogue"
+      },
+      "troubleshooting": {
+        "metaTitle": "MCP troubleshooting — Antwork docs",
+        "metaDescription": "The connection and publishing failures that come up most, and what each one actually means.",
+        "title": "Troubleshooting",
+        "subtitle": "What the common failures mean, and which of them you can fix from your side.",
+        "breadcrumbCurrent": "Troubleshooting"
+      }
     }
   },
   "docsCli": {
@@ -7945,6 +8001,24 @@
         "name": "Limits and allowances",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, post quotas, upload sizes and post statuses.",
         "meta": "2 accounts free · derived from the code"
+      },
+      "index": {
+        "name": "Overview"
+      },
+      "mcpConnect": {
+        "name": "Connect"
+      },
+      "mcpAuth": {
+        "name": "Authentication"
+      },
+      "mcpTools": {
+        "name": "Tool reference"
+      },
+      "mcpTroubleshooting": {
+        "name": "Troubleshooting"
+      },
+      "skills": {
+        "name": "Agent skills"
       }
     }
   },

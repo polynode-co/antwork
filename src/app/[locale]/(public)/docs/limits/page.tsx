@@ -5,7 +5,7 @@ import { Link } from '@/i18n/routing'
 import { generatePageMetadata, siteConfig, breadcrumbStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsSectionNav } from '@/lib/docs-surfaces'
+import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -211,10 +211,11 @@ export default async function LimitsDocsPage({
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
-        sectionNav={docsSectionNav(locale, '/docs/limits')}
-        sectionNavLabel={locale === 'es' ? 'Documentación' : 'Documentation'}
         tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
         sections={sections}
+        showContact
+        neighbours={docsNeighbours(locale, '/docs/limits')}
+        neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
         contactEmail="iker.gonzalez@antwork.io"
         contactFormLabel={t('contact.formCta')}
         contactTitle={t('contact.title')}
@@ -222,10 +223,7 @@ export default async function LimitsDocsPage({
         contactLocation={t('contact.location')}
         contactSectionLabel={t('contact.title')}
         crossLinks={[
-          { href: '/docs', label: t('crossLinks.index') },
-          { href: '/docs/platforms', label: t('crossLinks.platforms') },
           { href: '/pricing', label: t('crossLinks.pricing') },
-          { href: '/docs/mcp', label: t('crossLinks.mcp') },
         ]}
       />
     </>
