@@ -63,7 +63,7 @@ export default function NewWorkspacePage() {
     }
 
     creatingRef.current = true
-    const needsFreeTrial = !subscription || subscription.plan === 'free'
+    const needsFreePlan = !subscription || subscription.plan === 'free'
 
     const provisionWorkspace = async () => {
       try {
@@ -88,7 +88,7 @@ export default function NewWorkspacePage() {
         }
         const { workspaceId } = await createRes.json()
 
-        if (needsFreeTrial) {
+        if (needsFreePlan) {
           try {
             const token = await user.getIdToken()
             await fetch('/api/user/activate-free-plan', {
@@ -96,9 +96,9 @@ export default function NewWorkspacePage() {
               headers: { Authorization: `Bearer ${token}` },
             })
           } catch (e) {
-            // Reported: silent, and it decides whether a brand-new account has
-            // a trial at all.
-            reportHandledError(e, 'workspace_new.activate_free_trial')
+            // Reported: silent, and it decides whether a brand-new account
+            // gets its free-plan allowance at all.
+            reportHandledError(e, 'workspace_new.activate_free_plan')
           }
         }
 

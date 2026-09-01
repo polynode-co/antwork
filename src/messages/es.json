@@ -5315,8 +5315,7 @@
       "stripeNotLoaded": "Stripe no está cargado. Por favor actualiza la página.",
       "formNotReady": "El formulario de pago no está listo. Por favor espera...",
       "stripeNotLoadedError": "Stripe no está cargado. Revisa la consola del navegador para errores.",
-      "processing": "Procesando...",
-      "startTrial": "Comenzar prueba"
+      "processing": "Procesando..."
     },
     "checkout": {
       "processing": "Procesando...",
@@ -5487,20 +5486,6 @@
         "upgradeToAccess": "Actualiza para acceder a {title} y todas las etapas premium",
         "upgradeNow": "Actualizar Ahora"
       }
-    },
-    "gates": {
-      "maxWorkspaces": {
-        "title": "Múltiples Espacios de Trabajo",
-        "description": "Crea espacios de trabajo ilimitados para escalar tu negocio"
-      },
-      "default": {
-        "title": "Característica Premium",
-        "description": "Esta característica requiere una suscripción Pro"
-      },
-      "startFreeTrial": "Empieza gratis para acceder a esta característica",
-      "upgradeToPro": "Actualiza a Pro para desbloquear esta característica",
-      "startFreeTrialButton": "Empieza Gratis",
-      "upgradeToProButton": "Actualizar a Pro"
     },
     "errors": {
       "expired": "Tu suscripción ha expirado",
@@ -5817,7 +5802,7 @@
           },
           {
             "question": "¿Antwork ofrece un planificador de redes sociales gratuito?",
-            "answer": "Antwork ofrece una plan gratuito con acceso completo al planificador de redes sociales. A diferencia de herramientas gratuitas limitadas, la prueba incluye todas las funciones: calendario de contenido para redes sociales, automatización multiplataforma, mejores horarios para publicar con IA, generación de contenido y gestión de redes sociales en las 8 plataformas soportadas."
+            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas sociales son gratis para siempre, con publicaciones ilimitadas y todas las funciones incluidas: programación multiplataforma, calendario de contenido, mejores horarios para publicar, generación de contenido con IA y automatización en las 8 plataformas soportadas. Sin tarjeta. Cada cuenta a partir de la segunda son 5 $ al mes, y si desconectas una, la factura baja."
           },
           {
             "question": "¿Cómo ahorra tiempo un gestor de redes sociales?",

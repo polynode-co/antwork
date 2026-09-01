@@ -4935,8 +4935,7 @@
       "stripeNotLoaded": "Stripe is not loaded. Please refresh the page.",
       "formNotReady": "Payment form is not ready. Please wait...",
       "stripeNotLoadedError": "Stripe is not loaded. Check browser console for errors.",
-      "processing": "Processing...",
-      "startTrial": "Start trial"
+      "processing": "Processing..."
     },
     "checkout": {
       "processing": "Processing...",
@@ -5107,20 +5106,6 @@
         "upgradeToAccess": "Upgrade to access {title} and all premium stages",
         "upgradeNow": "Upgrade Now"
       }
-    },
-    "gates": {
-      "maxWorkspaces": {
-        "title": "Multiple Workspaces",
-        "description": "Create unlimited workspaces to scale your business"
-      },
-      "default": {
-        "title": "Premium Feature",
-        "description": "This feature requires a Pro subscription"
-      },
-      "startFreeTrial": "Start free to access this feature",
-      "upgradeToPro": "Upgrade to Pro to unlock this feature",
-      "startFreeTrialButton": "Start Free",
-      "upgradeToProButton": "Upgrade to Pro"
     },
     "errors": {
       "expired": "Your subscription has expired",
@@ -5817,7 +5802,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Antwork offers a free plan so you can test the full social media scheduling tool before committing. Unlike limited free schedulers, the trial gives you access to all features — multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and social media automation — across all 8 supported platforms."
+            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with unlimited posts and every feature included: multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and automation across all 8 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
           },
           {
             "question": "How does social media automation save time?",
