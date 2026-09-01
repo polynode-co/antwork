@@ -151,6 +151,28 @@ function committedPost(id: string, scheduledFor: string, overrides: Partial<Fake
   };
 }
 
+/**
+ * Pinned, because every fixture in this file is a fixed August date.
+ *
+ * `commitPost` resolves the billing cycle from the real clock, so on
+ * 2026-09-01 the cycle became September, the August posts seeded to fill the
+ * quota fell outside it, and five "at the limit" tests started asserting
+ * against `used: 0`. They passed on the 31st and failed on the 1st, having
+ * been green for weeks.
+ *
+ * That is worse than an ordinary broken test: `npm test` is the deploy's
+ * verify step, so it blocked every deploy to either environment on a date
+ * change alone, with nothing in the diff to explain it.
+ */
+beforeAll(() => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+  jest.setSystemTime(new Date('2026-08-25T10:00:00Z'));
+});
+
+afterAll(() => {
+  jest.useRealTimers();
+});
+
 beforeEach(() => {
   posts = [];
   writes = [];
