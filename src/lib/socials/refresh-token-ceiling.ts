@@ -47,3 +47,41 @@ export function refreshTokenCeilingFrom(platform: string, from: Date = new Date(
   const days = CEILING_DAYS[platform];
   return days === undefined ? null : new Date(from.getTime() + days * 24 * 60 * 60 * 1000);
 }
+
+/**
+ * The deadline a refresh cannot move, or null if there isn't one.
+ *
+ * This is what the health-check cron's warning must key off. It first keyed off
+ * `tokenHealthStatus === 'expiring_soon'` after a successful refresh, on the
+ * reasoning that a refresh which worked and did not help must mean an
+ * immovable deadline. It does not.
+ *
+ * `refreshYouTubeToken` persists `expiresAt` a YEAR out (a refresh token that
+ * never expires) but assigns the ~1-hour ACCESS token life to the same field on
+ * the in-memory account it hands back. The cron revalidates that in-memory
+ * object, so YouTube read `expiring_soon` on every run forever. On 2026-09-01
+ * that emailed a real user "your YouTube connection expires in 365 days" —
+ * nonsense twice over, since the number came from the pre-refresh value while
+ * the status came from the post-refresh one. X writes the same divergence.
+ *
+ * Asking for the deadline directly cannot be fooled that way: X and YouTube
+ * have none, so they can never produce this warning again regardless of what
+ * any status says.
+ */
+export function refreshTokenDeadline(account: {
+  platform: string;
+  expiresAt?: Date | { toDate: () => Date };
+  refreshTokenExpiresAt?: Date | { toDate: () => Date };
+}): Date | null {
+  const toDate = (v: Date | { toDate: () => Date } | undefined): Date | null =>
+    v instanceof Date ? v : v ? v.toDate() : null;
+
+  if (account.refreshTokenExpiresAt) return toDate(account.refreshTokenExpiresAt);
+
+  // TikTok is the one platform that already stores its refresh-token life in
+  // `expiresAt` — `refreshTikTokToken` deliberately never touches that field,
+  // so it is the deadline rather than an access-token expiry.
+  if (account.platform === 'tiktok') return toDate(account.expiresAt);
+
+  return null;
+}

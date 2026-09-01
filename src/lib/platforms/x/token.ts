@@ -226,10 +226,15 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
   if (tokenData.refresh_token) {
     account.refreshToken = tokenData.refresh_token;
   }
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
-    account.expiresAt = expiresAt;
+  // Mirror what was just PERSISTED, not the access token's own life.
+  //
+  // These disagreed: Firestore got a year (the refresh token never expires),
+  // the in-memory object got the ~1-hour access token. Callers that revalidate
+  // the returned object — the health-check cron does exactly this — therefore
+  // saw an account permanently inside its `expiring_soon` window, which is how
+  // a real user was emailed "your YouTube connection expires in 365 days".
+  if (updateData.expiresAt) {
+    account.expiresAt = (updateData.expiresAt as admin.firestore.Timestamp).toDate();
   }
   account.isActive = true; // Ensure account object reflects active status
 

@@ -135,13 +135,17 @@ describe('an account only the user can fix produces a signal', () => {
     expect((CRON.match(/SOCIAL_ACCOUNT_TOKEN_EXPIRING/g) ?? []).length).toBe(3);
   });
 
-  it('the quiet branch keys off the revalidation, not the stale status', () => {
-    // It has to read the health computed AFTER the refresh. Reading the
-    // pre-refresh status would emit for every ordinary account whose token was
-    // expiring and has just been renewed — which is most of them, nightly.
-    const branch = CRON.slice(CRON.indexOf('A refresh that worked and did not help'));
+  it('the quiet branch asks for a deadline instead of reading a status', () => {
+    // It first read `revalidation.tokenHealthStatus === 'expiring_soon'`, on the
+    // reasoning that a refresh which worked and did not help must mean a
+    // deadline it cannot move. `refreshYouTubeToken` persists a year to
+    // Firestore but hands back an in-memory account carrying the 1-hour access
+    // token, so YouTube read `expiring_soon` on every run and a real user was
+    // emailed "expires in 365 days". See quiet-warning-deadline.test.ts.
+    const branch = CRON.slice(CRON.indexOf('A refresh that worked and cannot move'));
     const guard = branch.slice(0, branch.indexOf('captureServer'));
-    expect(guard).toContain("revalidation.tokenHealthStatus === 'expiring_soon'");
+    expect(guard).toContain('refreshTokenDeadline(account)');
+    expect(guard).not.toContain("tokenHealthStatus === 'expiring_soon'");
   });
 
   it('says whether reconnecting is the only remedy', () => {

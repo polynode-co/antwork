@@ -7,9 +7,19 @@ import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { captureServer } from '@/lib/server-analytics';
+import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
 import { EVENTS } from '@/lib/events';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * How long before an immovable deadline the owner is warned.
+ *
+ * Matches `expiringSoonThresholdDays`' 30 for the platforms this applies to
+ * (TikTok, LinkedIn, Pinterest), so the badge in the UI and the email agree.
+ */
+const WARN_BEFORE_DEADLINE_DAYS = 30;
+
 
 const adminDb = getAdminDb();
 
@@ -261,7 +271,7 @@ export async function GET() {
                 console.log(`✓ Confirmed refreshed token is valid for ${account.accountName} (${account.platform}) [accountId: ${account.id}]`);
               }
 
-              // A refresh that worked and did not help.
+              // A refresh that worked and cannot move what is actually expiring.
               //
               // The two emits below fire when refreshing FAILED, which is at or
               // after death. That is the whole warning for a platform whose
@@ -272,17 +282,32 @@ export async function GET() {
               // access token refreshes perfectly, the account stays
               // `expiring_soon`, and nobody is told until the year runs out.
               //
-              // So: still `expiring_soon` after a successful refresh means the
-              // refresh cannot fix what is expiring, and only the user can. The
-              // workflow's per-person-and-platform mask collapses the run of
-              // nightly emits into one send.
-              if (revalidation.tokenHealthStatus === 'expiring_soon') {
+              // This asks for that deadline directly rather than inferring it
+              // from `expiring_soon` after the refresh. The inference was
+              // wrong: `refreshYouTubeToken` persists a year to Firestore but
+              // assigns the 1-hour access token to the in-memory account this
+              // revalidates, so YouTube looked permanently expiring and a real
+              // user was emailed "expires in 365 days". X writes the same
+              // divergence. Platforms with no immovable deadline now cannot
+              // produce this warning at all.
+              //
+              // The workflow's per-person-and-platform mask collapses the run
+              // of nightly emits into one send.
+              const deadline = refreshTokenDeadline(account);
+              const deadlineDays = deadline
+                ? Math.ceil((deadline.getTime() - Date.now()) / 86_400_000)
+                : null;
+              if (deadlineDays !== null && deadlineDays <= WARN_BEFORE_DEADLINE_DAYS) {
                 await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
                   platform: account.platform,
                   account_id: account.id,
                   account_name: account.accountName ?? null,
                   workspace_id: account.workspaceId ?? null,
-                  days_left: daysLeft,
+                  // The deadline's own countdown, not `daysLeft`. They differ:
+                  // `daysLeft` reads `expiresAt`, which on LinkedIn and
+                  // Pinterest is the access token and is 60 days out on the day
+                  // the year runs out.
+                  days_left: deadlineDays,
                   health: revalidation.tokenHealthStatus,
                   refresh_possible: true,
                 });
