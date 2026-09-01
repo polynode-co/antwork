@@ -3,12 +3,13 @@
 import React, { useState } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { Check, Loader2, Star } from 'lucide-react'
+import { ArrowRight, Check, Loader2, Star } from 'lucide-react'
+import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { PageShell, PageHeader } from '@/components/ui/app-page'
 import { Panel, IconTile, inputClass, labelClass } from '@/components/ui/app-surface'
-import { RaisedButton } from '@/components/ui/raised-button'
+import { RaisedButton, raisedClass } from '@/components/ui/raised-button'
 import { TESTIMONIAL_LIMITS } from '@/lib/testimonial-limits'
 
 /**
@@ -48,6 +49,17 @@ export function TestimonialForm() {
   const defaultCompany = currentWorkspace?.name || ''
   const effectiveName = name || defaultName
   const effectiveCompany = company || defaultCompany
+
+  /**
+   * Where "go to app" lands. This page carries no sidebar and no header - it is
+   * reached from a link in an email, not from navigation - so without this it
+   * is a dead end in both states.
+   *
+   * `/home` rather than a hardcoded dashboard when no workspace is resolved
+   * yet: it is the app's own redirect-only route and already knows how to pick
+   * one.
+   */
+  const appHref = currentWorkspace ? `/workspace/${currentWorkspace.id}/dashboard` : '/home'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,6 +119,13 @@ export function TestimonialForm() {
           <p className="font-sans text-[13px] leading-[1.55] text-ink-muted max-w-sm">
             {t('thanksBody')}
           </p>
+          <Link
+            href={appHref}
+            className={`mt-1 ${raisedClass('primary', 'gap-2 px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold')}`}
+          >
+            {t('goToApp')}
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </Link>
         </Panel>
       </PageShell>
     )
@@ -114,7 +133,19 @@ export function TestimonialForm() {
 
   return (
     <PageShell className="max-w-[720px]">
-      <PageHeader eyebrow={t('eyebrow')} title={t('title')} description={t('intro')} />
+      <PageHeader
+        eyebrow={t('eyebrow')}
+        title={t('title')}
+        description={t('intro')}
+        actions={
+          <Link
+            href={appHref}
+            className="font-sans text-[13px] text-ink-muted hover:text-ink transition-colors"
+          >
+            {t('goToApp')}
+          </Link>
+        }
+      />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Panel className="flex flex-col gap-5 p-5">

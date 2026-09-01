@@ -8014,6 +8014,7 @@
     },
     "attribution": {
       "intro": "How you will be credited if we publish it. Both are prefilled from your account, and both can be changed."
-    }
+    },
+    "goToApp": "Go to app"
   }
 }
