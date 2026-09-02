@@ -21,10 +21,12 @@
  *   - `box-shadow` for the offset lift on buttons. Unsupported in Outlook, and
  *     that is fine: the button is a solid ink block with or without it.
  *
- * PostHog's lifecycle workflows send their own copies of this shell, pasted
- * into their Unlayer designs — PostHog stores the HTML, so it cannot import
- * anything. If you change a token here, the five workflow emails in the
- * PostHog "Workflows" section need the same edit.
+ * PostHog's lifecycle workflows render from this same shell. They used to hold
+ * hand-pasted copies of it, which is how the footer drifted: this file said
+ * "© 2026 Antwork" while the live template said "Antwork". Their bodies now live
+ * in `./emails/lifecycle/`, go through `emailBodyShell` below, and reach PostHog
+ * via `npm run posthog-emails -- --apply`. Change a token here and the committed
+ * artifact goes stale, which `npm test` fails on.
  */
 
 import { surfaceColors } from './colors';
@@ -208,30 +210,39 @@ export interface EmailShellOptions {
   body: string;
   /** Replaces the default footer line. Legal or unsubscribe copy goes here. */
   footer?: string;
+  /**
+   * What the copyright line says instead of the current year.
+   *
+   * Resend renders at send time, so the default is always right for it. PostHog
+   * stores rendered HTML until someone pushes a new copy, so a literal year
+   * there would go stale on 1 January and fail the sync check on a day nobody
+   * changed anything. The lifecycle modules pass a Liquid expression, which
+   * PostHog evaluates per send.
+   */
+  year?: string | number;
 }
 
 /**
- * Wrap a body in the brand shell: `shell` ground, a `paper` card with a
- * hairline rule, the wordmark, and a mono footer.
+ * The shell's markup, without the document around it.
+ *
+ * This is the half the two senders share. `emailShell` wraps it in `<html>` for
+ * Resend. `./emails/lifecycle/` pushes it to PostHog as-is, because a PostHog
+ * email template is one Unlayer `html` block holding the whole message and
+ * Unlayer supplies the document itself — a second `<!DOCTYPE>` inside that block
+ * would be markup in the middle of a page.
  */
-export function emailShell({ preheader, body, footer }: EmailShellOptions): string {
-  const year = new Date().getFullYear();
+export function emailBodyShell({
+  preheader,
+  body,
+  footer,
+  year,
+}: EmailShellOptions): string {
+  const yearLabel = year ?? new Date().getFullYear();
   const footerHtml =
     footer ??
-    `${emailMonoLabel(`© ${year} Antwork`)} <span style="font-family:${MONO};font-size:10px;color:${rule};">·</span> <a href="https://antwork.io" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">antwork.io</a>`;
+    `${emailMonoLabel(`© ${yearLabel} Antwork`)} <span style="font-family:${MONO};font-size:10px;color:${rule};">·</span> <a href="https://antwork.io" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">antwork.io</a>`;
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="X-UA-Compatible" content="IE=edge" />
-<meta name="color-scheme" content="light" />
-<meta name="supported-color-schemes" content="light" />
-<meta name="x-apple-disable-message-reformatting" />
-</head>
-<body style="margin:0;padding:0;background-color:${shell};-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${shell};">${escapeHtml(preheader)}</div>
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${shell};">${escapeHtml(preheader)}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${shell}" style="background-color:${shell};width:100%;">
   <tr>
     <td align="center" style="padding:32px 16px;">
@@ -265,7 +276,26 @@ export function emailShell({ preheader, body, footer }: EmailShellOptions): stri
       </table>
     </td>
   </tr>
-</table>
+</table>`;
+}
+
+/**
+ * Wrap a body in the brand shell: `shell` ground, a `paper` card with a
+ * hairline rule, the wordmark, and a mono footer.
+ */
+export function emailShell(options: EmailShellOptions): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="color-scheme" content="light" />
+<meta name="supported-color-schemes" content="light" />
+<meta name="x-apple-disable-message-reformatting" />
+</head>
+<body style="margin:0;padding:0;background-color:${shell};-webkit-text-size-adjust:100%;">
+${emailBodyShell(options)}
 </body>
 </html>`;
 }
