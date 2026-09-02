@@ -45,6 +45,11 @@ def harness(monkeypatch):
     monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
     monkeypatch.setattr(router, "has_live_grant", lambda *a, **k: False)
     monkeypatch.setattr(router, "get_client", lambda cid: {"client_name": "Claude"})
+    monkeypatch.setattr(router, "ensure_default_workspace", lambda uid: "has_workspace")
+    # Stubbed like the rest, and not only for tidiness: unstubbed it builds a
+    # real Firestore client, which on a dev machine without credentials hangs
+    # the whole file rather than failing it.
+    monkeypatch.setattr(router, "get_user_identity", lambda uid: {})
 
     auth_user = MagicMock()
     provider = MagicMock()
@@ -175,3 +180,39 @@ class TestNoDoubleCount:
 
         assert result["access_token"] == "access-token"
         assert events.AI_CLIENT_CONNECTED in [event for event, _, _ in captured]
+
+
+class TestWorkspaceProvisioning:
+    def test_provisions_before_the_client_is_connected(self, harness):
+        # The whole point: an MCP-first account reaches its first tool call with
+        # a workspace already in place. Without this it connects successfully
+        # and then every workspace-scoped tool refuses.
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        calls: list[str] = []
+        mp.setattr(
+            router,
+            "ensure_default_workspace",
+            lambda uid: (calls.append(uid), "created")[1],
+        )
+
+        router._handle_authorization_code(body)
+
+        assert calls == ["mcp-user"]
+        _, props, _ = next(c for c in captured if c[0] == events.AI_CLIENT_CONNECTED)
+        assert props["workspace_status"] == "created"
+
+    def test_connects_the_client_even_when_provisioning_fails(self, harness):
+        # Ordered the other way round, a Firestore blip during provisioning
+        # would cost the user their connection rather than their workspace.
+        body, captured, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "has_email")
+        mp.setattr(router, "claim_signup_event", lambda uid: None)
+        mp.setattr(router, "ensure_default_workspace", lambda uid: "error")
+
+        result = router._handle_authorization_code(body)
+
+        assert result["access_token"] == "access-token"
+        _, props, _ = next(c for c in captured if c[0] == events.AI_CLIENT_CONNECTED)
+        assert props["workspace_status"] == "error"

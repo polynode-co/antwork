@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -11,7 +12,20 @@ from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
 
+logger = logging.getLogger(__name__)
+
 _cache: TTLCache[str, dict[str, Any] | None] = TTLCache(maxsize=200, ttl=300)
+
+# The name the web app gives a first workspace, in
+# `src/app/[locale]/(app)/workspace/new/page.tsx`. Kept identical on purpose:
+# whichever surface provisions the account first, the user sees the same thing.
+DEFAULT_WORKSPACE_NAME = "My brand"
+
+# How many membership hits to look at before concluding the account has none.
+# The answer is 0 or 1 for every account this runs for; the margin only exists
+# so a soft-deleted workspace sitting first in the result set cannot be read as
+# "this user already has one".
+_MEMBERSHIP_PROBE_LIMIT = 5
 
 
 def create_workspace(user_id: str, name: str) -> str:
@@ -51,6 +65,61 @@ def create_workspace(user_id: str, name: str) -> str:
     _, doc_ref = db.collection("workspaces").add(data)
     _cache.pop(f"workspace:{doc_ref.id}", None)
     return doc_ref.id
+
+
+def ensure_default_workspace(user_id: str) -> str:
+    """Give an account its first workspace when it belongs to none.
+
+    An MCP-first user — one who signs up at the OAuth consent screen and never
+    opens the web app — used to arrive in their AI client with no workspace at
+    all, because provisioning only ever happened in the browser
+    (`/workspace/new`). Every workspace-scoped tool then answered
+    `NO_WORKSPACE_YET_MSG`, so the account was connected and inert: nothing to
+    post to, nothing to connect an account to, and no screen in between. Prd
+    signup 2026-09-01 is the shape of it — consent, connect, zero tool calls,
+    never seen again.
+
+    Membership, not ownership. The web route's `provision: true` branch keys on
+    ownership because being invited into someone else's workspace should not
+    stop an account getting its own; here the opposite matters. A user who is a
+    member of a workspace already has somewhere for tools to act, and minting a
+    second one would turn `_resolve_wid`'s auto-select into an ambiguity error
+    on every call — a worse first run than the one this fixes.
+
+    Best-effort: never raises, so it can sit on the OAuth token-exchange path.
+    Returns a short status code for logging/aggregation: ``has_workspace`` |
+    ``created`` | ``error``.
+    """
+    try:
+        docs = (
+            get_db()
+            .collection("workspaces")
+            .where(filter=FieldFilter("members", "array_contains", user_id))
+            .limit(_MEMBERSHIP_PROBE_LIMIT)
+            .get()
+        )
+        for doc in docs:
+            data = doc.to_dict() or {}
+            # Same liveness rule as `_fetch_user_workspaces` in
+            # `app/mcp/context.py`: soft-deleted is `isActive False` AND a
+            # `deletedAt` stamp. `isActive` unset counts as live — older docs
+            # predate the field.
+            if data.get("isActive") is False and data.get("deletedAt") is not None:
+                continue
+            return "has_workspace"
+
+        workspace_id = create_workspace(user_id, DEFAULT_WORKSPACE_NAME)
+        logger.info(
+            "[ensure_default_workspace] provisioned %s for uid=%s", workspace_id, user_id
+        )
+        return "created"
+    except Exception as e:  # non-fatal: must never break token issuance
+        # Reported. When this fails the user connects successfully and lands in
+        # the exact dead end it exists to prevent, and nothing else in the
+        # request notices. `logger.exception`, not `logger.error`: only a record
+        # carrying `exc_info` reaches the bridge in `app/analytics/errors.py`.
+        logger.exception("[ensure_default_workspace] failed for uid=%s: %s", user_id, e)
+        return "error"
 
 
 def update_workspace(workspace_id: str, updates: dict[str, Any]) -> None:

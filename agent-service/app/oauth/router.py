@@ -24,6 +24,7 @@ from app.firestore.users import (
     ensure_user_profile,
     get_user_identity,
 )
+from app.firestore.workspace import ensure_default_workspace
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.storage import (
     StorageUnavailable,
@@ -346,6 +347,18 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # the web app never backfills. Best-effort; never blocks token issuance.
     profile_status = ensure_user_profile(user_id)
 
+    # And give them somewhere for those tool calls to land. Provisioning used to
+    # happen only in the browser, at `/workspace/new`, which an MCP-first user
+    # never reaches — so they connected an AI client to an account holding no
+    # workspace, and every workspace-scoped tool answered "this account has no
+    # workspace yet". Connected and inert, with the only fix behind a web app
+    # they had no reason to open.
+    #
+    # Idempotent and membership-keyed; see `ensure_default_workspace`. The web
+    # route's `provision: true` branch already expects this side to sometimes
+    # get there first.
+    workspace_status = ensure_default_workspace(user_id)
+
     # Create access token (JWT)
     access_token = create_access_token(user_id, scope, body.client_id)
 
@@ -428,6 +441,9 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
             "client_name": client_name,
             "is_first_client": is_first_client,
             "profile_status": profile_status,
+            # `created` here is an account that would previously have connected
+            # into a dead end. Worth counting: it is the size of the hole.
+            "workspace_status": workspace_status,
             "scope": scope,
         },
         set_properties=person_properties,
