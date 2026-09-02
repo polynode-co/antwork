@@ -49,7 +49,12 @@ export interface EngagementDay {
    * continuous series.
    */
   spanDays: number;
-  /** Distinct posts that contributed an observation. */
+  /**
+   * Distinct posts that EARNED engagement this day.
+   *
+   * Not posts published, and not posts that merely had a reading. A day can
+   * sample twenty posts and report `posts: 2` because eighteen were flat.
+   */
   posts: number;
   /**
    * True when at least one component of this day's total was unreadable —
@@ -68,6 +73,14 @@ interface SnapshotDoc {
   postId?: string;
   platform?: string;
   date?: string;
+  /**
+   * Days between the post's publish date and this reading.
+   *
+   * `0` identifies a post's own publish day, which is the one day where the
+   * previous reading is known without having taken it: a post has earned
+   * nothing the instant it goes out. See the zero baseline below.
+   */
+  ageDays?: number;
   reachBasis?: string;
   degradedFields?: string[] | null;
   rebasedFields?: string[] | null;
@@ -146,9 +159,32 @@ export async function buildEngagementSeries(
   for (const readings of bySeries.values()) {
     readings.sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : 0));
 
-    for (let i = 1; i < readings.length; i++) {
+    // A post's FIRST reading is normally only a baseline — there is no earlier
+    // observation to diff it against, so it produces no bar. That silently
+    // discarded every post's opening day, which for most posts is its biggest:
+    // on prd, a LinkedIn post published 2026-09-01 arrived with 3 comments
+    // already on its first reading and the chart plotted 0 for that day, then
+    // booked the whole of the next delta to 2026-09-02. Two posts published
+    // that day lost 6 engagement between them, and the KPI row — which sums
+    // lifetime totals — disagreed with the chart by exactly that.
+    //
+    // The publish day is the one day the previous reading is known without
+    // having taken it: a post has earned nothing at the moment it goes out. So
+    // when the first reading IS the publish day (`ageDays === 0`), diff it
+    // against zero rather than skipping it.
+    //
+    // Only `ageDays === 0` qualifies. A series that opens mid-life — a
+    // backfill, or a post that first got read a week in — has real engagement
+    // before its first reading, and diffing that from zero would book a
+    // fortnight of activity onto one day.
+    const first = readings[0];
+    const startsAtPublish = first?.ageDays === 0;
+    const ZERO: SnapshotDoc = { likes: 0, comments: 0, shares: 0, impressions: 0, reach: 0 };
+
+    for (let i = startsAtPublish ? 0 : 1; i < readings.length; i++) {
       const today = readings[i];
-      const yesterday = readings[i - 1];
+      // Index 0 only reaches here when the reading is the post's publish day.
+      const yesterday = i === 0 ? { ...ZERO, date: today.date } : readings[i - 1];
       // Only days inside the requested window produce output; the lookback
       // exists solely to give the first one a baseline.
       if (today.date! < fromKey) continue;
@@ -190,7 +226,14 @@ export async function buildEngagementSeries(
         acc.reachByBasis.set(basis, (acc.reachByBasis.get(basis) ?? 0) + reach);
       }
       acc.spanDays = Math.max(acc.spanDays, span);
-      acc.posts.add(today.postId!);
+      // Posts that actually EARNED something, not posts that merely had a
+      // reading. On prd, 2026-09-02 read "9 engagement across 8 posts" when two
+      // posts produced all nine and the other six were flat — the sentence
+      // invited reading 8 as "posts published", which it never was. A post that
+      // moved by zero is not part of what arrived that day.
+      if (parts.length > 0 && parts.reduce((sum, v) => sum + v, 0) > 0) {
+        acc.posts.add(today.postId!);
+      }
       byDay.set(today.date!, acc);
     }
   }

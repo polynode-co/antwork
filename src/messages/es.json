@@ -2934,7 +2934,7 @@
       "tooltipSpanned": "{engagement} de interacción en {posts} publicación(es), abarcando {days} días",
       "reach": "{reach} {basis}",
       "notMeasured": "No se tomó ninguna lectura este día",
-      "empty": "Todavía no hay lecturas de interacción en este periodo. Las instantáneas empiezan cuando una publicación se ha actualizado al menos dos veces.",
+      "empty": "Aún no hay lecturas de interacción en este periodo. Una publicación aparece desde su primera lectura tras publicarse.",
       "partial": "Parcial: no se pudo leer un contador este día"
     }
   },

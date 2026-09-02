@@ -2934,7 +2934,7 @@
       "tooltipSpanned": "{engagement} engagement across {posts} post(s), covering {days} days",
       "reach": "{reach} {basis}",
       "notMeasured": "No reading taken this day",
-      "empty": "No engagement readings in this window yet. Snapshots start once a post has been refreshed at least twice.",
+      "empty": "No engagement readings in this window yet. A post appears from its first reading after publishing.",
       "partial": "Partial: a counter could not be read this day"
     }
   },

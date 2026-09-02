@@ -92,8 +92,14 @@ describe('buildEngagementSeries', () => {
     // 50 impressions + 80 views is not 130 of anything.
     expect(d.impressions).toBeNull();
     expect(d.reachBasis).toBeNull();
-    // Engagement is comparable everywhere, so it still sums.
-    expect(d.posts).toBe(2);
+    // Engagement is comparable everywhere, so it still sums — to zero here,
+    // because only reach moved.
+    expect(d.engagement).toBe(0);
+    // ...and `posts` counts posts that EARNED engagement, not posts that had a
+    // reading. Both posts were sampled and neither earned anything, so this is
+    // 0 rather than 2. It used to be 2, which is how prd came to read
+    // "9 engagement across 8 posts" on a day when six of the eight were flat.
+    expect(d.posts).toBe(0);
   });
 
   it('excludes a carried-forward field from the total and marks the day', async () => {
