@@ -9,6 +9,7 @@ import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
 import PlatformView from '@/components/tools/best-time-to-post/platform-view';
 import OtherPlatforms from '@/components/tools/best-time-to-post/other-platforms';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 
 export const revalidate = 3600;
 
@@ -51,6 +52,7 @@ export default async function BestTimeToPostYoutubePage({
 
   const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
   const tips = tAbout.raw('tips.items') as string[];
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const name = tPlatform('platforms.youtube');
 
   return (
@@ -62,6 +64,16 @@ export default async function BestTimeToPostYoutubePage({
         platform="youtube"
         title={t('hero.title')}
         intro={t('hero.description')}
+        breadcrumb={
+          <ToolBreadcrumb
+            locale={locale}
+            items={[
+              { name: tCrumb('root'), href: '/tools' },
+              { name: tCrumb('bestTime'), href: '/tools/best-time-to-post' },
+              { name, href: '/tools/best-time-to-post/youtube' },
+            ]}
+          />
+        }
       />
 
       {/* Why this shape, beside what to do about it. */}

@@ -5,6 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
@@ -45,6 +46,7 @@ export default async function CharacterCounterPage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.characterCounter');
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const tAbout = createTranslator(messages, 'tools.characterCounter.about');
   const tLimits = createTranslator(messages, 'tools.characterCounter.about.characterLimits.platforms');
   const tUnits = createTranslator(messages, 'tools.characterCounter.about.characterLimits');
@@ -66,6 +68,15 @@ export default async function CharacterCounterPage({
   return (
     <ToolLayout>
       <ToolHero
+        breadcrumb={
+          <ToolBreadcrumb
+            locale={locale}
+            items={[
+              { name: tCrumb('root'), href: '/tools' },
+              { name: t('title'), href: '/tools/character-counter' },
+            ]}
+          />
+        }
         badge={t('hero.badge')}
         title={t('hero.title')}
         description={t('hero.description')}

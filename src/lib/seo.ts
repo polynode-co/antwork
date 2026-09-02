@@ -295,6 +295,18 @@ const absoluteUrl = (url: string): string =>
     ? url
     : `${siteConfig.url}${url.startsWith('/') ? '' : '/'}${url}`
 
+/**
+ * A locale-less app path, prefixed for the locale the page is served as.
+ *
+ * Lives here rather than in the breadcrumb component because it is the same
+ * class of bug as `absoluteUrl` above and deserves the same treatment: a
+ * Spanish page advertising `/tools` as its parent is valid JSON-LD that quietly
+ * names the English page as canonical. `localePrefix` is 'as-needed', so the
+ * default locale must NOT be prefixed.
+ */
+export const localizedPath = (locale: string, path: string): string =>
+  locale === 'en' ? path : `/${locale}${path}`
+
 export const breadcrumbStructuredData = (items: { name: string; url: string }[]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",

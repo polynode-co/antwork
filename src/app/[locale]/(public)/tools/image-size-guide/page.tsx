@@ -6,6 +6,7 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
 import ImageSizeGuide from '@/components/tools/image-size-guide/guide';
@@ -45,6 +46,7 @@ export default async function ImageSizeGuidePage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.imageSizeGuide');
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const tAbout = createTranslator(messages, 'tools.imageSizeGuide.about');
 
   const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
@@ -54,6 +56,15 @@ export default async function ImageSizeGuidePage({
       <StructuredData data={faqStructuredData(faqs)} />
 
       <ToolHero
+        breadcrumb={
+          <ToolBreadcrumb
+            locale={locale}
+            items={[
+              { name: tCrumb('root'), href: '/tools' },
+              { name: t('title'), href: '/tools/image-size-guide' },
+            ]}
+          />
+        }
         badge={t('hero.badge')}
         title={t('hero.title')}
         description={t('hero.description')}

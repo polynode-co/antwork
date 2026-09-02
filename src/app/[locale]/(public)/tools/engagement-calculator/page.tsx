@@ -5,6 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
 import EngagementCalculator from '@/components/tools/engagement-calculator/calculator';
@@ -44,11 +45,21 @@ export default async function EngagementCalculatorPage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.engagementCalculator');
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const tAbout = createTranslator(messages, 'tools.engagementCalculator.about');
 
   return (
     <ToolLayout>
       <ToolHero
+        breadcrumb={
+          <ToolBreadcrumb
+            locale={locale}
+            items={[
+              { name: tCrumb('root'), href: '/tools' },
+              { name: t('title'), href: '/tools/engagement-calculator' },
+            ]}
+          />
+        }
         badge={t('hero.badge')}
         title={t('hero.title')}
         description={t('hero.description')}

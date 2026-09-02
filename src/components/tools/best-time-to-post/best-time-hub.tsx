@@ -38,7 +38,14 @@ function heat(count: number, max: number): string {
   return HEAT[Math.min(step, HEAT.length - 1)];
 }
 
-export default function BestTimeHub({ locale }: { locale: string }) {
+export default function BestTimeHub({
+  locale,
+  breadcrumb,
+}: {
+  locale: string;
+  /** Server-rendered trail, passed in so it stays in the initial HTML. */
+  breadcrumb?: React.ReactNode;
+}) {
   const t = useTranslations('tools.bestTimeToPost.hub');
   const th = useTranslations('tools.bestTimeToPost.hero');
   const tc = useTranslations('tools.bestTimeToPost.component');
@@ -94,6 +101,7 @@ export default function BestTimeHub({ locale }: { locale: string }) {
       <section className="pt-32 md:pt-36 pb-12 px-4">
         <div className="container mx-auto flex flex-col lg:flex-row gap-10 lg:gap-16 lg:items-end">
           <div className="flex-1 min-w-0">
+            {breadcrumb}
             <div className="flex items-center gap-2 mb-5">
               <span className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#FF6D1F] uppercase">
                 {th('badge')}

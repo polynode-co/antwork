@@ -8,6 +8,7 @@ import ToolLayout from '@/components/tools/tool-layout';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
 import BestTimeHub from '@/components/tools/best-time-to-post/best-time-hub';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import DataSources from '@/components/tools/best-time-to-post/data-sources';
 
 export const revalidate = 3600;
@@ -46,6 +47,7 @@ export default async function BestTimeToPostPage({
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.bestTimeToPost');
   const tAbout = createTranslator(messages, 'tools.bestTimeToPost.about');
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
 
   const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
   const tips = tAbout.raw('tips.items') as { title: string; body: string }[];
@@ -54,7 +56,19 @@ export default async function BestTimeToPostPage({
     <ToolLayout>
       <StructuredData data={faqStructuredData(faqs)} />
 
-      <BestTimeHub locale={locale} />
+      <BestTimeHub
+        locale={locale}
+        breadcrumb={
+          <ToolBreadcrumb
+            locale={locale}
+            className="mb-6"
+            items={[
+              { name: tCrumb('root'), href: '/tools' },
+              { name: tCrumb('bestTime'), href: '/tools/best-time-to-post' },
+            ]}
+          />
+        }
+      />
 
       <DataSources locale={locale} />
 

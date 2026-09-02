@@ -5749,6 +5749,10 @@
       "title": "Free Social Media Tools | Antwork",
       "description": "Free tools for social media managers: engagement calculator, caption generator, character counter, font generator, and image size guide."
     },
+    "breadcrumb": {
+      "root": "Free tools",
+      "bestTime": "Best time to post"
+    },
     "index": {
       "hero": {
         "title": "Free Social Media Tools",
@@ -6500,7 +6504,6 @@
         "publishedOn": "Published {date}."
       },
       "platformPage": {
-        "backToAll": "All eight platforms",
         "freeTool": "Free tool",
         "timezoneLabel": "Times shown in your audience's local time",
         "timezoneDetected": "Detected from this browser — change it if your audience is elsewhere",

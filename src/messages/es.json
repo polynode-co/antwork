@@ -5749,6 +5749,10 @@
       "title": "Herramientas Gratis para Redes Sociales | Antwork",
       "description": "Herramientas gratis para redes sociales: calculadora de engagement, generador de captions, contador de caracteres, fuentes y tamaños de imagen."
     },
+    "breadcrumb": {
+      "root": "Herramientas gratis",
+      "bestTime": "Mejor hora para publicar"
+    },
     "index": {
       "hero": {
         "title": "Herramientas Gratis para Redes Sociales",
@@ -6500,7 +6504,6 @@
         "publishedOn": "Publicado el {date}."
       },
       "platformPage": {
-        "backToAll": "Las ocho plataformas",
         "freeTool": "Herramienta gratis",
         "timezoneLabel": "Horas mostradas en la hora local de tu audiencia",
         "timezoneDetected": "Detectada en este navegador — cámbiala si tu audiencia está en otro sitio",

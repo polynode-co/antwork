@@ -5,6 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
 import FontGenerator from '@/components/tools/font-generator/generator';
@@ -44,11 +45,21 @@ export default async function FontGeneratorPage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.fontGenerator');
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const tAbout = createTranslator(messages, 'tools.fontGenerator.about');
 
   return (
     <ToolLayout>
       <ToolHero
+        breadcrumb={
+          <ToolBreadcrumb
+            locale={locale}
+            items={[
+              { name: tCrumb('root'), href: '/tools' },
+              { name: t('title'), href: '/tools/font-generator' },
+            ]}
+          />
+        }
         badge={t('hero.badge')}
         title={t('hero.title')}
         description={t('hero.description')}

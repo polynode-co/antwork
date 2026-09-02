@@ -2,8 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ChevronDown, Globe } from 'lucide-react';
-import { Link } from '@/i18n/routing';
+import { ChevronDown, Globe } from 'lucide-react';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
 import {
   PLATFORM_DATA,
@@ -40,12 +39,16 @@ export default function PlatformView({
   platform,
   title,
   intro,
+  breadcrumb,
 }: {
   locale: string;
   platform: Platform;
   /** The leaf page's own H1 and standfirst, passed in rather than duplicated. */
   title: string;
   intro: string;
+  /** Server-rendered trail. Replaces the old single "back to all" link: it goes
+   *  to the same place and also names where the page sits. */
+  breadcrumb?: React.ReactNode;
 }) {
   const t = useTranslations('tools.bestTimeToPost.platformPage');
   const tc = useTranslations('tools.bestTimeToPost.component');
@@ -112,13 +115,7 @@ export default function PlatformView({
       {/* ------------------------------------------------------------- hero */}
       <section className="pt-28 md:pt-32 pb-10 px-4">
         <div className="container mx-auto">
-          <Link
-            href="/tools/best-time-to-post"
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.6px] text-[#8C857D] hover:text-[#FF6D1F] transition-colors mb-7"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden />
-            {t('backToAll')}
-          </Link>
+          <div className="mb-7">{breadcrumb}</div>
 
           <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 lg:items-start">
             <div className="flex-1 min-w-0">
