@@ -344,7 +344,16 @@ export async function GET() {
                 health: healthResult.tokenHealthStatus,
                 // Whether a refresh was even possible. False means reconnecting is the
                 // only remedy — Instagram past its 60 days is the canonical case.
-                refresh_possible: true,
+                //
+                // FALSE here, deliberately. This is the branch where a refresh WAS
+                // attempted and the platform refused it, so reconnecting is the only
+                // remedy left — which is what the line above says and what the
+                // `flaggedForReconnect++` two lines up already recorded. `true` here
+                // would label exactly the case the comment names, an Instagram
+                // account long past expiry, as `refresh_possible: true`. The
+                // property exists so something CAN branch on it, and anything that
+                // did would then be wrong.
+                refresh_possible: false,
               });
             }
           } else {
