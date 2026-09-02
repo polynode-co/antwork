@@ -6498,6 +6498,58 @@
         "eyebrow": "De dónde salen estos números",
         "intro": "Cada franja de esta página está transcrita de un estudio publicado. Nada está estimado y nada es nuestro: no hemos medido miles de millones de interacciones, así que citamos a quienes sí lo han hecho. Los tres normalizan a la hora local de la audiencia.",
         "publishedOn": "Publicado el {date}."
+      },
+      "platformPage": {
+        "backToAll": "Las ocho plataformas",
+        "freeTool": "Herramienta gratis",
+        "timezoneLabel": "Horas mostradas en la hora local de tu audiencia",
+        "timezoneDetected": "Detectada en este navegador — cámbiala si tu audiencia está en otro sitio",
+        "timezoneDiffers": "Tu audiencia está en otra zona horaria",
+        "peakWindow": "Franja pico",
+        "onDay": "el {day}",
+        "note": "Mostrado para una audiencia en {zone}. Son las horas publicadas, sin convertir. Publica 15 o 30 minutos antes para estar ya publicado cuando empiece la franja.",
+        "noteShifted": "Mostrado para una audiencia en {zone}. En tu propio reloj son cerca de las {time} — publica entonces para caer dentro de su franja.",
+        "runner": {
+          "second": "Segunda más amplia",
+          "third": "Tercera",
+          "quietest": "La más floja"
+        },
+        "runnerDetail": "{hours} horas recomendadas el {day}",
+        "noWindowNamed": "ninguna franja",
+        "week": {
+          "eyebrow": "La semana completa",
+          "title": "Cada hora, siete días",
+          "formatLabel": "Formato de contenido"
+        },
+        "variants": {
+          "longForm": "Vídeo largo",
+          "shorts": "Shorts"
+        },
+        "cell": {
+          "recommended": "dentro de una franja recomendada",
+          "none": "ninguna franja recomendada"
+        },
+        "legend": {
+          "none": "Sin franja",
+          "recommended": "Recomendada",
+          "peak": "Horas pico"
+        },
+        "bestDayTag": "Mejor día",
+        "noWindowShort": "sin franja",
+        "hoursTag": "{count, plural, one {# hora} other {# horas}}",
+        "sourceLine": "Fuente: {publisher} · horas locales de la audiencia",
+        "behaves": {
+          "eyebrow": "Por qué esta forma",
+          "title": "Cómo se comporta {platform}",
+          "tipsLabel": "Qué hacer con esto"
+        },
+        "others": {
+          "eyebrow": "Cambiar de red",
+          "title": "Las otras siete, con su franja pico",
+          "compareAll": "Compara las ocho una al lado de otra"
+        },
+        "faqEyebrow": "FAQ",
+        "faqTitle": "{platform}, en concreto"
       }
     },
     "bestTimeToPostInstagram": {
@@ -6510,7 +6562,7 @@
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en Instagram",
-        "description": "Consulta los días y horas de mayor interacción en Instagram, convertidos automáticamente a tu zona horaria. Para publicaciones del feed, Reels e historias."
+        "description": "La forma semanal completa de Instagram, hora a hora, en la hora local de tu audiencia. Datos del estudio de Sprout Social de 2026, no estimaciones."
       },
       "cta": {
         "topCompact": {
@@ -6575,7 +6627,7 @@
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en TikTok",
-        "description": "Consulta los días y horas de mayor interacción en TikTok, convertidos automáticamente a tu zona horaria, para que tus vídeos se publiquen cuando tu audiencia está deslizando."
+        "description": "La forma semanal completa de TikTok, hora a hora, en la hora local de tu audiencia. Hace pico por la tarde, no de madrugada, diga lo que diga el consejo habitual."
       },
       "cta": {
         "topCompact": {
@@ -6640,7 +6692,7 @@
       "hero": {
         "badge": "Herramienta Gratis",
         "title": "Mejor hora para publicar en LinkedIn",
-        "description": "Consulta los días y horas de mayor interacción en LinkedIn, convertidos automáticamente a tu zona horaria. Pensado para llegar a profesionales cuando están activos."
+        "description": "La forma semanal completa de LinkedIn, hora a hora, en la hora local de tu audiencia. Es una red de mitad del día, no de primera hora de la mañana."
       },
       "cta": {
         "topCompact": {
@@ -6705,7 +6757,7 @@
       "hero": {
         "badge": "Herramienta Gratis",
         "title": "Mejor hora para publicar en Facebook",
-        "description": "Consulta los días y horas de mayor interacción en Facebook, convertidos automáticamente a tu zona horaria. Pensado para llegar a tu audiencia mientras navega."
+        "description": "La forma semanal completa de Facebook, hora a hora, en la hora local de tu audiencia. No se recomienda nada antes del mediodía ningún día."
       },
       "cta": {
         "topCompact": {
@@ -6770,7 +6822,7 @@
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en X (Twitter)",
-        "description": "Consulta cuándo X, Twitter para casi todo el mundo, alcanza su pico durante la jornada, convertido automáticamente a tu zona horaria."
+        "description": "La forma semanal completa de X, Twitter para casi todo el mundo, hora a hora, en la hora local de tu audiencia. Una red de jornada laboral, más estrecha que su fama."
       },
       "cta": {
         "topCompact": {
@@ -6835,7 +6887,7 @@
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en YouTube",
-        "description": "Consulta cuándo alcanza su pico el consumo en YouTube, convertido automáticamente a tu zona horaria. Cubre vídeos largos y Shorts."
+        "description": "La forma semanal completa de YouTube, hora a hora, en la hora local de tu audiencia. El vídeo largo y los Shorts siguen horarios casi opuestos, así que están los dos."
       },
       "cta": {
         "topCompact": {
@@ -6900,7 +6952,7 @@
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en Pinterest",
-        "description": "Consulta cuándo alcanza su pico la actividad en Pinterest, convertido automáticamente a tu zona horaria."
+        "description": "La forma semanal completa de Pinterest, hora a hora, en la hora local de tu audiencia. Una red de media mañana, no de tarde."
       },
       "cta": {
         "topCompact": {
@@ -6965,7 +7017,7 @@
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en Threads",
-        "description": "Consulta cuándo alcanza su pico la actividad en Threads, convertido automáticamente a tu zona horaria."
+        "description": "La forma semanal completa de Threads, hora a hora, en la hora local de tu audiencia. Una red de mañana, al contrario que la audiencia de Instagram con la que la comparte."
       },
       "cta": {
         "topCompact": {

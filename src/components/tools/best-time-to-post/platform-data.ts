@@ -68,9 +68,28 @@ export interface SourceRef {
   published: string;
 }
 
+/**
+ * A second series the SOURCE publishes separately for the same platform.
+ *
+ * Only added where a study actually measures the format apart: SocialPilot
+ * reports YouTube long-form and Shorts as "almost completely opposite" and
+ * gives both. Sprout does NOT split Instagram Reels from feed posts, so
+ * Instagram has no variants here and the page says so rather than inventing a
+ * second curve to fill a toggle.
+ */
+export interface PlatformVariant {
+  /** i18n key under `tools.bestTimeToPost.variants`. */
+  id: string;
+  windows: WeekWindows;
+  headline: { days: string; hours: string };
+  bestDay: number;
+}
+
 export interface PlatformEntry {
   accent: string;
   windows: WeekWindows;
+  /** Present only when the source publishes more than one series. */
+  variants?: PlatformVariant[];
   /** The source's own headline recommendation, verbatim enough to be checkable. */
   headline: { days: string; hours: string };
   /**
@@ -173,6 +192,28 @@ export const PLATFORM_DATA: Record<Platform, PlatformEntry> = {
     headline: { days: 'Wednesday to Friday', hours: '2 PM – 4 PM' },
     bestDay: 2, // SocialPilot names Wednesday, Thursday and Friday strongest.
     source: SOCIALPILOT,
+    variants: [
+      {
+        id: 'longForm',
+        windows: [
+          [[14, 16]], [[14, 16]], [[15, 17]], [[15, 17]], [[13, 15]], [[8, 10]], [[8, 10]],
+        ],
+        headline: { days: 'Wednesday to Friday', hours: '2 PM – 4 PM' },
+        bestDay: 2,
+      },
+      // SocialPilot, Shorts: Mon 7am/12pm; Tue 7-11am and 5-7pm; Wed 12pm and
+      // 3-6pm; Thu 7-11pm; Fri 7-9am and 11am-1pm; Sat 9-10am and 3-6pm;
+      // Sun 10-11am and 3-5pm.
+      {
+        id: 'shorts',
+        windows: [
+          [[7, 8], [12, 13]], [[7, 11], [17, 19]], [[12, 13], [15, 18]], [[19, 23]],
+          [[7, 9], [11, 13]], [[9, 10], [15, 18]], [[10, 11], [15, 17]],
+        ],
+        headline: { days: 'Tuesday', hours: '7 AM – 11 AM' },
+        bestDay: 1,
+      },
+    ],
   },
   // Sprout: Mon 10am-12pm and 2-3pm; Tue 7am and 10am-1pm; Wed 8am-1pm and 3pm;
   // Thu 10-11am and 2-4pm; Fri 10-11am. Weekends worst.
@@ -230,6 +271,42 @@ function covers(ranges: HourRange[], hour: number): boolean {
 export function hourlyDayCounts(platform: Platform): number[] {
   const { windows } = PLATFORM_DATA[platform];
   return HOURS.map((h) => windows.reduce((n, day) => n + (covers(day, h) ? 1 : 0), 0));
+}
+
+/** Is `hour` on `day` (0 = Monday) inside a recommended window? */
+export function isRecommended(windows: WeekWindows, day: number, hour: number): boolean {
+  return covers(windows[day], hour);
+}
+
+/** Recommended hours per day for an explicit window set. */
+export function dailyHoursOf(windows: WeekWindows): number[] {
+  return windows.map((day) => day.reduce((n, [start, end]) => n + (end - start), 0));
+}
+
+/**
+ * Weekday indices ordered by how many hours each names, widest first.
+ *
+ * Used for the "second window" and "third" rows. Deliberately NOT used for the
+ * best day, which comes from the source's own engagement ranking — counting
+ * hours is a proxy and it disagrees with the publisher on ties.
+ */
+export function rankedDays(windows: WeekWindows): number[] {
+  const hours = dailyHoursOf(windows);
+  return hours
+    .map((n, day) => ({ n, day }))
+    .sort((a, b) => b.n - a.n || a.day - b.day)
+    .map((d) => d.day);
+}
+
+/** One day's windows as readable text, e.g. "11 AM, 1 – 5 PM". Empty when none. */
+export function formatDayWindows(windows: WeekWindows, day: number, locale: string): string {
+  return windows[day]
+    .map(([start, end]) =>
+      end - start === 1
+        ? formatHour(start, locale)
+        : `${formatHour(start, locale)} – ${formatHour(end, locale)}`,
+    )
+    .join(', ');
 }
 
 /** How many recommended hours each day holds, index 0 = Monday. */

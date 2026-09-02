@@ -6498,6 +6498,58 @@
         "eyebrow": "Where these numbers come from",
         "intro": "Every window on this page is transcribed from a published study. None of it is estimated, and none of it is ours: we have not measured billions of engagements, so we cite the people who have. All three normalise to the audience's local time.",
         "publishedOn": "Published {date}."
+      },
+      "platformPage": {
+        "backToAll": "All eight platforms",
+        "freeTool": "Free tool",
+        "timezoneLabel": "Times shown in your audience's local time",
+        "timezoneDetected": "Detected from this browser — change it if your audience is elsewhere",
+        "timezoneDiffers": "Your audience is in another timezone",
+        "peakWindow": "Peak window",
+        "onDay": "on {day}",
+        "note": "Shown for an audience in {zone}. These are the published hours, unconverted. Post 15 to 30 minutes early so you are live when the window starts.",
+        "noteShifted": "Shown for an audience in {zone}. On your own clock that is around {time} — publish then to land inside their window.",
+        "runner": {
+          "second": "Second widest",
+          "third": "Third",
+          "quietest": "Quietest"
+        },
+        "runnerDetail": "{hours} recommended hours on {day}",
+        "noWindowNamed": "no window",
+        "week": {
+          "eyebrow": "The whole week",
+          "title": "Every hour, seven days",
+          "formatLabel": "Content format"
+        },
+        "variants": {
+          "longForm": "Long-form",
+          "shorts": "Shorts"
+        },
+        "cell": {
+          "recommended": "inside a recommended window",
+          "none": "no recommended window"
+        },
+        "legend": {
+          "none": "No window",
+          "recommended": "Recommended",
+          "peak": "Peak hours"
+        },
+        "bestDayTag": "Best day",
+        "noWindowShort": "no window",
+        "hoursTag": "{count, plural, one {# hour} other {# hours}}",
+        "sourceLine": "Source: {publisher} · audience-local hours",
+        "behaves": {
+          "eyebrow": "Why this shape",
+          "title": "How {platform} behaves",
+          "tipsLabel": "What to do with it"
+        },
+        "others": {
+          "eyebrow": "Switch network",
+          "title": "The other seven, with their peak",
+          "compareAll": "Compare all eight side by side"
+        },
+        "faqEyebrow": "FAQ",
+        "faqTitle": "{platform}, specifically"
       }
     },
     "bestTimeToPostInstagram": {
@@ -6510,7 +6562,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on Instagram",
-        "description": "See Instagram's peak engagement days and hours, automatically converted to your timezone. Covers feed posts, Reels, and Stories."
+        "description": "Instagram's full weekly shape, hour by hour, in your audience's local time. Sourced from Sprout Social's 2026 study, not estimated."
       },
       "cta": {
         "topCompact": {
@@ -6575,7 +6627,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on TikTok",
-        "description": "See TikTok's peak engagement days and hours, automatically converted to your timezone, so your videos go live when your audience is scrolling."
+        "description": "TikTok's full weekly shape, hour by hour, in your audience's local time. It peaks in the afternoon, not late at night, whatever the common advice says."
       },
       "cta": {
         "topCompact": {
@@ -6640,7 +6692,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on LinkedIn",
-        "description": "See LinkedIn's peak engagement days and hours, automatically converted to your timezone. Built for reaching professionals while they're active."
+        "description": "LinkedIn's full weekly shape, hour by hour, in your audience's local time. It is a middle-of-the-day network, not an early-morning one."
       },
       "cta": {
         "topCompact": {
@@ -6705,7 +6757,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on Facebook",
-        "description": "See Facebook's peak engagement days and hours, automatically converted to your timezone. Built for reaching your audience when they're scrolling."
+        "description": "Facebook's full weekly shape, hour by hour, in your audience's local time. Nothing before noon is recommended on any day."
       },
       "cta": {
         "topCompact": {
@@ -6770,7 +6822,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on X (Twitter)",
-        "description": "See when X, still Twitter to most people, peaks through the working day, automatically converted to your timezone."
+        "description": "The full weekly shape for X, still Twitter to most people, hour by hour, in your audience's local time. A working-hours network, tighter than its reputation."
       },
       "cta": {
         "topCompact": {
@@ -6835,7 +6887,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on YouTube",
-        "description": "See when YouTube viewing peaks, automatically converted to your timezone. Covers long-form uploads and Shorts."
+        "description": "YouTube's full weekly shape, hour by hour, in your audience's local time. Long-form and Shorts run on almost opposite schedules, so both are here."
       },
       "cta": {
         "topCompact": {
@@ -6900,7 +6952,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on Pinterest",
-        "description": "See when Pinterest activity peaks, automatically converted to your timezone."
+        "description": "Pinterest's full weekly shape, hour by hour, in your audience's local time. A late-morning network, not an evening one."
       },
       "cta": {
         "topCompact": {
@@ -6965,7 +7017,7 @@
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on Threads",
-        "description": "See when Threads activity peaks, automatically converted to your timezone."
+        "description": "Threads' full weekly shape, hour by hour, in your audience's local time. A morning network, unlike the Instagram audience it shares."
       },
       "cta": {
         "topCompact": {

@@ -15,6 +15,8 @@ import {
   SOURCES,
   busiestHour,
   dailyHourCounts,
+  dailyHoursOf,
+  formatDayWindows,
   hourlyDayCounts,
   peakHour,
   platformsActiveAt,
@@ -67,6 +69,49 @@ describe('published best-time data', () => {
   it('places Threads in the morning, opposite to Instagram', () => {
     expect(peakHour('threads')).toBe(9)
     expect(peakHour('instagram')).toBeGreaterThan(11)
+  })
+})
+
+describe('per-platform variants', () => {
+  it('exist only where the source publishes a second series', () => {
+    // SocialPilot measures YouTube long-form and Shorts apart. Sprout does not
+    // split Instagram Reels from feed posts, so Instagram must NOT gain a
+    // toggle — the leaf page says as much in its FAQ.
+    const withVariants = PLATFORM_ORDER.filter((p) => PLATFORM_DATA[p].variants)
+    expect(withVariants).toEqual(['youtube'])
+    expect(PLATFORM_DATA.instagram.variants).toBeUndefined()
+  })
+
+  it('gives YouTube two genuinely different series', () => {
+    const variants = PLATFORM_DATA.youtube.variants!
+    expect(variants.map((v) => v.id)).toEqual(['longForm', 'shorts'])
+
+    const [longForm, shorts] = variants
+    // The source calls them "almost completely opposite"; the data should show
+    // it rather than being two copies of the same afternoon block.
+    expect(longForm.windows).not.toEqual(shorts.windows)
+    expect(longForm.bestDay).not.toBe(shorts.bestDay)
+    expect(dailyHoursOf(shorts.windows).every((n) => n > 0)).toBe(true)
+  })
+
+  it('keeps the default window set in step with the first variant', () => {
+    expect(PLATFORM_DATA.youtube.windows).toEqual(PLATFORM_DATA.youtube.variants![0].windows)
+    expect(PLATFORM_DATA.youtube.bestDay).toBe(PLATFORM_DATA.youtube.variants![0].bestDay)
+  })
+})
+
+describe('day window formatting', () => {
+  it('renders a range, and collapses a single hour', () => {
+    // Instagram Wednesday is 12-9pm plus a lone 11pm slot.
+    expect(formatDayWindows(PLATFORM_DATA.instagram.windows, 2, 'en')).toBe('12 PM – 9 PM, 11 PM')
+  })
+
+  it('is empty on a day the study names no window for', () => {
+    expect(formatDayWindows(PLATFORM_DATA.instagram.windows, 5, 'en')).toBe('')
+  })
+
+  it('uses a 24-hour clock in Spanish', () => {
+    expect(formatDayWindows(PLATFORM_DATA.linkedin.windows, 1, 'es')).toBe('11:00 – 17:00')
   })
 })
 
