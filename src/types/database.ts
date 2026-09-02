@@ -74,15 +74,6 @@ export interface User {
   stripeCustomerId?: string;
 }
 
-export type WorkspaceRole = 'owner' | 'admin' | 'member';
-
-export interface WorkspaceMember {
-  userId: string;
-  role: WorkspaceRole;
-  addedAt: Date;
-  addedBy: string; // User ID who added this member
-}
-
 export interface Workspace {
   id: string;
   name: string;
@@ -97,8 +88,9 @@ export interface Workspace {
    */
   brandVersion?: number;
   ownerId: string; // User ID who owns this workspace
-  members: string[]; // Array of user IDs who are members (kept for backward compatibility and Firestore queries)
-  memberDetails?: WorkspaceMember[]; // Detailed member information with roles
+  // Read by every Firestore rule and workspace query. There is no way to
+  // invite anyone, so it holds exactly one id: the owner's.
+  members: string[];
   createdAt: Date;
   updatedAt: Date;
   // Soft-delete fields
@@ -107,7 +99,6 @@ export interface Workspace {
   purgeAfter?: Date;      // deletedAt + 30 days — hard-delete deadline
   isActive?: boolean;     // false = soft-deleted (undefined/true = active, backward-compatible)
   settings: {
-    allowMemberInvites: boolean;
     socialMediaConnections: {
       x?: boolean;
       linkedin?: boolean;
@@ -351,11 +342,6 @@ export interface PlatformPost {
 }
 
 // Helper types for creating new documents
-export interface CreateWorkspaceData {
-  name: string;
-  settings?: Partial<Workspace['settings']>;
-}
-
 export interface CreateScheduledPostData {
   workspaceId: string;
   content: ScheduledPost['content'];

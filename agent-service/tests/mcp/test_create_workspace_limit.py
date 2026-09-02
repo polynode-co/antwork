@@ -2,7 +2,9 @@
 
 The limit and the count both live in the Next.js app, so this asks rather than
 recomputing. A second implementation here could drift from the one the web route
-enforces, which is the failure the post quota was built to avoid.
+enforces, which is the failure the post quota was built to avoid. The write
+itself goes the same way now, so these assert the app was asked and nothing was
+written locally.
 """
 
 from unittest.mock import MagicMock
@@ -14,13 +16,14 @@ from app.mcp import server
 
 @pytest.fixture
 def created(monkeypatch):
-    """Capture whether the underlying Firestore create was reached."""
+    """Capture whether the app's workspace-create endpoint was reached."""
     calls: list[tuple[str, str]] = []
-    monkeypatch.setattr(
-        server,
-        "_create_workspace",
-        lambda user_id, name: (calls.append((user_id, name)), "ws_new")[1],
-    )
+
+    def _create(user_id, *, name=None, provision=False):
+        calls.append((user_id, name))
+        return {"workspaceId": "ws_new", "name": name}
+
+    monkeypatch.setattr(server.nextjs_client, "create_workspace", _create)
     monkeypatch.setattr(server, "_workspaces_cache", MagicMock(), raising=False)
     return calls
 

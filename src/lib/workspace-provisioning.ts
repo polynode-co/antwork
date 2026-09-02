@@ -1,0 +1,107 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+
+/**
+ * Workspace creation. One implementation, three callers.
+ *
+ * `POST /api/workspaces` serves the browser, `POST /api/internal/user/[userId]/workspace`
+ * serves the agent service, and both land here. They used to be two writes —
+ * this one and `create_workspace` in `agent-service/app/firestore/workspace.py` —
+ * producing documents that agreed today and had nothing keeping them in
+ * agreement tomorrow.
+ */
+
+/** The name a first workspace gets when nobody chose one. */
+export const DEFAULT_WORKSPACE_NAME = 'My brand';
+
+export interface CreateWorkspaceInput {
+  userId: string;
+  /** Omitted means `DEFAULT_WORKSPACE_NAME`. Trimmed; empty counts as omitted. */
+  name?: string | null;
+  /** Raw user input; normalised to a full URL here, dropped if unparseable. */
+  website?: string | null;
+  settings?: Record<string, unknown> | null;
+  /**
+   * The onboarding path, and what makes it idempotent: an account that already
+   * owns an active workspace gets that one back instead of a second.
+   *
+   * It matters because two entry points race — `/workspace/new` decides to call
+   * from the browser's workspace list, which lags the server, and the OAuth
+   * token exchange provisions from the other side for a user who may never open
+   * the app at all. Without the guard a brand-new account silently ends up with
+   * two workspaces, and `_resolve_wid` on the MCP side then refuses every call
+   * as ambiguous.
+   */
+  provision?: boolean;
+}
+
+export interface CreateWorkspaceResult {
+  workspaceId: string;
+  name: string;
+  /** True when `provision` found an existing workspace and returned it. */
+  adopted?: boolean;
+}
+
+/**
+ * Normalised here rather than trusted from the caller: `website` is read back by
+ * the MCP side for drafting context, so a bare hostname and a fully-qualified
+ * URL must not become two different stored shapes.
+ */
+function normalizeWebsite(raw: string): string | undefined {
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.hostname.includes('.') && parsed.hostname.length > 2) {
+      return parsed.toString();
+    }
+  } catch {
+    // error-reporting: log-only — an unparseable website is simply dropped; it
+    // is optional, and refusing the whole workspace over it is worse.
+  }
+  return undefined;
+}
+
+export async function createWorkspaceForUser(
+  input: CreateWorkspaceInput
+): Promise<CreateWorkspaceResult> {
+  const adminDb = getAdminDb();
+  const { userId } = input;
+  const name = input.name?.trim() || DEFAULT_WORKSPACE_NAME;
+  const website = input.website?.trim() ? normalizeWebsite(input.website.trim()) : undefined;
+
+  if (input.provision === true) {
+    const existing = await adminDb
+      .collection('workspaces')
+      .where('ownerId', '==', userId)
+      .where('isActive', '==', true)
+      .limit(1)
+      .get();
+
+    if (!existing.empty) {
+      const doc = existing.docs[0];
+      return { workspaceId: doc.id, name: doc.get('name') ?? name, adopted: true };
+    }
+  }
+
+  const now = admin.firestore.Timestamp.now();
+  const workspaceRef = await adminDb.collection('workspaces').add({
+    name,
+    ...(website ? { website } : {}),
+    ownerId: userId,
+    // Still an array, and still the only membership record: Firestore rules and
+    // every workspace query read `members`. With no way to invite anyone it
+    // holds exactly one id, the owner's.
+    members: [userId],
+    isActive: true,
+    // Monotonic counter bumped by updateWorkspace; surfaced in MCP responses
+    // so host-memory caches invalidate on brand edits.
+    brandVersion: 1,
+    createdAt: now,
+    updatedAt: now,
+    settings: {
+      socialMediaConnections: { x: false, linkedin: false, facebook: false, threads: false },
+      ...(input.settings && typeof input.settings === 'object' ? input.settings : {}),
+    },
+  });
+
+  return { workspaceId: workspaceRef.id, name };
+}

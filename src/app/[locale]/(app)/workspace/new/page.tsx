@@ -77,7 +77,10 @@ export default function NewWorkspacePage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${createToken}`,
           },
-          body: JSON.stringify({ name: 'My brand', provision: true }),
+          // No name: `provision: true` takes the default from
+          // `lib/workspace-provisioning.ts`, which is also what the agent
+          // service gets when it provisions from the OAuth token exchange.
+          body: JSON.stringify({ provision: true }),
         })
 
         if (!createRes.ok) {

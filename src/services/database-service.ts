@@ -18,8 +18,6 @@ import { auth, db } from '@/lib/firebase';
 import {
   Workspace,
   ScheduledPost,
-  CreateWorkspaceData,
-  CreateScheduledPostData,
   UserHierarchy
 } from '@/types/database';
 
@@ -96,19 +94,6 @@ export class DatabaseService {
           ...data,
           createdAt: parseFirestoreDate(data.createdAt) || new Date(),
           updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-          memberDetails: data.memberDetails?.map((m: {
-            userId: string;
-            role: string;
-            addedAt: unknown;
-            addedBy: string;
-          }) => ({
-            userId: m.userId,
-            role: m.role,
-            addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt
-              ? (m.addedAt as { toDate: () => Date }).toDate()
-              : m.addedAt as Date,
-            addedBy: m.addedBy,
-          })) || [],
         } as Workspace;
       });
   }
@@ -131,19 +116,6 @@ export class DatabaseService {
         updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
         deletedAt: parseFirestoreDate(data.deletedAt),
         purgeAfter: parseFirestoreDate(data.purgeAfter),
-        memberDetails: data.memberDetails?.map((m: {
-          userId: string;
-          role: string;
-          addedAt: unknown;
-          addedBy: string;
-        }) => ({
-          userId: m.userId,
-          role: m.role,
-          addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt
-            ? (m.addedAt as { toDate: () => Date }).toDate()
-            : m.addedAt as Date,
-          addedBy: m.addedBy,
-        })) || [],
       } as Workspace;
     });
   }
@@ -163,19 +135,6 @@ export class DatabaseService {
       ...data,
       createdAt: parseFirestoreDate(data.createdAt) || new Date(),
       updatedAt: parseFirestoreDate(data.updatedAt) || new Date(),
-      memberDetails: data.memberDetails?.map((m: {
-        userId: string;
-        role: string;
-        addedAt: unknown;
-        addedBy: string;
-      }) => ({
-        userId: m.userId,
-        role: m.role,
-        addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt
-          ? (m.addedAt as { toDate: () => Date }).toDate()
-          : m.addedAt as Date,
-        addedBy: m.addedBy,
-      })) || [],
     } as Workspace;
   }
 

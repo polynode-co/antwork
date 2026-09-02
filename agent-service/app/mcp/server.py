@@ -53,9 +53,6 @@ from app.firestore.workspace import (
     get_workspace_settings,
 )
 from app.firestore.workspace import (
-    create_workspace as _create_workspace,
-)
-from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
 from app.mcp import nextjs_client, platform_rules, ui_errors
@@ -1401,10 +1398,14 @@ async def create_workspace(
                 "upgradeUrl": _build_upgrade_url(),
             }
 
+    # Created by the app, not written here: the browser's "Create workspace" and
+    # this tool now go through one implementation, so a workspace has the same
+    # shape whichever asked for it.
     try:
-        workspace_id = await asyncio.to_thread(
-            _create_workspace, user_id, trimmed
+        result = await asyncio.to_thread(
+            lambda: nextjs_client.create_workspace(user_id, name=trimmed)
         )
+        workspace_id = result["workspaceId"]
     except Exception as e:
         logger.error("[MCP create_workspace] Error: %s", e, exc_info=True)
         return {"error": "Failed to create workspace. Please try again."}

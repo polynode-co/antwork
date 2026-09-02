@@ -257,3 +257,26 @@ def refresh_post_metrics(
     if resp.status_code >= 400:
         raise RuntimeError(data.get("error", f"Status {resp.status_code}"))
     return data
+
+
+def create_workspace(
+    user_id: str, *, name: str | None = None, provision: bool = False
+) -> dict[str, Any]:
+    """Ask Next.js to create a workspace for a user.
+
+    Served by the app rather than written here for the same reason as
+    `get_post_quota`: a workspace document has one shape, and it is the one the
+    browser writes. The Python copy of this write is gone.
+
+    *provision* is the idempotent first-workspace path — an account that already
+    owns one gets it back with ``adopted: true`` instead of a second — and takes
+    the app's default name when *name* is omitted. A named call without it
+    always creates.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/workspace"
+    payload: dict[str, Any] = {}
+    if name is not None:
+        payload["name"] = name
+    if provision:
+        payload["provision"] = True
+    return _call(url, payload)

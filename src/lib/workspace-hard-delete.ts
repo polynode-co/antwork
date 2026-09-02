@@ -48,21 +48,6 @@ export async function hardDeleteWorkspace(workspaceId: string): Promise<void> {
     console.warn('[Hard Delete] Error deleting social accounts:', error);
   }
 
-  // Delete all workspace invitations
-  try {
-    const invitationsQuery = await adminDb.collection('workspace_invitations')
-      .where('workspaceId', '==', workspaceId)
-      .get();
-
-    for (const invitationDoc of invitationsQuery.docs) {
-      await invitationDoc.ref.delete();
-    }
-  } catch (error) {
-    // error-reporting: log-only — best-effort teardown; the remaining deletions
-    // still run and the workspace doc is removed either way
-    console.warn('[Hard Delete] Error deleting workspace invitations:', error);
-  }
-
   // Delete knowledge base document
   try {
     const knowledgeBaseRef = adminDb.collection('knowledge_base').doc(workspaceId);

@@ -8,7 +8,6 @@
 
 import { emailShell, emailText, escapeHtml } from '@/lib/email-layout'
 import { renderWelcomeEmail } from '@/lib/emails/welcome'
-import { renderWorkspaceInvitation } from '@/lib/emails/workspace-invitation'
 import {
   renderDataDeletionConfirmation,
   renderDataDeletionNotification,
@@ -52,16 +51,6 @@ describe('every email is a complete document in the brand shell', () => {
     ['welcome en', renderWelcomeEmail('en', 'Iker').html],
     ['welcome es', renderWelcomeEmail('es', 'Iker').html],
     [
-      'workspace invitation',
-      renderWorkspaceInvitation({
-        invitedByName: 'Iker',
-        workspaceName: 'Polynode',
-        role: 'editor',
-        acceptUrl: 'https://antwork.io/a',
-        declineUrl: 'https://antwork.io/d',
-      }),
-    ],
-    [
       'deletion verification',
       renderDataDeletionVerification('Iker', 'https://antwork.io/verify').html,
     ],
@@ -96,19 +85,6 @@ describe('every email is a complete document in the brand shell', () => {
 })
 
 describe('user-supplied values reach the markup escaped', () => {
-  it('a workspace name cannot open a tag', () => {
-    const html = renderWorkspaceInvitation({
-      invitedByName: '<img src=x>',
-      workspaceName: '"><b>Ops</b>',
-      role: 'editor',
-      acceptUrl: 'https://antwork.io/a',
-      declineUrl: 'https://antwork.io/d',
-    })
-    expect(html).not.toContain('<img src=x>')
-    expect(html).not.toContain('<b>Ops</b>')
-    expect(html).toContain('&lt;b&gt;Ops&lt;/b&gt;')
-  })
-
   it('a display name cannot open a tag', () => {
     expect(renderWelcomeEmail('en', '<b>x</b>').html).toContain('&lt;b&gt;x&lt;/b&gt;')
   })

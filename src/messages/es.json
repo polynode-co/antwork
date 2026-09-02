@@ -2383,9 +2383,6 @@
       "completeBrandProfile": "Completar Perfil de Marca",
       "complete": "% completo",
       "noPendingActions": "No hay acciones pendientes",
-      "pendingInvitation": "Invitación Pendiente",
-      "pendingInvitations": "Invitaciones Pendientes",
-      "workspaceInvitations": "Invitaciones de espacio de trabajo",
       "domainVerification": "Verificación de Dominio",
       "verifyDomain": "Verifica tu dominio para habilitar la indexación del sitio web"
     },

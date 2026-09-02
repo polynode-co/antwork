@@ -24,8 +24,8 @@ from app.firestore.users import (
     ensure_user_profile,
     get_user_identity,
 )
-from app.firestore.workspace import ensure_default_workspace
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
+from app.oauth.provisioning import ensure_default_workspace
 from app.oauth.storage import (
     StorageUnavailable,
     consume_auth_request,
@@ -354,9 +354,9 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     # workspace yet". Connected and inert, with the only fix behind a web app
     # they had no reason to open.
     #
-    # Idempotent and membership-keyed; see `ensure_default_workspace`. The web
-    # route's `provision: true` branch already expects this side to sometimes
-    # get there first.
+    # Idempotent, and idempotent in the app rather than here: it calls the same
+    # provisioning the browser's `/workspace/new` calls, so whichever gets there
+    # first, the account ends up with exactly one workspace.
     workspace_status = ensure_default_workspace(user_id)
 
     # Create access token (JWT)

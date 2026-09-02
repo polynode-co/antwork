@@ -2,7 +2,6 @@ import { Resend } from 'resend';
 import { TemplateEngine } from '@/lib/template-engine';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { renderWelcomeEmail } from '@/lib/emails/welcome';
-import { renderWorkspaceInvitation } from '@/lib/emails/workspace-invitation';
 import {
   renderDataDeletionConfirmation,
   renderDataDeletionNotification,
@@ -15,16 +14,6 @@ export interface NewUserNotificationData {
   userId: string;
   signupMethod: string;
   timestamp: string;
-}
-
-export interface WorkspaceInvitationEmailData {
-  invitedEmail: string;
-  invitedByName: string;
-  workspaceName: string;
-  role: string;
-  invitationId: string;
-  acceptUrl: string;
-  declineUrl: string;
 }
 
 export interface DataDeletionNotificationData {
@@ -199,36 +188,6 @@ export class EmailService {
     // a bad key or an unverified domain would otherwise look like success.
     if (error) {
       throw new Error(`Resend refused the contact message: ${error.message}`);
-    }
-  }
-
-  /**
-   * Send workspace invitation email
-   */
-  static async sendWorkspaceInvitation(data: WorkspaceInvitationEmailData): Promise<void> {
-    try {
-      const resend = this.getResendClient();
-      
-      const html = renderWorkspaceInvitation({
-        invitedByName: data.invitedByName,
-        workspaceName: data.workspaceName,
-        role: data.role,
-        acceptUrl: data.acceptUrl,
-        declineUrl: data.declineUrl,
-      });
-
-      const result = await resend.emails.send({
-        from: this.fromEmail,
-        replyTo: this.replyToEmail,
-        to: data.invitedEmail,
-        subject: `You've been invited to join ${data.workspaceName} on Antwork`,
-        html,
-      });
-      
-      console.log('✅ Workspace invitation email sent successfully to', data.invitedEmail, '- Result:', result);
-    } catch (error) {
-      console.error('❌ Failed to send workspace invitation email:', error);
-      throw error; // Throw error so we know invitation email failed
     }
   }
 
