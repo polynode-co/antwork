@@ -1,9 +1,9 @@
 import React from 'react';
 import { Metadata } from 'next';
-import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, faqStructuredData } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
+import { Link } from '@/i18n/routing';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
@@ -24,19 +24,19 @@ export async function generateMetadata({
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'tools.bestTimeToPostX.meta');
+  const t = createTranslator(messages, 'tools.bestTimeToPostPinterest.meta');
 
   return generatePageMetadata({
     locale,
     title: t('title'),
     description: t('description'),
     type: 'tool',
-    path: '/tools/best-time-to-post/x',
+    path: '/tools/best-time-to-post/pinterest',
     noIndex: isDev,
   });
 }
 
-export default async function BestTimeToPostXPage({
+export default async function BestTimeToPostPinterestPage({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -45,8 +45,8 @@ export default async function BestTimeToPostXPage({
   setRequestLocale(locale);
 
   const messages = getMessages(locale);
-  const t = createTranslator(messages, 'tools.bestTimeToPostX');
-  const tAbout = createTranslator(messages, 'tools.bestTimeToPostX.about');
+  const t = createTranslator(messages, 'tools.bestTimeToPostPinterest');
+  const tAbout = createTranslator(messages, 'tools.bestTimeToPostPinterest.about');
 
   const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
 
@@ -78,7 +78,7 @@ export default async function BestTimeToPostXPage({
         </div>
       </div>
 
-      <BestTimes locale={locale} lockedPlatform="x" />
+      <BestTimes locale={locale} lockedPlatform="pinterest" />
 
       <section className="py-16 bg-[#FDFCF9]">
         <div className="container mx-auto px-4">

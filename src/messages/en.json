@@ -5791,13 +5791,13 @@
       "badge": "Most Popular",
       "searches": "18.1K/mo",
       "meta": {
-        "title": "Free Engagement Rate Calculator | Antwork",
-        "description": "Calculate your social media engagement rate in seconds. Compare against industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X (Twitter)."
+        "title": "Engagement Rate Calculator for Instagram, TikTok, LinkedIn & X | Antwork",
+        "description": "Free engagement rate calculator for Instagram, TikTok, LinkedIn, and X. Enter your followers, likes, and comments to get your engagement rate and see how it compares to industry benchmarks. No signup."
       },
       "hero": {
         "badge": "Free Tool",
         "title": "Engagement Rate Calculator",
-        "description": "Calculate your engagement rate and compare it with industry benchmarks. Free tool for Instagram, TikTok, LinkedIn, and X."
+        "description": "Work out your engagement rate in seconds and see how it compares to industry benchmarks for Instagram, TikTok, LinkedIn, and X."
       },
       "cta": {
         "compact": "Want better engagement? Get AI content that drives real results.",
@@ -6154,13 +6154,13 @@
       "description": "Complete reference and resizer for all platform image dimensions. Includes Instagram, LinkedIn, X, Facebook, TikTok.",
       "searches": "1.9K/mo",
       "meta": {
-        "title": "Social Media Image Sizes 2026 | Antwork",
-        "description": "Complete guide to social media image sizes for 2026. Includes Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest, and Threads."
+        "title": "Social Media Image Sizes 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
+        "description": "Every social media image size for 2026 in one table. Instagram post 1080x1350, YouTube thumbnail 1280x720, Facebook cover 820x312, LinkedIn banner 1584x396, X header 1500x500. Free, no signup."
       },
       "hero": {
         "badge": "Free Tool",
         "title": "Social Media Image Size Guide 2026",
-        "description": "Complete reference for all social media image dimensions. Updated for 2026 with all platforms."
+        "description": "Every image dimension for Instagram, TikTok, YouTube, Facebook, LinkedIn, X, and Pinterest, updated for 2026. Posts, stories, thumbnails, banners, and profile pictures."
       },
       "cta": {
         "compact": "Tired of image resizing? Antwork optimizes images automatically for each platform.",
@@ -6239,6 +6239,39 @@
             "Mobile Apps: Snapseed, VSCO, or platform-specific apps",
             "Social Media Management Tools: Tools like Antwork automatically optimize images for each platform"
           ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What size is an Instagram post?",
+              "answer": "1080x1080 pixels for a square post, 1080x1350 for portrait, and 1080x566 for landscape. Portrait at 4:5 takes up the most feed space, so it is usually the best choice."
+            },
+            {
+              "question": "What size is an Instagram story?",
+              "answer": "1080x1920 pixels, a 9:16 vertical ratio. Reels use the same dimensions."
+            },
+            {
+              "question": "What size is a YouTube thumbnail?",
+              "answer": "1280x720 pixels at 16:9, with a minimum of 640x360. Keep important detail away from the bottom right corner, where the duration badge sits."
+            },
+            {
+              "question": "What size is a Facebook cover photo?",
+              "answer": "820x312 pixels on desktop and 640x360 on mobile. Facebook crops the edges differently on each, so keep text and logos centred."
+            },
+            {
+              "question": "What size is a LinkedIn banner?",
+              "answer": "1584x396 pixels for a personal profile and 1128x191 for a company page. They are different ratios, so the same file will not work for both."
+            },
+            {
+              "question": "What size is an X (Twitter) header?",
+              "answer": "1500x500 pixels at 3:1. The profile picture overlaps the lower left, so keep that corner clear."
+            },
+            {
+              "question": "What image format should I use for social media?",
+              "answer": "JPEG for photographs, PNG when you need transparency or crisp text, and WebP where the platform accepts it for the smallest file at the same quality."
+            }
+          ]
         }
       },
       "component": {
@@ -6307,18 +6340,18 @@
       }
     },
     "bestTimeToPost": {
-      "title": "Best Time to Post Calculator",
-      "description": "Find the best times to post on Instagram, TikTok, LinkedIn, X, and Facebook, converted to your timezone.",
+      "title": "Best Time to Post: All Platforms Compared",
+      "description": "Compare peak posting windows across Instagram, TikTok, Facebook, LinkedIn, YouTube, X (Twitter), Pinterest, and Threads, in your timezone.",
       "searches": "150K/mo",
       "badge": "New",
       "meta": {
-        "title": "Best Time to Post on Social Media in 2026 | Antwork",
-        "description": "Free best-time-to-post calculator. See peak engagement windows for Instagram, TikTok, LinkedIn, X, and Facebook in your own timezone. No signup required."
+        "title": "Best Time to Post on Social Media in 2026 (All Platforms) | Antwork",
+        "description": "Compare the best time to post across 8 social platforms side by side, converted to your timezone. Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest, Threads. Free, no signup."
       },
       "hero": {
         "badge": "Free Tool",
         "title": "Best Time to Post on Social Media",
-        "description": "See peak engagement windows for every platform, automatically converted to your timezone. Pick your platform, get your best days and hours."
+        "description": "Every platform's peak window, side by side and converted to your timezone. Pick the network you post to for the full day-by-day and hour-by-hour breakdown."
       },
       "cta": {
         "topCompact": {
@@ -6340,7 +6373,7 @@
         },
         "byPlatform": {
           "title": "Best times to post by platform",
-          "intro": "Each network has its own rhythm. Here is the short version for the five platforms most teams post to.",
+          "intro": "Each network has its own rhythm. Here is the short version for the eight platforms most teams post to.",
           "instagram": {
             "title": "Instagram",
             "text": "Weekday late mornings and early evenings perform best, with Wednesday and Friday the strongest days. Reels skew slightly later into the evening."
@@ -6349,17 +6382,29 @@
             "title": "TikTok",
             "text": "Engagement runs late, peaking around lunch and again from early evening into the night. Tuesday and Thursday tend to lead."
           },
+          "facebook": {
+            "title": "Facebook",
+            "text": "Midday through early afternoon is the sweet spot, strongest mid to late week. Early mornings underperform."
+          },
           "linkedin": {
             "title": "LinkedIn",
             "text": "Strictly a business-hours network. Tuesday to Thursday, 8 to 10 am and around midday, win. Evenings and weekends are nearly dead."
           },
-          "x": {
+          "youtube": {
+            "title": "YouTube",
+            "text": "The one network that peaks at the weekend. Evening watch time from 4 to 8 pm wins, and Saturday is the strongest day, because sessions are leisure-shaped rather than commute-shaped."
+          },
+          "twitter": {
             "title": "X (Twitter)",
             "text": "Steady through the workday with peaks at 9 am, midday, and early evening. Weekdays beat weekends, but the gap is smaller than on other platforms."
           },
-          "facebook": {
-            "title": "Facebook",
-            "text": "Midday through early afternoon is the sweet spot, strongest mid to late week. Early mornings underperform."
+          "pinterest": {
+            "title": "Pinterest",
+            "text": "Planning intent, not scrolling intent. Weekday evenings from 8 to 10 pm and Saturday morning perform best, when people sit down to plan rather than browse."
+          },
+          "threads": {
+            "title": "Threads",
+            "text": "Tracks Instagram's audience but skews later and flatter across the week. Early evening into the night leads, with Wednesday the strongest day."
           },
           "readMore": "Read the full guide"
         },
@@ -6391,7 +6436,7 @@
             },
             {
               "question": "Can I schedule posts for these times automatically?",
-              "answer": "Yes. Antwork lets you draft and schedule posts straight from your AI assistant, so they publish at your best window automatically across Instagram, TikTok, LinkedIn, X, and more."
+              "answer": "Yes. Antwork lets you draft and schedule posts straight from your AI assistant, so they publish at your best window automatically across Instagram, TikTok, LinkedIn, X, Facebook, and more."
             }
           ]
         }
@@ -6416,10 +6461,24 @@
         "platforms": {
           "instagram": "Instagram",
           "tiktok": "TikTok",
+          "facebook": "Facebook",
           "linkedin": "LinkedIn",
-          "x": "X",
-          "facebook": "Facebook"
+          "youtube": "YouTube",
+          "twitter": "X (Twitter)",
+          "pinterest": "Pinterest",
+          "threads": "Threads"
         }
+      },
+      "comparison": {
+        "title": "Peak posting window by platform",
+        "intro": "The single strongest day and time for each network, converted to your timezone. Open a platform for its full weekly and hourly breakdown.",
+        "columns": {
+          "platform": "Platform",
+          "bestDay": "Best day",
+          "peakWindow": "Peak window",
+          "details": "Full breakdown"
+        },
+        "note": "Aggregated industry benchmarks, converted from US Eastern to your selected timezone. Use them as a starting point, then confirm against your own analytics."
       }
     },
     "bestTimeToPostInstagram": {
@@ -6617,71 +6676,6 @@
       },
       "backLink": "All platforms"
     },
-    "bestTimeToPostX": {
-      "title": "Best Time to Post on X (Twitter)",
-      "description": "Find the best days and hours to post on X, converted to your timezone.",
-      "meta": {
-        "title": "Best Time to Post on X (Twitter) in 2026 | Antwork",
-        "description": "Find the best time to post on X (Twitter) for impressions and engagement, converted to your timezone. Free calculator with peak days and hours. No signup."
-      },
-      "hero": {
-        "badge": "Free Tool",
-        "title": "Best Time to Post on X (Twitter)",
-        "description": "See X's peak engagement days and hours, automatically converted to your timezone. Built for posts and threads that catch the timeline at the right moment."
-      },
-      "cta": {
-        "topCompact": {
-          "title": "Schedule your X posts",
-          "description": "Found your window? Let Antwork schedule and post to X automatically through your AI.",
-          "ctaText": "Start Free"
-        },
-        "bottom": {
-          "title": "Post to X at the perfect time, automatically",
-          "description": "Antwork schedules your posts and threads for peak engagement windows and publishes them for you, straight from your AI assistant.",
-          "ctaText": "Start Free"
-        }
-      },
-      "about": {
-        "whatIs": {
-          "title": "When is the best time to post on X (Twitter)?",
-          "paragraph1": "X stays active throughout the day, but engagement peaks around late morning and again near midday, roughly 9 am to 1 pm. Weekdays outperform weekends, with Tuesday through Thursday the strongest, though X holds up better on weekends than most platforms.",
-          "paragraph2": "These are aggregate benchmarks. Your audience may differ, so use the calculator above to convert peak hours to your timezone, then confirm with your X analytics once you have a few weeks of data."
-        },
-        "tips": {
-          "title": "Tips for posting on X",
-          "items": [
-            "Post around late morning and lunch when the timeline is busiest.",
-            "Threads keep people on a single tweet longer, so lead with a strong hook.",
-            "X moves fast. Reposting your best content later in the day catches a different audience.",
-            "Reply quickly to early replies and quote-tweets to feed the algorithm.",
-            "Weekdays beat weekends, but X stays more active on Saturday and Sunday than LinkedIn or Facebook.",
-            "Consistency matters more here than on slower platforms. Several posts a day is normal."
-          ]
-        },
-        "faq": {
-          "title": "Frequently asked questions",
-          "items": [
-            {
-              "question": "What is the best time to post on X (Twitter)?",
-              "answer": "Across most accounts, late morning to early afternoon (around 9 am to 1 pm) drives the most engagement. The calculator above converts these windows to your timezone."
-            },
-            {
-              "question": "What is the best day to post on X?",
-              "answer": "Tuesday through Thursday tend to be strongest, but X holds engagement across the week better than most platforms, including weekends."
-            },
-            {
-              "question": "How often should I post on X?",
-              "answer": "X rewards frequency. Several posts a day is normal, and reposting strong content later catches a different slice of the timeline."
-            },
-            {
-              "question": "How do I find the best time to post for my own X audience?",
-              "answer": "Check your X analytics to see when your followers engage, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
-            }
-          ]
-        }
-      },
-      "backLink": "All platforms"
-    },
     "bestTimeToPostFacebook": {
       "title": "Best Time to Post on Facebook",
       "description": "Find the best days and hours to post on Facebook, converted to your timezone.",
@@ -6741,6 +6735,266 @@
             {
               "question": "How do I find the best time to post for my own Facebook Page?",
               "answer": "Open Facebook Page Insights to see when your fans are online, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostTwitter": {
+      "title": "Best Time to Post on X (Twitter)",
+      "description": "Find the best time to post on Twitter (X) for impressions and engagement, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on Twitter / X in 2026 | Antwork",
+        "description": "Find the best time to post on Twitter (X) for impressions and engagement, converted to your timezone. Free tool with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on X (Twitter)",
+        "description": "See when X, still Twitter to most people, peaks through the working day, automatically converted to your timezone."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your X posts",
+          "description": "Found your window? Let Antwork schedule and post to X automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to X at the perfect time, automatically",
+          "description": "Antwork schedules your posts and threads for peak windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on Twitter (X)?",
+          "paragraph1": "X is the flattest network here. Engagement runs steadily through the working day with clear peaks around 9 am, midday, and early evening, and Tuesday through Friday all perform within a few points of each other.",
+          "paragraph2": "The weekday advantage is real but smaller than on other platforms, so consistency matters more than hitting an exact hour. Use the calculator above to convert peak windows to your timezone, then check your own X analytics after a few weeks."
+        },
+        "tips": {
+          "title": "Tips for posting on X (Twitter)",
+          "items": [
+            "Post into the midday peak, then reply to early quote tweets and replies to keep the post circulating.",
+            "Threads perform best when the whole chain goes up at once rather than drip-fed over hours.",
+            "The first 30 minutes decide reach on X more sharply than on slower feeds. Be around to respond.",
+            "Weekends are quieter but far from dead, which makes them a good slot for less competitive topics.",
+            "Posting several times a day is normal on X and rarely penalized, unlike on Instagram or LinkedIn.",
+            "Check your X analytics for your own followers' active hours, then schedule against those."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on Twitter?",
+              "answer": "Weekdays between 9 am and 3 pm draw the most engagement, with a secondary peak in the early evening. The calculator above converts those windows to your timezone."
+            },
+            {
+              "question": "What is the best day to post on X?",
+              "answer": "Tuesday through Friday lead, though the gap between weekdays is narrower on X than on any other platform. Weekends drop off but stay usable."
+            },
+            {
+              "question": "Is the best time to post on X different from Twitter?",
+              "answer": "No. X and Twitter are the same platform under two names, so the timing data is identical. Most people still search for it as Twitter."
+            },
+            {
+              "question": "How often should I post on X?",
+              "answer": "Several times a day is normal and rarely hurts reach, which is unusual among social platforms. Spread posts across your peak windows rather than clustering them."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostYoutube": {
+      "title": "Best Time to Post on YouTube",
+      "description": "Find the best time to upload to YouTube for views and watch time, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Upload on YouTube in 2026 | Antwork",
+        "description": "Find the best time to upload to YouTube for views and watch time, converted to your timezone. Free tool with peak days and hours for videos and Shorts. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on YouTube",
+        "description": "See when YouTube viewing peaks, automatically converted to your timezone. Covers long-form uploads and Shorts."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your YouTube promotion",
+          "description": "Found your window? Let Antwork schedule the social posts around your upload automatically.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Promote every upload at the right time, automatically",
+          "description": "Antwork schedules the posts that carry your video across every other platform and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to upload to YouTube?",
+          "paragraph1": "YouTube is the one platform here that peaks at the weekend. Viewing builds through the afternoon and runs strongest from about 4 to 8 pm, and Saturday is the best day, with Friday and Sunday close behind. Sessions are long-form and leisure-shaped rather than commute-shaped, which is why the weekday-morning pattern that works on LinkedIn does not apply.",
+          "paragraph2": "Upload two to four hours before your audience's peak so YouTube has time to index the video and start recommending it. Use the calculator above to convert peak windows to your timezone, then confirm against the 'When your viewers are on YouTube' report in YouTube Studio."
+        },
+        "tips": {
+          "title": "Tips for posting on YouTube",
+          "items": [
+            "Upload two to four hours ahead of the peak. YouTube needs time to process and start recommending.",
+            "Weekends beat weekdays on YouTube, the reverse of nearly every other platform here.",
+            "Shorts follow a flatter curve than long-form and tolerate weekday posting far better.",
+            "The first 24 to 48 hours of click-through rate shape long-term recommendations. The thumbnail matters more than the minute.",
+            "Use YouTube Studio's 'When your viewers are on YouTube' report. It is real data about your channel, not a benchmark.",
+            "Premiere or schedule rather than uploading live, so the video lands in the window instead of whenever you finished editing."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to upload a YouTube video?",
+              "answer": "Late afternoon and early evening, roughly 4 to 8 pm in your audience's timezone, with Saturday the strongest day. Upload two to four hours earlier so processing and indexing finish before the peak."
+            },
+            {
+              "question": "What is the best day to post on YouTube?",
+              "answer": "Saturday, followed by Friday and Sunday. YouTube is unusual in that weekends outperform weekdays, because watch sessions are longer and more leisure-driven."
+            },
+            {
+              "question": "Is the best time to post Shorts different?",
+              "answer": "Yes, somewhat. Shorts behave more like a scrolling feed, so their curve is flatter and weekday posting works better than it does for long-form uploads."
+            },
+            {
+              "question": "Does upload time actually affect YouTube views?",
+              "answer": "Less than on feed-based platforms. YouTube's recommendation engine surfaces videos for weeks, so timing mainly affects the first 48 hours of click-through rate, which then influences longer-term reach."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostPinterest": {
+      "title": "Best Time to Post on Pinterest",
+      "description": "Find the best time to pin on Pinterest for saves and clicks, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on Pinterest in 2026 | Antwork",
+        "description": "Find the best time to pin on Pinterest for saves and clicks, converted to your timezone. Free tool with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on Pinterest",
+        "description": "See when Pinterest activity peaks, automatically converted to your timezone."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your Pins",
+          "description": "Found your window? Let Antwork schedule your social posts automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Pin at the perfect time, automatically",
+          "description": "Antwork schedules your posts for peak windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on Pinterest?",
+          "paragraph1": "Pinterest runs on planning intent rather than scrolling intent, and the timing follows. Weekday evenings from about 8 to 10 pm are the strongest window, when people sit down to plan a project, a meal, or a purchase. Saturday is the best single day.",
+          "paragraph2": "Pinterest also has the longest content half-life of any platform here. A Pin can drive traffic for months, so posting time matters less than on a feed that scrolls past in an hour. Use the calculator above to convert peak windows to your timezone, then check Pinterest Analytics for your own audience."
+        },
+        "tips": {
+          "title": "Tips for posting on Pinterest",
+          "items": [
+            "Evenings beat mornings. Pinterest is where people plan after the day is done.",
+            "Pins keep working for months, so consistency across weeks beats optimizing a single upload hour.",
+            "Vertical 2:3 Pins at 1000x1500 take up more feed space and get saved more often.",
+            "Seasonal content needs a 30 to 45 day head start. Pinterest surfaces planning content early.",
+            "Spread Pins through the day rather than posting a batch at once.",
+            "Check Pinterest Analytics for when your own audience is active, then schedule against that."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on Pinterest?",
+              "answer": "Weekday evenings between 8 and 10 pm perform best, with a secondary window on Saturday morning. The calculator above converts these to your timezone."
+            },
+            {
+              "question": "What is the best day to pin?",
+              "answer": "Saturday leads, followed by Friday and Sunday. Pinterest skews later in the week and into the weekend, when people have time to plan."
+            },
+            {
+              "question": "How far ahead should I post seasonal Pins?",
+              "answer": "30 to 45 days. Pinterest surfaces seasonal and planning content well before the event, so content posted the week of a holiday is already late."
+            },
+            {
+              "question": "Does posting time matter as much on Pinterest?",
+              "answer": "Less than elsewhere. Pins have a content half-life measured in months rather than hours, so timing gives you a better first day but consistency drives the long tail."
+            }
+          ]
+        }
+      },
+      "backLink": "All platforms"
+    },
+    "bestTimeToPostThreads": {
+      "title": "Best Time to Post on Threads",
+      "description": "Find the best time to post on Threads for replies and reach, converted to your timezone.",
+      "meta": {
+        "title": "Best Time to Post on Threads in 2026 | Antwork",
+        "description": "Find the best time to post on Threads for replies and reach, converted to your timezone. Free tool with peak days and hours. No signup."
+      },
+      "hero": {
+        "badge": "Free Tool",
+        "title": "Best Time to Post on Threads",
+        "description": "See when Threads activity peaks, automatically converted to your timezone."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Schedule your Threads posts",
+          "description": "Found your window? Let Antwork schedule and post to Threads automatically through your AI.",
+          "ctaText": "Start Free"
+        },
+        "bottom": {
+          "title": "Post to Threads at the perfect time, automatically",
+          "description": "Antwork schedules your Threads posts for peak windows and publishes them for you, straight from your AI assistant.",
+          "ctaText": "Start Free"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "When is the best time to post on Threads?",
+          "paragraph1": "Threads shares Instagram's audience but behaves like a text feed, so its curve sits later and flatter. Early evening into the night, roughly 6 to 9 pm, is the strongest window, and Wednesday leads the week with Tuesday and Friday close behind.",
+          "paragraph2": "Because Threads leans on replies rather than saves, conversation in the first hour drives reach more than it does on Instagram. Use the calculator above to convert peak windows to your timezone, then confirm with your own Threads insights."
+        },
+        "tips": {
+          "title": "Tips for posting on Threads",
+          "items": [
+            "Post in the early evening. Threads runs later than Instagram, on the same audience.",
+            "Replies drive reach more than likes. Ask something answerable rather than making a statement.",
+            "Be around for the first hour. A post that gets a conversation going early travels much further.",
+            "Text-first posts outperform image-heavy ones, which is the opposite of Instagram.",
+            "Weekends hold up better on Threads than on LinkedIn, but weekdays still lead.",
+            "Cross-post selectively. Threads audiences notice content written for Instagram."
+          ]
+        },
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the best time to post on Threads?",
+              "answer": "Early evening, roughly 6 to 9 pm, draws the most replies and reach, with Wednesday the strongest day. The calculator above converts these windows to your timezone."
+            },
+            {
+              "question": "Is the best time to post on Threads the same as Instagram?",
+              "answer": "Close but later. Threads draws on the same audience, so the days line up, but activity skews a couple of hours later into the evening and stays flatter across the week."
+            },
+            {
+              "question": "How often should I post on Threads?",
+              "answer": "More often than on Instagram. Threads behaves like a text feed, so several short posts a day is normal and does not suppress reach the way it can on a photo feed."
+            },
+            {
+              "question": "Do replies affect reach on Threads?",
+              "answer": "Yes, more than likes do. Threads weights conversation heavily, so a post that gets replies in its first hour is pushed to a much wider audience."
             }
           ]
         }

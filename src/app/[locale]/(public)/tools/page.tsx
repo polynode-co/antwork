@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import { Calculator, Type, Hash, Image as ImageIcon, Zap, Gauge, Target, Clock } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 

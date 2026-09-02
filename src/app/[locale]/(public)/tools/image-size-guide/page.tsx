@@ -1,8 +1,9 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { generatePageMetadata } from '@/lib/seo';
+import { generatePageMetadata, faqStructuredData } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
+import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
 import ToolCTA from '@/components/tools/tool-cta';
@@ -46,8 +47,12 @@ export default async function ImageSizeGuidePage({
   const t = createTranslator(messages, 'tools.imageSizeGuide');
   const tAbout = createTranslator(messages, 'tools.imageSizeGuide.about');
 
+  const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
+
   return (
     <ToolLayout>
+      <StructuredData data={faqStructuredData(faqs)} />
+
       <ToolHero
         badge={t('hero.badge')}
         title={t('hero.title')}
@@ -151,6 +156,20 @@ export default async function ImageSizeGuidePage({
                   <li key={idx} dangerouslySetInnerHTML={{ __html: item }} />
                 ))}
               </ul>
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
+                {tAbout('faq.title')}
+              </h2>
+              <div className="space-y-5">
+                {faqs.map((faq, idx) => (
+                  <div key={idx}>
+                    <h3 className="font-semibold text-[#1A1A1A] mb-1">{faq.question}</h3>
+                    <p className="text-sm">{faq.answer}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

@@ -184,6 +184,23 @@ const nextConfig = {
   // Redirects for renamed routes
   async redirects() {
     return [
+      // `/tools/best-time-to-post/x` -> `/twitter` (2026-09-02). The slug
+      // tracked the rename, but the search demand did not: "best time to post
+      // on twitter" runs ~1,000/mo in the US against ~590 for "...on x". The
+      // page targets both names; the URL now carries the one people type.
+      //
+      // Both locale forms, `/tools/...` and `/es/tools/...`, were public URLs,
+      // so this has to keep resolving rather than 404.
+      {
+        source: '/tools/best-time-to-post/x',
+        destination: '/tools/best-time-to-post/twitter',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/tools/best-time-to-post/x',
+        destination: '/:locale/tools/best-time-to-post/twitter',
+        permanent: true,
+      },
       // The installer-page lineage, all of it now landing on /automate.
       //
       // /connect-ai was the original, /connect replaced it, and /connect is

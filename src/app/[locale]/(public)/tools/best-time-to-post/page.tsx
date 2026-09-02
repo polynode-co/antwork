@@ -1,15 +1,16 @@
 import React from 'react';
 import { Metadata } from 'next';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, faqStructuredData } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
+import { PLATFORM_ORDER, PLATFORM_SLUG } from '@/components/tools/best-time-to-post/platform-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolHero from '@/components/tools/tool-hero';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
-import BestTimes from '@/components/tools/best-time-to-post/best-times';
+import PlatformComparison from '@/components/tools/best-time-to-post/platform-comparison';
 
 export const revalidate = 3600;
 
@@ -68,8 +69,9 @@ export default async function BestTimeToPostPage({
         ctaText={t('cta.topCompact.ctaText')}
       />
 
-      {/* Interactive tool */}
-      <BestTimes locale={locale} />
+      {/* Cross-platform comparison. Deliberately NOT the single-platform
+          tool — see the note in platform-comparison.tsx. */}
+      <PlatformComparison locale={locale} />
 
       {/* About Section */}
       <section className="py-16 bg-[#FDFCF9]">
@@ -85,34 +87,20 @@ export default async function BestTimeToPostPage({
               <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">{tAbout('byPlatform.title')}</h2>
               <p className="mb-4">{tAbout('byPlatform.intro')}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(['instagram', 'tiktok', 'linkedin', 'x', 'facebook'] as const).map((p) => {
-                  const href = `/tools/best-time-to-post/${p}`;
-                  const inner = (
-                    <>
-                      <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout(`byPlatform.${p}.title`)}</h3>
-                      <p className="text-sm">{tAbout(`byPlatform.${p}.text`)}</p>
-                      {href && (
-                        <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#FF6D1F]">
-                          {tAbout('byPlatform.readMore')}
-                          <span aria-hidden className="group-hover:translate-x-0.5 transition-transform">→</span>
-                        </span>
-                      )}
-                    </>
-                  );
-                  return href ? (
-                    <Link
-                      key={p}
-                      href={href}
-                      className="group bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC] hover:border-[#FF6D1F] hover:bg-[#FDFCF9] transition-all"
-                    >
-                      {inner}
-                    </Link>
-                  ) : (
-                    <div key={p} className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                      {inner}
-                    </div>
-                  );
-                })}
+                {PLATFORM_ORDER.map((p) => (
+                  <Link
+                    key={p}
+                    href={`/tools/best-time-to-post/${PLATFORM_SLUG[p]}`}
+                    className="group bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC] hover:border-[#FF6D1F] hover:bg-[#FDFCF9] transition-all"
+                  >
+                    <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout(`byPlatform.${p}.title`)}</h3>
+                    <p className="text-sm">{tAbout(`byPlatform.${p}.text`)}</p>
+                    <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#FF6D1F]">
+                      {tAbout('byPlatform.readMore')}
+                      <span aria-hidden className="group-hover:translate-x-0.5 transition-transform">→</span>
+                    </span>
+                  </Link>
+                ))}
               </div>
             </div>
 

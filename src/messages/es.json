@@ -5791,13 +5791,13 @@
       "badge": "Más Popular",
       "searches": "18.1K/mes",
       "meta": {
-        "title": "Calculadora de Engagement Gratis | Antwork",
-        "description": "Calcula tu tasa de engagement en redes sociales en segundos. Compara con benchmarks del sector. Gratis para Instagram, TikTok, LinkedIn y X."
+        "title": "Calculadora de Engagement para Instagram, TikTok, LinkedIn y X | Antwork",
+        "description": "Calculadora gratis de tasa de engagement para Instagram, TikTok, LinkedIn y X. Introduce tus seguidores, me gusta y comentarios para obtener tu tasa de engagement y compararla con las referencias del sector. Sin registro."
       },
       "hero": {
         "badge": "Herramienta Gratis",
         "title": "Calculadora de Tasa de Engagement",
-        "description": "Calcula tu tasa de engagement y compárala con benchmarks de la industria. Herramienta gratis para Instagram, TikTok, LinkedIn y X."
+        "description": "Calcula tu tasa de engagement en segundos y compárala con las referencias del sector para Instagram, TikTok, LinkedIn y X."
       },
       "cta": {
         "compact": "¿Quieres mejor engagement? Obtén contenido de IA que genera resultados reales.",
@@ -6154,13 +6154,13 @@
       "description": "Referencia completa y redimensionador para todas las dimensiones de imágenes de plataformas. Incluye Instagram, LinkedIn, X, Facebook, TikTok.",
       "searches": "1.9K/mes",
       "meta": {
-        "title": "Tamaños de Imágenes para Redes Sociales 2026 | Antwork",
-        "description": "Guía completa de tamaños de imágenes para redes sociales para 2026. Incluye Instagram, LinkedIn, X, Facebook, TikTok, YouTube, Pinterest y Threads."
+        "title": "Tamaños de Imagen para Redes Sociales 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
+        "description": "Todos los tamaños de imagen para redes sociales en 2026 en una tabla. Post de Instagram 1080x1350, miniatura de YouTube 1280x720, portada de Facebook 820x312, banner de LinkedIn 1584x396, cabecera de X 1500x500. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta Gratis",
         "title": "Guía de Tamaños de Imágenes para Redes Sociales 2026",
-        "description": "Referencia completa para todas las dimensiones de imágenes en redes sociales. Actualizada para 2026 con todas las plataformas."
+        "description": "Todas las dimensiones de imagen para Instagram, TikTok, YouTube, Facebook, LinkedIn, X y Pinterest, actualizadas a 2026. Publicaciones, historias, miniaturas, banners y fotos de perfil."
       },
       "cta": {
         "compact": "¿Cansado de redimensionar imágenes? Antwork optimiza imágenes automáticamente para cada plataforma.",
@@ -6239,6 +6239,39 @@
             "Apps Móviles: Snapseed, VSCO o apps específicas de plataforma",
             "Herramientas de Gestión de Redes Sociales: Herramientas como Antwork optimizan automáticamente imágenes para cada plataforma"
           ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Qué tamaño tiene una publicación de Instagram?",
+              "answer": "1080x1080 píxeles para una publicación cuadrada, 1080x1350 para vertical y 1080x566 para horizontal. La vertical en 4:5 ocupa más espacio en el feed, así que suele ser la mejor opción."
+            },
+            {
+              "question": "¿Qué tamaño tiene una historia de Instagram?",
+              "answer": "1080x1920 píxeles, en formato vertical 9:16. Los Reels usan las mismas dimensiones."
+            },
+            {
+              "question": "¿Qué tamaño tiene una miniatura de YouTube?",
+              "answer": "1280x720 píxeles en 16:9, con un mínimo de 640x360. Deja libre la esquina inferior derecha, donde aparece la duración del vídeo."
+            },
+            {
+              "question": "¿Qué tamaño tiene una portada de Facebook?",
+              "answer": "820x312 píxeles en escritorio y 640x360 en móvil. Facebook recorta los bordes de forma distinta en cada uno, así que centra el texto y los logos."
+            },
+            {
+              "question": "¿Qué tamaño tiene un banner de LinkedIn?",
+              "answer": "1584x396 píxeles para un perfil personal y 1128x191 para una página de empresa. Son proporciones distintas, así que el mismo archivo no sirve para ambos."
+            },
+            {
+              "question": "¿Qué tamaño tiene una cabecera de X (Twitter)?",
+              "answer": "1500x500 píxeles en 3:1. La foto de perfil se superpone en la parte inferior izquierda, así que deja esa esquina libre."
+            },
+            {
+              "question": "¿Qué formato de imagen debo usar en redes sociales?",
+              "answer": "JPEG para fotografías, PNG cuando necesites transparencia o texto nítido, y WebP donde la plataforma lo acepte para conseguir el archivo más ligero con la misma calidad."
+            }
+          ]
         }
       },
       "component": {
@@ -6307,18 +6340,18 @@
       }
     },
     "bestTimeToPost": {
-      "title": "Calculadora de Mejor Hora para Publicar",
-      "description": "Descubre las mejores horas para publicar en Instagram, TikTok, LinkedIn, X y Facebook, según tu zona horaria.",
+      "title": "Mejor Hora para Publicar: Todas las Plataformas",
+      "description": "Compara los horarios de mayor interacción en Instagram, TikTok, Facebook, LinkedIn, YouTube, X (Twitter), Pinterest y Threads, en tu zona horaria.",
       "searches": "150K/mes",
       "badge": "Nuevo",
       "meta": {
-        "title": "Mejor Hora para Publicar en Redes Sociales | Antwork",
-        "description": "Calculadora gratis de la mejor hora para publicar. Consulta los horarios de mayor interacción para Instagram, TikTok, LinkedIn, X y Facebook."
+        "title": "Mejor Hora para Publicar en Redes Sociales 2026 (Todas las Plataformas) | Antwork",
+        "description": "Compara la mejor hora para publicar en 8 redes sociales una al lado de otra, convertida a tu zona horaria. Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest y Threads. Gratis, sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
         "title": "Mejor Hora para Publicar en Redes Sociales",
-        "description": "Consulta los horarios de mayor interacción de cada plataforma, convertidos automáticamente a tu zona horaria. Elige tu plataforma y obtén tus mejores días y horas."
+        "description": "El horario de mayor interacción de cada plataforma, uno al lado de otro y convertido a tu zona horaria. Elige la red en la que publicas para ver el desglose completo por día y por hora."
       },
       "cta": {
         "topCompact": {
@@ -6340,7 +6373,7 @@
         },
         "byPlatform": {
           "title": "Mejores horas para publicar por plataforma",
-          "intro": "Cada red tiene su propio ritmo. Esta es la versión corta para las cinco plataformas en las que más equipos publican.",
+          "intro": "Cada red tiene su propio ritmo. Esta es la versión corta para las ocho plataformas en las que más equipos publican.",
           "instagram": {
             "title": "Instagram",
             "text": "Las mañanas tardías y las primeras horas de la tarde entre semana funcionan mejor, con el miércoles y el viernes como días más fuertes. Los Reels rinden un poco más tarde, hacia la noche."
@@ -6349,17 +6382,29 @@
             "title": "TikTok",
             "text": "La interacción es tardía, con picos hacia el mediodía y de nuevo desde la tarde hasta la noche. El martes y el jueves suelen liderar."
           },
+          "facebook": {
+            "title": "Facebook",
+            "text": "Del mediodía a primera hora de la tarde es el momento ideal, más fuerte a mitad y final de semana. Las primeras horas de la mañana rinden poco."
+          },
           "linkedin": {
             "title": "LinkedIn",
             "text": "Una red estrictamente de horario laboral. De martes a jueves, de 8 a 10 h y alrededor del mediodía, es lo que mejor funciona. Las noches y los fines de semana están casi muertos."
           },
-          "x": {
+          "youtube": {
+            "title": "YouTube",
+            "text": "La única red que alcanza su pico el fin de semana. El tiempo de visualización manda de 16 a 20 h y el sábado es el día más fuerte, porque las sesiones son de ocio y no de trayecto."
+          },
+          "twitter": {
             "title": "X (Twitter)",
             "text": "Constante durante la jornada laboral, con picos a las 9 h, al mediodía y a primera hora de la tarde. Entre semana supera al fin de semana, pero la diferencia es menor que en otras plataformas."
           },
-          "facebook": {
-            "title": "Facebook",
-            "text": "Del mediodía a primera hora de la tarde es el momento ideal, más fuerte a mitad y final de semana. Las primeras horas de la mañana rinden poco."
+          "pinterest": {
+            "title": "Pinterest",
+            "text": "Intención de planificar, no de scrollear. Las tardes entre semana de 20 a 22 h y la mañana del sábado funcionan mejor, cuando la gente se sienta a planificar."
+          },
+          "threads": {
+            "title": "Threads",
+            "text": "Comparte la audiencia de Instagram, pero va más tarde y más plana durante la semana. Manda de primera hora de la tarde a la noche, con el miércoles como día más fuerte."
           },
           "readMore": "Leer la guía completa"
         },
@@ -6391,7 +6436,7 @@
             },
             {
               "question": "¿Puedo programar publicaciones para estas horas automáticamente?",
-              "answer": "Sí. Antwork te permite crear y programar publicaciones directamente desde tu asistente de IA, para que se publiquen en tu mejor horario automáticamente en Instagram, TikTok, LinkedIn, X y más."
+              "answer": "Sí. Antwork te permite crear y programar publicaciones directamente desde tu asistente de IA, para que se publiquen en tu mejor horario automáticamente en Instagram, TikTok, LinkedIn, X, Facebook y más."
             }
           ]
         }
@@ -6416,10 +6461,24 @@
         "platforms": {
           "instagram": "Instagram",
           "tiktok": "TikTok",
+          "facebook": "Facebook",
           "linkedin": "LinkedIn",
-          "x": "X",
-          "facebook": "Facebook"
+          "youtube": "YouTube",
+          "twitter": "X (Twitter)",
+          "pinterest": "Pinterest",
+          "threads": "Threads"
         }
+      },
+      "comparison": {
+        "title": "Horario de mayor interacción por plataforma",
+        "intro": "El día y la hora más fuertes de cada red, convertidos a tu zona horaria. Abre una plataforma para ver su desglose semanal y por horas.",
+        "columns": {
+          "platform": "Plataforma",
+          "bestDay": "Mejor día",
+          "peakWindow": "Franja pico",
+          "details": "Ver desglose"
+        },
+        "note": "Referencias agregadas del sector, convertidas del horario del este de EE. UU. a la zona horaria que has seleccionado. Úsalas como punto de partida y confírmalas con tus propias analíticas."
       }
     },
     "bestTimeToPostInstagram": {
@@ -6617,71 +6676,6 @@
       },
       "backLink": "Todas las plataformas"
     },
-    "bestTimeToPostX": {
-      "title": "Mejor hora para publicar en X (Twitter)",
-      "description": "Encuentra los mejores días y horas para publicar en X, convertidos a tu zona horaria.",
-      "meta": {
-        "title": "Mejor Hora para Publicar en X (Twitter) 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar en X (Twitter) y maximizar impresiones e interacción, convertida a tu zona horaria. Calculadora gratis, sin registro."
-      },
-      "hero": {
-        "badge": "Herramienta Gratis",
-        "title": "Mejor hora para publicar en X (Twitter)",
-        "description": "Consulta los días y horas de mayor interacción en X, convertidos automáticamente a tu zona horaria. Pensado para publicaciones e hilos que captan el timeline en el momento justo."
-      },
-      "cta": {
-        "topCompact": {
-          "title": "Programa tus publicaciones de X",
-          "description": "¿Ya tienes tu hora? Deja que Antwork programe y publique en X automáticamente desde tu IA.",
-          "ctaText": "Empezar Gratis"
-        },
-        "bottom": {
-          "title": "Publica en X en el momento perfecto, automáticamente",
-          "description": "Antwork programa tus publicaciones e hilos en las franjas de mayor interacción y las publica por ti, directamente desde tu asistente de IA.",
-          "ctaText": "Empezar Gratis"
-        }
-      },
-      "about": {
-        "whatIs": {
-          "title": "¿Cuándo es la mejor hora para publicar en X (Twitter)?",
-          "paragraph1": "X se mantiene activo todo el día, pero la interacción tiene su pico a media mañana y de nuevo cerca del mediodía, aproximadamente de 9 a 13 h. Entre semana rinde más que el fin de semana, con el martes a jueves como días más fuertes, aunque X aguanta mejor el fin de semana que la mayoría de plataformas.",
-          "paragraph2": "Son promedios agregados. Tu audiencia puede variar, así que usa la calculadora de arriba para convertir las horas pico a tu zona horaria y confírmalas con tus analíticas de X tras unas semanas de datos."
-        },
-        "tips": {
-          "title": "Consejos para publicar en X",
-          "items": [
-            "Publica a media mañana y a la hora de comer, cuando el timeline está más activo.",
-            "Los hilos retienen a la gente en un mismo tuit más tiempo, así que empieza con un buen gancho.",
-            "X va rápido. Volver a publicar tu mejor contenido más tarde capta a otra audiencia.",
-            "Responde rápido a las primeras respuestas y citas para alimentar el algoritmo.",
-            "Entre semana supera al fin de semana, pero X sigue más activo el sábado y domingo que LinkedIn o Facebook.",
-            "Aquí la constancia importa más que en plataformas lentas. Varias publicaciones al día es normal."
-          ]
-        },
-        "faq": {
-          "title": "Preguntas frecuentes",
-          "items": [
-            {
-              "question": "¿Cuál es la mejor hora para publicar en X (Twitter)?",
-              "answer": "En la mayoría de las cuentas, de media mañana a primera hora de la tarde (sobre las 9 a 13 h) genera más interacción. La calculadora de arriba convierte esas franjas a tu zona horaria."
-            },
-            {
-              "question": "¿Cuál es el mejor día para publicar en X?",
-              "answer": "De martes a jueves suele ser lo más fuerte, pero X mantiene la interacción a lo largo de la semana mejor que la mayoría de plataformas, incluidos los fines de semana."
-            },
-            {
-              "question": "¿Con qué frecuencia debería publicar en X?",
-              "answer": "X premia la frecuencia. Varias publicaciones al día es normal, y volver a publicar contenido fuerte más tarde capta otra parte del timeline."
-            },
-            {
-              "question": "¿Cómo encuentro la mejor hora para mi propia audiencia de X?",
-              "answer": "Revisa tus analíticas de X para ver cuándo interactúa tu audiencia, combínalo con estos promedios y programa en esas franjas. Antwork puede publicarlas automáticamente."
-            }
-          ]
-        }
-      },
-      "backLink": "Todas las plataformas"
-    },
     "bestTimeToPostFacebook": {
       "title": "Mejor hora para publicar en Facebook",
       "description": "Encuentra los mejores días y horas para publicar en Facebook, convertidos a tu zona horaria.",
@@ -6741,6 +6735,266 @@
             {
               "question": "¿Cómo encuentro la mejor hora para mi propia página de Facebook?",
               "answer": "Abre las estadísticas de tu página de Facebook para ver cuándo están conectados tus fans, combínalo con estos promedios y programa en esas franjas. Antwork puede publicarlas automáticamente."
+            }
+          ]
+        }
+      },
+      "backLink": "Todas las plataformas"
+    },
+    "bestTimeToPostTwitter": {
+      "title": "Mejor Hora para Publicar en X (Twitter)",
+      "description": "Descubre las mejores horas para publicar en X (Twitter), según tu zona horaria.",
+      "meta": {
+        "title": "Mejor Hora para Publicar en Twitter / X 2026 | Antwork",
+        "description": "Descubre la mejor hora para publicar en Twitter (X) y ganar impresiones e interacción, convertida a tu zona horaria. Herramienta gratis con días y horas pico. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en X (Twitter)",
+        "description": "Consulta cuándo X, Twitter para casi todo el mundo, alcanza su pico durante la jornada, convertido automáticamente a tu zona horaria."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Programa tus publicaciones en X",
+          "description": "¿Ya tienes tu franja? Deja que Antwork programe y publique en X automáticamente desde tu IA.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "Publica en X en el momento perfecto, automáticamente",
+          "description": "Antwork programa tus publicaciones e hilos para las franjas de mayor interacción y los publica por ti, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuál es la mejor hora para publicar en Twitter (X)?",
+          "paragraph1": "X es la red más plana de todas. La interacción se mantiene estable durante la jornada laboral con picos claros sobre las 9 h, al mediodía y a primera hora de la tarde, y de martes a viernes todos rinden a pocos puntos de diferencia.",
+          "paragraph2": "La ventaja de los días laborables es real, pero menor que en otras plataformas, así que la constancia importa más que acertar una hora exacta. Usa la calculadora de arriba para convertir las franjas a tu zona horaria y contrástalo con tus analíticas de X al cabo de unas semanas."
+        },
+        "tips": {
+          "title": "Consejos para publicar en X (Twitter)",
+          "items": [
+            "Publica en el pico del mediodía y responde pronto a las citas y respuestas para que el post siga circulando.",
+            "Los hilos funcionan mejor si publicas toda la cadena de una vez, no repartida a lo largo de horas.",
+            "Los primeros 30 minutos deciden el alcance en X de forma más marcada que en feeds más lentos. Quédate cerca para responder.",
+            "El fin de semana es más tranquilo pero no está muerto, lo que lo convierte en buen hueco para temas menos competidos.",
+            "Publicar varias veces al día es normal en X y rara vez penaliza, a diferencia de Instagram o LinkedIn.",
+            "Consulta tus analíticas de X para ver las horas activas de tus seguidores y programa según eso."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para publicar en Twitter?",
+              "answer": "Entre semana, de 9 a 15 h se concentra la mayor interacción, con un segundo pico a primera hora de la tarde. La calculadora de arriba convierte esas franjas a tu zona horaria."
+            },
+            {
+              "question": "¿Cuál es el mejor día para publicar en X?",
+              "answer": "De martes a viernes, aunque la diferencia entre días laborables es más estrecha en X que en cualquier otra plataforma. El fin de semana baja, pero sigue siendo aprovechable."
+            },
+            {
+              "question": "¿La mejor hora para publicar en X es distinta a la de Twitter?",
+              "answer": "No. X y Twitter son la misma plataforma con dos nombres, así que los datos de horarios son idénticos. La mayoría de la gente sigue buscándolo como Twitter."
+            },
+            {
+              "question": "¿Con qué frecuencia debería publicar en X?",
+              "answer": "Varias veces al día es normal y rara vez perjudica el alcance, algo poco habitual entre las redes sociales. Reparte las publicaciones entre tus franjas pico en lugar de agruparlas."
+            }
+          ]
+        }
+      },
+      "backLink": "Todas las plataformas"
+    },
+    "bestTimeToPostYoutube": {
+      "title": "Mejor Hora para Publicar en YouTube",
+      "description": "Descubre las mejores horas para subir vídeos a YouTube, según tu zona horaria.",
+      "meta": {
+        "title": "Mejor Hora para Subir Vídeos a YouTube 2026 | Antwork",
+        "description": "Descubre la mejor hora para subir a YouTube y ganar visualizaciones y tiempo de reproducción, convertida a tu zona horaria. Herramienta gratis con días y horas pico para vídeos y Shorts. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en YouTube",
+        "description": "Consulta cuándo alcanza su pico el consumo en YouTube, convertido automáticamente a tu zona horaria. Cubre vídeos largos y Shorts."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Programa la promoción de tu vídeo",
+          "description": "¿Ya tienes tu franja? Deja que Antwork programe automáticamente las publicaciones que acompañan a tu vídeo.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "Promociona cada vídeo en el momento adecuado, automáticamente",
+          "description": "Antwork programa las publicaciones que llevan tu vídeo al resto de plataformas y las publica por ti, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuál es la mejor hora para subir un vídeo a YouTube?",
+          "paragraph1": "YouTube es la única plataforma de esta lista que alcanza su pico el fin de semana. El consumo sube durante la tarde y es más fuerte de 16 a 20 h, y el sábado es el mejor día, con el viernes y el domingo muy cerca. Las sesiones son largas y de ocio, no de trayecto, y por eso el patrón de mañana entre semana que funciona en LinkedIn aquí no aplica.",
+          "paragraph2": "Sube el vídeo entre dos y cuatro horas antes del pico de tu audiencia para que YouTube tenga tiempo de procesarlo y empezar a recomendarlo. Usa la calculadora de arriba para convertir las franjas a tu zona horaria y contrástalo con el informe «Cuándo están tus espectadores en YouTube» de YouTube Studio."
+        },
+        "tips": {
+          "title": "Consejos para publicar en YouTube",
+          "items": [
+            "Sube el vídeo entre dos y cuatro horas antes del pico. YouTube necesita tiempo para procesarlo y empezar a recomendarlo.",
+            "En YouTube el fin de semana supera a los días laborables, al revés que en casi todas las demás redes.",
+            "Los Shorts siguen una curva más plana que el vídeo largo y toleran mucho mejor publicar entre semana.",
+            "Las primeras 24 a 48 horas de CTR marcan las recomendaciones a largo plazo. La miniatura importa más que el minuto exacto.",
+            "Usa el informe «Cuándo están tus espectadores en YouTube» de YouTube Studio. Son datos reales de tu canal, no una referencia genérica.",
+            "Programa o usa un estreno en lugar de subir en directo, para que el vídeo caiga en la franja y no cuando termines de editar."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para subir un vídeo a YouTube?",
+              "answer": "A última hora de la tarde y primera de la noche, sobre las 16 a 20 h en la zona horaria de tu audiencia, con el sábado como día más fuerte. Súbelo entre dos y cuatro horas antes para que el procesado y la indexación terminen antes del pico."
+            },
+            {
+              "question": "¿Cuál es el mejor día para publicar en YouTube?",
+              "answer": "El sábado, seguido del viernes y el domingo. YouTube es atípico: el fin de semana rinde más que los días laborables, porque las sesiones son más largas y de ocio."
+            },
+            {
+              "question": "¿La mejor hora para publicar Shorts es distinta?",
+              "answer": "Sí, en parte. Los Shorts se comportan más como un feed de scroll, así que su curva es más plana y publicar entre semana funciona mejor que con el vídeo largo."
+            },
+            {
+              "question": "¿La hora de subida afecta de verdad a las visualizaciones?",
+              "answer": "Menos que en las redes basadas en feed. El motor de recomendaciones de YouTube saca vídeos durante semanas, así que la hora influye sobre todo en las primeras 48 horas de CTR, que luego condicionan el alcance a largo plazo."
+            }
+          ]
+        }
+      },
+      "backLink": "Todas las plataformas"
+    },
+    "bestTimeToPostPinterest": {
+      "title": "Mejor Hora para Publicar en Pinterest",
+      "description": "Descubre las mejores horas para publicar en Pinterest, según tu zona horaria.",
+      "meta": {
+        "title": "Mejor Hora para Publicar en Pinterest 2026 | Antwork",
+        "description": "Descubre la mejor hora para publicar Pines en Pinterest y ganar guardados y clics, convertida a tu zona horaria. Herramienta gratis con días y horas pico. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en Pinterest",
+        "description": "Consulta cuándo alcanza su pico la actividad en Pinterest, convertido automáticamente a tu zona horaria."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Programa tus Pines",
+          "description": "¿Ya tienes tu franja? Deja que Antwork programe tus publicaciones automáticamente desde tu IA.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "Publica tus Pines en el momento perfecto, automáticamente",
+          "description": "Antwork programa tus publicaciones para las franjas de mayor interacción y las publica por ti, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuál es la mejor hora para publicar en Pinterest?",
+          "paragraph1": "Pinterest funciona con intención de planificar, no de scrollear, y los horarios lo reflejan. Las tardes entre semana, de 20 a 22 h aproximadamente, son la franja más fuerte, cuando la gente se sienta a planificar un proyecto, un menú o una compra. El sábado es el mejor día.",
+          "paragraph2": "Pinterest también tiene la vida útil más larga de todas las plataformas de esta lista. Un Pin puede traer tráfico durante meses, así que la hora importa menos que en un feed que se va en una hora. Usa la calculadora de arriba para convertir las franjas a tu zona horaria y consulta Pinterest Analytics para tu propia audiencia."
+        },
+        "tips": {
+          "title": "Consejos para publicar en Pinterest",
+          "items": [
+            "Las tardes superan a las mañanas. Pinterest es donde la gente planifica cuando ya ha acabado el día.",
+            "Los Pines siguen funcionando durante meses, así que la constancia entre semanas gana a optimizar una hora concreta.",
+            "Los Pines verticales 2:3 a 1000x1500 ocupan más espacio en el feed y se guardan más.",
+            "El contenido de temporada necesita entre 30 y 45 días de antelación. Pinterest saca el contenido de planificación pronto.",
+            "Reparte los Pines a lo largo del día en lugar de publicarlos todos de golpe.",
+            "Consulta Pinterest Analytics para ver cuándo está activa tu audiencia y programa según eso."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para publicar en Pinterest?",
+              "answer": "Las tardes entre semana, de 20 a 22 h, son las que mejor funcionan, con una segunda franja el sábado por la mañana. La calculadora de arriba las convierte a tu zona horaria."
+            },
+            {
+              "question": "¿Cuál es el mejor día para publicar Pines?",
+              "answer": "El sábado, seguido del viernes y el domingo. Pinterest se desplaza hacia el final de la semana y el fin de semana, cuando la gente tiene tiempo de planificar."
+            },
+            {
+              "question": "¿Con cuánta antelación debo publicar Pines de temporada?",
+              "answer": "Entre 30 y 45 días. Pinterest saca el contenido de temporada y de planificación bastante antes del evento, así que publicar la misma semana de una fecha ya es tarde."
+            },
+            {
+              "question": "¿La hora importa tanto en Pinterest?",
+              "answer": "Menos que en otras redes. Los Pines tienen una vida útil de meses en lugar de horas, así que la hora te da un mejor primer día, pero la constancia es la que sostiene la cola larga."
+            }
+          ]
+        }
+      },
+      "backLink": "Todas las plataformas"
+    },
+    "bestTimeToPostThreads": {
+      "title": "Mejor Hora para Publicar en Threads",
+      "description": "Descubre las mejores horas para publicar en Threads, según tu zona horaria.",
+      "meta": {
+        "title": "Mejor Hora para Publicar en Threads 2026 | Antwork",
+        "description": "Descubre la mejor hora para publicar en Threads y ganar respuestas y alcance, convertida a tu zona horaria. Herramienta gratis con días y horas pico. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "title": "Mejor Hora para Publicar en Threads",
+        "description": "Consulta cuándo alcanza su pico la actividad en Threads, convertido automáticamente a tu zona horaria."
+      },
+      "cta": {
+        "topCompact": {
+          "title": "Programa tus publicaciones en Threads",
+          "description": "¿Ya tienes tu franja? Deja que Antwork programe y publique en Threads automáticamente desde tu IA.",
+          "ctaText": "Empezar gratis"
+        },
+        "bottom": {
+          "title": "Publica en Threads en el momento perfecto, automáticamente",
+          "description": "Antwork programa tus publicaciones de Threads para las franjas de mayor interacción y las publica por ti, directamente desde tu asistente de IA.",
+          "ctaText": "Empezar gratis"
+        }
+      },
+      "about": {
+        "whatIs": {
+          "title": "¿Cuál es la mejor hora para publicar en Threads?",
+          "paragraph1": "Threads comparte la audiencia de Instagram pero se comporta como un feed de texto, así que su curva va más tarde y más plana. De primera hora de la tarde a la noche, sobre las 18 a 21 h, es la franja más fuerte, y el miércoles lidera la semana con el martes y el viernes muy cerca.",
+          "paragraph2": "Como Threads se apoya en las respuestas más que en los guardados, la conversación de la primera hora impulsa el alcance más que en Instagram. Usa la calculadora de arriba para convertir las franjas a tu zona horaria y contrástalo con tus propias estadísticas de Threads."
+        },
+        "tips": {
+          "title": "Consejos para publicar en Threads",
+          "items": [
+            "Publica a primera hora de la tarde. Threads va más tarde que Instagram, con la misma audiencia.",
+            "Las respuestas impulsan el alcance más que los me gusta. Pregunta algo respondible en lugar de afirmar.",
+            "Quédate cerca la primera hora. Un post que arranca conversación pronto llega mucho más lejos.",
+            "Los posts de texto rinden mejor que los cargados de imágenes, justo al revés que en Instagram.",
+            "El fin de semana aguanta mejor en Threads que en LinkedIn, pero entre semana sigue mandando.",
+            "Publica de forma selectiva desde otras redes. En Threads se nota el contenido escrito para Instagram."
+          ]
+        },
+        "faq": {
+          "title": "Preguntas frecuentes",
+          "items": [
+            {
+              "question": "¿Cuál es la mejor hora para publicar en Threads?",
+              "answer": "De primera hora de la tarde a la noche, sobre las 18 a 21 h, es cuando se concentran más respuestas y alcance, con el miércoles como día más fuerte. La calculadora de arriba convierte esas franjas a tu zona horaria."
+            },
+            {
+              "question": "¿La mejor hora para publicar en Threads es la misma que en Instagram?",
+              "answer": "Parecida pero más tarde. Threads bebe de la misma audiencia, así que los días coinciden, pero la actividad se desplaza un par de horas hacia la noche y es más plana durante la semana."
+            },
+            {
+              "question": "¿Con qué frecuencia debería publicar en Threads?",
+              "answer": "Más que en Instagram. Threads se comporta como un feed de texto, así que varias publicaciones cortas al día es lo normal y no reduce el alcance como puede pasar en un feed de fotos."
+            },
+            {
+              "question": "¿Las respuestas afectan al alcance en Threads?",
+              "answer": "Sí, más que los me gusta. Threads da mucho peso a la conversación, así que un post que recibe respuestas en su primera hora llega a una audiencia mucho más amplia."
             }
           ]
         }
