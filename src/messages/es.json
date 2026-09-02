@@ -5754,35 +5754,50 @@
       "bestTime": "Mejor hora para publicar"
     },
     "index": {
+      "eyebrow": "Herramientas gratis",
+      "noSignup": "Sin registro",
       "hero": {
         "title": "Herramientas Gratis para Redes Sociales",
-        "description": "Herramientas profesionales para gestores de redes sociales, marketers y creadores. La mayoría son gratis sin registro. Las herramientas de IA requieren cuenta gratis."
+        "description": "Cinco herramientas para gestores de redes sociales, marketers y creadores. Aquí nada pide una cuenta y nada está bloqueado: abre la página y úsala."
       },
-      "browseTools": "Ver Todas las Herramientas",
+      "grid": {
+        "eyebrow": "Todas las herramientas",
+        "title": "El set completo",
+        "count": "{count, plural, one {# herramienta} other {# herramientas}}"
+      },
+      "badges": {
+        "updated": "Actualizada",
+        "mostUsed": "Más usada"
+      },
+      "whyEyebrow": "Por qué usarlas",
       "whyUse": {
-        "title": "¿Por Qué Usar las Herramientas Gratis de Antwork?",
-        "subtitle": "Creadas por expertos en redes sociales, diseñadas para profesionales",
+        "title": "Gratis aquí quiere decir gratis",
+        "subtitle": "Todas las herramientas de esta página funcionan en tu navegador. No hay cuenta, ni muro de pago para exportar, ni formulario de email entre tú y la respuesta.",
         "features": {
           "alwaysFree": {
-            "title": "Siempre Gratis",
-            "description": "Sin paywalls ocultos. Usa todas las herramientas ilimitadamente sin registro."
+            "title": "Sin cuenta, nunca",
+            "description": "Nada en esta página pide un email y no hay límite de uso. Antwork tiene su propio plan gratuito, pero estas herramientas no son eso. Son gratis y ya está."
           },
           "fastModern": {
-            "title": "Rápido y Moderno",
-            "description": "Construido con la última tecnología. Sin anuncios, sin desorden, solo herramientas que funcionan."
+            "title": "La herramienta es la página",
+            "description": "Sin anuncios, sin ventana emergente antes del resultado y sin mil palabras de introducción que scrollear antes de llegar a lo que venías a hacer."
           },
           "multiPlatform": {
-            "title": "Multiplataforma",
-            "description": "Optimizado para todas las plataformas principales: Instagram, TikTok, LinkedIn, X, Facebook."
+            "title": "Las ocho plataformas",
+            "description": "Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest y Threads: las mismas ocho en las que publica Antwork."
           }
         }
+      },
+      "cta": {
+        "title": "Las herramientas te dicen cuándo. Antwork lo hace.",
+        "description": "Crea, programa y publica en las ocho plataformas desde el asistente de IA en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+        "ctaText": "Empezar gratis"
       },
       "moreFreeTools": {
         "title": "Más Herramientas Gratis",
         "subtitle": "Explora nuestra suite completa de herramientas de gestión de redes sociales",
         "viewAllTools": "Ver todas las herramientas"
-      },
-      "searches": "búsquedas"
+      }
     },
     "cta": {
       "tryAntwork": "Probar Antwork Gratis",
@@ -5797,8 +5812,6 @@
     "engagementCalculator": {
       "title": "Calculadora de Tasa de Engagement",
       "description": "Calcula tasas de engagement para Instagram, TikTok, LinkedIn y X. Compara con benchmarks de la industria.",
-      "badge": "Más Popular",
-      "searches": "18.1K/mes",
       "meta": {
         "title": "Calculadora de Engagement para Instagram, TikTok, LinkedIn y X | Antwork",
         "description": "Calculadora gratis de tasa de engagement para Instagram, TikTok, LinkedIn y X. Introduce tus seguidores, me gusta y comentarios para obtener tu tasa de engagement y compararla con las referencias del sector. Sin registro."
@@ -5921,7 +5934,6 @@
     "characterCounter": {
       "title": "Contador de Caracteres para Twitter/X",
       "description": "Cuenta caracteres y divide hilos para X, LinkedIn e Instagram. Conteo de caracteres en tiempo real.",
-      "searches": "3.6K/mes",
       "meta": {
         "title": "Contador de Caracteres y Divisor de Hilos | Antwork",
         "description": "Cuenta caracteres en tiempo real para X (Twitter), LinkedIn e Instagram. Divide posts largos en hilos automáticamente. Herramienta gratis, sin registro."
@@ -6040,7 +6052,6 @@
     "fontGenerator": {
       "title": "Generador de Fuentes para Instagram",
       "description": "Convierte texto a fuentes Unicode elegantes para bios y posts de Instagram. Más de 20 estilos de fuente disponibles.",
-      "searches": "60.5K/mes",
       "meta": {
         "title": "Generador de Fuentes para Instagram Gratis | Antwork",
         "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos. Copia y pega en cualquier lugar. Gratis."
@@ -6161,7 +6172,6 @@
     "imageSizeGuide": {
       "title": "Guía de Tamaños de Imágenes para Redes Sociales",
       "description": "Referencia completa y redimensionador para todas las dimensiones de imágenes de plataformas. Incluye Instagram, LinkedIn, X, Facebook, TikTok.",
-      "searches": "1.9K/mes",
       "meta": {
         "title": "Tamaños de Imagen para Redes Sociales 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
         "description": "Todos los tamaños de imagen para redes sociales en 2026 en una tabla. Post de Instagram 1080x1350, miniatura de YouTube 1280x720, portada de Facebook 820x312, banner de LinkedIn 1584x396, cabecera de X 1500x500. Gratis, sin registro."
@@ -6351,8 +6361,6 @@
     "bestTimeToPost": {
       "title": "Mejor Hora para Publicar: Todas las Plataformas",
       "description": "Franjas de mayor interacción en ocho redes, según estudios publicados sobre miles de millones de interacciones, en la hora local de tu audiencia.",
-      "searches": "150K/mes",
-      "badge": "Nuevo",
       "meta": {
         "title": "Mejor Hora para Publicar en Redes Sociales 2026 (Todas las Plataformas) | Antwork",
         "description": "La mejor hora para publicar en Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest y Threads, comparadas una al lado de otra. Datos de Sprout Social, SocialPilot y Buffer. Gratis, sin registro."

@@ -4,8 +4,11 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { Link } from '@/i18n/routing';
-import { Calculator, Type, Hash, Image as ImageIcon, Zap, Gauge, Target, Clock } from 'lucide-react';
+import {
+  ArrowUpRight, Calculator, Clock, Gauge, Hash, Image as ImageIcon, Target, Type, Zap,
+} from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
+import ToolCTA from '@/components/tools/tool-cta';
 
 export const revalidate = 3600;
 
@@ -32,38 +35,31 @@ export async function generateMetadata({
   });
 }
 
-const toolConfigs = [
-  {
-    slug: 'best-time-to-post',
-    translationKey: 'bestTimeToPost',
-    icon: Clock,
-    hasBadge: true,
-  },
-  {
-    slug: 'engagement-calculator',
-    translationKey: 'engagementCalculator',
-    icon: Calculator,
-    hasBadge: true,
-  },
-  {
-    slug: 'character-counter',
-    translationKey: 'characterCounter',
-    icon: Hash,
-    hasBadge: false,
-  },
-  {
-    slug: 'font-generator',
-    translationKey: 'fontGenerator',
-    icon: Type,
-    hasBadge: false,
-  },
-  {
-    slug: 'image-size-guide',
-    translationKey: 'imageSizeGuide',
-    icon: ImageIcon,
-    hasBadge: false,
-  },
+/**
+ * Card order is deliberate: the two tools with something to say first, then the
+ * reference tools. It is not search volume — that used to be printed on each
+ * card as "150K/mo searches", which is demand for the topic, not use of the
+ * tool, and read to a visitor as a popularity claim we never measured.
+ */
+interface ToolConfig {
+  slug: string;
+  translationKey: string;
+  icon: React.ElementType;
+  /** Key under `tools.index.badges`: `updated` for a tool rebuilt on sourced
+   *  data, `mostUsed` for the one the index features first. `new` marks a tool
+   *  for its first weeks; drop it once the page has search history. */
+  badgeKey?: 'updated' | 'mostUsed';
+}
+
+const toolConfigs: ToolConfig[] = [
+  { slug: 'best-time-to-post', translationKey: 'bestTimeToPost', icon: Clock, badgeKey: 'updated' },
+  { slug: 'engagement-calculator', translationKey: 'engagementCalculator', icon: Calculator, badgeKey: 'mostUsed' },
+  { slug: 'font-generator', translationKey: 'fontGenerator', icon: Type },
+  { slug: 'character-counter', translationKey: 'characterCounter', icon: Hash },
+  { slug: 'image-size-guide', translationKey: 'imageSizeGuide', icon: ImageIcon },
 ];
+
+const WHY_ICONS = [Zap, Gauge, Target];
 
 export default async function ToolsPage({
   params,
@@ -84,70 +80,85 @@ export default async function ToolsPage({
       ...config,
       title: tTool('title'),
       description: tTool('description'),
-      badge: config.hasBadge ? tTool('badge') : undefined,
-      searches: tTool('searches'),
+      badge: config.badgeKey ? t(`badges.${config.badgeKey}`) : undefined,
     };
   });
 
-  const heroLabel = locale === 'es' ? 'Herramientas gratis' : 'Free tools';
-  const gridLabel = locale === 'es' ? 'Todas las herramientas' : 'All tools';
-  const whyLabel = locale === 'es' ? 'Por qué usarlas' : 'Why use our tools';
-  const toolCount = locale === 'es'
-    ? `${tools.length} herramientas`
-    : `${tools.length} tools`;
+  const features = ['alwaysFree', 'fastModern', 'multiPlatform'] as const;
 
   return (
     <ToolLayout>
-      {/* Hero */}
-      <section className="flex flex-col items-center text-center pt-32 md:pt-40 pb-16 px-4">
-        <h1 className="text-4xl sm:text-5xl md:text-[56px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.05] mb-5 max-w-3xl">
-          {t('hero.title')}
-        </h1>
-        <p className="font-sans text-base text-[#555555] max-w-xl leading-[1.65]">
-          {t('hero.description')}
-        </p>
-      </section>
-
-      {/* Tools Grid */}
-      <section className="pb-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <span className="font-sans text-[11px] text-[#777777]">
-              {toolCount}
+      {/* --------------------------------------------------------------- hero */}
+      <section className="pt-32 md:pt-36 pb-12 px-4">
+        <div className="container mx-auto">
+          <div className="flex items-center gap-2 mb-5">
+            <span className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#FF6D1F] uppercase">
+              {t('eyebrow')}
+            </span>
+            <span className="w-[3px] h-[3px] rounded-full bg-[#D8D3C9]" aria-hidden />
+            <span className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase">
+              {t('noSignup')}
             </span>
           </div>
+          <h1 className="font-ibm-plex text-4xl sm:text-5xl xl:text-[56px] font-semibold text-[#1A1A1A] tracking-[-1.2px] leading-[1.06] max-w-3xl mb-5">
+            {t('hero.title')}
+          </h1>
+          <p className="text-base leading-[26px] text-[#555555] max-w-2xl">
+            {t('hero.description')}
+          </p>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* --------------------------------------------------------------- grid */}
+      <section className="pb-16 px-4">
+        <div className="container mx-auto">
+          <div className="flex flex-wrap gap-6 items-end justify-between mb-6">
+            <div>
+              <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+                {t('grid.eyebrow')}
+              </p>
+              <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A]">
+                {t('grid.title')}
+              </h2>
+            </div>
+            <p className="font-mono text-[11px] tracking-[0.6px] text-[#777777]">
+              {t('grid.count', { count: tools.length })}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {tools.map((tool) => {
               const Icon = tool.icon;
               return (
                 <Link
                   key={tool.slug}
                   href={`/tools/${tool.slug}`}
-                  className="group flex flex-col gap-4 bg-[#FAF7F1] border border-[#E5E2DC] p-6 hover:border-[#FF6D1F] hover:bg-[#FDFCF9] transition-all duration-200"
+                  className="group flex flex-col gap-3.5 bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] p-5 hover:bg-[#FFF9F4] transition-colors"
                 >
-                  {tool.badge && (
-                    <span className="self-start font-sans text-[10px] font-semibold px-2 py-0.5 bg-[#FF6D1F]/10 text-[#FF6D1F]">
-                      {tool.badge}
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="w-10 h-10 bg-[#FFF1E8] border border-[#F7D6C1] rounded flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5 text-[#FF6D1F]" aria-hidden />
                     </span>
-                  )}
-
-                  <div className="w-12 h-12 bg-[#FF6D1F]/10 flex items-center justify-center group-hover:bg-[#FF6D1F]/15 transition-colors">
-                    <Icon className="w-6 h-6 text-[#FF6D1F]" />
+                    <div className="flex items-center gap-2.5">
+                      {tool.badge && (
+                        <span className="font-mono text-[9px] font-semibold tracking-[1px] uppercase text-[#FF6D1F] bg-[#FFF1E8] border border-[#F7D6C1] rounded px-2 py-1">
+                          {tool.badge}
+                        </span>
+                      )}
+                      <ArrowUpRight
+                        className="w-3.5 h-3.5 text-[#8C857D] group-hover:text-[#FF6D1F] transition-colors mt-1"
+                        aria-hidden
+                      />
+                    </div>
                   </div>
 
-                  <h3 className="font-sans text-[17px] font-semibold text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
+                  <h3 className="font-ibm-plex text-[17px] font-semibold tracking-[-0.2px] text-[#1A1A1A]">
                     {tool.title}
                   </h3>
 
-                  <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
+                  <p className="text-[13.5px] leading-[21px] text-[#555555]">
                     {tool.description}
                   </p>
-
-                  <div className="flex items-center justify-between text-[11px] mt-auto pt-2">
-                    <span className="font-sans text-[#777777]">{tool.searches} {t('searches')}</span>
-                    <span className="text-[#FF6D1F] group-hover:translate-x-1 transition-transform">→</span>
-                  </div>
                 </Link>
               );
             })}
@@ -155,45 +166,48 @@ export default async function ToolsPage({
         </div>
       </section>
 
-      {/* Why Use Our Tools */}
-      <section className="border-t border-[#E5E2DC] bg-[#FAF7F1]">
-        <div className="max-w-6xl mx-auto px-4 py-16 md:py-24 flex flex-col items-center gap-10">
-          <div className="text-center flex flex-col items-center gap-4">
-            <h2 className="text-2xl md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
-              {tWhyUse('title')}
-            </h2>
-            <p className="font-sans text-[15px] text-[#555555] max-w-lg leading-[1.6]">
-              {tWhyUse('subtitle')}
-            </p>
-          </div>
+      {/* ------------------------------------------------------------ why use */}
+      <section className="py-16 px-4 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {t('whyEyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-2">
+            {tWhyUse('title')}
+          </h2>
+          <p className="text-[15px] leading-[25px] text-[#555555] max-w-2xl mb-7">
+            {tWhyUse('subtitle')}
+          </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-            <div className="flex flex-col items-center text-center gap-3 p-8 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <div className="w-12 h-12 bg-[#FF6D1F]/10 flex items-center justify-center">
-                <Zap className="w-6 h-6 text-[#FF6D1F]" />
-              </div>
-              <h3 className="font-sans text-[17px] font-semibold text-[#1A1A1A]">{tFeatures('alwaysFree.title')}</h3>
-              <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">{tFeatures('alwaysFree.description')}</p>
-            </div>
-
-            <div className="flex flex-col items-center text-center gap-3 p-8 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <div className="w-12 h-12 bg-[#FF6D1F]/10 flex items-center justify-center">
-                <Gauge className="w-6 h-6 text-[#FF6D1F]" />
-              </div>
-              <h3 className="font-sans text-[17px] font-semibold text-[#1A1A1A]">{tFeatures('fastModern.title')}</h3>
-              <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">{tFeatures('fastModern.description')}</p>
-            </div>
-
-            <div className="flex flex-col items-center text-center gap-3 p-8 bg-[#FDFCF9] border border-[#E5E2DC]">
-              <div className="w-12 h-12 bg-[#FF6D1F]/10 flex items-center justify-center">
-                <Target className="w-6 h-6 text-[#FF6D1F]" />
-              </div>
-              <h3 className="font-sans text-[17px] font-semibold text-[#1A1A1A]">{tFeatures('multiPlatform.title')}</h3>
-              <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">{tFeatures('multiPlatform.description')}</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {features.map((key, idx) => {
+              const Icon = WHY_ICONS[idx];
+              return (
+                <div
+                  key={key}
+                  className="flex flex-col gap-3 bg-[#FDFCF9] border border-[#D8D3C9] rounded p-5"
+                >
+                  <span className="w-9 h-9 bg-[#FFF1E8] border border-[#F7D6C1] rounded flex items-center justify-center">
+                    <Icon className="w-[18px] h-[18px] text-[#FF6D1F]" aria-hidden />
+                  </span>
+                  <h3 className="font-ibm-plex text-base font-semibold tracking-[-0.2px] text-[#1A1A1A]">
+                    {tFeatures(`${key}.title`)}
+                  </h3>
+                  <p className="text-[13.5px] leading-[21px] text-[#555555]">
+                    {tFeatures(`${key}.description`)}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
+
+      <ToolCTA
+        title={t('cta.title')}
+        description={t('cta.description')}
+        ctaText={t('cta.ctaText')}
+      />
     </ToolLayout>
   );
 }

@@ -5754,35 +5754,50 @@
       "bestTime": "Best time to post"
     },
     "index": {
+      "eyebrow": "Free tools",
+      "noSignup": "No signup",
       "hero": {
         "title": "Free Social Media Tools",
-        "description": "Professional-grade tools for social media managers, marketers, and creators. Most tools are free with no signup. AI tools require a free account."
+        "description": "Five tools for social media managers, marketers and creators. Nothing here asks for an account and nothing is gated: open the page and use it."
       },
-      "browseTools": "Browse All Tools",
+      "grid": {
+        "eyebrow": "All tools",
+        "title": "The full set",
+        "count": "{count, plural, one {# tool} other {# tools}}"
+      },
+      "badges": {
+        "updated": "Updated",
+        "mostUsed": "Most used"
+      },
+      "whyEyebrow": "Why use them",
       "whyUse": {
-        "title": "Why Use Antwork's Free Tools?",
-        "subtitle": "Built by social media experts, designed for professionals",
+        "title": "Free means free here",
+        "subtitle": "Every tool on this page runs in your browser. There is no account, no export paywall and no email form between you and the answer.",
         "features": {
           "alwaysFree": {
-            "title": "Always Free",
-            "description": "No hidden paywalls. Use all tools unlimited times without signup."
+            "title": "No account, ever",
+            "description": "Nothing on this page asks for an email, and there is no usage cap. Antwork has a free tier of its own, but these tools are not it. They are simply free."
           },
           "fastModern": {
-            "title": "Fast & Modern",
-            "description": "Built with latest tech. No ads, no clutter, just tools that work."
+            "title": "The tool is the page",
+            "description": "No ads, no popup before the result, and no thousand words of preamble to scroll past before you reach the thing you came for."
           },
           "multiPlatform": {
-            "title": "Multi-Platform",
-            "description": "Optimized for all major platforms: Instagram, TikTok, LinkedIn, X, Facebook."
+            "title": "All eight platforms",
+            "description": "Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest and Threads — the same eight Antwork publishes to."
           }
         }
+      },
+      "cta": {
+        "title": "The tools tell you when. Antwork does it.",
+        "description": "Draft, schedule and publish to all eight platforms from inside the AI assistant you already work in. Two accounts free, no card.",
+        "ctaText": "Start free"
       },
       "moreFreeTools": {
         "title": "More Free Tools",
         "subtitle": "Explore our complete suite of social media management tools",
         "viewAllTools": "View all tools"
-      },
-      "searches": "searches"
+      }
     },
     "cta": {
       "tryAntwork": "Try Antwork Free",
@@ -5797,8 +5812,6 @@
     "engagementCalculator": {
       "title": "Engagement Rate Calculator",
       "description": "Calculate engagement rates for Instagram, TikTok, LinkedIn, and X. Compare against industry benchmarks.",
-      "badge": "Most Popular",
-      "searches": "18.1K/mo",
       "meta": {
         "title": "Engagement Rate Calculator for Instagram, TikTok, LinkedIn & X | Antwork",
         "description": "Free engagement rate calculator for Instagram, TikTok, LinkedIn, and X. Enter your followers, likes, and comments to get your engagement rate and see how it compares to industry benchmarks. No signup."
@@ -5921,7 +5934,6 @@
     "characterCounter": {
       "title": "Twitter/X Character Counter",
       "description": "Count characters and split threads for X, LinkedIn, and Instagram. Real-time character counting.",
-      "searches": "3.6K/mo",
       "meta": {
         "title": "Free Twitter/X Character Counter & Thread Splitter | Antwork",
         "description": "Count characters in real-time for X (Twitter), LinkedIn, and Instagram. Split long posts into threads automatically. Free tool, no signup required."
@@ -6040,7 +6052,6 @@
     "fontGenerator": {
       "title": "Instagram Font Generator",
       "description": "Convert text to fancy Unicode fonts for Instagram bios and posts. 20+ font styles available.",
-      "searches": "60.5K/mo",
       "meta": {
         "title": "Free Instagram Font Generator | Antwork",
         "description": "Generate fancy Unicode fonts for Instagram bios, posts, and stories. 20+ font styles. Copy and paste anywhere. Free tool, no signup required."
@@ -6161,7 +6172,6 @@
     "imageSizeGuide": {
       "title": "Social Media Image Size Guide",
       "description": "Complete reference and resizer for all platform image dimensions. Includes Instagram, LinkedIn, X, Facebook, TikTok.",
-      "searches": "1.9K/mo",
       "meta": {
         "title": "Social Media Image Sizes 2026: Instagram, YouTube, Facebook, LinkedIn | Antwork",
         "description": "Every social media image size for 2026 in one table. Instagram post 1080x1350, YouTube thumbnail 1280x720, Facebook cover 820x312, LinkedIn banner 1584x396, X header 1500x500. Free, no signup."
@@ -6351,8 +6361,6 @@
     "bestTimeToPost": {
       "title": "Best Time to Post: All Platforms Compared",
       "description": "Peak posting windows for eight networks, from published studies of billions of engagements, in your audience's local time.",
-      "searches": "150K/mo",
-      "badge": "New",
       "meta": {
         "title": "Best Time to Post on Social Media in 2026 (All Platforms) | Antwork",
         "description": "The best time to post on Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest and Threads, compared side by side. Sourced from Sprout Social, SocialPilot and Buffer. Free, no signup."
