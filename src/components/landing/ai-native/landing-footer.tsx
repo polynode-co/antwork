@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { useAuth } from '@/components/auth/auth-context'
 
@@ -222,25 +222,32 @@ export function LandingFooter() {
         <div className="flex items-center gap-4">
           <span className="font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
           <span className="hidden sm:block w-px h-3.5 bg-[#D8D3C9]" />
+          {/* A bordered chip rather than a bare photo-and-label pair. The
+              outline is what lets the founder's actual photo sit here: an
+              18px unframed headshot on the paper bar was busy enough that it
+              had to be replaced by a three-tone stencil to keep quiet. Given a
+              well of its own, the photo reads as a portrait instead of noise,
+              and the stencil is no longer needed. */}
           <a
             href="https://ikergonzalez.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center gap-[7px]"
+            className="group flex items-center gap-[9px] py-[7px] pl-[7px] pr-3 rounded-[10px] border border-rule bg-white hover:border-ink transition-colors"
           >
-            {/* A three-tone stencil of the founder's photo rather than the
-                photo itself, so the mark sits with the rest of the footer.
-                Regenerate from a new photo rather than editing this file. */}
+            {/* `object-top`, not the default centre: the source is a 2344x2776
+                portrait, and centring it crops the face off the top. Same
+                framing the blog byline uses. */}
             <Image
-              src="/iker-illustrated.webp"
+              src="/profile-croped.jpg"
               alt=""
-              width={18}
-              height={18}
-              className="w-[18px] h-[18px] rounded-full object-cover border border-rule"
+              width={24}
+              height={24}
+              className="w-6 h-6 shrink-0 rounded-full object-cover object-top"
             />
-            <span className="font-sans text-[12.5px] font-semibold text-ink-soft group-hover:text-flame transition-colors">
+            <span className="font-sans text-[14px] font-medium text-ink whitespace-nowrap group-hover:text-flame transition-colors">
               {t('builtBy')}
             </span>
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-ink-faint group-hover:text-flame transition-colors" />
           </a>
         </div>
 
