@@ -34,7 +34,6 @@ interface MediaCarouselProps {
   onNewMediaFilesChange: (files: MediaFile[]) => void
   onMediaClick?: (urls: string[], index: number) => void
   onAddMedia: () => void
-  onPasteFiles?: (files: MediaFile[]) => void // Called when images are pasted from clipboard
   isEditing?: boolean
   isReadOnly?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
@@ -53,7 +52,6 @@ export function MediaCarousel({
   onNewMediaFilesChange,
   onMediaClick,
   onAddMedia,
-  onPasteFiles,
   isEditing = true,
   isReadOnly = false,
   alwaysShow = false,
@@ -192,36 +190,24 @@ export function MediaCarousel({
     return unifiedMedia.map(item => item.url).filter(Boolean) as string[]
   }, [unifiedMedia])
 
-  const handlePaste = React.useCallback((e: React.ClipboardEvent) => {
-    if (isReadOnly) return
-    const items = e.clipboardData?.items
-    if (!items) return
-    const imageFiles: MediaFile[] = []
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
-      if (item.type.startsWith('image/')) {
-        const file = item.getAsFile()
-        if (file) {
-          const ext = file.type.split('/')[1] || 'png'
-          const name = `pasted-image-${Date.now()}-${i}.${ext}`
-          const namedFile = new File([file], name, { type: file.type })
-          imageFiles.push({
-            file: namedFile,
-            preview: URL.createObjectURL(file),
-            type: 'image',
-          })
-        }
-      }
-    }
-    if (imageFiles.length > 0) {
-      e.preventDefault()
-      if (onPasteFiles) {
-        onPasteFiles(imageFiles)
-      } else {
-        onNewMediaFilesChange([...newMediaFiles, ...imageFiles])
-      }
-    }
-  }, [isReadOnly, newMediaFiles, onNewMediaFilesChange, onPasteFiles])
+  // Which paste shortcut to name. Resolved after mount rather than during
+  // render: the server cannot know the platform, so naming one there is either
+  // a guess or a hydration mismatch. Null until then, and the hint simply is
+  // not rendered yet — it is a hint, and a frame late is invisible.
+  const [pasteShortcut, setPasteShortcut] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    const platform =
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+        ?.platform || navigator.platform || ''
+    setPasteShortcut(/mac|iphone|ipad/i.test(platform) ? '\u2318V' : 'Ctrl+V')
+  }, [])
+
+  // Paste is handled once, by the document-level listener in `compose-canvas.tsx`.
+  // This component used to have its own `onPaste` as well, and both ran for a
+  // single paste: React delegates to the app root, which is INSIDE document, so
+  // the synthetic handler fired on the way up and the document listener fired
+  // after it. `preventDefault` does not stop propagation, so the image was
+  // uploaded and attached twice.
 
   // Only return null if alwaysShow is false and there's no media
   if (!alwaysShow && mediaUrls.length === 0 && newMediaFiles.length === 0) {
@@ -235,12 +221,9 @@ export function MediaCarousel({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={getAllMediaIds} strategy={horizontalListSortingStrategy}>
-        {/* tabIndex makes div focusable so it can receive paste events */}
         <div
-          className="flex gap-2 items-center overflow-x-auto overflow-y-visible pt-3 pb-3 px-4 media-carousel-scrollbar max-w-full outline-none"
+          className="flex gap-2 items-center overflow-x-auto overflow-y-visible pt-3 pb-3 px-4 media-carousel-scrollbar max-w-full"
           style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
-          onPaste={handlePaste}
-          tabIndex={0}
         >
           {unifiedMedia.map((item, unifiedIndex) => {
             // Get URL and determine media type
@@ -326,6 +309,14 @@ export function MediaCarousel({
             <Upload className="w-5 h-5 text-ink-faint group-hover:text-flame transition-colors" />
             <span className="font-sans text-[11px] text-ink-muted group-hover:text-flame transition-colors">{t('addMedia')}</span>
           </button>
+
+          {/* Pasting a screenshot has always worked and nothing said so, which
+              is the same as it not working. */}
+          {!isReadOnly && pasteShortcut && (
+            <span className="font-sans text-[11px] text-ink-faint flex-shrink-0 whitespace-nowrap">
+              {t('orPaste', { shortcut: pasteShortcut })}
+            </span>
+          )}
         </div>
       </SortableContext>
     </DndContext>

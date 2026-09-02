@@ -364,9 +364,16 @@ export function ComposeCanvas({
     setReelsPlatforms(platforms)
   }, [])
 
-  // Document-level paste listener — intercept pasted images from anywhere on the compose page
+  // Document-level paste listener — intercept pasted images from anywhere on the
+  // compose page. This is the ONLY paste-to-upload path: the media carousel had
+  // a second one, and both ran for a single paste (React delegates to the app
+  // root, which is inside document), so every pasted screenshot was uploaded
+  // and attached twice.
   const handleDocumentPaste = React.useCallback(async (e: ClipboardEvent) => {
     if (isReadOnly || !user?.uid || !workspaceId) return
+    // Somebody nearer the target already claimed this paste. Nothing does today;
+    // this is what stops the duplicate coming back if something does.
+    if (e.defaultPrevented) return
     const items = e.clipboardData?.items
     if (!items) return
     const imageFiles: MediaFile[] = []
@@ -1338,48 +1345,6 @@ export function ComposeCanvas({
                       }
                     }}
                     onNewMediaFilesChange={() => {}}
-                    onPasteFiles={async (pastedFiles) => {
-                      if (!user?.uid || !workspaceId || pastedFiles.length === 0) return
-                      try {
-                        toast.info(`Uploading ${pastedFiles.length} pasted image(s)...`)
-                        const { getAuth: getAuthForUpload } = await import('firebase/auth')
-                        const authForUpload = getAuthForUpload()
-                        const uploadToken = await authForUpload.currentUser?.getIdToken()
-                        const uploadPromises = pastedFiles.map(async (mediaFile) => {
-                          const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
-                          await fetch(`/api/workspace/${workspaceId}/media`, {
-                            method: 'POST',
-                            headers: {
-                              'Content-Type': 'application/json',
-                              'Authorization': `Bearer ${uploadToken}`,
-                            },
-                            body: JSON.stringify({
-                              url: firebaseUrl,
-                              name: mediaFile.file.name,
-                              type: 'image',
-                              size: mediaFile.file.size,
-                              userId: user.uid,
-                              tags: ['compose'],
-                            })
-                          })
-                          URL.revokeObjectURL(mediaFile.preview)
-                          return firebaseUrl
-                        })
-                        const uploadedUrls = await Promise.all(uploadPromises)
-                        // Computed and persisted OUTSIDE the updater. React may run an updater
-                        // during render, so a side effect inside one calls setState on ComposePage
-                        // mid-render — the same defect the platform handlers had.
-                        const updatedMediaUrls = [...keptMediaUrlsRef.current, ...uploadedUrls]
-                        setKeptMediaUrls(updatedMediaUrls)
-                        if (mode === 'compose' && onDraftUpdate && draftPost) {
-                          onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updatedMediaUrls } })
-                        }
-                        toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
-                      } catch (error) {
-                        reportHandledError(error, 'compose_canvas.paste_image_upload');
-                        toast.error(tToasts('failedUploadMedia'))
-                      }
-                    }}
                     onMediaClick={(urls, index) => {
                       setSelectedMediaUrls(urls)
                       setSelectedMediaIndex(index)

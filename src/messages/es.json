@@ -4274,6 +4274,7 @@
       "schedule": "Programar",
       "media": {
         "addMedia": "Añadir multimedia",
+        "orPaste": "o pega {shortcut}",
         "scheduledReadOnly": "Este post está programado, así que es de solo lectura.",
         "unscheduleToEdit": "Desprogramar para editar"
       }
