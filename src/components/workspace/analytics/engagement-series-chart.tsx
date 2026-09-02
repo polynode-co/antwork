@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { EngagementDay } from '@/lib/metrics/engagement-series'
 import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
+import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
 
 /**
  * Engagement EARNED per day.
@@ -78,7 +79,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
       ) : (
         <>
           <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
-            {series.map((day) => {
+            {series.map((day, index) => {
               const value = day.engagement
               const ratio = peak > 0 && value !== null ? value / peak : 0
               // An unmeasured day is a stub at the axis, the same height the
@@ -97,7 +98,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
                   }
                 >
                   {active && (
-                    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-[3px] border-[1.5px] border-ink bg-paper px-2.5 py-1.5 shadow-[0_2px_0_0_theme(colors.lift)]">
+                    <ChartTooltip index={index} count={series.length}>
                       <div className="font-mono text-[10px] font-semibold tabular-nums text-ink">
                         {new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, {
                           weekday: 'short',
@@ -127,7 +128,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
                            stops a short total from reading as a low one. */
                         <div className="font-sans text-[11px] text-danger">{t('partial')}</div>
                       )}
-                    </div>
+                    </ChartTooltip>
                   )}
                   <div
                     className={cn(

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DayBucket } from '@/lib/metrics/analytics-summary'
 import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
+import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
 
 /**
  * Impressions per day, with the empty days drawn as empty days.
@@ -50,7 +51,7 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
       </div>
 
       <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
-        {series.map((day) => {
+        {series.map((day, index) => {
           // A published day with zero measured impressions still gets a visible
           // stub, so "posted, nothing measurable" is distinguishable from
           // "did not post".
@@ -67,9 +68,7 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
               onMouseLeave={() => setHovered((current) => (current === day.date ? null : current))}
             >
               {active && (
-                /* Positioned on the bar rather than the cursor: it must not sit
-                   under the pointer, or moving toward it dismisses it. */
-                <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-[3px] border-[1.5px] border-ink bg-paper px-2.5 py-1.5 shadow-[0_2px_0_0_theme(colors.lift)]">
+                <ChartTooltip index={index} count={series.length}>
                   <div className="font-mono text-[10px] font-semibold text-ink tabular-nums">
                     {new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, {
                       weekday: 'short',
@@ -82,7 +81,7 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
                       ? t('noPostThatDay')
                       : t('tooltip', { impressions: day.impressions, posts: day.posts })}
                   </div>
-                </div>
+                </ChartTooltip>
               )}
               <div
                 className={cn(
