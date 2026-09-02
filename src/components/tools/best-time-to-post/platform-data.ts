@@ -1,14 +1,42 @@
 /**
- * Best-time-to-post curves, shared by the single-platform tool and the hub's
- * comparison table.
+ * Published best-time-to-post windows, transcribed from named studies.
  *
- * Reference timezone is America/New_York: the underlying studies report
- * audience-local time, and every consumer converts from here into the reader's
- * own zone. Keep new platforms on the same reference or the conversion lies.
+ * NOTHING HERE IS INVENTED. Every window below is copied from a source listed
+ * in `SOURCES`, and the file used to hold made-up "illustrative industry
+ * tables" instead — curves someone typed to look plausible. They were wrong in
+ * ways that mattered: LinkedIn was published here as an 8-10am network when
+ * Sprout measures it at 11am-5pm, and Pinterest as an 8-10pm network when it
+ * actually peaks 10am-1pm. If you add a platform, add a source with it.
  *
- * These are aggregated industry tables, not measured Antwork data. The value to
- * the user is the timezone conversion and the scheduling hook, not a claim to a
- * proprietary dataset.
+ * ## Times are AUDIENCE-LOCAL, and are not converted
+ *
+ * All three sources normalise to the audience's own local time: Buffer states
+ * "all the recommendations [are] local time" and applies them across EST, PST
+ * and IST alike; Sprout and SocialPilot publish "Local Time" on every figure.
+ *
+ * So "Instagram peaks Wednesday 12-9pm" is already correct for a reader in
+ * Madrid, Lagos or Tokyo. There is no reference timezone to rotate out of, and
+ * an earlier version of this file did exactly that — it declared the numbers to
+ * be America/New_York and shifted them into the reader's zone, which turned a
+ * correct 12pm into a wrong 6pm for a European audience.
+ *
+ * The only real conversion is between the AUDIENCE's clock and the POSTER's:
+ * if your followers are in New York and you are in Madrid, you publish at 6pm
+ * your time to land at 12pm theirs. That is what `toPosterClock` is for.
+ *
+ * ## Shape of the data
+ *
+ * Each platform carries, per weekday, the hour ranges that source flags as a
+ * recommended window. Everything the UI shows is derived from those ranges, so
+ * a heat value can always be traced back to a published claim:
+ *
+ *   - hourly intensity = how many days of the week name that hour
+ *   - daily intensity  = how many hours that day names
+ *
+ * A day the source does not list (Instagram on Saturday, say) is an empty
+ * array, not a small number. "The study does not recommend this day" and "the
+ * study recommends it weakly" are different statements and the UI renders them
+ * differently.
  */
 
 export type Platform =
@@ -21,80 +49,160 @@ export type Platform =
   | 'pinterest'
   | 'threads';
 
-export interface PlatformData {
-  /** 24 hourly engagement scores (0-100), indexed by hour in REFERENCE_TZ. */
-  hourly: number[];
-  /** 7 daily scores, index 0 = Monday … 6 = Sunday. */
-  daily: number[];
-  accent: string;
+/** `[startHour, endHour)` on a 24-hour clock. `[13, 19)` is 1pm through 6:59pm. */
+export type HourRange = readonly [number, number];
+
+/** Index 0 = Monday … 6 = Sunday. Empty array = source names no window. */
+export type WeekWindows = readonly [
+  HourRange[], HourRange[], HourRange[], HourRange[], HourRange[], HourRange[], HourRange[],
+];
+
+export interface SourceRef {
+  /** Publisher, as it should be credited on the page. */
+  publisher: string;
+  title: string;
+  url: string;
+  /** Sample size and population, in the publisher's own terms. */
+  dataset: string;
+  /** Publication or last-updated date, ISO. */
+  published: string;
 }
 
-export const REFERENCE_TZ = 'America/New_York';
+export interface PlatformEntry {
+  accent: string;
+  windows: WeekWindows;
+  /** The source's own headline recommendation, verbatim enough to be checkable. */
+  headline: { days: string; hours: string };
+  /**
+   * The single best day, 0 = Monday, as the SOURCE ranks it — not derived.
+   *
+   * Counting recommended hours is a decent proxy for a day's strength but it
+   * breaks on ties, and it broke here: it put YouTube on Monday and Threads on
+   * Saturday, when SocialPilot names Wednesday-to-Friday and Buffer names
+   * Thursday. The publisher ranked these by measured engagement; take its word.
+   */
+  bestDay: number;
+  source: SourceRef;
+}
 
-export const PLATFORM_DATA: Record<Platform, PlatformData> = {
+const SPROUT: SourceRef = {
+  publisher: 'Sprout Social',
+  title: 'Best Times to Post on Social Media in 2026',
+  url: 'https://sproutsocial.com/insights/best-times-to-post-on-social-media/',
+  dataset: 'Nearly 2 billion engagements across ~307,000 social profiles, 27 Nov 2025 to 27 Feb 2026',
+  published: '2026-03-31',
+};
+
+const SOCIALPILOT: SourceRef = {
+  publisher: 'SocialPilot',
+  title: 'Best Time to Post on YouTube in 2026',
+  url: 'https://www.socialpilot.co/insights/best-time-to-post-on-youtube',
+  dataset: '301,000+ videos across 27,000+ YouTube channels',
+  published: '2026-05-01',
+};
+
+const BUFFER: SourceRef = {
+  publisher: 'Buffer',
+  title: 'The Best Time to Post on Threads in 2026',
+  url: 'https://buffer.com/resources/the-best-time-to-post-on-threads/',
+  dataset: '2.5 million Threads posts',
+  published: '2026-02-04',
+};
+
+/** Every source credited on the page, in the order they should be listed. */
+export const SOURCES: SourceRef[] = [SPROUT, SOCIALPILOT, BUFFER];
+
+export const PLATFORM_DATA: Record<Platform, PlatformEntry> = {
+  // Sprout: Mon 2-4pm; Tue 1-7pm; Wed 12-9pm and 11pm; Thu 12-2pm. Weekends worst.
   instagram: {
-    hourly: [10, 8, 6, 5, 5, 8, 15, 30, 45, 60, 72, 85, 80, 70, 68, 72, 75, 82, 90, 88, 70, 50, 30, 18],
-    daily: [70, 75, 88, 72, 90, 55, 50],
     accent: '#E1306C',
+    windows: [
+      [[14, 16]], [[13, 19]], [[12, 21], [23, 24]], [[12, 14]], [], [], [],
+    ],
+    headline: { days: 'Tuesday and Wednesday', hours: '12 PM – 9 PM' },
+    bestDay: 2, // Sprout: Wednesdays 12-9pm is the widest of its two headline windows.
+    source: SPROUT,
   },
+  // Sprout: Mon 3-5pm; Tue 2-6pm; Wed 1-8pm; Thu 1-5pm; Fri 3-5pm. Weekends worst.
   tiktok: {
-    hourly: [30, 22, 15, 10, 10, 12, 20, 35, 55, 70, 68, 75, 88, 72, 65, 70, 78, 80, 85, 82, 75, 65, 55, 40],
-    daily: [78, 90, 75, 88, 72, 60, 58],
     accent: '#000000',
+    windows: [
+      [[15, 17]], [[14, 18]], [[13, 20]], [[13, 17]], [[15, 17]], [], [],
+    ],
+    headline: { days: 'Tuesday to Friday', hours: '2 PM – 6 PM' },
+    bestDay: 2, // Sprout: Wednesday carries the widest window, 1-8pm.
+    source: SPROUT,
   },
+  // Sprout: Mon 1-2pm; Tue 11am-5pm; Wed 11am-4pm; Thu 11am and 1-5pm; Fri 11am and 1-2pm.
   linkedin: {
-    hourly: [3, 2, 2, 2, 3, 8, 25, 55, 82, 88, 80, 72, 85, 70, 62, 55, 40, 28, 18, 12, 8, 6, 5, 4],
-    daily: [80, 92, 88, 82, 60, 20, 18],
     accent: '#0A66C2',
+    windows: [
+      [[13, 14]], [[11, 17]], [[11, 16]], [[11, 12], [13, 17]], [[11, 12], [13, 14]], [], [],
+    ],
+    headline: { days: 'Tuesday to Thursday', hours: '11 AM – 5 PM' },
+    bestDay: 1, // Sprout: Tuesday carries the full 11am-5pm window.
+    source: SPROUT,
   },
+  // Sprout: Mon 2-3pm and 5pm; Tue-Thu 12-6pm. Weekends and early mornings worst.
   twitter: {
-    hourly: [15, 12, 8, 6, 6, 10, 22, 40, 62, 75, 72, 70, 82, 80, 72, 70, 68, 72, 78, 70, 58, 45, 32, 22],
-    daily: [78, 82, 80, 84, 80, 55, 52],
     accent: '#1A1A1A',
+    windows: [
+      [[14, 15], [17, 18]], [[12, 18]], [[12, 18]], [[12, 18]], [], [], [],
+    ],
+    headline: { days: 'Tuesday to Thursday', hours: '12 PM – 6 PM' },
+    bestDay: 1, // Sprout: Tuesday, first of the Tue-Thu 12-6pm band.
+    source: SPROUT,
   },
+  // Sprout: Mon 12-1pm; Tue 12-8pm; Wed 12-8pm; Thu 12-2pm and 8pm. Weekends worst.
   facebook: {
-    hourly: [12, 8, 6, 5, 5, 8, 18, 32, 48, 60, 70, 78, 85, 82, 75, 70, 68, 72, 75, 68, 55, 42, 28, 18],
-    daily: [72, 76, 80, 78, 82, 58, 55],
     accent: '#1877F2',
+    windows: [
+      [[12, 13]], [[12, 20]], [[12, 20]], [[12, 14], [20, 21]], [], [], [],
+    ],
+    headline: { days: 'Tuesday and Wednesday', hours: '12 PM – 8 PM' },
+    bestDay: 1, // Sprout: Tuesday, first of the Tue/Wed 12-8pm pair.
+    source: SPROUT,
   },
-  // Watch time concentrates in the evening and stays high through the weekend —
-  // the one platform here whose best days are Saturday and Sunday, because
-  // sessions are long-form and leisure-shaped rather than commute-shaped.
+  // SocialPilot, long-form uploads: Mon 2-4pm; Tue 2-4pm; Wed 3-5pm; Thu 3-5pm;
+  // Fri 1-3pm; Sat 8-10am; Sun 8-10am. Shorts run on a different clock entirely.
   youtube: {
-    hourly: [22, 16, 10, 7, 6, 8, 14, 22, 32, 42, 50, 58, 62, 66, 72, 78, 85, 90, 88, 84, 78, 68, 52, 35],
-    daily: [62, 65, 68, 72, 80, 92, 88],
     accent: '#FF0000',
+    windows: [
+      [[14, 16]], [[14, 16]], [[15, 17]], [[15, 17]], [[13, 15]], [[8, 10]], [[8, 10]],
+    ],
+    headline: { days: 'Wednesday to Friday', hours: '2 PM – 4 PM' },
+    bestDay: 2, // SocialPilot names Wednesday, Thursday and Friday strongest.
+    source: SOCIALPILOT,
   },
-  // Planning-intent platform: weekday evenings after work and Saturday morning,
-  // when people sit down to plan rather than to scroll.
+  // Sprout: Mon 10am-12pm and 2-3pm; Tue 7am and 10am-1pm; Wed 8am-1pm and 3pm;
+  // Thu 10-11am and 2-4pm; Fri 10-11am. Weekends worst.
   pinterest: {
-    hourly: [18, 12, 8, 6, 5, 7, 12, 20, 30, 38, 45, 52, 55, 52, 50, 55, 62, 70, 78, 85, 88, 82, 62, 35],
-    daily: [65, 68, 70, 72, 78, 88, 82],
     accent: '#E60023',
+    windows: [
+      [[10, 12], [14, 15]], [[7, 8], [10, 13]], [[8, 13], [15, 16]], [[10, 11], [14, 16]], [[10, 11]], [], [],
+    ],
+    headline: { days: 'Tuesday to Thursday', hours: '10 AM – 1 PM' },
+    bestDay: 2, // Sprout: Wednesday carries the widest window, 8am-1pm.
+    source: SPROUT,
   },
-  // Tracks Instagram's rhythm — same accounts, same audience — but skews later
-  // and flatter across the week, closer to a text feed than a photo feed.
+  // Buffer, peak plus the two secondary windows it names per day: Mon 9am, 12-1pm;
+  // Tue 9-11am; Wed 9-10am, 12pm; Thu 9-11am; Fri 9-11am; Sat 8-11am; Sun 6-7am, 11am.
   threads: {
-    hourly: [16, 12, 8, 6, 6, 9, 18, 34, 50, 62, 70, 76, 80, 74, 70, 72, 76, 82, 88, 90, 80, 66, 45, 26],
-    daily: [74, 80, 84, 78, 82, 62, 58],
     accent: '#1A1A1A',
+    windows: [
+      [[9, 10], [12, 14]], [[9, 12]], [[9, 11], [12, 13]], [[9, 12]], [[9, 12]], [[8, 12]], [[6, 8], [11, 12]],
+    ],
+    headline: { days: 'Tuesday to Thursday', hours: '9 AM – 12 PM' },
+    bestDay: 3, // Buffer: Thursday 9am is its single best slot of the week.
+    source: BUFFER,
   },
 };
 
-/** Display order: highest search demand first, so the hub reads top-down. */
+/** Display order: highest search demand first, so the page reads top-down. */
 export const PLATFORM_ORDER: Platform[] = [
-  'instagram',
-  'tiktok',
-  'facebook',
-  'linkedin',
-  'youtube',
-  'twitter',
-  'pinterest',
-  'threads',
+  'instagram', 'tiktok', 'facebook', 'linkedin', 'youtube', 'twitter', 'pinterest', 'threads',
 ];
 
-/** URL slug per platform. Identical to the key today; kept as the one place to
- * change if a platform ever renames again the way X did. */
 export const PLATFORM_SLUG: Record<Platform, string> = {
   instagram: 'instagram',
   tiktok: 'tiktok',
@@ -106,68 +214,120 @@ export const PLATFORM_SLUG: Record<Platform, string> = {
   threads: 'threads',
 };
 
+// ---------------------------------------------------------------- derivations
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+function covers(ranges: HourRange[], hour: number): boolean {
+  return ranges.some(([start, end]) => hour >= start && hour < end);
+}
+
+/**
+ * How many days of the week name each hour, 0-7. This is the heatmap value:
+ * an hour is "hot" because several days of a published study recommend it, not
+ * because someone drew a curve.
+ */
+export function hourlyDayCounts(platform: Platform): number[] {
+  const { windows } = PLATFORM_DATA[platform];
+  return HOURS.map((h) => windows.reduce((n, day) => n + (covers(day, h) ? 1 : 0), 0));
+}
+
+/** How many recommended hours each day holds, index 0 = Monday. */
+export function dailyHourCounts(platform: Platform): number[] {
+  return PLATFORM_DATA[platform].windows.map((day) =>
+    day.reduce((n, [start, end]) => n + (end - start), 0),
+  );
+}
+
+/** The hour a platform peaks at: most days naming it, earliest hour wins ties. */
+export function peakHour(platform: Platform): number {
+  const counts = hourlyDayCounts(platform);
+  const max = Math.max(...counts);
+  return counts.indexOf(max);
+}
+
+/** The strongest weekday index (0 = Monday), by recommended hours. */
+export function peakDayIndex(platform: Platform): number {
+  const counts = dailyHourCounts(platform);
+  return counts.indexOf(Math.max(...counts));
+}
+
+/** Platforms with any recommended window on Saturday or Sunday. */
+export function weekendPlatforms(): Platform[] {
+  return PLATFORM_ORDER.filter((p) => {
+    const w = PLATFORM_DATA[p].windows;
+    return w[5].length > 0 || w[6].length > 0;
+  });
+}
+
+/** The hour of the day the most platforms recommend, with that count. */
+export function busiestHour(): { hour: number; platforms: number } {
+  let best = { hour: 0, platforms: -1 };
+  for (const h of HOURS) {
+    const n = PLATFORM_ORDER.filter((p) => hourlyDayCounts(p)[h] > 0).length;
+    if (n > best.platforms) best = { hour: h, platforms: n };
+  }
+  return best;
+}
+
+/** Platforms whose windows reach into `hour` or later on any day. */
+export function platformsActiveAt(hour: number): Platform[] {
+  return PLATFORM_ORDER.filter((p) => hourlyDayCounts(p)[hour] > 0);
+}
+
+// ------------------------------------------------------------------ timezones
+
 /** Offset (minutes) of a timezone relative to UTC at the given instant. */
 export function tzOffsetMinutes(timeZone: string, at: Date): number {
   const dtf = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hour12: false,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
   const parts = dtf.formatToParts(at).reduce<Record<string, string>>((acc, p) => {
     acc[p.type] = p.value;
     return acc;
   }, {});
   const asUTC = Date.UTC(
-    Number(parts.year),
-    Number(parts.month) - 1,
-    Number(parts.day),
-    Number(parts.hour === '24' ? '0' : parts.hour),
-    Number(parts.minute),
-    Number(parts.second),
+    Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+    Number(parts.hour === '24' ? '0' : parts.hour), Number(parts.minute), Number(parts.second),
   );
   return Math.round((asUTC - at.getTime()) / 60000);
 }
 
-/** Minutes to shift reference-time data into `timezone`. */
-export function shiftFromReference(timezone: string, at: Date = new Date()): number {
-  return tzOffsetMinutes(timezone, at) - tzOffsetMinutes(REFERENCE_TZ, at);
+/**
+ * An audience-local hour, expressed on the poster's own clock.
+ *
+ * The published hour needs no conversion to be right for the audience. This is
+ * for the poster who is somewhere else and needs to know when to press publish.
+ */
+export function toPosterClock(
+  audienceHour: number,
+  audienceTz: string,
+  posterTz: string,
+  at: Date = new Date(),
+): number {
+  const deltaH = (tzOffsetMinutes(posterTz, at) - tzOffsetMinutes(audienceTz, at)) / 60;
+  return ((audienceHour + deltaH) % 24 + 24) % 24;
 }
 
-/** Format a minutes-past-midnight value in the locale's clock convention. */
-export function formatHour(totalMinutes: number, locale: string): string {
-  const m = ((totalMinutes % 1440) + 1440) % 1440;
-  const h = Math.floor(m / 60);
-  const min = m % 60;
+/** Format an hour (may be fractional, for half-hour zones) in the locale's convention. */
+export function formatHour(hour: number, locale: string): string {
+  const whole = Math.floor(((hour % 24) + 24) % 24);
+  const minutes = Math.round((hour - Math.floor(hour)) * 60);
   if (locale === 'es') {
-    return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    return `${String(whole).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
   }
-  const ampm = h < 12 ? 'AM' : 'PM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return min === 0 ? `${h12} ${ampm}` : `${h12}:${String(min).padStart(2, '0')} ${ampm}`;
+  const ampm = whole < 12 ? 'AM' : 'PM';
+  const h12 = whole % 12 === 0 ? 12 : whole % 12;
+  return minutes === 0 ? `${h12} ${ampm}` : `${h12}:${String(minutes).padStart(2, '0')} ${ampm}`;
 }
 
-/** The single strongest day index (0 = Monday) after shifting into local time. */
-export function peakDayIndex(platform: Platform, shiftMinutes: number): number {
-  const { hourly, daily } = PLATFORM_DATA[platform];
-  const peakHour = hourly.indexOf(Math.max(...hourly));
-  const wrapDays = Math.floor((peakHour * 60 + shiftMinutes) / 1440);
-  const refDay = daily.indexOf(Math.max(...daily));
-  return ((refDay + wrapDays) % 7 + 7) % 7;
-}
-
-/** The strongest posting window, as local minutes-past-midnight [start, end]. */
-export function peakWindow(platform: Platform, shiftMinutes: number): [number, number] {
-  const { hourly } = PLATFORM_DATA[platform];
-  const peak = hourly.indexOf(Math.max(...hourly));
-  // Widen to the neighbouring hour that scores higher, so the window reads as a
-  // range a person can act on rather than a single instant.
-  const before = hourly[(peak - 1 + 24) % 24];
-  const after = hourly[(peak + 1) % 24];
-  const start = after >= before ? peak : peak - 1;
-  return [start * 60 + shiftMinutes, (start + 2) * 60 + shiftMinutes];
+/** Compact axis tick, e.g. "12a", "3p". */
+export function formatHourTick(hour: number, locale: string): string {
+  if (locale === 'es') return String(hour);
+  const suffix = hour < 12 ? 'a' : 'p';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}${suffix}`;
 }

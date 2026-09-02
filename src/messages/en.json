@@ -6341,24 +6341,20 @@
     },
     "bestTimeToPost": {
       "title": "Best Time to Post: All Platforms Compared",
-      "description": "Compare peak posting windows across Instagram, TikTok, Facebook, LinkedIn, YouTube, X (Twitter), Pinterest, and Threads, in your timezone.",
+      "description": "Peak posting windows for eight networks, from published studies of billions of engagements, in your audience's local time.",
       "searches": "150K/mo",
       "badge": "New",
       "meta": {
         "title": "Best Time to Post on Social Media in 2026 (All Platforms) | Antwork",
-        "description": "Compare the best time to post across 8 social platforms side by side, converted to your timezone. Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest, Threads. Free, no signup."
+        "description": "The best time to post on Instagram, TikTok, Facebook, LinkedIn, YouTube, X, Pinterest and Threads, compared side by side. Sourced from Sprout Social, SocialPilot and Buffer. Free, no signup."
       },
       "hero": {
-        "badge": "Free Tool",
-        "title": "Best Time to Post on Social Media",
-        "description": "Every platform's peak window, side by side and converted to your timezone. Pick the network you post to for the full day-by-day and hour-by-hour breakdown."
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "The best time to post, in your audience's time.",
+        "description": "Eight networks, each one's peak window and full weekly shape, taken from published studies of billions of engagements. Every source measures in the audience's own local time, so a benchmark reads correctly whether your followers are in New York or Madrid."
       },
       "cta": {
-        "topCompact": {
-          "title": "Schedule at the perfect time",
-          "description": "Found your window? Let Antwork schedule and post it automatically through your AI.",
-          "ctaText": "Start Free"
-        },
         "bottom": {
           "title": "Never miss your best posting window",
           "description": "Antwork schedules your posts for peak engagement times and publishes them automatically across every platform, straight from your AI assistant.",
@@ -6367,88 +6363,72 @@
       },
       "about": {
         "whatIs": {
-          "title": "What is the best time to post on social media?",
-          "paragraph1": "The best time to post is when your audience is most active and most likely to engage within the first hour. That early window is what signals platforms to push your content to more people. Post into a quiet window and even great content gets buried.",
-          "paragraph2": "These recommendations are based on aggregated engagement patterns across millions of posts. Treat them as a strong starting point, then refine with your own analytics, because your specific audience may peak at different hours."
-        },
-        "byPlatform": {
-          "title": "Best times to post by platform",
-          "intro": "Each network has its own rhythm. Here is the short version for the eight platforms most teams post to.",
-          "instagram": {
-            "title": "Instagram",
-            "text": "Weekday late mornings and early evenings perform best, with Wednesday and Friday the strongest days. Reels skew slightly later into the evening."
-          },
-          "tiktok": {
-            "title": "TikTok",
-            "text": "Engagement runs late, peaking around lunch and again from early evening into the night. Tuesday and Thursday tend to lead."
-          },
-          "facebook": {
-            "title": "Facebook",
-            "text": "Midday through early afternoon is the sweet spot, strongest mid to late week. Early mornings underperform."
-          },
-          "linkedin": {
-            "title": "LinkedIn",
-            "text": "Strictly a business-hours network. Tuesday to Thursday, 8 to 10 am and around midday, win. Evenings and weekends are nearly dead."
-          },
-          "youtube": {
-            "title": "YouTube",
-            "text": "The one network that peaks at the weekend. Evening watch time from 4 to 8 pm wins, and Saturday is the strongest day, because sessions are leisure-shaped rather than commute-shaped."
-          },
-          "twitter": {
-            "title": "X (Twitter)",
-            "text": "Steady through the workday with peaks at 9 am, midday, and early evening. Weekdays beat weekends, but the gap is smaller than on other platforms."
-          },
-          "pinterest": {
-            "title": "Pinterest",
-            "text": "Planning intent, not scrolling intent. Weekday evenings from 8 to 10 pm and Saturday morning perform best, when people sit down to plan rather than browse."
-          },
-          "threads": {
-            "title": "Threads",
-            "text": "Tracks Instagram's audience but skews later and flatter across the week. Early evening into the night leads, with Wednesday the strongest day."
-          },
-          "readMore": "Read the full guide"
+          "title": "So when is the best time to post on social media?",
+          "paragraph1": "Across the three studies behind this page the answer clusters tighter than most guides admit: early afternoon on a weekday. Seven of the eight networks here carry a recommended window at 1 PM, and Tuesday to Thursday hold the widest windows on almost every platform. The exceptions are the useful part. Threads peaks in the morning at 9 AM, Pinterest runs late morning rather than evening, and YouTube is the only network with a real weekend recommendation.",
+          "paragraph2": "These are aggregate benchmarks measured in the audience's own local time, which is why no timezone conversion is applied to them: 1 PM means 1 PM where your followers are. Use them to start a new account, then read your own analytics after three or four weeks and let those win."
         },
         "tips": {
-          "title": "Tips for timing your posts",
+          "eyebrow": "Using the numbers",
+          "title": "Four things that matter more than the exact minute",
           "items": [
-            "Post 15 to 30 minutes before the peak so your content is live when the wave hits.",
-            "The first hour matters most. Reply to early comments to boost reach.",
-            "Your audience's timezone matters more than yours. Post for where your followers are.",
-            "Consistency beats perfect timing. A regular schedule trains the algorithm and your audience.",
-            "Test two or three windows for a few weeks, then double down on what your own analytics show.",
-            "Schedule ahead so you hit the window even when you are offline."
+            {
+              "title": "Post 15 to 30 minutes early",
+              "body": "So the content is already live and gathering when the wave arrives, rather than showing up halfway through it."
+            },
+            {
+              "title": "The first hour decides the rest",
+              "body": "Platforms read early engagement as a quality signal. Be around to reply to the first comments instead of posting and walking away."
+            },
+            {
+              "title": "Post for their clock, not yours",
+              "body": "A follower in São Paulo is not on Madrid time. Set the control at the top to where the audience actually is and the page will tell you when to publish."
+            },
+            {
+              "title": "Then stop trusting this page",
+              "body": "After three or four weeks your own analytics beat any benchmark, however large the sample. Use these numbers to get started, not to settle it."
+            }
           ]
         },
         "faq": {
-          "title": "Frequently asked questions",
+          "eyebrow": "FAQ",
+          "title": "Questions people actually ask",
           "items": [
             {
-              "question": "What is the overall best time to post on social media?",
-              "answer": "Across platforms, weekday late mornings (around 10 to 11 am) and early evenings (6 to 7 pm) tend to perform best. But the right answer depends on the platform and where your audience lives, which is why this tool converts every recommendation to your timezone."
+              "question": "Does the best time to post actually matter?",
+              "answer": "For the first hour, yes. Most platforms read early engagement as a quality signal, so a post landing in a live window gets pushed further. Timing will not rescue weak content, but it does amplify strong content."
             },
             {
-              "question": "Does the best time to post really matter?",
-              "answer": "Yes. Most platforms weight early engagement heavily, so posting when your audience is active gives content a much better chance of being pushed to more people. Timing will not save weak content, but it amplifies strong content."
+              "question": "Why are times shown in my audience's timezone and not mine?",
+              "answer": "Because every study behind this page measures in local time. \"1 PM on LinkedIn\" describes when people are at their desks, not a fixed moment worldwide, so converting a US benchmark into your own clock produces advice like \"post at 6 AM\". Set the control to where your followers are and we will tell you what that is on your clock."
             },
             {
-              "question": "How do I find the best time to post for my specific account?",
-              "answer": "Start with these aggregated benchmarks, then check your own analytics after a few weeks. Look at when your existing posts got the most engagement and when your followers are online, then adjust."
+              "question": "How do I find the best time for my own account?",
+              "answer": "Start with these benchmarks, then read your own analytics after three or four weeks. Look at when your existing posts earned the most engagement and when your followers were online, and adjust from there."
             },
             {
-              "question": "Can I schedule posts for these times automatically?",
-              "answer": "Yes. Antwork lets you draft and schedule posts straight from your AI assistant, so they publish at your best window automatically across Instagram, TikTok, LinkedIn, X, Facebook, and more."
+              "question": "Where does this data come from?",
+              "answer": "Sprout Social's 2026 study of nearly 2 billion engagements across ~307,000 profiles covers Instagram, TikTok, Facebook, LinkedIn, X and Pinterest. YouTube comes from SocialPilot's analysis of 301,000+ videos, and Threads from Buffer's 2.5 million posts. All three are linked in full further up the page."
+            },
+            {
+              "question": "Can I schedule for these windows automatically?",
+              "answer": "Yes. Antwork publishes at the time you pick across all eight of these networks, from inside the AI assistant you already use."
             }
           ]
         }
       },
       "component": {
-        "selectPlatform": "Select platform",
-        "yourTimezone": "Your timezone",
-        "detected": "detected",
-        "topWindows": "Your best posting windows",
-        "bestDays": "Best days to post",
-        "hourlyHeatmap": "Engagement by hour (your local time)",
-        "heatmapNote": "Darker blocks mean higher average engagement, shown in your selected timezone.",
+        "peakWindow": "Peak window",
+        "onDays": "on {days}",
+        "audienceTimezone": "Where is your audience?",
+        "audienceNote": "These hours are already in your audience's local time, so nothing is converted.",
+        "postAt": "Your audience is elsewhere — publish around {time} your time to land in that window.",
+        "bestDays": "Recommended hours by day",
+        "hourlyHeatmap": "Recommended hours across the day",
+        "heatmapNote": "A block is darker when more days of the week name that hour. Pale blocks are hours no day recommends.",
+        "noWindow": "none",
+        "dayCount": "{count, plural, one {# day} other {# days}} of the week",
+        "hoursCount": "{count, plural, one {# hour} other {# hours}}",
+        "source": "Source:",
         "weekdays": [
           "Monday",
           "Tuesday",
@@ -6469,16 +6449,50 @@
           "threads": "Threads"
         }
       },
-      "comparison": {
-        "title": "Peak posting window by platform",
-        "intro": "The single strongest day and time for each network, converted to your timezone. Open a platform for its full weekly and hourly breakdown.",
-        "columns": {
-          "platform": "Platform",
-          "bestDay": "Best day",
-          "peakWindow": "Peak window",
-          "details": "Full breakdown"
+      "hub": {
+        "timezone": {
+          "label": "Times shown in your audience's local time",
+          "detected": "Detected from this browser — change it if your audience is elsewhere",
+          "differs": "Your audience is in another timezone — each window also shows your own clock"
         },
-        "note": "Aggregated industry benchmarks, converted from US Eastern to your selected timezone. Use them as a starting point, then confirm against your own analytics."
+        "peak": {
+          "eyebrow": "The answer",
+          "title": "Peak window by platform",
+          "legend": "Bars show the week, Monday to Sunday",
+          "windowLabel": "Peak window",
+          "onDay": "strongest on {day}",
+          "yourClock": "≈ {time} on your clock",
+          "note": "Bar height is how many hours of that day the study flags as a recommended window; the solid bar is the day the study ranks strongest. Those are two different measurements and they do not always agree — Threads has its widest window on Saturday but its best engagement on Thursday. A day with no bar is one the study names no window for at all."
+        },
+        "grid": {
+          "eyebrow": "All eight, one axis",
+          "title": "Who is awake, hour by hour",
+          "description": "Every network on the same 24-hour axis, so you can see which ones share a window and which one is alone in it. A cell is darker when more days of the week name that hour.",
+          "peaksAt": "peaks {time}",
+          "noWindow": "no recommended window",
+          "dayCount": "{count, plural, one {# day} other {# days}} of the week",
+          "scaleLow": "Quiet",
+          "scaleHigh": "Peak"
+        },
+        "insights": {
+          "busy": {
+            "key": "{from} – {to} is the crowded block",
+            "body": "{count} of the {total} networks have a recommended window there. It is the widest reach available, and everyone else is posting into it too."
+          },
+          "morning": {
+            "key": "Mornings are nearly empty",
+            "body": "At 9 AM only {count} networks are inside a recommended window: {names}. Everything else does not start until around noon."
+          },
+          "weekend": {
+            "key": "Only two networks work weekends",
+            "body": "{names} are the only ones with any recommended window on Saturday or Sunday. Every other study here lists the weekend among its worst days."
+          }
+        }
+      },
+      "sources": {
+        "eyebrow": "Where these numbers come from",
+        "intro": "Every window on this page is transcribed from a published study. None of it is estimated, and none of it is ours: we have not measured billions of engagements, so we cite the people who have. All three normalise to the audience's local time.",
+        "publishedOn": "Published {date}."
       }
     },
     "bestTimeToPostInstagram": {
@@ -6508,8 +6522,8 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on Instagram?",
-          "paragraph1": "For most accounts, Instagram engagement peaks on weekday mornings (around 11 am) and early evenings (6 to 7 pm), with Wednesday and Friday the strongest days. Saturdays are the quietest. Reels tend to perform a little later into the evening than feed posts.",
-          "paragraph2": "These are aggregate benchmarks. Your audience may differ, so use the calculator above to convert peak hours to your timezone, then confirm with your Instagram Insights once you have a few weeks of data."
+          "paragraph1": "Sprout Social measures Instagram's strongest windows at Tuesday 1 to 7 PM and Wednesday 12 to 9 PM, with narrower slots on Monday (2 to 4 PM) and Thursday (12 to 2 PM). Wednesday carries the widest window of the week. Monday through Thursday are the best days and weekends are the worst, so the old advice to post first thing in the morning does not hold up.",
+          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. That means 1 PM is 1 PM wherever your followers are, with no conversion needed. Use the tool above to check the window, then confirm against your Instagram Insights after a few weeks."
         },
         "tips": {
           "title": "Tips for posting on Instagram",
@@ -6527,15 +6541,15 @@
           "items": [
             {
               "question": "What is the best time to post on Instagram?",
-              "answer": "Across most accounts, weekday late mornings (around 11 am) and early evenings (6 to 7 pm) drive the most engagement, with Wednesday and Friday the strongest days. The calculator above converts these peak windows to your timezone."
+              "answer": "Tuesday 1 to 7 PM and Wednesday 12 to 9 PM, according to Sprout Social's 2026 data. Wednesday is the widest window of the week. All times are in your audience's local time."
             },
             {
               "question": "What is the best day to post on Instagram?",
-              "answer": "Wednesday and Friday tend to see the highest engagement, while Saturday is usually the slowest. Mid-week posts generally outperform weekends for reach and saves."
+              "answer": "Wednesday, followed by Tuesday. Sprout Social lists Monday through Thursday as the best days and weekends as the worst, with early mornings also underperforming."
             },
             {
               "question": "What is the best time to post Reels?",
-              "answer": "Reels often perform best slightly later than feed posts, into the early evening (6 to 9 pm), when people are scrolling for entertainment. Test a few windows and watch your Reels insights."
+              "answer": "The study behind this page does not break Reels out from feed posts, so the honest answer is that the same windows are the best available guide. Watch your own Reels insights rather than trusting a separate number nobody has published."
             },
             {
               "question": "How do I find the best time to post for my own Instagram account?",
@@ -6573,8 +6587,8 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on TikTok?",
-          "paragraph1": "TikTok engagement runs later than most platforms. Activity climbs around lunchtime and peaks again from early evening into the night, with Tuesday and Thursday usually the strongest days. Because the For You algorithm can surface videos for days, timing matters less than on feed-based networks, but a strong first hour still helps.",
-          "paragraph2": "These are aggregate benchmarks. Your audience may sit in different timezones, so use the calculator above to convert peak hours to your local time, then confirm with TikTok Analytics once you have enough data."
+          "paragraph1": "Sprout Social puts TikTok's best window at Tuesday to Friday, 2 to 6 PM, with Wednesday the widest at 1 to 8 PM and Monday narrower at 3 to 5 PM. Afternoon, not late night: the common advice to post at 9 or 10 PM does not match what the data shows. Monday to Friday all work, weekends are the worst.",
+          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time, so no timezone conversion is applied. Because the For You feed keeps resurfacing videos for days, treat the window as a head start rather than a deadline."
         },
         "tips": {
           "title": "Tips for posting on TikTok",
@@ -6592,11 +6606,11 @@
           "items": [
             {
               "question": "What is the best time to post on TikTok?",
-              "answer": "Engagement tends to peak around lunchtime and again from early evening into the night, with Tuesday and Thursday the strongest days. The calculator above converts these windows to your timezone."
+              "answer": "Tuesday through Friday between 2 and 6 PM, per Sprout Social's 2026 data, with Wednesday stretching from 1 to 8 PM. Times are in your audience's local time."
             },
             {
               "question": "What is the best day to post on TikTok?",
-              "answer": "Tuesday and Thursday usually see the highest engagement, though TikTok's For You algorithm can surface videos any day, so consistency matters more than picking one perfect day."
+              "answer": "Wednesday carries the widest window, and Monday through Friday all perform. Sprout Social lists weekends and early mornings as the worst times to post."
             },
             {
               "question": "Does posting time matter on TikTok?",
@@ -6638,14 +6652,14 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on LinkedIn?",
-          "paragraph1": "LinkedIn engagement is highest on weekday mornings, roughly 8 to 10 am, with a second bump around midday. Tuesday, Wednesday, and Thursday are the strongest days, while weekends are very quiet as most people are off the platform.",
-          "paragraph2": "These are aggregate B2B benchmarks. Your audience may differ by industry and region, so use the calculator above to convert peak hours to your timezone, then confirm with your own LinkedIn analytics once you have a few weeks of data."
+          "paragraph1": "LinkedIn is a middle-of-the-day network, not an early-morning one. Sprout Social measures its best window at Tuesday to Thursday, 11 AM to 5 PM, with Tuesday carrying the full range and Monday down to a single hour at 1 to 2 PM. Weekends and early mornings are the worst times, which is worth knowing if you have been scheduling posts for 7 AM.",
+          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. If your followers are in another country, use the control above to work out when to publish on your clock."
         },
         "tips": {
           "title": "Tips for posting on LinkedIn",
           "items": [
             "Post in the early morning so your content is in the feed before the commute and first-coffee scroll.",
-            "Mid-week (Tuesday to Thursday) consistently beats Mondays and Fridays for reach.",
+            "Tuesday to Thursday carry the widest recommended windows; Monday and Friday narrow to about an hour.",
             "Avoid weekends for business content unless your audience is unusually active then.",
             "The first hour of engagement signals the algorithm, so reply to early comments quickly.",
             "Native documents, carousels, and text posts tend to outreach link posts.",
@@ -6657,15 +6671,15 @@
           "items": [
             {
               "question": "What is the best time to post on LinkedIn?",
-              "answer": "For most accounts, weekday mornings between 8 and 10 am drive the most engagement, with a smaller midday peak. The calculator above converts these windows to your timezone."
+              "answer": "Tuesday to Thursday between 11 AM and 5 PM, according to Sprout Social's 2026 data. Tuesday carries the widest window. Times are in your audience's local time."
             },
             {
               "question": "What is the best day to post on LinkedIn?",
-              "answer": "Tuesday, Wednesday, and Thursday tend to see the highest engagement. Weekends are the slowest because most professionals are off the platform."
+              "answer": "Tuesday, with Wednesday and Thursday close behind. Sprout Social lists Monday through Friday as workable and weekends as the worst."
             },
             {
               "question": "Is it worth posting on LinkedIn on weekends?",
-              "answer": "Usually not for business content. Reach drops sharply on Saturday and Sunday. If you must, treat it as low-priority and save your best posts for mid-week mornings."
+              "answer": "Rarely. Sprout Social names weekends among LinkedIn's worst times and lists no recommended window for Saturday or Sunday at all. If you post at the weekend, treat it as a bonus rather than a slot you are counting on."
             },
             {
               "question": "How do I find the best time to post for my own LinkedIn audience?",
@@ -6703,14 +6717,14 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on Facebook?",
-          "paragraph1": "Facebook engagement peaks midday, roughly 11 am to 2 pm, when people check in over lunch. Friday and mid-week days are the strongest, and weekday afternoons generally outperform mornings and late evenings.",
-          "paragraph2": "These are aggregate benchmarks. Your audience may differ by age and region, so use the calculator above to convert peak hours to your timezone, then confirm with Facebook Page Insights once you have a few weeks of data."
+          "paragraph1": "Sprout Social measures Facebook's best window at Tuesday and Wednesday, 12 to 8 PM, with Monday down to 12 to 1 PM and Thursday at 12 to 2 PM plus a late slot at 8 PM. Midday is where every day starts, and nothing before noon is recommended at all. Monday through Thursday are the best days, weekends the worst.",
+          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time, so the hours read correctly wherever your followers are. Confirm against your Page insights after a few weeks."
         },
         "tips": {
           "title": "Tips for posting on Facebook",
           "items": [
             "Aim for the midday window when people check Facebook over lunch.",
-            "Friday and mid-week tend to beat Mondays and weekends for reach.",
+            "Tuesday and Wednesday carry the widest windows; nothing before noon is recommended on any day.",
             "Video and native photo posts usually outreach plain link posts.",
             "Ask a question or prompt a reaction. Early engagement widens distribution.",
             "Use Facebook Page Insights to see exactly when your fans are online.",
@@ -6722,11 +6736,11 @@
           "items": [
             {
               "question": "What is the best time to post on Facebook?",
-              "answer": "For most Pages, the midday window (around 11 am to 2 pm) drives the most engagement. The calculator above converts these windows to your timezone."
+              "answer": "Tuesday and Wednesday between 12 and 8 PM, according to Sprout Social's 2026 data. No window before noon is recommended on any day. Times are in your audience's local time."
             },
             {
               "question": "What is the best day to post on Facebook?",
-              "answer": "Friday and mid-week days tend to perform best, while weekends are usually quieter for Page content."
+              "answer": "Tuesday and Wednesday, which share the widest window. Sprout Social lists Monday through Thursday as the best days and weekends as the worst."
             },
             {
               "question": "Do videos perform better on Facebook?",
@@ -6768,8 +6782,8 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on Twitter (X)?",
-          "paragraph1": "X is the flattest network here. Engagement runs steadily through the working day with clear peaks around 9 am, midday, and early evening, and Tuesday through Friday all perform within a few points of each other.",
-          "paragraph2": "The weekday advantage is real but smaller than on other platforms, so consistency matters more than hitting an exact hour. Use the calculator above to convert peak windows to your timezone, then check your own X analytics after a few weeks."
+          "paragraph1": "Sprout Social measures X's best window at Tuesday to Thursday, 12 to 6 PM, with Monday narrowing to 2 to 3 PM plus a slot at 5 PM. It is a working-hours network: weekends and early mornings are both listed among its worst times, so the picture is tighter than X's reputation for round-the-clock activity suggests.",
+          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. Posting several times a day is still normal on X, so spread posts across that afternoon band rather than clustering them on one hour."
         },
         "tips": {
           "title": "Tips for posting on X (Twitter)",
@@ -6787,11 +6801,11 @@
           "items": [
             {
               "question": "What is the best time to post on Twitter?",
-              "answer": "Weekdays between 9 am and 3 pm draw the most engagement, with a secondary peak in the early evening. The calculator above converts those windows to your timezone."
+              "answer": "Tuesday through Thursday between 12 and 6 PM, according to Sprout Social's 2026 data. Times are in your audience's local time."
             },
             {
               "question": "What is the best day to post on X?",
-              "answer": "Tuesday through Friday lead, though the gap between weekdays is narrower on X than on any other platform. Weekends drop off but stay usable."
+              "answer": "Tuesday, Wednesday and Thursday share the same 12 to 6 PM window. Monday is narrower and Sprout Social lists weekends among the worst days."
             },
             {
               "question": "Is the best time to post on X different from Twitter?",
@@ -6833,14 +6847,14 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to upload to YouTube?",
-          "paragraph1": "YouTube is the one platform here that peaks at the weekend. Viewing builds through the afternoon and runs strongest from about 4 to 8 pm, and Saturday is the best day, with Friday and Sunday close behind. Sessions are long-form and leisure-shaped rather than commute-shaped, which is why the weekday-morning pattern that works on LinkedIn does not apply.",
-          "paragraph2": "Upload two to four hours before your audience's peak so YouTube has time to index the video and start recommending it. Use the calculator above to convert peak windows to your timezone, then confirm against the 'When your viewers are on YouTube' report in YouTube Studio."
+          "paragraph1": "SocialPilot's analysis puts YouTube's best window for long-form uploads at 2 to 4 PM on Monday and Tuesday, 3 to 5 PM on Wednesday and Thursday, and 1 to 3 PM on Friday, with Wednesday through Friday the strongest days. Weekends shift earlier, to 8 to 10 AM. Uploading before 9 AM on a weekday or after 10 PM on any day is listed among the worst choices.",
+          "paragraph2": "Those figures come from SocialPilot's study of more than 301,000 videos across 27,000+ channels, measured in the audience's local time. Note that Shorts run on almost the opposite schedule to long-form, so do not reuse this window for them without checking your own analytics."
         },
         "tips": {
           "title": "Tips for posting on YouTube",
           "items": [
             "Upload two to four hours ahead of the peak. YouTube needs time to process and start recommending.",
-            "Weekends beat weekdays on YouTube, the reverse of nearly every other platform here.",
+            "Shorts and long-form have almost opposite best windows, so do not reuse one schedule for both.",
             "Shorts follow a flatter curve than long-form and tolerate weekday posting far better.",
             "The first 24 to 48 hours of click-through rate shape long-term recommendations. The thumbnail matters more than the minute.",
             "Use YouTube Studio's 'When your viewers are on YouTube' report. It is real data about your channel, not a benchmark.",
@@ -6852,11 +6866,11 @@
           "items": [
             {
               "question": "What is the best time to upload a YouTube video?",
-              "answer": "Late afternoon and early evening, roughly 4 to 8 pm in your audience's timezone, with Saturday the strongest day. Upload two to four hours earlier so processing and indexing finish before the peak."
+              "answer": "Early to mid afternoon on a weekday: 2 to 4 PM on Monday and Tuesday, 3 to 5 PM on Wednesday and Thursday, 1 to 3 PM on Friday, per SocialPilot's 2026 analysis. Weekend uploads do better at 8 to 10 AM."
             },
             {
               "question": "What is the best day to post on YouTube?",
-              "answer": "Saturday, followed by Friday and Sunday. YouTube is unusual in that weekends outperform weekdays, because watch sessions are longer and more leisure-driven."
+              "answer": "Wednesday, Thursday and Friday are the strongest days in SocialPilot's data. Weekends still work but shift to a morning window."
             },
             {
               "question": "Is the best time to post Shorts different?",
@@ -6898,8 +6912,8 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on Pinterest?",
-          "paragraph1": "Pinterest runs on planning intent rather than scrolling intent, and the timing follows. Weekday evenings from about 8 to 10 pm are the strongest window, when people sit down to plan a project, a meal, or a purchase. Saturday is the best single day.",
-          "paragraph2": "Pinterest also has the longest content half-life of any platform here. A Pin can drive traffic for months, so posting time matters less than on a feed that scrolls past in an hour. Use the calculator above to convert peak windows to your timezone, then check Pinterest Analytics for your own audience."
+          "paragraph1": "Pinterest is a late-morning network, not an evening one. Sprout Social measures its best window at Tuesday to Thursday, 10 AM to 1 PM, with Wednesday the widest at 8 AM to 1 PM and smaller afternoon slots on Monday and Thursday. Monday through Friday all work; weekends are the worst.",
+          "paragraph2": "Those figures come from Sprout Social's 2026 study of nearly 2 billion engagements across around 307,000 profiles, measured in the audience's own local time. Pinterest also has the longest content half-life of any network here, so a Pin keeps working for months and consistency matters more than the exact hour."
         },
         "tips": {
           "title": "Tips for posting on Pinterest",
@@ -6917,11 +6931,11 @@
           "items": [
             {
               "question": "What is the best time to post on Pinterest?",
-              "answer": "Weekday evenings between 8 and 10 pm perform best, with a secondary window on Saturday morning. The calculator above converts these to your timezone."
+              "answer": "Tuesday to Thursday between 10 AM and 1 PM, according to Sprout Social's 2026 data, with Wednesday opening as early as 8 AM. Times are in your audience's local time."
             },
             {
               "question": "What is the best day to pin?",
-              "answer": "Saturday leads, followed by Friday and Sunday. Pinterest skews later in the week and into the weekend, when people have time to plan."
+              "answer": "Wednesday carries the widest window, with Tuesday and Thursday close behind. Sprout Social lists weekends as the worst days."
             },
             {
               "question": "How far ahead should I post seasonal Pins?",
@@ -6963,8 +6977,8 @@
       "about": {
         "whatIs": {
           "title": "When is the best time to post on Threads?",
-          "paragraph1": "Threads shares Instagram's audience but behaves like a text feed, so its curve sits later and flatter. Early evening into the night, roughly 6 to 9 pm, is the strongest window, and Wednesday leads the week with Tuesday and Friday close behind.",
-          "paragraph2": "Because Threads leans on replies rather than saves, conversation in the first hour drives reach more than it does on Instagram. Use the calculator above to convert peak windows to your timezone, then confirm with your own Threads insights."
+          "paragraph1": "Threads is a morning network. Buffer's analysis of 2.5 million posts puts its single best slot at Thursday 9 AM, with weekday mornings between 6 and 11 AM consistently ahead of everything else. Wednesday, Thursday and Tuesday are the strongest days, Saturday the weakest, and the evening hours from 6 to 11 PM underperform.",
+          "paragraph2": "That is the opposite of the pattern people expect from an Instagram sibling, and it is measured rather than assumed: Buffer reports median engagement by hour and day, in the audience's local time. Check your own Threads insights once you have a few weeks of posts."
         },
         "tips": {
           "title": "Tips for posting on Threads",
@@ -6982,11 +6996,11 @@
           "items": [
             {
               "question": "What is the best time to post on Threads?",
-              "answer": "Early evening, roughly 6 to 9 pm, draws the most replies and reach, with Wednesday the strongest day. The calculator above converts these windows to your timezone."
+              "answer": "Thursday at 9 AM is the single best slot in Buffer's 2.5-million-post analysis, and weekday mornings from 6 to 11 AM outperform the rest of the day. Evenings from 6 to 11 PM consistently underperform."
             },
             {
               "question": "Is the best time to post on Threads the same as Instagram?",
-              "answer": "Close but later. Threads draws on the same audience, so the days line up, but activity skews a couple of hours later into the evening and stays flatter across the week."
+              "answer": "No, and the difference is large. Buffer measures Threads peaking in the morning around 9 AM, while Sprout Social measures Instagram peaking in the afternoon, Tuesday 1 to 7 PM and Wednesday 12 to 9 PM. Same audience, different rhythm."
             },
             {
               "question": "How often should I post on Threads?",

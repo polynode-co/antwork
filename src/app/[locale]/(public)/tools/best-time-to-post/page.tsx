@@ -1,16 +1,14 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { Link } from '@/i18n/routing';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata, faqStructuredData } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
-import { PLATFORM_ORDER, PLATFORM_SLUG } from '@/components/tools/best-time-to-post/platform-data';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolHero from '@/components/tools/tool-hero';
 import ToolCTA from '@/components/tools/tool-cta';
 import RelatedTools from '@/components/tools/related-tools';
-import PlatformComparison from '@/components/tools/best-time-to-post/platform-comparison';
+import BestTimeHub from '@/components/tools/best-time-to-post/best-time-hub';
+import DataSources from '@/components/tools/best-time-to-post/data-sources';
 
 export const revalidate = 3600;
 
@@ -50,92 +48,95 @@ export default async function BestTimeToPostPage({
   const tAbout = createTranslator(messages, 'tools.bestTimeToPost.about');
 
   const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
+  const tips = tAbout.raw('tips.items') as { title: string; body: string }[];
 
   return (
     <ToolLayout>
       <StructuredData data={faqStructuredData(faqs)} />
 
-      <ToolHero
-        badge={t('hero.badge')}
-        title={t('hero.title')}
-        description={t('hero.description')}
-      />
+      <BestTimeHub locale={locale} />
 
-      {/* Top CTA Banner */}
-      <ToolCTA
-        variant="compact"
-        title={t('cta.topCompact.title')}
-        description={t('cta.topCompact.description')}
-        ctaText={t('cta.topCompact.ctaText')}
-      />
+      <DataSources locale={locale} />
 
-      {/* Cross-platform comparison. Deliberately NOT the single-platform
-          tool — see the note in platform-comparison.tsx. */}
-      <PlatformComparison locale={locale} />
-
-      {/* About Section */}
-      <section className="py-16 bg-[#FDFCF9]">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-[#555555]">
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">{tAbout('whatIs.title')}</h2>
-              <p className="mb-4">{tAbout('whatIs.paragraph1')}</p>
-              <p>{tAbout('whatIs.paragraph2')}</p>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">{tAbout('byPlatform.title')}</h2>
-              <p className="mb-4">{tAbout('byPlatform.intro')}</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {PLATFORM_ORDER.map((p) => (
-                  <Link
-                    key={p}
-                    href={`/tools/best-time-to-post/${PLATFORM_SLUG[p]}`}
-                    className="group bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC] hover:border-[#FF6D1F] hover:bg-[#FDFCF9] transition-all"
-                  >
-                    <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout(`byPlatform.${p}.title`)}</h3>
-                    <p className="text-sm">{tAbout(`byPlatform.${p}.text`)}</p>
-                    <span className="inline-flex items-center gap-1 mt-3 text-sm font-semibold text-[#FF6D1F]">
-                      {tAbout('byPlatform.readMore')}
-                      <span aria-hidden className="group-hover:translate-x-0.5 transition-transform">→</span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">{tAbout('tips.title')}</h2>
-              <ul className="list-disc list-inside space-y-2 ml-4">
-                {(tAbout.raw('tips.items') as string[]).map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">{tAbout('faq.title')}</h2>
-              <div className="space-y-5">
-                {faqs.map((faq, idx) => (
-                  <div key={idx}>
-                    <h3 className="font-semibold text-[#1A1A1A] mb-1">{faq.question}</h3>
-                    <p className="text-sm">{faq.answer}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+      {/* Prose answer to the head query. Not in the redesign, kept deliberately:
+          it is the only place the page answers "when is the best time to post"
+          in sentences rather than in a table. */}
+      <section className="py-14 px-4 bg-[#FDFCF9]">
+        <div className="container mx-auto">
+          <div className="max-w-3xl space-y-4 text-[#555555]">
+            <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-2">
+              {tAbout('whatIs.title')}
+            </h2>
+            <p>{tAbout('whatIs.paragraph1')}</p>
+            <p>{tAbout('whatIs.paragraph2')}</p>
           </div>
         </div>
       </section>
 
-      {/* Bottom CTA */}
+      {/* Four things that matter more than the exact minute */}
+      <section className="py-16 px-4 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {tAbout('tips.eyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-7">
+            {tAbout('tips.title')}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {tips.map((tip, idx) => (
+              <div
+                key={idx}
+                className="bg-[#FDFCF9] border border-[#D8D3C9] rounded px-5 py-5 flex flex-col gap-3"
+              >
+                <span className="font-mono text-[11px] font-semibold tracking-[1px] text-[#FF6D1F]">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <h3 className="font-ibm-plex text-base font-semibold tracking-[-0.2px] leading-5 text-[#1A1A1A]">
+                  {tip.title}
+                </h3>
+                <p className="text-[13.5px] leading-[21px] text-[#555555]">{tip.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-16 px-4 bg-[#FDFCF9]">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {tAbout('faq.eyebrow')}
+          </p>
+          <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-7">
+            {tAbout('faq.title')}
+          </h2>
+          <div className="bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden">
+            {faqs.map((faq, idx) => (
+              <div
+                key={idx}
+                className="flex flex-col md:flex-row gap-4 md:gap-14 px-7 py-6 border-b border-[#E5E2DC] last:border-b-0"
+              >
+                <div className="md:w-[430px] shrink-0 flex gap-3.5">
+                  <span className="font-mono text-xs font-semibold text-[#FF6D1F] pt-1">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <h3 className="text-[17px] leading-[23px] font-semibold text-[#1A1A1A]">
+                    {faq.question}
+                  </h3>
+                </div>
+                <p className="flex-1 text-[15px] leading-[26px] text-[#555555]">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <ToolCTA
         title={t('cta.bottom.title')}
         description={t('cta.bottom.description')}
         ctaText={t('cta.bottom.ctaText')}
       />
 
-      {/* Related Tools */}
       <RelatedTools currentTool="best-time-to-post" />
     </ToolLayout>
   );
