@@ -55,17 +55,20 @@ export interface UserProfile {
   signupTrackedAt?: Date;
 
   /**
-   * Set by `/api/user/send-welcome-email` once both sends have returned.
+   * Historical. Nothing writes this any more.
    *
-   * Two jobs. It makes the route idempotent, so a reload during the fire-and-
-   * forget window cannot welcome the same account twice. And it is the only
-   * place the outcome is recorded at all: the caller uses `keepalive` and
-   * navigates away immediately, so the browser's promise rejects on unload
-   * whether or not the route ran, and cannot be used to tell. A profile with an
-   * `email` and no `welcomeEmailSentAt` is a welcome email that was lost.
+   * It used to do two jobs for `/api/user/send-welcome-email`: make the route
+   * idempotent, and record an outcome the browser could not observe, so that a
+   * profile with an `email` and no stamp was a welcome email that got lost.
    *
-   * Released again if a send throws, so the stamp never claims an email that
-   * did not go out.
+   * The welcome email is now a PostHog workflow keyed on `sign_up`, so both jobs
+   * moved. Idempotency is `signupEventCapturedAt`, which the route already
+   * claims and which agent-service claims too. Whether an email went out is in
+   * the workflow's own invocation log, which — unlike this field — also covers
+   * the MCP-first accounts that never reach the route at all.
+   *
+   * Left declared because prd documents still carry it. Do not start writing it
+   * again; read the workflow log instead.
    */
   welcomeEmailSentAt?: Date;
 

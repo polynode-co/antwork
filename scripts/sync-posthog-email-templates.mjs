@@ -24,6 +24,16 @@
  *   POSTHOG_PROJECT_ID         the PostHog project to read
  *   POSTHOG_HOST               defaults to https://eu.posthog.com
  *
+ * A note on what it checks. A PostHog workflow does NOT reference a library
+ * template — its `function_email` step stores the whole message inline, and that
+ * inline copy is what goes out. So a `hog_flow_action` target is the one that
+ * matters, and a `messaging_template` target is only the thing new steps get
+ * cloned from. The four activation emails still point at their library copies
+ * and their workflow copies have drifted from them (the milestone workflow
+ * greets by name, its library template does not); reconciling those against the
+ * workflow steps is the next job, and this script is what will show you the
+ * difference.
+ *
  * There is deliberately no `--apply`. Writing a template means writing an
  * Unlayer design AND the HTML PostHog renders from it, and the two must not
  * disagree — a hand-rolled PATCH that sets one and not the other would ship a
@@ -89,6 +99,10 @@ function htmlBlocks(design) {
 }
 
 async function liveTemplate(target) {
+  // A workflow step, not the library template of the same name. The step holds
+  // its own copy of the message and that copy is what goes out; the library
+  // entry is what you clone from when building a step. Checking the library and
+  // calling it done is how the two drifted in the first place.
   if (target.kind === 'messaging_template') {
     const body = await get(`/messaging_templates/${target.id}/`)
     const email = body?.content?.email ?? {}
@@ -96,6 +110,9 @@ async function liveTemplate(target) {
   }
 
   const flow = await get(`/hog_flows/${target.id}/`)
+  // The published graph, not any staged draft: a draft is what someone is still
+  // editing, and reporting against it would say the repo matches an email that
+  // is not being sent yet.
   const action = (flow.actions ?? []).find((a) => a.id === target.actionId)
   if (!action) {
     throw new Error(
@@ -173,10 +190,11 @@ if (drifted > 0) {
   console.error(
     `\n${drifted} of ${artifact.templates.length} lifecycle emails differ from this repo.\n` +
       'Push the repo version with the PostHog MCP:\n' +
-      '  workflows-patch-email-template  for a messaging_template target\n' +
-      '  workflows-patch-action-email    for a hog_flow_action target\n' +
+      '  workflows-patch-action-email    for a hog_flow_action target (this is what sends)\n' +
+      '  workflows-patch-email-template  for a messaging_template target (the library copy)\n' +
       'Both validate the design and re-render the HTML server-side, which a raw\n' +
-      'PATCH from here would not.'
+      'PATCH from here would not. On an active workflow the first stages a draft,\n' +
+      'so follow it with workflows-publish or nothing reaches anyone.'
   )
   process.exit(1)
 }

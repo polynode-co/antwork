@@ -125,6 +125,16 @@ def get_user_identity(user_id: str) -> dict[str, Any]:
             identity["email"] = data["email"]
         if data.get("displayName"):
             identity["name"] = data["displayName"]
+        # Which language to write to this person in. The lifecycle welcome email
+        # branches on it, so it has to be right for exactly the population that
+        # reaches PostHog through here: users who never open the web app and so
+        # never run the browser identify that would otherwise set it.
+        #
+        # Only when the user actually chose one. Defaulting to "en" here would
+        # overwrite a Spanish preference the browser had already set, every time
+        # this user connected an AI client.
+        if data.get("preferredLocale") in ("en", "es"):
+            identity["locale"] = data["preferredLocale"]
         return identity
     except Exception:
         # error-reporting: log-only — degrades a person property, nothing else.

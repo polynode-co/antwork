@@ -12,29 +12,46 @@
  * `scripts/sync-posthog-email-templates.mjs`.
  */
 
-/** Where PostHog keeps this email. */
+/**
+ * Where PostHog keeps this email.
+ *
+ * There are two places, and the difference is load-bearing: **a workflow does
+ * not reference a library template, it holds its own copy.** A `function_email`
+ * step stores the whole message inline under `config.inputs.email.value`, and
+ * that copy is what goes out. The content library is the thing you clone from
+ * when building a step, not a live link.
+ *
+ * They have already drifted because of it — the "first post published" workflow
+ * greets the reader by name while its library template just says "Hi,". So when
+ * you change copy, change the target that actually sends.
+ */
 export type LifecycleTarget =
   | {
       /**
        * A reusable template in the PostHog content library, addressed by
        * `/api/projects/:project/messaging_templates/:id/`.
+       *
+       * Does NOT send on its own. Keeping it accurate is still worth it — it is
+       * what the next workflow gets cloned from — but an email whose only target
+       * is this is an email nobody receives.
        */
       kind: 'messaging_template'
       id: string
     }
   | {
       /**
-       * An email composed inline in one workflow's `function_email` node,
-       * addressed by `/api/projects/:project/hog_flows/:id/` and then by the
-       * action's id within its `actions` array.
+       * The email inside one workflow's `function_email` step, addressed by
+       * `/api/projects/:project/hog_flows/:id/` and then by the step's id within
+       * its `actions` array.
        *
-       * Not a mistake to fix by moving it into the library: this is the only
-       * lifecycle email whose copy reads from `event.properties`, so it is bound
-       * to the one workflow that carries those properties.
+       * This is what sends. Every workflow email is one of these, whether or not
+       * a library template of the same name also exists.
        */
       kind: 'hog_flow_action'
       id: string
       actionId: string
+      /** The library copy to keep in step, when there is one. */
+      libraryTemplateId?: string
     }
 
 export interface LifecycleEmail {

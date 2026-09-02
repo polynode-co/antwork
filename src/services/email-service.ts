@@ -1,7 +1,6 @@
 import { Resend } from 'resend';
 import { TemplateEngine } from '@/lib/template-engine';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { renderWelcomeEmail } from '@/lib/emails/welcome';
 import {
   renderDataDeletionConfirmation,
   renderDataDeletionNotification,
@@ -63,12 +62,6 @@ export interface TestimonialNotificationData {
   text: string;
 }
 
-export interface WelcomeEmailData {
-  email: string;
-  displayName: string;
-  locale?: string;
-}
-
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <iker.gonzalez@mail.antwork.io>';
@@ -80,32 +73,15 @@ export class EmailService {
     return new Resend(process.env.RESEND_API_KEY);
   }
 
-  /**
-   * Send welcome email to new user after sign up
-   */
-  static async sendWelcomeEmail(data: WelcomeEmailData): Promise<void> {
-    try {
-      const resend = this.getResendClient();
-      const locale = data.locale === 'es' ? 'es' : 'en';
-      const firstName = (data.displayName || (locale === 'es' ? 'amigo' : 'there')).split(' ')[0];
-      const { subject, html } = renderWelcomeEmail(locale, firstName);
-      const result = await resend.emails.send({
-        from: this.fromEmail,
-        replyTo: this.replyToEmail,
-        to: data.email,
-        subject,
-        html,
-      });
-
-      console.log('✅ Welcome email sent successfully to', data.email, '- Result:', result);
-    } catch (error) {
-      // Reported: the user completes signup and never hears from us. The causes
-      // are all ours — Resend key, verified domain, template render — and
-      // nothing else in the product would ever surface it.
-      // Deliberately still not rethrown: an email must not block signup.
-      await reportServerError(error, 'email.welcome')
-    }
-  }
+  // The welcome email is NOT here. It is a PostHog workflow keyed on `sign_up`
+  // — see `src/lib/emails/lifecycle/welcome.ts`. It moved because the trigger
+  // was the broken part: a `keepalive` fetch from the browser could only reach
+  // people who opened the web app, so MCP-first accounts never got one.
+  //
+  // Nothing else in this file should follow it. A send whose caller has to know
+  // it succeeded cannot go through a workflow, which acks on accept rather than
+  // on delivery: the data-deletion verification below deletes its token and 500s
+  // when the send fails, and the contact form IS the delivery.
 
   /**
    * Send admin notification when a new user signs up (production only)

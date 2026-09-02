@@ -401,6 +401,13 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     "signup_surface": "mcp",
                 },
                 set_properties={
+                    # An MCP-first signup states no language anywhere — there is
+                    # no browser, no URL and no saved preference yet — so it
+                    # takes the default. A later web visit or language switch
+                    # overwrites it; this only has to stop the person from
+                    # having no locale at all, which is what would make the
+                    # welcome email pick a branch on nothing.
+                    "locale": "en",
                     # An MCP-first person record has no email until this fires,
                     # which is what makes such a signup unfindable in PostHog.
                     "email": claim["email"],

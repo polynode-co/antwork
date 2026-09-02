@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { normalizeAuthMethod } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
+import { getLocale } from '@/i18n/config'
 
 /** Where an account came into existence. */
 export type SignupSurface = 'web' | 'mcp'
@@ -40,11 +41,16 @@ export type SignupSurface = 'web' | 'mcp'
  * itself and `identify` merges it onto the user at signup.
  *
  * Never throws — a signup must not fail because analytics did.
+ *
+ * Returns whether THIS call took the claim. The caller uses it to decide
+ * whether the account is new to us at all: the admin signup notification hangs
+ * off the same latch, so a reload cannot send a second one, and nothing needs a
+ * separate Firestore transaction to work that out.
  */
 export async function captureSignUpOnce(
   userId: string,
-  options: { providerId?: unknown; surface: SignupSurface },
-): Promise<void> {
+  options: { providerId?: unknown; surface: SignupSurface; locale?: unknown },
+): Promise<boolean> {
   try {
     const db = getAdminDb()
     const userRef = db.collection('users').doc(userId)
@@ -65,7 +71,7 @@ export async function captureSignUpOnce(
     })
 
     if (!claim) {
-      return
+      return false
     }
 
     const providerId =
@@ -101,6 +107,18 @@ export async function captureSignUpOnce(
           billing_model: 'usage',
           billable_accounts: 0,
           is_paying: false,
+          // Which language to write to this person in.
+          //
+          // Set here rather than left to the browser because the lifecycle
+          // welcome email branches on it, and the person it most needs to be
+          // right for is the one who has not opened the web app yet. An MCP
+          // signup carries no locale at all, so it lands on the default.
+          //
+          // `$set`, not `$set_once`: the language switcher writes this too, and
+          // someone who changes their language should be written to in it.
+          locale: getLocale(
+            typeof options.locale === 'string' ? options.locale : undefined,
+          ),
         },
         // Acquisition is deliberately NOT set here. PostHog owns first touch
         // now: `person_profiles: 'always'` gives the anonymous visitor a person,
@@ -112,9 +130,15 @@ export async function captureSignUpOnce(
         },
       },
     )
+
+    return true
   } catch (error) {
     // error-reporting: log-only — this runs inside the analytics path, and the
     // signup itself has already succeeded by the time we get here.
     console.error('[signup-event] failed to capture sign_up', error)
+    // Not claimed, as far as the caller is concerned. The latch may well have
+    // been taken before the throw, so this errs toward sending no admin
+    // notification rather than sending a second one.
+    return false
   }
 }

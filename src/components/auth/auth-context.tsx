@@ -21,6 +21,7 @@ import { analytics, posthogAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import { getConfig } from '@/lib/config';
+import { getLocale } from '@/i18n/config';
 import { AllowlistRejectedError } from '@/lib/auth-error';
 
 /**
@@ -218,15 +219,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
             //
             // The browser cannot observe this outcome by construction, so it
             // should not claim to. The server records it instead:
-            // `welcomeEmailSentAt` on the user document is written by the route
-            // after both sends return, so a profile with an email and no stamp
-            // is a genuinely lost welcome email — and unlike a browser event,
-            // absence is the signal rather than a report nobody sent.
+            // `signupEventCapturedAt` on the user document is claimed by the
+            // route before it does anything else, so a profile with an email and
+            // no stamp is a signup this route never recorded — and unlike a
+            // browser event, absence is the signal rather than a report nobody
+            // sent.
           }).catch(() => {
             // error-reporting: log-only — the rejection carries no information.
             // It fires on unload whether or not the route ran, so reporting it
-            // would be reporting the navigation. `welcomeEmailSentAt` is where
-            // this outcome is actually recorded.
+            // would be reporting the navigation. `signupEventCapturedAt` is
+            // where this outcome is actually recorded.
           });
         }
       } catch (error) {
@@ -422,6 +424,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
         updatedAt: new Date(),
       }, { merge: true });
 
+      // Keep PostHog's copy of the language in step, because the lifecycle
+      // welcome email branches on it. Written here rather than at the two
+      // callers that change the language — the switcher and the settings modal
+      // — so a third one cannot forget.
+      //
+      // Nothing to guard against the internal opt-out: `setPersonProperties` is
+      // a no-op on an opted-out client, and this only fires for someone already
+      // signed in and therefore already identified or already excluded.
+      if (typeof profileData.preferredLocale === 'string') {
+        posthogAnalytics.setPersonProperties({
+          locale: getLocale(profileData.preferredLocale),
+        });
+      }
+
       // Refresh the profile state
       await refreshUserProfile();
     } catch (error) {
@@ -492,11 +508,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
             return undefined;
           };
 
+          // The saved preference first, then whichever locale they are reading
+          // the app in. Carried on identify so accounts that predate the signup
+          // write pick it up on their next sign-in, rather than only the ones
+          // who happen to touch the language switcher.
+          const personLocale = getLocale(
+            profile?.preferredLocale ??
+              (typeof window !== 'undefined'
+                ? window.location.pathname.split('/')[1]
+                : undefined),
+          );
+
           hasIdentifiedUser.current = true;
           posthogAnalytics.identify(firebaseUser.uid, {
             email: firebaseUser.email,
             displayName: firebaseUser.displayName,
             emailVerified: firebaseUser.emailVerified,
+            locale: personLocale,
             ...(profile && { createdAt: getCreatedAtISO() }),
           });
         } else {

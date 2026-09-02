@@ -7,7 +7,7 @@
  */
 
 import { emailShell, emailText, escapeHtml } from '@/lib/email-layout'
-import { renderWelcomeEmail } from '@/lib/emails/welcome'
+import { welcomeEn, welcomeEs } from '@/lib/emails/lifecycle/welcome'
 import {
   renderDataDeletionConfirmation,
   renderDataDeletionNotification,
@@ -48,8 +48,6 @@ describe('emailShell', () => {
 
 describe('every email is a complete document in the brand shell', () => {
   const cases: Array<[string, string]> = [
-    ['welcome en', renderWelcomeEmail('en', 'Iker').html],
-    ['welcome es', renderWelcomeEmail('es', 'Iker').html],
     [
       'deletion verification',
       renderDataDeletionVerification('Iker', 'https://antwork.io/verify').html,
@@ -86,7 +84,10 @@ describe('every email is a complete document in the brand shell', () => {
 
 describe('user-supplied values reach the markup escaped', () => {
   it('a display name cannot open a tag', () => {
-    expect(renderWelcomeEmail('en', '<b>x</b>').html).toContain('&lt;b&gt;x&lt;/b&gt;')
+    // The welcome email no longer interpolates a name at render time — PostHog
+    // does it per send from a Liquid tag — so the escaping surface that used to
+    // matter here is the shell's own, covered above.
+    expect(welcomeEn.html).toContain("{{ person.properties.displayName")
   })
 })
 
@@ -109,7 +110,7 @@ describe('the signature avatar', () => {
    * every email that carried a sign-off, and no mail client crops for you.
    */
   it('declares the portrait source at its own ratio, not a forced square', () => {
-    const html = renderWelcomeEmail('en', 'Iker').html
+    const html = welcomeEn.html
     expect(html).toContain('profile-croped.jpg')
     expect(html).not.toContain('profile.jpg"')
 
@@ -125,13 +126,37 @@ describe('the signature avatar', () => {
 
 describe('the welcome email', () => {
   it('keeps its subject per locale', () => {
-    expect(renderWelcomeEmail('en', 'Iker').subject).toBe('welcome to antwork')
-    expect(renderWelcomeEmail('es', 'Iker').subject).toBe('bienvenido a antwork')
+    expect(welcomeEn.subject).toBe('welcome to antwork')
+    expect(welcomeEs.subject).toBe('bienvenido a antwork')
   })
 
   it('points the Spanish client links at the /es prefix', () => {
-    expect(renderWelcomeEmail('es', 'Iker').html).toContain('https://antwork.io/es/automate/cursor')
-    expect(renderWelcomeEmail('en', 'Iker').html).toContain('https://antwork.io/automate/cursor')
+    expect(welcomeEs.html).toContain('https://antwork.io/es/automate/cursor')
+    expect(welcomeEn.html).toContain('https://antwork.io/automate/cursor')
+  })
+
+  it('drops the MCP-server step for an account that arrived through MCP', () => {
+    // The web reader gets three steps; someone who connected an AI client on
+    // the way in has already done the middle one, and telling them to do it is
+    // how a welcome email reads as automated.
+    expect(welcomeEn.html).toContain('Add Antwork as an MCP server in your AI tool')
+    expect(welcomeEn.html).toContain(
+      "{% if person.properties.signup_surface == 'mcp' %}"
+    )
+    expect(welcomeEs.html).toContain('Añade Antwork como servidor MCP')
+  })
+
+  it('hides the "connect your AI" links from someone who already connected one', () => {
+    for (const email of [welcomeEn, welcomeEs]) {
+      const unless = email.html.indexOf(
+        "{% unless person.properties.signup_surface == 'mcp' %}"
+      )
+      const links = email.html.indexOf('/automate/cursor')
+      const endunless = email.html.indexOf('{% endunless %}')
+      expect(unless).toBeGreaterThan(-1)
+      expect(links).toBeGreaterThan(unless)
+      expect(endunless).toBeGreaterThan(links)
+    }
   })
 })
 

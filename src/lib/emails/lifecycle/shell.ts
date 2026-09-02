@@ -39,13 +39,32 @@ export const LIQUID_PLATFORM_NAME = [
 ].join(' ')
 
 /**
- * The recipient's first name, or "there".
+ * The recipient's first name, or a fallback in their own language.
  *
  * Reads `displayName`, which is what the browser `identify` in
  * `auth-context.tsx` sets. The server paths set `name` instead, so an account
- * that never opened the web app falls through to the default. That is a real
+ * that never opened the web app falls through to the fallback. That is a real
  * gap in the person schema, not something to paper over here with a second
  * lookup — fix it where the property is written.
+ *
+ * The fallback is a parameter because the Resend welcome email picked "amigo"
+ * for Spanish and "there" for English, and a Spanish email that opens "Hey
+ * there" is the kind of seam that says nobody read it.
  */
-export const LIQUID_FIRST_NAME =
-  "{{ person.properties.displayName | split: ' ' | first | default: 'there' }}"
+export function liquidFirstName(fallback: string): string {
+  return `{{ person.properties.displayName | split: ' ' | first | default: '${fallback}' }}`
+}
+
+/** The English default, for the emails that ship in one language only. */
+export const LIQUID_FIRST_NAME = liquidFirstName('there')
+
+/**
+ * The Liquid test for an account that was born in an AI client rather than the
+ * web app.
+ *
+ * `signup_surface` is `$set_once` on the person by both signup paths
+ * (`src/lib/signup-event.ts` and `agent-service/app/oauth/router.py`), so it is
+ * already on the person when the welcome workflow fires — which matters,
+ * because that workflow triggers on the very event that writes it.
+ */
+export const LIQUID_IS_MCP = "person.properties.signup_surface == 'mcp'"

@@ -1,0 +1,223 @@
+/**
+ * The welcome email, in both locales.
+ *
+ * It used to be a Resend send fired by a `keepalive` fetch from the browser on
+ * `onAuthStateChanged`, latched against double-sends by a Firestore transaction.
+ * That trigger could only ever reach people who opened the web app, so the
+ * accounts this product is repositioned around — the ones that come into
+ * existence at the MCP OAuth token exchange and never load a page — got no
+ * welcome at all, while already receiving the "signed up, never connected"
+ * nudge from a workflow keyed on the same `sign_up` event.
+ *
+ * So it moved to that same trigger. PostHog's `trigger_masking` on
+ * `{person.id}` does what `claimWelcomeEmail` did by hand, and the copy branches
+ * on `signup_surface` rather than pretending everyone arrived through a browser.
+ */
+import {
+  emailMonoLabel,
+  emailPanel,
+  emailSignature,
+  emailText,
+} from '../../email-layout'
+import { surfaceColors } from '../../colors'
+import { LIQUID_IS_MCP, liquidFirstName, lifecycleHtml } from './shell'
+import type { LifecycleEmail } from './types'
+
+const { ink, inkSoft, rule, ruleStrong } = surfaceColors
+
+const SANS =
+  "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+
+/** The eight clients the site has an `/automate/<slug>` page for. */
+const CLIENTS: Array<{ slug: string; label: string }> = [
+  { slug: 'claude-code', label: 'Claude Code' },
+  { slug: 'claude-desktop', label: 'Claude Desktop' },
+  { slug: 'cursor', label: 'Cursor' },
+  { slug: 'windsurf', label: 'Windsurf' },
+  { slug: 'vscode', label: 'VS Code' },
+  { slug: 'chatgpt', label: 'ChatGPT' },
+  { slug: 'gemini-cli', label: 'Gemini CLI' },
+  { slug: 'openclaw', label: 'OpenClaw' },
+]
+
+interface WelcomeCopy {
+  subject: string
+  preheader: string
+  greeting: string
+  intro: string
+  /** What Antwork is, for someone who has not connected an AI client yet. */
+  pitch: string
+  /** The same, for someone who connected one on the way in. */
+  pitchMcp: string
+  stepsLabel: string
+  steps: [string, string, string]
+  /** Two steps, not three: the MCP-server step is the one they just did. */
+  stepsMcp: [string, string]
+  noCurve: string
+  connectLabel: string
+  reply: string
+}
+
+const COPY: Record<'en' | 'es', WelcomeCopy> = {
+  en: {
+    subject: 'welcome to antwork',
+    preheader:
+      'Connect Antwork to your AI and it can publish, schedule and analyze your posts.',
+    greeting: `Hey ${liquidFirstName('there')},`,
+    intro: 'Thanks for signing up for Antwork.',
+    pitch:
+      'Antwork is an MCP server. You connect it to Claude, Cursor, ChatGPT, or any MCP client, and your AI gets the power to publish, schedule, and analyze posts across all your social platforms.',
+    pitchMcp:
+      'You connected Antwork to your AI on the way in, so the setup is already behind you. From here it can publish, schedule, and analyze posts across all your social platforms.',
+    stepsLabel: "Here's how to get started",
+    steps: [
+      'Connect your social accounts',
+      'Add Antwork as an MCP server in your AI tool',
+      'Ask your AI to create and publish a post',
+    ],
+    stepsMcp: [
+      'Connect your social accounts',
+      'Ask your AI to create and publish a post',
+    ],
+    noCurve: 'That’s it. No learning curve.',
+    connectLabel: 'Connect your favorite AI',
+    reply:
+      'If you have questions or feedback, just reply to this email. I read every one.',
+  },
+  es: {
+    subject: 'bienvenido a antwork',
+    preheader:
+      'Conecta Antwork a tu IA y podrá publicar, programar y analizar tus posts.',
+    greeting: `Hey ${liquidFirstName('amigo')},`,
+    intro: 'Gracias por registrarte en Antwork.',
+    pitch:
+      'Antwork es un servidor MCP. Lo conectas a Claude, Cursor, ChatGPT o cualquier cliente MCP, y tu IA obtiene el poder de publicar, programar y analizar posts en todas tus redes sociales.',
+    pitchMcp:
+      'Conectaste Antwork a tu IA al registrarte, así que la configuración ya está hecha. Desde aquí puede publicar, programar y analizar posts en todas tus redes sociales.',
+    stepsLabel: 'Cómo empezar',
+    steps: [
+      'Conecta tus cuentas de redes sociales',
+      'Añade Antwork como servidor MCP en tu herramienta de IA',
+      'Pide a tu IA que cree y publique un post',
+    ],
+    stepsMcp: [
+      'Conecta tus cuentas de redes sociales',
+      'Pide a tu IA que cree y publique un post',
+    ],
+    noCurve: 'Eso es todo. Sin curva de aprendizaje.',
+    connectLabel: 'Conecta tu IA favorita',
+    reply: 'Si tienes preguntas o feedback, solo responde a este email. Leo todos.',
+  },
+}
+
+/** A numbered step: ordinal, then the instruction. */
+function step(index: number, text: string, total: number): string {
+  const last = index === total - 1
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 ${last ? '0' : '10px'};">
+  <tr>
+    <td width="24" valign="top" style="font-family:${SANS};font-size:13px;font-weight:600;color:${ink};">${index + 1}.</td>
+    <td style="font-family:${SANS};font-size:14px;line-height:1.5;color:${inkSoft};">${text}</td>
+  </tr>
+</table>`
+}
+
+function stepsPanel(steps: readonly string[], label: string): string {
+  return emailPanel(
+    steps.map((text, index) => step(index, text, steps.length)).join(''),
+    { label }
+  )
+}
+
+/** The client row, wrapping on narrow screens because it is inline text. */
+function clientLinks(locale: 'en' | 'es'): string {
+  const prefix =
+    locale === 'es' ? 'https://antwork.io/es/automate' : 'https://antwork.io/automate'
+  const links = CLIENTS.map(
+    (client) =>
+      `<a href="${prefix}/${client.slug}" style="font-family:${SANS};font-size:13px;font-weight:500;color:${ink};text-decoration:none;border-bottom:1px solid ${ruleStrong};white-space:nowrap;">${client.label}</a>`
+  ).join(
+    `<span style="font-family:${SANS};font-size:13px;color:${rule};padding:0 8px;">·</span>`
+  )
+  return `<p style="margin:0;line-height:2.1;">${links}</p>`
+}
+
+/** `{% if mcp %}a{% else %}b{% endif %}`, decided per send rather than per template. */
+function branch(mcp: string, web: string): string {
+  return `{% if ${LIQUID_IS_MCP} %}${mcp}{% else %}${web}{% endif %}`
+}
+
+function render(locale: 'en' | 'es'): { html: string; text: string } {
+  const copy = COPY[locale]
+
+  const html = [
+    emailText(copy.greeting),
+    emailText(copy.intro),
+    branch(emailText(copy.pitchMcp), emailText(copy.pitch)),
+    branch(
+      stepsPanel(copy.stepsMcp, copy.stepsLabel),
+      stepsPanel(copy.steps, copy.stepsLabel)
+    ),
+    emailText(copy.noCurve),
+    // Only for someone who has not connected one yet. Handing an MCP-first user
+    // a row of "connect your AI" links is telling them to do the thing that put
+    // them on this list.
+    `{% unless ${LIQUID_IS_MCP} %}`,
+    `<div style="margin:0 0 8px;">${emailMonoLabel(copy.connectLabel)}</div>`,
+    clientLinks(locale),
+    `<div style="height:24px;line-height:24px;font-size:0;">&nbsp;</div>`,
+    '{% endunless %}',
+    emailText(copy.reply, { last: true }),
+    emailSignature(),
+  ].join('\n')
+
+  const text = [
+    copy.greeting,
+    '',
+    copy.intro,
+    '',
+    branch(copy.pitchMcp, copy.pitch),
+    '',
+    copy.stepsLabel,
+    '',
+    branch(
+      copy.stepsMcp.map((s, i) => `    ${i + 1}. ${s}`).join('\n'),
+      copy.steps.map((s, i) => `    ${i + 1}. ${s}`).join('\n')
+    ),
+    '',
+    copy.noCurve,
+    '',
+    copy.reply,
+    '',
+    'Iker',
+  ].join('\n')
+
+  return { html: lifecycleHtml(copy.preheader, html), text }
+}
+
+export const welcomeEn: LifecycleEmail = {
+  key: 'welcome-en',
+  name: 'Welcome — English',
+  target: {
+    kind: 'hog_flow_action',
+    id: '01a0615a-3b84-0000-4916-0eb0237696c0',
+    actionId: 'email_en',
+    libraryTemplateId: '01a06146-c51c-0000-b0ca-7af047b5a713',
+  },
+  subject: COPY.en.subject,
+  preheader: COPY.en.preheader,
+  ...render('en'),
+}
+
+export const welcomeEs: LifecycleEmail = {
+  key: 'welcome-es',
+  name: 'Welcome — Español',
+  target: {
+    kind: 'hog_flow_action',
+    id: '01a0615a-3b84-0000-4916-0eb0237696c0',
+    actionId: 'email_es',
+    libraryTemplateId: '01a06146-e12e-0000-7e97-2608cf0e9fd2',
+  },
+  subject: COPY.es.subject,
+  preheader: COPY.es.preheader,
+  ...render('es'),
+}
