@@ -169,9 +169,25 @@ describe('the welcome email', () => {
     expect(welcomeEs.subject).toBe('bienvenido a antwork')
   })
 
+  it('tags the client links so a click is not filed as direct traffic', () => {
+    // Mail clients strip the referrer, so an untagged click is indistinguishable
+    // from someone typing the URL, and lands with no utm_source at all.
+    expect(welcomeEn.html).toContain(
+      'https://antwork.io/automate/cursor?utm_source=antwork&amp;utm_medium=email&amp;utm_campaign=welcome&amp;utm_content=cursor'
+    )
+    // `&` raw in an href is invalid HTML; the shell's escaper is what fixes it.
+    expect(welcomeEn.html).not.toContain('utm_source=antwork&utm_medium')
+  })
+
+  it('carries the client slug so the links say which AI tool people reach for', () => {
+    for (const slug of ['claude-code', 'chatgpt', 'openclaw']) {
+      expect(welcomeEn.html).toContain(`utm_content=${slug}`)
+    }
+  })
+
   it('points the Spanish client links at the /es prefix', () => {
-    expect(welcomeEs.html).toContain('https://antwork.io/es/automate/cursor')
-    expect(welcomeEn.html).toContain('https://antwork.io/automate/cursor')
+    expect(welcomeEs.html).toContain('https://antwork.io/es/automate/cursor?utm_source=')
+    expect(welcomeEn.html).toContain('https://antwork.io/automate/cursor?utm_source=')
   })
 
   it('drops the MCP-server step for an account that arrived through MCP', () => {

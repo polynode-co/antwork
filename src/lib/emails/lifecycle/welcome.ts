@@ -18,9 +18,10 @@ import {
   emailPanel,
   emailSignature,
   emailText,
+  escapeHtml,
 } from '../../email-layout'
 import { surfaceColors } from '../../colors'
-import { LIQUID_IS_MCP, liquidFirstName, lifecycleHtml } from './shell'
+import { LIQUID_IS_MCP, liquidFirstName, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
 
 const { ink, inkSoft, rule, ruleStrong } = surfaceColors
@@ -132,10 +133,15 @@ function stepsPanel(steps: readonly string[], label: string): string {
 function clientLinks(locale: 'en' | 'es'): string {
   const prefix =
     locale === 'es' ? 'https://antwork.io/es/automate' : 'https://antwork.io/automate'
-  const links = CLIENTS.map(
-    (client) =>
-      `<a href="${prefix}/${client.slug}" style="font-family:${SANS};font-size:13px;font-weight:500;color:${ink};text-decoration:none;border-bottom:1px solid ${ruleStrong};white-space:nowrap;">${client.label}</a>`
-  ).join(
+  const links = CLIENTS.map((client) => {
+    // `utm_content` is the client slug, so this also answers which AI tool
+    // people actually reach for — the one thing the eight links can tell us
+    // that a single button could not.
+    const href = escapeHtml(
+      withUtm(`${prefix}/${client.slug}`, { campaign: 'welcome', content: client.slug })
+    )
+    return `<a href="${href}" style="font-family:${SANS};font-size:13px;font-weight:500;color:${ink};text-decoration:none;border-bottom:1px solid ${ruleStrong};white-space:nowrap;">${client.label}</a>`
+  }).join(
     `<span style="font-family:${SANS};font-size:13px;color:${rule};padding:0 8px;">·</span>`
   )
   return `<p style="margin:0;line-height:2.1;">${links}</p>`

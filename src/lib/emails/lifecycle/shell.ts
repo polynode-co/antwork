@@ -68,3 +68,31 @@ export const LIQUID_FIRST_NAME = liquidFirstName('there')
  * because that workflow triggers on the very event that writes it.
  */
 export const LIQUID_IS_MCP = "person.properties.signup_surface == 'mcp'"
+
+/**
+ * Tag a link so a click on it stops arriving as "direct".
+ *
+ * Every app strips the referrer — LinkedIn, Slack, WhatsApp, and every mail
+ * client — so without a tag an email click and someone typing the URL are the
+ * same row in PostHog, and a deep page like `/socials/tiktok` that nobody
+ * types reads as a direct visit.
+ *
+ * Note what this is and is not. These readers already signed up, so it is not
+ * acquisition data — it is the opposite. It pulls known-user traffic OUT of the
+ * direct bucket, which is what makes the direct figure that remains mean
+ * something. It also answers whether the email did anything.
+ */
+export function withUtm(
+  url: string,
+  { campaign, content }: { campaign: string; content?: string }
+): string {
+  const params = [
+    'utm_source=antwork',
+    'utm_medium=email',
+    `utm_campaign=${encodeURIComponent(campaign)}`,
+    ...(content ? [`utm_content=${encodeURIComponent(content)}`] : []),
+  ]
+  // The caller escapes for HTML, which turns these into `&amp;`. A raw `&` in
+  // an href is invalid HTML even though most clients forgive it.
+  return `${url}${url.includes('?') ? '&' : '?'}${params.join('&')}`
+}
