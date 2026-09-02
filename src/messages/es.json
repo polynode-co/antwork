@@ -5814,124 +5814,136 @@
       ]
     },
     "engagementCalculator": {
-      "title": "Calculadora de Tasa de Engagement",
-      "description": "Calcula tasas de engagement para Instagram, TikTok, LinkedIn y X. Compara con benchmarks de la industria.",
+      "title": "Calculadora de Engagement",
+      "description": "Calcula tu tasa de engagement y compárala con referencias publicadas de todas las plataformas a la vez.",
       "meta": {
         "title": "Calculadora de Engagement para Instagram, TikTok, LinkedIn y X | Antwork",
-        "description": "Calculadora gratis de tasa de engagement para Instagram, TikTok, LinkedIn y X. Introduce tus seguidores, me gusta y comentarios para obtener tu tasa de engagement y compararla con las referencias del sector. Sin registro."
+        "description": "Calculadora gratis de tasa de engagement. Introduce tus números y compara el resultado con las medianas publicadas por Socialinsider y Buffer, en todas las plataformas a la vez. Sin registro."
       },
       "hero": {
-        "badge": "Herramienta Gratis",
-        "title": "Calculadora de Tasa de Engagement",
-        "description": "Calcula tu tasa de engagement en segundos y compárala con las referencias del sector para Instagram, TikTok, LinkedIn y X."
-      },
-      "cta": {
-        "compact": "¿Quieres mejor engagement? Obtén contenido de IA que genera resultados reales.",
-        "title": "¿Listo para aumentar tu engagement?",
-        "description": "La IA de Antwork crea contenido diseñado específicamente para generar engagement y hacer crecer tu audiencia en piloto automático.",
-        "topCompact": {
-          "title": "Rastrea el Engagement Automáticamente",
-          "description": "Los usuarios de Antwork rastrean el engagement automáticamente en todas las plataformas",
-          "ctaText": "Empieza Gratis"
-        },
-        "bottom": {
-          "title": "¿Listo para Aumentar tu Engagement?",
-          "description": "Antwork te ayuda a programar posts en los momentos óptimos, generar contenido atractivo con IA y rastrear el rendimiento en todas las plataformas automáticamente.",
-          "ctaText": "Empieza Gratis"
-        }
-      },
-      "about": {
-        "whatIs": {
-          "title": "¿Qué es la Tasa de Engagement?",
-          "paragraph1": "La tasa de engagement es una métrica utilizada para evaluar el nivel de interacción en tu contenido de redes sociales. Mide qué tan activamente tu audiencia interactúa con tus posts a través de likes, comentarios, compartidos y guardados.",
-          "paragraph2": "Una tasa de engagement más alta indica que tu contenido resuena con tu audiencia y fomenta la interacción, lo cual es crucial para construir una comunidad leal y mejorar tu alcance en las plataformas de redes sociales."
-        },
-        "howToCalculate": {
-          "title": "Cómo Calcular la Tasa de Engagement",
-          "intro": "Hay tres métodos comunes para calcular la tasa de engagement:",
-          "byFollowers": {
-            "formula": "Por Seguidores: (Total de Interacciones / Seguidores) × 100",
-            "bestFor": "Mejor para: Comparar cuentas de diferentes tamaños"
-          },
-          "byReach": {
-            "formula": "Por Alcance: (Total de Interacciones / Alcance) × 100",
-            "bestFor": "Mejor para: Entender la efectividad del contenido"
-          },
-          "byImpressions": {
-            "formula": "Por Impresiones: (Total de Interacciones / Impresiones) × 100",
-            "bestFor": "Mejor para: Medir la calidad del contenido"
-          }
-        },
-        "benchmarks": {
-          "title": "Benchmarks de la Industria por Plataforma",
-          "instagram": {
-            "title": "Instagram",
-            "average": "Promedio: 1-3%",
-            "good": "Bueno: 3-6% • Excelente: 6%+"
-          },
-          "tiktok": {
-            "title": "TikTok",
-            "average": "Promedio: 4-9%",
-            "good": "Bueno: 9-15% • Excelente: 15%+"
-          },
-          "linkedin": {
-            "title": "LinkedIn",
-            "average": "Promedio: 2-5%",
-            "good": "Bueno: 5-8% • Excelente: 8%+"
-          },
-          "twitter": {
-            "title": "X (Twitter)",
-            "average": "Promedio: 0.5-1%",
-            "good": "Bueno: 1-2% • Excelente: 2%+"
-          }
-        },
-        "tips": {
-          "title": "Consejos para Mejorar la Tasa de Engagement",
-          "items": [
-            "Publica consistentemente en los momentos óptimos cuando tu audiencia está más activa",
-            "Crea contenido de alta calidad y visualmente atractivo que agregue valor",
-            "Usa hashtags relevantes para aumentar la descubribilidad",
-            "Interactúa con tu audiencia respondiendo comentarios y mensajes",
-            "Experimenta con diferentes formatos de contenido (videos, carruseles, historias)",
-            "Haz preguntas y fomenta discusiones en tus captions",
-            "Colabora con otros creadores o marcas en tu nicho",
-            "Analiza tu contenido con mejor rendimiento y crea posts similares"
-          ]
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Tu tasa de engagement, y si es buena o no.",
+        "description": "Escribe tus números y la respuesta se actualiza sobre la marcha. La misma tasa se compara con todas las plataformas a la vez, porque un 2,5% está muy por encima de la mediana publicada en X y es solo normal en TikTok.",
+        "stats": {
+          "platformsKey": "Plataformas",
+          "signupKey": "Registro",
+          "runsKey": "Se ejecuta",
+          "signupValue": "Ninguno",
+          "runsValue": "En tu navegador"
         }
       },
       "component": {
-        "selectPlatform": "Seleccionar Plataforma",
-        "calculationMethod": "Método de Cálculo",
-        "byFollowers": "Por Seguidores",
-        "byReach": "Por Alcance",
-        "byImpressions": "Por Impresiones",
-        "totalEngagements": "Total de Interacciones",
-        "engagementsHelp": "Likes + Comentarios + Compartidos + Guardados",
-        "totalFollowers": "Total de Seguidores",
-        "followersDescription": "Número total de seguidores en tu cuenta",
-        "postReach": "Alcance del Post",
-        "reachDescription": "Número de cuentas únicas que vieron tu post",
-        "postImpressions": "Impresiones del Post",
-        "impressionsDescription": "Número total de veces que se mostró tu post",
-        "placeholderEngagements": "ej., 1250",
-        "placeholderDenominator": "ej., 50000",
-        "calculate": "Calcular Tasa de Engagement",
-        "reset": "Reiniciar",
-        "yourEngagementRate": "Tu Tasa de Engagement",
-        "forPlatform": "para {platform}",
-        "rating": "Calificación",
-        "ratingExcellent": "Excelente",
-        "ratingGood": "Bueno",
-        "ratingAverage": "Promedio",
-        "ratingNeedsImprovement": "Necesita Mejora",
-        "benchmarks": "Benchmarks",
-        "resultGood": "¡Excelente trabajo! Tu tasa de engagement es {rating} para {platform}. Continúa con las publicaciones consistentes y la interacción con la audiencia.",
-        "resultNeedsWork": "Tu tasa de engagement podría mejorar. Enfócate en publicar contenido de alta calidad, interactuar con tu audiencia y publicar en momentos óptimos.",
-        "platforms": {
-          "instagram": "Instagram",
-          "tiktok": "TikTok",
-          "linkedin": "LinkedIn",
-          "x": "X (Twitter)"
+        "step1": "01 · Plataforma",
+        "step2": "02 · Tus números",
+        "engagements": "Interacciones totales",
+        "engagementsHelp": "Me gusta + comentarios + compartidos + guardados",
+        "dividedBy": "Dividido entre",
+        "denominators": {
+          "followers": "Seguidores",
+          "reach": "Alcance",
+          "impressions": "Impresiones"
+        },
+        "denominatorWord": {
+          "followers": "seguidores",
+          "reach": "alcance",
+          "impressions": "impresiones"
+        },
+        "denominatorNote": "Los seguidores te comparan con cuentas de otro tamaño. El alcance y las impresiones te dicen si el contenido funcionó. Elijas el que elijas, mantenlo: los tres dan números muy distintos con los mismos datos.",
+        "yourRate": "Tu tasa de engagement",
+        "standing": {
+          "below": "Bajo la mediana",
+          "around": "En torno a la mediana",
+          "above": "Sobre la mediana",
+          "wellAbove": "Muy por encima"
+        },
+        "comparedTo": "en {platform}, medido por {denominator}",
+        "you": "Tú ·",
+        "median": "Mediana",
+        "readIt": "Cómo leerlo",
+        "ratioLine": "Eso es {times}× la mediana publicada de {rate}, que {publisher} mide como {definition}. La mediana es el único punto medido de esta escala; todo lo demás es distancia respecto a ella.",
+        "noBenchmark": "Ningún estudio de los que usamos publica una referencia de tasa de engagement para {platform}. Los dos estudios que hay detrás de esta página lo reportan en visualizaciones y no como tasa, así que no hay nada honesto con lo que comparar tu porcentaje.",
+        "noBenchmarkShort": "Sin referencia publicada para este denominador",
+        "unavailable": "No hay referencia publicada para {names} con este denominador.",
+        "table": {
+          "eyebrow": "La parte que se salta el resto de calculadoras",
+          "title": "El mismo {rate}, puntuado en todas las plataformas.",
+          "intro": "Una tasa solo significa algo junto a la red en la que se consiguió. Tu número no cambia; la mediana que hay debajo sí. Se muestran solo las plataformas cuya mediana se midió contra {denominator}.",
+          "platform": "Plataforma",
+          "median": "Mediana",
+          "against": "Tu tasa frente a ella",
+          "verdict": "Posición",
+          "note": "La barra llega hasta tres veces la mediana de cada plataforma; el bloque claro es la mediana y la línea oscura eres tú."
+        }
+      },
+      "formulas": {
+        "eyebrow": "Las tres fórmulas",
+        "title": "Tres denominadores, tres preguntas distintas.",
+        "items": [
+          {
+            "name": "Por seguidores",
+            "question": "¿Genero tanta interacción como cuentas de mi tamaño?",
+            "formula": "interacciones ÷ seguidores × 100",
+            "body": "El único que puedes calcular sobre otra persona, y por eso lo usan casi todas las referencias publicadas. También baja según creces, porque el denominador crece más rápido que el alcance."
+          },
+          {
+            "name": "Por alcance",
+            "question": "¿Funcionó esta publicación con quien la vio?",
+            "formula": "interacciones ÷ alcance × 100",
+            "body": "El alcance cuenta personas, no visualizaciones, así que es la lectura más justa del contenido en sí. También es mucho más alto que la cifra por seguidores: Buffer mide Instagram en 5,46% por alcance donde Socialinsider lo mide en 0,48% por seguidores."
+          },
+          {
+            "name": "Por impresiones",
+            "question": "¿Cuánto tuvo que trabajar la publicación?",
+            "formula": "interacciones ÷ impresiones × 100",
+            "body": "Las impresiones cuentan cada visualización, así que una persona que la ve cuatro veces cuenta cuatro veces. Siempre el más bajo de los tres, y el más honesto sobre cuánto espacio de feed ocupaste."
+          }
+        ],
+        "keepSameKey": "Mantén el mismo",
+        "keepSameBody": "Cambiar de denominador entre meses es la forma más habitual de reportar un crecimiento que no ha ocurrido."
+      },
+      "sources": {
+        "eyebrow": "De dónde salen estas referencias",
+        "intro": "Cada mediana de esta página está transcrita de un estudio publicado y ninguna es nuestra. Lee las definiciones: los estudios cuentan interacciones distintas y dividen entre cosas distintas, y por eso una plataforma puede aparecer dos veces con números muy diferentes.",
+        "publishedOn": "Publicado el {date}."
+      },
+      "about": {
+        "faq": {
+          "eyebrow": "FAQ",
+          "title": "Preguntas que la gente hace sobre el número.",
+          "items": [
+            {
+              "question": "¿Qué se considera una buena tasa de engagement?",
+              "answer": "Solo en relación con la red y el denominador. Socialinsider mide la mediana de Instagram en 0,48% por seguidores; Buffer la mide en 5,46% por alcance. La misma cuenta es las dos cosas, así que un número no significa nada hasta que dices a cuál te refieres."
+            },
+            {
+              "question": "¿Qué denominador debería usar?",
+              "answer": "Seguidores si quieres compararte con otras cuentas, porque es lo que usan casi todas las referencias publicadas. Alcance si quieres juzgar la publicación y no la cuenta. Elijas el que elijas, mantenlo: los tres dan números muy distintos con los mismos datos."
+            },
+            {
+              "question": "¿Por qué baja mi tasa según gano seguidores?",
+              "answer": "Porque el denominador crece más rápido que el alcance. Toda cuenta acumula seguidores inactivos y esa proporción crece con el tiempo. Mira las interacciones totales junto a la tasa, o el mejor mes de tu vida parecerá una caída."
+            },
+            {
+              "question": "¿Qué acciones cuentan como interacción?",
+              "answer": "Depende de quién cuente, y por eso esta página muestra la definición de cada estudio junto a su número. Socialinsider cuenta me gusta y comentarios en Instagram pero suma compartidos y guardados en TikTok; la cifra de LinkedIn de Buffer incluye clics. Haz coincidir la definición o la comparación no vale nada."
+            },
+            {
+              "question": "¿Por qué no hay referencia para YouTube?",
+              "answer": "Porque ninguno de los estudios publica una. Los dos reportan YouTube en visualizaciones y no como tasa de engagement: Buffer da una mediana de unas 268 visualizaciones para los Shorts. En lugar de compararte con un número que nadie ha medido, esta página lo dice."
+            },
+            {
+              "question": "¿Puede Antwork medir esto por mí?",
+              "answer": "Sí. Antwork registra la interacción de cada publicación que publica en las ocho redes y reporta la tasa a lo largo del tiempo, así que lees una tendencia en lugar de recalcular publicación a publicación."
+            }
+          ]
+        }
+      },
+      "cta": {
+        "bottom": {
+          "title": "Deja de recalcularlo a mano.",
+          "description": "Antwork mide la interacción de cada publicación que publica, en las ocho redes, y reporta la tasa como tendencia. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empezar gratis"
         }
       }
     },

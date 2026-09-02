@@ -5815,123 +5815,135 @@
     },
     "engagementCalculator": {
       "title": "Engagement Rate Calculator",
-      "description": "Calculate engagement rates for Instagram, TikTok, LinkedIn, and X. Compare against industry benchmarks.",
+      "description": "Calculate your engagement rate and see it scored against published benchmarks for every platform at once.",
       "meta": {
         "title": "Engagement Rate Calculator for Instagram, TikTok, LinkedIn & X | Antwork",
-        "description": "Free engagement rate calculator for Instagram, TikTok, LinkedIn, and X. Enter your followers, likes, and comments to get your engagement rate and see how it compares to industry benchmarks. No signup."
+        "description": "Free engagement rate calculator. Enter your numbers and see the result scored against published medians from Socialinsider and Buffer, on every platform at once. No signup."
       },
       "hero": {
-        "badge": "Free Tool",
-        "title": "Engagement Rate Calculator",
-        "description": "Work out your engagement rate in seconds and see how it compares to industry benchmarks for Instagram, TikTok, LinkedIn, and X."
-      },
-      "cta": {
-        "compact": "Want better engagement? Get AI content that drives real results.",
-        "title": "Ready to boost your engagement?",
-        "description": "Antwork's AI creates content specifically designed to drive engagement and grow your audience on auto-pilot.",
-        "topCompact": {
-          "title": "Track Engagement Automatically",
-          "description": "Antwork users track engagement automatically across all platforms",
-          "ctaText": "Start Free"
-        },
-        "bottom": {
-          "title": "Ready to Boost Your Engagement?",
-          "description": "Antwork helps you schedule posts at optimal times, generate engaging content with AI, and track performance across all platforms automatically.",
-          "ctaText": "Start Free"
-        }
-      },
-      "about": {
-        "whatIs": {
-          "title": "What is Engagement Rate?",
-          "paragraph1": "Engagement rate is a metric used to assess the level of interaction on your social media content. It measures how actively your audience engages with your posts through likes, comments, shares, and saves.",
-          "paragraph2": "A higher engagement rate indicates that your content resonates with your audience and encourages interaction, which is crucial for building a loyal community and improving your reach on social media platforms."
-        },
-        "howToCalculate": {
-          "title": "How to Calculate Engagement Rate",
-          "intro": "There are three common methods to calculate engagement rate:",
-          "byFollowers": {
-            "formula": "By Followers: (Total Engagements / Followers) × 100",
-            "bestFor": "Best for: Comparing accounts of different sizes"
-          },
-          "byReach": {
-            "formula": "By Reach: (Total Engagements / Reach) × 100",
-            "bestFor": "Best for: Understanding content effectiveness"
-          },
-          "byImpressions": {
-            "formula": "By Impressions: (Total Engagements / Impressions) × 100",
-            "bestFor": "Best for: Measuring content quality"
-          }
-        },
-        "benchmarks": {
-          "title": "Industry Benchmarks by Platform",
-          "instagram": {
-            "title": "Instagram",
-            "average": "Average: 1-3%",
-            "good": "Good: 3-6% • Excellent: 6%+"
-          },
-          "tiktok": {
-            "title": "TikTok",
-            "average": "Average: 4-9%",
-            "good": "Good: 9-15% • Excellent: 15%+"
-          },
-          "linkedin": {
-            "title": "LinkedIn",
-            "average": "Average: 2-5%",
-            "good": "Good: 5-8% • Excellent: 8%+"
-          },
-          "twitter": {
-            "title": "X (Twitter)",
-            "average": "Average: 0.5-1%",
-            "good": "Good: 1-2% • Excellent: 2%+"
-          }
-        },
-        "tips": {
-          "title": "Tips to Improve Engagement Rate",
-          "items": [
-            "Post consistently at optimal times when your audience is most active",
-            "Create high-quality, visually appealing content that adds value",
-            "Use relevant hashtags to increase discoverability",
-            "Engage with your audience by responding to comments and messages",
-            "Experiment with different content formats (videos, carousels, stories)",
-            "Ask questions and encourage discussions in your captions",
-            "Collaborate with other creators or brands in your niche",
-            "Analyze your top-performing content and create similar posts"
-          ]
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Your engagement rate, and whether it is any good.",
+        "description": "Type your numbers and the answer updates as you go. The same rate is scored against every platform at once, because 2.5% is far above the published median on X and only average on TikTok.",
+        "stats": {
+          "platformsKey": "Platforms",
+          "signupKey": "Signup",
+          "runsKey": "Runs",
+          "signupValue": "None",
+          "runsValue": "In your browser"
         }
       },
       "component": {
-        "selectPlatform": "Select Platform",
-        "calculationMethod": "Calculation Method",
-        "byFollowers": "By Followers",
-        "byReach": "By Reach",
-        "byImpressions": "By Impressions",
-        "totalEngagements": "Total Engagements",
-        "engagementsHelp": "Likes + Comments + Shares + Saves",
-        "totalFollowers": "Total Followers",
-        "followersDescription": "Total number of followers on your account",
-        "postReach": "Post Reach",
-        "reachDescription": "Number of unique accounts that saw your post",
-        "postImpressions": "Post Impressions",
-        "impressionsDescription": "Total number of times your post was displayed",
-        "placeholderEngagements": "e.g., 1250",
-        "placeholderDenominator": "e.g., 50000",
-        "calculate": "Calculate Engagement Rate",
-        "reset": "Reset",
-        "yourEngagementRate": "Your Engagement Rate",
-        "forPlatform": "for {platform}",
-        "rating": "Rating",
-        "ratingExcellent": "Excellent",
-        "ratingGood": "Good",
-        "ratingAverage": "Average",
-        "ratingNeedsImprovement": "Needs Improvement",
-        "benchmarks": "Benchmarks",
-        "resultGood": "Great job! Your engagement rate is {rating} for {platform}. Keep up the consistent posting and audience interaction.",
-        "resultNeedsWork": "Your engagement rate could be improved. Focus on posting high-quality content, engaging with your audience, and posting at optimal times.",
-        "platforms": {
-          "instagram": "Instagram",
-          "tiktok": "TikTok",
-          "linkedin": "LinkedIn",
-          "x": "X (Twitter)"
+        "step1": "01 · Platform",
+        "step2": "02 · Your numbers",
+        "engagements": "Total engagements",
+        "engagementsHelp": "Likes + comments + shares + saves",
+        "dividedBy": "Divided by",
+        "denominators": {
+          "followers": "Followers",
+          "reach": "Reach",
+          "impressions": "Impressions"
+        },
+        "denominatorWord": {
+          "followers": "followers",
+          "reach": "reach",
+          "impressions": "impressions"
+        },
+        "denominatorNote": "Followers compares you to accounts of a different size. Reach and impressions tell you whether the content worked. Whichever you pick, keep it: the three produce very different numbers from identical data.",
+        "yourRate": "Your engagement rate",
+        "standing": {
+          "below": "Below median",
+          "around": "Around median",
+          "above": "Above median",
+          "wellAbove": "Well above median"
+        },
+        "comparedTo": "on {platform}, measured by {denominator}",
+        "you": "You ·",
+        "median": "Median",
+        "readIt": "How to read it",
+        "ratioLine": "That is {times}× the published median of {rate}, which {publisher} measures as {definition}. The median is the only measured point on this scale — everything else is distance from it.",
+        "noBenchmark": "No study we trust publishes an engagement-rate benchmark for {platform}. Both of the studies behind this page report it in views rather than as a rate, so there is nothing honest to compare your percentage against.",
+        "noBenchmarkShort": "No published benchmark for this denominator",
+        "unavailable": "No published benchmark for {names} with this denominator.",
+        "table": {
+          "eyebrow": "The part every other calculator skips",
+          "title": "The same {rate}, scored on every platform.",
+          "intro": "A rate only means something next to the network it was earned on. Your number stays fixed; the median underneath it moves. Showing only the platforms whose median was measured against {denominator}.",
+          "platform": "Platform",
+          "median": "Median",
+          "against": "Your rate against it",
+          "verdict": "Standing",
+          "note": "The bar runs to three times each platform's median; the pale block is the median itself and the dark line is you."
+        }
+      },
+      "formulas": {
+        "eyebrow": "The three formulas",
+        "title": "Three denominators, three different questions.",
+        "items": [
+          {
+            "name": "By followers",
+            "question": "Am I as engaging as accounts my size?",
+            "formula": "engagements ÷ followers × 100",
+            "body": "The only one you can work out about someone else, which is why most published benchmarks use it. It also falls as you grow, because the denominator grows faster than reach does."
+          },
+          {
+            "name": "By reach",
+            "question": "Did this post work on the people who saw it?",
+            "formula": "engagements ÷ reach × 100",
+            "body": "Reach counts people, not views, so this is the fairest read of the content itself. It is also much higher than the followers figure: Buffer measures Instagram at 5.46% by reach where Socialinsider measures 0.48% by followers."
+          },
+          {
+            "name": "By impressions",
+            "question": "How hard did the post have to work?",
+            "formula": "engagements ÷ impressions × 100",
+            "body": "Impressions count every view, so one person seeing a post four times counts four times. Always the lowest of the three, and the most honest about how much feed space you used."
+          }
+        ],
+        "keepSameKey": "Keep the same one",
+        "keepSameBody": "Switching denominator between months is the most common way to report growth that did not happen."
+      },
+      "sources": {
+        "eyebrow": "Where these benchmarks come from",
+        "intro": "Every median on this page is transcribed from a published study, and none of it is ours. Read the definitions: the studies count different interactions and divide by different things, which is why a platform can appear twice with very different numbers.",
+        "publishedOn": "Published {date}."
+      },
+      "about": {
+        "faq": {
+          "eyebrow": "FAQ",
+          "title": "Questions people ask about the number.",
+          "items": [
+            {
+              "question": "What counts as a good engagement rate?",
+              "answer": "Only relative to the network and the denominator. Socialinsider measures the Instagram median at 0.48% by followers; Buffer measures it at 5.46% by reach. The same account is both, so a number is meaningless until you say which one you mean."
+            },
+            {
+              "question": "Which denominator should I use?",
+              "answer": "Followers if you want to compare yourself to other accounts, because that is what most published benchmarks use. Reach if you want to judge the post rather than the account. Whichever you pick, keep it — the three produce very different numbers from identical data."
+            },
+            {
+              "question": "Why does my rate drop as I gain followers?",
+              "answer": "Because the denominator grows faster than the reach does. Every account accumulates dormant followers, and that share grows over time. Watch total engagements alongside the rate, or the healthiest month of your life will look like a decline."
+            },
+            {
+              "question": "What actions count as an engagement?",
+              "answer": "It depends on who is counting, which is why this page prints each study's definition next to its number. Socialinsider counts likes and comments on Instagram but adds shares and saves on TikTok; Buffer's LinkedIn figure includes clicks. Match the definition or the comparison is meaningless."
+            },
+            {
+              "question": "Why is there no benchmark for YouTube?",
+              "answer": "Because neither study publishes one. Both report YouTube in views rather than as an engagement rate — Buffer gives a median of about 268 views for Shorts. Rather than score you against a number nobody measured, this page says so."
+            },
+            {
+              "question": "Can Antwork track this for me?",
+              "answer": "Yes. Antwork records engagement on every post it publishes across all eight networks and reports the rate over time, so you are reading a trend rather than recalculating one post at a time."
+            }
+          ]
+        }
+      },
+      "cta": {
+        "bottom": {
+          "title": "Stop recalculating it by hand.",
+          "description": "Antwork measures engagement on every post it publishes, on all eight networks, and reports the rate as a trend. Two accounts free, no card.",
+          "ctaText": "Start free"
         }
       }
     },
