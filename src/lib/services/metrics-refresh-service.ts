@@ -3,6 +3,7 @@ import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/l
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
+import { REFRESH_TIERS } from '@/lib/metrics/refresh-cadence';
 import { log } from '@/lib/log';
 import {
   CUMULATIVE_METRIC_FIELDS,
@@ -204,11 +205,10 @@ export function applyMonotonicGuard(
  * Thresholds sit slightly under their nominal cadence so a tick that runs a few
  * minutes late does not skip a whole period.
  */
-const REFRESH_TIERS: Array<{ maxAgeDays: number; minIntervalMs: number }> = [
-  { maxAgeDays: 2, minIntervalMs: 0 },                 // every tick (4x/day)
-  { maxAgeDays: 7, minIntervalMs: 20 * 60 * 60 * 1000 }, // ~daily
-  { maxAgeDays: Infinity, minIntervalMs: 68 * 60 * 60 * 1000 }, // ~every 3 days
-];
+// Moved to `@/lib/metrics/refresh-cadence` so the Performance card can caption
+// itself with the SAME ladder the cron runs on. A client component cannot import
+// this module (firebase-admin), and a second copy of the numbers would let the UI
+// promise a cadence the cron does not keep.
 
 /**
  * Decide whether a post is due for a metrics refresh on this tick.

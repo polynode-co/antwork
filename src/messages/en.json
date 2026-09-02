@@ -2866,8 +2866,6 @@
       "disconnected": "disconnected"
     },
     "syncedAt": "Synced {at}",
-    "staleCounters": "Oldest counter {date}",
-    "staleCountersHint": "Metrics stop refreshing once a post ages out of the refresh window, so older posts in this range keep their last reading.",
     "kpi": {
       "impressions": "IMPRESSIONS",
       "engagements": "ENGAGEMENTS",
@@ -3925,7 +3923,13 @@
       "timelineCreated": "Created",
       "timelineScheduled": "Scheduled",
       "timelinePublished": "Published",
-      "timelineSynced": "Metrics synced"
+      "timelineSynced": "Metrics synced",
+      "refreshCadence": {
+        "sixHourly": "Updates every 6 hours",
+        "daily": "Updates about once a day",
+        "everyThreeDays": "Updates about every 3 days",
+        "ended": "No longer updating — posts stop refreshing after 30 days"
+      }
     },
     "metrics": {
       "likes": "Likes",

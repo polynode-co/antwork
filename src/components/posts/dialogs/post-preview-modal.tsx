@@ -31,6 +31,7 @@ import {
   formatMetricNumber,
 } from '@/components/posts/shared/table-utils'
 import { getImageUrl } from '@/lib/image-utils'
+import { refreshCadence } from '@/lib/metrics/refresh-cadence'
 import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
@@ -59,13 +60,52 @@ interface PostPreviewModalProps {
   platform?: string
 }
 
-const toDate = (timestamp: Date | string | { toDate: () => Date; seconds?: number } | { seconds: number } | null | undefined): Date => {
-  if (!timestamp) return new Date()
-  if (timestamp instanceof Date) return timestamp
-  if (typeof timestamp === 'string') return new Date(timestamp)
-  if (typeof timestamp === 'object' && 'toDate' in timestamp && typeof timestamp.toDate === 'function') return timestamp.toDate()
-  if (typeof timestamp === 'object' && 'seconds' in timestamp && typeof timestamp.seconds === 'number') return new Date(timestamp.seconds * 1000)
-  return new Date()
+/**
+ * Coerce whatever shape a timestamp arrives in, or give up honestly.
+ *
+ * Returns NULL when it cannot read the value. It used to return `new Date()` on
+ * both the missing and the unrecognised branch, which meant the Performance
+ * card's "Synced" line and the "Metrics synced" timeline row rendered the moment
+ * the modal was opened — every post looked freshly synced, always, and the
+ * clock moved every time you reopened it.
+ *
+ * The unrecognised shape was real and specific: a Firestore Admin timestamp that
+ * has been through JSON serialisation arrives as `{_seconds, _nanoseconds}`. The
+ * underscore is the whole bug — `'seconds' in timestamp` is false, so it fell to
+ * the default. `database-service.ts` and two API routes already handle `_seconds`;
+ * this helper was the copy that did not.
+ *
+ * Never reintroduce a `new Date()` fallback here. A missing timestamp must render
+ * as absent, not as now: "we have no reading" and "we read it this second" are
+ * opposite facts, and defaulting to now asserts the more reassuring one.
+ */
+const toDate = (
+  timestamp:
+    | Date
+    | string
+    | { toDate: () => Date; seconds?: number }
+    | { seconds: number }
+    | { _seconds: number }
+    | null
+    | undefined
+): Date | null => {
+  if (!timestamp) return null
+  if (timestamp instanceof Date) return Number.isNaN(timestamp.getTime()) ? null : timestamp
+  if (typeof timestamp === 'string') {
+    const parsed = new Date(timestamp)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+  }
+  if (typeof timestamp === 'object' && 'toDate' in timestamp && typeof timestamp.toDate === 'function') {
+    return timestamp.toDate()
+  }
+  if (typeof timestamp === 'object' && 'seconds' in timestamp && typeof timestamp.seconds === 'number') {
+    return new Date(timestamp.seconds * 1000)
+  }
+  // The JSON-serialised Admin SDK shape. See the note above.
+  if (typeof timestamp === 'object' && '_seconds' in timestamp && typeof timestamp._seconds === 'number') {
+    return new Date(timestamp._seconds * 1000)
+  }
+  return null
 }
 
 /** A mono section label — the same one the compose panels and settings use. */
@@ -87,7 +127,11 @@ function SectionMeta({ children }: { children: React.ReactNode }) {
 }
 
 /** One row of the timeline: dot, what happened, when. */
-function TimelineRow({ label, value, active }: { label: string; value: string; active?: boolean }) {
+// `value` is nullable because `stamp` now returns null for a timestamp it cannot
+// read. A row with no date is not worth drawing, and drawing one with a
+// stand-in date would put an invented fact next to three real ones.
+function TimelineRow({ label, value, active }: { label: string; value: string | null; active?: boolean }) {
+  if (!value) return null
   return (
     <div className="flex items-center gap-[11px]">
       <span className={cn('w-[6px] h-[6px] shrink-0 rounded-full', active ? 'bg-flame' : 'bg-[#D8D3C9]')} />
@@ -267,18 +311,32 @@ export function PostPreviewModal({
   }
 
   const dateLocale = locale === 'es' ? 'es-ES' : 'en-US'
+  // Both return null rather than a placeholder date when the value is unreadable.
+  // Every call site already guards on the underlying field, so a null here means
+  // the field was present but malformed — render nothing rather than a number
+  // that looks like a real reading.
   const stamp = (value: Parameters<typeof toDate>[0]) => {
     const d = toDate(value)
+    if (!d) return null
     const date = d.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })
     const time = d.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })
     return `${date} · ${time}`
   }
   const longStamp = (value: Parameters<typeof toDate>[0]) => {
     const d = toDate(value)
+    if (!d) return null
     const date = d.toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
     const time = d.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
     return `${date} · ${time}`
   }
+
+  // Rendered only when the stored value actually parses. `metricsUpdatedAt`
+  // being present is not enough — it arrives JSON-serialised from the API as
+  // `{_seconds}`, and reading it wrongly is what used to print the current time.
+  const syncedStamp = stamp(post.metricsUpdatedAt)
+
+  // What the reader can expect next, from the cron's own age ladder.
+  const cadence = refreshCadence(toDate(post.publishedAt))
 
   // The dialog opens on a list where every row says "Post details", so the
   // title is the post itself: its first line, which is the hook the user wrote.
@@ -292,14 +350,19 @@ export function PostPreviewModal({
     : computedStatus === 'scheduled' ? 'bg-ink'
     : 'bg-[#8C857D]'
 
-  const whenLine =
-    computedStatus === 'published'
-      ? tDetails('whenPublished', { datetime: longStamp(post.publishedAt || post.scheduledFor) })
-      : computedStatus === 'failed'
-      ? tDetails('whenFailed', { datetime: longStamp(post.scheduledFor) })
-      : computedStatus === 'draft'
-      ? tDetails('whenDraft', { datetime: longStamp(post.createdAt) })
-      : tDetails('whenScheduled', { datetime: longStamp(post.scheduledFor) })
+  // Resolve the date first, then build the sentence — `longStamp` can return
+  // null, and a "Published <invented date>" line is worse than no line.
+  const whenKey =
+    computedStatus === 'published' ? 'whenPublished'
+    : computedStatus === 'failed' ? 'whenFailed'
+    : computedStatus === 'draft' ? 'whenDraft'
+    : 'whenScheduled'
+  const whenDatetime = longStamp(
+    computedStatus === 'published' ? post.publishedAt || post.scheduledFor
+    : computedStatus === 'draft' ? post.createdAt
+    : post.scheduledFor
+  )
+  const whenLine = whenDatetime ? tDetails(whenKey, { datetime: whenDatetime }) : null
 
   // Metrics live under the platform being shown. The `Object.values(...)[0]`
   // fallback applies ONLY when no platform was asked for — with an explicit
@@ -405,7 +468,7 @@ export function PostPreviewModal({
                 ? `@${(account.accountHandle || account.accountName).replace(/^@/, '')}`
                 : platformName || tDetails('noPlatforms')}
             </span>
-            <span className="font-mono text-[10.5px] text-ink-muted">{whenLine}</span>
+            {whenLine && <span className="font-mono text-[10.5px] text-ink-muted">{whenLine}</span>}
           </div>
           {publishedUrl && (
             <a
@@ -566,8 +629,8 @@ export function PostPreviewModal({
               <div className="bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
                 <div className="flex items-center justify-between gap-3 px-4 py-3 bg-band border-b-[1.5px] border-ink">
                   <SectionLabel>{tDetails('performance')}</SectionLabel>
-                  {post.metricsUpdatedAt && (
-                    <SectionMeta>{tDetails('syncedAt', { time: stamp(post.metricsUpdatedAt) })}</SectionMeta>
+                  {syncedStamp && (
+                    <SectionMeta>{tDetails('syncedAt', { time: syncedStamp })}</SectionMeta>
                   )}
                 </div>
                 <div className="flex flex-col gap-4 p-[18px]">
@@ -619,6 +682,18 @@ export function PostPreviewModal({
                       {tDetails('metricsComingSoon')}
                     </span>
                   )}
+
+                  {/*
+                    When these numbers will move next. The cron ticks 6-hourly but
+                    tiers by post age, so a flat "every 6 hours" would be true only
+                    for the first two days — this reads the same ladder the cron
+                    runs on. See `@/lib/metrics/refresh-cadence`.
+                  */}
+                  {cadence && (
+                    <span className="font-sans text-[11.5px] leading-4 text-ink-muted">
+                      {tDetails(`refreshCadence.${cadence}`)}
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -641,8 +716,8 @@ export function PostPreviewModal({
                   active={computedStatus === 'scheduled'}
                 />
               )}
-              {post.metricsUpdatedAt && (
-                <TimelineRow label={tDetails('timelineSynced')} value={stamp(post.metricsUpdatedAt)} />
+              {syncedStamp && (
+                <TimelineRow label={tDetails('timelineSynced')} value={syncedStamp} />
               )}
             </div>
           </div>

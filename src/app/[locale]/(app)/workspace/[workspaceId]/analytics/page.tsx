@@ -183,44 +183,31 @@ export default function AnalyticsPage() {
     }, 100)
   }
 
-  // Two different facts, and conflating them is what made this badge wrong.
+  // The NEWEST read in the window — when these numbers were last actually
+  // refreshed, which is what the "Synced" label claims.
   //
-  // `syncedAt` is the NEWEST read in the window — when these numbers were last
-  // actually refreshed, which is what the "Synced" label claims. `oldestAsOf`
-  // is the stalest counter, which is worth saying but is not a sync time.
+  // Never the oldest. This badge once showed the stalest stamp: the cron only
+  // queries posts inside its `maxAgeDays` window, so a post's `fetchedAt`
+  // freezes permanently once it ages out, and the default range here is wider
+  // than that window — so the badge pinned itself to a frozen post and never
+  // moved. On prd it read 87 days stale while the cron had in fact refreshed at
+  // 06:00 that morning.
   //
-  // This used to show the oldest stamp under the "Synced" label. The refresh
-  // cron only queries posts published inside its `maxAgeDays` window, so a
-  // post's `fetchedAt` freezes permanently once it ages out — and the default
-  // range here is wider than that window, so the badge was pinned to a frozen
-  // post and never moved. On prd it read 87 days stale while the cron had in
-  // fact refreshed at 06:00 that morning.
+  // The stalest stamp was then shown separately as an "Oldest counter" badge,
+  // removed 2026-09-02: it needed a tooltip to mean anything, and the fact it
+  // was reaching for — that a post stops refreshing once it ages out — now
+  // belongs on the post itself, where the reader is looking at the frozen
+  // number. See `refreshCadence` in the post details modal.
   //
   // Note this is deliberately NOT "when did the cron last run". For a range
   // that is entirely in the past the cron runs on schedule and touches nothing
   // in view, so its run time would be a lie about these numbers; the newest
   // stamp in the window is the truth, and it equals the cron's last run
   // whenever the window holds a post the cron still refreshes.
-  const { syncedAt, oldestAsOf } = React.useMemo(() => {
-    const platforms = data?.platforms ?? []
-    const newest = platforms.map((p) => p.syncedAt).filter(Boolean) as string[]
-    const oldest = platforms.map((p) => p.oldestAsOf).filter(Boolean) as string[]
-    return {
-      syncedAt: newest.length ? newest.reduce((a, b) => (b > a ? b : a)) : null,
-      oldestAsOf: oldest.length ? oldest.reduce((a, b) => (b < a ? b : a)) : null,
-    }
+  const syncedAt = React.useMemo(() => {
+    const newest = (data?.platforms ?? []).map((p) => p.syncedAt).filter(Boolean) as string[]
+    return newest.length ? newest.reduce((a, b) => (b > a ? b : a)) : null
   }, [data])
-
-  // Only when the gap is real. The cron re-reads a post inside its window at
-  // worst every ~3 days (`REFRESH_TIERS`), so a spread under a week is just
-  // healthy tiering and saying so on every view would be noise. A wider gap
-  // means something in this range has aged out and stopped updating for good,
-  // which is the thing that explains why a total looks frozen.
-  const staleGapDays =
-    syncedAt && oldestAsOf
-      ? (new Date(syncedAt).getTime() - new Date(oldestAsOf).getTime()) / 86_400_000
-      : 0
-  const showStale = staleGapDays > 7
 
   if (loading || !currentWorkspace) {
     return <BrandedLoading variant="fullscreen" />
@@ -257,14 +244,6 @@ export default function AnalyticsPage() {
               <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-ink-muted">
                 {t('syncedAt', { at: new Date(syncedAt).toLocaleString() })}
               </span>
-            </span>
-          )}
-          {showStale && oldestAsOf && (
-            <span
-              className="font-mono text-[10px] font-semibold tracking-[0.08em] text-ink-muted/70"
-              title={t('staleCountersHint')}
-            >
-              {t('staleCounters', { date: new Date(oldestAsOf).toLocaleDateString() })}
             </span>
           )}
         </div>

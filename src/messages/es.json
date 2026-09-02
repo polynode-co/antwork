@@ -2866,8 +2866,6 @@
       "disconnected": "desconectada"
     },
     "syncedAt": "Actualizado {at}",
-    "staleCounters": "Contador más antiguo {date}",
-    "staleCountersHint": "Las métricas dejan de actualizarse cuando una publicación sale de la ventana de refresco, así que las publicaciones más antiguas de este rango conservan su última lectura.",
     "kpi": {
       "impressions": "IMPRESIONES",
       "engagements": "INTERACCIONES",
@@ -3925,7 +3923,13 @@
       "timelineCreated": "Creado",
       "timelineScheduled": "Programado",
       "timelinePublished": "Publicado",
-      "timelineSynced": "Métricas sincronizadas"
+      "timelineSynced": "Métricas sincronizadas",
+      "refreshCadence": {
+        "sixHourly": "Se actualiza cada 6 horas",
+        "daily": "Se actualiza una vez al día aproximadamente",
+        "everyThreeDays": "Se actualiza cada 3 días aproximadamente",
+        "ended": "Ya no se actualiza. Las publicaciones dejan de refrescarse a los 30 días"
+      }
     },
     "metrics": {
       "likes": "Me gusta",
