@@ -61,6 +61,13 @@ class CloudLoggingFormatter(logging.Formatter):
         # in the payload, which is what makes a traceback readable in the UI.
         if record.exc_info:
             entry["message"] = f"{entry['message']}\n{self.formatException(record.exc_info)}"
+            # The same predicate the PostHog bridge uses to decide what becomes
+            # an `$exception` (app/analytics/errors.py). Emitted as its own
+            # field so a Cloud Logging filter can select exactly that
+            # population: without it the only way to find a record carrying a
+            # traceback is to match the word "Traceback" inside `message`,
+            # which is a formatting detail rather than a fact about the record.
+            entry["exception"] = True
 
         entry["logging.googleapis.com/sourceLocation"] = {
             "file": record.pathname,

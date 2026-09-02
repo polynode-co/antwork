@@ -320,6 +320,47 @@ describe('publish path observability', () => {
     expect(present).toBe(true);
   });
 
+  it('alerts on our own code failing, from both surfaces', () => {
+    // The $exception tier had no notification path at all: those failures went
+    // to PostHog and nowhere else, and PostHog's only error-tracking
+    // destination has been disabled since the day it was made. PostHog cannot
+    // email one either — template-email is internal and sendEmail is reserved.
+    expect(metrics).toContain('server_error_count');
+    // Next.js writes this before it contacts PostHog, so the metric survives
+    // PostHog being down.
+    expect(metrics).toContain('jsonPayload.message=\\"server error\\"');
+    // agent-service: the bridge's own predicate, as a field rather than the
+    // word "Traceback" inside a message.
+    expect(metrics).toContain('jsonPayload.exception=true');
+
+    // `app.` only. The Cloud Trace exporter logs tracebacks of its own, and
+    // uvicorn.error carries the high-volume ASGI lines.
+    // Escaping guard, because getting this wrong fails silently: the metric
+    // would simply match nothing and the alert would never fire. Cloud Logging
+    // does NOT unescape `\\` inside a filter string, so the file must hold one
+    // escaped backslash (rendering to `^app\\.`) and not two. Verified against
+    // prd both ways on 2026-09-02: two backslashes returned zero rows, one
+    // matched app.main.
+    const scopeLine = metrics.split('\n').find((l) => l.includes('scope=~')) ?? '';
+    expect(scopeLine).toContain(String.raw`^app\\.`);
+    expect(scopeLine).not.toContain(String.raw`^app\\\\.`);
+    const py = read('agent-service/app/logging_config.py');
+    expect(py).toContain('entry["exception"] = True');
+    expect(py.indexOf('entry["exception"] = True')).toBeGreaterThan(
+      py.indexOf('if record.exc_info:'),
+    );
+  });
+
+  it('treats one server error as news, not a rate to tolerate', () => {
+    // A real defect can produce only a few errors an hour, so a `> N per hour`
+    // rate would miss it.
+    const block = tf.slice(tf.indexOf('resource "google_monitoring_alert_policy" "server_errors"'));
+    expect(/threshold_value\s*=\s*0\b/.test(block)).toBe(true);
+    // Grouped, so a second broken scope is not masked by an open incident on
+    // the first.
+    expect(block).toContain('metric.label.scope');
+  });
+
   it('measures posts stuck past their slot', () => {
     // The only signal that covers a task never enqueued, or every attempt
     // failing before the route could mark the post failed.

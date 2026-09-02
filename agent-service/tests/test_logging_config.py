@@ -89,6 +89,27 @@ class TestPayload:
         assert "ValueError: boom" in out["message"]
         assert "Traceback" in out["message"]
 
+    def test_exception_records_are_flagged_for_the_metric(self):
+        # `server_error_count` in terraform/app/logging_metrics.tf selects on
+        # this field. Matching the word "Traceback" inside `message` would work
+        # today but keys an alert to a formatting detail; this is the same
+        # predicate the PostHog bridge uses to decide what becomes an
+        # `$exception`.
+        try:
+            raise ValueError("boom")
+        except ValueError:
+            import sys
+
+            out = _render(_record(logging.ERROR, exc_info=sys.exc_info()))
+        assert out["exception"] is True
+
+    def test_plain_errors_are_not_flagged(self):
+        # The discriminator that keeps the alert quiet. app.main logs a bare
+        # `logger.error` for every MCP request that ends without a response,
+        # and none of those is an exception.
+        out = _render(_record(logging.ERROR))
+        assert "exception" not in out
+
     def test_source_location_is_reported(self):
         out = _render(_record(logging.INFO))
         assert out["logging.googleapis.com/sourceLocation"]["function"] == "create_post"
