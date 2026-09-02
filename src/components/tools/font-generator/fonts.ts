@@ -1,190 +1,171 @@
 /**
- * The Unicode transform tables, and the count the page advertises.
+ * The styled alphabets, written out rather than computed.
  *
- * Deliberately NOT inside `generator.tsx`. That file is `'use client'`, and a
- * server component importing a plain value out of a client module does not get
- * the value — it gets a client-reference proxy, a function that throws when
- * called. `String(proxy)` stringifies the function source instead of failing,
- * so the page rendered a 2,000px-wide error message inside a stat and pushed
- * every other element off screen. It type-checked and threw nothing.
+ * ## Why literals, not offsets
  *
- * Data that both sides need lives in a module neither side owns.
+ * This table used to derive each character arithmetically and call
+ * `String.fromCharCode`. That function takes its argument modulo 65536, and
+ * every alphabet here lives in Mathematical Alphanumeric Symbols from U+1D400
+ * up — above the BMP. So `fromCharCode(0x1D400)` silently returned U+D400, a
+ * Hangul syllable, and the tool rendered Korean instead of styled Latin for
+ * every style. Valid strings, no error, wrong alphabet.
+ *
+ * Switching to `fromCodePoint` fixed the wrap and exposed three more faults the
+ * arithmetic had been hiding: `fraktur` and `sansSerif` pointed at the wrong
+ * blocks (double-struck and sans-serif *italic* respectively), `squared` was
+ * offset onto the wrong letters entirely, and no offset can express the
+ * "letterlike holes" — the dozen characters Unicode did not duplicate into
+ * these blocks because they already existed elsewhere, so script B is ℬ at
+ * U+212C and fraktur C is ℭ at U+212D, not where counting would put them.
+ *
+ * Written out, every glyph is visible in review and every one is checked by
+ * `font-generator.test.ts` to be an assigned code point in the right block.
+ *
+ * ## Not in `generator.tsx`
+ *
+ * That file is `'use client'`, and a server component importing a plain value
+ * out of a client module gets a proxy that stringifies to an error message
+ * rather than the value. Shared data lives in a module neither side owns.
  */
-export const fonts = {
+
+export interface FontStyle {
+  /** English name, rendered in its own style as the card label. */
+  label: string;
+  /** 26 characters, A-Z. */
+  upper: string;
+  /** 26 characters, a-z. */
+  lower: string;
+  /** 10 characters, 0-9. */
+  digits: string;
+}
+
+const A = 'A'.codePointAt(0)!;
+const Z = 'Z'.codePointAt(0)!;
+const a = 'a'.codePointAt(0)!;
+const z = 'z'.codePointAt(0)!;
+const ZERO = '0'.codePointAt(0)!;
+const NINE = '9'.codePointAt(0)!;
+
+export const fonts: Record<string, FontStyle> = {
   bold: {
-    name: '𝗕𝗼𝗹𝗱',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 119743); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 119737); // a-z
-      if (code >= 48 && code <= 57) return String.fromCharCode(code + 120734); // 0-9
-      return char;
-    },
+    label: 'Bold',
+    upper: '𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙',
+    lower: '𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳',
+    digits: '𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗',
   },
   italic: {
-    name: '𝘐𝘵𝘢𝘭𝘪𝘤',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 119795); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 119789); // a-z
-      return char;
-    },
+    label: 'Italic',
+    upper: '𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍',
+    lower: '𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧',
+    digits: '0123456789',
   },
   boldItalic: {
-    name: '𝘽𝙤𝙡𝙙 𝙄𝙩𝙖𝙡𝙞𝙘',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 119847); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 119841); // a-z
-      return char;
-    },
+    label: 'Bold Italic',
+    upper: '𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁',
+    lower: '𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛',
+    digits: '0123456789',
   },
   monospace: {
-    name: '𝙼𝚘𝚗𝚘𝚜𝚙𝚊𝚌𝚎',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 120367); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 120361); // a-z
-      if (code >= 48 && code <= 57) return String.fromCharCode(code + 120774); // 0-9
-      return char;
-    },
+    label: 'Monospace',
+    upper: '𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉',
+    lower: '𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣',
+    digits: '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿',
   },
   script: {
-    name: '𝓢𝓬𝓻𝓲𝓹𝓽',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 119899); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 119893); // a-z
-      return char;
-    },
+    label: 'Script',
+    upper: '𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵',
+    lower: '𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏',
+    digits: '0123456789',
   },
   boldScript: {
-    name: '𝓑𝓸𝓵𝓭 𝓢𝓬𝓻𝓲𝓹𝓽',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 119951); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 119945); // a-z
-      return char;
-    },
+    label: 'Bold Script',
+    upper: '𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩',
+    lower: '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃',
+    digits: '0123456789',
   },
   fraktur: {
-    name: '𝔉𝔯𝔞𝔨𝔱𝔲𝔯',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 120055); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 120049); // a-z
-      return char;
-    },
+    label: 'Fraktur',
+    upper: '𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ',
+    lower: '𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷',
+    digits: '0123456789',
   },
   doubleStruck: {
-    name: '𝔻𝕠𝕦𝕓𝕝𝕖 𝕊𝕥𝕣𝕦𝕔𝕜',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 120055); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 120049); // a-z
-      if (code >= 48 && code <= 57) return String.fromCharCode(code + 120744); // 0-9
-      return char;
-    },
+    label: 'Double Struck',
+    upper: '𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ',
+    lower: '𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫',
+    digits: '𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡',
   },
   sansSerif: {
-    name: '𝖲𝖺𝗇𝗌 𝖲𝖾𝗋𝗂𝖿',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 120263); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 120257); // a-z
-      if (code >= 48 && code <= 57) return String.fromCharCode(code + 120774); // 0-9
-      return char;
-    },
+    label: 'Sans Serif',
+    upper: '𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹',
+    lower: '𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓',
+    digits: '𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫',
   },
   sansSerifBold: {
-    name: '𝗦𝗮𝗻𝘀 𝗦𝗲𝗿𝗶𝗳 𝗕𝗼𝗹𝗱',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 120315); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 120309); // a-z
-      if (code >= 48 && code <= 57) return String.fromCharCode(code + 120734); // 0-9
-      return char;
-    },
+    label: 'Sans Serif Bold',
+    upper: '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭',
+    lower: '𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇',
+    digits: '𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵',
   },
   circled: {
-    name: 'Ⓒⓘⓡⓒⓛⓔⓓ',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 9333); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code + 9327); // a-z
-      if (code >= 48 && code <= 57) return String.fromCharCode(code + 9263); // 0-9
-      return char;
-    },
+    label: 'Circled',
+    upper: 'ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ',
+    lower: 'ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ',
+    digits: '⓪①②③④⑤⑥⑦⑧⑨',
   },
   squared: {
-    name: '🅂🅀🅄🄰🅁🄴🄳',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code >= 65 && code <= 90) return String.fromCharCode(code + 127280); // A-Z
-      if (code >= 97 && code <= 122) return String.fromCharCode(code - 32 + 127280); // a-z
-      return char;
-    },
+    label: 'Squared',
+    upper: '🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉',
+    lower: '🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉',
+    digits: '0123456789',
   },
   fullwidth: {
-    name: 'Ｆｕｌｌｗｉｄｔｈ',
-    map: (char: string) => {
-      const code = char.charCodeAt(0);
-      if (code === 32) return String.fromCharCode(12288); // space
-      if (code >= 33 && code <= 126) return String.fromCharCode(code + 65248);
-      return char;
-    },
+    label: 'Fullwidth',
+    upper: 'ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ',
+    lower: 'ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ',
+    digits: '０１２３４５６７８９',
   },
   smallCaps: {
-    name: 'Sᴍᴀʟʟ Cᴀᴘs',
-    map: (char: string) => {
-      const smallCapsMap: Record<string, string> = {
-        a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ',
-        j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ',
-        s: 's', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
-      };
-      return smallCapsMap[char.toLowerCase()] || char;
-    },
+    label: 'Small Caps',
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower: 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀsᴛᴜᴠᴡxʏᴢ',
+    digits: '0123456789',
   },
   superscript: {
-    name: 'ˢᵘᵖᵉʳˢᶜʳⁱᵖᵗ',
-    map: (char: string) => {
-      const superMap: Record<string, string> = {
-        '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵',
-        '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
-        a: 'ᵃ', b: 'ᵇ', c: 'ᶜ', d: 'ᵈ', e: 'ᵉ', f: 'ᶠ', g: 'ᵍ', h: 'ʰ', i: 'ⁱ',
-        j: 'ʲ', k: 'ᵏ', l: 'ˡ', m: 'ᵐ', n: 'ⁿ', o: 'ᵒ', p: 'ᵖ', r: 'ʳ', s: 'ˢ',
-        t: 'ᵗ', u: 'ᵘ', v: 'ᵛ', w: 'ʷ', x: 'ˣ', y: 'ʸ', z: 'ᶻ',
-      };
-      return superMap[char.toLowerCase()] || char;
-    },
+    label: 'Superscript',
+    upper: 'ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻ',
+    lower: 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ',
+    digits: '⁰¹²³⁴⁵⁶⁷⁸⁹',
   },
   subscript: {
-    name: 'ₛᵤᵦₛ cᵣᵢₚₜ',
-    map: (char: string) => {
-      const subMap: Record<string, string> = {
-        '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅',
-        '6': '₆', '7': '₇', '8': '₈', '9': '₉',
-        a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', j: 'ⱼ', k: 'ₖ', l: 'ₗ', m: 'ₘ',
-        n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', u: 'ᵤ', v: 'ᵥ', x: 'ₓ',
-      };
-      return subMap[char.toLowerCase()] || char;
-    },
+    label: 'Subscript',
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower: 'ₐbcdₑfgₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥwₓyz',
+    digits: '₀₁₂₃₄₅₆₇₈₉',
   },
 };
 
-type FontKey = keyof typeof fonts;
-
-/**
- * Every style at once, rendered live.
- *
- * These are Unicode code points, not fonts: the "bold" text is a run of
- * Mathematical Alphanumeric Symbols that happens to look bold. That is why it
- * survives being pasted into a bio, and also why the caveat below the grid is
- * not optional — a screen reader announces 𝗕𝗼𝗹𝗱 character by character as
- * "mathematical bold capital B", and platform search does not match it against
- * the plain word. A tool that hands people this without saying so is setting
- * them up to make a bio nobody can find or hear.
- */
+export type FontKey = keyof typeof fonts;
 
 /** How many styles the grid renders. Read by the page's stat rail. */
 export const FONT_STYLE_COUNT = Object.keys(fonts).length;
+
+/**
+ * Map one code point through a style. Anything the style has no glyph for —
+ * punctuation, spaces, emoji, every non-Latin script — passes through
+ * unchanged, which is the honest outcome: these blocks only cover A-Z, a-z and
+ * the digits.
+ */
+function mapChar(style: FontStyle, char: string): string {
+  const code = char.codePointAt(0);
+  if (code === undefined) return char;
+  if (code >= A && code <= Z) return [...style.upper][code - A];
+  if (code >= a && code <= z) return [...style.lower][code - a];
+  if (code >= ZERO && code <= NINE) return [...style.digits][code - ZERO];
+  return char;
+}
+
+/** Apply a style to a whole string, iterating by code point. */
+export function applyStyle(style: FontStyle, text: string): string {
+  return [...text].map((char) => mapChar(style, char)).join('');
+}

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Copy, Check } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
-import { fonts } from './fonts';
+import { applyStyle, fonts, type FontKey } from './fonts';
 
 export default function FontGenerator() {
   const t = useTranslations('tools.fontGenerator.component');
@@ -17,11 +17,14 @@ export default function FontGenerator() {
 
   const sample = text || t('sample');
   const styles = useMemo(
-    () => (Object.keys(fonts) as (keyof typeof fonts)[]).map((key) => ({
-      key,
-      label: fonts[key].name,
-      output: [...sample].map(fonts[key].map).join(''),
-    })),
+    () =>
+      (Object.keys(fonts) as FontKey[]).map((key) => ({
+        key,
+        // The label is the style's own name rendered in that style, so a card
+        // demonstrates itself and the two can never disagree.
+        label: applyStyle(fonts[key], fonts[key].label),
+        output: applyStyle(fonts[key], sample),
+      })),
     [sample],
   );
 
