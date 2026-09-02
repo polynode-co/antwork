@@ -8,8 +8,10 @@ import os
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse as StarletteJSONResponse
 from starlette.responses import PlainTextResponse
@@ -18,7 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
 from app.analytics import errors, events, mcp_results
-from app.config import GOOGLE_CLOUD_PROJECT
+from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT
 from app.logging_config import configure_logging
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
@@ -135,7 +137,7 @@ async def lifespan(app: FastAPI):
 
 
 def _get_base_url() -> str:
-    return os.environ.get("OAUTH_ISSUER", os.environ.get("AGENT_SERVICE_URL", "https://api.antwork.io"))
+    return AGENT_PUBLIC_URL
 
 
 def _origin_is_allowed(origin: str) -> bool:
@@ -888,6 +890,27 @@ async def health() -> dict:
     # non-zero `emit_failures` distinguishes them without having to ship a
     # deliberate error to production to find out.
     return {"status": "ok", "error_bridge": errors.bridge_status()}
+
+
+# The server's own icon, served here rather than linked to antwork.io because
+# MCP clients only trust an icon URL on the server's own authority — VS Code
+# checks `serverInfo.icons[].src` against the transport URL's host and silently
+# drops the rest (`Ignoring icon with untrusted authority`), falling back to its
+# generic MCP glyph. `app/mcp/server.py` builds the URLs from AGENT_PUBLIC_URL,
+# so dev advertises the dev host and prd the prd one.
+_ICON_DIR = Path(__file__).parent / "static"
+_ICON_SIZES = frozenset({"192", "512"})
+
+
+@app.get("/icons/icon-{size}.png")
+async def server_icon(size: str) -> FileResponse:
+    if size not in _ICON_SIZES:
+        raise HTTPException(status_code=404, detail="unknown icon size")
+    return FileResponse(
+        _ICON_DIR / f"icon-{size}.png",
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 # OpenAI checks this to prove we control the MCP hostname before listing the

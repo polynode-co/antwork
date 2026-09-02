@@ -24,6 +24,18 @@ FIREBASE_STORAGE_BUCKET = os.environ.get("FIREBASE_STORAGE_BUCKET", "")
 NEXTJS_INTERNAL_URL = os.environ.get("NEXTJS_INTERNAL_URL", "")
 NEXTJS_PUBLIC_URL = os.environ.get("NEXTJS_PUBLIC_URL", "https://antwork.io")
 
+# This service's own public origin, exactly as a client reaches it.
+#
+# `serverInfo.icons` must sit on this authority: MCP clients drop an icon whose
+# host differs from the server's URL (VS Code logs "untrusted authority" and
+# falls back to its generic MCP glyph), so pointing them at antwork.io would
+# render nothing. `OAUTH_ISSUER` is the same origin under its older name — the
+# OAuth metadata issuer has to be this exact value — with `AGENT_SERVICE_URL`
+# as the fallback terraform always sets.
+AGENT_PUBLIC_URL = os.environ.get(
+    "OAUTH_ISSUER", os.environ.get("AGENT_SERVICE_URL", "https://api.antwork.io")
+).rstrip("/")
+
 # Shared secret used to mint short-lived HMAC tokens that authenticate MCP-
 # initiated social-account connect flows. Must be identical to the value
 # Next.js sees as MCP_CONNECT_SECRET. Empty disables the MCP connect path.

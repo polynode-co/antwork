@@ -22,11 +22,12 @@ from typing import Any
 from urllib.parse import urlparse
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import ToolAnnotations
+from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel
 
 from app import analytics
 from app.analytics import errors, events
+from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
@@ -589,8 +590,28 @@ def _post_account_id(post: dict) -> str | None:
 # MCP Server instance
 # ---------------------------------------------------------------------------
 
+# Mirrors `version` in server.json (the MCP registry entry).
+_SERVER_VERSION = "1.0.2"
+
 mcp = MCPServer(
     "Antwork",
+    title="Antwork",
+    # The identity a client renders once it has connected. VS Code shows
+    # `title or name`, and picks the smallest icon at least as wide as the size
+    # it asked for (22px in the tools picker), so the 192 is the one it uses.
+    #
+    # Keep `version` and the description in step with `server.json` at the repo
+    # root: same identity, published to the MCP registry instead of served.
+    version=_SERVER_VERSION,
+    description=(
+        "Draft, schedule, and publish social posts for your workspace "
+        "straight from your AI."
+    ),
+    website_url="https://antwork.io",
+    icons=[
+        Icon(src=f"{AGENT_PUBLIC_URL}/icons/icon-192.png", mime_type="image/png", sizes=["192x192"]),
+        Icon(src=f"{AGENT_PUBLIC_URL}/icons/icon-512.png", mime_type="image/png", sizes=["512x512"]),
+    ],
     instructions=(
         "Antwork is a social media management platform. Use these tools to manage "
         "posts, view connected social accounts, and access analytics for a workspace.\n\n"

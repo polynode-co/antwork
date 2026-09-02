@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app import analytics
 from app.analytics import events
+from app.config import AGENT_PUBLIC_URL
 from app.firestore.client import get_firebase_user, verify_firebase_id_token
 from app.firestore.users import (
     auth_method_for,
@@ -48,7 +49,7 @@ def _utcnow_iso() -> str:
 
 
 def _get_base_url() -> str:
-    return os.environ.get("OAUTH_ISSUER", os.environ.get("AGENT_SERVICE_URL", "https://api.antwork.io"))
+    return AGENT_PUBLIC_URL
 
 
 def _get_nextjs_url() -> str:

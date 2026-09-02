@@ -3,7 +3,24 @@
   "name": "io.antwork/social",
   "title": "Antwork",
   "description": "Draft, schedule, and publish social posts for your workspace straight from your AI.",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "websiteUrl": "https://antwork.io",
+  "icons": [
+    {
+      "src": "https://api.antwork.io/icons/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    },
+    {
+      "src": "https://api.antwork.io/icons/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/iker-gonzalez/antwork-skills",
     "source": "github"
