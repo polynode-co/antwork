@@ -33,7 +33,6 @@ import { surfaceColors } from './colors';
 
 const {
   paper,
-  shell,
   band,
   rule,
   ruleStrong,
@@ -60,6 +59,17 @@ const MONO =
 
 const BODY_SIZE = '15px';
 const LINE_HEIGHT = '1.65';
+
+/**
+ * How wide the message gets.
+ *
+ * 600px is the number everyone quotes, and it is a floor rather than a limit —
+ * it dates from Outlook's reading pane on a 1024px screen. 640 is comfortable
+ * in every modern client and still fits Gmail's and Outlook's preview panes
+ * without a horizontal scrollbar. Past about 700 it stops fitting those, and
+ * the line length gets long enough to hurt reading anyway.
+ */
+const CONTENT_WIDTH = 640;
 
 /**
  * Escape a value that came from a user before it goes into email HTML.
@@ -225,6 +235,12 @@ export interface EmailShellOptions {
 /**
  * The shell's markup, without the document around it.
  *
+ * One continuous `paper` ground rather than a card floating on `shell`: the
+ * cream frame read as a border the message was trapped inside, and it fought
+ * with every client that paints its own background behind an email. What gives
+ * the layout its structure is the two hairline rules — under the wordmark and
+ * above the footer — not an outline around the whole thing.
+ *
  * This is the half the two senders share. `emailShell` wraps it in `<html>` for
  * Resend. `./emails/lifecycle/` pushes it to PostHog as-is, because a PostHog
  * email template is one Unlayer `html` block holding the whole message and
@@ -242,13 +258,13 @@ export function emailBodyShell({
     footer ??
     `${emailMonoLabel(`© ${yearLabel} Antwork`)} <span style="font-family:${MONO};font-size:10px;color:${rule};">·</span> <a href="https://antwork.io" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">antwork.io</a>`;
 
-  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${shell};">${escapeHtml(preheader)}</div>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${shell}" style="background-color:${shell};width:100%;">
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${paper};">${escapeHtml(preheader)}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${paper}" style="background-color:${paper};width:100%;">
   <tr>
-    <td align="center" style="padding:32px 16px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;">
+    <td align="center" style="padding:24px 16px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="${CONTENT_WIDTH}" style="width:${CONTENT_WIDTH}px;max-width:${CONTENT_WIDTH}px;">
         <tr>
-          <td bgcolor="${paper}" style="background-color:${paper};border:1px solid ${rule};">
+          <td bgcolor="${paper}" style="background-color:${paper};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
                 <td style="padding:20px 32px;border-bottom:1px solid ${rule};">
@@ -280,8 +296,7 @@ export function emailBodyShell({
 }
 
 /**
- * Wrap a body in the brand shell: `shell` ground, a `paper` card with a
- * hairline rule, the wordmark, and a mono footer.
+ * Wrap a body in the brand shell, as a whole document, for Resend.
  */
 export function emailShell(options: EmailShellOptions): string {
   return `<!DOCTYPE html>
@@ -294,7 +309,7 @@ export function emailShell(options: EmailShellOptions): string {
 <meta name="supported-color-schemes" content="light" />
 <meta name="x-apple-disable-message-reformatting" />
 </head>
-<body style="margin:0;padding:0;background-color:${shell};-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background-color:${paper};-webkit-text-size-adjust:100%;">
 ${emailBodyShell(options)}
 </body>
 </html>`;

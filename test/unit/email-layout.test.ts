@@ -46,6 +46,31 @@ describe('emailShell', () => {
   })
 })
 
+describe('the shell ground', () => {
+  const html = emailShell({ preheader: 'p', body: emailText('b') })
+
+  it('paints no cream anywhere', () => {
+    // The card used to float on `shell` (#F0ECE3). That frame read as a border
+    // the message was trapped inside, and it fought with clients that paint
+    // their own background behind an email.
+    expect(html).not.toContain('#F0ECE3')
+  })
+
+  it('is one continuous ground, not an outlined card', () => {
+    // The two hairline rules — under the wordmark, above the footer — are what
+    // give the layout structure. An outline around the whole thing on the same
+    // ground is just a stray rectangle.
+    expect(html).not.toContain(`border:1px solid #E5E2DC;\">`)
+    expect(html).toContain('border-bottom:1px solid #E5E2DC')
+    expect(html).toContain('border-top:1px solid #E5E2DC')
+  })
+
+  it('is 640 wide — past ~700 it stops fitting a preview pane', () => {
+    expect(html).toContain('width:640px;max-width:640px')
+    expect(html).not.toContain('width:600px')
+  })
+})
+
 describe('every email is a complete document in the brand shell', () => {
   const cases: Array<[string, string]> = [
     [
