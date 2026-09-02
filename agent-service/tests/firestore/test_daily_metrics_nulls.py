@@ -9,9 +9,22 @@ inside the refresh horizon and due under its tier.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
 from app.firestore import workspace as ws
+
+
+def _day(offset: int) -> str:
+    """A date `offset` days before today, inside the window `_run` asks for.
+
+    These dates used to be hardcoded, which made the file a time bomb: the
+    window is `[today - (days - 1), today]`, so a fixed date sat inside it for
+    exactly two days and then fell out. On 2026-09-02 the range totals silently
+    halved and the suite went red on the calendar rather than on a change,
+    which blocks every dev deploy because verify gates it.
+    """
+    return (datetime.now(tz=timezone.utc) - timedelta(days=offset)).strftime("%Y-%m-%d")
 
 
 def _doc(data: dict):
@@ -35,18 +48,18 @@ class TestNoFabricatedZeros:
     def test_platform_absent_on_a_day_is_none(self):
         """The load-bearing case: linkedin reported, x did not."""
         latest = _run([
-            {"date": "2026-08-30", "platforms": {"linkedin": {"likes": 4}, "x": {"likes": 1}}},
-            {"date": "2026-08-31", "platforms": {"linkedin": {"likes": 2}}},
+            {"date": _day(2), "platforms": {"linkedin": {"likes": 4}, "x": {"likes": 1}}},
+            {"date": _day(1), "platforms": {"linkedin": {"likes": 2}}},
         ])
-        day = next(d for d in latest["series"] if d["date"] == "2026-08-31")
+        day = next(d for d in latest["series"] if d["date"] == _day(1))
         assert day["platforms"]["linkedin"] == {"likes": 2}
         # Not {} and not zeros — we simply did not measure x that day.
         assert day["platforms"]["x"] is None
 
     def test_totals_still_sum_what_was_measured(self):
         latest = _run([
-            {"date": "2026-08-30", "platforms": {"linkedin": {"likes": 4}}, "totals": {"likes": 4}},
-            {"date": "2026-08-31", "platforms": {"linkedin": {"likes": 2}}, "totals": {"likes": 2}},
+            {"date": _day(2), "platforms": {"linkedin": {"likes": 4}}, "totals": {"likes": 4}},
+            {"date": _day(1), "platforms": {"linkedin": {"likes": 2}}, "totals": {"likes": 2}},
         ])
         assert latest["platformTotals"]["linkedin"]["likes"] == 6
         assert latest["rangeTotals"]["likes"] == 6
@@ -59,7 +72,7 @@ class TestNoFabricatedZeros:
         """
         latest = _run([
             {
-                "date": "2026-08-31",
+                "date": _day(1),
                 "platforms": {"linkedin": {"impressions": 10}, "tiktok": {"impressions": 90}},
                 "totals": {"likes": 1, "impressions": None},
                 "mixedBases": True,
@@ -73,7 +86,7 @@ class TestNoFabricatedZeros:
     def test_basis_and_provenance_are_surfaced(self):
         latest = _run([
             {
-                "date": "2026-08-31",
+                "date": _day(1),
                 "platforms": {"linkedin": {"likes": 2}},
                 "totals": {"likes": 2},
                 "basis": {"linkedin": "impressions"},
@@ -95,7 +108,7 @@ class TestNoFabricatedZeros:
         carry no platforms and no totals rather than a set of zeros.
         """
         latest = _run([
-            {"date": "2026-08-31", "platforms": {"linkedin": {"likes": 99}}, "seededAt": "x"},
+            {"date": _day(1), "platforms": {"linkedin": {"likes": 99}}, "seededAt": "x"},
         ])
         assert latest["platforms"] == []
         assert all(d["platforms"] == {} and d["totals"] is None for d in latest["series"])
