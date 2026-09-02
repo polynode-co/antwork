@@ -189,6 +189,19 @@ export interface ScheduledPost {
   publishTrigger?: 'now' | 'scheduled';
   /** Cloud Tasks task name for cancellation. Single task per post (single-account). */
   cloudTaskName?: string;
+  /**
+   * When the post's Cloud Task ran out of attempts.
+   *
+   * Cloud Tasks has no dead-letter queue: once `max_attempts` is spent the task
+   * is discarded and the queue keeps nothing. This is the dead-letter record —
+   * set only when the attempts were genuinely exhausted, never when a permanent
+   * error gave up early, so it separates "the transport kept failing" from "the
+   * platform said no". Set alongside `status: 'failed'`, so a dead-lettered
+   * post stays replayable through the normal retry path.
+   */
+  deadLetteredAt?: Date;
+  /** The task that died, from `X-CloudTasks-TaskName`. Last trace it existed. */
+  deadLetteredTaskName?: string | null;
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post

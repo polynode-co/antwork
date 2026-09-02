@@ -42,9 +42,18 @@ const STUCK_GRACE_MS = 60 * 60 * 1000;
  * leave any other trace — Cloud Tasks has no dead-letter queue, so an exhausted
  * task simply disappears.
  *
- * Needs the (status, scheduledFor) composite index; the existing
- * (status, workspaceId, scheduledFor) cannot serve it because Firestore
- * requires the equality-filtered prefix.
+ * `platform != null` excludes the pre-migration seed rows. Posts that predate the
+ * single-account migration carry `platform: null`;
+ * they were never enqueued and never will be. Counting them would pin this
+ * metric at a constant, so the `> 0` alert would fire on that floor and say
+ * nothing — the live failures this query exists to surface would be
+ * indistinguishable from it. The inequality also
+ * drops any document missing the field, which is the same population.
+ *
+ * Needs the (status, platform, scheduledFor) composite index; the existing
+ * (status, scheduledFor) can no longer serve it, and
+ * (status, workspaceId, scheduledFor) never could because Firestore requires
+ * the equality-filtered prefix.
  */
 async function countStuckScheduledPosts(): Promise<number | null> {
   try {
@@ -52,6 +61,7 @@ async function countStuckScheduledPosts(): Promise<number | null> {
     const snapshot = await adminDb
       .collection('posts')
       .where('status', '==', 'scheduled')
+      .where('platform', '!=', null)
       .where('scheduledFor', '<', cutoff)
       .count()
       .get();

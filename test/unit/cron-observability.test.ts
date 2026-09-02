@@ -262,6 +262,64 @@ describe('publish path observability', () => {
     expect(body).toContain('EVENTS.POST_PUBLISH_FAILED');
   });
 
+  it('records every dispatch that dies, including the ones with no post', () => {
+    // The 401 and 404 returns emitted nothing at all, so a task could burn all
+    // three attempts in silence. Dispatches did exactly that and appeared in no metric.
+    const helper = route.slice(route.indexOf('function captureUnattributableFailure'));
+    const body = helper.slice(0, helper.indexOf('\n}'));
+    expect(body).toContain("event: 'publish_completed'");
+    expect(body).toContain("outcome: 'failed'");
+    // No captureServer: there is no post, so no ownerId to attribute it to.
+    expect(body).not.toContain('captureServer');
+
+    // Gated on the Cloud Tasks header: the route is reachable on the public
+    // hostname, so an ungated 401 log would let a passing scanner feed
+    // the publish-failure metric and trip the >3/hour alert.
+    expect(route).toContain('if (taskName(request) !== null) {');
+    expect(route).toContain("undefined, 'unauthorized'");
+    expect(route).toContain("'post_not_found'");
+    // The outer catch reported an exception but never the outcome line, which
+    // kept the one unanticipated failure class out of the publish-failure metric.
+    // `unexpected` was declared for this and had never once been passed, so
+    // assert the call, not the union member.
+    const outer = route.slice(route.indexOf('} catch (outerError) {'));
+    expect(outer).toContain("'unexpected'");
+    expect(outer).toContain('captureUnattributableFailure');
+  });
+
+  it('dead-letters only when the attempts are actually spent', () => {
+    // Cloud Tasks has no dead-letter queue, so this stamp is the only record
+    // that a post died in transport. Keying it off `giveUp` instead would mark
+    // every permanently-rejected post as a transport failure on attempt one.
+    const write = route.slice(route.indexOf('const giveUp = isPermanent || outOfAttempts'));
+    const block = write.slice(0, write.indexOf('await capturePublishFailure'));
+    expect(block).toContain('outOfAttempts');
+    expect(block).toContain('deadLetteredAt');
+    expect(/\.\.\.\(outOfAttempts\s*\n?\s*\?/.test(block)).toBe(true);
+    expect(block).not.toContain('...(giveUp ? { deadLetteredAt');
+    // The task's own identity, and the last trace it existed.
+    expect(route).toContain('x-cloudtasks-taskname');
+  });
+
+  it('counts only posts that could ever have been published', () => {
+    // Pre-migration rows carry `platform: null` and were never enqueued.
+    // Counting them pins the metric at a constant floor, so a `> 0` alert
+    // would fire on that constant and the live failures it exists to find
+    // would be indistinguishable from it.
+    expect(health).toContain("where('platform', '!=', null)");
+
+    // The query needs its own composite index, and a Firestore deploy aborts
+    // on any index the file does not declare.
+    const indexes = JSON.parse(read('firestore.indexes.json'));
+    const wanted = ['status', 'platform', 'scheduledFor'];
+    const present = indexes.indexes.some(
+      (i: { collectionGroup: string; fields: { fieldPath: string }[] }) =>
+        i.collectionGroup === 'posts' &&
+        JSON.stringify(i.fields.map((f) => f.fieldPath)) === JSON.stringify(wanted),
+    );
+    expect(present).toBe(true);
+  });
+
   it('measures posts stuck past their slot', () => {
     // The only signal that covers a task never enqueued, or every attempt
     // failing before the route could mark the post failed.

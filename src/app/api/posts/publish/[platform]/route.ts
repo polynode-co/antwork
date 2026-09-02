@@ -41,6 +41,18 @@ function taskRetryCount(request: NextRequest): number {
 }
 
 /**
+ * The dispatching task's full name, or null on a direct call.
+ *
+ * The only stable per-task identity Cloud Tasks gives us, and the only way to
+ * tell "the task we scheduled finally died" from "a stale task fired". Worth
+ * recording precisely because the queue keeps nothing: once attempts run out
+ * the task is discarded and this string is the last trace it existed.
+ */
+function taskName(request: NextRequest): string | null {
+  return request.headers.get('x-cloudtasks-taskname');
+}
+
+/**
  * Why publish analytics live here and not in the browser.
  *
  * This route is the only place a post genuinely becomes published or failed —
@@ -110,6 +122,14 @@ type PublishFailureReason =
   | 'already_failed'
   // Loaded but unpublishable: no workspace binding.
   | 'no_workspace'
+  // The task dispatched for a post that is no longer there. Usually benign — a
+  // deleted post whose task outlived `cancelScheduledPost` — but it burned all three attempts
+  // in silence, so it counts.
+  | 'post_not_found'
+  // OIDC verification refused the dispatch. Every attempt fails identically and
+  // the post is never touched, so this is the one failure the post document
+  // itself can never show.
+  | 'unauthorized'
   // Anything the route did not anticipate, including a failure of the status
   // write AFTER a successful publish — which is the nastiest case, because the
   // post really did go out and nothing records it.
@@ -145,6 +165,43 @@ async function capturePublishFailure(
     reason,
     created_via: post.createdVia ?? 'unknown',
     trigger: post.publishTrigger ?? 'scheduled',
+    ...extra,
+  });
+}
+
+/**
+ * The same log line as `capturePublishFailure`, for dispatches that die before
+ * a post is in hand.
+ *
+ * The 401 and 404 returns used to emit nothing at all — no log line, no
+ * Firestore write, no PostHog event — so a task could burn all three attempts
+ * and leave no trace anywhere. Dispatches did exactly that and were absent from every metric.
+ * The outer catch reported an exception but no `publish_completed`, which
+ * kept it out of the publish-failure metric for the same reason.
+ *
+ * The two malformed-dispatch 400s (no postId, unsupported platform) stay
+ * silent: they mean the enqueuing service built a bad task, which is a bug in
+ * our own code rather than an operational failure class, and neither has ever
+ * fired. (Naming that service here would trip the deliberately blunt scan in
+ * test/unit/post-scheduled-coverage.test.ts, which reads any mention of it as
+ * "this route schedules tasks".)
+ *
+ * No `captureServer` here on purpose: there is no post, so no `ownerId`, and an
+ * unattributed person event is worse than no person event. The log line is what
+ * the failure metric in the infrastructure repo counts, and that is the point.
+ */
+function captureUnattributableFailure(
+  platform: string,
+  postId: string | undefined,
+  reason: Extract<PublishFailureReason, 'post_not_found' | 'unauthorized' | 'unexpected'>,
+  extra?: Record<string, unknown>,
+): void {
+  log.warn('publish completed', {
+    event: 'publish_completed',
+    outcome: 'failed',
+    platform,
+    reason,
+    postId: postId ?? null,
     ...extra,
   });
 }
@@ -206,6 +263,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
   let failedPostId: string | undefined;
   try {
     if (!(await verifyGoogleOidcRequest())) {
+      // Only for a real dispatch. This route is reachable on the public
+      // hostname, so logging every rejected POST would let any passing scanner
+      // feed the publish-failure metric and trip the >3/hour alert. The Cloud Tasks
+      // header is what separates our own task failing OIDC — the case worth
+      // knowing about, because every attempt then fails identically and the
+      // post document is never touched — from a drive-by probe. A spoofed
+      // header buys an attacker one log line and nothing else.
+      if (taskName(request) !== null) {
+        captureUnattributableFailure(params.platform, undefined, 'unauthorized', {
+          retryable: false,
+          attempt: taskRetryCount(request) + 1,
+          max_attempts: MAX_TASK_ATTEMPTS,
+        });
+      }
       return NextResponse.json(
         { error: 'Unauthorized - must be called from Cloud Tasks' },
         { status: 401 },
@@ -224,6 +295,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     const postRef = adminDb.collection('posts').doc(postId);
     const postSnap = await postRef.get();
     if (!postSnap.exists) {
+      // Usually a deleted post whose task outlived `cancelScheduledPost`
+      // (src/lib/posts/delete-post.ts), which swallows NOT_FOUND. Benign, but
+      // it retries three times and there is nothing left to write the failure
+      // on, so the log line is the only possible record.
+      captureUnattributableFailure(platform, postId, 'post_not_found', {
+        retryable: false,
+        attempt: taskRetryCount(request) + 1,
+        max_attempts: MAX_TASK_ATTEMPTS,
+      });
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
     const post = postSnap.data() as ScheduledPost;
@@ -433,6 +513,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // stays scheduled and is caught by the stuck-scheduled detector in the
         // health-check cron — the two changes rely on each other.
         ...(giveUp ? { status: 'failed' as const } : {}),
+        // The dead-letter record. Cloud Tasks has no dead-letter queue, so when
+        // the attempts are gone this stamp is the only thing that says the post
+        // died here rather than merely failing once. Only written when the
+        // attempts are actually exhausted: a permanent error on attempt one is
+        // a failure, not a dead letter, and conflating them would make every
+        // rejected post look like a transport problem.
+        ...(outOfAttempts
+          ? {
+              deadLetteredAt: admin.firestore.Timestamp.now(),
+              deadLetteredTaskName: taskName(request),
+            }
+          : {}),
         updatedAt: admin.firestore.Timestamp.now(),
       });
 
@@ -560,6 +652,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     await reportServerError(outerError, 'api.publish_post', {
       platform: params.platform,
       postId: failedPostId,
+    });
+    // `reportServerError` files the exception, but the publish-failure metric is
+    // built on `publish_completed` and never saw this branch — so the one
+    // failure class nobody anticipated was also the one missing from the
+    // publishing metric. `unexpected` was declared for exactly this and had
+    // never been passed.
+    captureUnattributableFailure(params.platform, failedPostId, 'unexpected', {
+      retryable: true,
+      attempt: taskRetryCount(request) + 1,
+      max_attempts: MAX_TASK_ATTEMPTS,
     });
     return NextResponse.json(
       {
