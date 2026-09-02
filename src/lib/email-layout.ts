@@ -72,6 +72,20 @@ const LINE_HEIGHT = '1.65';
 const CONTENT_WIDTH = 640;
 
 /**
+ * The ground an email sits on. Pure white, deliberately not `paper`.
+ *
+ * `paper` (#FDFCF9) is the app's page ground and it is right there, on a screen
+ * that shows nothing else next to it. An inbox is the opposite: the message is
+ * framed by the client's own white chrome, and an off-white panel butted up
+ * against that reads as a rendering fault rather than a warm ground.
+ *
+ * The warmth stays where it is doing work — `band` behind the steps panel and
+ * the footer, which now have white to sit against and read as insets rather
+ * than as a slightly different shade of the same thing.
+ */
+const GROUND = '#FFFFFF';
+
+/**
  * Escape a value that came from a user before it goes into email HTML.
  *
  * The inline emails this replaces interpolated names, workspace titles and
@@ -127,7 +141,7 @@ export function emailButton(href: string, label: string): string {
 export function emailButtonSecondary(href: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
   <tr>
-    <td bgcolor="${paper}" style="background-color:${paper};border:1px solid ${ruleStrong};">
+    <td bgcolor="${GROUND}" style="background-color:${GROUND};border:1px solid ${ruleStrong};">
       <a href="${escapeHtml(href)}" style="display:block;padding:12px 23px;font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.01em;color:${ink};text-decoration:none;">${label}</a>
     </td>
   </tr>
@@ -258,13 +272,13 @@ export function emailBodyShell({
     footer ??
     `${emailMonoLabel(`© ${yearLabel} Antwork`)} <span style="font-family:${MONO};font-size:10px;color:${rule};">·</span> <a href="https://antwork.io" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">antwork.io</a>`;
 
-  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${paper};">${escapeHtml(preheader)}</div>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${paper}" style="background-color:${paper};width:100%;">
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${GROUND};">${escapeHtml(preheader)}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${GROUND}" style="background-color:${GROUND};width:100%;">
   <tr>
     <td align="center" style="padding:24px 16px;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="${CONTENT_WIDTH}" style="width:${CONTENT_WIDTH}px;max-width:${CONTENT_WIDTH}px;">
         <tr>
-          <td bgcolor="${paper}" style="background-color:${paper};">
+          <td bgcolor="${GROUND}" style="background-color:${GROUND};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
                 <td style="padding:20px 32px;border-bottom:1px solid ${rule};">
@@ -309,7 +323,7 @@ export function emailShell(options: EmailShellOptions): string {
 <meta name="supported-color-schemes" content="light" />
 <meta name="x-apple-disable-message-reformatting" />
 </head>
-<body style="margin:0;padding:0;background-color:${paper};-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background-color:${GROUND};-webkit-text-size-adjust:100%;">
 ${emailBodyShell(options)}
 </body>
 </html>`;

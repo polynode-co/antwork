@@ -6,7 +6,7 @@
  * around it.
  */
 
-import { emailShell, emailText, escapeHtml } from '@/lib/email-layout'
+import { emailPanel, emailShell, emailText, escapeHtml } from '@/lib/email-layout'
 import { welcomeEn, welcomeEs } from '@/lib/emails/lifecycle/welcome'
 import {
   renderDataDeletionConfirmation,
@@ -14,7 +14,8 @@ import {
   renderDataDeletionVerification,
 } from '@/lib/emails/data-deletion'
 
-const PAPER = '#FDFCF9'
+/** The ground an email sits on — white, so it meets the client's own chrome. */
+const GROUND = '#FFFFFF'
 
 describe('escapeHtml', () => {
   it('neutralizes the characters that can close an attribute or a tag', () => {
@@ -31,7 +32,7 @@ describe('emailShell', () => {
   const html = emailShell({ preheader: 'Preview line', body: emailText('Body') })
 
   it('carries the brand ground, the wordmark and the body', () => {
-    expect(html).toContain(PAPER)
+    expect(html).toContain(GROUND)
     expect(html).toContain('Antwork')
     expect(html).toContain('Body')
   })
@@ -54,6 +55,19 @@ describe('the shell ground', () => {
     // the message was trapped inside, and it fought with clients that paint
     // their own background behind an email.
     expect(html).not.toContain('#F0ECE3')
+  })
+
+  it('is white, not the app\'s off-white `paper`', () => {
+    // `paper` (#FDFCF9) is right on a screen showing nothing else. Butted up
+    // against an inbox's white chrome it reads as a rendering fault.
+    expect(html).toContain('background-color:#FFFFFF')
+    expect(html).not.toContain('background-color:#FDFCF9')
+  })
+
+  it('keeps the warmth where it does work', () => {
+    // `band` behind the steps panel and the footer now has white to sit
+    // against, so those read as insets rather than another shade of the ground.
+    expect(emailShell({ preheader: 'p', body: emailPanel('x') })).toContain('#FAF7F1')
   })
 
   it('is one continuous ground, not an outlined card', () => {
@@ -102,7 +116,7 @@ describe('every email is a complete document in the brand shell', () => {
 
   it.each(cases)('%s', (_name, html) => {
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
-    expect(html).toContain(PAPER)
+    expect(html).toContain(GROUND)
     expect(html).toContain('https://antwork.io/icon-192.png')
   })
 })
