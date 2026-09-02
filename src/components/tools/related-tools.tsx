@@ -3,7 +3,7 @@
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon, Clock } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
 interface Tool {
@@ -90,46 +90,56 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   };
 
   return (
-    <section className="border-t border-[#E5E2DC]">
-      <div className="container mx-auto px-4">
-        <div className="max-w-6xl mx-auto py-16 md:py-24 flex flex-col items-center gap-8">
-          <h2 className="text-2xl md:text-[32px] font-semibold text-[#1A1A1A] tracking-[-0.02em]">
-            {t('subtitle')}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
-            {relatedTools.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Link
-                  key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  onClick={() => handleToolClick(tool.slug)}
-                  className="group flex flex-col gap-3 bg-[#FAF7F1] border border-[#E5E2DC] p-6 hover:border-[#FF6D1F] hover:bg-[#FDFCF9] transition-all duration-200"
-                >
-                  <div className="w-10 h-10 bg-[#FF6D1F]/10 flex items-center justify-center group-hover:bg-[#FF6D1F]/15 transition-colors">
-                    <Icon className="w-5 h-5 text-[#FF6D1F]" />
-                  </div>
-
-                  <h3 className="font-sans text-[15px] font-semibold text-[#1A1A1A] group-hover:text-[#FF6D1F] transition-colors">
-                    {tool.title}
-                  </h3>
-
-                  <p className="font-sans text-[13px] text-[#555555] leading-[1.6]">
-                    {tool.description}
-                  </p>
-                </Link>
-              );
-            })}
+    <section className="bg-[#FAF7F1] border-t border-[#E5E2DC] px-4 py-16 md:py-20">
+      <div className="container mx-auto">
+        <div className="flex flex-wrap gap-6 items-end justify-between mb-7">
+          <div>
+            <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+              {t('title')}
+            </p>
+            <h2 className="font-ibm-plex text-[26px] md:text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A]">
+              {t('subtitle')}
+            </h2>
           </div>
-
           <Link
             href="/tools"
-            className="inline-flex items-center gap-2 text-[#FF6D1F] font-sans font-semibold text-sm hover:gap-3 transition-all"
+            className="inline-flex items-center gap-2 text-[#FF6D1F] font-semibold text-sm hover:gap-3 transition-all"
           >
             {t('viewAllTools')}
-            <span>→</span>
+            <ArrowRight className="w-4 h-4" aria-hidden />
           </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {relatedTools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <Link
+                key={tool.slug}
+                href={`/tools/${tool.slug}`}
+                onClick={() => handleToolClick(tool.slug)}
+                className="group flex flex-col gap-3 bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] p-5 hover:bg-[#FFF9F4] transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="w-9 h-9 bg-[#FFF1E8] border border-[#F7D6C1] rounded flex items-center justify-center shrink-0">
+                    <Icon className="w-[18px] h-[18px] text-[#FF6D1F]" aria-hidden />
+                  </span>
+                  <ArrowUpRight
+                    className="w-3.5 h-3.5 text-[#8C857D] group-hover:text-[#FF6D1F] transition-colors mt-1"
+                    aria-hidden
+                  />
+                </div>
+
+                <h3 className="font-ibm-plex text-base font-semibold tracking-[-0.2px] text-[#1A1A1A]">
+                  {tool.title}
+                </h3>
+
+                <p className="text-[13.5px] leading-[21px] text-[#555555]">
+                  {tool.description}
+                </p>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </section>

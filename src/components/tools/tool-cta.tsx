@@ -4,7 +4,7 @@ import React from 'react';
 import { Link } from '@/i18n/routing';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { trackCTAClick, type ToolName } from '@/lib/tool-analytics';
 
 interface ToolCTAProps {
@@ -69,41 +69,59 @@ export default function ToolCTA({
     );
   }
 
+  // Every proof point here is checked against the code rather than aspirational:
+  // the free allowance is FREE_ACCOUNT_ALLOWANCE = 2 and needs no card, posts are
+  // uncapped on every plan (`postsPerCycle: null` throughout PLAN_LIMITS), and
+  // eight platforms are wired. See src/lib/plan-limits.ts before editing these.
+  const proof = tCta.raw('proof') as string[];
+
   return (
-    <section className="bg-[#FAF7F1] border-t border-[#E5E2DC]">
-      <div className="container mx-auto px-4">
-        <div className="max-w-3xl mx-auto text-center py-16 md:py-24 flex flex-col items-center gap-5">
-          <h2 className="text-3xl md:text-[36px] font-semibold text-[#1A1A1A] tracking-[-0.02em] leading-[1.15]">
-            {title}
-          </h2>
-          <p className="font-sans text-[15px] text-[#555555] max-w-lg leading-[1.6]">
-            {description}
+    <section className="bg-[#FDFCF9] px-4 pt-2 pb-16 md:pb-20">
+      <div className="container mx-auto">
+        <div className="bg-[#FFF1E8] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] px-6 py-12 md:px-16 md:py-14 flex flex-col items-center gap-6 text-center">
+          <p className="font-mono text-[11px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase">
+            {tCta('eyebrow')}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 mt-2">
+          <div className="flex flex-col items-center gap-4">
+            <h2 className="font-ibm-plex text-3xl md:text-[44px] font-bold text-[#1A1A1A] leading-[1.11] max-w-2xl">
+              {title}
+            </h2>
+            <p className="text-base leading-[26px] text-[#555555] max-w-[620px]">
+              {description}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3.5">
             <Link
               href={ctaLink}
               onClick={handleCTAClick}
-              className="inline-flex items-center gap-2 bg-[#1A1A1A] text-[#FDFCF9] px-7 py-3.5 font-sans font-semibold text-sm hover:bg-[#FF6D1F] transition-colors"
+              className="inline-flex items-center gap-2.5 bg-[#FF6D1F] text-white border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] px-6 py-3.5 font-semibold text-[15px] hover:bg-[#F05F12] transition-colors"
             >
               {resolvedCtaText}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden />
             </Link>
             {/* `/features` is a redirect to this anchor — the /features index
                 was retired with the solutions one. Linking the hop cost every
                 tool page its only outbound edge. */}
             <Link
               href="/#features"
-              className="inline-flex items-center px-7 py-3.5 border border-[#E5E2DC] text-[#1A1A1A] font-sans text-sm hover:bg-[#F0EBE0] transition-colors"
+              className="inline-flex items-center bg-[#FDFCF9] text-[#1A1A1A] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] px-6 py-3.5 font-semibold text-[15px] hover:bg-[#FAF7F1] transition-colors"
             >
               {tCta('learnMore')}
             </Link>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] font-sans text-[#777777]">
-            <Sparkles className="w-3.5 h-3.5 text-[#FF6D1F]" />
-            <span>{tCta('noCreditCard')}</span>
-          </div>
+          <div className="w-full max-w-[560px] h-px bg-[#D8D3C9]" aria-hidden />
+
+          <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            {proof.map((point) => (
+              <li key={point} className="flex items-center gap-[7px] text-[13px] text-[#555555]">
+                <Check className="w-3.5 h-3.5 text-[#FF6D1F] shrink-0" aria-hidden />
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

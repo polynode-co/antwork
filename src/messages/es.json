@@ -5782,8 +5782,13 @@
     },
     "cta": {
       "tryAntwork": "Probar Antwork Gratis",
-      "learnMore": "Más Información",
-      "noCreditCard": "Sin tarjeta de crédito • Plan gratuito"
+      "learnMore": "Ver cómo funciona",
+      "eyebrow": "Siguiente paso",
+      "proof": [
+        "Sin tarjeta",
+        "8 plataformas",
+        "Publicaciones ilimitadas"
+      ]
     },
     "engagementCalculator": {
       "title": "Calculadora de Tasa de Engagement",
@@ -6356,8 +6361,8 @@
       },
       "cta": {
         "bottom": {
-          "title": "No vuelvas a perder tu mejor horario",
-          "description": "Antwork programa tus publicaciones para las horas de mayor interacción y las publica automáticamente en todas las plataformas, directamente desde tu asistente de IA.",
+          "title": "¿Ya tienes tu franja? Deja que tu IA la aproveche.",
+          "description": "Antwork programa la publicación y la publica a la hora que elijas, desde el mismo asistente en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },

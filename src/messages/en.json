@@ -5782,8 +5782,13 @@
     },
     "cta": {
       "tryAntwork": "Try Antwork Free",
-      "learnMore": "Learn More",
-      "noCreditCard": "No credit card required • Free plan"
+      "learnMore": "See how it works",
+      "eyebrow": "Next step",
+      "proof": [
+        "No credit card",
+        "8 platforms",
+        "Unlimited posts"
+      ]
     },
     "engagementCalculator": {
       "title": "Engagement Rate Calculator",
@@ -6356,9 +6361,9 @@
       },
       "cta": {
         "bottom": {
-          "title": "Never miss your best posting window",
-          "description": "Antwork schedules your posts for peak engagement times and publishes them automatically across every platform, straight from your AI assistant.",
-          "ctaText": "Start Free"
+          "title": "Found your window? Let your AI hit it.",
+          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Two accounts free, no card.",
+          "ctaText": "Start free"
         }
       },
       "about": {
