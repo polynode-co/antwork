@@ -1,285 +1,235 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { RaisedButton } from '@/components/ui/raised-button';
-import { Copy, Scissors } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations';
+import { weightedLength } from '@/lib/platforms/common/weighted-count';
 
-type Platform = 'x' | 'instagram' | 'linkedin' | 'facebook';
+type Platform = keyof typeof PLATFORM_TEXT_LIMITS;
 
-interface PlatformLimit {
-  limit: number;
-  color: string;
-}
+/** Display order, tightest limit first — the binding constraint is the answer. */
+const PLATFORMS = (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).sort(
+  (a, b) => PLATFORM_TEXT_LIMITS[a] - PLATFORM_TEXT_LIMITS[b],
+);
 
-// Limits come from the publisher's source of truth so this public tool can't
-// drift from what the app will actually accept. Colours are presentation-only.
-const platformLimitsConfig: Record<Platform, PlatformLimit> = {
-  x: { limit: PLATFORM_TEXT_LIMITS.x, color: 'text-blue-500' },
-  instagram: { limit: PLATFORM_TEXT_LIMITS.instagram, color: 'text-pink-500' },
-  linkedin: { limit: PLATFORM_TEXT_LIMITS.linkedin, color: 'text-blue-600' },
-  facebook: { limit: PLATFORM_TEXT_LIMITS.facebook, color: 'text-blue-700' },
-};
-
+/**
+ * One box, every platform's verdict at once.
+ *
+ * The old version made you pick a platform from four and told you about that
+ * one. The question people actually have when writing a cross-posted caption is
+ * "which network does this break first", which a picker can only answer by
+ * being clicked four times.
+ *
+ * Counts come from the publisher's own code, not a re-implementation:
+ * `PLATFORM_TEXT_LIMITS` is read straight out of `platform-rules.json`, and X
+ * goes through `weightedLength`, which is what the publisher enforces. Most
+ * counters get X wrong — it weights most non-Latin characters as 2 and counts
+ * any URL as 23 regardless of length.
+ */
 export default function CharacterCounter() {
   const t = useTranslations('tools.characterCounter.component');
-  const [text, setText] = useState<string>('');
-  const [platform, setPlatform] = useState<Platform>('x');
-  const [thread, setThread] = useState<string[]>([]);
-  const [showThread, setShowThread] = useState(false);
-  const [copySuccess, setCopySuccess] = useState(false);
+  const tp = useTranslations('tools.bestTimeToPost.component');
+  const [text, setText] = useState('');
+  const [copied, setCopied] = useState<string | null>(null);
 
-  // Track tool view on mount
   useEffect(() => {
     trackToolView('character-counter');
   }, []);
 
-  const charCount = text.length;
-  const limit = platformLimitsConfig[platform].limit;
-  const remaining = limit - charCount;
-  const percentage = (charCount / limit) * 100;
+  const stats = useMemo(() => {
+    const chars = [...text].length;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const lines = text ? text.split('\n').length : 0;
+    return { chars, words, lines, weighted: weightedLength('x', text) };
+  }, [text]);
 
-  useEffect(() => {
-    if (copySuccess) {
-      const timer = setTimeout(() => setCopySuccess(false), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [copySuccess]);
+  const rows = useMemo(
+    () =>
+      PLATFORMS.map((platform) => {
+        const limit = PLATFORM_TEXT_LIMITS[platform];
+        // X is the only platform with a weighting rule; everywhere else a
+        // character is a character.
+        const count = platform === 'x' ? weightedLength('x', text) : [...text].length;
+        return { platform, limit, count, over: count > limit, pct: Math.min((count / limit) * 100, 100) };
+      }),
+    [text],
+  );
 
-  const getColor = (): string => {
-    if (percentage >= 100) return 'text-red-500';
-    if (percentage >= 90) return 'text-orange-500';
-    if (percentage >= 75) return 'text-yellow-500';
-    return platformLimitsConfig[platform].color;
-  };
+  /** YouTube silently uses the first N characters of the body as the video title. */
+  const derivedTitle = useMemo(() => {
+    const limit = DERIVED_TITLE_LIMITS.youtube;
+    if (!limit || !text.trim()) return null;
+    const flat = text.replace(/\s+/g, ' ').trim();
+    return { limit, title: flat.slice(0, limit), truncated: [...flat].length > limit };
+  }, [text]);
 
-  const getPlatformName = (p: Platform): string => {
-    return t(`platforms.${p}`);
-  };
-
-  const splitIntoThread = () => {
-    if (!text.trim() || platform !== 'x') return;
-
-    const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-    const tweets: string[] = [];
-    let currentTweet = '';
-
-    for (const sentence of sentences) {
-      const trimmedSentence = sentence.trim();
-      
-      if ((currentTweet + ' ' + trimmedSentence).length <= 270) {
-        currentTweet = currentTweet ? currentTweet + ' ' + trimmedSentence : trimmedSentence;
+  /** X threads, split on whitespace so words never break mid-token. */
+  const thread = useMemo(() => {
+    const limit = PLATFORM_TEXT_LIMITS.x;
+    if (weightedLength('x', text) <= limit || !text.trim()) return null;
+    const parts: string[] = [];
+    let current = '';
+    for (const word of text.split(/\s+/)) {
+      const candidate = current ? `${current} ${word}` : word;
+      // Leave room for the " 99/99" counter appended to each part.
+      if (weightedLength('x', candidate) > limit - 8 && current) {
+        parts.push(current);
+        current = word;
       } else {
-        if (currentTweet) tweets.push(currentTweet);
-        currentTweet = trimmedSentence;
+        current = candidate;
       }
     }
+    if (current) parts.push(current);
+    return parts.map((part, i) => `${part} ${i + 1}/${parts.length}`);
+  }, [text]);
 
-    if (currentTweet) tweets.push(currentTweet);
-
-    const numberedTweets = tweets.map((tweet, index) => 
-      `${index + 1}/${tweets.length}\n\n${tweet}`
-    );
-
-    setThread(numberedTweets);
-    setShowThread(true);
-
-    // Track thread splitting usage
-    trackToolUsage('character-counter', {
-      // A property, not part of the event name. Passing `action` used to
-      // override the helper's own and mint a `tool_split_thread` event.
-      tool_action: 'split_thread',
-      platform,
-      thread_count: numberedTweets.length,
-      original_length: text.length,
-    });
-  };
-
-  const copyToClipboard = async (textToCopy: string) => {
+  const copy = async (value: string, key: string) => {
     try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopySuccess(true);
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
       trackResultCopy('character-counter');
-    } catch (err) {
-      // error-reporting: log-only — clipboard access is permission-gated; the
-      // text is on screen to copy by hand.
-      console.error('Failed to copy:', err);
+      setTimeout(() => setCopied(null), 1600);
+    } catch {
+      // error-reporting: log-only — clipboard is permission-gated and the text
+      // is on screen to select by hand.
     }
-  };
-
-  const copyThread = async () => {
-    const threadText = thread.join('\n\n---\n\n');
-    await copyToClipboard(threadText);
   };
 
   return (
-    <section className="py-16 bg-[#FAF7F1]">
-      <div className="container mx-auto px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-8 md:p-12">
-            {/* Platform Selection */}
-            <div className="mb-6">
-              <label className="block text-sm font-semibold text-[#1A1A1A] mb-3">
-                {t('selectPlatform')}
-              </label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {(Object.keys(platformLimitsConfig) as Platform[]).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => {
-                      setPlatform(p);
-                      setShowThread(false);
-                    }}
-                    className={`px-4 py-3 rounded-lg font-medium transition-all ${
-                      platform === p
-                        ? 'bg-[#FF6D1F] text-[#FDFCF9]'
-                        : 'bg-[#FAF7F1] text-[#777777] border border-[#E5E2DC] hover:border-[#E5E2DC]'
-                    }`}
-                  >
-                    {getPlatformName(p)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Text Input */}
-            <div className="mb-6">
-              <label className="block text-sm font-semibold text-[#1A1A1A] mb-2">
-                {t('enterText')}
-              </label>
-              <textarea
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  setShowThread(false);
-                }}
-                placeholder={t('placeholder', { platform: getPlatformName(platform) })}
-                className="w-full h-48 px-4 py-3 bg-[#FAF7F1] border border-[#E5E2DC] rounded-lg text-[#1A1A1A] placeholder:text-[#1A1A1A]/40 focus:outline-none focus:border-[#FF6D1F] transition-colors resize-none"
-              />
-            </div>
-
-            {/* Character Count Display */}
-            <div className="bg-[#FAF7F1] border border-[#E5E2DC] rounded-xl p-6 mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <p className="text-sm text-[#555555] mb-1">{t('characterCount')}</p>
-                  <p className={`text-3xl font-bold ${getColor()}`}>
-                    {charCount.toLocaleString()}
-                  </p>
+    <section className="px-4 pb-14">
+      <div className="container mx-auto">
+        <div className="border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden flex flex-col lg:flex-row">
+          {/* ------------------------------------------------------ the box */}
+          <div className="lg:w-[56%] shrink-0 bg-[#FDFCF9] border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[#1A1A1A] flex flex-col">
+            <label
+              htmlFor="cc-text"
+              className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase px-6 pt-6 pb-3"
+            >
+              {t('label')}
+            </label>
+            <textarea
+              id="cc-text"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (e.target.value.length === 1) trackToolUsage('character-counter', { started: true });
+              }}
+              placeholder={t('placeholder')}
+              rows={12}
+              className="flex-1 w-full px-6 pb-5 bg-[#FDFCF9] text-[15px] leading-[24px] text-[#1A1A1A] resize-none focus:outline-none placeholder:text-[#B9B2A8]"
+            />
+            <dl className="grid grid-cols-4 border-t border-[#E5E2DC]">
+              {[
+                { k: t('stats.characters'), v: stats.chars },
+                { k: t('stats.weighted'), v: stats.weighted },
+                { k: t('stats.words'), v: stats.words },
+                { k: t('stats.lines'), v: stats.lines },
+              ].map((stat, i) => (
+                <div key={stat.k} className={`px-4 py-3.5 ${i > 0 ? 'border-l border-[#E5E2DC]' : ''}`}>
+                  <dt className="font-mono text-[9px] font-semibold tracking-[1px] text-[#8C857D] uppercase">
+                    {stat.k}
+                  </dt>
+                  <dd className="font-ibm-plex text-[22px] font-semibold text-[#1A1A1A] mt-0.5">
+                    {stat.v.toLocaleString()}
+                  </dd>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm text-[#555555] mb-1">{t('remaining')}</p>
-                  <p className={`text-3xl font-bold ${getColor()}`}>
-                    {remaining >= 0 ? remaining.toLocaleString() : `+${Math.abs(remaining).toLocaleString()}`}
-                  </p>
-                </div>
-              </div>
+              ))}
+            </dl>
+          </div>
 
-              {/* Progress Bar */}
-              <div className="w-full bg-[#F0EBE0] rounded-full h-3 overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    percentage >= 100
-                      ? 'bg-red-500'
-                      : percentage >= 90
-                      ? 'bg-orange-500'
-                      : percentage >= 75
-                      ? 'bg-yellow-500'
-                      : 'bg-[#FF6D1F]'
-                  }`}
-                  style={{ width: `${Math.min(percentage, 100)}%` }}
-                />
-              </div>
-
-              <div className="flex items-center justify-between mt-2 text-xs text-[#555555]">
-                <span>0</span>
-                <span>{percentage.toFixed(1)}%</span>
-                <span>{limit.toLocaleString()}</span>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                onClick={() => copyToClipboard(text)}
-                disabled={!text}
-                variant="outline"
-                className="flex-1 border-[#E5E2DC] text-[#1A1A1A] hover:bg-[#F0EBE0]"
-              >
-                <Copy className="w-4 h-4 mr-2" />
-                {copySuccess ? t('copied') : t('copyText')}
-              </Button>
-
-              {platform === 'x' && text.length > limit && (
-                <RaisedButton
-                  variant="primary"
-                  onClick={splitIntoThread}
-                  className="flex-1 justify-center py-2 font-semibold"
-                >
-                  <Scissors className="w-4 h-4 mr-2" />
-                  {t('splitIntoThread')}
-                </RaisedButton>
-              )}
-            </div>
-
-            {/* Thread Display */}
-            {showThread && thread.length > 0 && (
-              <div className="mt-8 bg-[#FAF7F1] border border-[#FF6D1F]/30 rounded-xl p-6 animate-in fade-in duration-500">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-[#1A1A1A]">
-                    {t('threadPreview', { count: thread.length.toString() })}
-                  </h3>
-                  <Button
-                    onClick={copyThread}
-                    size="sm"
-                    variant="outline"
-                    className="border-[#E5E2DC] text-[#1A1A1A] hover:bg-[#F0EBE0]"
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    {t('copyAll')}
-                  </Button>
-                </div>
-
-                <div className="space-y-4 max-h-96 overflow-y-auto">
-                  {thread.map((tweet, index) => (
-                    <div
-                      key={index}
-                      className="bg-[#F0EBE0] border border-[#E5E2DC] rounded-lg p-4"
+          {/* -------------------------------------------- every platform */}
+          <div className="flex-1 bg-[#FFF1E8]">
+            <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#FF6D1F] uppercase px-6 pt-6 pb-1">
+              {t('fitsIn')}
+            </p>
+            <ul className="px-6 pb-5">
+              {rows.map((row) => (
+                <li key={row.platform} className="py-2.5 border-b border-[#F7D6C1] last:border-0">
+                  <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                    <span className="text-[13.5px] font-medium text-[#1A1A1A]">
+                      {tp(`platforms.${row.platform === 'x' ? 'twitter' : row.platform}`)}
+                    </span>
+                    <span
+                      className={`font-mono text-[12px] whitespace-nowrap ${
+                        row.over ? 'text-[#C2410C] font-semibold' : 'text-[#555555]'
+                      }`}
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-semibold text-[#FF6D1F]">
-                          {t('tweet', { number: (index + 1).toString() })}
-                        </span>
-                        <button
-                          onClick={() => copyToClipboard(tweet)}
-                          className="text-xs text-[#555555] hover:text-[#FF6D1F] transition-colors"
-                        >
-                          {t('copy')}
-                        </button>
-                      </div>
-                      <p className="text-sm text-[#555555] whitespace-pre-wrap">
-                        {tweet}
-                      </p>
-                      <p className="text-xs text-[#555555] mt-2">
-                        {tweet.length} {t('characters')}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tips */}
-            <div className="mt-6 p-4 bg-[#FAF7F1]/50 border border-[#FF6D1F]/10 rounded-lg">
-              <p className="text-xs text-[#555555]">
-                <strong className="text-[#1A1A1A]">💡</strong> {t('tipText')}
-              </p>
-            </div>
+                      {row.count.toLocaleString()} / {row.limit.toLocaleString()}
+                      {row.over && ` · ${t('over', { n: (row.count - row.limit).toLocaleString() })}`}
+                    </span>
+                  </div>
+                  <span className="block h-1.5 bg-[#F7D6C1] rounded-sm overflow-hidden">
+                    <span
+                      className={`block h-full rounded-sm ${row.over ? 'bg-[#C2410C]' : 'bg-[#FF6D1F]'}`}
+                      style={{ width: `${row.pct}%` }}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="px-6 pb-6 text-xs leading-[18px] text-[#777777]">{t('xNote')}</p>
           </div>
         </div>
+
+        {/* ------------------------------- what YouTube will do to the title */}
+        {derivedTitle && (
+          <div className="mt-5 bg-[#FDFCF9] border border-l-[3px] border-[#FF6D1F] rounded px-5 py-4">
+            <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#1A1A1A] uppercase mb-2">
+              {t('youtubeTitle.key', { limit: derivedTitle.limit })}
+            </p>
+            <p className="font-mono text-[13px] leading-[20px] text-[#1A1A1A] bg-[#FAF7F1] border border-[#E5E2DC] rounded px-3 py-2 break-words">
+              {derivedTitle.title}
+              {derivedTitle.truncated && <span className="text-[#C2410C]">…</span>}
+            </p>
+            <p className="text-[13px] leading-5 text-[#555555] mt-2">{t('youtubeTitle.body')}</p>
+          </div>
+        )}
+
+        {/* --------------------------------------------------- thread split */}
+        {thread && (
+          <div className="mt-8">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+              <div>
+                <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-1.5">
+                  {t('thread.eyebrow')}
+                </p>
+                <h2 className="font-ibm-plex text-[24px] font-semibold tracking-[-0.5px] text-[#1A1A1A]">
+                  {t('thread.title', { count: thread.length })}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => copy(thread.join('\n\n'), 'all')}
+                className="inline-flex items-center gap-2 bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_2px_0px_0px_#525252] px-4 py-2 text-[13px] font-semibold hover:bg-[#FAF7F1] transition-colors"
+              >
+                {copied === 'all' ? <Check className="w-3.5 h-3.5 text-[#FF6D1F]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied === 'all' ? t('thread.copied') : t('thread.copyAll')}
+              </button>
+            </div>
+            <ol className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {thread.map((part, i) => (
+                <li
+                  key={i}
+                  className="bg-[#FDFCF9] border border-[#D8D3C9] rounded p-4 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold tracking-[1px] text-[#8C857D]">
+                      {i + 1} / {thread.length}
+                    </span>
+                    <span className="font-mono text-[10px] text-[#777777]">
+                      {weightedLength('x', part)} / {PLATFORM_TEXT_LIMITS.x}
+                    </span>
+                  </div>
+                  <p className="text-[14px] leading-[21px] text-[#1A1A1A] whitespace-pre-wrap break-words">
+                    {part}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </div>
     </section>
   );

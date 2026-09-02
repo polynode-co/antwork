@@ -1,150 +1,148 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
-import { Platform, platformIcons, platformSizesData } from './size-data';
+import { Check, Copy } from 'lucide-react';
+import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
+import { GUIDE_PLATFORMS, Platform, platformIcons, platformSizesData } from './size-data';
 
-const platformKeys: Platform[] = ['instagram', 'linkedin', 'x', 'facebook', 'tiktok', 'youtube', 'pinterest'];
+const platformKeys = GUIDE_PLATFORMS;
 
+/** Longest edge of a preview box, in px. Ratios are drawn to scale within it. */
+const PREVIEW = 84;
+
+/**
+ * The sizes, drawn to scale.
+ *
+ * A table of numbers makes 1080x1350 and 1080x1920 look like near-neighbours;
+ * they are a portrait post and a full-screen story, and the difference is the
+ * whole point. Each row now renders a box in its actual aspect ratio, so the
+ * shape is readable before the digits are.
+ *
+ * The dimensions themselves are unchanged and still come from `size-data.tsx`,
+ * which documents where each one is sourced and why the file exists.
+ */
 export default function ImageSizeGuide() {
   const t = useTranslations('tools.imageSizeGuide.component');
   const tTypes = useTranslations('tools.imageSizeGuide.component.imageTypes');
   const tNotes = useTranslations('tools.imageSizeGuide.component.notes');
-  const [selectedPlatform, setSelectedPlatform] = useState<Platform>('instagram');
+  const [platform, setPlatform] = useState<Platform>('instagram');
+  const [copied, setCopied] = useState<string | null>(null);
 
-  // Track tool view on mount
   useEffect(() => {
     trackToolView('image-size-guide');
   }, []);
 
-  // Track platform selection
-  const handlePlatformChange = (platform: Platform) => {
-    setSelectedPlatform(platform);
-    trackToolUsage('image-size-guide', {
-      tool_action: 'platform_selected',
-      platform,
-    });
-  };
+  const sizes = platformSizesData[platform];
 
-  const getTranslatedNote = (noteKey: string, params?: Record<string, string>): string => {
-    if (!noteKey) return '';
-    return tNotes(noteKey as string, params);
+  /** Scale each box so the longer edge is PREVIEW px. */
+  const box = useMemo(
+    () => (width: number, height: number) => {
+      const scale = PREVIEW / Math.max(width, height);
+      return { width: Math.round(width * scale), height: Math.round(height * scale) };
+    },
+    [],
+  );
+
+  const copy = async (value: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
+      trackResultCopy('image-size-guide');
+      setTimeout(() => setCopied(null), 1600);
+    } catch {
+      // error-reporting: log-only — clipboard is permission-gated and the
+      // dimensions are on screen to read.
+    }
   };
 
   return (
-    <section className="py-16 bg-[#FAF7F1]">
-      <div className="container mx-auto px-4">
-        <div className="max-w-6xl mx-auto">
-          {/* Platform Tabs */}
-          <div className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-6 mb-8">
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-              {platformKeys.map((platform) => (
-                <button
-                  key={platform}
-                  onClick={() => handlePlatformChange(platform)}
-                  className={`flex flex-col items-center justify-center gap-2 px-4 py-4 rounded-lg font-medium transition-all ${
-                    selectedPlatform === platform
-                      ? 'bg-[#FF6D1F] text-[#FDFCF9]'
-                      : 'bg-[#FAF7F1] text-[#777777] border border-[#E5E2DC] hover:border-[#E5E2DC]'
-                  }`}
-                >
-                  {platformIcons[platform]}
-                  <span className="text-sm">{t(`platforms.${platform}`)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+    <section className="px-4 pb-14">
+      <div className="container mx-auto">
+        <div
+          className="flex flex-wrap gap-2 mb-6"
+          role="tablist"
+          aria-label={t('selectPlatform')}
+        >
+          {platformKeys.map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={platform === p}
+              onClick={() => {
+                setPlatform(p);
+                trackToolUsage('image-size-guide', { platform: p });
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded border text-[13px] transition-colors ${
+                platform === p
+                  ? 'bg-[#1A1A1A] border-[#1A1A1A] text-[#FDFCF9] font-semibold'
+                  : 'bg-[#FDFCF9] border-[#D8D3C9] text-[#555555] hover:border-[#FF6D1F]'
+              }`}
+            >
+              <span className={platform === p ? 'brightness-0 invert' : ''} aria-hidden>
+                {platformIcons[p]}
+              </span>
+              {t(`platforms.${p}`)}
+            </button>
+          ))}
+        </div>
 
-          {/* Size Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {platformSizesData[selectedPlatform].map((size, index) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {sizes.map((size) => {
+            const dims = `${size.width} × ${size.height}`;
+            const preview = box(size.width, size.height);
+            const key = `${platform}-${size.nameKey}`;
+            const note = size.noteKey ? tNotes(size.noteKey, size.noteParams) : '';
+            return (
               <div
-                key={index}
-                className="bg-[#FDFCF9] border border-[#E5E2DC] rounded-xl p-6 hover:border-[#E5E2DC] transition-all"
+                key={key}
+                className="flex gap-4 bg-[#FDFCF9] border border-[#D8D3C9] rounded p-4"
               >
-                <h3 className="text-lg font-bold text-[#1A1A1A] mb-4">
-                  {tTypes(size.nameKey as string)}
-                </h3>
-
-                <div className="space-y-3 mb-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-[#777777]">{t('width')} × {t('height')}:</span>
-                    <span className="text-[#1A1A1A] font-semibold">
-                      {size.width} × {size.height}px
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-[#777777]">{t('aspectRatio')}:</span>
-                    <span className="text-[#FF6D1F] font-semibold">
-                      {size.aspectRatio}
-                    </span>
-                  </div>
-                </div>
-
-                {size.noteKey && (
-                  <div className="bg-[#FAF7F1] border border-[#FF6D1F]/20 rounded-lg p-3">
-                    <p className="text-xs text-[#777777]">
-                      <strong className="text-[#1A1A1A]">{t('note')}:</strong> {getTranslatedNote(size.noteKey, size.noteParams)}
-                    </p>
-                  </div>
-                )}
-
-                {/* Visual Representation */}
-                <div className="mt-4 bg-[#FAF7F1] rounded-lg p-4 flex items-center justify-center">
-                  <div
-                    className="border-2 border-[#FF6D1F]/30"
-                    style={{
-                      width: '100%',
-                      maxWidth: '100px',
-                      aspectRatio: `${size.width} / ${size.height}`,
-                    }}
+                {/* Drawn to scale — the shape is the information. */}
+                <div
+                  className="shrink-0 flex items-center justify-center"
+                  style={{ width: PREVIEW, height: PREVIEW }}
+                  aria-hidden
+                >
+                  <span
+                    className="bg-[#FFF1E8] border border-[#F7D6C1] rounded-sm"
+                    style={{ width: preview.width, height: preview.height }}
                   />
                 </div>
+
+                <div className="min-w-0 flex-1 flex flex-col">
+                  <p className="font-ibm-plex text-[15px] font-semibold tracking-[-0.2px] text-[#1A1A1A]">
+                    {tTypes(size.nameKey)}
+                  </p>
+                  <p className="font-mono text-[15px] text-[#1A1A1A] mt-1">{dims}</p>
+                  <p className="font-mono text-[10.5px] tracking-[0.6px] text-[#8C857D] mt-0.5">
+                    {size.aspectRatio}
+                  </p>
+                  {note && (
+                    <p className="text-[12px] leading-[17px] text-[#777777] mt-1.5">{note}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => copy(`${size.width}x${size.height}`, key)}
+                    className="mt-auto pt-2 inline-flex items-center gap-1.5 self-start font-mono text-[9.5px] font-semibold tracking-[1px] uppercase text-[#8C857D] hover:text-[#FF6D1F] transition-colors"
+                  >
+                    {copied === key ? (
+                      <>
+                        <Check className="w-3 h-3 text-[#FF6D1F]" aria-hidden />
+                        {t('copied')}
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" aria-hidden />
+                        {t('copy')}
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-            ))}
-          </div>
-
-          {/* Quick Reference Table */}
-          <div className="mt-12 bg-[#FDFCF9] border border-[#E5E2DC] rounded-2xl p-8">
-            <h3 className="text-2xl font-bold text-[#1A1A1A] mb-6">
-              {t('quickReference', { platform: t(`platforms.${selectedPlatform}`) })}
-            </h3>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5E2DC]">
-                    <th className="text-left py-3 px-4 text-[#1A1A1A] font-semibold">{t('type')}</th>
-                    <th className="text-left py-3 px-4 text-[#1A1A1A] font-semibold">{t('dimensions')}</th>
-                    <th className="text-left py-3 px-4 text-[#1A1A1A] font-semibold">{t('aspectRatio')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {platformSizesData[selectedPlatform].map((size, index) => (
-                    <tr
-                      key={index}
-                      className="border-b border-[#E5E2DC] hover:bg-[#FAF7F1] transition-colors"
-                    >
-                      <td className="py-3 px-4 text-[#555555]">{tTypes(size.nameKey as string)}</td>
-                      <td className="py-3 px-4 text-[#555555] font-mono">
-                        {size.width} × {size.height}px
-                      </td>
-                      <td className="py-3 px-4 text-[#FF6D1F] font-semibold">{size.aspectRatio}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Download Tip */}
-          <div className="mt-8 p-6 bg-[#FDFCF9] border border-[#FF6D1F]/20 rounded-xl">
-            <p className="text-sm text-[#555555]">
-              {t('lastUpdated')}
-            </p>
-          </div>
+            );
+          })}
         </div>
       </div>
     </section>

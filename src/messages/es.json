@@ -5955,23 +5955,23 @@
         "description": "Cuenta caracteres en tiempo real para X (Twitter), LinkedIn e Instagram. Divide posts largos en hilos automáticamente. Herramienta gratis, sin registro."
       },
       "hero": {
-        "badge": "Herramienta Gratis",
-        "title": "Contador de Caracteres Twitter/X y Divisor de Hilos",
-        "description": "Cuenta caracteres en tiempo real y divide posts largos en hilos. Funciona para X (Twitter), LinkedIn e Instagram."
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Una caja. Todas las plataformas te responden a la vez.",
+        "description": "Pega un texto y mira en qué red se rompe primero. Los límites salen de las mismas reglas con las que publica Antwork, y X se cuenta como lo cuenta X: la mayoría de caracteres no latinos pesan dos, y cualquier enlace cuesta 23 mida lo que mida.",
+        "stats": {
+          "platformsKey": "Plataformas",
+          "signupKey": "Registro",
+          "runsKey": "Se ejecuta",
+          "signupValue": "Ninguno",
+          "runsValue": "En tu navegador"
+        }
       },
       "cta": {
-        "compact": "¿Cansado de contar caracteres manualmente? Programa posts automáticamente con Antwork.",
-        "title": "¿Listo para optimizar tu flujo de trabajo en redes sociales?",
-        "description": "Deja de contar caracteres manualmente. Antwork maneja los límites de caracteres automáticamente y programa tus posts en todas las plataformas.",
-        "topCompact": {
-          "title": "Programa Posts Optimizados",
-          "description": "Programa posts optimizados para X y otras 7 plataformas con Antwork",
-          "ctaText": "Empieza Gratis"
-        },
         "bottom": {
-          "title": "Programa tus Posts Perfectamente Dimensionados",
-          "description": "Antwork optimiza automáticamente tu contenido para cada plataforma y programa posts en los mejores momentos. Nunca más te preocupes por los límites de caracteres.",
-          "ctaText": "Empieza Gratis"
+          "title": "Escríbelo una vez. Deja que tu IA lo ajuste a cada red.",
+          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las ocho redes, desde el asistente en el que ya trabajas. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empezar gratis"
         }
       },
       "about": {
@@ -6043,20 +6043,28 @@
         }
       },
       "component": {
-        "selectPlatform": "Seleccionar Plataforma",
-        "enterText": "Ingresa tu texto",
-        "placeholder": "Escribe o pega tu post de {platform} aquí...",
-        "characterCount": "Conteo de Caracteres",
-        "remaining": "Restantes",
-        "copyText": "Copiar Texto",
-        "copied": "¡Copiado!",
-        "splitIntoThread": "Dividir en Hilo",
-        "threadPreview": "Vista Previa del Hilo ({count} tweets)",
-        "copyAll": "Copiar Todo",
-        "tweet": "Tweet {number}",
-        "copy": "Copiar",
-        "characters": "caracteres",
-        "tipText": "Consejo: En X, los enlaces cuentan como 23 caracteres sin importar su longitud. Las menciones y hashtags cuentan hacia tu límite.",
+        "label": "Tu texto",
+        "placeholder": "Pega o escribe un texto…",
+        "sampleHint": "",
+        "stats": {
+          "characters": "Caracteres",
+          "weighted": "Ponderado (X)",
+          "words": "Palabras",
+          "lines": "Líneas"
+        },
+        "fitsIn": "Dónde cabe",
+        "over": "{n} de más",
+        "xNote": "X es la única plataforma aquí que pondera caracteres. El resto cuenta puntos de código, así que lo que ves es lo que hay.",
+        "youtubeTitle": {
+          "key": "YouTube usará los primeros {limit} caracteres como título",
+          "body": "Una publicación en YouTube usa su cuerpo como título del vídeo y como descripción, así que este es el título que le queda. Nada te avisa al subirlo."
+        },
+        "thread": {
+          "eyebrow": "Demasiado largo para X",
+          "title": "Dividido en {count} publicaciones",
+          "copyAll": "Copiar todo",
+          "copied": "Copiado"
+        },
         "platforms": {
           "x": "X (Twitter)",
           "instagram": "Instagram",
@@ -6073,23 +6081,23 @@
         "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos. Copia y pega en cualquier lugar. Gratis."
       },
       "hero": {
-        "badge": "Herramienta Gratis",
-        "title": "Generador de Fuentes para Instagram",
-        "description": "Transforma tu texto en fuentes Unicode elegantes. Perfecto para bios, posts e historias de Instagram. Más de 20 estilos de fuente disponibles."
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Texto con estilo para bios, y la pega que nadie menciona.",
+        "description": "Escribe una vez y todos los estilos se generan al momento. Haz clic en cualquiera para copiarlo. Lee la nota del final antes de poner uno en una bio que quieras que la gente encuentre.",
+        "stats": {
+          "stylesKey": "Estilos",
+          "signupKey": "Registro",
+          "runsKey": "Se ejecuta",
+          "signupValue": "Ninguno",
+          "runsValue": "En tu navegador"
+        }
       },
       "cta": {
-        "compact": "¿Quieres más que fuentes elegantes? Obtén contenido con IA con Antwork.",
-        "title": "¿Listo para llevar tu presencia en redes sociales al siguiente nivel?",
-        "description": "Más allá de fuentes elegantes, obtén contenido con IA que realmente genera engagement y hace crecer tu audiencia.",
-        "topCompact": {
-          "title": "Crea Contenido de Marca a Escala",
-          "description": "Crea contenido de marca a escala con las herramientas de diseño con IA de Antwork",
-          "ctaText": "Empieza Gratis"
-        },
         "bottom": {
-          "title": "Lleva tus Redes Sociales al Siguiente Nivel",
-          "description": "Antwork te ayuda a crear contenido impresionante y de marca con herramientas con IA, programar posts en más de 8 plataformas y rastrear el rendimiento automáticamente.",
-          "ctaText": "Empieza Gratis"
+          "title": "Una bio con estilo es una línea. Publicar es el trabajo.",
+          "description": "Antwork escribe con tu propia voz y publica en las ocho redes desde el asistente de IA que ya usas. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empezar gratis"
         }
       },
       "about": {
@@ -6149,39 +6157,14 @@
         }
       },
       "component": {
-        "enterText": "Ingresa tu texto",
-        "placeholder": "Escribe tu texto aquí...",
-        "helpText": "Funciona con letras (A-Z), números (0-9) y espacios",
+        "label": "Tu texto",
+        "placeholder": "Escribe algo…",
+        "sample": "Tu texto aquí",
         "copy": "Copiar",
-        "copied": "¡Copiado!",
-        "emptyPlaceholder": "Tu texto convertido aparecerá aquí...",
-        "fontNames": {
-          "bold": "Negrita",
-          "italic": "Cursiva",
-          "boldItalic": "Negrita Cursiva",
-          "monospace": "Monoespacio",
-          "script": "Script",
-          "boldScript": "Script Negrita",
-          "fraktur": "Fraktur",
-          "doubleStruck": "Doble Trazo",
-          "sansSerif": "Sans Serif",
-          "sansSerifBold": "Sans Serif Negrita",
-          "circled": "Circulado",
-          "squared": "Cuadrado",
-          "fullwidth": "Ancho Completo",
-          "smallCaps": "Versalitas",
-          "superscript": "Superíndice",
-          "subscript": "Subíndice"
-        },
-        "proTips": {
-          "title": "Consejos Pro",
-          "tips": [
-            "Haz clic en \"Copiar\" junto a cualquier estilo de fuente para copiarlo al portapapeles",
-            "Pega el texto copiado directamente en Instagram, X, TikTok o cualquier red social",
-            "No todas las fuentes soportan todos los caracteres - algunos pueden mostrarse como texto normal",
-            "Usa con moderación para máximo impacto - ¡menos es más!",
-            "Prueba en dispositivos móviles para asegurar la legibilidad"
-          ]
+        "copied": "Copiado",
+        "caveat": {
+          "key": "Antes de pegar esto en una bio",
+          "body": "Nada de esto es una fuente. Cada estilo es un conjunto distinto de caracteres Unicode que casualmente parece tener estilo, y por eso sobrevive a un copiar y pegar. También por eso un lector de pantalla lo lee letra a letra como «letra mayúscula B matemática en negrita», y el buscador de la plataforma no lo asocia con la palabra normal. Úsalo para una línea decorativa, no para tu nombre, tu usuario ni nada que quieras que se encuentre."
         }
       }
     },
@@ -6193,23 +6176,23 @@
         "description": "Todos los tamaños de imagen para redes sociales en 2026 en una tabla. Post de Instagram 1080x1350, miniatura de YouTube 1280x720, portada de Facebook 820x312, banner de LinkedIn 1584x396, cabecera de X 1500x500. Gratis, sin registro."
       },
       "hero": {
-        "badge": "Herramienta Gratis",
-        "title": "Guía de Tamaños de Imágenes para Redes Sociales 2026",
-        "description": "Todas las dimensiones de imagen para Instagram, TikTok, YouTube, Facebook, LinkedIn, X y Pinterest, actualizadas a 2026. Publicaciones, historias, miniaturas, banners y fotos de perfil."
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Cada tamaño, dibujado con la forma que tiene de verdad.",
+        "description": "Una lista de números hace que 1080×1350 y 1080×1920 parezcan lo mismo. Uno es una publicación vertical y el otro ocupa la pantalla entera. Aquí cada tamaño se dibuja a escala, para que veas la diferencia antes de leerla.",
+        "stats": {
+          "platformsKey": "Plataformas",
+          "signupKey": "Registro",
+          "runsKey": "Se ejecuta",
+          "signupValue": "Ninguno",
+          "runsValue": "En tu navegador"
+        }
       },
       "cta": {
-        "compact": "¿Cansado de redimensionar imágenes? Antwork optimiza imágenes automáticamente para cada plataforma.",
-        "title": "Deja de preocuparte por los tamaños de imagen",
-        "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma, ahorrándote tiempo y asegurando dimensiones perfectas siempre.",
-        "topCompact": {
-          "title": "Optimiza Imágenes Automáticamente",
-          "description": "Antwork optimiza automáticamente tus imágenes para cada plataforma",
-          "ctaText": "Empieza Gratis"
-        },
         "bottom": {
-          "title": "Nunca Más Te Preocupes por los Tamaños de Imagen",
-          "description": "Antwork redimensiona y optimiza automáticamente tus imágenes para cada plataforma. Programa posts con imágenes perfectamente dimensionadas en más de 8 redes sociales.",
-          "ctaText": "Empieza Gratis"
+          "title": "El tamaño correcto en cada red, sin la lista de comprobación.",
+          "description": "Antwork publica en las ocho redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empezar gratis"
         }
       },
       "about": {
@@ -6310,14 +6293,9 @@
         }
       },
       "component": {
-        "width": "Ancho",
-        "height": "Alto",
-        "aspectRatio": "Relación de Aspecto",
-        "dimensions": "Dimensiones",
-        "note": "Nota",
-        "quickReference": "Referencia Rápida: {platform}",
-        "type": "Tipo",
-        "lastUpdated": "Actualizamos estas dimensiones cuando las plataformas hacen cambios. Última actualización: Enero 2026.",
+        "selectPlatform": "Selecciona plataforma",
+        "copy": "Copiar",
+        "copied": "Copiado",
         "platforms": {
           "instagram": "Instagram",
           "linkedin": "LinkedIn",

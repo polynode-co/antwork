@@ -112,3 +112,15 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
     { nameKey: 'storyPin', width: 1080, height: 1920, aspectRatio: '9:16' },
   ],
 };
+
+/**
+ * The platforms the guide renders, in order.
+ *
+ * Lives here rather than in `guide.tsx` for the same reason the font table
+ * moved: `guide.tsx` is `'use client'`, and a server component importing a
+ * value out of it receives a proxy that stringifies to an error message rather
+ * than the value.
+ */
+export const GUIDE_PLATFORMS: Platform[] = [
+  'instagram', 'linkedin', 'x', 'facebook', 'tiktok', 'youtube', 'pinterest',
+];

@@ -4,11 +4,12 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolHero from '@/components/tools/tool-hero';
-import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolCTA from '@/components/tools/tool-cta';
+import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
+import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
 import FontGenerator from '@/components/tools/font-generator/generator';
+import { FONT_STYLE_COUNT } from '@/components/tools/font-generator/fonts';
 
 export const revalidate = 3600;
 
@@ -19,12 +20,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
-  
+
   const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
-  
+
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.fontGenerator.meta');
-  
+
   return generatePageMetadata({
     locale,
     title: t('title'),
@@ -45,122 +46,77 @@ export default async function FontGeneratorPage({
 
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.fontGenerator');
-  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
+  const tHero = createTranslator(messages, 'tools.fontGenerator.hero');
   const tAbout = createTranslator(messages, 'tools.fontGenerator.about');
+  const tCrumb = createTranslator(messages, 'tools.breadcrumb');
+
+  const blocks: ProseBlock[] = [
+    { title: tAbout('howToUse.title'), paragraphs: [tAbout('howToUse.paragraph1'), tAbout('howToUse.paragraph2')] },
+    { title: tAbout('areTheySafe.title'), paragraphs: [tAbout('areTheySafe.paragraph1'), tAbout('areTheySafe.paragraph2')] },
+    { title: tAbout('whereToUse.title'), items: tAbout.raw('whereToUse.items') as string[] },
+    { title: tAbout('tips.title'), items: tAbout.raw('tips.items') as string[] },
+  ];
 
   return (
     <ToolLayout>
-      <ToolHero
-        breadcrumb={
+      <section className="pt-32 md:pt-36 pb-10 px-4">
+        <div className="container mx-auto">
           <ToolBreadcrumb
             locale={locale}
+            className="mb-6"
             items={[
               { name: tCrumb('root'), href: '/tools' },
               { name: t('title'), href: '/tools/font-generator' },
             ]}
           />
-        }
-        badge={t('hero.badge')}
-        title={t('hero.title')}
-        description={t('hero.description')}
-      />
 
-      {/* Top CTA Banner */}
-      <ToolCTA
-        variant="compact"
-        title={t('cta.topCompact.title')}
-        description={t('cta.topCompact.description')}
-        ctaText={t('cta.topCompact.ctaText')}
-      />
-
-      {/* Font Generator Component */}
-      <FontGenerator />
-
-      {/* About Section */}
-      <section className="py-16 bg-[#FDFCF9]">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto space-y-8 text-[#555555]">
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
-                {tAbout('howToUse.title')}
-              </h2>
-              <p className="mb-4">
-                {tAbout('howToUse.paragraph1')}
-              </p>
-              <p>
-                {tAbout('howToUse.paragraph2')}
-              </p>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
-                {tAbout('whereToUse.title')}
-              </h2>
-              <ul className="list-disc list-inside space-y-2 ml-4">
-                {(tAbout.raw('whereToUse.items') as string[]).map((item, idx) => (
-                  <li key={idx} dangerouslySetInnerHTML={{ __html: item }} />
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
-                {tAbout('popularStyles.title')}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('popularStyles.boldItalic.title')}</h3>
-                  <p className="text-sm">{tAbout('popularStyles.boldItalic.description')}</p>
-                </div>
-                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('popularStyles.monospace.title')}</h3>
-                  <p className="text-sm">{tAbout('popularStyles.monospace.description')}</p>
-                </div>
-                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('popularStyles.cursiveScript.title')}</h3>
-                  <p className="text-sm">{tAbout('popularStyles.cursiveScript.description')}</p>
-                </div>
-                <div className="bg-[#FAF7F1] p-4 rounded-lg border border-[#E5E2DC]">
-                  <h3 className="font-bold text-[#1A1A1A] mb-2">{tAbout('popularStyles.outlinedBubble.title')}</h3>
-                  <p className="text-sm">{tAbout('popularStyles.outlinedBubble.description')}</p>
-                </div>
+          <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 lg:items-end">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-5">
+                <span className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#FF6D1F] uppercase">
+                  {tHero('badge')}
+                </span>
+                <span className="w-[3px] h-[3px] rounded-full bg-[#D8D3C9]" aria-hidden />
+                <span className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase">
+                  {tHero('noSignup')}
+                </span>
               </div>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
-                {tAbout('tips.title')}
-              </h2>
-              <ul className="list-disc list-inside space-y-2 ml-4">
-                {(tAbout.raw('tips.items') as string[]).map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-bold text-[#1A1A1A] mb-4">
-                {tAbout('areTheySafe.title')}
-              </h2>
-              <p className="mb-4">
-                {tAbout('areTheySafe.paragraph1')}
-              </p>
-              <p>
-                {tAbout('areTheySafe.paragraph2')}
+              <h1 className="font-ibm-plex text-4xl sm:text-5xl xl:text-[52px] font-semibold text-[#1A1A1A] tracking-[-1.4px] leading-[1.06] max-w-3xl mb-4">
+                {tHero('title')}
+              </h1>
+              <p className="text-base leading-[26px] text-[#555555] max-w-2xl">
+                {tHero('description')}
               </p>
             </div>
+
+            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+              {[
+                { k: tHero('stats.stylesKey'), v: String(FONT_STYLE_COUNT) },
+                { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },
+                { k: tHero('stats.runsKey'), v: tHero('stats.runsValue') },
+              ].map((stat) => (
+                <div key={stat.k} className="flex items-center gap-2.5">
+                  <dt className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase">
+                    {stat.k}
+                  </dt>
+                  <dd className="font-ibm-plex text-[15px] font-semibold text-[#1A1A1A]">{stat.v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* Bottom CTA */}
+      <FontGenerator />
+
+      <ToolProse blocks={blocks} />
+
       <ToolCTA
         title={t('cta.bottom.title')}
         description={t('cta.bottom.description')}
         ctaText={t('cta.bottom.ctaText')}
       />
 
-      {/* Related Tools */}
       <RelatedTools currentTool="font-generator" />
     </ToolLayout>
   );

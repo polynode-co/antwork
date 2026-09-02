@@ -5955,23 +5955,23 @@
         "description": "Count characters in real-time for X (Twitter), LinkedIn, and Instagram. Split long posts into threads automatically. Free tool, no signup required."
       },
       "hero": {
-        "badge": "Free Tool",
-        "title": "Twitter/X Character Counter & Thread Splitter",
-        "description": "Count characters in real-time and split long posts into threads. Works for X (Twitter), LinkedIn, and Instagram."
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "One box. Every platform tells you at once.",
+        "description": "Paste a caption and see which network it breaks first. Limits come from the same rules Antwork publishes with, and X is counted the way X counts it — most non-Latin characters weigh two, and any link costs 23 whatever its length.",
+        "stats": {
+          "platformsKey": "Platforms",
+          "signupKey": "Signup",
+          "runsKey": "Runs",
+          "signupValue": "None",
+          "runsValue": "In your browser"
+        }
       },
       "cta": {
-        "compact": "Tired of manual character counting? Schedule posts automatically with Antwork.",
-        "title": "Ready to streamline your social media workflow?",
-        "description": "Stop manually counting characters. Antwork handles character limits automatically and schedules your posts across all platforms.",
-        "topCompact": {
-          "title": "Schedule Optimized Posts",
-          "description": "Schedule optimized posts to X and 7 other platforms with Antwork",
-          "ctaText": "Start Free"
-        },
         "bottom": {
-          "title": "Schedule Your Perfectly-Sized Posts",
-          "description": "Antwork automatically optimizes your content for each platform and schedules posts at the best times. Never worry about character limits again.",
-          "ctaText": "Start Free"
+          "title": "Write it once. Let your AI fit it everywhere.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all eight networks, from the assistant you already work in. Two accounts free, no card.",
+          "ctaText": "Start free"
         }
       },
       "about": {
@@ -6043,20 +6043,28 @@
         }
       },
       "component": {
-        "selectPlatform": "Select Platform",
-        "enterText": "Enter your text",
-        "placeholder": "Type or paste your {platform} post here...",
-        "characterCount": "Character Count",
-        "remaining": "Remaining",
-        "copyText": "Copy Text",
-        "copied": "Copied!",
-        "splitIntoThread": "Split into Thread",
-        "threadPreview": "Thread Preview ({count} tweets)",
-        "copyAll": "Copy All",
-        "tweet": "Tweet {number}",
-        "copy": "Copy",
-        "characters": "characters",
-        "tipText": "Tip: On X, links count as 23 characters regardless of length. Mentions and hashtags count toward your limit.",
+        "label": "Your caption",
+        "placeholder": "Paste or type a caption…",
+        "sampleHint": "",
+        "stats": {
+          "characters": "Characters",
+          "weighted": "Weighted (X)",
+          "words": "Words",
+          "lines": "Lines"
+        },
+        "fitsIn": "Where it fits",
+        "over": "{n} over",
+        "xNote": "X is the only platform here that weights characters. Everything else counts code points, so what you see is what it gets.",
+        "youtubeTitle": {
+          "key": "YouTube will use the first {limit} characters as the title",
+          "body": "A post published to YouTube uses its body as both the video title and the description, so this is the title your video gets. Nothing warns you at upload time."
+        },
+        "thread": {
+          "eyebrow": "Too long for X",
+          "title": "Split into {count} posts",
+          "copyAll": "Copy all",
+          "copied": "Copied"
+        },
         "platforms": {
           "x": "X (Twitter)",
           "instagram": "Instagram",
@@ -6073,23 +6081,23 @@
         "description": "Generate fancy Unicode fonts for Instagram bios, posts, and stories. 20+ font styles. Copy and paste anywhere. Free tool, no signup required."
       },
       "hero": {
-        "badge": "Free Tool",
-        "title": "Instagram Font Generator",
-        "description": "Transform your text into fancy Unicode fonts. Perfect for Instagram bios, posts, and stories. 20+ font styles available."
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Fancy text for bios, and the catch nobody mentions.",
+        "description": "Type once and every style renders live. Click any of them to copy. Read the note at the bottom before you put one in a bio you want people to find.",
+        "stats": {
+          "stylesKey": "Styles",
+          "signupKey": "Signup",
+          "runsKey": "Runs",
+          "signupValue": "None",
+          "runsValue": "In your browser"
+        }
       },
       "cta": {
-        "compact": "Want more than fancy fonts? Get AI-powered content with Antwork.",
-        "title": "Ready to level up your social media presence?",
-        "description": "Beyond fancy fonts, get AI-powered content that actually drives engagement and grows your audience.",
-        "topCompact": {
-          "title": "Create Branded Content at Scale",
-          "description": "Create branded content at scale with Antwork's AI-powered design tools",
-          "ctaText": "Start Free"
-        },
         "bottom": {
-          "title": "Take Your Social Media to the Next Level",
-          "description": "Antwork helps you create stunning, on-brand content with AI-powered tools, schedule posts across 8+ platforms, and track performance automatically.",
-          "ctaText": "Start Free"
+          "title": "A styled bio is one line. The posting is the work.",
+          "description": "Antwork drafts in your own voice and publishes to all eight networks from inside the AI assistant you already use. Two accounts free, no card.",
+          "ctaText": "Start free"
         }
       },
       "about": {
@@ -6149,39 +6157,14 @@
         }
       },
       "component": {
-        "enterText": "Enter your text",
-        "placeholder": "Type your text here...",
-        "helpText": "Works with letters (A-Z), numbers (0-9), and spaces",
+        "label": "Your text",
+        "placeholder": "Type something…",
+        "sample": "Your text here",
         "copy": "Copy",
-        "copied": "Copied!",
-        "emptyPlaceholder": "Your converted text will appear here...",
-        "fontNames": {
-          "bold": "Bold",
-          "italic": "Italic",
-          "boldItalic": "Bold Italic",
-          "monospace": "Monospace",
-          "script": "Script",
-          "boldScript": "Bold Script",
-          "fraktur": "Fraktur",
-          "doubleStruck": "Double Struck",
-          "sansSerif": "Sans Serif",
-          "sansSerifBold": "Sans Serif Bold",
-          "circled": "Circled",
-          "squared": "Squared",
-          "fullwidth": "Fullwidth",
-          "smallCaps": "Small Caps",
-          "superscript": "Superscript",
-          "subscript": "Subscript"
-        },
-        "proTips": {
-          "title": "Pro Tips",
-          "tips": [
-            "Click \"Copy\" next to any font style to copy it to your clipboard",
-            "Paste the copied text directly into Instagram, X, TikTok, or any social platform",
-            "Not all fonts support all characters - some may display as regular text",
-            "Use sparingly for maximum impact - less is more!",
-            "Test on mobile devices to ensure readability"
-          ]
+        "copied": "Copied",
+        "caveat": {
+          "key": "Before you paste this into a bio",
+          "body": "None of this is a font. Each style is a different set of Unicode characters that happens to look styled, which is why it survives a copy-paste — and also why a screen reader announces it letter by letter as \"mathematical bold capital B\", and why platform search will not match it against the plain word. Use it for a line of decoration, not for your name, your handle or anything you want found."
         }
       }
     },
@@ -6193,23 +6176,23 @@
         "description": "Every social media image size for 2026 in one table. Instagram post 1080x1350, YouTube thumbnail 1280x720, Facebook cover 820x312, LinkedIn banner 1584x396, X header 1500x500. Free, no signup."
       },
       "hero": {
-        "badge": "Free Tool",
-        "title": "Social Media Image Size Guide 2026",
-        "description": "Every image dimension for Instagram, TikTok, YouTube, Facebook, LinkedIn, X, and Pinterest, updated for 2026. Posts, stories, thumbnails, banners, and profile pictures."
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Every size, drawn at the shape it actually is.",
+        "description": "A list of numbers makes 1080×1350 and 1080×1920 look alike. One is a portrait post, the other fills a phone screen. Each size here is rendered to scale, so you can see the difference before you read it.",
+        "stats": {
+          "platformsKey": "Platforms",
+          "signupKey": "Signup",
+          "runsKey": "Runs",
+          "signupValue": "None",
+          "runsValue": "In your browser"
+        }
       },
       "cta": {
-        "compact": "Tired of image resizing? Antwork optimizes images automatically for each platform.",
-        "title": "Stop worrying about image sizes",
-        "description": "Antwork automatically optimizes your images for each platform, saving you time and ensuring perfect dimensions every time.",
-        "topCompact": {
-          "title": "Optimize Images Automatically",
-          "description": "Antwork automatically optimizes your images for each platform",
-          "ctaText": "Start Free"
-        },
         "bottom": {
-          "title": "Never Worry About Image Sizes Again",
-          "description": "Antwork automatically resizes and optimizes your images for every platform. Schedule posts with perfectly-sized images across 8+ social networks.",
-          "ctaText": "Start Free"
+          "title": "Right size, right platform, without the checklist.",
+          "description": "Antwork publishes to all eight networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
+          "ctaText": "Start free"
         }
       },
       "about": {
@@ -6310,14 +6293,9 @@
         }
       },
       "component": {
-        "width": "Width",
-        "height": "Height",
-        "aspectRatio": "Aspect Ratio",
-        "dimensions": "Dimensions",
-        "note": "Note",
-        "quickReference": "Quick Reference: {platform}",
-        "type": "Type",
-        "lastUpdated": "We update these dimensions whenever platforms make changes. Last updated: January 2026.",
+        "selectPlatform": "Select platform",
+        "copy": "Copy",
+        "copied": "Copied",
         "platforms": {
           "instagram": "Instagram",
           "linkedin": "LinkedIn",
