@@ -2,6 +2,7 @@ import type { CaptureResult } from 'posthog-js'
 
 import { createBeforeSend } from '@/lib/posthog-before-send'
 import { detectAutomation } from '@/lib/automation-detection'
+import { detectInternalVisitor } from '@/lib/internal-visitor'
 
 // Mocked so the bot branch is reachable. The real `detectAutomation` reads
 // `navigator`, and these tests run under `jest-environment-node`, where it
@@ -11,7 +12,15 @@ jest.mock('@/lib/automation-detection', () => ({
   detectAutomation: jest.fn(() => ({ isAutomated: false, reason: null })),
 }))
 
+// Mocked for the same reason: the real `detectInternalVisitor` reads `window`,
+// which `jest-environment-node` does not have, so it would short-circuit to
+// false and the internal branch could never be exercised.
+jest.mock('@/lib/internal-visitor', () => ({
+  detectInternalVisitor: jest.fn(() => false),
+}))
+
 const mockDetect = detectAutomation as jest.MockedFunction<typeof detectAutomation>
+const mockInternal = detectInternalVisitor as jest.MockedFunction<typeof detectInternalVisitor>
 
 /**
  * Guards the shared `before_send`.
@@ -72,6 +81,50 @@ describe('createBeforeSend', () => {
   it('stamps non-exception events too', () => {
     const pageview = { event: '$pageview', properties: {} } as unknown as CaptureResult
     expect(beforeSend(pageview)?.properties).toMatchObject({ app_env: 'prd' })
+  })
+})
+
+/**
+ * The signed-out internal tag.
+ *
+ * The identify-time `opt_out_capturing()` in `analytics.ts` drops signed-in
+ * internal events outright, so this hook never runs for them — which makes this
+ * stamp exactly the logged-out window that nothing covered before: without it,
+ * only identified internal events were marked, and anonymous ones sat with the
+ * real people.
+ */
+describe('createBeforeSend and the internal-visitor tag', () => {
+  const beforeSend = createBeforeSend('prd')
+  const pageview = () => ({ event: '$pageview', properties: {} }) as unknown as CaptureResult
+
+  afterEach(() => {
+    mockInternal.mockReturnValue(false)
+  })
+
+  it('stamps is_internal on every event, not only when true', () => {
+    // A null would mean "external OR captured before this shipped". This
+    // project has twice been burned by a filter whose rollout boundary was
+    // invisible in the data, which is why `is_automated` is stamped both ways.
+    expect(beforeSend(pageview())?.properties).toMatchObject({ is_internal: false })
+  })
+
+  it('tags our own signed-out traffic', () => {
+    mockInternal.mockReturnValue(true)
+    expect(beforeSend(pageview())?.properties).toMatchObject({ is_internal: true })
+  })
+
+  it('tags rather than drops, so the traffic stays queryable', () => {
+    // Dropping would make the pollution vanish AND make "how much of that was
+    // me" permanently unanswerable — the trap the identify-time opt-out fell
+    // into. The `human_events` view reads this column off the property.
+    mockInternal.mockReturnValue(true)
+    expect(beforeSend(pageview())).not.toBeNull()
+  })
+
+  it('stamps it on exceptions too', () => {
+    mockInternal.mockReturnValue(true)
+    const result = beforeSend(exception([{ type: 'TypeError', value: 'x is undefined' }]))
+    expect(result?.properties).toMatchObject({ is_internal: true })
   })
 })
 

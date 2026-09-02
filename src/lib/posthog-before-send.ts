@@ -1,6 +1,7 @@
 import type { CaptureResult } from 'posthog-js'
 
 import { detectAutomation } from '@/lib/automation-detection'
+import { detectInternalVisitor } from '@/lib/internal-visitor'
 import { classifyChannel } from '@/lib/analytics/channel'
 
 /**
@@ -112,6 +113,23 @@ export function createBeforeSend(appEnv: string) {
         ...event.properties,
         is_automated: automation.isAutomated,
         automation_reason: automation.reason,
+        // Our own traffic while signed out. The identify-time opt-out in
+        // `analytics.ts` covers the signed-in half by dropping those events
+        // outright — which means this hook never runs for them — so this tag
+        // is exactly the logged-out window that nothing covered before.
+        //
+        // Stamped on EVERY event, true or false, never only when true, for the
+        // same reason `is_automated` is: a null would mean "external OR
+        // captured before this shipped", and a filter whose rollout boundary is
+        // invisible in the data has already burned this project twice.
+        //
+        // Same property name the server writes, on purpose — see the note in
+        // `internal-visitor.ts` about the `human_events` column reading it
+        // directly. Stamped in every environment, matching `server-analytics.ts`;
+        // it is the DEV PROJECT'S test-account FILTER that must never use it,
+        // not the property itself, because dev is where instrumentation gets
+        // proven and the founder is its only user.
+        is_internal: detectInternalVisitor(),
         // Acquisition channel, resolved from what the SDK has already put on
         // this event. PostHog's own `$channel_type` is null on every event in
         // this project, so without this the only grouping available is reading
