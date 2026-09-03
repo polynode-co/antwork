@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 
 import { useAuth } from '@/components/auth/auth-context'
-import { db } from '@/lib/firebase'
+import { auth, db } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
+import { isPermissionDenied } from '@/lib/firestore-errors'
 
 /**
  * How many accounts each of the user's workspaces can publish from.
@@ -72,6 +73,15 @@ export function useWorkspaceAccountCounts() {
 
         if (!cancelled) setCounts(next)
       } catch (error) {
+        // Signing out is not a defect. Firebase tears the token down before
+        // React re-runs this effect, so a read already in flight comes back
+        // `permission-denied` — the rules working exactly as written, on a user
+        // who is on their way to /login. Reporting it filed an `$exception`
+        // against a routine sign-out, which is the tier rule inverted: there is
+        // no line of ours anyone would change. Observed once,
+        // two seconds after a user signed out mid-session.
+        if (cancelled || (isPermissionDenied(error) && !auth.currentUser)) return
+
         // Left null, and the switcher renders no number rather than a zero it
         // cannot stand behind — "0 accounts" and "we could not read them" are
         // different answers and only one of them is safe to show.

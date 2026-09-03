@@ -75,6 +75,12 @@ _EXPECTED_CODES = frozenset(
         "tiktok_privacy_required",
         # A plan limit, the same as `post_quota_exceeded` above.
         "workspace_limit_reached",
+        # `get_post_context` declining to guess which of several accounts on a
+        # platform the user meant. The refusal is the feature — guessing is what
+        # would be the bug — and it reached prd as `unexpected` on 2026-09-01
+        # because it was prose that the message heuristic below used to match
+        # and no longer did after a copy edit.
+        "account_ambiguous",
     }
 )
 

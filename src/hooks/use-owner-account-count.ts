@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { collection, getCountFromServer, query, where } from 'firebase/firestore'
 
 import { useAuth } from '@/components/auth/auth-context'
-import { db } from '@/lib/firebase'
+import { auth, db } from '@/lib/firebase'
 import { reportHandledError } from '@/lib/error-reporting'
+import { isPermissionDenied } from '@/lib/firestore-errors'
 
 /**
  * Active social accounts the signed-in user holds across ALL their workspaces.
@@ -63,6 +64,15 @@ export function useOwnerAccountCount() {
         )
         if (!cancelled) setCount(snapshot.data().count)
       } catch (error) {
+        // Signing out is not a defect. Firebase tears the token down before
+        // React re-runs this effect, so a read already in flight comes back
+        // `permission-denied` — the rules working exactly as written, on a user
+        // who is on their way to /login. Reporting it filed an `$exception`
+        // against a routine sign-out, which is the tier rule inverted: there is
+        // no line of ours anyone would change. Observed once,
+        // two seconds after a user signed out mid-session.
+        if (cancelled || (isPermissionDenied(error) && !auth.currentUser)) return
+
         // Left at whatever it was, which is null on the first attempt. Callers
         // render nothing on null rather than falling back to a number from a
         // smaller set — that fallback is the bug this hook exists to remove.

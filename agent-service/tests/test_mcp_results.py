@@ -291,6 +291,31 @@ class TestFailureClass:
             )
             assert outcome.expected is True, message
 
+    def test_asking_which_account_is_expected(self):
+        """`get_post_context` declining to guess between accounts is the feature.
+
+        It reached prd as `unexpected` on 2026-09-01: the refusal was prose, the
+        message heuristic used to match it, and a copy edit silently stopped it
+        matching. It carries a code now, so the wording is free to change again.
+        """
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result(
+                {
+                    "error": "account_ambiguous",
+                    "message": (
+                        "This workspace has 5 active linkedin accounts. Ask the "
+                        "user which one before drafting."
+                    ),
+                    "ambiguousAccounts": [{"accountId": "a"}, {"accountId": "b"}],
+                }
+            ),
+        )
+        assert outcome.ok is False
+        assert outcome.code == "account_ambiguous"
+        assert outcome.expected is True
+
     def test_platform_content_rules_are_expected(self):
         """`platform_rules.py` refusals are the platform's spec, not our defect.
 

@@ -19,25 +19,11 @@ import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { analytics, posthogAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
+import { isPermissionDenied } from '@/lib/firestore-errors';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import { getConfig } from '@/lib/config';
 import { getLocale } from '@/i18n/config';
 import { AllowlistRejectedError } from '@/lib/auth-error';
-
-/**
- * A Firestore rules refusal, as opposed to a network or client fault.
- *
- * Firestore reports these as `permission-denied` on a FirebaseError; the SDK
- * does not export a type guard, and the message alone ("Missing or insufficient
- * permissions.") is not something to match on.
- */
-function isPermissionDenied(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as { code?: unknown }).code === 'permission-denied'
-  );
-}
 
 // localStorage key holding the email a magic link was sent to, so the
 // /auth/finish callback can complete sign-in without re-prompting (Firebase

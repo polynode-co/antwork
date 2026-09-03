@@ -1897,7 +1897,16 @@ def _resolve_account_for_platform(wid: str, platform: str, account_id: str | Non
         return {"error": f"No active {platform} account in this workspace."}
     if len(candidates) > 1:
         return {
-            "error": (
+            # A machine code, not the prose. This refusal is the product working:
+            # the tool declining to guess which of several accounts the user
+            # meant. `mcp_results` reads `error` and calls anything that is not
+            # a code a possible defect, so while this was prose it scored
+            # `failure_class: unexpected` and asking for disambiguation showed up
+            # on the chart as a bug. It matched the classifier's message
+            # heuristic once and stopped matching when the copy was rewritten,
+            # which is the argument for a code: the wording is free to change.
+            "error": "account_ambiguous",
+            "message": (
                 f"This workspace has {len(candidates)} active {platform} accounts. "
                 "Ask the user which one before drafting — do NOT guess. Then retry "
                 "with that account's id as `account_id`."
@@ -1992,8 +2001,9 @@ async def get_post_context(
         account_id: Specific social account ID. Optional — if omitted and the
             platform has exactly one active account, it's used. If the platform
             has MORE THAN ONE active account (e.g. a LinkedIn org page + a
-            personal profile), this returns an `ambiguousAccounts` error instead
-            of guessing — ask the user which one, then retry with account_id.
+            personal profile), this returns `error: "account_ambiguous"` with the
+            candidates in `ambiguousAccounts` instead of guessing — ask the user
+            which one, then retry with account_id.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
     """
