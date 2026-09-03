@@ -7,6 +7,9 @@ import { ThumbsUp, MessageSquare, Repeat2, Send } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { getImageUrl } from '@/lib/image-utils'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { tagPostText } from '@/lib/social-utm'
+import type { Platform } from '@/lib/platforms/common/text-validations'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 
 /**
@@ -31,7 +34,28 @@ export function ComposePreviewCard({
   account: SocialAccount
 }) {
   const t = useTranslations('compose.sidebar')
-  const text = post.content?.text?.trim() ?? ''
+  const { currentWorkspace } = useWorkspace()
+  const draftText = post.content?.text?.trim() ?? ''
+
+  // Show what will actually be published, not what was typed.
+  //
+  // `tagOutboundLinks` rewrites own-domain links at publish time, in the
+  // publish route. The stored draft is deliberately left alone, which is right
+  // — but it meant the preview and the published post disagreed, on a feature
+  // whose whole risk is that it silently edits your words. Running the same
+  // function the publisher runs is the only way this stays honest as the rules
+  // change.
+  //
+  // `tagPostText`, not `tagOwnLinks`: it carries the fail-open too, so a post
+  // that is too long to tag previews untagged exactly as it will ship.
+  const text =
+    currentWorkspace?.settings?.tagOutboundLinks && currentWorkspace.website
+      ? tagPostText(draftText, {
+          platform: account.platform as Platform,
+          website: currentWorkspace.website,
+          campaignId: post.campaignId,
+        })
+      : draftText
   const media = post.content?.mediaUrls ?? []
   const name = account.accountName || account.accountHandle || ''
   // LinkedIn personal accounts store the same string in both fields, so the

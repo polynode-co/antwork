@@ -3026,7 +3026,10 @@
       "statCreated": "Created",
       "unsaved": "Unsaved changes",
       "saved": "All changes saved",
-      "deleteShort": "Delete"
+      "deleteShort": "Delete",
+      "tagLinksLabel": "Tag my links so I can see where clicks come from",
+      "tagLinksHelp": "Adds utm_source and utm_medium to links on your own site when a post publishes. Other sites are never touched, and a post too long to tag publishes unchanged.",
+      "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours."
     },
     "account": {
       "title": "Account Settings",

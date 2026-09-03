@@ -3026,7 +3026,10 @@
       "statCreated": "Creado",
       "unsaved": "Cambios sin guardar",
       "saved": "Todo guardado",
-      "deleteShort": "Eliminar"
+      "deleteShort": "Eliminar",
+      "tagLinksLabel": "Etiqueta mis enlaces para ver de dónde vienen los clics",
+      "tagLinksHelp": "Añade utm_source y utm_medium a los enlaces de tu propio sitio al publicar. Nunca toca otros sitios, y un post demasiado largo para etiquetar se publica sin cambios.",
+      "tagLinksNeedsWebsite": "Añade tu web arriba primero — sin ella no hay forma de saber qué enlaces son tuyos."
     },
     "account": {
       "title": "Configuración de Cuenta",

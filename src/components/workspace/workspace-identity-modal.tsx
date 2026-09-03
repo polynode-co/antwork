@@ -111,7 +111,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   const router = useRouter()
   const t = useTranslations('settings.workspace')
 
-  const [form, setForm] = useState({ name: '', website: '', timezone: '' })
+  const [form, setForm] = useState({ name: '', website: '', timezone: '', tagOutboundLinks: false })
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
@@ -130,6 +130,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   // The zone the workspace was created with. Blank means it predates the
   // field, in which case the browser's own zone is the honest default to show.
   const savedTimezone = currentWorkspace?.settings?.defaultPostingSchedule?.timezone || ''
+  const savedTagLinks = currentWorkspace?.settings?.tagOutboundLinks ?? false
 
   // Hydrate form whenever the modal opens (or workspace changes while open).
   // Source of truth is the workspace doc itself (website + logoUrl live there
@@ -140,6 +141,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       name: currentWorkspace.name || '',
       website: currentWorkspace.website?.trim() || '',
       timezone: savedTimezone || resolveLocalZone(),
+      tagOutboundLinks: savedTagLinks,
     })
     setLogoUrl(currentWorkspace.logoUrl)
     setLogoPreview(currentWorkspace.logoUrl || null)
@@ -195,6 +197,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
     (trimmedName !== (currentWorkspace.name || '') ||
       normalizedWebsite !== stripProtocol(currentWorkspace.website || '') ||
       form.timezone !== (savedTimezone || resolveLocalZone()) ||
+      form.tagOutboundLinks !== savedTagLinks ||
       !!pendingFile ||
       shouldDelete)
 
@@ -298,17 +301,20 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       // changed — an untouched save must not stamp a stale copy of every other
       // setting over whatever else has written to the doc since it loaded.
       const timezoneChanged = form.timezone !== savedTimezone
-      const nextSettings = timezoneChanged
-        ? {
-            ...currentWorkspace.settings,
-            defaultPostingSchedule: {
-              ...currentWorkspace.settings?.defaultPostingSchedule,
-              timezone: form.timezone,
-              preferredTimes:
-                currentWorkspace.settings?.defaultPostingSchedule?.preferredTimes ?? [],
-            },
-          }
-        : undefined
+      const tagLinksChanged = form.tagOutboundLinks !== savedTagLinks
+      const nextSettings =
+        timezoneChanged || tagLinksChanged
+          ? {
+              ...currentWorkspace.settings,
+              tagOutboundLinks: form.tagOutboundLinks,
+              defaultPostingSchedule: {
+                ...currentWorkspace.settings?.defaultPostingSchedule,
+                timezone: form.timezone,
+                preferredTimes:
+                  currentWorkspace.settings?.defaultPostingSchedule?.preferredTimes ?? [],
+              },
+            }
+          : undefined
 
       await DatabaseService.updateWorkspace(
         wid,
@@ -547,6 +553,36 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
               >
                 {websiteError || t('websiteHelp')}
               </p>
+            </div>
+
+            {/* Link tagging. Directly under the website, because that field is
+                what defines "our own links" — and the toggle does nothing
+                without it, which is why it disables itself when it is blank. */}
+            <div className="flex flex-col gap-[7px]">
+              <label
+                htmlFor="ws-modal-tag-links"
+                className={cn(
+                  'flex items-start gap-[11px] cursor-pointer',
+                  (!form.website || saving) && 'opacity-50 cursor-not-allowed'
+                )}
+              >
+                <input
+                  id="ws-modal-tag-links"
+                  type="checkbox"
+                  checked={form.tagOutboundLinks}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, tagOutboundLinks: e.target.checked }))
+                  }
+                  disabled={!currentWorkspace || saving || !form.website}
+                  className="mt-[3px] w-[15px] h-[15px] shrink-0 accent-flame cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span className="flex flex-col gap-[3px]">
+                  <span className="font-sans text-[14px] text-ink">{t('tagLinksLabel')}</span>
+                  <span className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
+                    {form.website ? t('tagLinksHelp') : t('tagLinksNeedsWebsite')}
+                  </span>
+                </span>
+              </label>
             </div>
 
             {/* Timezone — set at creation and, until now, nowhere afterwards.
