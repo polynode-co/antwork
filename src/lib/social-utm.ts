@@ -5,30 +5,27 @@
  * link lands with no origin at all, and without a tag no signup can be
  * attributed to social. The clicks happen; nothing survives to say where from.
  *
- * The rules here are all about not surprising the author, because this rewrites
- * text a person wrote:
+ * The matcher is built FROM the workspace's own host rather than being a
+ * general URL regex with an ownership check bolted on after. Two reasons, and
+ * the first is why the original version was useless:
  *
- *   - Only links on the workspace's own `website` host. Appending parameters to
- *     someone else's URL is rude and can break their routing.
- *   - Never overwrite a parameter the author set themselves.
- *   - Fail open. If tagging would push the post past the platform's character
- *     limit, the post ships untagged. Attribution must never cost a publish.
+ *   1. **People rarely write the scheme.** An own-domain link in a post is often
+ *      a bare domain — `example.com/features`,
+ *      `Check it out: example.com`. An `https?://` regex tagged none of them, so
+ *      the feature looked enabled and did nothing.
+ *   2. A pattern anchored on the known host **cannot** match somebody else's
+ *      domain, bare or otherwise. Appending parameters to another site's URL is
+ *      rude and can break their routing; anchoring makes that structurally
+ *      impossible rather than a check someone could later drop.
+ *
+ * The remaining rules exist because this rewrites text a person wrote: never
+ * overwrite a parameter the author set, keep their exact spelling of the link,
+ * and fail open if tagging would breach the platform's character limit.
  */
 import {
   validateTextForPlatform,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
-
-/**
- * URLs as they appear in prose.
- *
- * The trailing-character class excludes what sentences put *after* a link
- * rather than in it. A closing bracket is the interesting one: `(see
- * antwork.io/pricing)` must not swallow the `)`, or the rewritten URL 404s.
- */
-const URL_RE = /https?:\/\/[^\s<>"'`]+/g
-/** Punctuation that ends a sentence, not a URL. */
-const TRAILING_PUNCT = /[.,;:!?)\]}]+$/
 
 export interface TagLinksOptions {
   /** Fills `utm_source`. The platform is the thing a referrer would have told us. */
@@ -39,58 +36,85 @@ export interface TagLinksOptions {
   campaignId?: string
 }
 
-/** `antwork.io` and `www.antwork.io` are the same site; `blog.antwork.io` is ours too. */
-function isOwnHost(linkHost: string, siteHost: string): boolean {
-  const a = linkHost.replace(/^www\./, '').toLowerCase()
-  const b = siteHost.replace(/^www\./, '').toLowerCase()
-  return a === b || a.endsWith(`.${b}`)
+/** Punctuation that ends a sentence, not a URL. */
+const TRAILING_PUNCT = /[.,;:!?)\]}]+$/
+
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** The bare registrable host, however the author wrote the workspace website. */
 function siteHostOf(website: string): string | null {
   try {
-    // Authors write "antwork.io" as often as "https://antwork.io".
-    return new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname
+    const url = new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`)
+    return url.hostname.replace(/^www\./, '').toLowerCase()
   } catch {
-    // error-reporting: log-only — a workspace `website` the URL parser rejects
-    // is user-entered data, not a defect in our code. Returning null means
-    // nothing gets tagged, which is the same outcome as the setting being off.
+    // error-reporting: log-only — a `website` the URL parser rejects is
+    // user-entered data, not a defect in our code. Returning null means nothing
+    // gets tagged, the same outcome as the setting being off.
     return null
   }
 }
 
 /**
+ * Every way this host can appear in prose: with or without a scheme, with or
+ * without `www.` or another subdomain, with or without a path, query or hash.
+ *
+ * The lookbehind is what stops `notantwork.io` and `hi@antwork.io` matching — a
+ * host has to begin at a boundary, not inside a longer word or after an `@`.
+ */
+function linkPattern(host: string): RegExp {
+  return new RegExp(
+    '(?<![a-zA-Z0-9@-])(?:https?://)?(?:[a-z0-9-]+\\.)*' +
+      escapeRe(host) +
+      '(?:[/?#][^\\s<>"\'`]*)?',
+    'gi'
+  )
+}
+
+/**
  * Append the missing UTM parameters to every own-domain link in `text`.
  *
- * Returns the text unchanged when there is no website configured, no link, or
- * nothing to add — so callers can compare by identity to know whether anything
- * happened.
+ * Keeps the author's exact spelling — a bare `antwork.io` stays bare, gaining
+ * only `?utm_source=…`. Rewriting it to `https://antwork.io/` would work, but
+ * would visibly not be what they typed, and this already takes enough liberties
+ * with someone else's words.
  */
 export function tagOwnLinks(text: string, opts: TagLinksOptions): string {
-  const siteHost = opts.website ? siteHostOf(opts.website) : null
-  if (!siteHost) return text
+  const host = opts.website ? siteHostOf(opts.website) : null
+  if (!host) return text
 
-  return text.replace(URL_RE, (match) => {
+  return text.replace(linkPattern(host), (match) => {
     const trailing = match.match(TRAILING_PUNCT)?.[0] ?? ''
-    const raw = trailing ? match.slice(0, -trailing.length) : match
+    const link = trailing ? match.slice(0, -trailing.length) : match
 
-    let url: URL
+    // A query must land before the fragment, or the parameters end up inside it.
+    const hashAt = link.indexOf('#')
+    const beforeHash = hashAt === -1 ? link : link.slice(0, hashAt)
+    const hash = hashAt === -1 ? '' : link.slice(hashAt)
+
+    let existing: URLSearchParams
     try {
-      url = new URL(raw)
+      const absolute = /^https?:\/\//i.test(beforeHash) ? beforeHash : `https://${beforeHash}`
+      existing = new URL(absolute).searchParams
     } catch {
-      // error-reporting: log-only — the regex matches things that look like
-      // URLs in prose, and prose contains things that are not URLs. Leaving the
-      // author's text exactly as written is the correct handling, not a failure.
+      // error-reporting: log-only — the pattern can match something the URL
+      // parser still rejects. Leaving the author's text exactly as written is
+      // the correct handling, not a failure.
       return match
     }
-    if (!isOwnHost(url.hostname, siteHost)) return match
 
+    const add: string[] = []
     // Only what is missing. An author who wrote their own `utm_source` meant it.
-    if (!url.searchParams.has('utm_source')) url.searchParams.set('utm_source', opts.platform)
-    if (!url.searchParams.has('utm_medium')) url.searchParams.set('utm_medium', 'social')
-    if (opts.campaignId && !url.searchParams.has('utm_campaign')) {
-      url.searchParams.set('utm_campaign', opts.campaignId)
+    if (!existing.has('utm_source')) add.push(`utm_source=${encodeURIComponent(opts.platform)}`)
+    if (!existing.has('utm_medium')) add.push('utm_medium=social')
+    if (opts.campaignId && !existing.has('utm_campaign')) {
+      add.push(`utm_campaign=${encodeURIComponent(opts.campaignId)}`)
     }
-    return `${url.toString()}${trailing}`
+    if (add.length === 0) return match
+
+    const sep = beforeHash.includes('?') ? '&' : '?'
+    return `${beforeHash}${sep}${add.join('&')}${hash}${trailing}`
   })
 }
 
