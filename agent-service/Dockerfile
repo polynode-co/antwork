@@ -13,7 +13,7 @@
 # only on the apps directory, so a Python change now restores it from cache.
 # The five builds also run concurrently rather than one after another.
 # ---------------------------------------------------------------------------
-FROM node:20-alpine AS mcp-apps
+FROM node:24-alpine AS mcp-apps
 
 WORKDIR /build
 

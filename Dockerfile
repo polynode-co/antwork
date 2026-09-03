@@ -1,5 +1,5 @@
-# Use the official Node.js 20 Alpine image as base
-FROM node:20-alpine AS base
+# Use the official Node.js 24 Alpine image as base
+FROM node:24-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
