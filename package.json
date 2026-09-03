@@ -109,7 +109,7 @@
     "@posthog/nextjs-config": "^1.10.0",
     "@types/jest": "^29.5.12",
     "@types/mdx": "^2.0.14",
-    "@types/node": "^20.0.0",
+    "@types/node": "^20.19.43",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@types/unist": "^3.0.3",
