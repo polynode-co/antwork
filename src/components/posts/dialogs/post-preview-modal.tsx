@@ -22,7 +22,6 @@ import {
   Film,
   Copy,
   X,
-  Send,
 } from 'lucide-react'
 import {
   getPostPlatformAccounts,
@@ -163,8 +162,6 @@ export function PostPreviewModal({
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [commentText, setCommentText] = useState('')
-  const [isCommenting, setIsCommenting] = useState(false)
 
   const canEdit = post ? canEditOrDeletePost(post) : false
   const canDelete = post ? canDeletePost(post) : false
@@ -219,33 +216,6 @@ export function PostPreviewModal({
     }
   }
 
-  const handleComment = async () => {
-    if (!post || !user?.uid || !commentText.trim()) return
-    setIsCommenting(true)
-    try {
-      const token = await user.getIdToken()
-      const response = await fetch('/api/posts/comment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ postId: post.id, text: commentText.trim() }),
-      })
-      // error-reporting: log-only — the body of a non-OK response may not be JSON;
-      // the empty object feeds the message fallback below
-      const data = await response.json().catch(() => ({}))
-      if (response.ok) {
-        toast.success(tDetails('commentSuccess'))
-        setCommentText('')
-      } else {
-        toast.error((data as { error?: string })?.error || tDetails('commentError'))
-      }
-    } catch (error) {
-      reportClientFailure(error, 'post_preview_modal.comment')
-      toast.error(tDetails('commentError'))
-    } finally {
-      setIsCommenting(false)
-    }
-  }
-
   const platformAccounts = useMemo(() => {
     if (!post) return []
     return getPostPlatformAccounts(post, socialAccounts)
@@ -283,15 +253,6 @@ export function PostPreviewModal({
   const platformName = platform ? getPlatformDisplayName(platform) : ''
   const platformLogo = platform ? getPlatformLogo(platform) : null
   const publishedUrl = platform ? getPublishedUrl(post, platform, account) : null
-
-  // Commenting is LinkedIn-only and needs a published post URN to target.
-  const linkedinStatus = post.platformStatus?.linkedin
-  const linkedinPostUrn =
-    linkedinStatus && typeof linkedinStatus === 'object' && 'postId' in linkedinStatus
-      ? (linkedinStatus as { postId?: string }).postId
-      : undefined
-  const canComment =
-    post.platform === 'linkedin' && computedStatus === 'published' && !!linkedinPostUrn
 
   // The one platform's failure, shown inline. There is no second account to
   // collapse it against, so hiding it behind a chevron only costs a click.
@@ -595,32 +556,13 @@ export function PostPreviewModal({
               </div>
             )}
 
-            {/* Comment (LinkedIn, published) */}
-            {canComment && (
-              <div className="flex flex-col gap-2.5">
-                <SectionLabel>{tDetails('commentSectionTitle')}</SectionLabel>
-                <textarea
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder={tDetails('commentPlaceholder')}
-                  rows={3}
-                  disabled={isCommenting}
-                  className="w-full resize-none px-3 py-2.5 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink placeholder:text-[#8C857D] focus:outline-none focus:border-flame disabled:opacity-60"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-sans text-[11.5px] text-ink-muted">{tDetails('commentHint')}</span>
-                  <button
-                    type="button"
-                    onClick={handleComment}
-                    disabled={isCommenting || !commentText.trim()}
-                    className="shrink-0 flex items-center gap-[7px] px-[13px] py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send className="w-[13px] h-[13px]" />
-                    {isCommenting ? tDetails('commenting') : tDetails('commentSubmit')}
-                  </button>
-                </div>
-              </div>
-            )}
+            {/* The LinkedIn comment box was removed from this modal on
+                2026-09-03. The feature itself is intact and reachable — the
+                `comment_post` MCP tool, `/api/posts/comment` and
+                `/api/internal/.../comment-post` all still work — because the
+                the published ChatGPT app keeps its tool list, and changing it
+                is a separate change. Removing the rest is tracked separately;
+                do not delete the routes or the tool yet. */}
           </div>
 
           {/* Right: how it did, and when it happened */}
