@@ -5,7 +5,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "lucide-react"
-import { DayButton, getDefaultClassNames } from "react-day-picker"
+import { DayButton, getDefaultClassNames, type DateRange } from "react-day-picker"
 import { DayPicker } from "react-day-picker"
 import { enUS, es } from "date-fns/locale"
 
@@ -17,12 +17,36 @@ const localeMap = {
 } as const
 
 type DayPickerProps = React.ComponentProps<typeof DayPicker>
-export type CalendarProps = {
+type SharedProps = Omit<DayPickerProps, 'locale' | 'mode' | 'selected' | 'onSelect'> & {
   locale?: 'en' | 'es'
-} & Omit<DayPickerProps, 'locale'> & {
-  selected?: Date | undefined
-  onSelect?: ((date: Date | undefined) => void) | undefined
 }
+
+/**
+ * Single or range, as a discriminated union on `mode`.
+ *
+ * react-day-picker types these as a union already, but `Omit<DayPickerProps,
+ * 'locale'>` collapses it — Omit over a union distributes into something that
+ * accepts neither cleanly — which is why this file used to pin `selected` to a
+ * bare `Date`. That made range mode a type error even though
+ * `CalendarDayButton` has always styled `range_start`, `range_middle` and
+ * `range_end`: the grid could draw a range, the props would not let you ask
+ * for one.
+ *
+ * Restated as an explicit union so both work and neither leaks into the other:
+ * `mode="single"` still hands `onSelect` a `Date | undefined`, exactly as the
+ * compose date picker expects.
+ */
+export type CalendarProps =
+  | (SharedProps & {
+      mode?: 'single'
+      selected?: Date | undefined
+      onSelect?: ((date: Date | undefined) => void) | undefined
+    })
+  | (SharedProps & {
+      mode: 'range'
+      selected?: DateRange | undefined
+      onSelect?: ((range: DateRange | undefined) => void) | undefined
+    })
 
 /**
  * The month grid, in the app's language.
