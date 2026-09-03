@@ -124,6 +124,17 @@ export interface Workspace {
       timezone: string;
       preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
     };
+    /**
+     * Append UTM parameters to links on this workspace's own `website` when a
+     * post publishes, so a click stops arriving as "direct".
+     *
+     * Off by default, deliberately. This rewrites text a person wrote, and
+     * doing that silently is a trust problem — it has to be a choice. Only
+     * own-domain links are touched, author-set parameters are never
+     * overwritten, and a post that would breach the platform's character limit
+     * ships untagged rather than failing. See `src/lib/social-utm.ts`.
+     */
+    tagOutboundLinks?: boolean;
   };
 }
 

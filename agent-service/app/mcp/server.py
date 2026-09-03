@@ -4875,6 +4875,7 @@ async def update_workspace_identity(
 async def update_workspace_settings(
     timezone: str | None = None,
     preferred_times: list[str] | None = None,
+    tag_outbound_links: bool | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Update workspace settings such as the default posting schedule.
@@ -4884,6 +4885,11 @@ async def update_workspace_settings(
     Args:
         timezone: IANA timezone for scheduling, e.g. "Europe/Madrid", "America/New_York".
         preferred_times: List of preferred posting times in HH:MM format, e.g. ["09:00", "18:00"].
+        tag_outbound_links: Append UTM parameters to links on the workspace's own
+            website when a post publishes, so clicks stop being reported as
+            "direct" traffic. Off by default. Requires the workspace to have a
+            `website` set — without one there is no way to tell which links are
+            theirs, and no other site's links are ever touched.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -4906,6 +4912,10 @@ async def update_workspace_settings(
                 return {"error": f"Invalid time format '{t}'. Use HH:MM (e.g. '09:00')."}
         updates["settings.defaultPostingSchedule.preferredTimes"] = preferred_times
         updated_fields.append("preferredTimes")
+
+    if tag_outbound_links is not None:
+        updates["settings.tagOutboundLinks"] = tag_outbound_links
+        updated_fields.append("tagOutboundLinks")
 
     if not updates:
         return {"error": "No fields to update. Provide at least one parameter."}

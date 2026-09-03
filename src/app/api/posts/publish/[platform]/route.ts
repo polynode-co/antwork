@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { tagPostText } from '@/lib/social-utm';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import {
@@ -448,10 +449,40 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       }, { status: 410 });
     }
 
+    // Tag own-domain links, if the workspace asked for it.
+    //
+    // Here rather than at draft time for two reasons: a draft gets edited after
+    // it is written, and a post scheduled before the setting was turned on still
+    // gets tagged. It also keeps the ugly URL out of the author's editor.
+    //
+    // One extra Firestore read per publish. That is the whole cost; the
+    // alternative was denormalising the flag onto every post and then having
+    // to keep it in step.
+    let postToPublish = post;
+    try {
+      const wsSnap = await adminDb.collection('workspaces').doc(workspaceId).get();
+      const ws = wsSnap.data();
+      if (ws?.settings?.tagOutboundLinks && ws?.website) {
+        const tagged = tagPostText(post.content?.text ?? '', {
+          platform,
+          website: ws.website,
+          campaignId: post.campaignId,
+        });
+        if (tagged !== post.content?.text) {
+          postToPublish = { ...post, content: { ...post.content, text: tagged } };
+        }
+      }
+    } catch (error) {
+      // error-reporting: log-only — attribution is never worth a failed publish.
+      // An unreadable workspace doc means the post ships exactly as written,
+      // which is the same outcome as the setting being off.
+      console.warn(`[publish] link tagging skipped for ${postId}:`, error);
+    }
+
     // Publish.
     let result: { postId?: string; publishedUrl?: string } | undefined;
     try {
-      result = await publishWithPlatform(platform, account, post);
+      result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
       const publishError = rawErr instanceof Error ? rawErr : new Error(String(rawErr));
       console.error(`Publish error for ${platform} on post ${postId}:`, publishError);
