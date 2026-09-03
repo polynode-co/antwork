@@ -84,7 +84,7 @@ async function deleteStripeCustomerData(userId: string): Promise<void> {
 
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2025-08-27.basil',
+      apiVersion: '2026-08-26.dahlia',
     });
 
     // Get user's subscription data to find Stripe customer ID

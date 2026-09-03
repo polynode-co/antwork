@@ -13,6 +13,7 @@
 
 import Stripe from 'stripe';
 import { createTestUser, deleteTestUser } from '../utils/firestore-helpers';
+import devPriceIds from '../../config/stripe/price-ids.dev.json';
 
 // Only run these tests when explicitly requested
 const describeIf = process.env.RUN_E2E_TESTS === 'true' ? describe : describe.skip;
@@ -22,13 +23,25 @@ describeIf('Tax Calculation E2E Tests', () => {
   let testUserId: string;
   let createdResources: Array<{ type: 'customer' | 'session'; id: string }> = [];
 
+  // Read from the Terraform-generated config, the same source the app reads.
+  // This used to be `process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID`,
+  // a variable that stopped being set when price IDs moved into
+  // `config/stripe/price-ids.<env>.json` — so every price this file sent to
+  // Stripe was `undefined`, and every test in it failed with "You must provide
+  // one of `price` or `price_data`".
   const STRIPE_PRICE_IDS = {
     pro: {
-      monthly: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID!,
+      monthly: devPriceIds.pro.monthly,
     },
   };
 
-  // Test addresses for different jurisdictions
+  // Test addresses for different jurisdictions.
+  //
+  // Nothing here but real Stripe address fields. These objects are passed
+  // straight to `customers.create({ address })`, and Stripe rejects the whole
+  // request on an unrecognised key — an `expectedTax` flag used to sit in
+  // each one, read by nothing, failing every test in this file with
+  // `Received unknown parameter: address[expectedTax]`.
   const TEST_ADDRESSES = {
     us_california: {
       line1: '1234 Main Street',
@@ -36,7 +49,7 @@ describeIf('Tax Calculation E2E Tests', () => {
       state: 'CA',
       postal_code: '94102',
       country: 'US',
-      expectedTax: true, // CA has sales tax
+      // CA has sales tax
     },
     us_oregon: {
       line1: '5678 Oak Avenue',
@@ -44,21 +57,21 @@ describeIf('Tax Calculation E2E Tests', () => {
       state: 'OR',
       postal_code: '97201',
       country: 'US',
-      expectedTax: false, // OR has no sales tax
+      // OR has no sales tax
     },
     uk: {
       line1: '10 Downing Street',
       city: 'London',
       postal_code: 'SW1A 2AA',
       country: 'GB',
-      expectedTax: true, // UK VAT
+      // UK VAT
     },
     germany: {
       line1: 'Berliner Str. 123',
       city: 'Berlin',
       postal_code: '10115',
       country: 'DE',
-      expectedTax: true, // German VAT
+      // German VAT
     },
     canada: {
       line1: '123 Maple Street',
@@ -66,7 +79,7 @@ describeIf('Tax Calculation E2E Tests', () => {
       state: 'ON',
       postal_code: 'M5H 2N2',
       country: 'CA',
-      expectedTax: true, // Canadian GST/HST
+      // Canadian GST/HST
     },
   };
 
@@ -76,7 +89,7 @@ describeIf('Tax Calculation E2E Tests', () => {
     }
 
     stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2025-08-27.basil',
+      apiVersion: '2026-08-26.dahlia',
     });
   });
 
@@ -314,11 +327,21 @@ describeIf('Tax Calculation E2E Tests', () => {
       });
       createdResources.push({ type: 'customer', id: customer.id });
 
-      // Create a one-time invoice to test tax
+      // A one-time line, priced inline. Invoice items only accept
+      // `type=one_time` prices, and every price in the config is a recurring
+      // subscription price — passing one got "The price specified is set to
+      // `type=recurring` but this field only accepts prices with
+      // `type=one_time`". The amount is arbitrary; what is under test is the
+      // tax Stripe puts on top of it.
       const invoiceItem = await stripe.invoiceItems.create({
         customer: customer.id,
-        pricing: {
-          price: STRIPE_PRICE_IDS.pro.monthly,
+        price_data: {
+          currency: 'usd',
+          // The real product, so the line carries the same tax code the
+          // subscription does. `price_data` here takes `product`, not
+          // `product_data`.
+          product: devPriceIds.pro.productId,
+          unit_amount: 1900,
         },
       });
 

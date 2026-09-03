@@ -14,6 +14,7 @@
 
 import Stripe from 'stripe';
 import { createTestUser, deleteTestUser, getTestUser } from '../utils/firestore-helpers';
+import devPriceIds from '../../config/stripe/price-ids.dev.json';
 
 // Only run these tests when explicitly requested
 const describeIf = process.env.RUN_WEBHOOK_E2E_TESTS === 'true' ? describe : describe.skip;
@@ -24,9 +25,13 @@ describeIf('Webhook Processing E2E Tests', () => {
   let testCustomerId: string | null = null;
   let testSubscriptionId: string | null = null;
 
+  // Read from the Terraform-generated config, the same source the app reads.
+  // `NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID` stopped being set when price
+  // IDs moved into `config/stripe/price-ids.<env>.json`, so every price this
+  // file sent to Stripe was `undefined`.
   const STRIPE_PRICE_IDS = {
     pro: {
-      monthly: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID!,
+      monthly: devPriceIds.pro.monthly,
     },
   };
 
@@ -39,7 +44,7 @@ describeIf('Webhook Processing E2E Tests', () => {
     }
 
     stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2025-08-27.basil',
+      apiVersion: '2026-08-26.dahlia',
     });
   });
 

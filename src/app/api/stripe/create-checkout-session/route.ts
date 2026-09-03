@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2025-08-27.basil',
+      apiVersion: '2026-08-26.dahlia',
     });
     const { priceId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();
 
@@ -303,6 +303,14 @@ export async function POST(request: NextRequest) {
       },
       payment_method_collection: 'always',
       subscription_data: {
+        // Pinned, because the API version this SDK targets flipped the
+        // default. Subscriptions created under 2025-09-30.clover or newer
+        // default to `flexible` billing mode, which computes prorations and
+        // credits differently from `classic` — and every subscription already
+        // live in prd is classic. Adopting flexible is a billing decision with
+        // its own testing, not a side effect of a version bump, and a mixed
+        // estate is the worst of the three options.
+        billing_mode: { type: 'classic' },
         metadata: {
           firebase_uid: customerId,
           ...metadata

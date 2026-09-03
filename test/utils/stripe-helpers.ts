@@ -7,7 +7,7 @@ import Stripe from 'stripe';
 // Mock Stripe instance for testing
 export function createMockStripe(): Stripe {
   return new Stripe('sk_test_mock_key', {
-    apiVersion: '2025-08-27.basil',
+    apiVersion: '2026-08-26.dahlia',
   });
 }
 
@@ -21,7 +21,7 @@ export function createMockWebhookEvent<T extends Stripe.Event.Data.Object>(
   return {
     id: `evt_test_${Date.now()}`,
     object: 'event',
-    api_version: '2025-08-27.basil',
+    api_version: '2026-08-26.dahlia',
     created: Math.floor(Date.now() / 1000),
     data: {
       object: data as unknown as Stripe.Event.Data.Object,
@@ -210,7 +210,6 @@ export function createMockCheckoutSession(
     consent_collection: null,
     created: Math.floor(Date.now() / 1000),
     currency: 'usd',
-    currency_conversion: null,
     custom_fields: [],
     custom_text: {
       shipping_address: null,
@@ -262,7 +261,7 @@ export function createMockCheckoutSession(
       amount_shipping: 0,
       amount_tax: 0,
     },
-    ui_mode: 'hosted',
+    ui_mode: 'hosted_page',
     url: `https://checkout.stripe.com/c/pay/cs_test_${Date.now()}`,
     ...overrides,
   } as Stripe.Checkout.Session;

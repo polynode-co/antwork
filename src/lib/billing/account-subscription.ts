@@ -55,7 +55,7 @@ function stripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) {
     throw new Error('Stripe is not configured');
   }
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2025-08-27.basil' });
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-08-26.dahlia' });
 }
 
 /**
@@ -312,6 +312,15 @@ export async function createAccountCheckoutSession(input: {
         pending_account_ids: input.pendingAccountIds.join(','),
       },
       subscription_data: {
+        // Pinned, because the API version this SDK targets flipped the default.
+        // Subscriptions created under 2025-09-30.clover or newer default to
+        // `flexible` billing mode, which computes prorations and credits
+        // differently from `classic` — and this flow prorates on every account
+        // added or removed mid-cycle, so it is exactly where the difference
+        // would show up. Every subscription already live in prd is classic.
+        // Adopting flexible is a billing decision with its own testing, not a
+        // side effect of a version bump.
+        billing_mode: { type: 'classic' },
         // No `billing_cycle_anchor`. The cycle starts the moment they subscribe
         // and renews on that date — the anniversary model every per-seat SaaS
         // uses, and Stripe's own default.
