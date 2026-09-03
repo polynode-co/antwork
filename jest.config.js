@@ -24,6 +24,28 @@ const customJestConfig = {
   testPathIgnorePatterns: [
     '/node_modules/',
     '/.next/',
+    // Sibling worktrees live under `.claude/worktrees/<branch>/`, INSIDE this
+    // tree, so jest's glob walked into every one of them and ran that branch's
+    // copy of the suite. With 44 checked out that turned `npm test` into 41,969
+    // tests across 44 branches — most of them old, many legitimately failing —
+    // instead of this tree's 1,827.
+    //
+    // The failure mode is worse than the noise: the run reports thousands of
+    // failures that have nothing to do with your change, so the only safe
+    // reading of a red `npm test` was to ignore it. `test:rules` already hit
+    // this and it was written off as "phantom failures"; it was never phantom,
+    // it was other branches.
+    // ANCHORED to `<rootDir>`, and it has to be. A bare `/.claude/worktrees/`
+    // also matches the worktree's OWN path — every worktree lives under that
+    // directory — so it excluded everything and `npm test` from a worktree ran
+    // 0 tests. Since CLAUDE.md says to work in a worktree, that would have
+    // silently disabled testing exactly where the work happens.
+    //
+    // `<rootDir>` is the tree jest was started in, so from the main checkout
+    // this excludes the nested worktrees, and from inside a worktree it
+    // resolves to that worktree's own (empty) `.claude/worktrees/` and matches
+    // nothing.
+    '<rootDir>/.claude/worktrees/',
     // Compiled CLI output. Gitignored, but present locally after `npm run
     // cli:build`; without this jest collects the duplicates and fails on raw ESM.
     '/packages/cli/dist/',
