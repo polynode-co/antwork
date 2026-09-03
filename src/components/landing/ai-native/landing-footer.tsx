@@ -5,6 +5,7 @@ import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 
 type FooterLink = { label: string; href: string; external?: boolean }
@@ -218,9 +219,19 @@ export function LandingFooter() {
       </div>
 
       <div className="bg-paper border-t border-[#D8D3C9] px-[18px] md:px-10">
-        <div className="mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex items-center gap-4">
-          <span className="font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
+        {/* One flat row of three items, not a left group and a right one.
+            Grouping the copyright with the chip meant the two shared a
+            non-wrapping row on a phone: the sentence was squeezed onto two
+            cramped lines beside the chip while "Sign in" was pushed onto a line
+            of its own, left-aligned under nothing.
+
+            Flat, the copyright takes `w-full` below `sm` and so gets its own
+            line and wraps at the real width; the chip and the button then share
+            the next line, the button pushed right by `ml-auto`. Above `sm` the
+            copyright returns to `w-auto`, all three sit on one line, and the
+            same `ml-auto` does the job `justify-between` used to. */}
+        <div className="mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span className="w-full sm:w-auto font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
           <span className="hidden sm:block w-px h-3.5 bg-[#D8D3C9]" />
           {/* A bordered chip rather than a bare photo-and-label pair. The
               outline is what lets the founder's actual photo sit here: an
@@ -249,7 +260,6 @@ export function LandingFooter() {
             </span>
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-ink-faint group-hover:text-flame transition-colors" />
           </a>
-        </div>
 
         {/* The canvas also carries an "All systems normal" line here. Nothing in
             the app knows whether that is true — there is no status endpoint or
@@ -258,7 +268,7 @@ export function LandingFooter() {
             something can answer the question. */}
         <Link
           href={isAuthed ? '/home' : '/login'}
-          className={raisedButtonClass('neutral', 'sm')}
+          className={cn('ml-auto', raisedButtonClass('neutral', 'sm'))}
         >
           {isAuthed ? tHeader('goToApp') : t('signIn')}
           <ArrowRight className="w-[13px] h-[13px]" />
