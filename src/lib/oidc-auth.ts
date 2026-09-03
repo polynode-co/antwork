@@ -38,10 +38,26 @@ export async function verifyGoogleOidcRequest(): Promise<string | null> {
   if (!authHeader?.startsWith('Bearer ')) return null;
   const token = authHeader.slice('Bearer '.length).trim();
 
-  // Local development: the agent service and manual calls send a sentinel token.
-  // This branch is never reached in deployed environments — Cloud Run always
-  // runs the production server with NODE_ENV === 'production'.
-  if (process.env.NODE_ENV !== 'production') {
+  // Local development: the agent service sends the sentinel token `local-dev`
+  // (agent-service/app/mcp/nextjs_client.py) because there is no metadata
+  // server to mint a real one from.
+  //
+  // This used to key on NODE_ENV alone, described as unreachable in deployed
+  // environments because Cloud Run runs with NODE_ENV === 'production'. That is
+  // true, but it is true because of one `ENV NODE_ENV production` line in the
+  // Dockerfile — a claim about a variable we set ourselves, guarding routes
+  // that mint Cloud Tasks and commit posts. And they are reachable: antwork.io
+  // routes wholesale to this service through the shared load balancer, so
+  // `POST https://antwork.io/api/internal/...` arrives here from anywhere on
+  // the internet, with this function as the only thing in front of it.
+  //
+  // K_SERVICE is injected by Cloud Run into every container it starts and is
+  // set by nothing in this repo, so its absence is a positive statement about
+  // the runtime rather than a restatement of our own build config. Both signals
+  // must agree before the sentinel is honoured; either one regressing alone now
+  // fails closed.
+  const runsOnCloudRun = Boolean(process.env.K_SERVICE);
+  if (!runsOnCloudRun && process.env.NODE_ENV !== 'production') {
     return 'local-dev';
   }
 
