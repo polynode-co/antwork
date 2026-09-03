@@ -2804,7 +2804,7 @@
     "unavailable": {
       "short": "no disponible",
       "notExposed": "La API de esta plataforma no proporciona esta métrica.",
-      "requiresScope": "Requiere permisos ampliados en la cuenta conectada.",
+      "requiresScope": "X solo informa de impresiones para publicaciones de menos de 30 días. Esta es la última cifra que registramos.",
       "notForType": "No disponible para este tipo de publicación.",
       "notMeasuredYet": "Todavía sin medir.",
       "carriedForward": "Valor de la última lectura correcta, del {date}.",

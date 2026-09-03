@@ -2804,7 +2804,7 @@
     "unavailable": {
       "short": "not reported",
       "notExposed": "This platform's API does not report this metric.",
-      "requiresScope": "Needs elevated API access on the connected account.",
+      "requiresScope": "X only reports impressions for posts under 30 days old. This is the last figure we recorded.",
       "notForType": "Not available for this kind of post.",
       "notMeasuredYet": "Not measured yet.",
       "carriedForward": "Carried forward from the last successful read on {date}.",

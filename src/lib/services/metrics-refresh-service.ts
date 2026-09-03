@@ -152,6 +152,32 @@ export function applyMonotonicGuard(
     // as well as in each fetcher means a new platform cannot reintroduce the
     // problem by omission.
     if (ctx.platform && capabilityFor(ctx.platform, field, ctx.variant)?.supported === false) {
+      /**
+       * Unsupported must not mean "delete what we already measured".
+       *
+       * Some variants are a property of the platform (Pinterest exposes no
+       * likes, ever) and those never have a previous value, so this branch is
+       * a no-op for them. But `x:basic` is a property of THIS READ: X only
+       * serves non-public metrics for posts under 30 days old
+       * (docs.x.com/x-api/fundamentals/metrics), so on day 31 the fetcher
+       * declares no basis, the variant falls to basic, and the field was being
+       * dropped from `metrics`. The write below is a whole-object `.set` of
+       * `platformMetrics.<platform>`, so dropping the key deleted the number.
+       *
+       * Every X post therefore lost its impressions the moment it turned 30
+       * days old — silently, and without being marked degraded, so nothing
+       * downstream could tell the difference between "we never knew" and "we
+       * knew and threw it away". X posts older than a month reported almost no impressions,
+       * because they had been emptied.
+       *
+       * Carrying the last real reading forward is the same contract as the
+       * `unavailable` branch below, and it is flagged degraded for the same
+       * reason: it was measured earlier, not on this read.
+       */
+      if (prev != null) {
+        degradedFields.push(field);
+        metrics[field] = prev;
+      }
       continue;
     }
 
