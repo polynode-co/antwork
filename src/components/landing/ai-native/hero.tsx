@@ -8,6 +8,7 @@ import { InstallPanel } from '@/components/onboarding/install-panel'
 import { Link } from '@/i18n/routing'
 import { PostsToGrid } from './posts-to-grid'
 import { raisedClass } from '@/components/ui/raised-button'
+import { requestDemo } from './demo-video'
 
 /**
  * Decorative floating cards anchored to the hero's outer margins.
@@ -188,8 +189,15 @@ export function Hero() {
           {t('ctaStartFree')}
           <ArrowRight className="w-4 h-4" />
         </Link>
+        {/* The href is the no-JS fallback. With JS the player scrolls itself
+            into view and, since this is a click, is allowed to turn the sound
+            on: the narration is the point of pressing "see demo". */}
         <a
           href="#demo"
+          onClick={(e) => {
+            e.preventDefault()
+            requestDemo({ at: 0, sound: true })
+          }}
           className={raisedClass(
             'neutral',
             'gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'

@@ -7240,14 +7240,27 @@
       "eyebrow": "See it run",
       "eyebrowWithLength": "See it run · {seconds} seconds",
       "title": "From a message to a published post.",
-      "subtitle": "One prompt in your agent. Antwork reads the account, matches the voice, and schedules it. No tab switching.",
-      "source": "claude.ai · antwork mcp",
+      "subtitle": "Ask the AI you already use. Antwork reads the account, matches the voice, and you approve every word before it goes live. Then it schedules, measures and learns.",
       "play": "Play the demo",
       "pause": "Pause the demo",
+      "soundOn": "Sound on",
+      "soundOff": "Sound off",
+      "captionLabel": "Narration",
       "chapters": {
-        "message": "Message",
-        "draft": "Draft",
-        "published": "Published"
+        "ask": "Ask your AI",
+        "compose": "Compose",
+        "calendar": "Week",
+        "analytics": "Analytics",
+        "setup": "Setup"
+      },
+      "captions": {
+        "title": "This is Antwork. You write, your AI helps, and the post goes out where and when you want it.",
+        "ask": "Tell the AI you already use what you want to say. It reads your recent posts so the draft sounds like you, saves it in Antwork, and you approve every word before anything goes live.",
+        "compose": "Every draft, from your AI or from you, lands in one workspace. Edit it, attach media, and schedule it for when your audience is actually online.",
+        "calendar": "Your whole week, at a glance.",
+        "analytics": "Then see what worked. Impressions, engagement, your best posts, and the hours your audience shows up. Pick any range, and every chart follows.",
+        "setup": "Setup is two connections. Your social account, then the AI you already pay for. Claude, ChatGPT, Cursor, whichever you use.",
+        "end": "Your first two accounts are free. antwork.io"
       },
       "seek": "Seek in the demo"
     },
@@ -7560,6 +7573,7 @@
       "eyebrow": "How it works · 6 steps",
       "headline": "The Antwork loop, from <em>setup</em> to posts that compound",
       "description": "You just talk to your AI. Antwork handles everything before and after — and every post makes the next one sharper.",
+      "watch": "Watch",
       "steps": {
         "connectAi": {
           "label": "Step 01",

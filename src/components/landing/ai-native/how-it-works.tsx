@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { POST_PLATFORMS } from './posts-to-grid'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { raisedCardClass } from '@/components/ui/raised-button'
+import { Play } from 'lucide-react'
+import { DEMO_CHAPTERS, formatTime, requestDemo, type DemoChapterKey } from './demo-video'
 
 const ORANGE = '#FF6D1F'
 const RULE = '#E5E2DC'
@@ -21,6 +23,28 @@ const STEP_KEYS = [
 ] as const
 
 type StepKey = (typeof STEP_KEYS)[number]
+
+/**
+ * Where each step happens in the product video. The chips under the cards
+ * jump there, sound on, so a reader who wants to see a step rather than read
+ * about it is two seconds from it. Two steps share a chapter on purpose: the
+ * voice is learned inside the "ask" beat (the "Read 15 recent posts" tool
+ * call), and both connections are the setup beat.
+ */
+const STEP_MOMENT: Record<StepKey, { chapter: DemoChapterKey; offset?: number }> = {
+  connectAi: { chapter: 'setup', offset: 5 },
+  connectSocials: { chapter: 'setup' },
+  learnVoice: { chapter: 'ask', offset: 5 },
+  draft: { chapter: 'ask' },
+  schedule: { chapter: 'compose' },
+  learn: { chapter: 'analytics' },
+}
+
+function momentOf(key: StepKey): number {
+  const m = STEP_MOMENT[key]
+  const chapter = DEMO_CHAPTERS.find((c) => c.key === m.chapter)
+  return (chapter?.start ?? 0) + (m.offset ?? 0)
+}
 
 /* -------------------------------------------------------------------------- */
 /* Corner motifs — faint line-art in the top-right of each card                */
@@ -244,6 +268,27 @@ function WeekStrip({ label, value }: { label: string; value: string }) {
 /* Step label: — STEP 01 ▬▬▬ ─ ─                                              */
 /* -------------------------------------------------------------------------- */
 
+/** "Watch · 0:24" — sends the reader into the video at this step. */
+function WatchChip({ at, label }: { at: number; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => requestDemo({ at, sound: true })}
+      className="group inline-flex items-center gap-2 self-start font-sans text-[11px] font-bold tracking-[0.22em] uppercase text-[#8C857D] transition-colors hover:text-[#1A1A1A] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#1A1A1A]"
+    >
+      <span
+        className="inline-flex items-center justify-center w-6 h-6 border-[1.5px] border-[#1A1A1A] bg-[#FDFCF9] shadow-[0_2px_0_0_#525252] transition-transform group-hover:-translate-y-px group-active:translate-y-[1px] group-active:shadow-none"
+        style={{ color: ORANGE }}
+      >
+        <Play className="w-[9px] h-[9px] translate-x-px" fill="currentColor" strokeWidth={0} />
+      </span>
+      <span>
+        {label} · <span className="font-mono tabular-nums tracking-normal">{formatTime(at)}</span>
+      </span>
+    </button>
+  )
+}
+
 function StepLabel({ index, label }: { index: number; label: string }) {
   return (
     <div className="flex items-center gap-3">
@@ -421,6 +466,8 @@ export function HowItWorks() {
                       </p>
 
                       <div className="mt-1">{widgets[key]}</div>
+
+                      <WatchChip at={momentOf(key)} label={t('watch')} />
                     </div>
                   </article>
                 </div>

@@ -7240,14 +7240,27 @@
       "eyebrow": "Míralo funcionar",
       "eyebrowWithLength": "Míralo funcionar · {seconds} segundos",
       "title": "De un mensaje a un post publicado.",
-      "subtitle": "Un prompt en tu agente. Antwork lee la cuenta, imita tu voz y lo programa. Sin cambiar de pestaña.",
-      "source": "claude.ai · antwork mcp",
+      "subtitle": "Pídeselo a la IA que ya usas. Antwork lee la cuenta, imita tu voz y tú apruebas cada palabra antes de publicar. Después programa, mide y aprende.",
       "play": "Reproducir la demo",
       "pause": "Pausar la demo",
+      "soundOn": "Activar sonido",
+      "soundOff": "Silenciar",
+      "captionLabel": "Narración",
       "chapters": {
-        "message": "Mensaje",
-        "draft": "Borrador",
-        "published": "Publicado"
+        "ask": "Pídeselo a tu IA",
+        "compose": "Redactar",
+        "calendar": "Semana",
+        "analytics": "Analíticas",
+        "setup": "Configuración"
+      },
+      "captions": {
+        "title": "Esto es Antwork. Tú escribes, tu IA te ayuda y el post sale donde y cuando tú quieras.",
+        "ask": "Dile a la IA que ya usas qué quieres contar. Lee tus últimos posts para que el borrador suene a ti, lo guarda en Antwork y tú apruebas cada palabra antes de que nada se publique.",
+        "compose": "Cada borrador, venga de tu IA o de ti, aterriza en un mismo espacio. Edítalo, añade imágenes y prográmalo para cuando tu audiencia está conectada de verdad.",
+        "calendar": "Toda tu semana, de un vistazo.",
+        "analytics": "Después, mira qué funcionó. Impresiones, interacciones, tus mejores posts y las horas en las que aparece tu audiencia. Elige cualquier rango y todas las gráficas lo siguen.",
+        "setup": "Configurarlo son dos conexiones. Tu cuenta social y la IA que ya pagas. Claude, ChatGPT, Cursor, la que uses.",
+        "end": "Tus dos primeras cuentas son gratis. antwork.io"
       },
       "seek": "Avanzar en la demo"
     },
@@ -7560,6 +7573,7 @@
       "eyebrow": "Cómo funciona · 6 pasos",
       "headline": "El ciclo de Antwork, de la <em>conexión</em> a publicaciones que suman",
       "description": "Tú solo hablas con tu IA. Antwork se encarga de todo lo demás, y cada publicación hace que la siguiente sea mejor.",
+      "watch": "Ver",
       "steps": {
         "connectAi": {
           "label": "Paso 01",
