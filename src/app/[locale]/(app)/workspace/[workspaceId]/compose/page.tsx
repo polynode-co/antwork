@@ -262,10 +262,7 @@ export default function ComposePage() {
           }, 0)
         } else {
           // Load content but don't keep the post ID (will create new draft when saved)
-          performLoadDraft(post).then(() => {
-            // Clear draft ID after loading so it saves as a new draft
-            setDraftId(null)
-          })
+          void performLoadDraft(post, { asClone: true })
           // Remove the postId and reuse params from URL without reloading
           const newUrl = new URL(window.location.href)
           newUrl.searchParams.delete('postId')
@@ -468,14 +465,27 @@ export default function ComposePage() {
   }, [socialAccounts, convertPlatformsToAccountIds])
 
   // Actually load the draft (internal function)
-  const performLoadDraft = useCallback(async (draftPost: ScheduledPost) => {
+  // `asClone` is the Reuse path: the content comes from an existing post, but
+  // what lands in the composer is a NEW draft. Without it the composer took the
+  // SOURCE post's status, so reusing a scheduled post opened read-only with an
+  // Unschedule button that did nothing — the handler needs a draft id, and a
+  // clone has none yet.
+  const performLoadDraft = useCallback(async (
+    draftPost: ScheduledPost,
+    options?: { asClone?: boolean }
+  ) => {
+    const asClone = options?.asClone ?? false
     try {
       console.log('performLoadDraft called with post:', draftPost.id, 'accountId:', draftPost.accountId)
       
       // Check if localStorage has unsaved changes for this draft
       const persistedState = loadPersistedState()
       let hasUnsavedChanges = false
-      if (persistedState && 
+      // A clone starts from the post as saved, never from composer state left
+      // behind by a visit to the original — that state carries the original's
+      // schedule, which the clone must not inherit either.
+      if (!asClone &&
+          persistedState &&
           persistedState.draftId === draftPost.id &&
           persistedState.timestamp &&
           draftPost.updatedAt) {
@@ -543,7 +553,9 @@ export default function ComposePage() {
           setWorkspaceMediaUrls([])
         }
         
-        if (draftPost.scheduledFor) {
+        // A clone does not inherit the original's slot: reusing a post scheduled
+        // for last Tuesday would arm the composer with a time already past.
+        if (!asClone && draftPost.scheduledFor) {
           const date = new Date(draftPost.scheduledFor)
           setScheduledDate(date.toISOString().split('T')[0])
           const hours = date.getHours().toString().padStart(2, '0')
@@ -560,8 +572,8 @@ export default function ComposePage() {
         clearPersistedState()
       }
       
-      setDraftId(draftPost.id)
-      setLoadedPostStatus(draftPost.status === 'scheduled' ? 'scheduled' : 'draft')
+      setDraftId(asClone ? null : draftPost.id)
+      setLoadedPostStatus(!asClone && draftPost.status === 'scheduled' ? 'scheduled' : 'draft')
       setShowDraftSelection(false)
       isDirtyRef.current = false
     } catch (error) {
@@ -708,11 +720,11 @@ export default function ComposePage() {
       clearPersistedState()
       
       // Now load the requested draft
-      await performLoadDraft(pendingDraftToLoad)
+      await performLoadDraft(pendingDraftToLoad, { asClone: isPendingReuse })
       
-      // If reusing, clear draft ID so it saves as a new draft
+      // The clone's own id and status are set by performLoadDraft; what is
+      // left here is the URL, which still names the post being reused.
       if (isPendingReuse) {
-        setDraftId(null)
         setIsPendingReuse(false)
         // Remove the postId and reuse params from URL without reloading
         const newUrl = new URL(window.location.href)
@@ -746,11 +758,9 @@ export default function ComposePage() {
     clearPersistedState()
     
     // Load the draft
-    await performLoadDraft(pendingDraftToLoad)
+    await performLoadDraft(pendingDraftToLoad, { asClone: isPendingReuse })
     
-    // If reusing, clear draft ID so it saves as a new draft
     if (isPendingReuse) {
-      setDraftId(null)
       setIsPendingReuse(false)
       // Remove the postId and reuse params from URL without reloading
       const newUrl = new URL(window.location.href)
