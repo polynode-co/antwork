@@ -343,6 +343,9 @@ export default function ComposePage() {
   const [isPublishing, setIsPublishing] = useState(false)
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | null>(null)
+  // In flight while the unschedule request runs, so the banner button says so
+  // instead of looking like a click that did nothing.
+  const [isUnscheduling, setIsUnscheduling] = useState(false)
   // When the draft was last written, and a coarse clock to age it against. The
   // status line is the only thing on the page that says the work is safe, so it
   // has to keep moving on its own rather than only after the next save.
@@ -891,18 +894,42 @@ export default function ComposePage() {
     }
   }, [draftId, refreshPosts, tToasts, editor, clearPersistedState, setContent, setMediaFiles, setWorkspaceMediaUrls, setSelectedPlatforms, setDraftId])
 
-  // Unschedule a scheduled post (revert to draft so it becomes editable)
+  // Unschedule a scheduled post (revert to draft so it becomes editable).
+  //
+  // Goes through /api/posts/disapprove rather than writing status straight to
+  // Firestore. The queued Cloud Task is the reason: the client cannot touch
+  // `cloudTaskName` (the rules guard it), so a direct write left the task alive
+  // and pointing at this post. It no-ops while the post is a draft, but the
+  // moment the user re-scheduled, the *old* task fired at the *old* time and
+  // published early. The server path cancels the task and clears the field,
+  // which is what the posts table has always done.
   const handleUnschedule = useCallback(async () => {
     if (!draftId || !user?.uid) return
+    setIsUnscheduling(true)
     try {
-      await DatabaseService.updateScheduledPost(draftId, { status: 'draft' })
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/disapprove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ postIds: [draftId], userId: user.uid }),
+      })
+      // error-reporting: log-only — a non-JSON error body still leaves the
+      // status check below to report the failure to the user
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.success) {
+        toast.error(data.error || tToasts('unscheduleError'))
+        return
+      }
       setLoadedPostStatus('draft')
       await refreshPosts()
+      toast.success(tToasts('postUnscheduled'))
     } catch (error) {
       reportHandledError(error, 'compose.unschedule_post');
       toast.error(tToasts('unscheduleError'))
+    } finally {
+      setIsUnscheduling(false)
     }
-  }, [draftId, user?.uid, refreshPosts, tToasts])
+  }, [draftId, user, refreshPosts, tToasts])
 
   // Manual save draft function
   const handleSaveDraft = async () => {
@@ -1779,6 +1806,7 @@ export default function ComposePage() {
               // not here. Once they are typing, they know what this page is.
               editorNotice={!content.trim() ? <AiDraftingHint workspaceId={workspaceId} /> : null}
               onUnschedule={handleUnschedule}
+              isUnscheduling={isUnscheduling}
               chatResetKey={chatResetKey}
             />
         </div>

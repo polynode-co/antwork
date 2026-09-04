@@ -4011,7 +4011,8 @@
       "postDeleted": "Post deleted",
       "deletePostError": "Failed to delete post",
       "saveDraftError": "Failed to clone post",
-      "unscheduleError": "Failed to unschedule post"
+      "unscheduleError": "Failed to unschedule post",
+      "postUnscheduled": "Post moved back to draft"
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -4255,7 +4256,8 @@
         "addMedia": "Add media",
         "orPaste": "or paste {shortcut}",
         "scheduledReadOnly": "This post is scheduled, so it's read-only.",
-        "unscheduleToEdit": "Unschedule to edit"
+        "unscheduleToEdit": "Unschedule to edit",
+        "unscheduling": "Unscheduling…"
       },
       "aiHint": {
         "notConnected": {

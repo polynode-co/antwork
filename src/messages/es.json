@@ -4011,7 +4011,8 @@
       "postDeleted": "Post eliminado",
       "deletePostError": "Error al eliminar el post",
       "saveDraftError": "Error al clonar el post",
-      "unscheduleError": "Error al desprogramar el post"
+      "unscheduleError": "Error al desprogramar el post",
+      "postUnscheduled": "El post ha vuelto a borrador"
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
@@ -4271,7 +4272,8 @@
         "addMedia": "Añadir multimedia",
         "orPaste": "o pega {shortcut}",
         "scheduledReadOnly": "Este post está programado, así que es de solo lectura.",
-        "unscheduleToEdit": "Desprogramar para editar"
+        "unscheduleToEdit": "Desprogramar para editar",
+        "unscheduling": "Desprogramando…"
       },
       "aiHint": {
         "notConnected": {

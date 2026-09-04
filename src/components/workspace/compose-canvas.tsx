@@ -136,6 +136,8 @@ interface ComposeCanvasProps {
   // Force read-only mode (e.g. for scheduled posts in compose page)
   forceReadOnly?: boolean
   onUnschedule?: () => void
+  // True while the unschedule request is in flight
+  isUnscheduling?: boolean
   // Incremented to force AI chat reset (e.g. on "New Post")
   chatResetKey?: number
 }
@@ -212,6 +214,7 @@ export function ComposeCanvas({
   forceReadOnly = false,
   editorNotice,
   onUnschedule,
+  isUnscheduling = false,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -992,10 +995,11 @@ export function ComposeCanvas({
                     </div>
                     <button
                       onClick={onUnschedule}
+                      disabled={isUnscheduling}
                       className={raisedClass('primary', 'gap-1.5 px-3 py-1.5 font-sans text-[12px] font-semibold flex-shrink-0')}
                     >
                       <Pencil className="h-3 w-3" />
-                      {tMedia('unscheduleToEdit')}
+                      {isUnscheduling ? tMedia('unscheduling') : tMedia('unscheduleToEdit')}
                     </button>
                   </div>
                 )}
