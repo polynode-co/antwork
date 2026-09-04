@@ -11,14 +11,22 @@ export const metadata: Metadata = {
     // SVG first for browsers that take it (it stays crisp at any tab density);
     // favicon.ico is the fallback, and now carries the same mark rather than
     // the silhouette it replaced.
+    //
+    // `?v=shard` is not decoration. The mark changed under the SAME paths, which
+    // are served `max-age=31536000, immutable`, so every cache that had the old
+    // silhouette kept it — including Google's favicon service. That one is not
+    // cosmetic: claude.ai renders a custom connector's icon from
+    // `google.com/s2/favicons?domain=antwork.io`, never from the MCP server's
+    // own `serverInfo.icons`, so a stale entry there is the logo users see next
+    // to "antwork" in their connector list. Bump the token when the mark changes.
     icon: [
-      { url: '/logo.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/logo.svg?v=shard', type: 'image/svg+xml' },
+      { url: '/favicon.ico?v=shard', sizes: '32x32' },
     ],
-    shortcut: '/favicon.ico',
+    shortcut: '/favicon.ico?v=shard',
     // A real raster: iOS ignores SVG for the home-screen icon and would have
     // fallen back to a screenshot of the page.
-    apple: '/apple-icon.png',
+    apple: '/apple-icon.png?v=shard',
   },
   robots: {
     index: !isDev,

@@ -7832,7 +7832,7 @@
       },
       "claudeDesktop": {
         "step1": "Click Connect — we'll open Claude's Add custom connector dialog and copy the MCP URL to your clipboard. Same connector works in Claude Desktop once you sign in.",
-        "step2": "Enter the Name, paste the URL into Remote MCP server URL, leave Advanced settings empty, then click Add.",
+        "step2": "Enter the Name, paste the URL into Remote MCP server URL, then click Continue.",
         "buttonLabel": "Connect to Claude",
         "nameLabel": "Name",
         "urlLabel": "Remote MCP server URL",

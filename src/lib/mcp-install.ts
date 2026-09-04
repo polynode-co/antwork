@@ -69,13 +69,13 @@ const vscodeConfig = JSON.stringify({
 })
 const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 
-// claude.ai opens the "Add custom connector" modal at this path. The `name`/`url`
-// query params are passed through in case Anthropic ever wires prefill — today
-// the modal ignores them, so we ALSO copy the URL to the clipboard on click.
-const claudeAiDeeplink =
-  `https://claude.ai/customize/connectors?modal=add-custom-connector` +
-  `&name=${encodeURIComponent(ANTWORK_MCP_NAME)}` +
-  `&url=${encodeURIComponent(ANTWORK_MCP_URL)}`
+// claude.ai opens the "Add custom connector" modal at this path, and ONLY at
+// this path with no extra query params. `&name=`/`&url=` used to ride along in
+// case Anthropic ever wired prefill; the modal never read them, and claude.ai
+// now bounces a link carrying them to /settings/connectors, which since the
+// Customize move is a dead end that reads "Connectors have moved". So the link
+// stays bare and we copy the URL to the clipboard on click instead.
+const claudeAiDeeplink = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
 
 const fullJsonConfig = JSON.stringify(
   {
