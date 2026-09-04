@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ThumbsUp, MessageSquare, Repeat2, Send } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { raisedCardClass } from '@/components/ui/raised-button'
-import { mediaDisplayUrl, nudgeToFirstFrame, resolveMediaKind } from '@/lib/media/media-display'
+import { mediaDisplayUrl, resolveMediaKind, seekToPosterFrame } from '@/lib/media/media-display'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
 import type { Platform } from '@/lib/platforms/common/text-validations'
@@ -111,7 +111,7 @@ export function ComposePreviewCard({
                     preload="metadata"
                     muted
                     playsInline
-                    onLoadedMetadata={nudgeToFirstFrame}
+                    onLoadedMetadata={seekToPosterFrame}
                   />
                 ) : (
                   <Image src={src} alt="" fill className="object-cover" unoptimized />

@@ -3,7 +3,8 @@ import {
   groupMediaByDate,
   mediaDisplayUrl,
   mediaGroupFor,
-  nudgeToFirstFrame,
+  posterFrameTime,
+  seekToPosterFrame,
   resolveMediaKind,
 } from '@/lib/media/media-display'
 
@@ -133,20 +134,45 @@ describe('groupMediaByDate', () => {
   })
 })
 
-describe('nudgeToFirstFrame', () => {
+describe('posterFrameTime', () => {
+  // The product video opens on two seconds of empty cream, so frame zero is a
+  // blank rectangle that reads as a broken thumbnail.
+  it('lands a minute-long video after its intro', () => {
+    expect(posterFrameTime(71.6)).toBe(2)
+  })
+
+  it('scales with a short video rather than overshooting it', () => {
+    expect(posterFrameTime(6)).toBeCloseTo(0.6)
+  })
+
+  it('never seeks less than half a second in', () => {
+    expect(posterFrameTime(2)).toBe(0.5)
+  })
+
+  it('halves a video shorter than a second', () => {
+    expect(posterFrameTime(0.8)).toBeCloseTo(0.4)
+  })
+
+  it('falls back to a bare nudge when the duration is unreadable', () => {
+    expect(posterFrameTime(NaN)).toBe(0.01)
+    expect(posterFrameTime(Infinity)).toBe(0.01)
+    expect(posterFrameTime(0)).toBe(0.01)
+  })
+})
+
+describe('seekToPosterFrame', () => {
   // `preload="metadata"` gives the element a size, not a picture. The seek is
   // what makes Safari paint anything at all, and it must not fight a video
   // that has already moved on.
-  it('seeks a freshly loaded video off zero', () => {
-    const video = { currentTime: 0 } as HTMLVideoElement
-    nudgeToFirstFrame({ currentTarget: video })
-    expect(video.currentTime).toBeGreaterThan(0)
-    expect(video.currentTime).toBeLessThan(0.1)
+  it('seeks a freshly loaded video to its poster frame', () => {
+    const video = { currentTime: 0, duration: 71.6 } as HTMLVideoElement
+    seekToPosterFrame({ currentTarget: video })
+    expect(video.currentTime).toBe(2)
   })
 
   it('leaves a video alone once it has a position', () => {
-    const video = { currentTime: 4.2 } as HTMLVideoElement
-    nudgeToFirstFrame({ currentTarget: video })
+    const video = { currentTime: 4.2, duration: 71.6 } as HTMLVideoElement
+    seekToPosterFrame({ currentTarget: video })
     expect(video.currentTime).toBe(4.2)
   })
 })

@@ -113,15 +113,33 @@ export function groupMediaByDate<T extends { uploadedAt: Date }>(
 }
 
 /**
- * Make a `preload="metadata"` video show its first frame.
+ * Where to park a silent video so its still frame says something.
  *
- * Metadata alone gives the element a size and a duration, not a picture:
- * Safari paints nothing until something seeks, and Chrome only sometimes
- * decodes frame zero on its own. A seek to 10ms is cheap, is what a `#t=0.01`
- * fragment does under the hood, and works for every source we serve. Pass it
- * as `onLoadedMetadata`.
+ * Frame zero is the wrong answer for anything with an intro. The product video
+ * opens on two seconds of empty cream while the logo fades up, so a seek to
+ * 10ms — which is what this used to do — painted a blank rectangle that read as
+ * "the video did not load". A tenth of the way in, clamped to between half a
+ * second and two seconds, lands after a fade and before the first cut on
+ * everything we serve.
+ *
+ * A duration we cannot read (a stream, a video whose metadata lies) falls back
+ * to the old nudge: still better than nothing, since some browsers paint
+ * nothing at all until something seeks.
  */
-export function nudgeToFirstFrame(event: { currentTarget: HTMLVideoElement }): void {
+export function posterFrameTime(duration: number): number {
+  if (!Number.isFinite(duration) || duration <= 0) return 0.01
+  if (duration <= 1) return duration / 2
+  return Math.min(Math.max(duration * 0.1, 0.5), 2)
+}
+
+/**
+ * Seek a freshly loaded video to its poster frame. Pass as `onLoadedMetadata`.
+ *
+ * Only ever moves a video sitting at zero, so it cannot fight one the user has
+ * already started. Seeking this far in needs the source to honour Range
+ * requests — see `src/lib/media/range.ts`.
+ */
+export function seekToPosterFrame(event: { currentTarget: HTMLVideoElement }): void {
   const video = event.currentTarget
-  if (video.currentTime === 0) video.currentTime = 0.01
+  if (video.currentTime === 0) video.currentTime = posterFrameTime(video.duration)
 }

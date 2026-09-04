@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { FileText, Play, X as XIcon, GripVertical } from 'lucide-react'
 import Image from 'next/image'
 import { getImageUrl } from '@/lib/image-utils'
-import { mediaDisplayUrl, nudgeToFirstFrame } from '@/lib/media/media-display'
+import { mediaDisplayUrl, seekToPosterFrame } from '@/lib/media/media-display'
 import { cn } from '@/lib/utils'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
@@ -193,7 +193,7 @@ export function SortableMediaItem({
                 preload="metadata"
                 muted
                 playsInline
-                onLoadedMetadata={nudgeToFirstFrame}
+                onLoadedMetadata={seekToPosterFrame}
                 onError={(e) => {
                   // Fallback to play icon if video fails to load
                   const target = e.target as HTMLVideoElement

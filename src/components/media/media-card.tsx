@@ -8,6 +8,7 @@ import {
   formatBytes,
   mediaDisplayUrl,
   resolveMediaKind,
+  seekToPosterFrame,
   type MediaFileLike,
 } from '@/lib/media/media-display'
 
@@ -80,6 +81,9 @@ function Thumbnail({
           if (video.videoWidth && video.videoHeight) {
             onMeasure?.({ width: video.videoWidth, height: video.videoHeight })
           }
+          // Same reason as the composer: frame zero of anything with a fade-in
+          // is a blank rectangle.
+          seekToPosterFrame(event)
         }}
         onError={hide}
       />
