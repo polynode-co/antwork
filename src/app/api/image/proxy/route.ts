@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeAdmin, admin } from '@/lib/firebase-admin';
+import { parseByteRange } from '@/lib/media/range';
 
 export const dynamic = 'force-dynamic';
 
@@ -186,14 +187,44 @@ export async function GET(request: NextRequest) {
 
     try {
       const entry = await getFile(path);
+      const size = entry.buffer.byteLength;
+
+      // Range support is what makes a video render. Chrome asks for
+      // `bytes=0-`, and a 200 without `Accept-Ranges` tells it the resource
+      // cannot be seeked — so the seek-to-first-frame in the composer never
+      // lands and the tile paints an empty box. The bytes are already in
+      // memory; serving a slice costs nothing.
+      const range = parseByteRange(request.headers.get('range'), size);
+
+      const baseHeaders: Record<string, string> = {
+        'Content-Type': entry.contentType,
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400', // Cache for 24 hours
+        'Access-Control-Allow-Origin': '*', // Allow CORS
+        'Accept-Ranges': 'bytes',
+      };
+
+      if (range === 'unsatisfiable') {
+        return new NextResponse(null, {
+          status: 416,
+          headers: { ...baseHeaders, 'Content-Range': `bytes */${size}` },
+        });
+      }
+
+      if (range) {
+        const slice = entry.buffer.subarray(range.start, range.end + 1);
+        return new NextResponse(slice as unknown as BodyInit, {
+          status: 206,
+          headers: {
+            ...baseHeaders,
+            'Content-Range': `bytes ${range.start}-${range.end}/${size}`,
+            'Content-Length': String(slice.byteLength),
+          },
+        });
+      }
 
       return new NextResponse(entry.buffer as unknown as BodyInit, {
         status: 200,
-        headers: {
-          'Content-Type': entry.contentType,
-          'Cache-Control': 'public, max-age=86400, s-maxage=86400', // Cache for 24 hours
-          'Access-Control-Allow-Origin': '*', // Allow CORS
-        },
+        headers: { ...baseHeaders, 'Content-Length': String(size) },
       });
     } catch (downloadError) {
       if (downloadError instanceof Error && downloadError.message === 'FILE_NOT_FOUND') {
