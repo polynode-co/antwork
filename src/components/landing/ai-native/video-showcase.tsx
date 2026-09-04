@@ -1,8 +1,8 @@
 'use client'
 
 import React from 'react'
-import { useTranslations } from 'next-intl'
-import { Lock, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Captions, CaptionsOff, Lock, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   DEMO_CHAPTERS,
@@ -10,8 +10,10 @@ import {
   DEMO_EVENT,
   DEMO_VIDEO_POSTER,
   DEMO_VIDEO_SRC,
-  captionAt,
+  allCues,
+  buildCaptionsVtt,
   chapterAt,
+  cueAt,
   formatTime,
   type DemoRequest,
 } from './demo-video'
@@ -20,10 +22,10 @@ import {
  * The product video, in a frame that follows it.
  *
  * The recording is narrated, but it autoplays muted, because that is the only
- * autoplay a browser allows. So the frame carries the narration as text: the
- * line being spoken sits under the picture and changes with the beat, in the
- * page's language, and a sound button hands the voice back to anyone who wants
- * it. A reader who never touches the player still gets the whole argument.
+ * autoplay a browser allows. So the narration is also on screen as subtitles,
+ * burned over the picture the way subtitles belong, in the page's language,
+ * appearing and leaving with the voice. A reader who never touches the player
+ * still gets the whole argument; a sound button hands the voice back.
  *
  * Two more things the frame does that a bare `<video>` cannot:
  *
@@ -39,18 +41,44 @@ import {
  */
 export function VideoShowcase() {
   const t = useTranslations('aiNative.videoShowcase')
+  const locale = useLocale()
   const sectionRef = React.useRef<HTMLElement>(null)
+  const frameRef = React.useRef<HTMLDivElement>(null)
   const videoRef = React.useRef<HTMLVideoElement>(null)
 
   const [playing, setPlaying] = React.useState(false)
   const [muted, setMuted] = React.useState(true)
+  const [subtitles, setSubtitles] = React.useState(true)
+  const [fullscreen, setFullscreen] = React.useState(false)
   const [duration, setDuration] = React.useState(0)
   const [current, setCurrent] = React.useState(0)
 
   const progress = duration > 0 ? current / duration : 0
   const chapter = chapterAt(current)
-  const caption = captionAt(current)
   const onEndCard = current >= DEMO_END_CARD_AT
+
+  /**
+   * The same lines as a WebVTT blob. Only iPhone fullscreen ever renders it
+   * (see `toggleFullscreen`), but it is built here so the cues are the same
+   * strings the overlay shows.
+   *
+   * The URL is minted in an effect rather than during render: `createObjectURL`
+   * has no server equivalent, so building it inline puts a `<track>` in the
+   * client tree that is absent from the SSR HTML, and hydration fails on the
+   * whole page. The cue text is memoised on its own value, so a re-render that
+   * produces the same VTT does not churn the blob.
+   */
+  const cues = React.useMemo(() => allCues((key) => t(`captions.${key}`)), [t])
+  const cue = cueAt(cues, current)
+
+  const vtt = React.useMemo(() => buildCaptionsVtt((key) => t(`captions.${key}`)), [t])
+  const [vttUrl, setVttUrl] = React.useState<string>()
+
+  React.useEffect(() => {
+    const url = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }))
+    setVttUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [vtt])
 
   const toggle = () => {
     const video = videoRef.current
@@ -87,6 +115,62 @@ export function VideoShowcase() {
     e.preventDefault()
     seekToFraction(progress + step)
   }
+
+  /**
+   * Fullscreen, by two different routes.
+   *
+   * Everywhere with a Fullscreen API, the whole frame goes fullscreen — our
+   * controls, our chapter scrubber and our styled subtitles come along.
+   *
+   * iPhone Safari has no Fullscreen API for anything but a `<video>`, so
+   * there it is the operating system's player, which knows nothing about this
+   * component. The VTT track is switched on for exactly that case so the
+   * subtitles survive the handover, and off again on the way back.
+   */
+  const toggleFullscreen = () => {
+    const frame = frameRef.current
+    const video = videoRef.current
+    if (!frame || !video) return
+
+    if (currentFullscreenElement()) {
+      const doc = document as FullscreenDocument
+      void (doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.())
+      return
+    }
+
+    const el = frame as FullscreenElement
+    const request = el.requestFullscreen ?? el.webkitRequestFullscreen
+    if (request) {
+      // error-reporting: log-only — a browser is entitled to refuse fullscreen
+      // (no user gesture, an iframe without the permission, a user setting).
+      // The video keeps playing in the page, which is the state we were in.
+      void Promise.resolve(request.call(el)).then(lockLandscape).catch(() => {})
+      return
+    }
+
+    const ios = video as IOSVideoElement
+    if (ios.webkitEnterFullscreen) {
+      showTextTrack(video, true)
+      ios.webkitEnterFullscreen()
+      // Nothing fires when the native player closes on older iOS, so the
+      // track is put back the moment the video is on this page again.
+      const restore = () => {
+        showTextTrack(video, false)
+        video.removeEventListener('webkitendfullscreen', restore)
+      }
+      video.addEventListener('webkitendfullscreen', restore)
+    }
+  }
+
+  React.useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(currentFullscreenElement()))
+    document.addEventListener('fullscreenchange', onChange)
+    document.addEventListener('webkitfullscreenchange', onChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('webkitfullscreenchange', onChange)
+    }
+  }, [])
 
   // Deep links from elsewhere on the page.
   React.useEffect(() => {
@@ -134,10 +218,18 @@ export function VideoShowcase() {
           </p>
         </div>
 
-        <div className="w-full flex flex-col bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
+        <div
+          ref={frameRef}
+          className={cn(
+            'w-full flex flex-col overflow-hidden bg-paper',
+            fullscreen
+              ? 'h-full rounded-none border-0 shadow-none'
+              : 'border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]',
+          )}
+        >
           {/* Chrome. The address follows the video, so at every cut the frame
               says which surface is on screen. */}
-          <div className="flex items-center gap-3 px-4 py-[11px] bg-band border-b-[1.5px] border-ink">
+          <div className="shrink-0 flex items-center gap-3 px-4 py-[11px] bg-band border-b-[1.5px] border-ink">
             <div className="flex items-center gap-[7px] shrink-0" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <span key={i} className="w-[9px] h-[9px] rounded-full bg-paper border border-[#D8D3C9]" />
@@ -146,35 +238,26 @@ export function VideoShowcase() {
             <span className="flex-1 min-w-0 flex items-center gap-2 h-[26px] px-2.5 bg-paper border border-[#D8D3C9] rounded-[3px] font-mono text-[11px] text-ink-muted">
               <Lock className="w-[10px] h-[10px] shrink-0 text-[#8C857D]" strokeWidth={2.5} aria-hidden />
               <span key={onEndCard ? 'end' : chapter} className="truncate animate-in fade-in duration-300">
-                {onEndCard ? 'antwork.io' : current < DEMO_CHAPTERS[0].start ? 'antwork.io' : DEMO_CHAPTERS[chapter].surface}
+                {onEndCard || current < DEMO_CHAPTERS[0].start ? 'antwork.io' : DEMO_CHAPTERS[chapter].surface}
               </span>
             </span>
-            <button
-              type="button"
-              onClick={toggleSound}
-              aria-pressed={!muted}
-              aria-label={muted ? t('soundOn') : t('soundOff')}
-              className={cn(
-                'shrink-0 inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-[3px] border font-mono text-[10px] font-semibold tracking-[0.08em] uppercase',
-                'transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink',
-                muted
-                  ? 'bg-paper border-[#D8D3C9] text-ink-muted hover:border-ink hover:text-ink'
-                  : 'bg-flame-tint border-ink text-ink',
-              )}
-            >
-              {muted ? (
-                <VolumeX className="w-[12px] h-[12px]" strokeWidth={2.25} />
-              ) : (
-                <Volume2 className="w-[12px] h-[12px] text-flame" strokeWidth={2.25} />
-              )}
-              <span className="hidden sm:inline">{muted ? t('soundOn') : t('soundOff')}</span>
-            </button>
           </div>
 
-          <div className="relative bg-band">
+          <div
+            className={cn(
+              'relative bg-band',
+              fullscreen && 'flex-1 min-h-0 flex items-center justify-center bg-[#0E0D0C]',
+            )}
+          >
+            {/* The subtitles are positioned against this box, not against the
+                area around it. In fullscreen the picture is letterboxed, and
+                an overlay anchored to the container would sit in the black bar
+                under the video instead of on it. `aspect-video` matches the
+                recording's own 16:9, so the box is the picture. */}
+            <div className={cn('relative w-full', fullscreen && 'aspect-video max-h-full')}>
             <video
               ref={videoRef}
-              className="block w-full h-auto"
+              className={cn('block w-full', fullscreen ? 'h-full object-contain' : 'h-auto')}
               src={DEMO_VIDEO_SRC}
               poster={DEMO_VIDEO_POSTER}
               autoPlay
@@ -189,24 +272,39 @@ export function VideoShowcase() {
               onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
               // Clicking the picture is what everyone tries first.
               onClick={toggle}
-            />
-          </div>
-
-          {/* The narration, as text. Same line the voice is saying, in the
-              page's language, so the muted autoplay still tells the story. */}
-          <div className="flex items-start gap-3 md:gap-4 px-4 md:px-[18px] py-3 bg-band border-t-[1.5px] border-ink min-h-[58px]">
-            <span className="shrink-0 mt-[3px] font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-              {t('captionLabel')}
-            </span>
-            <p
-              key={caption}
-              className="flex-1 min-w-0 font-sans text-[14px] md:text-[15px] leading-[1.55] text-ink animate-in fade-in slide-in-from-bottom-1 duration-300"
             >
-              {t(`captions.${caption}`)}
-            </p>
+              {vttUrl && (
+                <track kind="subtitles" src={vttUrl} srcLang={locale} label={t('captionsLabel')} />
+              )}
+            </video>
+
+            {/* Subtitles, over the picture. They arrive and leave with the
+                voice rather than sitting in a strip of their own, so a muted
+                viewer reads them the way they read any other video. */}
+            {subtitles && cue && (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-[3%] md:pb-[3.5%]"
+                aria-live="polite"
+              >
+                <p
+                  key={cue.start}
+                  className={cn(
+                    'max-w-[92%] md:max-w-[78%] px-3 py-[7px] md:px-4 md:py-2.5 rounded-[3px] text-center text-balance',
+                    'bg-[#1A1A1A]/[0.88] text-white font-sans leading-[1.4] shadow-[0_2px_10px_rgba(0,0,0,0.25)]',
+                    'animate-in fade-in duration-200',
+                    fullscreen
+                      ? 'text-[15px] md:text-[22px] lg:text-[25px]'
+                      : 'text-[12px] sm:text-[14px] md:text-[16px]',
+                  )}
+                >
+                  {cue.text}
+                </p>
+              </div>
+            )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-3 md:gap-[18px] px-4 md:px-[18px] py-[15px] bg-paper border-t-[1.5px] border-ink">
+          <div className="shrink-0 flex items-center gap-2.5 md:gap-[18px] px-3 md:px-[18px] py-[13px] md:py-[15px] bg-paper border-t-[1.5px] border-ink">
             <button
               type="button"
               onClick={toggle}
@@ -284,14 +382,72 @@ export function VideoShowcase() {
               </div>
             </div>
 
-            <span className="font-mono text-[11px] font-semibold text-ink-muted shrink-0 tabular-nums">
+            <span className="hidden sm:block font-mono text-[11px] font-semibold text-ink-muted shrink-0 tabular-nums">
               {formatTime(current)} / {duration > 0 ? formatTime(duration) : '—'}
             </span>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <IconToggle
+                on={!muted}
+                onClick={toggleSound}
+                label={muted ? t('soundOn') : t('soundOff')}
+                onIcon={<Volume2 className="w-[15px] h-[15px]" strokeWidth={2} />}
+                offIcon={<VolumeX className="w-[15px] h-[15px]" strokeWidth={2} />}
+              />
+              <IconToggle
+                on={subtitles}
+                onClick={() => setSubtitles((v) => !v)}
+                label={subtitles ? t('captionsOff') : t('captionsOn')}
+                onIcon={<Captions className="w-[15px] h-[15px]" strokeWidth={2} />}
+                offIcon={<CaptionsOff className="w-[15px] h-[15px]" strokeWidth={2} />}
+              />
+              <IconToggle
+                on={fullscreen}
+                onClick={toggleFullscreen}
+                label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
+                onIcon={<Minimize className="w-[15px] h-[15px]" strokeWidth={2} />}
+                offIcon={<Maximize className="w-[15px] h-[15px]" strokeWidth={2} />}
+              />
+            </div>
           </div>
         </div>
       </div>
       </div>
     </section>
+  )
+}
+
+/** Square 34px control. Flame-tinted when the thing it controls is on. */
+function IconToggle({
+  on,
+  onClick,
+  label,
+  onIcon,
+  offIcon,
+}: {
+  on: boolean
+  onClick: () => void
+  label: string
+  onIcon: React.ReactNode
+  offIcon: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'w-[34px] h-[34px] inline-flex items-center justify-center rounded-[3px] border transition-colors',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-ink',
+        on
+          ? 'bg-flame-tint border-ink text-flame'
+          : 'bg-paper border-[#D8D3C9] text-ink-muted hover:border-ink hover:text-ink',
+      )}
+    >
+      {on ? onIcon : offIcon}
+    </button>
   )
 }
 
@@ -302,7 +458,9 @@ export function VideoShowcase() {
  */
 function segments(duration: number) {
   const total = duration > DEMO_END_CARD_AT ? duration : DEMO_END_CARD_AT + 7
-  const out: { key: string; start: number; end: number }[] = [{ key: 'title', start: 0, end: DEMO_CHAPTERS[0].start }]
+  const out: { key: string; start: number; end: number }[] = [
+    { key: 'title', start: 0, end: DEMO_CHAPTERS[0].start },
+  ]
   DEMO_CHAPTERS.forEach((c, i) => {
     out.push({ key: c.key, start: c.start, end: DEMO_CHAPTERS[i + 1]?.start ?? DEMO_END_CARD_AT })
   })
@@ -312,4 +470,46 @@ function segments(duration: number) {
 
 function clamp(n: number): number {
   return Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0))
+}
+
+/* -------------------------------------------------------------------------- */
+/* Fullscreen: the vendor-prefixed surface, kept in one place                  */
+/* -------------------------------------------------------------------------- */
+
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void
+}
+
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null
+  webkitExitFullscreen?: () => Promise<void> | void
+}
+
+type IOSVideoElement = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void
+}
+
+function currentFullscreenElement(): Element | null {
+  const doc = document as FullscreenDocument
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null
+}
+
+/**
+ * A phone held upright shows a 16:9 video as a letterboxed sliver. Where the
+ * browser allows it, fullscreen turns the phone sideways. Rejected everywhere
+ * else, which is why nothing here depends on it working.
+ */
+function lockLandscape() {
+  const orientation = window.screen?.orientation as
+    | (ScreenOrientation & { lock?: (o: string) => Promise<void> })
+    | undefined
+  // error-reporting: log-only — every desktop browser rejects this, and so
+  // does a phone with rotation locked. Refusal is the common case, not a fault.
+  void orientation?.lock?.('landscape').catch(() => {})
+}
+
+/** The VTT track is only ever shown inside iPhone's own fullscreen player. */
+function showTextTrack(video: HTMLVideoElement, show: boolean) {
+  const track = video.textTracks?.[0]
+  if (track) track.mode = show ? 'showing' : 'hidden'
 }
