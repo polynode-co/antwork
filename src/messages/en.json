@@ -4259,11 +4259,11 @@
       },
       "aiHint": {
         "notConnected": {
-          "body": "Want this post written for you? Connect your AI to Antwork and ask it to draft. It lands here, ready to review and publish.",
+          "body": "Want a hand with this post? Connect your AI to Antwork and it can research, brainstorm and polish with you. The words stay yours, and the draft lands here.",
           "cta": "Connect your AI"
         },
         "connected": {
-          "body": "Ask {client} to write this one. It drafts through Antwork and lands here, ready to review and publish.",
+          "body": "Want a hand with this one? Ask {client} to research, brainstorm or polish it with you. The draft lands here in your voice, ready to review.",
           "cta": "AI connections"
         }
       }
