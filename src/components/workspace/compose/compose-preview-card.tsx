@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ThumbsUp, MessageSquare, Repeat2, Send } from 'lucide-react'
+import { ThumbsUp, MessageSquare, Repeat2, Send, Play } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { mediaDisplayUrl, resolveMediaKind, seekToPosterFrame } from '@/lib/media/media-display'
@@ -11,6 +11,66 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
+
+/**
+ * A video in the preview, playable.
+ *
+ * The still is a poster frame, not a picture of a video: without something to
+ * press, the only way to tell a paused video from a broken image was to notice
+ * it never moved. Clicking starts it from the top with sound and hands over the
+ * native controls, so the author can check the cut they are about to publish
+ * without leaving the composer.
+ */
+function PreviewVideo({ src }: { src: string }) {
+  const t = useTranslations('compose.sidebar')
+  const videoRef = React.useRef<HTMLVideoElement>(null)
+  const [started, setStarted] = React.useState(false)
+
+  const start = () => {
+    const video = videoRef.current
+    if (!video) return
+    // The poster frame sits seconds in. Nobody pressing play means "resume from
+    // the thumbnail".
+    video.currentTime = 0
+    video.muted = false
+    setStarted(true)
+    // error-reporting: log-only — a refused play leaves the native controls
+    // on screen, which is the recovery
+    video.play().catch(() => {})
+  }
+
+  return (
+    <>
+      <video
+        ref={videoRef}
+        src={src}
+        // Cropped like the platform crops it while it is a thumbnail; whole
+        // frame once it is playing, since that is the cut being reviewed.
+        className={`absolute inset-0 w-full h-full ${started ? 'object-contain bg-black' : 'object-cover'}`}
+        preload="metadata"
+        muted={!started}
+        playsInline
+        // Handed over on the first press and kept: pausing with the native
+        // control should let the author resume, not throw them back to the
+        // poster frame and the start of the video.
+        controls={started}
+        onLoadedMetadata={seekToPosterFrame}
+      />
+      {!started && (
+        <button
+          type="button"
+          onClick={start}
+          aria-label={t('previewPlayVideo')}
+          className="absolute inset-0 flex items-center justify-center bg-black/5 transition-colors hover:bg-black/15"
+        >
+          <span className="rounded-full bg-black/45 p-2.5">
+            <Play className="h-5 w-5 text-white fill-white" />
+          </span>
+        </button>
+      )}
+    </>
+  )
+}
 
 /**
  * The post, as a card.
@@ -105,14 +165,7 @@ export function ComposePreviewCard({
             return (
               <div key={url} className="relative aspect-video rounded-[3px] overflow-hidden bg-band">
                 {isVideo ? (
-                  <video
-                    src={src}
-                    className="absolute inset-0 w-full h-full object-cover"
-                    preload="metadata"
-                    muted
-                    playsInline
-                    onLoadedMetadata={seekToPosterFrame}
-                  />
+                  <PreviewVideo src={src} />
                 ) : (
                   <Image src={src} alt="" fill className="object-cover" unoptimized />
                 )}

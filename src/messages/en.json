@@ -4137,6 +4137,7 @@
       "livePreview": "Live preview",
       "previewNow": "now",
       "previewEmpty": "Your post will appear here.",
+      "previewPlayVideo": "Play video",
       "previewActions": {
         "like": "Like",
         "comment": "Comment",
