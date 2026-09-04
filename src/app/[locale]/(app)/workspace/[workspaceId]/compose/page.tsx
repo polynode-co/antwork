@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
+import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
 import { usePostEditor } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
@@ -1773,6 +1774,10 @@ export default function ComposePage() {
               xCommunityConfigs={xCommunityConfigs}
               onXCommunityConfigChange={handleXCommunityConfigChange}
               forceReadOnly={loadedPostStatus === 'scheduled'}
+              // Only while the box is blank: that is the moment someone who
+              // came for AI-written posts is looking for the button that is
+              // not here. Once they are typing, they know what this page is.
+              editorNotice={!content.trim() ? <AiDraftingHint workspaceId={workspaceId} /> : null}
               onUnschedule={handleUnschedule}
               chatResetKey={chatResetKey}
             />

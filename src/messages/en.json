@@ -4257,6 +4257,16 @@
         "orPaste": "or paste {shortcut}",
         "scheduledReadOnly": "This post is scheduled, so it's read-only.",
         "unscheduleToEdit": "Unschedule to edit"
+      },
+      "aiHint": {
+        "notConnected": {
+          "body": "Looking for AI-written posts? Antwork doesn't write them. Your AI does, once it's connected to Antwork.",
+          "cta": "Connect your AI"
+        },
+        "connected": {
+          "body": "Want AI to write this? Ask {client} to draft a post. It lands here for you to review.",
+          "cta": "AI connections"
+        }
       }
     },
     "suggestions": {

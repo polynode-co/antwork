@@ -4273,6 +4273,16 @@
         "orPaste": "o pega {shortcut}",
         "scheduledReadOnly": "Este post está programado, así que es de solo lectura.",
         "unscheduleToEdit": "Desprogramar para editar"
+      },
+      "aiHint": {
+        "notConnected": {
+          "body": "¿Buscas posts escritos por IA? Antwork no los escribe. Los escribe tu IA, una vez conectada a Antwork.",
+          "cta": "Conecta tu IA"
+        },
+        "connected": {
+          "body": "¿Quieres que la IA escriba esto? Pídele a {client} que redacte un post. Aparecerá aquí para que lo revises.",
+          "cta": "Conexiones de IA"
+        }
       }
     }
   },

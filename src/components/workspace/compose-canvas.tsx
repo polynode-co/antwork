@@ -133,6 +133,9 @@ interface ComposeCanvasProps {
   onContentChange?: (content: string) => void
   // Validation change callback (used by review page to track validation state)
   onValidationChange?: (isValid: boolean) => void
+  // Rendered inside the editor card, above the text. The compose page uses it
+  // for the "your AI drafts here, not this box" hint while the draft is empty.
+  editorNotice?: React.ReactNode
   // Platform change callback (used by review page to sync platform selection for autosave)
   onPlatformsChange?: (platforms: string[]) => void
   // Platforms passed from parent (used in review mode to sync with parent state)
@@ -214,6 +217,7 @@ export function ComposeCanvas({
   onPlatformsChange,
   platforms: platformsProp,
   forceReadOnly = false,
+  editorNotice,
   onUnschedule,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
@@ -1237,6 +1241,7 @@ export function ComposeCanvas({
                     </button>
                   </div>
                 )}
+                {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
