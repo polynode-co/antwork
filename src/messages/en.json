@@ -4259,11 +4259,11 @@
       },
       "aiHint": {
         "notConnected": {
-          "body": "Looking for AI-written posts? Antwork doesn't write them. Your AI does, once it's connected to Antwork.",
+          "body": "Want this post written for you? Connect your AI to Antwork and ask it to draft. It lands here, ready to review and publish.",
           "cta": "Connect your AI"
         },
         "connected": {
-          "body": "Want AI to write this? Ask {client} to draft a post. It lands here for you to review.",
+          "body": "Ask {client} to write this one. It drafts through Antwork and lands here, ready to review and publish.",
           "cta": "AI connections"
         }
       }

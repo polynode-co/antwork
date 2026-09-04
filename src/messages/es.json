@@ -4275,11 +4275,11 @@
       },
       "aiHint": {
         "notConnected": {
-          "body": "¿Buscas posts escritos por IA? Antwork no los escribe. Los escribe tu IA, una vez conectada a Antwork.",
+          "body": "¿Quieres que te redacten este post? Conecta tu IA a Antwork y pídele que lo escriba. Aparece aquí, listo para revisar y publicar.",
           "cta": "Conecta tu IA"
         },
         "connected": {
-          "body": "¿Quieres que la IA escriba esto? Pídele a {client} que redacte un post. Aparecerá aquí para que lo revises.",
+          "body": "Pídele a {client} que escriba este post. Lo redacta a través de Antwork y aparece aquí, listo para revisar y publicar.",
           "cta": "Conexiones de IA"
         }
       }
