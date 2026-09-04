@@ -4275,11 +4275,11 @@
       },
       "aiHint": {
         "notConnected": {
-          "body": "¿Quieres ayuda con este post? Conecta tu IA a Antwork para investigar, idear y pulir contigo. Las palabras siguen siendo tuyas y el borrador aparece aquí.",
+          "body": "Escribe este post junto a tu IA. Conéctala a Antwork y los borradores aparecen aquí.",
           "cta": "Conecta tu IA"
         },
         "connected": {
-          "body": "¿Quieres ayuda con este? Pídele a {client} que investigue, proponga ideas o lo pula contigo. El borrador aparece aquí con tu voz, listo para revisar.",
+          "body": "Escribe este post junto a {client}. Los borradores aparecen aquí, listos para revisar.",
           "cta": "Conexiones de IA"
         }
       }
