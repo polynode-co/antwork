@@ -3,6 +3,7 @@ import {
   groupMediaByDate,
   mediaDisplayUrl,
   mediaGroupFor,
+  nudgeToFirstFrame,
   resolveMediaKind,
 } from '@/lib/media/media-display'
 
@@ -32,6 +33,22 @@ describe('resolveMediaKind', () => {
     // extension test never matches.
     expect(resolveMediaKind({ url: 'https://x/a.jpg?alt=media&token=abc' })).toBe('image')
     expect(resolveMediaKind({ name: 'a.mov?v=2' })).toBe('video')
+  })
+
+  it('sees the extension inside an encoded Firebase Storage path', () => {
+    // What the compose preview card hands it: the path is percent-encoded and
+    // the extension sits right before `?alt=media`. This is the case that
+    // decides between a <video> and a broken-image glyph.
+    expect(
+      resolveMediaKind({
+        url: 'https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fw%2Fmedia%2Fdemo.mov?alt=media&token=t',
+      })
+    ).toBe('video')
+    expect(
+      resolveMediaKind({
+        url: 'https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2Fw%2Fmedia%2Fshot.webp?alt=media&token=t',
+      })
+    ).toBe('image')
   })
 
   it('gives up rather than guessing', () => {
@@ -113,5 +130,23 @@ describe('groupMediaByDate', () => {
     }))
     const total = groupMediaByDate(files, now).reduce((n, g) => n + g.files.length, 0)
     expect(total).toBe(files.length)
+  })
+})
+
+describe('nudgeToFirstFrame', () => {
+  // `preload="metadata"` gives the element a size, not a picture. The seek is
+  // what makes Safari paint anything at all, and it must not fight a video
+  // that has already moved on.
+  it('seeks a freshly loaded video off zero', () => {
+    const video = { currentTime: 0 } as HTMLVideoElement
+    nudgeToFirstFrame({ currentTarget: video })
+    expect(video.currentTime).toBeGreaterThan(0)
+    expect(video.currentTime).toBeLessThan(0.1)
+  })
+
+  it('leaves a video alone once it has a position', () => {
+    const video = { currentTime: 4.2 } as HTMLVideoElement
+    nudgeToFirstFrame({ currentTarget: video })
+    expect(video.currentTime).toBe(4.2)
   })
 })

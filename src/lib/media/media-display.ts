@@ -111,3 +111,17 @@ export function groupMediaByDate<T extends { uploadedAt: Date }>(
     .filter((key) => buckets.has(key))
     .map((key) => ({ key, files: buckets.get(key) as T[] }))
 }
+
+/**
+ * Make a `preload="metadata"` video show its first frame.
+ *
+ * Metadata alone gives the element a size and a duration, not a picture:
+ * Safari paints nothing until something seeks, and Chrome only sometimes
+ * decodes frame zero on its own. A seek to 10ms is cheap, is what a `#t=0.01`
+ * fragment does under the hood, and works for every source we serve. Pass it
+ * as `onLoadedMetadata`.
+ */
+export function nudgeToFirstFrame(event: { currentTarget: HTMLVideoElement }): void {
+  const video = event.currentTarget
+  if (video.currentTime === 0) video.currentTime = 0.01
+}

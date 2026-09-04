@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ThumbsUp, MessageSquare, Repeat2, Send } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { raisedCardClass } from '@/components/ui/raised-button'
-import { getImageUrl } from '@/lib/image-utils'
+import { mediaDisplayUrl, nudgeToFirstFrame, resolveMediaKind } from '@/lib/media/media-display'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
 import type { Platform } from '@/lib/platforms/common/text-validations'
@@ -96,14 +96,26 @@ export function ComposePreviewCard({
       {media.length > 0 && (
         <div className={`grid gap-1.5 ${media.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {media.slice(0, 4).map((url) => {
-            // getImageUrl returns undefined for a url it cannot resolve; the
-            // tile is dropped rather than passed on to next/image, which
-            // throws on an undefined src.
-            const src = getImageUrl(url)
+            const src = mediaDisplayUrl(url)
             if (!src) return null
+            // A video through next/image is a broken-image glyph — which is
+            // what this card showed for every video draft. Same element and
+            // source the media library's thumbnail uses.
+            const isVideo = resolveMediaKind({ url }) === 'video'
             return (
               <div key={url} className="relative aspect-video rounded-[3px] overflow-hidden bg-band">
-                <Image src={src} alt="" fill className="object-cover" unoptimized />
+                {isVideo ? (
+                  <video
+                    src={src}
+                    className="absolute inset-0 w-full h-full object-cover"
+                    preload="metadata"
+                    muted
+                    playsInline
+                    onLoadedMetadata={nudgeToFirstFrame}
+                  />
+                ) : (
+                  <Image src={src} alt="" fill className="object-cover" unoptimized />
+                )}
               </div>
             )
           })}

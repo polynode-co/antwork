@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { FileText, Play, X as XIcon, GripVertical } from 'lucide-react'
 import Image from 'next/image'
 import { getImageUrl } from '@/lib/image-utils'
+import { mediaDisplayUrl, nudgeToFirstFrame } from '@/lib/media/media-display'
 import { cn } from '@/lib/utils'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
@@ -95,50 +96,12 @@ export function SortableMediaItem({
   
   const imageUrl = isImage ? (getImageUrl(url) || url) : url
   
-  // Fetch signed URL for Firebase Storage videos to avoid CORS issues
-  const [videoUrl, setVideoUrl] = useState<string>(url)
-  const [isLoadingVideo, setIsLoadingVideo] = useState(false)
-  
-  useEffect(() => {
-    if (isVideo && url.startsWith('https://firebasestorage.googleapis.com')) {
-      setIsLoadingVideo(true)
-      // Use IIFE to handle async token retrieval
-      ;(async () => {
-        try {
-          const { getAuth } = await import('firebase/auth')
-          const auth = getAuth()
-          const token = await auth.currentUser?.getIdToken()
-
-          const res = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-            },
-          })
-          const data = await res.json()
-          // Check if we got a real signed URL or if it's just the original URL
-          if (data.signedUrl && data.signedUrl !== url && !data.isOriginalUrl) {
-            setVideoUrl(data.signedUrl)
-          } else {
-            // If signed URL API returned original URL (can't sign), use proxy endpoint instead
-            // This avoids CORS issues with Firebase Storage URLs
-            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
-            setVideoUrl(proxyUrl)
-          }
-        } catch (err) {
-          // error-reporting: log-only — falls back to the image proxy below,
-          // which is the CORS-safe path and plays identically.
-          console.warn('Failed to get signed URL for video:', err)
-          // Use proxy endpoint as fallback to avoid CORS issues
-          const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
-          setVideoUrl(proxyUrl)
-        } finally {
-          setIsLoadingVideo(false)
-        }
-      })()
-    } else {
-      setVideoUrl(url)
-    }
-  }, [isVideo, url])
+  // The same source the media library's thumbnail plays from: Firebase
+  // Storage through our own proxy, anything else as it is. This replaced a
+  // signed-URL round trip that handed the <video> a cross-origin GCS URL with
+  // `crossOrigin="anonymous"` set — which fails outright unless the bucket
+  // has CORS configured — and showed a spinner in the tile while it waited.
+  const videoUrl = mediaDisplayUrl(url)
 
   // Track if we're doing HTML5 drag (for dropping into text editor) vs @dnd-kit drag (for reordering)
   const isHtml5DragRef = React.useRef(false)
@@ -223,46 +186,38 @@ export function SortableMediaItem({
             </div>
           ) : isVideo ? (
             <div className="absolute inset-0">
-              {isLoadingVideo ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-band">
-                  <Play className="h-8 w-8 text-ink-faint animate-pulse" />
+              <video
+                src={videoUrl}
+                className="absolute inset-0 w-full h-full object-cover rounded-lg"
+                style={{ borderRadius: '0.5rem' }}
+                preload="metadata"
+                muted
+                playsInline
+                onLoadedMetadata={nudgeToFirstFrame}
+                onError={(e) => {
+                  // Fallback to play icon if video fails to load
+                  const target = e.target as HTMLVideoElement
+                  console.error('Video load error in carousel:', {
+                    error: target.error,
+                    videoUrl,
+                    originalUrl: url
+                  })
+                  target.style.display = 'none'
+                  const fallback = target.parentElement?.querySelector('.video-fallback')
+                  if (fallback) {
+                    (fallback as HTMLElement).style.display = 'flex'
+                  }
+                }}
+              />
+              <div className="video-fallback absolute inset-0 flex items-center justify-center bg-band rounded-lg" style={{ display: 'none' }}>
+                <Play className="h-8 w-8 text-ink-faint" />
+              </div>
+              {/* Play icon overlay */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="bg-black/30 rounded-full p-2">
+                  <Play className="h-6 w-6 text-white fill-white" />
                 </div>
-              ) : (
-                <>
-                  <video
-                    src={videoUrl}
-                    className="absolute inset-0 w-full h-full object-cover rounded-lg"
-                    style={{ borderRadius: '0.5rem' }}
-                    preload="metadata"
-                    muted
-                    playsInline
-                    crossOrigin="anonymous"
-                    onError={(e) => {
-                      // Fallback to play icon if video fails to load
-                      const target = e.target as HTMLVideoElement
-                      console.error('Video load error in carousel:', {
-                        error: target.error,
-                        videoUrl,
-                        originalUrl: url
-                      })
-                      target.style.display = 'none'
-                      const fallback = target.parentElement?.querySelector('.video-fallback')
-                      if (fallback) {
-                        (fallback as HTMLElement).style.display = 'flex'
-                      }
-                    }}
-                  />
-                  <div className="video-fallback absolute inset-0 flex items-center justify-center bg-band rounded-lg" style={{ display: 'none' }}>
-                    <Play className="h-8 w-8 text-ink-faint" />
-                  </div>
-                  {/* Play icon overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="bg-black/30 rounded-full p-2">
-                      <Play className="h-6 w-6 text-white fill-white" />
-                    </div>
-                  </div>
-                </>
-              )}
+              </div>
             </div>
           ) : (
             <FileText className="h-8 w-8 text-ink-faint" />
