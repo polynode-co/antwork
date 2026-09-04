@@ -3,7 +3,10 @@
 export const siteConfig = {
   name: "Antwork",
   url: "https://antwork.io",
-  ogImage: "https://antwork.io/og-image.png",
+  // Feeds the Organization JSON-LD `logo` only — share cards come from
+  // /api/og. It used to point at og-image.png, a screenshot of a landing page
+  // two designs ago, which is the wrong thing for a logo slot even when fresh.
+  ogImage: "https://antwork.io/icon-512.png",
   author: {
     name: "Antwork",
     url: "https://antwork.io"
@@ -115,8 +118,12 @@ export const generatePageMetadata = (options: {
   const finalDescription = description || localeConfig.description
   const finalKeywords = keywords || localeConfig.keywords
 
-  // Per-page branded OG card, unless the caller passed an explicit image.
-  const ogImage = ogImageUrl({ title: finalTitle, type, locale, image })
+  // Per-page branded OG card, unless the caller passed an explicit image. Only
+  // a title the page itself supplied goes on the card: with none, /api/og
+  // renders the landing hero, which is what a share of the home page should
+  // look like — not the `<title>` string, which is written for a search
+  // result and reads as one ("Antwork | Generate, Schedule & Publish…").
+  const ogImage = ogImageUrl({ title, type, locale, image })
 
   // Build URL with locale prefix
   const localePath = locale === 'en' ? '' : `/${locale}`
