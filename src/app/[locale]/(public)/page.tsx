@@ -7,6 +7,7 @@ import { organizationStructuredData, softwareApplicationStructuredData, webSiteS
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
+import { DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
 import { HowItWorks } from '@/components/landing/ai-native/how-it-works';
 import { FeatureGrid } from '@/components/landing/ai-native/feature-grid';
 import { SolutionsGrid } from '@/components/landing/ai-native/solutions-grid';
@@ -32,6 +33,10 @@ export async function generateMetadata({
     locale,
     path: '',
     noIndex: isDev,
+    // The product video, so a share of the landing page can play it in the
+    // post rather than showing a still. 1920x1080 is the render size, fixed
+    // by the storyboard.
+    video: { url: DEMO_VIDEO_SRC, width: 1920, height: 1080 },
   })
 }
 

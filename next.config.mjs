@@ -37,6 +37,18 @@ const withMDX = createMDX({
   },
 });
 
+// The published product video, as `/demo.mp4` resolves it.
+//
+// Kept in step with `DEMO_VIDEO_SRC` in src/components/landing/ai-native/
+// demo-video.ts by test/unit/demo-video-link.test.ts — this file is .mjs and
+// cannot import the TypeScript one, so a test holds the two together.
+const DEMO_VIDEO_OBJECT = 'landing%2Fproduct-video-2026-09.mp4'
+const DEMO_VIDEO_BUCKET =
+  process.env.NEXT_PUBLIC_ENV === 'prd'
+    ? 'antwork-app-prd-01.firebasestorage.app'
+    : 'antwork-app-dev-01.firebasestorage.app'
+const DEMO_VIDEO_URL = `https://firebasestorage.googleapis.com/v0/b/${DEMO_VIDEO_BUCKET}/o/${DEMO_VIDEO_OBJECT}?alt=media`
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for Docker builds
@@ -184,6 +196,22 @@ const nextConfig = {
   // Redirects for renamed routes
   async redirects() {
     return [
+      // A short, stable link to the product video, for anywhere off this site:
+      // a press kit, a directory listing, a post that wants the file itself.
+      //
+      // The object it points at is versioned by name and served immutable, so
+      // its own URL can never be reused for a different cut. This alias is what
+      // absorbs that: re-cut the video, change the name here, and every place
+      // that ever published antwork.io/demo.mp4 follows.
+      //
+      // Temporary (307) for exactly that reason. A 301 is cached by browsers
+      // and intermediaries more or less forever, which would pin the alias to
+      // today's cut in the one place we cannot clear.
+      {
+        source: '/demo.mp4',
+        destination: DEMO_VIDEO_URL,
+        permanent: false,
+      },
       // `/tools/best-time-to-post/x` -> `/twitter` (2026-09-02). The slug
       // tracked the rename, but the search demand did not: "best time to post
       // on twitter" runs ~1,000/mo in the US against ~590 for "...on x". The

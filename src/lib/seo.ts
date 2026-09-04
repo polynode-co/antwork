@@ -87,6 +87,15 @@ export const generatePageMetadata = (options: {
   path?: string
   keywords?: string[]
   noIndex?: boolean
+  /**
+   * A video to advertise in Open Graph, for the one page that has one.
+   *
+   * Facebook and LinkedIn read `og:video` and can play the file in the post
+   * instead of showing the static card. X ignores it: an inline player there
+   * is a `twitter:player` card, which needs an embeddable iframe page and
+   * Twitter's approval, so a share on X still shows `og:image`.
+   */
+  video?: { url: string; width: number; height: number; type?: string }
 }) => {
   const {
     locale = 'en',
@@ -96,7 +105,8 @@ export const generatePageMetadata = (options: {
     type,
     path = "",
     keywords,
-    noIndex = false
+    noIndex = false,
+    video
   } = options
 
   // Get locale-specific config
@@ -156,6 +166,17 @@ export const generatePageMetadata = (options: {
           alt: finalTitle,
         },
       ],
+      videos: video
+        ? [
+            {
+              url: video.url,
+              secureUrl: video.url,
+              type: video.type ?? 'video/mp4',
+              width: video.width,
+              height: video.height,
+            },
+          ]
+        : undefined,
     },
     twitter: {
       card: "summary_large_image",
