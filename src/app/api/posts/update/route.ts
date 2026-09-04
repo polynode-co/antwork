@@ -27,7 +27,7 @@ export async function PUT(request: NextRequest) {
     authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { postId, content, scheduledFor, userId, textSuggestions, platformMetadata, status, campaignId } = body;
+    const { postId, content, scheduledFor, userId, platformMetadata, status, campaignId } = body;
     // The compose UI still tracks targets in an array-shaped state; accept
     // either an explicit `accountId` or a single-element `platforms` array.
     let platforms: string[] | undefined;
@@ -214,15 +214,6 @@ export async function PUT(request: NextRequest) {
     }
 
     // Update the post in Firestore - posts are saved regardless of validation warnings
-    if (textSuggestions !== undefined) {
-      if (textSuggestions === null) {
-        // Explicitly delete the textSuggestions field
-        updateData.textSuggestions = admin.firestore.FieldValue.delete();
-      } else {
-        updateData.textSuggestions = textSuggestions;
-      }
-    }
-
     if (platformMetadata !== undefined) {
       updateData.platformMetadata = platformMetadata;
     }

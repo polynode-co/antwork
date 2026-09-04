@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { FileText, Play, X as XIcon, GripVertical, Check, Eye } from 'lucide-react'
+import { FileText, Play, X as XIcon, GripVertical } from 'lucide-react'
 import Image from 'next/image'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/lib/utils'
@@ -15,10 +15,6 @@ interface SortableMediaItemProps {
   isEditing?: boolean
   onRemove?: () => void
   onClick?: () => void
-  isImageRefinementMode?: boolean
-  isSelectedForRefinement?: boolean
-  onSelectForRefinement?: () => void
-  onDeselectForRefinement?: () => void
   sortableId?: string // Optional prefixed ID for unified DndContext
   fileType?: 'image' | 'video' | 'pdf' | 'other' // Optional file type hint for blob URLs
 }
@@ -29,10 +25,6 @@ export function SortableMediaItem({
   isEditing = false,
   onRemove,
   onClick,
-  isImageRefinementMode = false,
-  isSelectedForRefinement = false,
-  onSelectForRefinement,
-  onDeselectForRefinement,
   sortableId,
   fileType,
 }: SortableMediaItemProps) {
@@ -151,18 +143,16 @@ export function SortableMediaItem({
   // Track if we're doing HTML5 drag (for dropping into text editor) vs @dnd-kit drag (for reordering)
   const isHtml5DragRef = React.useRef(false)
 
-  // Handle HTML5 drag for dropping into textarea (only when not in image refinement mode)
+  // Handle HTML5 drag for dropping into textarea
   const handleDragStart = (e: React.DragEvent) => {
-    if (!isImageRefinementMode) {
-      // Mark that we're doing HTML5 drag (not @dnd-kit drag)
-      isHtml5DragRef.current = true
-      
-      e.dataTransfer.setData('text/plain', url)
-      e.dataTransfer.effectAllowed = 'copy'
-      // Add a visual indicator
-      if (e.currentTarget instanceof HTMLElement) {
-        e.currentTarget.style.opacity = '0.5'
-      }
+    // Mark that we're doing HTML5 drag (not @dnd-kit drag)
+    isHtml5DragRef.current = true
+
+    e.dataTransfer.setData('text/plain', url)
+    e.dataTransfer.effectAllowed = 'copy'
+    // Add a visual indicator
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = '0.5'
     }
   }
 
@@ -191,36 +181,20 @@ export function SortableMediaItem({
         onDragEnd={handleDragEnd}
         className={cn(
           "w-[80px] h-[80px] rounded-lg border overflow-hidden relative transition-all duration-200",
-          isImageRefinementMode && isImage && isSelectedForRefinement
-            ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
-            : isImageRefinementMode && isImage
-            ? "border-2 border-rule hover:border-ink-muted hover:bg-band"
-            : "border border-rule",
+          "border border-rule",
           !isImage && !isVideo && !isPdf ? "bg-band flex items-center justify-center" : "",
           isPdf ? "bg-white" : "",
           (isImage || isVideo || isPdf) && onClick ? "cursor-pointer" : ""
         )}
         onClick={(e) => {
-          // Don't handle click if clicking on drag handle, remove button, or preview button
+          // Don't handle click if clicking on drag handle or remove button
           if ((e.target as HTMLElement).closest('[data-drag-handle]') ||
-              (e.target as HTMLElement).closest('[data-remove-button]') ||
-              (e.target as HTMLElement).closest('[data-preview-button]')) {
+              (e.target as HTMLElement).closest('[data-remove-button]')) {
             return
           }
-          
-          // In image refinement mode, clicking an image toggles selection
-          if (isImageRefinementMode && isImage) {
-            e.preventDefault()
-            e.stopPropagation()
-            if (isSelectedForRefinement && onDeselectForRefinement) {
-              // Deselect if already selected
-              onDeselectForRefinement()
-            } else if (!isSelectedForRefinement && onSelectForRefinement) {
-              // Select if not selected
-              onSelectForRefinement()
-            }
-          } else if ((isImage || isVideo) && onClick) {
-            // For images and videos, allow preview click (when not in image refinement mode)
+
+          if ((isImage || isVideo) && onClick) {
+            // For images and videos, allow preview click
             // Prevent default and stop propagation to ensure click works with DndContext
             e.preventDefault()
             e.stopPropagation()
@@ -230,23 +204,14 @@ export function SortableMediaItem({
       >
         <div className="absolute inset-0">
           {isImage ? (
-            <>
-              <Image
-                src={imageUrl}
-                alt={`Media ${index + 1}`}
-                fill
-                className="object-cover pointer-events-none rounded-lg"
-                sizes="96px"
-                style={{ borderRadius: '0.5rem' }}
-              />
-              {isImageRefinementMode && isSelectedForRefinement && (
-                <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
-                  <div className="bg-palette-gold rounded-full p-1.5">
-                    <Check className="w-4 h-4 text-white" />
-                  </div>
-                </div>
-              )}
-            </>
+            <Image
+              src={imageUrl}
+              alt={`Media ${index + 1}`}
+              fill
+              className="object-cover pointer-events-none rounded-lg"
+              sizes="96px"
+              style={{ borderRadius: '0.5rem' }}
+            />
           ) : isPdf ? (
             <div className="absolute inset-0">
               <iframe
@@ -328,48 +293,21 @@ export function SortableMediaItem({
         </div>
       )}
       
-      {/* Remove/Deselect button - behavior changes based on refinement mode and selection state */}
+      {/* Remove button */}
       {isEditing && (
         <button
           data-remove-button
           onClick={(e) => {
             e.stopPropagation()
             e.preventDefault()
-            // In refinement mode, if image is selected, deselect it instead of removing
-            if (isImageRefinementMode && isImage && isSelectedForRefinement && onDeselectForRefinement) {
-              onDeselectForRefinement()
-            } else if (onRemove) {
-              onRemove()
-            }
+            onRemove?.()
           }}
-          className={cn(
-            "absolute -top-2 -right-2 w-6 h-6 text-white rounded-full flex items-center justify-center shadow-lg z-10 transition-opacity",
-            isImageRefinementMode && isImage && isSelectedForRefinement
-              ? "bg-blue-500 opacity-100" // Always visible when selected in refinement mode
-              : "bg-red-500 opacity-0 group-hover:opacity-100" // Show on hover otherwise
-          )}
-          title={isImageRefinementMode && isImage && isSelectedForRefinement ? "Deselect image" : "Remove image"}
+          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity"
+          title="Remove image"
         >
           <XIcon className="h-4 w-4" />
         </button>
       )}
-      
-      {/* Preview button - show in image refinement mode for images - positioned next to remove button on its left */}
-      {isImageRefinementMode && isImage && onClick && (
-        <button
-          data-preview-button
-          onClick={(e) => {
-            e.stopPropagation()
-            e.preventDefault()
-            onClick()
-          }}
-          className="absolute -top-2 right-4 w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
-          title="Preview image"
-        >
-          <Eye className="h-4 w-4" />
-        </button>
-      )}
-      
     </div>
   )
 }

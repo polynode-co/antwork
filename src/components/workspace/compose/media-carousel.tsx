@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useTranslations } from 'next-intl'
-import { Upload, Loader2 } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import {
   DndContext,
   closestCenter,
@@ -20,7 +20,6 @@ import {
 } from '@dnd-kit/sortable'
 import { SortableMediaItem } from './sortable-media-item'
 import { MediaFile } from '@/components/ui/media-upload'
-import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
 // Unified media item type
 type UnifiedMediaItem = 
@@ -37,12 +36,6 @@ interface MediaCarouselProps {
   isEditing?: boolean
   isReadOnly?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
-  isImageRefinementMode?: boolean
-  selectedImageForRefinement?: string
-  onSelectImageForRefinement?: (imageUrl: string) => void
-  onDeselectImageForRefinement?: () => void
-  isGeneratingImage?: boolean // Whether an image is currently being refined/generated
-  isGeneratingNewImage?: boolean // Whether a new image is being generated (without reference image)
 }
 
 export function MediaCarousel({
@@ -55,12 +48,6 @@ export function MediaCarousel({
   isEditing = true,
   isReadOnly = false,
   alwaysShow = false,
-  isImageRefinementMode = false,
-  selectedImageForRefinement,
-  onSelectImageForRefinement,
-  onDeselectImageForRefinement,
-  isGeneratingImage = false,
-  isGeneratingNewImage = false,
 }: MediaCarouselProps) {
   const t = useTranslations('compose.editor.media')
   const sensors = useSensors(
@@ -172,19 +159,6 @@ export function MediaCarousel({
     onNewMediaFilesChange(reorderedMediaFiles)
   }, [mediaUrls, newMediaFiles, getAllMediaIds, onMediaUrlsChange, onNewMediaFilesChange])
 
-  // Find the index of the selected image being refined in unified media
-  const selectedImageIndex = React.useMemo(() => {
-    if (!selectedImageForRefinement) return -1
-    return unifiedMedia.findIndex(item => {
-      if (item.type === 'url') {
-        return item.url === selectedImageForRefinement
-      } else {
-        const fileUrl = item.file.firebaseUrl || item.file.preview
-        return fileUrl === selectedImageForRefinement
-      }
-    })
-  }, [selectedImageForRefinement, unifiedMedia])
-
   // Build combined media URLs array for preview - use unified URL from each item
   const allMediaUrls = React.useMemo(() => {
     return unifiedMedia.map(item => item.url).filter(Boolean) as string[]
@@ -226,27 +200,8 @@ export function MediaCarousel({
           style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
         >
           {unifiedMedia.map((item, unifiedIndex) => {
-            // Get URL and determine media type
             const url = item.url
-            let isImage = false
-            
-            if (item.type === 'file') {
-              // For local files, use the file's type property for accurate detection
-              const fileType = item.file.type || (item.file.file?.type?.startsWith('video/') ? 'video' : 
-                                                  item.file.file?.type?.startsWith('image/') ? 'image' : 
-                                                  item.file.file?.type === 'application/pdf' ? 'pdf' : 'other')
-              isImage = fileType === 'image' || item.file.file?.type?.startsWith('image/') || false
-            } else {
-              // For workspace URLs, detect from URL path
-              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-              const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
-              isImage = detectedType === 'image' || detectedType === 'gif' || 
-                       url.includes('image') || url.includes('generated-image')
-            }
-            
-            const isSelectedForRefinement = isImageRefinementMode && url === selectedImageForRefinement
-            
+
             return (
               <React.Fragment key={getAllMediaIds[unifiedIndex]}>
                 <SortableMediaItem
@@ -272,34 +227,12 @@ export function MediaCarousel({
                       }))
                     }
                   }}
-                  isImageRefinementMode={isImageRefinementMode}
-                  isSelectedForRefinement={isSelectedForRefinement}
-                  onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
-                  onDeselectForRefinement={isImage && isSelectedForRefinement && onDeselectImageForRefinement ? onDeselectImageForRefinement : undefined}
                   sortableId={getAllMediaIds[unifiedIndex]}
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
-                {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
-                  <div className="w-[80px] h-[80px] border border-dashed border-flame bg-flame-tint flex items-center justify-center animate-pulse">
-                    <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-6 w-6 text-ink-faint animate-spin" />
-                      <span className="text-xs text-ink-muted">Refining...</span>
-                    </div>
-                  </div>
-                )}
               </React.Fragment>
             )
           })}
-          
-          {/* Show prerender placeholder when generating a new image (without reference) */}
-          {isGeneratingNewImage && (
-            <div className="w-[80px] h-[80px] border border-dashed border-[#D8D3C9] bg-band flex items-center justify-center animate-pulse">
-              <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 text-ink-faint animate-spin" />
-                <span className="text-xs text-ink-muted">Generating...</span>
-              </div>
-            </div>
-          )}
           
           <button
             onClick={onAddMedia}

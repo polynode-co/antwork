@@ -32,7 +32,12 @@ const CANVAS = readFileSync(
  * statement, so they are pure by construction and are not collected.
  */
 function blockUpdaterBodies(source: string): string[] {
-  const stripped = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+  // A block comment opens with `/*` followed by a space, a newline or a second
+  // `*`. The MIME glob in `'video/*,application/pdf'` is none of those — and
+  // pairing it with the next `*/` used to blank out everything from that
+  // constant to the first doc comment below it, including two updaters that
+  // did exactly what this test forbids.
+  const stripped = source.replace(/\/\*[\s*][\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
   const bodies: string[] = []
   const opener = /set[A-Z]\w*\(\s*\(?\s*\w+\s*\)?\s*=>\s*\{/g
 
@@ -59,9 +64,9 @@ describe('compose canvas state updaters are pure', () => {
 
   it('finds the updaters', () => {
     // If this drops to zero the walker has broken and every case below passes
-    // for the wrong reason. Two block-bodied updaters remain after the fix;
-    // the rest are concise arrows, which cannot hold a statement.
-    expect(BODIES.length).toBeGreaterThanOrEqual(2)
+    // for the wrong reason. Three block-bodied updaters remain; the rest are
+    // concise arrows, which cannot hold a statement.
+    expect(BODIES.length).toBeGreaterThanOrEqual(3)
   })
 
   it('would catch an impure updater', () => {
@@ -73,6 +78,22 @@ describe('compose canvas state updaters are pure', () => {
         onDraftUpdate({ accountId: 'x' })
         return updated
       })
+    `)
+    expect(planted).toHaveLength(1)
+    expect(/onDraftUpdate\s*\(/.test(planted[0])).toBe(true)
+  })
+
+  it('is not blinded by a MIME glob', () => {
+    // `image/*` is not a comment opener. When the stripper treated it as one,
+    // it swallowed everything up to the next `*/` — which put the impure
+    // updaters below the constant out of the walker's sight.
+    const planted = blockUpdaterBodies(`
+      const ACCEPT = 'image/*,video/*'
+      setThing(prev => {
+        onDraftUpdate({ accountId: 'x' })
+        return prev
+      })
+      /** a later doc comment */
     `)
     expect(planted).toHaveLength(1)
     expect(/onDraftUpdate\s*\(/.test(planted[0])).toBe(true)

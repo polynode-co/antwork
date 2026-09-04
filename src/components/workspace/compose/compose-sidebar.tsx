@@ -4,8 +4,6 @@ import React, { useMemo, useState } from 'react'
 import Image from 'next/image'
 import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { rebuildTextFromChunks } from '@/lib/text-refinement'
-import { TextSuggestions } from '@/lib/text-refinement'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
@@ -28,7 +26,6 @@ interface ComposeSidebarProps {
   selectedPlatformForView: string | undefined
   previewTheme: 'light' | 'dark'
   onPreviewThemeChange: (theme: 'light' | 'dark') => void
-  textSuggestions: Map<string, TextSuggestions>
   
   // Compose mode selector props
   composeMode?: 'reels-shorts' | 'posts'
@@ -111,7 +108,6 @@ export function ComposeSidebar({
   socialAccounts,
   previewTheme,
   onPreviewThemeChange,
-  textSuggestions,
   composeMode,
   onComposeModeChange,
   publishMode = 'now',
@@ -178,14 +174,7 @@ export function ComposeSidebar({
 
   // State to track which preview is active (scrollable) - per account
 
-  // Build preview text from suggestions if available
-  const postId = post?.id || draftPost?.id || 'draft-preview'
-  const suggestions = textSuggestions.get(postId)
-
-  let previewText = editContent
-  if (suggestions && suggestions.chunks.length > 0) {
-    previewText = rebuildTextFromChunks(suggestions.chunks)
-  }
+  const previewText = editContent
 
   // Prepare post for preview. Single-account: bind to the picker's selection
   // (or fall back to the loaded draft/post's accountId).

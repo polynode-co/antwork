@@ -4242,7 +4242,6 @@
     },
     "editor": {
       "placeholder": "Write your post here.",
-      "generating": "Optimizing content...",
       "composeTitle": "Compose",
       "publish": "Publish now",
       "saveDraft": "Save draft",

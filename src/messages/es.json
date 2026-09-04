@@ -4258,7 +4258,6 @@
     },
     "editor": {
       "placeholder": "Escribe tu publicación aquí.",
-      "generating": "Optimizando contenido...",
       "composeTitle": "Redactar",
       "publish": "Publicar ahora",
       "saveDraft": "Guardar borrador",

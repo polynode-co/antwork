@@ -17,7 +17,6 @@ import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { ComposeActions } from './compose/compose-actions'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
-import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
 import {
@@ -32,12 +31,6 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
-import {
-  consolidateChunks,
-  rebuildTextFromChunks,
-  hasPendingChanges,
-  TextSuggestions
-} from '@/lib/text-refinement'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 
@@ -333,20 +326,11 @@ export function ComposeCanvas({
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
-  const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map())
-  // No writer wired up — every consumer below reads `false`.
-  const [isGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
-  const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
-  const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
   // Always-current refs — eliminates stale closure issues in callbacks.
   // Updated synchronously on every render, so reading .current in any
   // callback always returns the latest value regardless of useCallback recreation timing.
   const editContentRef = React.useRef(editContent)
   editContentRef.current = editContent
-  const textSuggestionsRef = React.useRef(textSuggestions)
-  textSuggestionsRef.current = textSuggestions
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
 
@@ -742,232 +726,6 @@ export function ComposeCanvas({
     }
   }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, editContent, keptMediaUrls, getPostText, socialAccounts, setEditPlatforms])
 
-  // Handle chunk discard
-  const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
-    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
-    if (!suggestions) return
-
-    setTextSuggestions(prev => {
-      const newMap = new Map(prev)
-      const current = prev.get(postId)
-      if (!current) return newMap
-
-      const chunkIndex = current.chunks.findIndex(c => c.id === chunkId)
-      if (chunkIndex === -1) return newMap
-
-      const targetChunk = current.chunks[chunkIndex]
-      let updatedChunks: typeof current.chunks
-
-      // Handle discarding a removed chunk (undo the deletion, restore the text)
-      if (targetChunk.type === 'removed') {
-        // Convert the removed chunk to unchanged (restore the original text)
-        updatedChunks = current.chunks.map(c => {
-          if (c.id === chunkId) {
-            return { ...c, type: 'unchanged' as const, accepted: undefined }
-          }
-          return { ...c }
-        })
-      }
-      // When discarding an added chunk:
-      // 1. Remove the added chunk completely (green highlight disappears)
-      // 2. Convert the immediately preceding removed chunk to unchanged (red strikethrough becomes normal text, no highlight)
-      //    This restores the original text that was proposed for removal
-      else if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
-        // Convert the preceding removed chunk to unchanged and remove the added chunk
-        updatedChunks = current.chunks
-          .map((c, idx) => {
-            if (idx === chunkIndex - 1) {
-              return {
-                ...c,
-                type: 'unchanged' as const,
-                accepted: undefined
-              }
-            }
-            if (c.id === chunkId) {
-              return null // Mark for removal
-            }
-            return { ...c }
-          })
-          .filter((c): c is NonNullable<typeof c> => c !== null)
-      } else {
-        // No preceding removed chunk, just remove the added chunk
-        updatedChunks = current.chunks
-          .filter(c => c.id !== chunkId)
-          .map(c => ({ ...c }))
-      }
-
-      // Consolidate adjacent unchanged chunks
-      updatedChunks = consolidateChunks(updatedChunks)
-
-      // Check if all changes are now accepted (no more pending added or removed chunks)
-      const allAccepted = !updatedChunks.some(c =>
-        (c.type === 'added' && c.accepted !== true) || c.type === 'removed'
-      )
-
-
-      // Rebuild editable text
-      const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
-
-      // Update suggestions with platformOptimizationContext preserved
-      const updatedSuggestions: TextSuggestions = {
-        original: current.original,
-        refined: current.refined,
-        chunks: updatedChunks,
-        platformKey: current.platformKey,
-        platformOptimizationContext: current.platformOptimizationContext
-      }
-      newMap.set(postId, updatedSuggestions)
-
-      // Update editContent for display
-      setEditContent(rebuiltEditableText)
-
-      if (mode === 'compose' && onDraftUpdate && draftPost) {
-        // Update draft with current text (base content, not platform-optimized)
-        onDraftUpdate({
-          content: { ...draftPost.content, text: rebuiltEditableText.trim() },
-        }).catch((error) => {
-          // The user's edit did not persist and they are told so with no reason.
-          reportHandledError(error, 'compose_canvas.draft_text_update')
-          toast.error('Failed to save changes')
-        })
-
-        // If all accepted, clear suggestions immediately
-        if (allAccepted) {
-          newMap.delete(postId)
-        }
-      } else if (mode === 'review' && allAccepted) {
-        // In review mode, save to post when all chunks processed
-        // Clear suggestions immediately
-        newMap.delete(postId)
-
-        const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
-          ? keptMediaUrls
-          : (displayPost?.content?.mediaUrls || [])
-
-        // Use IIFE to handle async token retrieval
-        ;(async () => {
-          try {
-            const { getAuth } = await import('firebase/auth')
-            const auth = getAuth()
-            const updateToken = await auth.currentUser?.getIdToken()
-            await fetch('/api/posts/update', {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${updateToken}`,
-              },
-              body: JSON.stringify({
-                postId,
-                content: {
-                  text: rebuiltEditableText.trim(),
-                  mediaUrls: mediaUrls
-                },
-                textSuggestions: null,
-                userId: user?.uid
-              })
-            })
-            await refreshPosts()
-          } catch (error) {
-            reportHandledError(error, 'compose_canvas.update_post');
-            toast.error('Failed to save changes')
-          }
-        })()
-      }
-
-      return newMap
-    })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts, socialAccounts, editPlatforms])
-
-  // Handle chunk acceptance
-  const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
-    const suggestions = textSuggestionsRef.current.get(postId) || textSuggestions.get(postId)
-    if (!suggestions) return
-
-    setTextSuggestions(prev => {
-      const newMap = new Map(prev)
-      const current = prev.get(postId)
-      if (!current) return prev
-
-      const chunkIndex = current.chunks.findIndex(c => c.id === chunkId)
-      if (chunkIndex === -1) return prev
-
-      const targetChunk = current.chunks[chunkIndex]
-      let updatedChunks: typeof current.chunks
-
-      // Handle accepting a removed chunk (pure deletion like hashtag removal)
-      if (targetChunk.type === 'removed') {
-        // Remove the chunk entirely - the text is deleted
-        updatedChunks = current.chunks.filter(c => c.id !== chunkId)
-      }
-      // When accepting an added chunk:
-      // 1. Remove the immediately preceding removed chunk if it exists
-      // 2. Convert the added chunk to unchanged
-      else if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
-        updatedChunks = current.chunks
-          .map((c, idx) => {
-            if (idx === chunkIndex - 1) {
-              return null // Mark for removal
-            }
-            if (c.id === chunkId) {
-              return { ...c, type: 'unchanged' as const, accepted: undefined }
-            }
-            return { ...c }
-          })
-          .filter((c): c is NonNullable<typeof c> => c !== null)
-      } else {
-        updatedChunks = current.chunks.map(c => {
-          if (c.id === chunkId) {
-            return { ...c, type: 'unchanged' as const, accepted: undefined }
-          }
-          return { ...c }
-        })
-      }
-
-      // Consolidate adjacent unchanged chunks
-      updatedChunks = consolidateChunks(updatedChunks)
-
-      // Check if all changes are now accepted (no pending added or removed chunks)
-      const allAccepted = !updatedChunks.some(c =>
-        (c.type === 'added' && c.accepted !== true) || c.type === 'removed'
-      )
-
-
-      // Rebuild editable text
-      const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
-
-      // Update suggestions with platformOptimizationContext preserved
-      const updatedSuggestions: TextSuggestions = {
-        original: current.original,
-        refined: current.refined,
-        chunks: updatedChunks,
-        platformKey: current.platformKey,
-        platformOptimizationContext: current.platformOptimizationContext
-      }
-      newMap.set(postId, updatedSuggestions)
-
-      // Update editContent for display
-      setEditContent(rebuiltEditableText)
-
-      // If all accepted, update draft/platform texts and clear suggestions immediately
-      if (allAccepted) {
-        // Clear suggestions from the map immediately
-        newMap.delete(postId)
-
-        if (mode === 'compose' && onDraftUpdate && draftPost) {
-          // Update draft with final text (base content, not platform-optimized)
-          onDraftUpdate({
-            content: { ...draftPost.content, text: rebuiltEditableText.trim() },
-          }).catch((error) => {
-            reportHandledError(error, 'compose_canvas.draft_text_commit')
-            toast.error('Failed to save changes')
-          })
-        }
-      }
-
-      return newMap
-    })
-  }, [textSuggestions, mode, draftPost, onDraftUpdate, socialAccounts, editPlatforms])
-
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
     if (!user?.uid || !post) return
@@ -1243,56 +1001,8 @@ export function ComposeCanvas({
                 )}
                 {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}
-              {(() => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                const isGenerating = isGeneratingAI.get(postId) || false
-                const refinementMode = refinementModes.get(postId) || 'text'
-                const isRefiningText = isGenerating && refinementMode === 'text'
-                const isRefiningImage = isGenerating && refinementMode === 'image'
-                const suggestions = textSuggestions.get(postId)
-                const hasPending = hasPendingChanges(suggestions)
-
-
-                const hasAnySuggestions = suggestions && suggestions.chunks && suggestions.chunks.length > 0
-                // Check for pending changes - either added chunks that aren't accepted OR removed chunks that aren't accepted
-                // This handles both additions AND removals (like removing hashtags)
-                const hasPendingChanges_local = hasAnySuggestions && suggestions?.chunks?.some(c =>
-                  (c.type === 'added' && c.accepted !== true) ||
-                  (c.type === 'removed' && c.accepted !== true)
-                ) || false
-
-                // Show suggestions if available AND there are pending changes (in same location as editor)
-                // Once all suggestions are resolved, automatically switch back to editable editor
-                if (hasAnySuggestions && hasPendingChanges_local) {
-                  return (
-                    <div className="flex flex-col">
-                      <PostContentEditor
-                        content={editContent}
-                        isReadOnly={true}
-                        onChange={() => {}}
-                        selectedPlatforms={editPlatforms}
-                        socialAccounts={socialAccounts}
-                        // Replace textarea with TextSuggestionsView
-                        contentOverride={
-                          <TextSuggestionsView
-                            suggestions={suggestions}
-                            onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
-                            onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
-                            hasPendingChanges={hasPending}
-                            isReadOnly={isReadOnly}
-                          />
-                        }
-                      />
-                    </div>
-                  )
-                }
-
-                // Show editor (editable) when no pending suggestions
-                return (
-                  <div
-                    className="flex flex-col"
-                  >
-                      <PostContentEditor
+                <div className="flex flex-col">
+                  <PostContentEditor
                     content={editContent}
                     isReadOnly={isReadOnly}
                     onChange={(newValue) => {
@@ -1309,82 +1019,41 @@ export function ComposeCanvas({
                         })
                       }
                     }}
-                    // Show loading overlay when refining text (NOT when refining images)
-                    isGenerating={isRefiningText && !isRefiningImage}
                     selectedPlatforms={editPlatforms}
                     socialAccounts={socialAccounts}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
                   />
-                  </div>
-                )
-              })()}
+                </div>
 
               {/* Media Carousel - Always show in compose and review modes */}
-              {(() => {
-                const postId = post?.id || draftPost?.id || 'draft-preview'
-                // Default to 'text' mode if not set (enables drag and drop by default)
-                const currentRefinementMode = refinementModes.get(postId) || 'text'
-                const isImageRefinementMode = currentRefinementMode === 'image'
-                const selectedImageUrl = selectedImageForRefinement.get(postId)?.original
-                
-                // Check if an image is currently being generated (either refining existing or generating new)
-                const isGeneratingImage = isGeneratingAI.get(postId) || false
-                const isRefiningImage = isGeneratingImage && isImageRefinementMode && !!selectedImageUrl
-                const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
-                
-                return (
-                  <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-rule">
-                  <div>
-                    
-                    <MediaCarousel
-                    mediaUrls={keptMediaUrls}
-                    newMediaFiles={[]}
-                    isReadOnly={isReadOnly}
-                    onMediaUrlsChange={(urls) => {
-                      setKeptMediaUrls(urls)
-                      if (mode === 'compose' && onDraftUpdate && draftPost) {
-                        onDraftUpdate({
-                          content: { ...draftPost.content, mediaUrls: urls }
-                        })
-                      }
-                    }}
-                    onNewMediaFilesChange={() => {}}
-                    onMediaClick={(urls, index) => {
-                      setSelectedMediaUrls(urls)
-                      setSelectedMediaIndex(index)
-                      setMediaPreviewOpen(true)
-                    }}
-                    onAddMedia={() => setMediaSelectionDialogOpen(true)}
-                    isEditing={true}
-                    alwaysShow={true}
-                    // Media is always draggable regardless of refinement mode
-                    // In image refinement mode, images can also be selected for reference
-                    isImageRefinementMode={isImageRefinementMode}
-                    selectedImageForRefinement={selectedImageUrl}
-                    onSelectImageForRefinement={(imageUrl) => {
-                      const newSelection = new Map(selectedImageForRefinement)
-                      const existing = selectedImageForRefinement.get(postId)
-                      // Toggle selection: if clicking the same image that's already selected, deselect it
-                      if (existing?.original === imageUrl) {
-                        newSelection.delete(postId)
-                      } else {
-                        newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
-                      }
-                      setSelectedImageForRefinement(newSelection)
-                    }}
-                    onDeselectImageForRefinement={() => {
-                      const newSelection = new Map(selectedImageForRefinement)
-                      newSelection.delete(postId)
-                      setSelectedImageForRefinement(newSelection)
-                    }}
-                    isGeneratingImage={isRefiningImage || isGeneratingNewImage}
-                    isGeneratingNewImage={isGeneratingNewImage}
-                  />
-                  </div>
-                  </div>
-                )
-              })()}
+              <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-rule">
+                <div>
+                  
+                  <MediaCarousel
+                  mediaUrls={keptMediaUrls}
+                  newMediaFiles={[]}
+                  isReadOnly={isReadOnly}
+                  onMediaUrlsChange={(urls) => {
+                    setKeptMediaUrls(urls)
+                    if (mode === 'compose' && onDraftUpdate && draftPost) {
+                      onDraftUpdate({
+                        content: { ...draftPost.content, mediaUrls: urls }
+                      })
+                    }
+                  }}
+                  onNewMediaFilesChange={() => {}}
+                  onMediaClick={(urls, index) => {
+                    setSelectedMediaUrls(urls)
+                    setSelectedMediaIndex(index)
+                    setMediaPreviewOpen(true)
+                  }}
+                  onAddMedia={() => setMediaSelectionDialogOpen(true)}
+                  isEditing={true}
+                  alwaysShow={true}
+                />
+                </div>
+              </div>
 
               {/* Validation Bar - Bottom of card */}
               {editPlatforms.length > 0 && (
@@ -1423,7 +1092,6 @@ export function ComposeCanvas({
           selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
           previewTheme={previewTheme}
           onPreviewThemeChange={setPreviewTheme}
-          textSuggestions={textSuggestions}
           composeMode={composeMode}
           onComposeModeChange={onComposeModeChange}
           publishMode={publishMode}
@@ -1517,7 +1185,6 @@ export function ComposeCanvas({
                   selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
                   previewTheme={previewTheme}
                   onPreviewThemeChange={setPreviewTheme}
-                  textSuggestions={textSuggestions}
                   composeMode={composeMode}
                   onComposeModeChange={onComposeModeChange}
                   publishMode={publishMode}
