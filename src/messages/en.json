@@ -5513,6 +5513,59 @@
         "label": "Something broke",
         "value": "4–8h"
       }
+    },
+    "founder": {
+      "name": "Iker González",
+      "role": "Founder. I read every message that lands here.",
+      "link": "More about me"
+    }
+  },
+  "about": {
+    "meta": {
+      "title": "About Iker González | The person behind Antwork",
+      "description": "Antwork is built and run by one person, Iker González. Here is who I am, what I am building, and how to reach me."
+    },
+    "breadcrumb": {
+      "root": "ANTWORK",
+      "current": "ABOUT"
+    },
+    "hero": {
+      "label": "About",
+      "title": "Hi, I'm Iker.",
+      "description": "I build Antwork on my own. No team, no support queue, no roadmap written by committee. If you email the address on this site, I am the one who reads it.",
+      "photoAlt": "Iker González, founder of Antwork"
+    },
+    "story": {
+      "label": "Why this exists",
+      "p1": "I kept drafting posts inside the AI assistant I already had open, then copying them into a scheduler in another tab, then fixing the formatting a third time. Antwork removes the two tabs after the first one. You connect your accounts once, and the assistant you already use can draft, schedule and publish for you.",
+      "p2": "The assistant helps with the research, the ideas and the polish. The words stay yours: nothing goes out that you have not read, and every draft is editable before it publishes.",
+      "p3": "I am building this in the open, one person at a time. That shapes what gets built. Small things get fixed the same week, big things take longer than they would at a company with a team, and I would rather tell you which is which than pretend otherwise."
+    },
+    "principles": {
+      "label": "How it works here",
+      "solo": {
+        "title": "One person",
+        "body": "Short roadmap, quick changes, and no ticket queue between you and whoever writes the code."
+      },
+      "yourWords": {
+        "title": "Your words",
+        "body": "The AI helps you research, draft and polish. You approve everything before it reaches an audience."
+      },
+      "reply": {
+        "title": "A real reply",
+        "body": "Write to me and you get me. Not a bot, not a helpdesk, not a form that goes nowhere."
+      }
+    },
+    "cta": {
+      "write": "Write to me",
+      "pricing": "See pricing"
+    },
+    "links": {
+      "label": "Find me",
+      "site": "Personal site",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "github": "GitHub"
     }
   },
   "features": {
@@ -7173,6 +7226,7 @@
         "company": "Company"
       },
       "links": {
+        "about": "About",
         "howItWorks": "How it works",
         "useCases": "Use cases",
         "examples": "Examples",
@@ -7978,6 +8032,11 @@
       },
       "footerHint": "Drag to reschedule",
       "confirm": "Scheduled · Thu 15:00 · LinkedIn"
+    },
+    "founderNote": {
+      "line": "Antwork is built and run by one person. If something breaks, or you want a feature that is not here yet, you are writing to the person who can change it.",
+      "signature": "Iker González, founder",
+      "link": "More about me"
     }
   },
   "oauthConsent": {

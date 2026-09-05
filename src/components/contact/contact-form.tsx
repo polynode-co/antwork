@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { toast } from 'sonner';
@@ -380,6 +381,37 @@ export function ContactForm() {
 
         {/* Rail */}
         <aside className="w-full lg:w-[340px] shrink-0 flex flex-col gap-[34px]">
+          {/* Who answers, with a face, above the channels rather than below
+              them. The page's copy was already first-person, but "one founder
+              on the other end" is a claim; a name and a photo is the same
+              claim with something behind it, and it is the thing that decides
+              whether a hesitant visitor writes at all. */}
+          <div className="flex items-center gap-3.5">
+            {/* `object-top`: tall source portrait, centring crops the face off
+                the top. Same framing as the footer chip and /about. */}
+            <Image
+              src="/profile-croped.jpg"
+              alt=""
+              width={104}
+              height={104}
+              className="w-[52px] h-[52px] shrink-0 rounded-full border border-rule object-cover object-top"
+            />
+            <div className="min-w-0 flex flex-col gap-[3px]">
+              <span className="font-ibm-plex text-[15px] font-bold text-ink leading-[19px]">
+                {t('founder.name')}
+              </span>
+              <span className="font-sans text-[13px] text-ink-soft leading-[19px]">
+                {t('founder.role')}
+              </span>
+              <Link
+                href={'/about' as never}
+                className="font-sans text-[12.5px] font-semibold text-ink-muted hover:text-flame transition-colors w-fit"
+              >
+                {t('founder.link')}
+              </Link>
+            </div>
+          </div>
+
           <div>
             <span className={EYEBROW}>{t('info.label')}</span>
             <ul className="list-none p-0 m-0 pt-3.5">

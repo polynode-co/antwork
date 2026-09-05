@@ -206,6 +206,29 @@ export const generatePageMetadata = (options: {
   }
 }
 
+/**
+ * The person behind Antwork.
+ *
+ * One record, because these strings appear in three places that must agree:
+ * the /about page, the contact rail, and the JSON-LD below. `profiles` are the
+ * `sameAs` set — the profiles that let a search engine or an LLM decide this
+ * Antwork is the one run by this person, rather than one of the several other
+ * companies trading under the name.
+ */
+export const founder = {
+  name: "Iker González",
+  jobTitle: "Founder",
+  email: "iker.gonzalez@antwork.io",
+  image: "https://antwork.io/profile-croped.jpg",
+  site: "https://ikergonzalez.dev",
+  profiles: [
+    "https://ikergonzalez.dev",
+    "https://www.linkedin.com/in/ikgonzal/",
+    "https://x.com/ikerbuilds",
+    "https://github.com/iker-gonzalez",
+  ],
+} as const
+
 // Structured Data (JSON-LD) generators
 export const organizationStructuredData = (locale: string = 'en') => {
   const localeConfig = siteConfig[locale as 'en' | 'es'] || siteConfig.en
@@ -221,13 +244,46 @@ export const organizationStructuredData = (locale: string = 'en') => {
     "sameAs": [
       siteConfig.links.twitter,
     ],
+    // Named by `@id` rather than inlined, so the Person emitted on /about and
+    // this reference are one node in the graph instead of two similar ones.
+    // Six other companies trade as Antwork; a named human tied to the
+    // organisation is the strongest signal available for telling them apart.
+    "founder": { "@id": `${siteConfig.url}/#founder` },
     "contactPoint": {
       "@type": "ContactPoint",
       "contactType": "Customer Support",
-      "email": "iker.gonzalez@antwork.io",
+      "email": founder.email,
     }
   }
 }
+
+/**
+ * The founder as a schema.org Person, for /about.
+ *
+ * `@id` is the anchor `organizationStructuredData` points at, and `worksFor`
+ * closes the loop the other way. `description` comes from the page's own copy
+ * so the two never drift.
+ */
+export const personStructuredData = (options: {
+  locale?: string
+  description: string
+}) => ({
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "@id": `${siteConfig.url}/#founder`,
+  "name": founder.name,
+  "jobTitle": founder.jobTitle,
+  "url": `${siteConfig.url}${localizedPath(options.locale ?? 'en', '/about')}`,
+  "image": founder.image,
+  "email": founder.email,
+  "description": options.description,
+  "sameAs": [...founder.profiles],
+  "worksFor": {
+    "@type": "Organization",
+    "name": siteConfig.name,
+    "url": siteConfig.url,
+  },
+})
 
 export const webSiteStructuredData = (locale: string = 'en') => ({
   "@context": "https://schema.org",

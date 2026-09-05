@@ -15,6 +15,7 @@ import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { WallOfLove } from '@/components/landing/ai-native/wall-of-love';
 import { Pricing } from '@/components/landing/ai-native/pricing';
 import { Faq } from '@/components/landing/ai-native/faq';
+import { FounderNote } from '@/components/landing/ai-native/founder-note';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
 export const revalidate = 3600;
@@ -61,6 +62,7 @@ export default async function LandingPage({
         <WallOfLove />
         <Pricing />
         <Faq />
+        <FounderNote />
       </main>
       <LandingFooter />
 

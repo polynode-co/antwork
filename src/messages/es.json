@@ -5513,6 +5513,59 @@
         "label": "Algo se ha roto",
         "value": "4–8 h"
       }
+    },
+    "founder": {
+      "name": "Iker González",
+      "role": "Fundador. Leo todos los mensajes que llegan aquí.",
+      "link": "Más sobre mí"
+    }
+  },
+  "about": {
+    "meta": {
+      "title": "Sobre Iker González | La persona detrás de Antwork",
+      "description": "Antwork lo construye y lo lleva una sola persona, Iker González. Aquí te cuento quién soy, qué estoy construyendo y cómo escribirme."
+    },
+    "breadcrumb": {
+      "root": "ANTWORK",
+      "current": "SOBRE MÍ"
+    },
+    "hero": {
+      "label": "Sobre mí",
+      "title": "Hola, soy Iker.",
+      "description": "Construyo Antwork yo solo. Sin equipo, sin cola de soporte, sin una hoja de ruta escrita por un comité. Si escribes a la dirección que aparece en esta web, la leo yo.",
+      "photoAlt": "Iker González, fundador de Antwork"
+    },
+    "story": {
+      "label": "Por qué existe",
+      "p1": "Escribía los posts dentro del asistente de IA que ya tenía abierto, los copiaba a un programador de publicaciones en otra pestaña y volvía a arreglar el formato por tercera vez. Antwork elimina las dos pestañas que sobran. Conectas tus cuentas una vez y el asistente que ya usas puede redactar, programar y publicar por ti.",
+      "p2": "El asistente ayuda con la investigación, las ideas y el acabado. Las palabras siguen siendo tuyas: no sale nada que no hayas leído, y cada borrador se puede editar antes de publicarse.",
+      "p3": "Lo construyo a la vista de todos, de uno en uno. Eso condiciona lo que se hace. Las cosas pequeñas se arreglan esa misma semana, las grandes tardan más de lo que tardarían en una empresa con equipo, y prefiero decirte cuál es cuál antes que disimularlo."
+    },
+    "principles": {
+      "label": "Cómo funciona esto",
+      "solo": {
+        "title": "Una persona",
+        "body": "Hoja de ruta corta, cambios rápidos y ninguna cola de tickets entre tú y quien escribe el código."
+      },
+      "yourWords": {
+        "title": "Tus palabras",
+        "body": "La IA te ayuda a investigar, redactar y pulir. Tú apruebas todo antes de que llegue a nadie."
+      },
+      "reply": {
+        "title": "Una respuesta real",
+        "body": "Escríbeme y te contesto yo. Ni un bot, ni un centro de soporte, ni un formulario que no va a ninguna parte."
+      }
+    },
+    "cta": {
+      "write": "Escríbeme",
+      "pricing": "Ver precios"
+    },
+    "links": {
+      "label": "Dónde encontrarme",
+      "site": "Web personal",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "github": "GitHub"
     }
   },
   "features": {
@@ -7173,6 +7226,7 @@
         "company": "Empresa"
       },
       "links": {
+        "about": "Sobre mí",
         "howItWorks": "Cómo funciona",
         "useCases": "Casos de uso",
         "examples": "Ejemplos",
@@ -7978,6 +8032,11 @@
       },
       "footerHint": "Arrastra para reprogramar",
       "confirm": "Programado · jue 15:00 · LinkedIn"
+    },
+    "founderNote": {
+      "line": "Antwork lo construye y lo lleva una sola persona. Si algo se rompe, o quieres algo que todavía no está, escribes a quien puede cambiarlo.",
+      "signature": "Iker González, fundador",
+      "link": "Más sobre mí"
     }
   },
   "oauthConsent": {

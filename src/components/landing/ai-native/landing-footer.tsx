@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
@@ -121,6 +121,7 @@ export function LandingFooter() {
     {
       title: t('sections.company'),
       links: [
+        { label: t('links.about'), href: '/about' },
         { label: t('links.blog'), href: '/blog' },
         { label: t('links.compare'), href: '/compare' },
         {
@@ -238,11 +239,15 @@ export function LandingFooter() {
               18px unframed headshot on the paper bar was busy enough that it
               had to be replaced by a three-tone stencil to keep quiet. Given a
               well of its own, the photo reads as a portrait instead of noise,
-              and the stencil is no longer needed. */}
-          <a
-            href="https://ikergonzalez.dev"
-            target="_blank"
-            rel="noopener noreferrer"
+              and the stencil is no longer needed.
+
+              Points at /about rather than ikergonzalez.dev: this was the one
+              piece of founder presence on the site and it sent the reader off
+              the domain, which loses both the visit and the internal link that
+              tells a crawler the Person and the Organization are the same
+              entity. /about carries the outbound link instead. */}
+          <Link
+            href={'/about' as never}
             className="group flex items-center gap-[9px] py-[7px] pl-[7px] pr-3 rounded-[10px] border border-rule bg-white hover:border-ink transition-colors"
           >
             {/* `object-top`, not the default centre: the source is a 2344x2776
@@ -258,8 +263,8 @@ export function LandingFooter() {
             <span className="font-sans text-[14px] font-medium text-ink whitespace-nowrap group-hover:text-flame transition-colors">
               {t('builtBy')}
             </span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-ink-faint group-hover:text-flame transition-colors" />
-          </a>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0 text-ink-faint group-hover:text-flame transition-colors" />
+          </Link>
 
         {/* The canvas also carries an "All systems normal" line here. Nothing in
             the app knows whether that is true — there is no status endpoint or
