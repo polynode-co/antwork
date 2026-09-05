@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 
 export interface SliderItem {
@@ -22,7 +22,14 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
  * vertically, and the vertical drift below has something to be clipped by.
  */
 const FACE_CLASS =
-  'col-start-1 row-start-1 flex h-[1.22em] items-center justify-self-start gap-[0.22em] whitespace-nowrap leading-none'
+  'flex h-[1.22em] items-center gap-[0.22em] whitespace-nowrap leading-none'
+
+/**
+ * Roughly how wide a face is, in characters. The logo counts for about one.
+ * Only used to pick the median face — the one the line is centred on — so
+ * "roughly" is enough; nothing is positioned off this number.
+ */
+const faceChars = (item: SliderItem) => (item.logoOnly ? 0 : item.name.length) + 1.2
 
 function Face({ item }: { item: SliderItem }) {
   // A lone mark gets cap-height-plus: at the size that sits beside a name it
@@ -49,13 +56,18 @@ function Face({ item }: { item: SliderItem }) {
 /**
  * A word that swaps: logo + name, cross-fading with a short vertical drift.
  *
- * All faces sit in one grid cell, so the box is as wide as the widest of them
- * from the first paint and never changes size — the headline around it does
- * not move when the word does. Faces sit at the box's left edge, right after
- * the word before them; the slack a short name leaves falls at the end of the
- * line, where a ragged edge is normal, instead of opening a hole mid-sentence.
+ * The box the line is laid out around is the width of the *median* face,
+ * not the widest. Faces are absolutely positioned at its left edge, so a
+ * wide one runs past the box to the right and a short one stops early —
+ * the line is centred on a typical word, nothing moves when the word
+ * changes, and the one-off extremes (Instagram, X) read as a long or short
+ * line in a centred paragraph rather than as a hole. Sizing the box off
+ * the widest face instead centred the slack, which on the X frame put the
+ * mark a third of the line away from "Manage".
+ *
  * The incoming face rises in from just below centre while the outgoing one
- * lifts out above it; the box clips both.
+ * lifts out above it. `clip-path` clips top and bottom only: `overflow`
+ * would also clip the faces that are wider than the box.
  *
  * Decoration only — the caller keeps the real sentence in the document for
  * screen readers and crawlers and `aria-hidden`s this.
@@ -72,6 +84,11 @@ export function WordSlider({
 }) {
   const [index, setIndex] = useState(0)
   const [reduced, setReduced] = useState(false)
+
+  const anchor = useMemo(() => {
+    const sorted = [...items].sort((a, b) => faceChars(a) - faceChars(b))
+    return sorted[Math.floor(sorted.length / 2)]
+  }, [items])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -104,14 +121,19 @@ export function WordSlider({
   const leaving = (index - 1 + items.length) % items.length
 
   return (
-    <span className="grid overflow-hidden align-middle">
+    <span className="relative flex" style={{ clipPath: 'inset(0 -100vw 0 0)' }}>
+      {/* In flow and invisible: this is what gives the box its width. */}
+      <span className={`${FACE_CLASS} invisible`}>
+        <Face item={anchor} />
+      </span>
+
       {items.map((item, i) => {
         const active = i === index
         const shift = active ? 0 : i === leaving ? -45 : 45
         return (
           <span
             key={item.name}
-            className={FACE_CLASS}
+            className={`${FACE_CLASS} absolute left-0 top-0 w-max`}
             style={{
               opacity: active ? 1 : 0,
               transform: `translateY(${shift}%)`,
