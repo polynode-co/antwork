@@ -9,6 +9,8 @@ export interface SliderItem {
   logo: string
   /** White-on-transparent art, flattened to black — same treatment the install grid gives it. */
   invert?: boolean
+  /** The logo is the wordmark (X): render it alone, a little larger, and skip the name. */
+  logoOnly?: boolean
 }
 
 /** How long one swap takes. The interval leaves the word at rest well beyond this. */
@@ -20,9 +22,12 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
  * vertically, and the vertical drift below has something to be clipped by.
  */
 const FACE_CLASS =
-  'col-start-1 row-start-1 flex h-[1.22em] items-center justify-self-center gap-[0.22em] whitespace-nowrap leading-none'
+  'col-start-1 row-start-1 flex h-[1.22em] items-center justify-self-start gap-[0.22em] whitespace-nowrap leading-none'
 
 function Face({ item }: { item: SliderItem }) {
+  // A lone mark gets cap-height-plus: at the size that sits beside a name it
+  // reads as an icon, and here it has to read as the word.
+  const size = item.logoOnly ? 'h-[0.82em] w-[0.82em]' : 'h-[0.72em] w-[0.72em]'
   return (
     <>
       <Image
@@ -34,11 +39,9 @@ function Face({ item }: { item: SliderItem }) {
         // Every face is above the fold and one of them is mid-swap within two
         // seconds, so lazy-loading would show a gap where a logo should be.
         loading="eager"
-        className={`h-[0.72em] w-[0.72em] shrink-0 object-contain ${
-          item.invert ? 'brightness-0' : ''
-        }`}
+        className={`${size} shrink-0 object-contain ${item.invert ? 'brightness-0' : ''}`}
       />
-      <span>{item.name}</span>
+      {!item.logoOnly && <span>{item.name}</span>}
     </>
   )
 }
@@ -48,8 +51,11 @@ function Face({ item }: { item: SliderItem }) {
  *
  * All faces sit in one grid cell, so the box is as wide as the widest of them
  * from the first paint and never changes size — the headline around it does
- * not move when the word does. The incoming face rises in from just below
- * centre while the outgoing one lifts out above it; the box clips both.
+ * not move when the word does. Faces sit at the box's left edge, right after
+ * the word before them; the slack a short name leaves falls at the end of the
+ * line, where a ragged edge is normal, instead of opening a hole mid-sentence.
+ * The incoming face rises in from just below centre while the outgoing one
+ * lifts out above it; the box clips both.
  *
  * Decoration only — the caller keeps the real sentence in the document for
  * screen readers and crawlers and `aria-hidden`s this.

@@ -20,6 +20,8 @@ import { requestDemo } from './demo-video'
 const SOCIAL_FACES: SliderItem[] = POST_PLATFORMS.map((p) => ({
   name: p.name,
   logo: p.logo,
+  // X's logo is the letter; "𝕏 X" beside each other read as a stutter.
+  logoOnly: p.slug === 'x',
 }))
 
 const AGENT_FACES: SliderItem[] = MCP_CLIENTS.map((c) => ({
@@ -91,22 +93,27 @@ export function Hero() {
 
           Nothing around a swap moves: each slider is a grid stack of all its
           faces, so its box is the width of the widest one from the first paint
-          and stays there. Each line is its own flex row so the two boxes can't
-          share a line and push each other. Base type is 32px rather than the
-          static version's 36px because the widest line the lists can produce
-          ("Gestiona" + the Instagram face) measures 318px, which fits a 360px
-          phone on one line and 357px would not; flex-wrap is the backstop for
-          anything narrower. */}
+          and stays there, with the word at the box's left edge so it sits
+          right after "Manage" / "from" whatever its length. The two lines
+          share a left edge for the same reason — with words ragged right, a
+          centred pair of lines reads as two unrelated blocks. Each line is its
+          own flex row so the two boxes can't share a line and push each other.
+          Base type is 32px rather than the static version's 36px because the
+          widest line the lists can produce ("Gestiona" + the Instagram face)
+          measures 318px, which fits a 360px phone on one line and 357px would
+          not; flex-wrap is the backstop for anything narrower. */}
       <h1 className="font-semibold text-[#1A1A1A] text-center text-[32px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
         <span className="sr-only">{headlineLines.join(' ')}</span>
         <span aria-hidden="true" className="flex flex-col items-center">
-          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
-            <span>{t('headlineVerb')}</span>
-            <WordSlider items={SOCIAL_FACES} />
-          </span>
-          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
-            <span>{t('headlineFrom')}</span>
-            <WordSlider items={AGENT_FACES} delayMs={1300} />
+          <span className="flex flex-col items-start">
+            <span className="flex flex-wrap items-center gap-x-[0.25em]">
+              <span>{t('headlineVerb')}</span>
+              <WordSlider items={SOCIAL_FACES} />
+            </span>
+            <span className="flex flex-wrap items-center gap-x-[0.25em]">
+              <span>{t('headlineFrom')}</span>
+              <WordSlider items={AGENT_FACES} delayMs={1300} />
+            </span>
           </span>
         </span>
       </h1>
