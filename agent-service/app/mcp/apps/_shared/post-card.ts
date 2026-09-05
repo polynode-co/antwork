@@ -1,10 +1,11 @@
 // Antwork shared post-card component.
 //
 // Renders a post the way it'll appear on each target platform, with tabs
-// to flip between them. When `editable: true`, draft and scheduled posts
-// pick up an Edit button that turns the card's text/hashtags/schedule
-// fields into inline-editable controls — Save calls `update_post` then
-// re-fetches via `get_post` to render the canonical persisted state.
+// to flip between them. When `editable: true`, the copy of a draft or
+// scheduled post is the editor: clicking it swaps the paragraph for a
+// textarea in the same place, with the caret where the click landed, and
+// the action bar becomes Cancel / Save. Nothing else unfolds. Save calls
+// `update_post` and renders the persisted post it returns.
 //
 // Used by post-preview/mcp-app.ts (full iframe surface) and
 // posts-table/mcp-app.ts (row-detail modal). Both include
@@ -266,6 +267,29 @@ function autosize(ta: HTMLTextAreaElement) {
   ta.style.height = ta.scrollHeight + "px";
 }
 
+/** The character offset under a click on `host`, which holds one text node.
+ *  Null when the browser cannot say (or the point misses the text), in which
+ *  case the caller falls back to the end of the text. */
+function caretOffsetFromPoint(host: HTMLElement, x: number, y: number): number | null {
+  // Standard API first (Firefox, Chrome 128+), WebKit's older one second.
+  // Typed by hand: lib.dom's coverage of the standard one varies by version.
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  let node: Node | null = null;
+  let offset = 0;
+  if (typeof doc.caretPositionFromPoint === "function") {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos) { node = pos.offsetNode; offset = pos.offset; }
+  } else if (typeof doc.caretRangeFromPoint === "function") {
+    const range = doc.caretRangeFromPoint(x, y);
+    if (range) { node = range.startContainer; offset = range.startOffset; }
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || !host.contains(node)) return null;
+  return offset;
+}
+
 // Hand the raw media URL to the host so its browser plays the video natively
 // — the iframe sandbox blocks <video src=https:> on most surfaces, so opening
 // in the host is the right place. Falls back to clipboard-copy when the host
@@ -442,6 +466,16 @@ export function mountPostCard(
   let awaitingPublishConfirm = false;
   /** Set when the editor opens, consumed by the first renderCard after it. */
   let pendingEditorFocus = false;
+  /** Where the caret goes when `pendingEditorFocus` is consumed: the offset
+   *  of the click that opened the editor, or the end of the text when null. */
+  let pendingEditorCaret: number | null = null;
+  // What the open editor exposes. "text" is the click-on-the-copy path — the
+  // textarea, the meter and Cancel/Save, and nothing else unfolds, for the
+  // same reason schedule mode below keeps the card read-only: the user asked
+  // for one control, so one control appears. "full" is the Publish-now path,
+  // whose confirm step needs the account picker to name where the post is
+  // about to land.
+  let editScope: "text" | "full" = "full";
   // Unschedule runs straight from the read-only bar, so it needs its own
   // in-flight flag; the others all pass through isSaving / isPublishing.
   let isUnscheduling = false;
@@ -1092,7 +1126,9 @@ export function mountPostCard(
         if (pendingEditorFocus) {
           pendingEditorFocus = false;
           ta.focus();
-          ta.setSelectionRange(ta.value.length, ta.value.length);
+          const at = Math.min(pendingEditorCaret ?? ta.value.length, ta.value.length);
+          pendingEditorCaret = null;
+          ta.setSelectionRange(at, at);
         } else if (caret) {
           ta.focus();
           ta.setSelectionRange(
@@ -1105,6 +1141,31 @@ export function mountPostCard(
       const text = platformText(platform);
       const textEl = el("div", { class: "body-text" + (text.trim() ? "" : " empty") });
       textEl.textContent = text.trim() || "(no caption)";
+      if (canEdit()) {
+        // The paragraph is the editor's entry point. No pencil, no form: the
+        // cursor says "text", the click puts a caret where it landed.
+        textEl.classList.add("clickable");
+        textEl.setAttribute("tabindex", "0");
+        textEl.setAttribute("aria-label", "Post text. Click to edit.");
+        // The div shows the trimmed text; the textarea holds the raw value.
+        const leading = text.length - text.trimStart().length;
+        textEl.addEventListener("click", (ev) => {
+          if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
+          // A drag to copy a sentence ends in a click too. Leave the
+          // selection alone; the textarea can be selected in just the same way.
+          if (window.getSelection()?.toString()) return;
+          const at = text.trim()
+            ? caretOffsetFromPoint(textEl, ev.clientX, ev.clientY)
+            : 0;
+          startEdit("text", at === null ? null : at + leading);
+        });
+        textEl.addEventListener("keydown", (ev) => {
+          if (ev.key !== "Enter" && ev.key !== " ") return;
+          if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
+          ev.preventDefault();
+          startEdit("text", null);
+        });
+      }
       body.appendChild(textEl);
       if (post.hashtags && post.hashtags.length > 0 && !text.includes("#")) {
         const tags = post.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ");
@@ -1125,7 +1186,7 @@ export function mountPostCard(
     // still wearing the old dashed-outline styling. So the field is the
     // control, rebuilt in the card's own language, and the button just names
     // the commitment.
-    if (editing || isScheduling) {
+    if ((editing && editScope === "full") || isScheduling) {
       const foot = el("div", { class: "card-foot sched-row" });
       foot.appendChild(el("span", { class: "sched-eyebrow" }, "SCHEDULE"));
 
@@ -1245,7 +1306,6 @@ export function mountPostCard(
     return btn;
   }
 
-  const ICON_PENCIL_D = "M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z";
   const ICON_CLOSE_D = "M18 6L6 18M6 6l12 12";
   const ICON_UPLOAD_D = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12";
   const ICON_CALENDAR_D =
@@ -1297,11 +1357,8 @@ export function mountPostCard(
     // controls are Save/Cancel in the footer. Prevents accidental
     // "close modal" clicks from discarding in-progress edits.
     if (isEditing) return;
-    if (canEdit()) {
-      headerActions.appendChild(
-        iconButton("Edit", svgIcon(ICON_PENCIL_D), startEdit),
-      );
-    }
+    // No Edit button here. The copy itself opens the editor (see renderCard),
+    // so a pencil would be a second door to the same room.
     if (opts.onClose) {
       headerActions.appendChild(
         iconButton("Close", svgIcon(ICON_CLOSE_D), () => opts.onClose!()),
@@ -1467,7 +1524,7 @@ export function mountPostCard(
           // Straight into the editor's confirm step: it names the account the
           // post is about to land on, which a bare button in this bar cannot.
           const publish = actionButton("Publish now", ICON_SEND_D, () => {
-            startEdit();
+            startEdit("full", null);
             awaitingPublishConfirm = true;
             render();
           }, false);
@@ -1536,6 +1593,22 @@ export function mountPostCard(
     cancel.disabled = isSaving || isPublishing;
     cancel.addEventListener("click", cancelEdit);
     actionsEl.appendChild(cancel);
+
+    // Text-only editing commits exactly what changed: the copy. The schedule
+    // the post already has rides along untouched (editDraft seeded it), so a
+    // scheduled post stays scheduled and a draft stays a draft — which is why
+    // the button says neither.
+    if (editScope === "text") {
+      const save = el(
+        "button",
+        { class: "btn btn-primary", type: "button" },
+        isSaving ? "Saving…" : "Save",
+      ) as HTMLButtonElement;
+      save.disabled = isSaving || isPublishing;
+      save.addEventListener("click", () => { void saveEdits(); });
+      actionsEl.appendChild(save);
+      return;
+    }
 
     // Schedule button — primary action when a datetime is picked (the
     // deliberate path: review, pick a good time, schedule). Demotes to
@@ -2487,7 +2560,7 @@ export function mountPostCard(
   }
 
   function renderPlatformPicker() {
-    if (!isEditing || !editDraft) {
+    if (!isEditing || !editDraft || editScope === "text") {
       platformPickerEl.style.display = "none";
       platformPickerEl.innerHTML = "";
       return;
@@ -2731,10 +2804,12 @@ export function mountPostCard(
       .toUpperCase();
   }
 
-  function startEdit() {
+  function startEdit(scope: "text" | "full", caretAt: number | null) {
     if (!canEdit()) return;
     isEditing = true;
+    editScope = scope;
     pendingEditorFocus = true;
+    pendingEditorCaret = caretAt;
     saveError = null;
     editDraft = {
       text: post.text || "",
@@ -2825,6 +2900,7 @@ export function mountPostCard(
     saveError = null;
     awaitingPublishConfirm = false;
     pendingEditorFocus = false;
+    pendingEditorCaret = null;
     render();
   }
 

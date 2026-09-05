@@ -652,6 +652,15 @@
   color: var(--text);
 }
 .post-card-root .body-text.empty { font-style: italic; color: var(--text-mute); }
+/* On a draft or scheduled post the paragraph opens the editor. The I-beam is
+   the whole affordance: no hover tint, no outline, because the text is meant
+   to read as the post right up until the caret appears in it. */
+.post-card-root .body-text.clickable { cursor: text; }
+.post-card-root .body-text.clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
 .post-card-root .hashtags { margin-top: 8px; font-size: 13px; color: #60a5fa; }
 
 /* "View on <platform>" link row — one entry per account that successfully
@@ -1079,35 +1088,26 @@
 
 /* Inline edit — fields stay on the card; no card→form swap. */
 .post-card-root .card-shell:has(.card.editing) { border-color: var(--accent); }
-/* The text field.
+/* The text field is the text.
  *
- * Was a borderless textarea with a dashed outline on hover and an accent-tint
- * fill on focus — so the editor's only real input announced itself only once you
- * were already typing in it, and the tint made a long draft read as a
- * highlighted block rather than as a field. Now it is a field the whole time
- * the editor is open: paper ground, hairline at rest, ink edge on focus, in
- * the same language as every other input in the workspace. */
-.post-card-root .editor-field {
-  border: 1px solid var(--border-2);
-  border-radius: 4px;
-  background: var(--bg-2);
-  padding: 10px 12px;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-.post-card-root .editor-field:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--accent-tint);
-}
+ * Clicking the copy swaps the paragraph for this textarea in the same place,
+ * at the same measure, so the only thing that changes is that a caret
+ * appears. No chrome: a bordered field here would announce a form where the
+ * user clicked a paragraph, and it shifted the text down by its own padding
+ * on every open. The shell's accent edge and the Cancel/Save bar carry the
+ * "you are editing" signal. `.body-text` supplies size, leading and colour,
+ * so the metrics cannot drift from the read-only paragraph's. */
+.post-card-root .editor-field { margin: 0; padding: 0; }
 .post-card-root .body-text-edit {
   display: block;
   width: 100%;
-  min-height: 1.5em;
+  min-height: 23px;
   background: transparent;
   border: 0;
-  font: inherit;
+  border-radius: 0;
   font-family: inherit;
-  color: inherit;
-  line-height: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
   padding: 0;
   margin: 0;
   outline: none;
