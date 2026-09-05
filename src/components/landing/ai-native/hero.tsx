@@ -6,29 +6,9 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowDown, Play } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { Link } from '@/i18n/routing'
-import { PostsToGrid, POST_PLATFORMS } from './posts-to-grid'
-import { WordSlider, type SliderItem } from './word-slider'
-import { MCP_CLIENTS } from '@/lib/mcp-install'
+import { PostsToGrid } from './posts-to-grid'
 import { raisedClass } from '@/components/ui/raised-button'
 import { requestDemo } from './demo-video'
-
-/**
- * The two rolling halves of the headline, both read off the lists that already
- * drive the hero's grids below — so a platform or client added there shows up
- * in the headline without a second edit.
- */
-const SOCIAL_FACES: SliderItem[] = POST_PLATFORMS.map((p) => ({
-  name: p.name,
-  logo: p.logo,
-  // X's logo is the letter; "𝕏 X" beside each other read as a stutter.
-  logoOnly: p.slug === 'x',
-}))
-
-const AGENT_FACES: SliderItem[] = MCP_CLIENTS.map((c) => ({
-  name: c.name,
-  logo: c.logo,
-  invert: c.invert,
-}))
 
 /**
  * Faint square grid behind the whole hero, masked to fade out at the edges
@@ -54,7 +34,6 @@ function HeroGrid() {
 
 export function Hero() {
   const t = useTranslations('aiNative.hero')
-  const headlineLines = t('headline').split('\n')
   const subheadLines = t('subhead').split('\n')
 
   return (
@@ -85,38 +64,17 @@ export function Hero() {
         />
       </a>
 
-      {/* Headline — "Manage <platform> / from <AI client>", both halves swapping.
-          The static sentence stays in the document as the accessible name (and
-          is what the OG card renders); the logo swaps are decoration layered on
-          top of it, so a crawler, a screen reader and the share image all still
-          get one plain claim.
+      {/* Headline. Plain text on two lines, which is what `headline` already
+          held: the swapping-logo version needed a `sr-only` copy of this same
+          sentence underneath it so a crawler, a screen reader and the OG card
+          got one plain claim. With the claim itself on screen, that duplicate
+          goes too.
 
-          Nothing around a swap moves, and the block still reads as centred:
-          each slider lays the line out around a box the width of its median
-          face, and the actual face sits at that box's left edge, running past
-          it when wider and stopping short when narrower. So each line is
-          centred on a typical word and stays put; Instagram runs a little
-          right, X leaves a short line, the way a centred paragraph's lines do.
-          Each line is its own flex row so the two boxes can't share a line
-          and push each other.
-
-          Base type is 30px: the widest thing a line can show is "Gestiona" +
-          the Instagram face laid out around a LinkedIn-width box, whose right
-          edge lands 159px past centre and so just inside a 320px phone. The
-          section clips horizontally as the backstop, since that overflow is
-          paint, not layout, and flex-wrap cannot see it. */}
-      <h1 className="font-semibold text-[#1A1A1A] text-center text-[30px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
-        <span className="sr-only">{headlineLines.join(' ')}</span>
-        <span aria-hidden="true" className="flex flex-col items-center">
-          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
-            <span>{t('headlineVerb')}</span>
-            <WordSlider items={SOCIAL_FACES} />
-          </span>
-          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
-            <span>{t('headlineFrom')}</span>
-            <WordSlider items={AGENT_FACES} delayMs={1300} />
-          </span>
-        </span>
+          `whitespace-pre-line` renders the newline in the message rather than
+          splitting it here, so the break is the translator's to place — the
+          Spanish line divides in a different spot from the English one. */}
+      <h1 className="font-semibold text-[#1A1A1A] text-center text-[34px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.05] tracking-[-0.025em] max-w-[1100px] whitespace-pre-line">
+        {t('headline')}
       </h1>
 
       {/* Subhead */}
