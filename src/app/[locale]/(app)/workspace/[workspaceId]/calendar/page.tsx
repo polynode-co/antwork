@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Globe,
@@ -26,6 +27,7 @@ import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { getPostOverallStatus } from '@/components/posts/shared/table-utils'
+import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
@@ -109,7 +111,9 @@ function resolveTimezoneLabel(locale: string): string {
 function EventCard({
   post,
   status,
-  platform,
+  platforms,
+  campaignCount,
+  expanded,
   draggable,
   dimmed,
   clampTitle = true,
@@ -119,7 +123,11 @@ function EventCard({
 }: {
   post: ScheduledPost
   status: PostStatus
-  platform?: string
+  /** Every account this entry covers. One for a plain post, N for a fan-out. */
+  platforms?: string[]
+  /** Set only for a fan-out, so the card can say how many posts it stands for. */
+  campaignCount?: number
+  expanded?: boolean
   draggable?: boolean
   dimmed?: boolean
   /** Month cells clamp to two lines; the agenda has the width not to. */
@@ -130,7 +138,9 @@ function EventCard({
 }) {
   const t = useTranslations('calendarPage')
   const tone = CARD_TONE[status]
-  const logo = platform ? getPlatformLogo(platform) : null
+  // Three is what a month cell has room for beside the time; the rest become
+  // the count, which is the number that actually matters on a busy day.
+  const logos = (platforms ?? []).filter(Boolean).slice(0, 3)
   const caption = post.content?.text?.trim() || ''
 
   return (
@@ -154,17 +164,32 @@ function EventCard({
           {clockTime(post.scheduledFor)}
         </span>
         <span className="flex-1 min-w-0 flex items-center gap-1.5">
-          {logo && platform && (
-            <Image
-              src={logo}
-              alt={platform}
-              width={11}
-              height={11}
-              className="shrink-0 object-contain"
-              unoptimized
-            />
+          {logos.map((p) => {
+            const logo = getPlatformLogo(p)
+            return logo ? (
+              <Image
+                key={p}
+                src={logo}
+                alt={p}
+                width={11}
+                height={11}
+                className="shrink-0 object-contain"
+                unoptimized
+              />
+            ) : null
+          })}
+          {campaignCount != null && (
+            <span className={cn('font-mono text-[9px] font-semibold tabular-nums', tone.time)}>
+              &times;{campaignCount}
+            </span>
           )}
         </span>
+        {campaignCount != null && (
+          <ChevronDown
+            className={cn('w-[11px] h-[11px] shrink-0 transition-transform', tone.time, expanded && 'rotate-180')}
+            aria-hidden
+          />
+        )}
         {status === 'published' && (
           <Check className="w-[11px] h-[11px] shrink-0 text-flame" aria-label={t('status.published')} />
         )}
@@ -184,6 +209,9 @@ function EventCard({
     </button>
   )
 }
+
+/** Most urgent first — see `campaignStatus`. The calendar never shows drafts. */
+const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'scheduled', 'published']
 
 export default function WorkspaceCalendar() {
   const {
@@ -296,6 +324,31 @@ export default function WorkspaceCalendar() {
     (post: ScheduledPost): PostStatus => statusById.get(post.id) ?? 'scheduled',
     [statusById]
   )
+
+  /**
+   * The state a collapsed fan-out reports.
+   *
+   * The most urgent one any member is in, so one failure out of four is what
+   * the card shows. Reporting the majority instead would hide exactly the
+   * post that needs someone.
+   */
+  const campaignStatus = useCallback(
+    (posts: ScheduledPost[]): PostStatus =>
+      CAMPAIGN_STATUS_ORDER.find((candidate) => posts.some((p) => getPostStatus(p) === candidate)) ??
+      'scheduled',
+    [getPostStatus]
+  )
+
+  // Which fan-outs the reader has opened. Held on the page rather than the
+  // cell so a campaign stays open across a month/week/list switch.
+  const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(() => new Set())
+  const toggleCampaign = useCallback((key: string) => {
+    setExpandedCampaigns((open) => {
+      const next = new Set(open)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  }, [])
 
 
 
@@ -784,8 +837,13 @@ export default function WorkspaceCalendar() {
             {days.map((day, index) => {
               const posts = getPostsForDate(day.fullDate)
               const isToday = day.fullDate.toDateString() === today.toDateString()
-              const visible = posts.slice(0, MONTH_CELL_POSTS)
-              const hidden = posts.length - visible.length
+              // A fan-out drops N posts on one day at one identical time. Left
+              // flat, a three-account send fills the cell with cards that
+              // differ only in a logo and pushes everything else behind
+              // "+N more".
+              const entries = groupPostsByCampaign(posts)
+              const visible = entries.slice(0, MONTH_CELL_POSTS)
+              const hidden = entries.length - visible.length
               return (
                 <div
                   key={index}
@@ -857,20 +915,50 @@ export default function WorkspaceCalendar() {
                   </div>
 
                   <div className="hidden md:flex flex-col gap-[5px] min-h-0" onClick={(e) => e.stopPropagation()}>
-                    {visible.map((post) => (
-                      <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
-                        <EventCard
-                          post={post}
-                          status={getPostStatus(post)}
-                          platform={getPostPlatforms(post)[0]}
-                          draggable={!isMobile}
-                          dimmed={isDragging && !isMobile}
-                          onOpen={() => handlePostPreview(post)}
-                          onDragStart={(e) => handleDragStart(e, post.id, 0)}
-                          onDragEnd={handleDragEnd}
-                        />
-                      </PostHoverPreviewWrapper>
-                    ))}
+                    {visible.map((entry) =>
+                      entry.posts.length > 1 ? (
+                        <React.Fragment key={entry.key}>
+                          <EventCard
+                            post={entry.lead}
+                            status={campaignStatus(entry.posts)}
+                            platforms={entry.posts.map((p) => getPostPlatforms(p)[0])}
+                            campaignCount={entry.posts.length}
+                            expanded={expandedCampaigns.has(entry.key)}
+                            onOpen={() => toggleCampaign(entry.key)}
+                          />
+                          {expandedCampaigns.has(entry.key) &&
+                            entry.posts.map((post) => (
+                              <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
+                                <div className="pl-2 border-l border-rule">
+                                  <EventCard
+                                    post={post}
+                                    status={getPostStatus(post)}
+                                    platforms={[getPostPlatforms(post)[0]]}
+                                    draggable={!isMobile}
+                                    dimmed={isDragging && !isMobile}
+                                    onOpen={() => handlePostPreview(post)}
+                                    onDragStart={(e) => handleDragStart(e, post.id, 0)}
+                                    onDragEnd={handleDragEnd}
+                                  />
+                                </div>
+                              </PostHoverPreviewWrapper>
+                            ))}
+                        </React.Fragment>
+                      ) : (
+                        <PostHoverPreviewWrapper key={entry.key} post={entry.lead} status={getPostStatus(entry.lead)}>
+                          <EventCard
+                            post={entry.lead}
+                            status={getPostStatus(entry.lead)}
+                            platforms={[getPostPlatforms(entry.lead)[0]]}
+                            draggable={!isMobile}
+                            dimmed={isDragging && !isMobile}
+                            onOpen={() => handlePostPreview(entry.lead)}
+                            onDragStart={(e) => handleDragStart(e, entry.lead.id, 0)}
+                            onDragEnd={handleDragEnd}
+                          />
+                        </PostHoverPreviewWrapper>
+                      ),
+                    )}
                     {hidden > 0 && (
                       <button
                         type="button"
@@ -911,16 +999,42 @@ export default function WorkspaceCalendar() {
                     </span>
                   </header>
                   <div className="px-4 md:px-[26px] py-2 flex flex-col gap-1.5">
-                    {posts.map((post) => (
-                      <EventCard
-                        key={post.id}
-                        post={post}
-                        status={getPostStatus(post)}
-                        platform={getPostPlatforms(post)[0]}
-                        onOpen={() => handlePostPreview(post)}
-                        clampTitle={false}
-                      />
-                    ))}
+                    {groupPostsByCampaign(posts).map((entry) =>
+                      entry.posts.length > 1 ? (
+                        <React.Fragment key={entry.key}>
+                          <EventCard
+                            post={entry.lead}
+                            status={campaignStatus(entry.posts)}
+                            platforms={entry.posts.map((p) => getPostPlatforms(p)[0])}
+                            campaignCount={entry.posts.length}
+                            expanded={expandedCampaigns.has(entry.key)}
+                            onOpen={() => toggleCampaign(entry.key)}
+                            clampTitle={false}
+                          />
+                          {expandedCampaigns.has(entry.key) &&
+                            entry.posts.map((post) => (
+                              <div key={post.id} className="pl-3 border-l border-rule">
+                                <EventCard
+                                  post={post}
+                                  status={getPostStatus(post)}
+                                  platforms={[getPostPlatforms(post)[0]]}
+                                  onOpen={() => handlePostPreview(post)}
+                                  clampTitle={false}
+                                />
+                              </div>
+                            ))}
+                        </React.Fragment>
+                      ) : (
+                        <EventCard
+                          key={entry.key}
+                          post={entry.lead}
+                          status={getPostStatus(entry.lead)}
+                          platforms={[getPostPlatforms(entry.lead)[0]]}
+                          onOpen={() => handlePostPreview(entry.lead)}
+                          clampTitle={false}
+                        />
+                      ),
+                    )}
                   </div>
                 </section>
               ))

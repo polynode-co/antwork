@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  ChevronDown,
   MoreVertical,
   Paperclip,
   RotateCw,
@@ -40,9 +41,9 @@ import {
 } from '../shared/table-utils'
 import {
   daysUntil,
-  groupKeyFor,
   hasDate,
   showsRelativeTime,
+  type PostCluster,
   type PostGroupKey,
 } from '../shared/post-groups'
 
@@ -60,7 +61,7 @@ export type PostRow = PostPlatformRow & {
  * is the column people scan; it now has the width to be scanned.
  */
 export function PostsTable({
-  rows,
+  clusters,
   now,
   loading,
   hideActions,
@@ -72,8 +73,8 @@ export function PostsTable({
   onRefresh,
   empty,
 }: {
-  /** Already filtered, ordered by `orderRows`, and sliced to the page. */
-  rows: PostRow[]
+  /** Already filtered, ordered by `clusterRows`, and sliced to the page. */
+  clusters: Array<PostCluster<PostRow>>
   /** Held by the caller so every row on a page dates itself off one clock. */
   now: Date
   loading?: boolean
@@ -95,15 +96,14 @@ export function PostsTable({
   // a heading is the number of rows under it — countable by the reader, unlike
   // a whole-collection total sitting above a partial page.
   const sections = React.useMemo(() => {
-    const out: Array<{ key: PostGroupKey; rows: PostRow[] }> = []
-    for (const row of rows) {
-      const key = groupKeyFor(row.post, now)
+    const out: Array<{ key: PostGroupKey; clusters: Array<PostCluster<PostRow>> }> = []
+    for (const cluster of clusters) {
       const last = out[out.length - 1]
-      if (last && last.key === key) last.rows.push(row)
-      else out.push({ key, rows: [row] })
+      if (last && last.key === cluster.group) last.clusters.push(cluster)
+      else out.push({ key: cluster.group, clusters: [cluster] })
     }
     return out
-  }, [rows, now])
+  }, [clusters])
 
   return (
     <>
@@ -111,29 +111,46 @@ export function PostsTable({
 
       {loading ? (
         <RowSkeletons />
-      ) : rows.length === 0 ? (
+      ) : clusters.length === 0 ? (
         empty ?? null
       ) : (
         sections.map((section) => (
           <React.Fragment key={section.key}>
-            <GroupHeading group={section.key} count={section.rows.length} />
-            {section.rows.map((row) => (
-              <Row
-                key={row.post.id}
-                row={row}
-                group={section.key}
-                now={now}
-                hideActions={hideActions}
-                onRowClick={onRowClick}
-                onPreviewClick={onPreviewClick}
-                onEditPost={onEditPost}
-                onDeletePost={onDeletePost}
-                onReusePost={onReusePost}
-                onRefresh={onRefresh}
-                onSchedule={setPostToSchedule}
-                onOpenMedia={(urls, index) => setPreviewMedia({ urls, index })}
-              />
-            ))}
+            <GroupHeading group={section.key} count={section.clusters.length} />
+            {section.clusters.map((cluster) =>
+              cluster.rows.length > 1 ? (
+                <CampaignRow
+                  key={cluster.key}
+                  cluster={cluster}
+                  now={now}
+                  hideActions={hideActions}
+                  onRowClick={onRowClick}
+                  onPreviewClick={onPreviewClick}
+                  onEditPost={onEditPost}
+                  onDeletePost={onDeletePost}
+                  onReusePost={onReusePost}
+                  onRefresh={onRefresh}
+                  onSchedule={setPostToSchedule}
+                  onOpenMedia={(urls, index) => setPreviewMedia({ urls, index })}
+                />
+              ) : (
+                <Row
+                  key={cluster.key}
+                  row={cluster.lead}
+                  group={section.key}
+                  now={now}
+                  hideActions={hideActions}
+                  onRowClick={onRowClick}
+                  onPreviewClick={onPreviewClick}
+                  onEditPost={onEditPost}
+                  onDeletePost={onDeletePost}
+                  onReusePost={onReusePost}
+                  onRefresh={onRefresh}
+                  onSchedule={setPostToSchedule}
+                  onOpenMedia={(urls, index) => setPreviewMedia({ urls, index })}
+                />
+              ),
+            )}
           </React.Fragment>
         ))
       )}
@@ -222,6 +239,7 @@ function Row({
   group,
   now,
   hideActions,
+  nested,
   onRowClick,
   onPreviewClick,
   onEditPost,
@@ -235,6 +253,8 @@ function Row({
   group: PostGroupKey
   now: Date
   hideActions?: boolean
+  /** Rendered underneath an expanded campaign, so it drops the date column. */
+  nested?: boolean
   onRowClick?: (post: ScheduledPost) => void
   onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
   onEditPost?: (post: ScheduledPost) => void
@@ -256,11 +276,16 @@ function Row({
       className={cn(
         'flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-5 px-1 py-[15px]',
         'border-b border-rule transition-colors',
-        onRowClick && 'cursor-pointer hover:bg-band'
+        onRowClick && 'cursor-pointer hover:bg-band',
+        // Inside a campaign the date is the campaign's, printed once above.
+        // The rail is what tells the eye these rows belong to the entry.
+        nested && 'pl-4 sm:pl-6 border-l-2 border-l-[#D8D3C9] bg-band/40'
       )}
       onClick={onRowClick ? () => onRowClick(post) : undefined}
     >
-      <When post={post} group={group} now={now} />
+      {nested ? <span className="hidden sm:block sm:w-[150px] shrink-0" aria-hidden /> : (
+        <When post={post} group={group} now={now} />
+      )}
 
       <div className="flex-1 min-w-0 flex flex-col gap-2">
         <p className="font-sans text-[14px] leading-[21px] text-ink line-clamp-2 break-words">
@@ -311,6 +336,203 @@ function Row({
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * A fan-out, collapsed into one entry.
+ *
+ * The four posts underneath are four real documents and every one of them
+ * keeps its own actions. What this row removes is the reading cost: four
+ * lines with the same timestamp and the same opening sentence, differing only
+ * in an account mark at the far right.
+ *
+ * Clicking the row expands rather than opening a post. Which of the four a
+ * campaign row would open is not a question with an answer, and guessing at
+ * the lead is the kind of thing that quietly edits the wrong one.
+ */
+function CampaignRow({
+  cluster,
+  now,
+  hideActions,
+  onRowClick,
+  onPreviewClick,
+  onEditPost,
+  onDeletePost,
+  onReusePost,
+  onRefresh,
+  onSchedule,
+  onOpenMedia,
+}: {
+  cluster: PostCluster<PostRow>
+  now: Date
+  hideActions?: boolean
+  onRowClick?: (post: ScheduledPost) => void
+  onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
+  onEditPost?: (post: ScheduledPost) => void
+  onDeletePost?: (post: ScheduledPost) => void
+  onReusePost?: (post: ScheduledPost) => void
+  onRefresh?: () => void
+  onSchedule: (post: ScheduledPost) => void
+  onOpenMedia: (urls: string[], index: number) => void
+}) {
+  const t = useTranslations('posts.table')
+  const tStatus = useTranslations('posts.status')
+  const [open, setOpen] = React.useState(false)
+  const { lead, rows, group } = cluster
+
+  const statuses = rows.map((r) => getPostOverallStatus(r.post))
+  const headline = MIXED_ORDER.find((s) => statuses.includes(s)) ?? 'draft'
+  const uniform = new Set(statuses).size === 1
+  const settled = statuses.filter((s) => s === headline).length
+
+  // Whether the copy was tailored per account or sent as one shared body. It
+  // is the difference between one post on four networks and four posts, and
+  // it is invisible unless the collapsed row says so.
+  const tailored = new Set(rows.map((r) => r.post.content.text)).size > 1
+  const mediaCount = lead.post.content.mediaUrls?.length ?? 0
+
+  return (
+    <>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setOpen((o) => !o)
+          }
+        }}
+        className={cn(
+          'flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-5 px-1 py-[15px]',
+          'border-b border-rule transition-colors cursor-pointer hover:bg-band',
+          open && 'bg-band'
+        )}
+      >
+        <When post={lead.post} group={group} now={now} />
+
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
+          <p className="font-sans text-[14px] leading-[21px] text-ink line-clamp-2 break-words">
+            {lead.post.content.text || <span className="italic text-ink-muted">{t('noContent')}</span>}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AccountStack rows={rows} />
+            <span className="font-mono text-[11px] text-ink-muted">
+              {t('campaignAccounts', { count: rows.length })}
+            </span>
+            {tailored && (
+              <span className="font-mono text-[10px] text-ink-muted px-1.5 py-[3px] bg-band rounded-[3px]">
+                {t('campaignTailored')}
+              </span>
+            )}
+            {mediaCount > 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpenMedia(lead.post.content.mediaUrls!, 0)
+                }}
+                className="inline-flex items-center gap-1.5 px-1.5 py-[3px] bg-band rounded-[3px] hover:bg-flame-tint transition-colors"
+                aria-label={t('mediaCount', { count: mediaCount })}
+              >
+                <Paperclip className="w-2.5 h-2.5 text-[#8C857D]" />
+                <span className="font-mono text-[10px] font-semibold text-ink-muted tabular-nums">
+                  {mediaCount}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 sm:contents">
+          <div className="sm:w-[118px] shrink-0 flex flex-col items-start gap-1">
+            <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} />
+            {!uniform && (
+              <span className="font-mono text-[10px] text-ink-muted tabular-nums">
+                {t('campaignMixed', { count: settled, total: rows.length })}
+              </span>
+            )}
+          </div>
+
+          <div className="w-[30px] shrink-0 flex justify-end">
+            <ChevronDown
+              className={cn(
+                'w-4 h-4 text-ink-muted transition-transform',
+                open && 'rotate-180'
+              )}
+              aria-hidden
+            />
+          </div>
+        </div>
+      </div>
+
+      {open &&
+        rows.map((row) => (
+          <Row
+            key={row.post.id}
+            row={row}
+            group={group}
+            now={now}
+            hideActions={hideActions}
+            nested
+            onRowClick={onRowClick}
+            onPreviewClick={onPreviewClick}
+            onEditPost={onEditPost}
+            onDeletePost={onDeletePost}
+            onReusePost={onReusePost}
+            onRefresh={onRefresh}
+            onSchedule={onSchedule}
+            onOpenMedia={onOpenMedia}
+          />
+        ))}
+    </>
+  )
+}
+
+/**
+ * Which state speaks for a campaign whose posts disagree.
+ *
+ * Most urgent first, so one failure out of four is what the row reports. The
+ * count beside it says how many share that state, because "failed" alone
+ * would read as all four.
+ */
+const MIXED_ORDER = ['failed', 'scheduled', 'draft', 'success'] as const
+
+/** Up to four platform marks, overlapped, then a count for the rest. */
+function AccountStack({ rows }: { rows: PostRow[] }) {
+  const shown = rows.slice(0, 4)
+  const rest = rows.length - shown.length
+
+  return (
+    <span className="inline-flex items-center">
+      {shown.map((row, i) => {
+        const platform = row.platformAccounts[0]?.platform ?? row.post.platform ?? ''
+        const logo = getPlatformLogo(platform)
+        const name = getPlatformDisplayName(platform)
+        return (
+          <span
+            key={row.post.id}
+            title={row.platformAccounts[0]?.account?.accountName || name}
+            className={cn(
+              'w-[19px] h-[19px] shrink-0 flex items-center justify-center',
+              'bg-band border border-[#D8D3C9] rounded-[3px] overflow-hidden',
+              i > 0 && '-ml-1.5'
+            )}
+          >
+            {logo ? (
+              <Image src={logo} alt={name} width={11} height={11} className="object-contain" />
+            ) : (
+              <span className="font-mono text-[8px] text-ink-muted">{name.slice(0, 1)}</span>
+            )}
+          </span>
+        )
+      })}
+      {rest > 0 && (
+        <span className="ml-1 font-mono text-[10px] text-ink-muted tabular-nums">+{rest}</span>
+      )}
+    </span>
   )
 }
 

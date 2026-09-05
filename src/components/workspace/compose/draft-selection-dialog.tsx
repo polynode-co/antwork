@@ -11,7 +11,7 @@ import {
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
-import { orderRows } from '@/components/posts/shared/post-groups'
+import { clusterRows } from '@/components/posts/shared/post-groups'
 import { getPostPlatformAccounts, getPostOverallStatus } from '@/components/posts/shared/table-utils'
 
 interface DraftSelectionDialogProps {
@@ -47,8 +47,8 @@ export function DraftSelectionDialog({
   // One clock for the render, matching the posts page — see PostsTable.
   const [now] = useState(() => new Date())
 
-  const rows = useMemo<PostRow[]>(() => {
-    const built = drafts.map((draft) => {
+  const clusters = useMemo(() => {
+    const built: PostRow[] = drafts.map((draft) => {
       const platformAccounts = getPostPlatformAccounts(draft, socialAccounts)
       return {
         post: draft,
@@ -58,7 +58,7 @@ export function DraftSelectionDialog({
         platformAccounts,
       }
     })
-    return orderRows(built, now)
+    return clusterRows(built, now)
   }, [drafts, socialAccounts, now])
 
   return (
@@ -76,7 +76,7 @@ export function DraftSelectionDialog({
           ) : (
             // No actions: every row here is a picker, and a kebab full of
             // schedule/delete would compete with the one thing you came to do.
-            <PostsTable rows={rows} now={now} loading={isLoading} hideActions onRowClick={onSelectDraft} />
+            <PostsTable clusters={clusters} now={now} loading={isLoading} hideActions onRowClick={onSelectDraft} />
           )}
         </div>
       </DialogContent>

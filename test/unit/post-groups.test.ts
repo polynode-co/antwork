@@ -5,7 +5,7 @@ import {
   daysUntil,
   groupKeyFor,
   hasDate,
-  orderRows,
+  clusterRows,
   showsRelativeTime,
 } from '@/components/posts/shared/post-groups'
 
@@ -85,7 +85,7 @@ describe('daysUntil', () => {
   })
 })
 
-describe('orderRows', () => {
+describe('clusterRows — ordering', () => {
   it('orders by group first, then by the comparator that group deserves', () => {
     const rows = [
       { post: post({ id: 'later-b', scheduledFor: at('2026-07-01T09:00:00Z') }) },
@@ -96,7 +96,7 @@ describe('orderRows', () => {
       { post: post({ id: 'later-a', scheduledFor: at('2026-06-01T09:00:00Z') }) },
     ]
 
-    expect(orderRows(rows, NOW).map((r) => r.post.id)).toEqual([
+    expect(clusterRows(rows, NOW).map((c) => c.lead.post.id)).toEqual([
       // ahead of you: soonest first
       'next-a',
       'next-b',
@@ -125,7 +125,7 @@ describe('orderRows', () => {
       { post: post({ id: 'sched', scheduledFor: at('2026-05-12T09:00:00Z') }) },
       { post: published('pub-new', '2026-05-01T09:00:00Z') },
     ]
-    expect(orderRows(rows, NOW).map((r) => r.post.id)).toEqual(['sched', 'pub-new', 'pub-old'])
+    expect(clusterRows(rows, NOW).map((c) => c.lead.post.id)).toEqual(['sched', 'pub-new', 'pub-old'])
   })
 
   it('does not mutate the array it is given', () => {
@@ -133,7 +133,7 @@ describe('orderRows', () => {
       { post: post({ id: 'b', scheduledFor: at('2026-06-01T09:00:00Z') }) },
       { post: post({ id: 'a', scheduledFor: at('2026-05-11T09:00:00Z') }) },
     ]
-    orderRows(rows, NOW)
+    clusterRows(rows, NOW)
     expect(rows.map((r) => r.post.id)).toEqual(['b', 'a'])
   })
 })
@@ -150,5 +150,69 @@ describe('row presentation rules', () => {
   it('treats only drafts as dateless', () => {
     expect(hasDate(post({ id: 'd', status: 'draft' }))).toBe(false)
     expect(hasDate(post({ id: 's' }))).toBe(true)
+  })
+})
+
+/**
+ * A fan-out writes N independent posts sharing a `campaignId`. The list has to
+ * put them back together, or sending to four accounts drops four near-identical
+ * rows carrying the same timestamp into the page.
+ */
+describe('clusterRows — campaigns', () => {
+  const member = (id: string, over: Partial<ScheduledPost> = {}) =>
+    ({ post: post({ id, campaignId: 'camp-1', createdAt: at(`2026-05-09T0${id.slice(-1)}:00:00Z`), ...over }) })
+
+  it('collapses a campaign into one entry that carries every post', () => {
+    const rows = [member('m-1'), member('m-2'), member('m-3')]
+    const clusters = clusterRows(rows, NOW)
+
+    expect(clusters).toHaveLength(1)
+    expect(clusters[0].campaignId).toBe('camp-1')
+    expect(clusters[0].rows.map((r) => r.post.id)).toEqual(['m-1', 'm-2', 'm-3'])
+  })
+
+  it('leads with the earliest-written member, whatever order it arrives in', () => {
+    const rows = [member('m-3'), member('m-1'), member('m-2')]
+    expect(clusterRows(rows, NOW)[0].lead.post.id).toBe('m-1')
+  })
+
+  it('leaves a campaign of one rendering as a plain post', () => {
+    // Its siblings were deleted. What matters is how many posts are here.
+    const clusters = clusterRows([member('m-1')], NOW)
+    expect(clusters[0].rows).toHaveLength(1)
+    expect(clusters[0].campaignId).toBeNull()
+  })
+
+  it('promotes the whole campaign to NEEDS ATTENTION when one member failed', () => {
+    // Three of four went out. Burying the failure under LATER because the
+    // majority are fine is exactly how it goes unnoticed.
+    const rows = [
+      member('m-1', { scheduledFor: at('2026-07-01T09:00:00Z') }),
+      member('m-2', { scheduledFor: at('2026-07-01T09:00:00Z') }),
+      member('m-3', {
+        // `status: 'failed'` alone is not enough — getPostOverallStatus defers
+        // to the bound platform's own result.
+        scheduledFor: at('2026-07-01T09:00:00Z'),
+        platformStatus: { linkedin: { status: 'failed', errorMessage: 'nope' } },
+      } as Partial<ScheduledPost>),
+    ]
+    expect(clusterRows(rows, NOW)[0].group).toBe('attention')
+  })
+
+  it('keeps unrelated posts out of the cluster', () => {
+    const rows = [
+      member('m-1'),
+      { post: post({ id: 'solo', scheduledFor: at('2026-05-11T09:00:00Z') }) },
+      member('m-2'),
+    ]
+    const clusters = clusterRows(rows, NOW)
+    expect(clusters).toHaveLength(2)
+    expect(clusters.find((c) => c.campaignId === 'camp-1')!.rows).toHaveLength(2)
+    expect(clusters.find((c) => c.campaignId === null)!.lead.post.id).toBe('solo')
+  })
+
+  it('does not let two campaigns share a bucket', () => {
+    const rows = [member('m-1'), { post: post({ id: 'o-1', campaignId: 'camp-2' }) }]
+    expect(clusterRows(rows, NOW)).toHaveLength(2)
   })
 })

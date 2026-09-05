@@ -3838,7 +3838,10 @@
       "noDate": "No date",
       "noContent": "No content",
       "mediaCount": "{count, plural, one {# attachment} other {# attachments}}",
-      "viewOn": "View on {platform}"
+      "viewOn": "View on {platform}",
+      "campaignAccounts": "{count} accounts",
+      "campaignTailored": "Tailored per account",
+      "campaignMixed": "{count} of {total}"
     },
     "schedule": {
       "title": "Schedule Post",

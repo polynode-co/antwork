@@ -26,7 +26,7 @@ import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
-import { orderRows } from '@/components/posts/shared/post-groups'
+import { clusterRows } from '@/components/posts/shared/post-groups'
 import {
   getPostOverallStatus,
   getPostPlatformAccounts,
@@ -141,7 +141,9 @@ export default function PostsPage() {
     })
   }, [rows, statusTab, accountId, query])
 
-  const ordered = React.useMemo(() => orderRows(filtered, now), [filtered, now])
+  // Clustered before pagination: a fan-out is ONE entry on the page, so a page
+  // boundary cannot cut a campaign in half and show it as two partial ones.
+  const ordered = React.useMemo(() => clusterRows(filtered, now), [filtered, now])
 
   const totalPages = Math.max(1, Math.ceil(ordered.length / rowsPerPage))
   const currentPage = Math.min(page, totalPages)
@@ -321,7 +323,7 @@ export default function PostsPage() {
           />
         ) : (
           <PostsTable
-            rows={pageRows}
+            clusters={pageRows}
             now={now}
             loading={isLoading}
             onRowClick={setPreviewPost}

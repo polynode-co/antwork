@@ -60,16 +60,123 @@ export function hasDate(post: ScheduledPost): boolean {
 }
 
 /**
- * Order rows into group order, and within each group by the comparator that
- * group deserves. Returns a new array; the caller paginates this and reads the
- * group of each row back with `groupKeyFor` to place the headers.
+ * One entry in the list: either a single post, or a whole fan-out.
+ *
+ * Sending to four accounts writes four independent post documents that share
+ * a `campaignId`. Listing them flat is technically honest and practically
+ * unreadable — four rows, same timestamp, same text, differing only in the
+ * account mark. So the list groups them back into one entry that expands.
+ *
+ * A cluster of one is a plain post and renders exactly as it always did. That
+ * includes a campaign whose siblings have since been deleted: what matters is
+ * how many posts are actually here, not what they once belonged to.
  */
-export function orderRows<T extends { post: ScheduledPost }>(rows: T[], now: Date): T[] {
-  return [...rows].sort((a, b) => {
-    const ga = groupKeyFor(a.post, now)
-    const gb = groupKeyFor(b.post, now)
-    if (ga !== gb) return GROUP_ORDER.indexOf(ga) - GROUP_ORDER.indexOf(gb)
-    return withinGroup(ga, a.post, b.post)
+export interface PostCluster<T> {
+  /** Stable across renders: the campaign, or the lone post's id. */
+  key: string
+  campaignId: string | null
+  group: PostGroupKey
+  /** Stands for the cluster when collapsed. */
+  lead: T
+  /** Lead first. Length 1 for a plain post. */
+  rows: T[]
+}
+
+/**
+ * The campaign rule, in one place.
+ *
+ * A post with no campaign is its own bucket. Keys are prefixed so a campaign
+ * whose id happens to equal a post id cannot collide with it.
+ */
+function bucketByCampaign<T>(items: T[], postOf: (item: T) => ScheduledPost): Map<string, T[]> {
+  const buckets = new Map<string, T[]>()
+  for (const item of items) {
+    const post = postOf(item)
+    const key = post.campaignId ? `campaign:${post.campaignId}` : `post:${post.id}`
+    const existing = buckets.get(key)
+    if (existing) existing.push(item)
+    else buckets.set(key, [item])
+  }
+  return buckets
+}
+
+/** One entry on the calendar: a post, or a whole fan-out sharing its slot. */
+export interface CampaignEntry {
+  key: string
+  campaignId: string | null
+  /** Stands for the entry when collapsed; the earliest-written member. */
+  lead: ScheduledPost
+  /** Lead first. Length 1 for a plain post. */
+  posts: ScheduledPost[]
+}
+
+/**
+ * The calendar's version of `clusterRows`.
+ *
+ * Same rule, different shape: the calendar holds bare posts rather than table
+ * rows, and it groups within a day (or a time slot) rather than within a
+ * lifecycle group. A fan-out puts N posts at one identical timestamp, so
+ * without this a day cell shows four cards that differ only in a logo.
+ *
+ * Order is preserved: entries come back in the order their lead first appeared,
+ * so a caller that sorted by time stays sorted by time.
+ */
+export function groupPostsByCampaign(posts: ScheduledPost[]): CampaignEntry[] {
+  const buckets = bucketByCampaign(posts, p => p)
+  const entries: CampaignEntry[] = []
+  for (const [key, members] of buckets) {
+    const ordered = [...members].sort((a, b) => time(a.createdAt) - time(b.createdAt))
+    entries.push({
+      key: ordered.length > 1 ? key : `post:${ordered[0].id}`,
+      campaignId: ordered.length > 1 ? (ordered[0].campaignId ?? null) : null,
+      lead: ordered[0],
+      posts: ordered,
+    })
+  }
+  return entries
+}
+
+/**
+ * Group rows into clusters, order the clusters, and hand back the flat list
+ * the page paginates.
+ *
+ * Clustering happens BEFORE pagination on purpose. Paginating rows and then
+ * clustering would let a page boundary cut a campaign in half and render it
+ * as two partial campaigns, one of which is missing the accounts that explain
+ * it. Paginating clusters means a page holds N entries and a fan-out is one
+ * of them.
+ */
+export function clusterRows<T extends { post: ScheduledPost }>(
+  rows: T[],
+  now: Date,
+): Array<PostCluster<T>> {
+  const buckets = bucketByCampaign(rows, r => r.post)
+
+  const clusters: Array<PostCluster<T>> = []
+  for (const [key, members] of buckets) {
+    // Lead is the earliest-written member. Its text is the shared body a
+    // fan-out was composed from, which is what the collapsed row should show.
+    const ordered = [...members].sort((a, b) => time(a.post.createdAt) - time(b.post.createdAt))
+
+    // The most urgent group any member is in. One failed post out of four is
+    // the whole campaign's problem, and burying it under LATER because the
+    // other three are fine is how it goes unnoticed.
+    const group = ordered
+      .map(r => groupKeyFor(r.post, now))
+      .reduce((a, b) => (GROUP_ORDER.indexOf(a) <= GROUP_ORDER.indexOf(b) ? a : b))
+
+    clusters.push({
+      key: ordered.length > 1 ? key : `post:${ordered[0].post.id}`,
+      campaignId: ordered.length > 1 ? (ordered[0].post.campaignId ?? null) : null,
+      group,
+      lead: ordered[0],
+      rows: ordered,
+    })
+  }
+
+  return clusters.sort((a, b) => {
+    if (a.group !== b.group) return GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group)
+    return withinGroup(a.group, a.lead.post, b.lead.post)
   })
 }
 

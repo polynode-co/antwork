@@ -3838,7 +3838,10 @@
       "noDate": "Sin fecha",
       "noContent": "Sin contenido",
       "mediaCount": "{count, plural, one {# adjunto} other {# adjuntos}}",
-      "viewOn": "Ver en {platform}"
+      "viewOn": "Ver en {platform}",
+      "campaignAccounts": "{count} cuentas",
+      "campaignTailored": "Adaptado por cuenta",
+      "campaignMixed": "{count} de {total}"
     },
     "schedule": {
       "title": "Programar Publicación",
