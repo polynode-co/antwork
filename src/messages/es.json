@@ -8031,8 +8031,10 @@
       "confirm": "Programado · jue 15:00 · LinkedIn"
     },
     "founderNote": {
+      "eyebrow": "Del fundador",
       "line": "Antwork lo construye y lo lleva una sola persona. Si algo se rompe, o quieres algo que todavía no está, escribes a quien puede cambiarlo.",
-      "signature": "Iker González, fundador",
+      "name": "Iker González",
+      "role": "Fundador",
       "link": "Más sobre mí"
     }
   },
