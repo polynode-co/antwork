@@ -22,7 +22,28 @@
 
 import React from 'react'
 import { Link } from '@/i18n/routing'
-import { ArrowRight, type LucideIcon } from 'lucide-react'
+import {
+  ArrowRight,
+  BarChart3,
+  Calendar,
+  CheckCircle,
+  Clock,
+  Eye,
+  FolderOpen,
+  Globe,
+  Hash,
+  MessageSquare,
+  PenTool,
+  RefreshCw,
+  Search,
+  Share2,
+  Shield,
+  Sparkles,
+  Target,
+  Users,
+  Wand2,
+  type LucideIcon,
+} from 'lucide-react'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 
 export const ORANGE = '#FF6D1F'
@@ -178,20 +199,69 @@ export function PageHero({
   )
 }
 
+/**
+ * Icons the marketing pages can name.
+ *
+ * The feature pages are server components and these sections are client ones,
+ * so a Lucide component cannot cross between them — a function is not
+ * serialisable across the RSC boundary. The pages therefore pass a NAME, and
+ * this is where it becomes a component.
+ *
+ * It has to be a closed registry rather than a lookup into the whole icon set:
+ * a name is only checkable if the type knows the names, and an unchecked one
+ * is exactly the bug this replaces. Rendering `<item.icon />` with a string
+ * made React treat it as an unknown HTML element — `<Globe />` — which warns
+ * about casing in dev, renders nothing at all, and type-checks clean, because
+ * the page prop types dropped `icon` on the way through and `CardGrid` had it
+ * optional.
+ */
+const MARKETING_ICONS = {
+  BarChart3,
+  Calendar,
+  CheckCircle,
+  Clock,
+  Eye,
+  FolderOpen,
+  Globe,
+  Hash,
+  MessageSquare,
+  PenTool,
+  RefreshCw,
+  Search,
+  Share2,
+  Shield,
+  Sparkles,
+  Target,
+  Users,
+  Wand2,
+} satisfies Record<string, LucideIcon>
+
+export type MarketingIconName = keyof typeof MARKETING_ICONS
+
+/** A named icon, or one passed directly by a component that can. */
+export type MarketingIcon = LucideIcon | MarketingIconName
+
+function resolveIcon(icon: MarketingIcon | undefined): LucideIcon | null {
+  if (!icon) return null
+  return typeof icon === 'string' ? MARKETING_ICONS[icon] : icon
+}
+
 export function CardGrid({
   items,
   columns = 'sm:grid-cols-2 lg:grid-cols-3',
 }: {
-  items: Array<{ icon?: LucideIcon; title: string; description: string }>
+  items: Array<{ icon?: MarketingIcon; title: string; description: string }>
   columns?: string
 }) {
   return (
     <div className={`grid grid-cols-1 gap-5 md:gap-6 ${columns}`}>
-      {items.map((item, i) => (
+      {items.map((item, i) => {
+        const Icon = resolveIcon(item.icon)
+        return (
         <article key={i} className={raisedCardClass('flex flex-col gap-4 p-6 md:p-7')}>
-          {item.icon && (
+          {Icon && (
             <span className="inline-flex items-center justify-center w-11 h-11 bg-[#FFF1E8] border-[1.5px] border-[#1A1A1A]">
-              <item.icon className="w-5 h-5" style={{ color: ORANGE }} strokeWidth={2} />
+              <Icon className="w-5 h-5" style={{ color: ORANGE }} strokeWidth={2} />
             </span>
           )}
           <h3 className="text-[19px] font-semibold text-[#1A1A1A] tracking-[-0.015em]">
@@ -199,7 +269,8 @@ export function CardGrid({
           </h3>
           <p className="font-sans text-[14px] text-[#555555] leading-[1.6]">{item.description}</p>
         </article>
-      ))}
+        )
+      })}
     </div>
   )
 }

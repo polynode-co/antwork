@@ -1,11 +1,15 @@
 'use client'
 
 import { useEffect } from 'react'
-import { isNextInternalContextError } from '@/lib/error-reporting'
+import { isGoogleOneTapFedCmNoise, isNextInternalContextError } from '@/lib/error-reporting'
 
 /**
- * Suppresses the known Next.js internal useContext error, where Next calls
- * usePathname from inside an error boundary and React context isn't available.
+ * Silences two console lines that are known, recoverable and not ours:
+ *
+ *  - Next's internal useContext error, where Next calls usePathname from inside
+ *    an error boundary and React context isn't available.
+ *  - Google Identity Services reporting that One Tap could not retrieve a
+ *    token, which means the browser had no Google session to offer.
  *
  * Scope matters here: PostHog session replay records console output, so anything
  * silenced in this file is invisible in replays too. The matcher lives in
@@ -26,7 +30,8 @@ export function ErrorSuppression() {
 
     const originalError = console.error
     console.error = (...args: unknown[]) => {
-      if (isNextInternalContextError(args.join(' '))) {
+      const line = args.join(' ')
+      if (isNextInternalContextError(line) || isGoogleOneTapFedCmNoise(line)) {
         return
       }
 

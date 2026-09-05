@@ -16,13 +16,14 @@ import {
   Faq,
   RelatedLinks,
   PageCta,
+  type MarketingIconName,
 } from '@/components/marketing/page-sections'
 
 export interface WorkspacesFeatureProps {
   locale: string
   hero: { title: string; subtitle: string; cta: string }
   howItWorks: { title: string; steps: Array<{ title: string; description: string }> }
-  highlights: { title: string; items: Array<{ title: string; description: string }> }
+  highlights: { title: string; items: Array<{ icon?: MarketingIconName; title: string; description: string }> }
   faq: { title: string; items: Array<{ question: string; answer: string }> }
   related: { title: string; features: Array<{ slug: string; title: string; description: string }> }
   cta: { title: string; description: string; button: string }

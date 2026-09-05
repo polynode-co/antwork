@@ -32,6 +32,37 @@ export function isNextInternalContextError(error: unknown): boolean {
 }
 
 /**
+ * Google Identity Services announcing that One Tap could not get a token.
+ *
+ * `[GSI_LOGGER]: FedCM get() rejects with NetworkError: Error retrieving a
+ * token.` It is written by Google's own script to `console.error`, so it is
+ * not ours to throw and not ours to catch — and it is not a fault. It means
+ * the browser had no Google credential to offer: nobody signed in, or the
+ * prompt was dismissed. The page falls back to the "Continue with Google"
+ * button, which is the same path a user who ignores One Tap takes anyway.
+ *
+ * It is worth silencing rather than tolerating because of the volume. Our own
+ * weekly Ahrefs audit drives Lighthouse over every page with no Google session
+ * at all, and produces one of these per page (see
+ * `automation-detection.ts`) — enough to make One Tap look badly broken in
+ * replays while it was working.
+ *
+ * Narrow on purpose, and it must stay narrow. GSI logs genuinely actionable
+ * configuration errors through the same prefix — "The given origin is not
+ * allowed for the given client ID" is how you find out an environment's origin
+ * was never authorised — so this matches the token-retrieval rejection and
+ * nothing else.
+ */
+export function isGoogleOneTapFedCmNoise(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return (
+    message.includes('[GSI_LOGGER]') &&
+    message.includes('FedCM') &&
+    message.includes('rejects')
+  )
+}
+
+/**
  * Report an error that was caught and handled, rather than one that reached an
  * error boundary.
  *

@@ -7,7 +7,7 @@ jest.mock('@/lib/analytics', () => ({
   posthogAnalytics: { captureException: jest.fn() },
 }))
 
-import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import { isGoogleOneTapFedCmNoise, isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
 import { posthogAnalytics } from '@/lib/analytics'
 
 const withStack = (message: string, stack: string) => {
@@ -18,6 +18,43 @@ const withStack = (message: string, stack: string) => {
 
 const NEXT_STACK = 'Error\n    at usePathname (/app/node_modules/next/dist/client/hooks.js:12:5)'
 const APP_STACK = 'Error\n    at SelectPage (/app/src/app/[locale]/(app)/page.tsx:44:1)'
+
+describe('isGoogleOneTapFedCmNoise', () => {
+  const REJECTION =
+    '[GSI_LOGGER]: FedCM get() rejects with NetworkError: Error retrieving a token.'
+
+  it('matches the token-retrieval rejection', () => {
+    // Google's own script writes this to console.error when the browser has no
+    // Google session to offer. Not a fault, and not ours.
+    expect(isGoogleOneTapFedCmNoise(REJECTION)).toBe(true)
+    expect(isGoogleOneTapFedCmNoise(new Error(REJECTION))).toBe(true)
+  })
+
+  it('leaves the configuration error alone', () => {
+    // The one GSI line that IS actionable: it is how you find out an
+    // environment's origin was never added to the OAuth client. Silencing it
+    // would turn a one-line fix into an afternoon.
+    expect(
+      isGoogleOneTapFedCmNoise(
+        '[GSI_LOGGER]: The given origin is not allowed for the given client ID.'
+      )
+    ).toBe(false)
+  })
+
+  it('does not match on the prefix alone', () => {
+    expect(isGoogleOneTapFedCmNoise('[GSI_LOGGER]: something else entirely')).toBe(false)
+  })
+
+  it('does not match an unrelated network error', () => {
+    expect(isGoogleOneTapFedCmNoise('NetworkError: Error retrieving a token.')).toBe(false)
+    expect(isGoogleOneTapFedCmNoise(new Error('FedCM rejects'))).toBe(false)
+  })
+
+  it('is safe on nothing', () => {
+    expect(isGoogleOneTapFedCmNoise(null)).toBe(false)
+    expect(isGoogleOneTapFedCmNoise(undefined)).toBe(false)
+  })
+})
 
 describe('isNextInternalContextError', () => {
   it('matches the Next.js usePathname-in-error-boundary false positive', () => {
