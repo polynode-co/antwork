@@ -13,7 +13,9 @@
  *                      oauth-authorization-server` advertises every endpoint
  *                      from it (app/oauth/router.py `_get_base_url`), so if it
  *                      says localhost the client dials localhost and the flow
- *                      dies at discovery.
+ *                      dies at discovery. `OAUTH_ISSUER` is the same value under
+ *                      its older name and takes precedence in `app/config.py`,
+ *                      so this sets both.
  *   NEXTJS_PUBLIC_URL  where `/oauth/authorize` sends the user to consent
  *                      (`_get_nextjs_url`). Must be the APP tunnel, not the
  *                      agent one.
@@ -104,7 +106,16 @@ for (const key of SHARED_WITH_NEXTJS) {
 // with Next.js, then anything the shell exported — so a deliberate override
 // still wins, and a stale copy in `agent-service/.env` does not.
 const env = { ...agentEnv(), ...shared, ...process.env };
-if (agentUrl) env.AGENT_SERVICE_URL = agentUrl;
+// Both names, because `app/config.py` reads OAUTH_ISSUER FIRST and falls back
+// to AGENT_SERVICE_URL. Setting only the fallback left a stale
+// `OAUTH_ISSUER=http://localhost:8081` in `agent-service/.env` winning, so the
+// startup line printed the ngrok origin while discovery advertised localhost
+// and claude.ai's "Couldn't register with the sign-in service" was the only
+// symptom. One value, under every name the agent will look for it.
+if (agentUrl) {
+  env.AGENT_SERVICE_URL = agentUrl;
+  env.OAUTH_ISSUER = agentUrl;
+}
 if (appUrl) env.NEXTJS_PUBLIC_URL = appUrl;
 
 // Every log line reads `"app_env": "unknown"` without this, and the error
