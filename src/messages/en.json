@@ -4134,7 +4134,6 @@
       },
       "whoCanSeeThis": "Who can see this",
       "tiktokDisclosureSub": "Declare anything TikTok requires you to declare. Leave off if none apply.",
-      "onePostPerAccount": "One post per account, grouped as a campaign",
       "scheduleAll": "Schedule {count} posts",
       "schedulePartial": "Schedule {count} of {total}",
       "postNowAll": "Post to {count} accounts",

@@ -837,13 +837,6 @@ export function ComposeActions({
                 />
               )
             })}
-            {/* Said once beside the choice. Picking several accounts does not
-                make one post go to several places — it makes one post per
-                account, grouped as a campaign, each with its own copy if you
-                want one. */}
-            <span className="font-sans text-[12px] text-ink-muted">
-              {t('onePostPerAccount')}
-            </span>
           </div>
         </div>
       )}
