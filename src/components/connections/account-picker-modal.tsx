@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscription } from '@/hooks/use-subscription'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
@@ -220,8 +220,12 @@ export function AccountPickerModal({
     }
   }, [user?.uid, isUsageBilled])
 
-  const includedRemaining = Math.max(0, FREE_ACCOUNT_ALLOWANCE - paidCount)
-  const billedCount = isUsageBilled ? Math.max(0, selected.size - includedRemaining) : 0
+  // This user's allowance, not the default. A comp reads as unlimited here and
+  // `includedRemaining` returns Infinity, so `billedCount` floors at 0 and no
+  // price or checkout is ever offered.
+  const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
+  const remaining = includedRemaining(paidCount, allowance)
+  const billedCount = isUsageBilled ? Math.max(0, selected.size - remaining) : 0
   /** Stripe appears only when there is something to charge and nothing to charge it to. */
   const goesToCheckout = billedCount > 0 && !hasCardOnFile
 
@@ -495,12 +499,12 @@ export function AccountPickerModal({
                       hasCardOnFile
                         ? t('priceOnSubscription', {
                             billed: billedCount,
-                            allowance: FREE_ACCOUNT_ALLOWANCE,
+                            allowance: allowance ?? 0,
                             each: ACCOUNT_PRICE_USD,
                           })
                         : t('priceBilled', {
                             billed: billedCount,
-                            allowance: FREE_ACCOUNT_ALLOWANCE,
+                            allowance: allowance ?? 0,
                             each: ACCOUNT_PRICE_USD,
                           })
                     }`}

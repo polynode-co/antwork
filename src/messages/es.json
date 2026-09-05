@@ -8146,7 +8146,8 @@
       "eyebrow": "Paso 02",
       "title": "Tus cuentas sociales",
       "body": "Conecta las cuentas en las que quieras publicar. Antwork también lee las publicaciones recientes de cada cuenta para aprender cómo escribes.",
-      "pricing": "Las 2 primeras gratis · $5/mes después"
+      "pricing": "Las 2 primeras gratis · $5/mes después",
+      "pricingIncluded": "Todas las cuentas incluidas"
     },
     "setup": {
       "label": "Configuración",
@@ -8158,6 +8159,7 @@
       "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
     },
     "billing": {
+      "included": "{count, plural, one {# cuenta conectada} other {# cuentas conectadas}}. Todas incluidas en tu cuenta.",
       "within": "Tus primeras {free} cuentas son gratis. Te quedan {remaining}, después {price} $ al mes cada una.",
       "atAllowance": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
       "over": "{billed, plural, one {# cuenta} other {# cuentas}} más allá de las {free} gratuitas, por {total} $ al mes.",

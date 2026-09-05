@@ -62,6 +62,13 @@ export interface User {
    * connecting an account costs money.
    */
   billingModel?: 'legacy' | 'usage';
+  /**
+   * Connected accounts included before per-account billing starts.
+   *
+   * Absent means `FREE_ACCOUNT_ALLOWANCE`; `null` means unlimited, which is how
+   * an account is comped. Set by hand; there is deliberately no UI for it.
+   */
+  accountAllowance?: number | null;
   /** The per-account usage subscription, distinct from the legacy plan one. */
   accountSubscriptionId?: string;
   id: string;

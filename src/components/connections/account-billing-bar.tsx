@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { RaisedButton } from '@/components/ui/raised-button'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import type { AccountAllowance } from '@/lib/billing/account-allowance'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 
 /**
@@ -29,6 +29,7 @@ export function AccountBillingBar({
   connectedCount,
   usageBilled,
   maxAccounts,
+  allowance,
   workspaceCount,
   onAdd,
 }: {
@@ -39,6 +40,11 @@ export function AccountBillingBar({
   usageBilled: boolean
   /** The legacy cap, when there is one. */
   maxAccounts?: number | null
+  /**
+   * Accounts included before billing starts, for THIS user. `null` is a comp,
+   * and then there is no price to state at all.
+   */
+  allowance: AccountAllowance
   /** How many workspaces the counts above span. One needs no explaining. */
   workspaceCount: number
   /** Omitted when the picker is already on screen — see the caller. A button
@@ -48,26 +54,32 @@ export function AccountBillingBar({
 }) {
   const t = useTranslations('connections.billing')
 
-  const billed = Math.max(0, connectedCount - FREE_ACCOUNT_ALLOWANCE)
+  // A comped allowance has no price to state, and every line below is a price.
+  // Saying how many accounts are connected is the only true thing left.
+  const comped = usageBilled && allowance === null
+  const included = allowance ?? 0
+  const billed = Math.max(0, connectedCount - included)
   const atCap = !usageBilled && typeof maxAccounts === 'number' && connectedCount >= maxAccounts
 
-  const line = !usageBilled
-    ? t('plan', { count: connectedCount, max: maxAccounts ?? FREE_ACCOUNT_ALLOWANCE })
-    : billed > 0
-      ? t('over', { billed, free: FREE_ACCOUNT_ALLOWANCE, total: billed * ACCOUNT_PRICE_USD })
-      : connectedCount >= FREE_ACCOUNT_ALLOWANCE
-        ? t('atAllowance', { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD })
-        : t('within', {
-            free: FREE_ACCOUNT_ALLOWANCE,
-            remaining: FREE_ACCOUNT_ALLOWANCE - connectedCount,
-            price: ACCOUNT_PRICE_USD,
-          })
+  const line = comped
+    ? t('included', { count: connectedCount })
+    : !usageBilled
+      ? t('plan', { count: connectedCount, max: maxAccounts ?? included })
+      : billed > 0
+        ? t('over', { billed, free: included, total: billed * ACCOUNT_PRICE_USD })
+        : connectedCount >= included
+          ? t('atAllowance', { free: included, price: ACCOUNT_PRICE_USD })
+          : t('within', {
+              free: included,
+              remaining: included - connectedCount,
+              price: ACCOUNT_PRICE_USD,
+            })
 
   // One muted line, not two stacked ones: both sentences are footnotes to the
   // number above them and neither earns its own row.
   const notes = [
     workspaceCount > 1 ? t('acrossWorkspaces', { count: workspaceCount }) : null,
-    usageBilled ? t('prorated') : null,
+    usageBilled && !comped ? t('prorated') : null,
   ]
     .filter(Boolean)
     .join(' ')

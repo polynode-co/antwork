@@ -61,13 +61,15 @@ describe('the price is stated before the card form', () => {
     // A tooltip alone would not do: it never opens on a touch device, which is
     // exactly where an accidental $5 would be hardest to explain.
     expect(BILLING_BAR).toContain('ACCOUNT_PRICE_USD')
-    expect(BILLING_BAR).toContain('FREE_ACCOUNT_ALLOWANCE')
+    // The allowance arrives as a prop now, because it is per user. The bar
+    // still has to state a price from it.
+    expect(BILLING_BAR).toContain('allowance')
     expect(BILLING_BAR).toContain("t('atAllowance'")
   })
 
   it('charges nothing while inside the allowance', () => {
     // The price must appear on the third button, not the first.
-    expect(TAB).toContain('connectedCount >= FREE_ACCOUNT_ALLOWANCE')
+    expect(TAB).toContain('isPayingForAccounts(connectedCount + 1, allowance)')
   })
 
   it('stops disabling the buttons for usage-billed users', () => {

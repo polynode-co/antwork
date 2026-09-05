@@ -1,7 +1,8 @@
 import Stripe from 'stripe';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { countBillableAccounts, countPendingAccounts } from '@/lib/quota-helpers';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { billableQuantity } from '@/lib/billing/account-allowance';
+import { getAccountAllowance } from '@/lib/billing/account-allowance-server';
 import { getAccountPriceId, isAccountPriceConfigured } from '@/lib/usage-price-ids';
 import { retryStripeCall } from '@/lib/stripe-retry';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -22,7 +23,8 @@ export const ACCOUNT_BILLING_FLOW = 'account_billing';
  * Keep the Stripe subscription quantity equal to the user's billable accounts.
  *
  * Per-account pricing is a seat model, not consumption: one licensed price whose
- * `quantity` is `max(0, billableAccounts - FREE_ACCOUNT_ALLOWANCE)`. Stripe
+ * `quantity` is `max(0, billableAccounts - allowance)`, the allowance coming
+ * from the user rather than the module constant so a comp reaches Stripe. Stripe
  * prorates the mid-cycle difference in both directions, so connecting on the
  * 10th costs two thirds of a month and disconnecting credits the remainder,
  * with no user interaction. That is what makes the payment frictionless once a
@@ -146,7 +148,11 @@ export async function syncAccountQuantity(
   const stripe = stripeClient();
 
   const billable = await countBillableAccounts(userId);
-  const desired = Math.max(0, billable - FREE_ACCOUNT_ALLOWANCE);
+  // The user's own allowance, not the default. Reading the constant here was
+  // the expensive half of a comp done wrong: the gate would let the accounts
+  // through while this kept setting a quantity, so the app said free and the
+  // invoice disagreed.
+  const desired = billableQuantity(billable, await getAccountAllowance(userId));
 
   const subscription = await retryStripeCall(() => stripe.subscriptions.retrieve(subscriptionId));
   const priceId = getAccountPriceId();
@@ -211,6 +217,25 @@ export class DuplicateAccountSubscriptionError extends Error {
   constructor(userId: string) {
     super('This user already has a per-account subscription; sync its quantity instead.');
     this.name = 'DuplicateAccountSubscriptionError';
+    this.userId = userId;
+  }
+}
+
+/**
+ * Raised when a checkout would sell seats the user's allowance already covers.
+ *
+ * The sibling of the money guard above, for the other direction. A comped user
+ * never reaches here — `checkSocialAccountLimit` returns before anything is
+ * parked as pending — so this firing means a caller opened a checkout without
+ * asking whether the account cost anything, and charging $5 for a seat the
+ * allowance includes is worse than refusing.
+ */
+export class NothingToBillError extends Error {
+  readonly userId: string;
+
+  constructor(userId: string) {
+    super('This user\'s allowance covers every connected account; there is nothing to charge for.');
+    this.name = 'NothingToBillError';
     this.userId = userId;
   }
 }
@@ -284,10 +309,20 @@ export async function createAccountCheckoutSession(input: {
   // Same principle `activatePendingAccounts` already follows: count the
   // documents, never the id list.
   const pending = await countPendingAccounts(input.userId);
-  const quantity = Math.max(
-    1,
-    billable + Math.max(pending, input.pendingAccountIds.length) - FREE_ACCOUNT_ALLOWANCE
+  // The user's own allowance, so a partner deal is quoted at the price they
+  // were given rather than at the default.
+  const quantity = billableQuantity(
+    billable + Math.max(pending, input.pendingAccountIds.length),
+    await getAccountAllowance(input.userId)
   );
+
+  // `Math.max(1, …)` used to sit here, which was harmless while the allowance
+  // was a constant every caller had already crossed. With a per-user allowance
+  // it would round a comped user's zero seats up to one and charge them, so
+  // the floor is a refusal now.
+  if (quantity < 1) {
+    throw new NothingToBillError(input.userId);
+  }
 
   const returnTo =
     input.returnPath ?? `/workspace/${input.workspaceId}/connections`;

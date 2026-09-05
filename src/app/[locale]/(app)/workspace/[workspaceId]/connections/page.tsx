@@ -13,6 +13,8 @@ import { PageShell } from '@/components/ui/app-page'
 import { StepCard, StepPill } from '@/components/connections/step-card'
 import { SetupStatus } from '@/components/connections/setup-status'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
+import { useSubscription } from '@/hooks/use-subscription'
+import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import {
   AccountPickerModal,
   isPickerPlatform,
@@ -121,6 +123,11 @@ export default function ConnectionsPage() {
   // question, and a step you have answered is a step that is done. Only silence
   // leaves it open.
   const aiSettled = aiConnected || aiOptedOut
+
+  // Read here rather than threaded through the accounts step: the badge above
+  // the step needs it too, and both want the same number.
+  const { subscription } = useSubscription()
+  const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
 
   // Billing is owner-wide; `socialAccounts` above is this workspace only. The
   // accounts step already queries both, so it reports rather than us asking
@@ -343,7 +350,10 @@ export default function ConnectionsPage() {
             description={t('socials.body')}
             status={
               <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
-                {t('socials.pricing')}
+                {/* The badge quotes a price. A comped account has none, so it
+                    states what is true instead of a number that will never be
+                    charged. */}
+                {allowance === null ? t('socials.pricingIncluded') : t('socials.pricing')}
               </span>
             }
             footer={
@@ -352,6 +362,7 @@ export default function ConnectionsPage() {
                   connectedCount={billing.connectedCount}
                   usageBilled={billing.usageBilled}
                   maxAccounts={billing.maxAccounts}
+                  allowance={allowance}
                   workspaceCount={workspaces.length}
                   onAdd={pickerVisible ? undefined : goToPicker}
                 />

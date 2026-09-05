@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getBillingModel } from '@/lib/billing/billing-model';
+import { getAccountAllowance } from '@/lib/billing/account-allowance-server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({
           ...subscription,
           billingModel: await getBillingModel(userId),
+          accountAllowance: await getAccountAllowance(userId),
           hasAccountSubscription: await hasAccountSubscription(userId),
           isStale: false,
           lastSyncedAt: refreshedLastSyncedAt?.toISOString() || null,
@@ -104,6 +106,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ...subscription,
       billingModel,
+      // The number every paywall surface prices against. Sent rather than
+      // assumed, because the client's copy of `FREE_ACCOUNT_ALLOWANCE` cannot
+      // know about a comp and would show a price the server will not charge.
+      accountAllowance: await getAccountAllowance(userId),
       hasAccountSubscription: await hasAccountSubscription(userId),
       isStale,
       lastSyncedAt: lastSyncedAt?.toISOString() || null,

@@ -32,7 +32,7 @@ import { useSubscription } from "@/hooks/use-subscription"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
 import { useOwnerAccountCount } from "@/hooks/use-owner-account-count"
 import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
-import { FREE_ACCOUNT_ALLOWANCE } from "@/lib/plan-limits"
+import { normalizeAccountAllowance } from "@/lib/billing/account-allowance"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
@@ -138,7 +138,7 @@ function NavGroupLabel({ children }: { children: React.ReactNode }) {
  * workspace it priced an account two connections away.
  */
 function UsageCard({ accountCount }: { accountCount: number | null }) {
-  const { getCurrentPlan } = useSubscription()
+  const { getCurrentPlan, subscription } = useSubscription()
   const router = useRouter()
   const t = useTranslations("sidebar")
   const { currentWorkspace } = useWorkspace()
@@ -146,11 +146,17 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
   // Null while the count is in flight. Nothing beats a meter drawn from a
   // stand-in, which is what the workspace-scoped number was.
   if (accountCount === null) return null
-  if (getCurrentPlan() !== "free" || accountCount > FREE_ACCOUNT_ALLOWANCE) return null
 
-  const used = Math.min(accountCount, FREE_ACCOUNT_ALLOWANCE)
-  const remaining = FREE_ACCOUNT_ALLOWANCE - used
-  const segments = FREE_ACCOUNT_ALLOWANCE + 1
+  // This user's allowance, not the default. An unlimited one has nothing to
+  // meter — a bar that can never fill is noise, and "0 of ∞" is worse — so the
+  // whole card goes.
+  const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
+  if (allowance === null) return null
+  if (getCurrentPlan() !== "free" || accountCount > allowance) return null
+
+  const used = Math.min(accountCount, allowance)
+  const remaining = allowance - used
+  const segments = allowance + 1
 
   return (
     <div className="w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
@@ -159,7 +165,7 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
           {t("freePlan")}
         </span>
         <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-          {t("usageOf", { used, total: FREE_ACCOUNT_ALLOWANCE })}
+          {t("usageOf", { used, total: allowance })}
         </span>
       </div>
 
@@ -175,7 +181,7 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
       <p className="font-sans text-[11px] leading-[16px] text-ink-muted">
         {remaining > 0
           ? t("allowanceLeft", { remaining, price: ACCOUNT_PRICE_USD })
-          : t("allowanceUsed", { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD })}
+          : t("allowanceUsed", { free: allowance, price: ACCOUNT_PRICE_USD })}
       </p>
 
       <button

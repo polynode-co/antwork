@@ -3,6 +3,8 @@ import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { isPayingForAccounts } from '@/lib/billing/account-allowance'
+import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 import { countBillableAccounts } from '@/lib/quota-helpers'
 
 /**
@@ -150,6 +152,9 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
   try {
     const socialCount = await countActiveAccounts(ctx.workspaceId)
     const billableAccounts = await countBillableForPerson(ctx.userId)
+    // Per user, not the constant: a comped account is never a payer, and this
+    // property is what every paid/free funnel splits on.
+    const allowance = await getAccountAllowance(ctx.userId)
     await captureServer(
       ctx.userId,
       EVENTS.SOCIAL_ACCOUNT_CONNECTED,
@@ -173,7 +178,7 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
                 ? {
                     billing_model: 'usage',
                     billable_accounts: billableAccounts,
-                    is_paying: billableAccounts > FREE_ACCOUNT_ALLOWANCE,
+                    is_paying: isPayingForAccounts(billableAccounts, allowance),
                   }
                 : {}),
             },
@@ -297,7 +302,10 @@ export async function captureSocialAccountDisconnected(args: {
         ? {
             set: {
               billable_accounts: args.billableAccounts,
-              is_paying: args.billableAccounts > FREE_ACCOUNT_ALLOWANCE,
+              is_paying: isPayingForAccounts(
+                args.billableAccounts,
+                args.userId ? await getAccountAllowance(args.userId) : FREE_ACCOUNT_ALLOWANCE
+              ),
             },
           }
         : undefined

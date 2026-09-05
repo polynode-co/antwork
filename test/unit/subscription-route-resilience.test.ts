@@ -71,6 +71,9 @@ describe('subscription route resilience', () => {
       'await verifyAuthOrRespond(',
       'await SubscriptionService.',
       'await getBillingModel(',
+      // Same contract as `getBillingModel`: try/catch, reports, and returns the
+      // DEFAULT allowance rather than unlimited.
+      'await getAccountAllowance(',
       'await hasAccountSubscription(',
     ]
     for (const call of awaits) {

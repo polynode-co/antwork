@@ -8146,7 +8146,8 @@
       "eyebrow": "Step 02",
       "title": "Your social accounts",
       "body": "Connect the accounts you want to post to. Antwork also reads each account's recent posts to learn how you write.",
-      "pricing": "First 2 free · $5/mo after"
+      "pricing": "First 2 free · $5/mo after",
+      "pricingIncluded": "All accounts included"
     },
     "setup": {
       "label": "Setup",
@@ -8158,6 +8159,7 @@
       "accountsConnected": "{count, plural, =0 {none yet} one {# connected} other {# connected}}"
     },
     "billing": {
+      "included": "{count, plural, one {# account} other {# accounts}} connected. All included on your account.",
       "within": "Your first {free} accounts are free. {remaining} still unused, then ${price} a month each.",
       "atAllowance": "Your {free} free accounts are in use. The next one adds ${price} a month.",
       "over": "{billed, plural, one {# account} other {# accounts}} beyond the free {free}, at ${total} a month.",

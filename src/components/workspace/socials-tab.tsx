@@ -34,7 +34,7 @@ import { AccountAttentionBanner } from '@/components/socials/account-attention-b
 import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 
@@ -98,9 +98,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     !isUsageBilled && !subscriptionLoading && maxSocialAccounts
       ? connectedCount >= maxSocialAccounts
       : false;
+  // This user's allowance, not the default: a comped or partner account is
+  // priced by what the server will actually charge, and the constant here
+  // cannot know about either.
+  const allowance = normalizeAccountAllowance(subscription?.accountAllowance);
   /** What one more account costs. Null while inside the included allowance. */
   const nextAccountPrice =
-    isUsageBilled && connectedCount >= FREE_ACCOUNT_ALLOWANCE ? ACCOUNT_PRICE_USD : null;
+    isUsageBilled && isPayingForAccounts(connectedCount + 1, allowance)
+      ? ACCOUNT_PRICE_USD
+      : null;
 
   useEffect(() => {
     onAccountsChange?.({

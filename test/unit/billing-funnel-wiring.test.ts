@@ -156,21 +156,28 @@ describe('activation is emitted on every path that makes an account billable', (
     expect(read_).toBeLessThan(write)
   })
 
-  it('both silent-purchase paths emit', () => {
-    // The card-on-file paths. Each returns exactly what a free-tier connect
+  it('every silent-purchase path emits', () => {
+    // The paths that make accounts live without a checkout: card on file
+    // (twice, one per sync outcome) and an allowance that already covers them,
+    // which is the comp. Each returns exactly what a free-tier connect
     // returns, so absence here is invisible in every other signal we have.
     const emits = PROVISION.split('captureAccountBillingActivated(').length - 1
-    expect(emits).toBe(2)
+    expect(emits).toBe(3)
   })
 
   it('the selection path still emits when the quantity sync throws', () => {
     // The accounts ARE billable — the write happened — and the reconciler will
     // charge for them tonight. Dropping the event would lose the purchase
     // rather than lose one property of it.
+    // Anchored FORWARD from the marker. The comped path above also ends in
+    // `outcome: 'activated'`, so a plain `indexOf` for the return finds that
+    // one and slices an empty range that passes nothing.
+    const start = PROVISION.indexOf("'billing.quantity_sync_on_selection'")
     const branch = PROVISION.slice(
-      PROVISION.indexOf("'billing.quantity_sync_on_selection'"),
-      PROVISION.indexOf("return { outcome: 'activated', quantity: null }")
+      start,
+      PROVISION.indexOf("return { outcome: 'activated', quantity: null }", start)
     )
+    expect(start).toBeGreaterThan(-1)
     expect(branch).toContain('activated(undefined)')
   })
 })
@@ -288,7 +295,10 @@ describe('tier is written outside the billing paths', () => {
     // answers a different question, so reusing it would report the wrong
     // number for anyone with more than one workspace.
     expect(CONNECT).toContain('countBillableForPerson')
-    expect(CONNECT).toContain('is_paying: billableAccounts > FREE_ACCOUNT_ALLOWANCE')
+    // Against the user's own allowance, not the module default: a comped
+    // account is never a payer, and this property is what every paid/free
+    // funnel splits on.
+    expect(CONNECT).toContain('is_paying: isPayingForAccounts(billableAccounts, allowance)')
   })
 
   it('a failed count costs one property, never the event', () => {

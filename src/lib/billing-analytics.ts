@@ -2,6 +2,8 @@ import { captureServer, identifyServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import type { EventName } from '@/lib/events'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { isPayingForAccounts } from '@/lib/billing/account-allowance'
+import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 
 /**
  * Which user action opened a checkout.
@@ -170,7 +172,20 @@ type AccountPersonState = {
   subscriptionStatus?: string | null
 }
 
-function accountPersonProperties(state: AccountPersonState): Record<string, unknown> {
+/**
+ * Async because `is_paying` depends on the user's own allowance, which is a
+ * document read. Worth the read: these fire a handful of times per user per
+ * lifetime, and a comped account counted as a payer corrupts the one number
+ * that says how many real payers there are.
+ *
+ * A missing `userId` cannot be looked up, so it takes the default allowance —
+ * the same fallback `getAccountAllowance` uses on a failed read.
+ */
+async function accountPersonProperties(
+  userId: string | undefined | null,
+  state: AccountPersonState
+): Promise<Record<string, unknown>> {
+  const allowance = userId ? await getAccountAllowance(userId) : FREE_ACCOUNT_ALLOWANCE
   const properties: Record<string, unknown> = {
     billing_model: 'usage',
     billable_accounts: state.billableAccounts,
@@ -178,7 +193,7 @@ function accountPersonProperties(state: AccountPersonState): Record<string, unkn
     // without the reader having to know which billing model applies. A usage
     // user with two accounts pays nothing, so `plan` cannot answer this and
     // neither can the presence of a subscription.
-    is_paying: state.billableAccounts > FREE_ACCOUNT_ALLOWANCE,
+    is_paying: isPayingForAccounts(state.billableAccounts, allowance),
   }
   if (state.subscriptionStatus) properties.subscription_status = state.subscriptionStatus
   return properties
@@ -214,7 +229,7 @@ export async function captureAccountPaywallReached(ctx: {
         billable_accounts: ctx.billableAccounts,
         allowance: ctx.allowance,
       },
-      { set: accountPersonProperties({ billableAccounts: ctx.billableAccounts }) }
+      { set: await accountPersonProperties(ctx.userId, { billableAccounts: ctx.billableAccounts }) }
     )
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
@@ -263,7 +278,7 @@ export async function captureAccountCheckoutStarted(ctx: {
       },
       {
         set: {
-          ...accountPersonProperties({ billableAccounts: ctx.billableAccounts }),
+          ...(await accountPersonProperties(ctx.userId, { billableAccounts: ctx.billableAccounts })),
           stripe_customer_id: ctx.stripeCustomerId,
         },
       }
@@ -323,7 +338,7 @@ export async function captureAccountBillingActivated(ctx: {
         checkout_session_id: ctx.checkoutSessionId ?? null,
       },
       {
-        set: accountPersonProperties({
+        set: await accountPersonProperties(ctx.userId, {
           billableAccounts: ctx.billableAccounts,
           subscriptionStatus: 'active',
         }),

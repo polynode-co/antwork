@@ -19,6 +19,16 @@ export type UserSubscription = {
    */
   billingModel?: 'legacy' | 'usage';
   /**
+   * Connected accounts included before per-account billing starts, for THIS
+   * user. `null` is unlimited (a comped or partner account); absent means the
+   * response predates the field and the caller falls back to the default.
+   *
+   * Sent by the server rather than read from `FREE_ACCOUNT_ALLOWANCE` here,
+   * because a client constant cannot know about a comp and would price an
+   * account the server is about to give away.
+   */
+  accountAllowance?: number | null;
+  /**
    * Whether a per-account subscription already exists — which is to say,
    * whether there is a card on file.
    *

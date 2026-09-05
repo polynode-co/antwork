@@ -69,8 +69,13 @@ describe('billing model switch', () => {
     // `getPlanLimits('pro').socialAccounts` is null and `if (limit === null)
     // return` sits above the payment branch, so the usage allowance has to win
     // before that point or a migrated legacy-paid user connects for free.
+    //
+    // The allowance is now per user rather than the module constant, so this
+    // pins the branch rather than the number: whatever `getAccountAllowance`
+    // answers, a usage-billed user must be measured against IT and never
+    // against `planLimit`.
     const fn = HELPERS.slice(HELPERS.indexOf('export async function checkSocialAccountLimit'))
-    expect(fn).toContain('usageBilled && subscribed ? FREE_ACCOUNT_ALLOWANCE : planLimit')
+    expect(fn).toContain('usageBilled && subscribed ? await getAccountAllowance(userId) : planLimit')
     expect(fn.indexOf('const limit =')).toBeLessThan(fn.indexOf('if (limit === null) return;'))
   })
 

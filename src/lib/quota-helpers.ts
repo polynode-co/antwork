@@ -8,12 +8,12 @@
 import { getAdminDb } from './firebase-admin';
 import {
   type PlanType,
-  FREE_ACCOUNT_ALLOWANCE,
   getPlanLimits,
   resolveEntitledPlan,
   SELF_SERVE_ACCOUNT_CEILING,
 } from './plan-limits';
 import { getBillingModel, isUsageBilled } from './billing/billing-model';
+import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
@@ -526,9 +526,12 @@ export async function checkSocialAccountLimit(
   // payment branch that is the whole point of the usage model. The bug is
   // invisible until it has been giving product away for a month.
   const planLimit = subscribed ? getPlanLimits(plan).socialAccounts : ONBOARDING_ACCOUNT_LIMIT;
-  const limit = usageBilled && subscribed ? FREE_ACCOUNT_ALLOWANCE : planLimit;
+  // Per user, not the module constant: a comped or partner account carries its
+  // own allowance, and `null` there is unlimited — the same "no limit" the
+  // early return below already understands.
+  const limit = usageBilled && subscribed ? await getAccountAllowance(userId) : planLimit;
 
-  // null = unlimited. Only reachable on the legacy model now.
+  // null = unlimited: a legacy `pro` plan, or a comped allowance.
   if (limit === null) return;
   if (currentCount + adding <= limit) return;
 

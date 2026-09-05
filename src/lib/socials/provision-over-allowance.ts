@@ -20,7 +20,11 @@ import {
   AccountPaymentRequiredError,
   accountLimitErrorCode,
   checkSocialAccountLimit,
+  countBillableAccounts,
+  countPendingAccounts,
 } from '@/lib/quota-helpers';
+import { billableQuantity } from '@/lib/billing/account-allowance';
+import { getAccountAllowance } from '@/lib/billing/account-allowance-server';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { reportServerError } from '@/lib/server-error-reporting';
 
@@ -412,6 +416,42 @@ export async function resolveSelectionBilling(input: {
 }): Promise<SelectionBillingOutcome> {
   const adminDb = getAdminDb();
 
+  // Nothing to bill: the user's allowance already covers every account,
+  // pending ones included. Reached by a comped or partner account, and by
+  // anyone whose allowance was raised while accounts sat parked from before —
+  // there is a real one of those, the account that was pending when the comp
+  // was granted. Stripe is not involved on this path at all: opening a
+  // checkout would sell zero seats (`NothingToBillError`), and doing nothing
+  // would leave the account stuck behind "Finish setup" forever.
+  try {
+    const allowance = await getAccountAllowance(input.userId);
+    const [billable, pending] = await Promise.all([
+      countBillableAccounts(input.userId),
+      countPendingAccounts(input.userId),
+    ]);
+    if (billableQuantity(billable + pending, allowance) === 0) {
+      await activatePendingSelection(adminDb, input.pendingAccountIds);
+      await captureAccountBillingActivated({
+        userId: input.userId,
+        via: 'existing_subscription',
+        trigger: input.trigger,
+        platforms: [input.platform],
+        accountsActivated: input.pendingAccountIds.length,
+        billableAccounts: billable + input.pendingAccountIds.length,
+        isFirstPayment: false,
+      });
+      return { outcome: 'activated', quantity: null };
+    }
+  } catch (error) {
+    // Fall through to the paid paths below rather than failing the connect.
+    // Getting this wrong in the permissive direction would activate accounts
+    // nobody paid for, so an unreadable allowance keeps the existing
+    // behaviour: the account is parked and the user is asked to pay.
+    await reportServerError(error, 'billing.selection_allowance_lookup', {
+      distinctId: input.userId,
+    });
+  }
+
   let live;
   try {
     live = await getLiveAccountSubscription(input.userId);
@@ -423,17 +463,7 @@ export async function resolveSelectionBilling(input: {
   }
 
   if (live) {
-    await Promise.all(
-      input.pendingAccountIds.map((id) =>
-        adminDb.collection('social_accounts').doc(id).update({
-          billingState: 'billable',
-          isActive: true,
-          billableSince: admin.firestore.Timestamp.now(),
-          pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
-          updatedAt: admin.firestore.Timestamp.now(),
-        })
-      )
-    );
+    await activatePendingSelection(adminDb, input.pendingAccountIds);
 
     // The multi-account silent purchase. Same reasoning as the single-account
     // one in `provisionPaidAccount`: the accounts just became billable with no
@@ -491,4 +521,28 @@ export async function resolveSelectionBilling(input: {
     });
     return { outcome: 'failed' };
   }
+}
+
+/**
+ * Turn parked accounts into live ones.
+ *
+ * The same write whether the accounts were paid for or are covered by an
+ * allowance — `activatePendingAccounts` on the webhook performs it too. Shared
+ * so the three paths cannot drift on which fields a live account carries.
+ */
+async function activatePendingSelection(
+  adminDb: FirebaseFirestore.Firestore,
+  pendingAccountIds: string[]
+): Promise<void> {
+  await Promise.all(
+    pendingAccountIds.map((id) =>
+      adminDb.collection('social_accounts').doc(id).update({
+        billingState: 'billable',
+        isActive: true,
+        billableSince: admin.firestore.Timestamp.now(),
+        pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
+        updatedAt: admin.firestore.Timestamp.now(),
+      })
+    )
+  );
 }
