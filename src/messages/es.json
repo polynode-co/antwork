@@ -7295,9 +7295,12 @@
     "hero": {
       "eyebrow": "REDES SOCIALES, CON TU IA",
       "awardAlt": "Uneed Producto del Día: ganador del 1.º puesto",
-      "headline": "Gestiona tus redes sociales\ndesde tu IA favorita.",
+      "headline": "Gestiona todas tus redes desde cualquier IA.",
       "headlineVerb": "Gestiona",
       "headlineFrom": "desde",
+      "headlineSocials": "todas tus redes",
+      "headlineAny": "cualquier IA",
+      "hubLabel": "ANTWORK",
       "subhead": "Antwork se conecta a la IA que ya usas. Redacta, programa y publica\nsin salir de tu chat.",
       "ctaStartFree": "Empieza gratis",
       "ctaWatchDemo": "Ver demo (< 1 min)",

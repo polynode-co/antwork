@@ -8,6 +8,7 @@ import { ArrowRight, ArrowDown, ArrowUpRight, ChevronRight, CheckCircle2, Loader
 import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions, type OnInstallAttempt } from './install-instructions'
 import { RaisedButton } from '@/components/ui/raised-button'
+import { BrandTile } from '@/components/ui/brand-tile'
 import { activation } from '@/lib/analytics'
 import { Link } from '@/i18n/routing'
 
@@ -217,20 +218,11 @@ export function InstallPanel({
             <RaisedButton
               key={client.id}
               onClick={() => setSelectedId(client.id)}
-              className="group gap-3 px-5 py-4 text-left"
+              className="group gap-3.5 px-[18px] h-[68px] md:h-[76px] text-left"
             >
-              <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
-                <Image
-                  src={client.logo}
-                  alt={client.name}
-                  width={28}
-                  height={28}
-                  className={`object-contain ${client.invert ? 'brightness-0' : ''}`}
-                  unoptimized
-                />
-              </span>
+              <BrandTile logo={client.logo} name="" invert={client.invert} />
               <span className="flex flex-col flex-1 min-w-0">
-                <span className="font-sans text-[14px] font-semibold text-[#1A1A1A] leading-tight">
+                <span className="font-sans text-[15px] md:text-[17px] font-semibold text-[#1A1A1A] leading-tight">
                   {client.name}
                 </span>
                 {matched && (

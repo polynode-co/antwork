@@ -7,28 +7,51 @@ import { ArrowRight, ArrowDown, Play } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { Link } from '@/i18n/routing'
 import { PostsToGrid, POST_PLATFORMS } from './posts-to-grid'
-import { WordSlider, type SliderItem } from './word-slider'
+import { ConnectorFan } from './connector-fan'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { raisedClass } from '@/components/ui/raised-button'
+import { BrandTile } from '@/components/ui/brand-tile'
 import { requestDemo } from './demo-video'
 
 /**
- * The two rolling halves of the headline, both read off the lists that already
- * drive the hero's grids below — so a platform or client added there shows up
- * in the headline without a second edit.
+ * The faces shown inline in the headline.
+ *
+ * Four of each, off the front of the lists that drive the grids below, so a
+ * platform or client added there needs no second edit here. Four rather than
+ * all eight because the cluster is a word inside a sentence: at eight it stops
+ * being punctuation and becomes a second grid, and the line no longer scans.
  */
-const SOCIAL_FACES: SliderItem[] = POST_PLATFORMS.map((p) => ({
-  name: p.name,
-  logo: p.logo,
-  // X's logo is the letter; "𝕏 X" beside each other read as a stutter.
-  logoOnly: p.slug === 'x',
-}))
+const HEADLINE_FACES = 4
+const SOCIAL_FACES = POST_PLATFORMS.slice(0, HEADLINE_FACES)
+const AGENT_FACES = MCP_CLIENTS.slice(0, HEADLINE_FACES)
 
-const AGENT_FACES: SliderItem[] = MCP_CLIENTS.map((c) => ({
-  name: c.name,
-  logo: c.logo,
-  invert: c.invert,
-}))
+/**
+ * Overlapping tiles, read as one glyph in the line.
+ *
+ * Absolutely positioned rather than a negative-margin flex row: the ring on
+ * each tile has to be painted OVER its left neighbour, and stacking order in a
+ * flex row follows the DOM, so the last tile would ring the wrong way round.
+ */
+function FaceCluster({
+  faces,
+}: {
+  faces: { name: string; logo: string; invert?: boolean }[]
+}) {
+  const step = 46
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-block shrink-0 h-[52px] md:h-[68px] align-middle"
+      style={{ width: (faces.length - 1) * step + 68 }}
+    >
+      {faces.map((f, i) => (
+        <span key={f.name} className="absolute top-0" style={{ left: i * step, zIndex: i }}>
+          <BrandTile logo={f.logo} name="" invert={f.invert} size="headline" ring />
+        </span>
+      ))}
+    </span>
+  )
+}
 
 /**
  * Faint square grid behind the whole hero, masked to fade out at the edges
@@ -85,36 +108,34 @@ export function Hero() {
         />
       </a>
 
-      {/* Headline — "Manage <platform> / from <AI client>", both halves swapping.
-          The static sentence stays in the document as the accessible name (and
-          is what the OG card renders); the logo swaps are decoration layered on
-          top of it, so a crawler, a screen reader and the share image all still
-          get one plain claim.
+      {/* Headline — "Manage [socials] every social / from [agents] any AI".
 
-          Nothing around a swap moves, and the block still reads as centred:
-          each slider lays the line out around a box the width of its median
-          face, and the actual face sits at that box's left edge, running past
-          it when wider and stopping short when narrower. So each line is
-          centred on a typical word and stays put; Instagram runs a little
-          right, X leaves a short line, the way a centred paragraph's lines do.
-          Each line is its own flex row so the two boxes can't share a line
-          and push each other.
+          The clusters replace a slider that rotated one face at a time. The
+          slider had to reserve a fixed box for its widest face and keep the
+          line centred around it, which is a lot of machinery to say "and
+          others"; four overlapping tiles say it at a glance and hold still.
 
-          Base type is 30px: the widest thing a line can show is "Gestiona" +
-          the Instagram face laid out around a LinkedIn-width box, whose right
-          edge lands 159px past centre and so just inside a 320px phone. The
-          section clips horizontally as the backstop, since that overflow is
-          paint, not layout, and flex-wrap cannot see it. */}
-      <h1 className="font-semibold text-[#1A1A1A] text-center text-[30px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
+          The static sentence stays in the document as the accessible name, and
+          is what the OG card renders, so a crawler, a screen reader and the
+          share image all get one plain claim while the tiles are decoration
+          layered on top.
+
+          Each line is its own flex row so the two clusters cannot share a line
+          and shove each other. The section clips horizontally as the backstop:
+          a cluster overflowing a narrow phone is paint, not layout, and
+          flex-wrap cannot see it. */}
+      <h1 className="font-semibold text-[#1A1A1A] text-center text-[34px] sm:text-[56px] md:text-[68px] lg:text-[86px] leading-[1.06] tracking-[-0.03em] max-w-[1200px]">
         <span className="sr-only">{headlineLines.join(' ')}</span>
-        <span aria-hidden="true" className="flex flex-col items-center">
-          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
+        <span aria-hidden="true" className="flex flex-col items-center gap-y-1">
+          <span className="flex flex-wrap items-center justify-center gap-x-[0.22em]">
             <span>{t('headlineVerb')}</span>
-            <WordSlider items={SOCIAL_FACES} />
+            <FaceCluster faces={SOCIAL_FACES} />
+            <span>{t('headlineSocials')}</span>
           </span>
-          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
+          <span className="flex flex-wrap items-center justify-center gap-x-[0.22em]">
             <span>{t('headlineFrom')}</span>
-            <WordSlider items={AGENT_FACES} delayMs={1300} />
+            <FaceCluster faces={AGENT_FACES} />
+            <span>{t('headlineAny')}</span>
           </span>
         </span>
       </h1>
@@ -160,50 +181,41 @@ export function Hero() {
         </a>
       </div>
 
-      {/* Side-by-side: AI clients (interactive) → social platforms (decorative).
-          Stacks on mobile, splits horizontally from md up. */}
+      {/* The constellation: AI clients (interactive) → Antwork → social
+          platforms (decorative). Stacks on mobile, where the fan is dropped
+          and the two header arrows carry the direction instead. */}
       <div
         id="install"
-        className="w-full max-w-[1200px] mt-2 scroll-mt-24 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-start gap-6 md:gap-4"
+        className="w-full mt-2 scroll-mt-24 flex flex-col md:flex-row md:items-start md:justify-center gap-6 md:gap-0"
       >
-        {/* LEFT — Install grid */}
-        <div className="flex flex-col gap-4">
+        {/* LEFT — install grid */}
+        <div className="flex flex-col gap-[18px] md:flex-1 md:min-w-0">
           <div className="flex items-center gap-2.5 self-center md:self-start">
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#1A1A1A]">
+            <span className="font-sans text-[11px] md:text-[13px] font-bold tracking-[0.2em] text-[#1A1A1A]">
               {t('pickLabel')}
             </span>
             <ArrowDown
-              className="w-3.5 h-3.5 text-[#FF6D1F] animate-bounce"
+              className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FF6D1F] animate-bounce"
               strokeWidth={2.5}
             />
           </div>
-          <InstallPanel
-            mode="public"
-            hideHeader
-            gridClassName="grid-cols-2"
-          />
+          <InstallPanel mode="public" hideHeader gridClassName="grid-cols-2 gap-4" />
         </div>
 
-        {/* CENTER — flow connector */}
-        <div className="hidden md:flex flex-col items-center justify-center self-stretch px-2 pt-9">
-          <div
-            className={raisedClass(
-              'primary',
-              'justify-center w-10 h-10 rounded-full'
-            )}
-          >
-            <ArrowRight className="w-4 h-4 mx-auto" strokeWidth={2.5} />
-          </div>
+        {/* CENTRE — the wiring. `pt-[52px]` drops the fan's first port onto the
+            first card's centre, past the header row above the grids. */}
+        <div className="hidden md:block pt-[52px]">
+          <ConnectorFan label={t('hubLabel')} />
         </div>
 
-        {/* RIGHT — Posts to */}
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2.5 self-center md:self-start">
+        {/* RIGHT — where it lands */}
+        <div className="flex flex-col gap-[18px] md:flex-1 md:min-w-0">
+          <div className="flex items-center gap-2.5 self-center md:self-end">
             <ArrowRight
-              className="w-3.5 h-3.5 text-[#FF6D1F]"
+              className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FF6D1F]"
               strokeWidth={2.5}
             />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-[#1A1A1A]">
+            <span className="font-sans text-[11px] md:text-[13px] font-bold tracking-[0.2em] text-[#1A1A1A]">
               {t('postsToLabel')}
             </span>
           </div>
