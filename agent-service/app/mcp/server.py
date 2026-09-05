@@ -16,6 +16,7 @@ import asyncio
 import logging
 import re
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -697,14 +698,19 @@ mcp = MCPServer(
         "(connect grid + per-account reauth / disconnect). Don't reach for "
         "list_social_accounts to surface the panel; it no longer renders one.\n\n"
         "Post workflow (IMPORTANT):\n"
-        "- create_post creates ONE draft for ONE specific social account. No "
-        "multi-platform fan-out. To post the same idea on multiple platforms, "
-        "or on multiple accounts of the same platform, call create_post once "
-        "per target account — write each variant in the voice + format that "
-        "fits that account. Group related variants by passing the same "
-        "`campaign_id` (any opaque string) so the user can see them as one "
-        "campaign. Plan the variants in plain text first if there's any "
-        "ambiguity, then draft each one with create_post.\n"
+        "- create_post creates ONE draft for ONE specific social account.\n"
+        "- ONE IDEA ON SEVERAL ACCOUNTS: use create_campaign. It takes a list "
+        "of variants, one per account, each carrying ITS OWN copy, and writes "
+        "them as separate posts grouped under one campaign. Shared media goes "
+        "on every post in the same call. Then schedule_campaign or "
+        "publish_campaign sends the whole set at once — publish_campaign "
+        "matters most, because publishing posts one at a time makes the user "
+        "wait out a separate platform round trip for each.\n"
+        "- create_campaign does NOT take one body and a list of accounts, and "
+        "you must not simulate that by sending identical text in every "
+        "variant. The same words on LinkedIn and on X read badly on both. "
+        "Write each variant for its account. If the user hasn't pinned the "
+        "copy, plan the variants in plain text and get agreement first.\n"
         "- `account_id` MUST be a social_account doc ID from "
         "list_social_accounts — NEVER a platform name like 'linkedin'. The "
         "platform is derived from the account. If the user is vague ('post "
@@ -716,10 +722,15 @@ mcp = MCPServer(
         "them and match them. Voice is per-account: a LinkedIn org page and a "
         "personal profile sound different, so load them FRESH for each target "
         "account, every drafting session. Never reuse one account's voice for "
-        "another, and never skip straight to create_post from memory.\n"
+        "another, and never skip straight to create_post from memory. For "
+        "several accounts, call get_post_context(account_ids=[...]) once — it "
+        "returns each account's posts under its own entry, which is still "
+        "per-account voice, just without a round trip each.\n"
         "- create_post only creates a DRAFT. It does NOT publish or schedule.\n"
         "- To schedule: call create_post, then call schedule_post with the returned postId.\n"
         "- To publish now: call create_post, then call publish_post with the returned postId.\n"
+        "- For a campaign the pair is create_campaign, then schedule_campaign "
+        "or publish_campaign with the returned campaignId.\n"
         "- Always complete both steps when the user asks to schedule or publish.\n"
         "- CHARACTER LIMITS are per-platform and HARD: "
         f"{_char_limit_sentence()}. "
@@ -772,10 +783,12 @@ mcp = MCPServer(
         "  (This is about how many drafts for ONE account. Cross-account "
         "variants below are different ACCOUNTS and are counted separately.)\n"
         "- For cross-account variants (one idea, multiple platforms or "
-        "accounts): make N create_post calls with the same `campaign_id`. "
-        "The user can delete unwanted ones from the post card directly. "
-        "Inline mockups force the user to copy-paste back into Antwork "
-        "manually — don't make them do that.\n"
+        "accounts): ONE create_campaign call, one variant per account. It "
+        "renders the posts table — the set, not a card each — which is the "
+        "right picture for a campaign and is also why it does not multiply "
+        "cards the way N create_post calls would. The user opens any row to "
+        "get the editable card. Inline mockups force the user to copy-paste "
+        "back into Antwork manually — don't make them do that.\n"
         "- NEVER `update_post` a draft you created in the same turn. "
         "`update_post` paints a SECOND full card for a post the user is "
         "already looking at, so a create-then-revise round trip doubles the "
@@ -1838,6 +1851,11 @@ async def get_workspace_settings_tool(workspace_id: str | None = None) -> dict[s
 # and it is bounded per post so a Facebook account — 63k characters allowed —
 # cannot spend the host's whole context window on one field.
 _CONTEXT_POST_COUNT = 15
+#: Per account when several are requested at once. Fifteen posts of 600 chars
+#: is a comfortable bundle for one account; four of those is a large slice of
+#: the host's context spent before a word is written, and hearing a voice does
+#: not need every post.
+_CONTEXT_POST_COUNT_MULTI = 8
 _CONTEXT_POST_CHARS = 600
 
 
@@ -1962,11 +1980,175 @@ def _connected_platforms_error(wid: str) -> dict:
     }
 
 
+async def _context_posts_for_accounts(
+    wid: str,
+    accounts: list[dict],
+    limit: int,
+) -> dict[str, list[dict]]:
+    """`{accountId: recentPosts}` for one or several accounts.
+
+    The account's own recent posts ARE the voice. There is no stored profile
+    any more: the two-step prepare/save extraction it depended on ran end to
+    end only when triggered, and nothing triggered it except a model
+    choosing to take a three-round-trip detour mid-conversation. Handing over
+    the posts themselves removes the trigger problem entirely, and the model
+    reads voice from them better than a 10-field summary conveyed it.
+
+    Accounts that can be read back from their platform are fetched TOGETHER in
+    one call, which is the whole reason this takes a list: drafting a campaign
+    for four accounts otherwise means four separate round trips through the
+    Next.js app to four platform APIs, before a single word is written.
+    """
+    out: dict[str, list[dict]] = {a["id"]: [] for a in accounts if a.get("id")}
+
+    def _shape(posts: list[dict]) -> list[dict]:
+        shaped = []
+        for post in posts[:limit]:
+            text = (post.get("text") or "").strip()
+            if not text:
+                continue
+            shaped.append({
+                # Bounded so a Facebook account (63k character limit) can't
+                # blow the host's context window on this one field.
+                "text": text[:_CONTEXT_POST_CHARS],
+                "publishedAt": post.get("publishedAt"),
+                "metrics": post.get("engagementMetrics") or {},
+            })
+        return shaped
+
+    try:
+        batchable: list[dict] = []
+        for account in accounts:
+            sid = account.get("id")
+            if not sid:
+                continue
+            if _fetch_unsupported_reason(account):
+                # LinkedIn personal accounts can't be read back from the
+                # platform (r_member_social is closed), so fall back to what
+                # this workspace published THROUGH Antwork. Partial signal, but
+                # it is the only source — and without it the platform this
+                # cluster leads with would get no voice at all.
+                db_posts = await asyncio.to_thread(
+                    get_published_posts_for_account,
+                    wid,
+                    sid,
+                    account.get("platform") or "",
+                    limit=limit,
+                )
+                out[sid] = _shape([
+                    {
+                        "text": p.get("text") or "",
+                        "publishedAt": p.get("publishedAt"),
+                        "engagementMetrics": p.get("metrics") or {},
+                    }
+                    for p in db_posts
+                ])
+            else:
+                batchable.append(account)
+
+        if batchable:
+            by_account = await _fetch_recent_posts_for_platforms(
+                wid,
+                batchable,
+                [a.get("platform") or "" for a in batchable],
+                max_posts_per_account=limit,
+            )
+            for account in batchable:
+                out[account["id"]] = _shape(by_account.get(account["id"], []))
+    except Exception as e:
+        # error-reporting: log-only — drafting proceeds without the sample
+        # posts, just with less context to imitate.
+        logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
+
+    return out
+
+
+async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, Any]:
+    """`get_post_context` for several accounts at once.
+
+    Voice is the genuinely per-account half of drafting, and it was also the
+    only half that could not be batched: a four-account campaign meant four
+    calls, each one reaching a platform API through the Next.js app, before
+    any copy was written.
+
+    The per-account sample shrinks when several are asked for. Fifteen posts
+    at six hundred characters is a comfortable bundle for one account and four
+    times that is a large fraction of a host's context spent before the model
+    writes a word — and the point of the sample is to hear the voice, which
+    does not need every post.
+    """
+    from app.firestore.social_accounts import get_social_account
+
+    wanted = [a for a in dict.fromkeys(account_ids) if isinstance(a, str) and a]
+    if not wanted:
+        return {"error": "account_ids must contain at least one social account ID."}
+
+    workspace = await asyncio.to_thread(get_workspace, wid)
+    if not workspace:
+        return {"error": "Workspace not found."}
+
+    fetched = await asyncio.gather(
+        *[asyncio.to_thread(get_social_account, sid) for sid in wanted]
+    )
+
+    accounts: list[dict] = []
+    unknown: list[str] = []
+    for sid, account in zip(wanted, fetched):
+        if not account or account.get("workspaceId") != wid or not account.get("isActive"):
+            unknown.append(sid)
+            continue
+        accounts.append(account)
+
+    if not accounts:
+        return {
+            "error": "No usable accounts.",
+            "message": (
+                "None of those account IDs are active in this workspace. "
+                "Call list_social_accounts for the current IDs."
+            ),
+            "unknownAccountIds": unknown,
+        }
+
+    per_account = _CONTEXT_POST_COUNT if len(accounts) == 1 else _CONTEXT_POST_COUNT_MULTI
+    posts_by_account = await _context_posts_for_accounts(wid, accounts, per_account)
+
+    payload: dict[str, Any] = {
+        "workspace": {
+            "id": wid,
+            "name": workspace.get("name", ""),
+            "website": workspace.get("website", ""),
+            "logoUrl": workspace.get("logoUrl", ""),
+            "brandVersion": workspace.get("brandVersion", 0),
+        },
+        "accounts": [
+            {
+                "platform": account.get("platform", ""),
+                "accountId": account["id"],
+                "accountName": account.get("accountName", ""),
+                "accountHandle": account.get("accountHandle", ""),
+                "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
+                "recentPosts": posts_by_account.get(account["id"], []),
+            }
+            for account in accounts
+        ],
+        "voiceReminder": (
+            "Each account's recentPosts are ITS voice. Write a separate variant "
+            "per account from its own list — never one body reused across them."
+        ),
+        "hostSupportsUi": host_supports_ui(),
+        "hostSupportsUiActions": host_supports_ui_actions(),
+    }
+    if unknown:
+        payload["unknownAccountIds"] = unknown
+    return payload
+
+
 @mcp.tool(annotations=_annot("Get post-drafting context", read_only=True))
 @requires("read")
 async def get_post_context(
     platform: str | None = None,
     account_id: str | None = None,
+    account_ids: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """One-stop drafting bundle: brand identity, voice, and recent posts.
@@ -1998,6 +2180,14 @@ async def get_post_context(
             this returns a `connectedPlatforms` error that lists the workspace's
             connected platforms and active accounts, so you can retry with one of
             them in a single hop.
+        account_ids: SEVERAL accounts at once, for drafting a campaign. Pass
+            every account you are about to write for and the response carries
+            an `accounts` list, each entry with that account's own recent
+            posts. One call instead of one per account, which matters because
+            each of those hits the platform's API. Fewer posts are returned per
+            account when you ask for several, so the bundle stays a readable
+            size — enough to hear each voice, and it is still per-account.
+            Overrides `platform` / `account_id` when given.
         account_id: Specific social account ID. Optional — if omitted and the
             platform has exactly one active account, it's used. If the platform
             has MORE THAN ONE active account (e.g. a LinkedIn org page + a
@@ -2010,6 +2200,9 @@ async def get_post_context(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+
+    if account_ids:
+        return await _multi_account_context(wid, account_ids)
 
     if platform is None:
         # `platform` now has a schema default, so the SDK accepts a no-argument
@@ -2042,48 +2235,9 @@ async def get_post_context(
     # 15, not 3: three posts is enough to avoid repeating a theme and not
     # enough to imitate a voice. `engagementMetrics` rides along so the model
     # can weight the ones that actually worked.
-    recent_posts: list[dict] = []
-    try:
-        fetched: list[dict] = []
-        unsupported_reason = _fetch_unsupported_reason(account)
-        if unsupported_reason:
-            # LinkedIn personal accounts can't be read back from the platform
-            # (r_member_social is closed), so fall back to what this workspace
-            # published THROUGH Antwork. Partial signal, but it is the only
-            # source — and without it the platform this cluster leads with
-            # would get no voice at all.
-            db_posts = await asyncio.to_thread(
-                get_published_posts_for_account, wid, sid, platform, limit=_CONTEXT_POST_COUNT
-            )
-            fetched = [
-                {
-                    "text": p.get("text") or "",
-                    "publishedAt": p.get("publishedAt"),
-                    "engagementMetrics": p.get("metrics") or {},
-                }
-                for p in db_posts
-            ]
-        else:
-            by_account = await _fetch_recent_posts_for_platforms(
-                wid, [account], [platform], max_posts_per_account=_CONTEXT_POST_COUNT
-            )
-            fetched = by_account.get(sid, [])
-
-        for post in fetched[:_CONTEXT_POST_COUNT]:
-            text = (post.get("text") or "").strip()
-            if not text:
-                continue
-            recent_posts.append({
-                # Bounded so a Facebook account (63k character limit) can't
-                # blow the host's context window on this one field.
-                "text": text[:_CONTEXT_POST_CHARS],
-                "publishedAt": post.get("publishedAt"),
-                "metrics": post.get("engagementMetrics") or {},
-            })
-    except Exception as e:
-        # error-reporting: log-only — drafting proceeds without the sample
-        # posts, just with less context to imitate.
-        logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
+    recent_posts = (await _context_posts_for_accounts(wid, [account], _CONTEXT_POST_COUNT)).get(
+        sid, []
+    )
 
     return {
         "workspace": {
@@ -2699,98 +2853,31 @@ async def get_optimal_posting_times(workspace_id: str | None = None) -> dict[str
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(annotations=_annot("Create draft post"), meta=_POST_UI_META)
-@requires("write")
-async def create_post(
+async def _draft_one_post(
+    wid: str,
+    *,
     text: str,
     account_id: str,
-    hashtags: list[str] | str | None = None,
-    goal: str | None = None,
-    scheduled_for: str | None = None,
-    campaign_id: str | None = None,
-    user_tags: list[dict] | None = None,
-    workspace_id: str | None = None,
+    hashtags: list[str] | None,
+    goal: str | None,
+    parsed_schedule: datetime | None,
+    scheduled_for: str | None,
+    campaign_id: str | None,
+    user_tags: list[dict] | None,
+    media_urls: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Create a draft post bound to ONE social account. The post is saved as a DRAFT only — to actually schedule or publish, call schedule_post or publish_post with the returned postId.
+    """One draft, bound to one account.
 
-    Single-account model (IMPORTANT — read carefully):
-      - Each call creates ONE draft for ONE specific account. There is no
-        multi-platform fan-out from a single call. To post the same idea on
-        multiple platforms (or on multiple accounts of the same platform),
-        call this tool ONCE PER target account — give each variant the copy
-        and tone that fits that platform / account voice. Group related
-        variants by passing the same `campaign_id` so they show up linked.
-      - `account_id` MUST be a social_account doc ID from `list_social_accounts`
-        — never a platform name like "linkedin". The platform is derived from
-        the account. If you don't know which account the user means and there
-        are multiple on the platform, ASK before drafting.
-      - PRECONDITION: call `get_post_context(platform, account_id)` for THIS
-        account first and write in the voice of the recent posts it returns.
-        Voice is per-account (a LinkedIn org page and a personal profile
-        differ) — load it fresh per target account. If the draft doesn't sound
-        like those posts, delete and redraft.
+    Shared by `create_post` and `create_campaign`, so a fan-out and a single
+    draft cannot drift apart: same account and health checks, same Firestore
+    write, same `post_created` event, same media and character notices coming
+    back. Each caller then adds what is its own — the voice reminder and the
+    connection stamp for `create_post`, the campaign envelope for
+    `create_campaign`.
 
-    Media requirements (check BEFORE you draft):
-      - TikTok and YouTube publish VIDEO ONLY — a text post, or one with just
-        an image, cannot go out. Instagram and Pinterest need an image or a
-        video. X, LinkedIn, Facebook and Threads accept text-only posts.
-      - This tool takes no media (attach it after with `attach_media`), so a
-        draft for one of those platforms comes back with a `mediaRequired`
-        block. That is not a soft warning: `publish_post` and `schedule_post`
-        will refuse the post until media is attached.
-      - So when the target is TikTok / YouTube / Instagram / Pinterest, tell
-        the user the post needs media and ask what to use, in the same turn as
-        the draft. Don't hand them a draft that cannot publish and say nothing.
-      - YOUTUBE HAS NO TITLE FIELD: it takes the first 100 characters of `text`
-        as the video title. Write the opening so it works as one. The response
-        carries a `derivedTitle` block whenever the post is long enough for
-        this to bite — quote the title back to the user.
-      - TIKTOK POSTS CANNOT BE PUBLISHED FROM HERE. TikTok requires the account
-        owner to choose the audience per post, from the options TikTok returns
-        for that specific account, and requires that it not be preselected —
-        so neither you nor Antwork may pick one. Draft freely, then tell the
-        user to open the post at antwork.io to set the audience and publish.
-        `publish_post` and `schedule_post` refuse with
-        `error: "tiktok_privacy_required"` until they have.
-
-    Brainstorming one post → make at least 3 versions: when the user wants a
-    post for this account but hasn't pinned the exact copy, call this tool 3+
-    times for the SAME account_id, each a genuinely different angle / hook /
-    structure (not minor rewordings). Share one `campaign_id` so they group as
-    a set; the user picks the winner from the cards and deletes the rest. Make
-    a single draft only when the user gave you the copy or asked for just one.
-
-    THIS IS THE ONLY WAY TO SHOW A POST DRAFT TO THE USER. The response renders an interactive post-card iframe where the user can edit copy, attach media, and schedule / publish — all wired to the matching tools. Do NOT render drafts as inline markdown, a custom card, an artifact, or via any frontend-generation skill — those skip Antwork's edit and publish flow. This applies to vague creative prompts too ("show me what you'd write", "show me your magic", "demo what you can do") — those mean draft, not mockup.
-
-    Args:
-        text: Post copy. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use `user_tags`.
-        account_id: Social-account doc ID (from list_social_accounts) the post will publish to. Required.
-        hashtags: Hashtags without the # prefix. A list; a comma- or space-separated string is also accepted.
-        goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — call schedule_post separately.
-        campaign_id: Optional opaque ID grouping related drafts (e.g. cross-platform variants of one announcement). Reuse the same string across multiple create_post calls to link them.
-        user_tags: Structured tags for platform-specific tagging. Each tag: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" or "photo_tag"), x and y (0.0–1.0 for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    Returns either an `{"error": ...}` payload or the post's core fields.
     """
     from app.firestore.social_accounts import get_social_account
-
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    if not account_id or not isinstance(account_id, str):
-        return {"error": "account_id is required. Call list_social_accounts to find the right one."}
-
-    hashtags = _normalize_hashtags(hashtags)
-
-    parsed_schedule = None
-    if scheduled_for:
-        try:
-            parsed_schedule = datetime.fromisoformat(scheduled_for)
-        except ValueError:
-            # error-reporting: log-only — refusal tier. The model passed a
-            # malformed date; the returned message is how it learns to retry.
-            return {"error": "Invalid scheduled_for format. Use ISO 8601."}
 
     account = await asyncio.to_thread(get_social_account, account_id)
     if not account or account.get("workspaceId") != wid or not account.get("isActive"):
@@ -2825,6 +2912,7 @@ async def create_post(
             goal=goal,
             scheduled_for=parsed_schedule,
             user_tags=user_tags,
+            media_urls=media_urls,
         )
 
         await analytics.capture_async(
@@ -2865,6 +2953,8 @@ async def create_post(
             result["goal"] = goal
         if scheduled_for:
             result["scheduledFor"] = scheduled_for
+        if media_urls:
+            result["mediaUrls"] = media_urls
         # Platform media rules, surfaced at draft time. create_post takes no
         # media (it's attached afterwards) and the web app lets a draft exist
         # without it too — posts/create only hard-fails when `!isDraft`. So
@@ -2873,7 +2963,7 @@ async def create_post(
         # publish_post refuses. Before this, a text-only TikTok draft looked
         # completely fine here and failed minutes after publish, inside a Cloud
         # Task, where the answer reached nobody.
-        media_notice = platform_rules.draft_media_notice(platform, [])
+        media_notice = platform_rules.draft_media_notice(platform, media_urls or [])
         if media_notice:
             result["mediaRequired"] = media_notice
         rules = platform_rules.media_rules_for(platform)
@@ -2893,25 +2983,137 @@ async def create_post(
                 "account is healthy."
             )
 
-        # Brand-voice safety net. Every draft MUST be written in THIS account's
-        # voice — the happy path loads the account's recent posts via
-        # get_post_context first, but the model sometimes skips that and drafts
-        # off-voice from memory. There's no reliable per-conversation server
-        # state to hard-block on (context is per-request; user_id spans all
-        # conversations), so instead we attach a reminder to this response —
-        # unavoidably in context at draft time — and tell the model to
-        # self-check and redraft if the copy is off.
-        result["voiceReminder"] = (
-            "The voice for THIS account is the account's own recent posts, "
-            "returned by get_post_context. If you drafted without loading them "
-            "first, load them now and compare: if the copy doesn't sound like "
-            "that account, delete it (delete_post) and redraft. Voice is "
-            "per-account — never reuse one account's voice for another."
-        )
-        return await _stamp_connections(result, wid, with_avatars=True)
+        return result
     except Exception as e:
-        logger.error("[MCP create_post] Error: %s", e, exc_info=True)
+        logger.error("[MCP draft] Error: %s", e, exc_info=True)
         return {"error": "Failed to create post."}
+
+
+@mcp.tool(annotations=_annot("Create draft post"), meta=_POST_UI_META)
+@requires("write")
+async def create_post(
+    text: str,
+    account_id: str,
+    hashtags: list[str] | str | None = None,
+    goal: str | None = None,
+    scheduled_for: str | None = None,
+    campaign_id: str | None = None,
+    user_tags: list[dict] | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Create a draft post bound to ONE social account. The post is saved as a DRAFT only — to actually schedule or publish, call schedule_post or publish_post with the returned postId.
+
+    Single-account model (IMPORTANT — read carefully):
+      - Each call creates ONE draft for ONE specific account. A post binds to
+        exactly one account; that has not changed.
+      - ONE IDEA ON SEVERAL ACCOUNTS: use `create_campaign`, not a loop of
+        this tool. It takes one variant per account, each with its own copy,
+        writes them as separate posts under a shared campaign, puts shared
+        media on all of them, and renders the set as a table rather than a
+        card per post. `schedule_campaign` / `publish_campaign` then send the
+        whole set in one call.
+      - `account_id` MUST be a social_account doc ID from `list_social_accounts`
+        — never a platform name like "linkedin". The platform is derived from
+        the account. If you don't know which account the user means and there
+        are multiple on the platform, ASK before drafting.
+      - PRECONDITION: call `get_post_context(platform, account_id)` for THIS
+        account first and write in the voice of the recent posts it returns.
+        Voice is per-account (a LinkedIn org page and a personal profile
+        differ) — load it fresh per target account. If the draft doesn't sound
+        like those posts, delete and redraft. Drafting for several accounts?
+        `get_post_context(account_ids=[...])` loads them all in one call.
+
+    Media requirements (check BEFORE you draft):
+      - TikTok and YouTube publish VIDEO ONLY — a text post, or one with just
+        an image, cannot go out. Instagram and Pinterest need an image or a
+        video. X, LinkedIn, Facebook and Threads accept text-only posts.
+      - This tool takes no media (attach it after with `attach_media`), so a
+        draft for one of those platforms comes back with a `mediaRequired`
+        block. That is not a soft warning: `publish_post` and `schedule_post`
+        will refuse the post until media is attached.
+      - So when the target is TikTok / YouTube / Instagram / Pinterest, tell
+        the user the post needs media and ask what to use, in the same turn as
+        the draft. Don't hand them a draft that cannot publish and say nothing.
+      - YOUTUBE HAS NO TITLE FIELD: it takes the first 100 characters of `text`
+        as the video title. Write the opening so it works as one. The response
+        carries a `derivedTitle` block whenever the post is long enough for
+        this to bite — quote the title back to the user.
+      - TIKTOK POSTS CANNOT BE PUBLISHED FROM HERE. TikTok requires the account
+        owner to choose the audience per post, from the options TikTok returns
+        for that specific account, and requires that it not be preselected —
+        so neither you nor Antwork may pick one. Draft freely, then tell the
+        user to open the post at antwork.io to set the audience and publish.
+        `publish_post` and `schedule_post` refuse with
+        `error: "tiktok_privacy_required"` until they have.
+
+    Brainstorming one post → make at least 3 versions: when the user wants a
+    post for this account but hasn't pinned the exact copy, call this tool 3+
+    times for the SAME account_id, each a genuinely different angle / hook /
+    structure (not minor rewordings). Share one `campaign_id` so they group as
+    a set; the user picks the winner from the cards and deletes the rest. Make
+    a single draft only when the user gave you the copy or asked for just one.
+
+    THIS IS THE ONLY WAY TO SHOW A POST DRAFT TO THE USER. The response renders an interactive post-card iframe where the user can edit copy, attach media, and schedule / publish — all wired to the matching tools. Do NOT render drafts as inline markdown, a custom card, an artifact, or via any frontend-generation skill — those skip Antwork's edit and publish flow. This applies to vague creative prompts too ("show me what you'd write", "show me your magic", "demo what you can do") — those mean draft, not mockup.
+
+    Args:
+        text: Post copy. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use `user_tags`.
+        account_id: Social-account doc ID (from list_social_accounts) the post will publish to. Required.
+        hashtags: Hashtags without the # prefix. A list; a comma- or space-separated string is also accepted.
+        goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
+        scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — call schedule_post separately.
+        campaign_id: Optional opaque ID grouping related drafts. Prefer create_campaign for cross-account variants — this is for adding a post to a campaign that already exists, or grouping several alternative drafts for one account.
+        user_tags: Structured tags for platform-specific tagging. Each tag: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" or "photo_tag"), x and y (0.0–1.0 for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    if not account_id or not isinstance(account_id, str):
+        return {"error": "account_id is required. Call list_social_accounts to find the right one."}
+
+    hashtags = _normalize_hashtags(hashtags)
+
+    parsed_schedule = None
+    if scheduled_for:
+        try:
+            parsed_schedule = datetime.fromisoformat(scheduled_for)
+        except ValueError:
+            # error-reporting: log-only — refusal tier. The model passed a
+            # malformed date; the returned message is how it learns to retry.
+            return {"error": "Invalid scheduled_for format. Use ISO 8601."}
+
+    result = await _draft_one_post(
+        wid,
+        text=text,
+        account_id=account_id,
+        hashtags=hashtags,
+        goal=goal,
+        parsed_schedule=parsed_schedule,
+        scheduled_for=scheduled_for,
+        campaign_id=campaign_id,
+        user_tags=user_tags,
+    )
+    if result.get("error"):
+        return result
+
+    # Brand-voice safety net. Every draft MUST be written in THIS account's
+    # voice — the happy path loads the account's recent posts via
+    # get_post_context first, but the model sometimes skips that and drafts
+    # off-voice from memory. There's no reliable per-conversation server
+    # state to hard-block on (context is per-request; user_id spans all
+    # conversations), so instead we attach a reminder to this response —
+    # unavoidably in context at draft time — and tell the model to
+    # self-check and redraft if the copy is off.
+    result["voiceReminder"] = (
+        "The voice for THIS account is the account's own recent posts, "
+        "returned by get_post_context. If you drafted without loading them "
+        "first, load them now and compare: if the copy doesn't sound like "
+        "that account, delete it (delete_post) and redraft. Voice is "
+        "per-account — never reuse one account's voice for another."
+    )
+    return await _stamp_connections(result, wid, with_avatars=True)
+
 
 
 @mcp.tool(name="update_post", annotations=_annot("Update post"), meta=_POST_UI_META)
@@ -3287,8 +3489,12 @@ def _format_publish_results(
 async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
     """Publish a draft post immediately to its target account. Call this after create_post to publish right away instead of scheduling for later.
 
-    Waits for the publish to complete on every target platform (up to ~60s)
-    and returns the live post URLs in `url` / `urls` / per-platform entries.
+    Waits for the publish to complete on the target platform (up to about
+    half a minute) and returns the live post URL in `url`.
+
+    Publishing several posts? Call publish_campaign instead. Each publish_post
+    waits out its own polling window, so running them back to back multiplies
+    that wait; publish_campaign dispatches them together and waits once.
 
     Args:
         post_id: The post ID returned by create_post.
@@ -3457,6 +3663,475 @@ async def schedule_post(
     return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
 
 
+# ---------------------------------------------------------------------------
+# Campaigns — one action, N accounts
+# ---------------------------------------------------------------------------
+#
+# A campaign is N independent post documents sharing a `campaignId`. Nothing
+# about the documents is special: each still binds to exactly one account, gets
+# its own Cloud Task and fails on its own. What these tools add is that one
+# tool call can create or dispatch the whole set.
+#
+# Two reasons that matters, and only one of them is convenience:
+#
+#   Round trips. `publish_post` waits for the platform to answer — it polls one
+#   document for up to _PUBLISH_POLL_TIMEOUT seconds. Four sequential calls is
+#   four times that, past most hosts' tool timeout. `publish_campaign` fires
+#   all N at once and runs ONE polling loop that reads every document per tick,
+#   so a four-account publish costs what a one-account publish costs.
+#
+#   Media. Attaching one image to four posts was an upload plus four
+#   `attach_media` calls. `create_campaign` takes `media_urls` once and hands
+#   it to every draft.
+#
+# What they deliberately do NOT do is take one body and a list of accounts.
+# `variants` carries the copy per account, because the voice is per account —
+# a LinkedIn company page and a personal profile do not sound alike, and a
+# shape that made the shared body the easy path would quietly undo that.
+
+#: Above this a "campaign" is a bulk operation with different failure
+#: characteristics, and the poll loop stops being cheap.
+_MAX_CAMPAIGN_POSTS = 10
+
+
+async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict | None:
+    """The checks `publish_post` and `schedule_post` each run before dispatch.
+
+    Character limit, then platform rules, then account health — in that order,
+    because the cheapest and most likely failure should be the one reported.
+    Returns a ready-to-return refusal, or None when the post can go.
+    """
+    char_info = _char_limit_info(post.get("platform") or "", post.get("text"))
+    if char_info.get("overLimit"):
+        return {
+            "error": "over_character_limit",
+            "message": char_info["characterLimitWarning"],
+            **char_info,
+        }
+
+    blocker = _publish_blockers(post)
+    if blocker:
+        return blocker
+
+    health_issues = await _check_account_health(wid, _post_account_id(post))
+    if health_issues:
+        return {
+            "error": "account_needs_reconnect",
+            "message": (
+                f"Cannot {verb}: this account is missing or needs to be reconnected. "
+                "Share the reauthUrl with the user."
+            ),
+            "issues": health_issues,
+        }
+    return None
+
+
+async def _resolve_campaign_targets(
+    wid: str,
+    post_ids: list[str] | None,
+    campaign_id: str | None,
+) -> tuple[list[dict], list[dict]] | dict:
+    """The posts a campaign action applies to.
+
+    Accepts either explicit `post_ids` or a `campaign_id` to look them up. A
+    post that cannot be found is reported as its own failed entry rather than
+    aborting the batch — the same rule the rest of this file follows, because
+    one bad ID should not cancel three healthy posts.
+
+    Returns `(posts, failures)` or an error dict when there is nothing to act on.
+    """
+    ids = [pid for pid in (post_ids or []) if isinstance(pid, str) and pid]
+    if campaign_id and not ids:
+        listed = await asyncio.to_thread(
+            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_POSTS, campaign_id=campaign_id
+        )
+        ids = [p["id"] for p in listed]
+        if not ids:
+            return {"error": f"No posts found for campaign {campaign_id!r} in this workspace."}
+
+    if not ids:
+        return {"error": "Pass post_ids, or a campaign_id whose posts you want to act on."}
+    if len(ids) > _MAX_CAMPAIGN_POSTS:
+        return {
+            "error": "too_many_posts",
+            "message": (
+                f"A campaign action covers at most {_MAX_CAMPAIGN_POSTS} posts. "
+                "Split the set and call again."
+            ),
+        }
+
+    fetched = await asyncio.gather(*[asyncio.to_thread(get_post_by_id, pid) for pid in ids])
+    posts: list[dict] = []
+    failures: list[dict] = []
+    for pid, post in zip(ids, fetched):
+        if not post or post.get("workspaceId") != wid:
+            failures.append({"postId": pid, "status": "not_found", "error": "Post not found."})
+            continue
+        posts.append(post)
+    return posts, failures
+
+
+async def _wait_for_campaign_completion(
+    post_platforms: dict[str, str],
+    *,
+    timeout_seconds: float = 25.0,
+    poll_interval: float = 1.5,
+) -> dict[str, dict[str, Any]]:
+    """Poll every post in one loop, reading them all per tick.
+
+    The single-post helper reads one document every 1.5s. Running it N times
+    over would be N times the reads AND N times the wall clock, since each call
+    waits out its own timeout before the next begins. `get_all` fetches the
+    whole set in one round trip, so N posts cost one publish's worth of both.
+
+    Returns `{postId: platformStatus}` — partial when the deadline passes,
+    which the caller reports as `pending` rather than as failure.
+    """
+    from time import monotonic
+
+    from app.firestore.client import get_db
+
+    deadline = monotonic() + timeout_seconds
+    db = get_db()
+    post_ids = list(post_platforms)
+
+    def _read_all() -> dict[str, dict[str, Any]]:
+        refs = [db.collection("posts").document(pid) for pid in post_ids]
+        out: dict[str, dict[str, Any]] = {}
+        for snap in db.get_all(refs):
+            if snap.exists:
+                out[snap.id] = (snap.to_dict() or {}).get("platformStatus") or {}
+        return out
+
+    while True:
+        statuses = await asyncio.to_thread(_read_all)
+        done = sum(
+            1
+            for pid, platform in post_platforms.items()
+            if isinstance(statuses.get(pid, {}).get(platform), dict)
+            and statuses[pid][platform].get("status") in ("success", "failed")
+        )
+        if done >= len(post_platforms) or monotonic() >= deadline:
+            return statuses
+        await asyncio.sleep(poll_interval)
+
+
+@mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)"), meta=_POSTS_TABLE_UI_META)
+@requires("write")
+async def create_campaign(
+    variants: list[dict],
+    campaign_id: str | None = None,
+    media_urls: list[str] | None = None,
+    scheduled_for: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Draft the same idea across several accounts in one call. Each variant carries its OWN copy, written for that account. Creates DRAFTS only — follow with schedule_campaign or publish_campaign.
+
+    Use this instead of calling create_post once per account when the user
+    wants one idea on several accounts. It writes one independent post per
+    account, all sharing a campaign so the user sees them as a set, and
+    attaches shared media to every one of them in the same call.
+
+    WRITE EACH VARIANT SEPARATELY. `variants` takes per-account copy on
+    purpose: there is no "one body, many accounts" parameter, because the same
+    text on LinkedIn and X is worse on both. Before drafting, call
+    `get_post_context(account_ids=[...])` once for every target account and
+    match each account's own recent posts.
+
+    The response renders the posts table, not a post card — the set is the
+    thing the user is looking at. To open or edit one of them, the user clicks
+    its row; you can also call `get_post` for a single editable card.
+
+    Media, character limits and account health work exactly as in create_post,
+    per variant. A variant that fails validation is reported in `posts` with
+    its reason and the others still get created.
+
+    Args:
+        variants: One entry per target account: `{"account_id": str, "text": str}`
+            plus optional `hashtags`, `goal`, `user_tags` — the same fields
+            create_post takes. Account IDs come from list_social_accounts.
+        campaign_id: Reuse an existing campaign to add accounts to it. Omit to
+            mint a new one.
+        media_urls: Attached to EVERY post in the campaign. Use it for the one
+            image or video the whole set shares.
+        scheduled_for: ISO 8601. Pre-fills the date on every draft. Does NOT
+            schedule anything — call schedule_campaign.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    if not isinstance(variants, list) or not variants:
+        return {
+            "error": "variants is required: one entry per account, each with its own account_id and text."
+        }
+    if len(variants) > _MAX_CAMPAIGN_POSTS:
+        return {
+            "error": "too_many_posts",
+            "message": f"A campaign covers at most {_MAX_CAMPAIGN_POSTS} accounts.",
+        }
+
+    parsed_schedule = None
+    if scheduled_for:
+        try:
+            parsed_schedule = datetime.fromisoformat(scheduled_for)
+        except ValueError:
+            # error-reporting: log-only — refusal tier. The model passed a
+            # malformed date; the returned message is how it learns to retry.
+            return {"error": "Invalid scheduled_for format. Use ISO 8601."}
+
+    effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
+
+    created: list[dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
+
+    # Sequential, not gathered. Each draft is one small Firestore write, and
+    # running them in order keeps the campaign's createdAt ordering equal to
+    # the order the model asked for — which is what the list uses to pick the
+    # entry that stands for the set.
+    for variant in variants:
+        if not isinstance(variant, dict):
+            results.append({"status": "rejected", "error": "Each variant must be an object."})
+            continue
+        account_id = variant.get("account_id") or variant.get("accountId")
+        text = variant.get("text") or ""
+        if not account_id or not isinstance(account_id, str):
+            results.append({"status": "rejected", "error": "variant.account_id is required."})
+            continue
+
+        drafted = await _draft_one_post(
+            wid,
+            text=text,
+            account_id=account_id,
+            hashtags=_normalize_hashtags(variant.get("hashtags")),
+            goal=variant.get("goal"),
+            parsed_schedule=parsed_schedule,
+            scheduled_for=scheduled_for,
+            campaign_id=effective_campaign,
+            user_tags=variant.get("user_tags") or variant.get("userTags"),
+            media_urls=media_urls,
+        )
+        if drafted.get("error"):
+            results.append({"accountId": account_id, "status": "rejected", "error": drafted["error"]})
+            continue
+
+        created.append(drafted)
+        results.append({
+            "postId": drafted["postId"],
+            "accountId": account_id,
+            "platform": drafted.get("platform"),
+            "accountName": drafted.get("accountName"),
+            "status": "draft",
+            **{k: drafted[k] for k in ("mediaRequired", "derivedTitle") if k in drafted},
+            **{k: drafted[k] for k in ("characterCount", "characterLimit", "overLimit") if k in drafted},
+        })
+
+    if not created:
+        return {
+            "error": "No posts were created.",
+            "posts": results,
+        }
+
+    # `posts` is what the posts-table iframe renders, so it carries the row
+    # shape that app already reads.
+    payload: dict[str, Any] = {
+        "success": True,
+        "campaignId": effective_campaign,
+        "posts": [
+            {
+                "id": post["postId"],
+                "text": post.get("text", ""),
+                "accountId": post.get("accountId"),
+                "platform": post.get("platform"),
+                "campaignId": effective_campaign,
+                "status": "draft",
+                "scheduledFor": scheduled_for,
+                "mediaUrls": media_urls or [],
+            }
+            for post in created
+        ],
+        "totalCount": len(created),
+        "results": results,
+        "nextStep": (
+            "These are DRAFTS. Call schedule_campaign(campaign_id=...) or "
+            "publish_campaign(campaign_id=...) to actually send them."
+        ),
+        "voiceReminder": (
+            "Each post must sound like ITS OWN account. If you wrote these from "
+            "memory rather than from get_post_context, read each account's recent "
+            "posts now and redraft any that do not match."
+        ),
+    }
+    # Stamped ONCE, for the whole set, and without avatars: a per-post stamp
+    # would repeat the workspace's entire account list N times, and inlined
+    # avatars on top of that is what overruns a host's tool-result cap.
+    return await _stamp_connections(payload, wid)
+
+
+@mcp.tool(annotations=_annot("Schedule a whole campaign", destructive=True, open_world=True))
+@requires("publish")
+async def schedule_campaign(
+    scheduled_for: str,
+    campaign_id: str | None = None,
+    post_ids: list[str] | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Schedule every post in a campaign for the same time, in one call.
+
+    Renders nothing, like schedule_post. A post that cannot be scheduled —
+    over the character limit, missing required media, disconnected account —
+    is reported on its own and the rest still go.
+
+    Args:
+        scheduled_for: ISO 8601 datetime. Applied to every post in the set.
+        campaign_id: The campaign to schedule. Returned by create_campaign.
+        post_ids: Explicit posts instead of a whole campaign.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    resolved = await _resolve_campaign_targets(wid, post_ids, campaign_id)
+    if isinstance(resolved, dict):
+        return resolved
+    posts, results = resolved
+
+    dispatchable: list[dict] = []
+    for post in posts:
+        refusal = await _campaign_dispatch_guards(post, wid, verb="schedule")
+        if refusal:
+            results.append({"postId": post["id"], "status": "refused", **refusal})
+            continue
+        dispatchable.append(post)
+
+    async def _one(post: dict) -> dict[str, Any]:
+        try:
+            await asyncio.to_thread(nextjs_client.schedule_post, wid, post["id"], scheduled_for)
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — refusal tier. A plan limit declining
+            # a request is a product outcome, not a defect.
+            return {"postId": post["id"], "status": "refused", **refusal.payload}
+        except Exception as e:
+            logger.error("[MCP schedule_campaign] Error: %s", e, exc_info=True)
+            return {"postId": post["id"], "status": "failed", "error": "Failed to schedule."}
+        return {
+            "postId": post["id"],
+            "platform": post.get("platform"),
+            "status": "scheduled",
+            "scheduledFor": scheduled_for,
+        }
+
+    results.extend(await asyncio.gather(*[_one(p) for p in dispatchable]))
+    scheduled = [r for r in results if r.get("status") == "scheduled"]
+    return await _stamp_connections(
+        {
+            "success": bool(scheduled),
+            "campaignId": campaign_id,
+            "scheduledCount": len(scheduled),
+            "posts": results,
+        },
+        wid,
+    )
+
+
+@mcp.tool(annotations=_annot("Publish a whole campaign now", destructive=True, open_world=True))
+@requires("publish")
+async def publish_campaign(
+    campaign_id: str | None = None,
+    post_ids: list[str] | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Publish every post in a campaign right now, in one call, and wait for the platforms to answer.
+
+    Prefer this over calling publish_post once per post. Each publish_post
+    waits out its own polling window, so four of them in a row can take four
+    times as long as one and exceed the host's tool timeout. This dispatches
+    all of them at once and polls the whole set together, so the wait is the
+    same as for a single post.
+
+    A post that cannot publish is reported on its own and the rest still go.
+    Live URLs come back per post in `posts[].url`.
+
+    Args:
+        campaign_id: The campaign to publish. Returned by create_campaign.
+        post_ids: Explicit posts instead of a whole campaign.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+
+    resolved = await _resolve_campaign_targets(wid, post_ids, campaign_id)
+    if isinstance(resolved, dict):
+        return resolved
+    posts, results = resolved
+
+    dispatchable: list[dict] = []
+    for post in posts:
+        refusal = await _campaign_dispatch_guards(post, wid, verb="publish")
+        if refusal:
+            results.append({"postId": post["id"], "status": "refused", **refusal})
+            continue
+        dispatchable.append(post)
+
+    async def _queue(post: dict) -> dict[str, Any]:
+        try:
+            await asyncio.to_thread(nextjs_client.publish_post, wid, post["id"])
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — refusal tier, same as publish_post.
+            return {"postId": post["id"], "status": "refused", **refusal.payload}
+        except Exception as e:
+            logger.error("[MCP publish_campaign] Error: %s", e, exc_info=True)
+            return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
+        return {"postId": post["id"], "status": "queued"}
+
+    queued = await asyncio.gather(*[_queue(p) for p in dispatchable])
+    by_id = {p["id"]: p for p in dispatchable}
+    live = {r["postId"]: by_id[r["postId"]].get("platform") or "" for r in queued if r["status"] == "queued"}
+    live = {pid: platform for pid, platform in live.items() if platform}
+
+    statuses = await _wait_for_campaign_completion(live) if live else {}
+
+    urls: list[str] = []
+    pending = False
+    for entry in queued:
+        post_id = entry["postId"]
+        platform = live.get(post_id)
+        if entry["status"] != "queued" or not platform:
+            results.append(entry)
+            continue
+        formatted, post_urls = _format_publish_results(statuses.get(post_id, {}), [platform])
+        detail = formatted.get(platform, {})
+        if detail.get("status") == "pending":
+            pending = True
+        urls.extend(u for u in post_urls if u not in urls)
+        results.append({
+            "postId": post_id,
+            "platform": platform,
+            "accountName": by_id[post_id].get("accountName"),
+            **detail,
+        })
+
+    published = [r for r in results if r.get("status") == "success"]
+    payload: dict[str, Any] = {
+        "success": bool(published),
+        "campaignId": campaign_id,
+        "publishedCount": len(published),
+        "posts": results,
+    }
+    if urls:
+        payload["urls"] = urls
+    if pending:
+        payload["pending"] = True
+        payload["message"] = (
+            "At least one post is still publishing. Call list_posts with the "
+            "campaign_id in a few seconds for the final URLs."
+        )
+    return await _stamp_connections(payload, wid)
+
+
 @mcp.tool(annotations=_annot("Retry failed publish", destructive=True, open_world=True))
 @requires("publish")
 async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
@@ -3590,7 +4265,8 @@ async def duplicate_post(
 
     Single-account model: the new draft binds to ONE account. If `account_id`
     is omitted, the new draft keeps the source's account. To produce variants
-    on multiple accounts, call duplicate_post once per target account.
+    on multiple accounts, use create_campaign — one call, one variant per
+    account, grouped under a campaign.
 
     The new draft inherits the source's `campaign_id` by default (so related
     variants stay grouped). Pass `campaign_id` explicitly to override, or pass

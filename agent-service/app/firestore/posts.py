@@ -98,28 +98,60 @@ def _normalize_platform_status(raw: dict[str, Any] | None) -> dict[str, Any]:
     return out
 
 
+def _sort_key(data: dict[str, Any]) -> float:
+    """`scheduledFor` as a sortable number, for the campaign path's Python sort."""
+    value = data.get("scheduledFor")
+    seconds = getattr(value, "timestamp", None)
+    if callable(seconds):
+        try:
+            return float(seconds())
+        except (TypeError, ValueError, OSError):
+            # error-reporting: log-only — an unset or malformed scheduledFor
+            # sorts last. Nothing to fix in our code; the caller still gets
+            # the post.
+            return 0.0
+    return 0.0
+
+
 def get_workspace_posts(
     workspace_id: str,
     *,
     limit: int = 50,
     status: str | None = None,
+    campaign_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """Retrieve recent posts for a workspace.
 
     Includes the bound mediaUrls (with Firebase tokens) + inlined previews so
     the posts-table iframe can render attached media on the first paint of
     the detail modal without waiting for a `get_post` round-trip.
+
+    `campaign_id` retrieves one fan-out: the N posts a single send produced.
+    It deliberately queries on `campaignId` ALONE and applies the workspace
+    check in Python. Adding `workspaceId` and the `scheduledFor` ordering to
+    the query would need a composite index, and an index this file declares
+    but `firestore.indexes.json` does not is what aborts the next deploy. A
+    campaign is a handful of documents, so sorting them here costs nothing.
     """
     from app.storage.firebase_storage import ensure_firebase_token
 
     db = get_db()
-    query = db.collection("posts").where(filter=FieldFilter("workspaceId", "==", workspace_id))
 
-    if status:
-        query = query.where(filter=FieldFilter("status", "==", status))
-
-    query = query.order_by("scheduledFor", direction="DESCENDING").limit(limit)
-    docs = query.stream()
+    if campaign_id:
+        query = db.collection("posts").where(filter=FieldFilter("campaignId", "==", campaign_id))
+        if status:
+            query = query.where(filter=FieldFilter("status", "==", status))
+        docs = [d for d in query.stream() if (d.to_dict() or {}).get("workspaceId") == workspace_id]
+        docs.sort(key=lambda d: _sort_key(d.to_dict() or {}), reverse=True)
+        docs = docs[:limit]
+    else:
+        query = db.collection("posts").where(
+            filter=FieldFilter("workspaceId", "==", workspace_id)
+        )
+        if status:
+            query = query.where(filter=FieldFilter("status", "==", status))
+        query = query.order_by("scheduledFor", direction="DESCENDING").limit(limit)
+        docs = query.stream()
 
     posts = []
     for doc in docs:
