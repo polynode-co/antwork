@@ -4120,8 +4120,7 @@
       "searchCommunity": "Buscar una comunidad...",
       "shareWithFollowers": "Compartir con seguidores",
       "tooltips": {
-        "publishPost": "Los posts son imágenes estáticas o contenido de texto. Usa esto para publicaciones regulares en redes sociales.",
-        "publishReelShort": "Los Reels/Shorts son videos verticales optimizados para visualización móvil. Usa esto para contenido de video.",
+        "publishPost": "Una publicación por cuenta. Cada plataforma decide el formato a partir de lo que adjuntas: un vídeo vertical se convierte en Reel o Short por sí solo.",
         "pinterestBoard": "Los tableros organizan tus pins por tema o categoría, como carpetas para tu contenido. Selecciona un tablero existente o crea uno nuevo.",
         "pinterestPinTitle": "Agrega un título descriptivo para ayudar a los usuarios a encontrar tu pin (máx. 100 caracteres, SEO-friendly). Esto es opcional pero recomendado.",
         "tiktokPrivacyFollowers": "Solo quienes te siguen pueden ver tu vídeo.",
@@ -4161,7 +4160,6 @@
       "noAccountsConnected": "Conecta una cuenta social y aparecerá aquí como destino de publicación.",
       "goToSocials": "Conectar cuentas sociales",
       "publishPost": "Publicando como",
-      "publishReelShort": "Publicando como (reel/short)",
       "chooseDateTime": "Elegir Fecha/Hora",
       "loadDraft": "Cargar Borrador",
       "loading": "Cargando...",
@@ -4171,14 +4169,15 @@
       "now": "Ahora",
       "whenToPublish": "Cuándo publicar",
       "postNow": "Publicar Ahora",
-      "reelNeedsVideo": "Esta cuenta necesita un vídeo para un reel o short.",
       "whoCanSeeThis": "Quién puede ver esto",
       "tiktokDisclosureSub": "Declara lo que TikTok te obligue a declarar. Déjalo desactivado si no aplica nada.",
       "onePostPerAccount": "Una publicación por cuenta, agrupadas como campaña",
       "scheduleAll": "Programar {count} publicaciones",
       "schedulePartial": "Programar {count} de {total}",
       "postNowAll": "Publicar en {count} cuentas",
-      "postNowPartial": "Publicar en {count} de {total}"
+      "postNowPartial": "Publicar en {count} de {total}",
+      "needsVideo": "Solo vídeo",
+      "needsMedia": "Necesita archivo"
     },
     "sidebar": {
       "preview": "Vista Previa",

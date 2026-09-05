@@ -32,8 +32,6 @@ interface ComposeSidebarProps {
   onPreviewThemeChange: (theme: 'light' | 'dark') => void
   
   // Compose mode selector props
-  composeMode?: 'reels-shorts' | 'posts'
-  onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
   
   // Schedule tab props
   publishMode?: 'now' | 'schedule'
@@ -92,7 +90,6 @@ interface ComposeSidebarProps {
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Callback to report which platforms are in reels section (for validation)
-  onReelsPlatformsChange?: (platforms: string[]) => void
   validationErrors?: string[]
   platformCharacterLimit?: number
   isReadOnly?: boolean
@@ -113,8 +110,6 @@ export function ComposeSidebar({
   socialAccounts,
   previewTheme,
   onPreviewThemeChange,
-  composeMode,
-  onComposeModeChange,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -164,7 +159,6 @@ export function ComposeSidebar({
   onYoutubeConfigChange,
   xCommunityConfigs,
   onXCommunityConfigChange,
-  onReelsPlatformsChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   validationErrors = [],
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -441,8 +435,6 @@ export function ComposeSidebar({
                 ? (date, time) => onDateTimeUpdateForPost(post.id, date, time)
                 : onDateTimeUpdate
               }
-              composeMode={composeMode}
-              onComposeModeChange={onComposeModeChange}
               socialAccounts={socialAccounts}
               editPlatforms={editPlatforms}
               onPlatformAdd={onPlatformAdd}
@@ -469,7 +461,6 @@ export function ComposeSidebar({
               onYoutubeConfigChange={onYoutubeConfigChange}
               xCommunityConfigs={xCommunityConfigs}
               onXCommunityConfigChange={onXCommunityConfigChange}
-              onReelsPlatformsChange={onReelsPlatformsChange}
               isReadOnly={isReadOnly}
             />
           </div>

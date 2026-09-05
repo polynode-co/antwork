@@ -10,12 +10,12 @@ import type { SocialAccount } from '@/types/database'
 /**
  * One account, as a choosable card.
  *
- * Shared by both destination pickers on the compose rail. They ask the same
- * question — which account does this go to — and used to answer it in two
- * different visual languages: this card for posts, and a dimmed circular
- * avatar for reels/shorts, where selection was carried by opacity alone. An
- * unselected account at 40% reads as *disabled*, not as "not this one", and
- * the name under it was truncated to 60px.
+ * One card per connected account, in one list. There were two pickers — posts
+ * and reels/shorts — answering the same question, which account does this go
+ * to, in two visual languages; and the split itself turned out to be fiction,
+ * since no platform lets you choose the format (see the note on
+ * `postAccounts` in compose-actions). What the reels list did carry, and this
+ * card carries instead, is the requirement: TikTok and YouTube need a video.
  *
  * Sizes are in explicit px, not Tailwind's rem scale: the app sets
  * html { font-size: 14px }, so every rem utility renders at 7/8 of its nominal
@@ -28,6 +28,7 @@ export function AccountChoiceCard({
   disabled,
   invalid,
   invalidLabel,
+  note,
   onSelect,
 }: {
   account: SocialAccount
@@ -40,6 +41,15 @@ export function AccountChoiceCard({
    */
   invalid?: boolean
   invalidLabel?: string
+  /**
+   * What this platform needs before it can publish — "Video only" for TikTok
+   * and YouTube, "Needs media" for Instagram and Pinterest.
+   *
+   * Shown whether or not the account is selected, because the point is to be
+   * readable BEFORE you pick it. The reels/shorts list used to imply this by
+   * existing; on one list it has to be said.
+   */
+  note?: string
   onSelect: () => void
 }) {
   const name = account.accountName || account.platform
@@ -93,6 +103,16 @@ export function AccountChoiceCard({
         {handle && (
           <span className="font-mono text-[10px] text-ink-muted truncate max-w-[160px]">
             {handle}
+          </span>
+        )}
+        {note && (
+          <span
+            className={cn(
+              'font-mono text-[9px] uppercase tracking-[0.1em] truncate max-w-[160px]',
+              showsFault ? 'text-danger' : 'text-ink-faint'
+            )}
+          >
+            {note}
           </span>
         )}
       </span>

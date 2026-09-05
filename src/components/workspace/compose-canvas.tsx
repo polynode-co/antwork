@@ -95,8 +95,6 @@ interface ComposeCanvasProps {
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
   onScheduledDateChange?: (date: string) => void
   onScheduledTimeChange?: (time: string) => void
-  composeMode?: 'reels-shorts' | 'posts'
-  onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -337,8 +335,6 @@ export function ComposeCanvas({
   onPublishModeChange,
   onScheduledDateChange,
   onScheduledTimeChange,
-  composeMode,
-  onComposeModeChange,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -515,15 +511,6 @@ export function ComposeCanvas({
   const handleValidationChange = React.useCallback((hasErrors: boolean) => {
     setIsContentValid(!hasErrors)
     onValidationChangeRef.current?.(!hasErrors)
-  }, [])
-
-  // Track which platforms are in the reels/shorts section
-  // This is reported by ComposeActions which knows the user's section selection
-  const [reelsPlatforms, setReelsPlatforms] = React.useState<string[]>([])
-
-  // Stable callback for reels platforms changes
-  const handleReelsPlatformsChange = React.useCallback((platforms: string[]) => {
-    setReelsPlatforms(platforms)
   }, [])
 
   // Document-level paste listener — intercept pasted images from anywhere on the
@@ -1312,7 +1299,6 @@ export function ComposeCanvas({
                   socialAccounts={socialAccounts}
                   onValidationChange={handleValidationChange}
                   onPlatformValidationsChange={setPlatformValidations}
-                  reelsPlatforms={reelsPlatforms}
                   pinterestBoardIds={pinterestBoardIds}
                   tiktokConfigs={tiktokConfigs}
                   forkedTexts={forkedTexts}
@@ -1343,8 +1329,6 @@ export function ComposeCanvas({
           selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
           previewTheme={previewTheme}
           onPreviewThemeChange={setPreviewTheme}
-          composeMode={composeMode}
-          onComposeModeChange={onComposeModeChange}
           publishMode={publishMode}
           scheduledDate={scheduledDate}
           scheduledTime={scheduledTime}
@@ -1383,7 +1367,6 @@ export function ComposeCanvas({
           onYoutubeConfigChange={onYoutubeConfigChange}
           xCommunityConfigs={xCommunityConfigs}
           onXCommunityConfigChange={onXCommunityConfigChange}
-          onReelsPlatformsChange={handleReelsPlatformsChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -1437,8 +1420,6 @@ export function ComposeCanvas({
                   selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
                   previewTheme={previewTheme}
                   onPreviewThemeChange={setPreviewTheme}
-                  composeMode={composeMode}
-                  onComposeModeChange={onComposeModeChange}
                   publishMode={publishMode}
                   scheduledDate={scheduledDate}
                   scheduledTime={scheduledTime}
@@ -1477,7 +1458,6 @@ export function ComposeCanvas({
                   onYoutubeConfigChange={onYoutubeConfigChange}
                   xCommunityConfigs={xCommunityConfigs}
                   onXCommunityConfigChange={onXCommunityConfigChange}
-                  onReelsPlatformsChange={handleReelsPlatformsChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'

@@ -4042,7 +4042,6 @@
       "noAccountsConnected": "Connect a social account and it becomes a publishing target here.",
       "goToSocials": "Connect social accounts",
       "publishPost": "Posting as",
-      "publishReelShort": "Posting as (reel/short)",
       "chooseDateTime": "Choose Date/Time",
       "loadDraft": "Load Draft",
       "loading": "Loading...",
@@ -4103,8 +4102,7 @@
       "searchCommunity": "Search for a community...",
       "shareWithFollowers": "Share with followers",
       "tooltips": {
-        "publishPost": "Posts are static images or text content. Use this for regular social media posts.",
-        "publishReelShort": "Reels/Shorts are vertical videos optimized for mobile viewing. Use this for video content.",
+        "publishPost": "One post per account. Each platform decides the format from what you attach — a vertical video becomes a Reel or a Short on its own.",
         "pinterestBoard": "Boards organize your pins by theme or topic, like folders for your content. Select an existing board or create a new one.",
         "pinterestPinTitle": "Add a descriptive title to help users find your pin (max 100 characters, SEO-friendly). This is optional but recommended.",
         "tiktokPrivacyFollowers": "Only people who follow you can view your video.",
@@ -4134,14 +4132,15 @@
         "currentlyPosting": "Please wait while post is being published",
         "postIsScheduled": "Unschedule the post first to make changes"
       },
-      "reelNeedsVideo": "This account needs a video for a reel or short.",
       "whoCanSeeThis": "Who can see this",
       "tiktokDisclosureSub": "Declare anything TikTok requires you to declare. Leave off if none apply.",
       "onePostPerAccount": "One post per account, grouped as a campaign",
       "scheduleAll": "Schedule {count} posts",
       "schedulePartial": "Schedule {count} of {total}",
       "postNowAll": "Post to {count} accounts",
-      "postNowPartial": "Post to {count} of {total}"
+      "postNowPartial": "Post to {count} of {total}",
+      "needsVideo": "Video only",
+      "needsMedia": "Needs media"
     },
     "sidebar": {
       "preview": "Preview",

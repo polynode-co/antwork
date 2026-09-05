@@ -29,6 +29,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { TikTokPostConfig, TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedButtonClass } from '@/components/ui/raised-button'
@@ -70,8 +71,6 @@ interface ComposeActionsProps {
   onEditDateChange?: (date: string) => void
   onEditTimeChange?: (time: string) => void
   onDateTimeUpdate?: (date: string, time: string) => void
-  composeMode?: 'reels-shorts' | 'posts'
-  onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
   // Platform selection props
   socialAccounts?: SocialAccount[]
   editPlatforms?: string[]
@@ -108,7 +107,6 @@ interface ComposeActionsProps {
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }> // accountId -> config
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Callback to report which platforms are in reels section (for validation)
-  onReelsPlatformsChange?: (platforms: string[]) => void
   isReadOnly?: boolean
 }
 
@@ -138,9 +136,7 @@ export function ComposeActions({
   onEditTimeChange,
   onDateTimeUpdate,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  composeMode: _composeMode,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onComposeModeChange: _onComposeModeChange,
   socialAccounts = [],
   editPlatforms = [],
   onPlatformAdd,
@@ -177,7 +173,6 @@ export function ComposeActions({
   xCommunityConfigs = {},
   onXCommunityConfigChange,
   // Reels platforms callback
-  onReelsPlatformsChange,
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
@@ -188,17 +183,6 @@ export function ComposeActions({
   // Derive read-only state from review decision or external prop (e.g. scheduled posts)
   const isReadOnly = reviewDecision != null || isReadOnlyProp
   
-  // Which section each selected account sits in. Facebook and Instagram can
-  // publish either a feed post or a reel, so the section is a real choice the
-  // user makes per account — it is not derivable from the platform.
-  //
-  // This used to be one global `lastSelectedSection` plus ~90 lines of
-  // heuristics inferring where Facebook and Instagram belonged from what else
-  // was selected. That reasoning only worked because exactly one account could
-  // be selected at a time; with several it has to guess, and the guesses
-  // contradict each other (a selected TikTok forced every Instagram into
-  // reels, whether or not the user put it there).
-  const [sectionByAccount, setSectionByAccount] = React.useState<Record<string, 'post' | 'reels'>>({})
   
   // Pinterest boards state - initialize from localStorage if available
   const [pinterestBoards, setPinterestBoards] = React.useState<Record<string, Array<{ id: string; name: string }>>>(() => {
@@ -216,46 +200,24 @@ export function ComposeActions({
   })
   const [loadingBoards, setLoadingBoards] = React.useState<Record<string, boolean>>({})
   
-  // Filter accounts for posts (exclude TikTok and YouTube)
-  const postAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => 
-      !['tiktok', 'youtube'].includes(account.platform.toLowerCase())
-    )
-  }, [socialAccounts])
-
-  // Filter accounts for reels/shorts (Facebook, Instagram, TikTok, YouTube)
-  const reelsShortsAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => 
-      ['facebook', 'instagram', 'tiktok', 'youtube'].includes(account.platform.toLowerCase())
-    )
-  }, [socialAccounts])
-
-  /** Default section for an account the user has not placed explicitly. */
-  const sectionFor = React.useCallback(
-    (accountId: string): 'post' | 'reels' => {
-      const explicit = sectionByAccount[accountId]
-      if (explicit) return explicit
-      const account = socialAccounts.find(acc => acc.id === accountId)
-      const platform = account?.platform.toLowerCase() ?? ''
-      return ['tiktok', 'youtube'].includes(platform) ? 'reels' : 'post'
-    },
-    [sectionByAccount, socialAccounts]
-  )
-
-  const selectedPostPlatforms = React.useMemo(
-    () => editPlatforms.filter(id => sectionFor(id) === 'post'),
-    [editPlatforms, sectionFor]
-  )
-
-  const selectedReelsShortsPlatforms = React.useMemo(
-    () => editPlatforms.filter(id => sectionFor(id) === 'reels'),
-    [editPlatforms, sectionFor]
-  )
-
-  // Report reels platforms to parent for validation
-  React.useEffect(() => {
-    onReelsPlatformsChange?.(selectedReelsShortsPlatforms)
-  }, [selectedReelsShortsPlatforms, onReelsPlatformsChange])
+  /**
+   * Every connected account, in one list.
+   *
+   * There used to be two — "posting as" and "posting as (reel/short)" — and
+   * the split was fiction. Nothing about it ever reached a publisher: the only
+   * per-account settings that survive to publish time are `postToGrid` and
+   * `publishType`, and the format itself is decided by the platform from the
+   * file. YouTube infers Shorts from aspect ratio and duration ("there is no
+   * Shorts flag in the API", youtube/publisher.ts). Facebook Pages have no
+   * /reels endpoint, so /videos auto-converts. Instagram publishes any video
+   * as REELS regardless, with `share_to_feed` deciding whether it also lands
+   * on the grid. TikTok has one kind of post.
+   *
+   * So the two lists asked the user to make a choice that does not exist, and
+   * cost a per-account placement map to keep coherent once several accounts
+   * could be selected at once.
+   */
+  const postAccounts = socialAccounts
 
   // What the send button will actually do. An account whose copy breaks its
   // own platform's rules is excluded by the server anyway, so previewing the
@@ -275,21 +237,14 @@ export function ComposeActions({
     return t(partial, { count: sendableAccounts.length, total: editPlatforms.length })
   }
 
-  const handlePlatformToggle = (accountId: string, isPostMode: boolean) => {
-    // Multi-select. Clicking an account in the section it already sits in
-    // deselects it; clicking it in the other section moves it there without
-    // changing the selection. Everything else is left alone — a send can
-    // target several accounts at once, each producing its own post.
-    const section: 'post' | 'reels' = isPostMode ? 'post' : 'reels'
-    const isSelected = editPlatforms.includes(accountId)
-
-    if (isSelected && sectionFor(accountId) === section) {
+  const handlePlatformToggle = (accountId: string) => {
+    // Multi-select, and that is all it is now: no sections to place an account
+    // into, so no placement to disambiguate.
+    if (editPlatforms.includes(accountId)) {
       onPlatformRemove?.(accountId)
       return
     }
-
-    setSectionByAccount(prev => ({ ...prev, [accountId]: section }))
-    if (!isSelected) onPlatformAdd?.(accountId)
+    onPlatformAdd?.(accountId)
   }
 
 
@@ -376,13 +331,13 @@ export function ComposeActions({
     })
   }, [selectedTiktokAccounts, tiktokCreatorInfo, tiktokInfoLoading, fetchTiktokCreatorInfo])
 
-  // Get selected Instagram accounts in reels section
+  // Instagram's "also show it on the profile grid" toggle. It applies to any
+  // Instagram video, because any Instagram video publishes as a Reel.
   const selectedInstagramReelsAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      const isSelected = selectedReelsShortsPlatforms.includes(account.id)
-      return account.platform.toLowerCase() === 'instagram' && isSelected
+      return account.platform.toLowerCase() === 'instagram' && editPlatforms.includes(account.id)
     })
-  }, [socialAccounts, selectedReelsShortsPlatforms])
+  }, [socialAccounts, editPlatforms])
 
   // Accounts that get the timeline/story publish-type picker.
   //
@@ -394,18 +349,15 @@ export function ComposeActions({
   // video_stories endpoints, which is its own piece of work.
   const selectedInstagramFacebookPostAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      const isSelected = selectedPostPlatforms.includes(account.id)
-      return account.platform.toLowerCase() === 'instagram' && isSelected
+      return account.platform.toLowerCase() === 'instagram' && editPlatforms.includes(account.id)
     })
-  }, [socialAccounts, selectedPostPlatforms])
+  }, [socialAccounts, editPlatforms])
 
-  // Get selected YouTube accounts in reels section
   const selectedYoutubeAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      const isSelected = selectedReelsShortsPlatforms.includes(account.id)
-      return account.platform.toLowerCase() === 'youtube' && isSelected
+      return account.platform.toLowerCase() === 'youtube' && editPlatforms.includes(account.id)
     })
-  }, [socialAccounts, selectedReelsShortsPlatforms])
+  }, [socialAccounts, editPlatforms])
 
   // Whether any group below has something to show.
   // Get selected X accounts
@@ -839,7 +791,7 @@ export function ComposeActions({
         />
       )}
 
-      {/* PUBLISH POST Section - Show in both compose and review modes */}
+      {/* DESTINATIONS — one list. See the note on `postAccounts`. */}
       {!hideDestinations && (mode === 'compose' || mode === 'review') && postAccounts.length > 0 && (
         <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="flex items-center gap-2">
@@ -859,31 +811,29 @@ export function ComposeActions({
           </div>
           <div className="flex items-center gap-[12px] flex-wrap">
             {postAccounts.map((account) => {
-              // Check if account is selected in POST section
-              // For Facebook/Instagram, only show as selected if it's in selectedPostPlatforms
-              // AND not in selectedReelsShortsPlatforms (or if reels section has no selections)
-              const accountPlatform = account.platform.toLowerCase()
-              const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
-              const isInReelsAccounts = reelsShortsAccounts.some(acc => acc.id === account.id)
-              
-              let isSelected = false
-              if (isFacebookOrInstagram && isInReelsAccounts) {
-                // For Facebook/Instagram that appear in both sections:
-                // Only show as selected in POST if it's in selectedPostPlatforms AND reels section has no selections
-                const hasReelsSelections = selectedReelsShortsPlatforms.length > 0
-                isSelected = selectedPostPlatforms.includes(account.id) && !hasReelsSelections
-              } else {
-                // For other platforms, check if selected in POST section
-                isSelected = selectedPostPlatforms.includes(account.id)
-              }
-              
+              const isSelected = editPlatforms.includes(account.id)
+              const isValid = platformValidations[account.id] !== false
+              // The requirement the reels list used to imply by existing. It
+              // belongs on the account, because it is a property of the
+              // platform rather than of a destination the user picked.
+              const platform = account.platform.toLowerCase()
+              const required = getRequiredMediaTypes(platform)
+              const requirement = !isMediaRequired(platform)
+                ? undefined
+                : required.length === 1 && required[0] === 'video'
+                  ? t('needsVideo')
+                  : t('needsMedia')
+
               return (
                 <AccountChoiceCard
                   key={account.id}
                   account={account}
                   selected={isSelected}
                   disabled={isReadOnly}
-                  onSelect={() => handlePlatformToggle(account.id, true)}
+                  invalid={isSelected && !isValid}
+                  invalidLabel={requirement}
+                  note={requirement}
+                  onSelect={() => handlePlatformToggle(account.id)}
                 />
               )
             })}
@@ -894,61 +844,6 @@ export function ComposeActions({
             <span className="font-sans text-[12px] text-ink-muted">
               {t('onePostPerAccount')}
             </span>
-          </div>
-        </div>
-      )}
-
-      {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
-      {!hideDestinations && (mode === 'compose' || mode === 'review') && reelsShortsAccounts.length > 0 && (
-        <div className="flex flex-col gap-4 w-full min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] font-bold text-ink-muted uppercase tracking-[0.18em]">{t('publishReelShort')}</span>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-ink-faint cursor-help" />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs bg-paper border border-rule">
-                  <p className="text-sm text-ink-soft">
-                    {t('tooltips.publishReelShort')}
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <div className="flex items-center gap-[12px] flex-wrap">
-            {reelsShortsAccounts.map((account) => {
-              // Check if account is selected in REELS section
-              // For Facebook/Instagram, only show as selected if it's in selectedReelsShortsPlatforms
-              // AND not in selectedPostPlatforms (or if post section has no selections)
-              const accountPlatform = account.platform.toLowerCase()
-              const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
-              const isInPostAccounts = postAccounts.some(acc => acc.id === account.id)
-              
-              let isSelected = false
-              if (isFacebookOrInstagram && isInPostAccounts) {
-                // For Facebook/Instagram that appear in both sections:
-                // Only show as selected in REELS if it's in selectedReelsShortsPlatforms AND post section has no selections
-                const hasPostSelections = selectedPostPlatforms.length > 0
-                isSelected = selectedReelsShortsPlatforms.includes(account.id) && !hasPostSelections
-              } else {
-                // For other platforms, check if selected in REELS section
-                isSelected = selectedReelsShortsPlatforms.includes(account.id)
-              }
-              const isValid = platformValidations[account.id] !== false
-
-              return (
-                <AccountChoiceCard
-                  key={account.id}
-                  account={account}
-                  selected={isSelected}
-                  disabled={isReadOnly}
-                  invalid={!isValid}
-                  invalidLabel={t('reelNeedsVideo')}
-                  onSelect={() => handlePlatformToggle(account.id, false)}
-                />
-              )
-            })}
           </div>
         </div>
       )}

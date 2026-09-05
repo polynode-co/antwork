@@ -133,7 +133,6 @@ export default function ComposePage() {
 
   // Save compose state to localStorage
   const savePersistedState = useCallback((state: {
-    composeMode: 'reels-shorts' | 'posts'
     content: string
     mediaFiles: MediaFile[]
     workspaceMediaUrls: string[]
@@ -202,7 +201,6 @@ export default function ComposePage() {
 
   // Initialize state from localStorage or defaults
   const persistedState = loadPersistedState()
-  const [composeMode, setComposeMode] = useState<'reels-shorts' | 'posts'>(persistedState?.composeMode || 'posts')
   const [content, _setContent] = useState(persistedState?.content || '')
 
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>(() => {
@@ -854,7 +852,6 @@ export default function ComposePage() {
     // Debounce the save
     const timeoutId = setTimeout(() => {
       savePersistedState({
-        composeMode,
         content,
         mediaFiles,
         workspaceMediaUrls,
@@ -874,7 +871,7 @@ export default function ComposePage() {
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -1273,28 +1270,12 @@ export default function ComposePage() {
   }, [draftId, clearPersistedState, refreshPosts, tToasts])
 
 
-  // Clear selected platforms when switching modes if they're incompatible
-  useEffect(() => {
-    setSelectedPlatforms(prev => {
-      const incompatiblePlatforms = prev.filter(platformId => {
-        const account = socialAccounts.find(a => a.id === platformId)
-        if (!account) return false
-        
-        if (composeMode === 'reels-shorts') {
-          // In reels-shorts mode, only allow facebook, instagram, tiktok, youtube
-          return !['facebook', 'instagram', 'tiktok', 'youtube'].includes(account.platform.toLowerCase())
-        } else {
-          // In posts mode, exclude tiktok and youtube
-          return ['tiktok', 'youtube'].includes(account.platform.toLowerCase())
-        }
-      })
-      
-      if (incompatiblePlatforms.length > 0) {
-        return prev.filter(id => !incompatiblePlatforms.includes(id))
-      }
-      return prev
-    })
-  }, [composeMode, socialAccounts]) // Only depend on composeMode and socialAccounts
+  // The effect that used to live here stripped TikTok and YouTube from the
+  // selection whenever `composeMode` was "posts", which was its default and,
+  // once the mode toggle was removed, its permanent value. It only ran on
+  // mount and when the account list loaded, so a TikTok target restored from
+  // localStorage was silently dropped. Both the mode and the two lists it
+  // partitioned are gone.
 
   // Get workspace-specific posts for ComposeCanvas
   const workspacePostsForCanvas = scheduledPosts.filter(p => p.workspaceId === workspaceId)
@@ -1931,8 +1912,6 @@ export default function ComposePage() {
               onPublishModeChange={dirtySetPublishMode}
               onScheduledDateChange={dirtySetScheduledDate}
               onScheduledTimeChange={dirtySetScheduledTime}
-              composeMode={composeMode}
-              onComposeModeChange={setComposeMode}
               pinterestBoardIds={pinterestBoardIds}
               onPinterestBoardChange={handlePinterestBoardChange}
               pinterestPinTitles={pinterestPinTitles}

@@ -28,7 +28,6 @@ interface ValidationBarProps {
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   onPlatformValidationsChange?: (validations: Record<string, boolean>) => void // Callback to report per-platform validation (accountId -> isValid)
   className?: string
-  reelsPlatforms?: string[] // Account IDs of platforms selected in reels/shorts section
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
   // TikTok requires an explicit privacy choice per post; see the check below.
@@ -96,7 +95,6 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
 }
 
 // Stable defaults to avoid infinite re-render loops from useMemo dependency changes
-const STABLE_EMPTY_ARRAY: string[] = []
 const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
@@ -111,7 +109,6 @@ export function ValidationBar({
   onValidationChange,
   onPlatformValidationsChange,
   className,
-  reelsPlatforms = STABLE_EMPTY_ARRAY,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
@@ -243,8 +240,6 @@ export function ValidationBar({
       let mediaValid = true
       let mediaError: string | undefined
 
-      const isInReelsSection = reelsPlatforms.includes(platformId)
-
       // "Nothing attached" and "the wrong thing attached" are different
       // problems and used to read as the same sentence. A YouTube post with one
       // image said "requires a video to be attached" while the bar next to it
@@ -252,14 +247,11 @@ export function ValidationBar({
       // themselves.
       const hasAnyMedia = mediaUrls.length > 0
 
-      if (isInReelsSection) {
-        if (!hasVideo) {
-          mediaValid = false
-          mediaError = hasAnyMedia
-            ? t('requiresVideoWrongMedia', { platform: displayName })
-            : t('requiresVideo', { platform: displayName })
-        }
-      } else if (isMediaRequired(platformName)) {
+      // The media rule comes from the platform, full stop. It used to be
+      // overridden first by "is this account in the reels section", which was
+      // the user answering a question no platform asks — the format is decided
+      // from the file, not from a list you dropped the account into.
+      if (isMediaRequired(platformName)) {
         const requiredTypes = getRequiredMediaTypes(platformName)
 
         if (requiredTypes.length === 0) {
@@ -353,7 +345,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, reelsPlatforms, t, pinterestBoardIds, tiktokConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
