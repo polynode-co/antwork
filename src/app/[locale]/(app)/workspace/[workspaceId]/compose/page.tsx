@@ -34,6 +34,52 @@ import { activation } from '@/lib/analytics'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
 
+/** The per-target result array `/api/posts/create` answers with. */
+interface CreatePostResponse {
+  campaignId?: string
+  posts?: Array<{
+    accountId: string | null
+    platform: string | null
+    postId?: string
+    status: 'queued' | 'rejected' | 'failed'
+  }>
+}
+
+/**
+ * One `post_created` per post, not per action.
+ *
+ * `post_scheduled` and `post_published` are emitted by the server, once per
+ * post document. If this stayed one event per button press, a fan-out to four
+ * accounts would read `1 created -> 4 scheduled -> 4 published` and the funnel
+ * would show more scheduled posts than created ones.
+ *
+ * It also fixes the `platform` property, which used to resolve
+ * `selectedPlatforms[0]` and would silently report only the first target.
+ */
+function emitPostCreated(
+  result: CreatePostResponse,
+  status: 'scheduled' | 'published',
+  mediaCount: number,
+) {
+  const queued = (result.posts ?? []).filter(p => p.status === 'queued')
+  if (queued.length === 0) {
+    // No per-target detail to report — still emit, so the funnel's first step
+    // never goes missing on a response shape we didn't expect.
+    activation.postCreated({ status, via: 'web', platform: 'unknown', media_count: mediaCount })
+    return
+  }
+  for (const post of queued) {
+    activation.postCreated({
+      status,
+      via: 'web',
+      platform: post.platform ?? 'unknown',
+      media_count: mediaCount,
+      campaign_id: result.campaignId ?? null,
+      campaign_size: queued.length,
+    })
+  }
+}
+
 export default function ComposePage() {
   const params = useParams()
   const searchParams = useSearchParams()
@@ -1462,21 +1508,13 @@ export default function ComposePage() {
         throw new Error(result.error || 'Failed to create post')
       }
 
-      // Publishing counts as both, so post_created -> post_published is a funnel
-      const publishedPlatform =
-        socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown'
       // Only `post_created` here. "Post now" queues a Cloud Task exactly like a
       // scheduled post does — nothing has actually been published at this
       // point, and firing post_published from the browser meant the event
       // recorded an intent to publish rather than a publish, while every
       // genuinely scheduled post produced no event at all. The publish worker
       // (src/app/api/posts/publish/[platform]/route.ts) owns it now.
-      activation.postCreated({
-        status: 'published',
-        via: 'web',
-        platform: publishedPlatform,
-        media_count: finalMediaUrls.length,
-      })
+      emitPostCreated(result, 'published', finalMediaUrls.length)
 
       await handleSuccess(false)
     } catch (error) {
@@ -1637,12 +1675,7 @@ export default function ComposePage() {
         throw new Error(result.error || 'Failed to schedule post')
       }
 
-      activation.postCreated({
-        status: 'scheduled',
-        via: 'web',
-        platform: socialAccounts.find(a => a.id === selectedPlatforms[0])?.platform ?? 'unknown',
-        media_count: finalMediaUrls.length,
-      })
+      emitPostCreated(result, 'scheduled', finalMediaUrls.length)
 
       await handleSuccess(true)
     } catch (error) {

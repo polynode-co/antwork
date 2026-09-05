@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
@@ -15,6 +16,123 @@ import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
+const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
+
+/**
+ * Fan-out, at the action layer only.
+ *
+ * One request can target N social accounts and writes N INDEPENDENT post
+ * documents, each with its own flat `accountId` + `platform`, its own Cloud
+ * Task and its own `platformStatus`, grouped by a shared `campaignId`. That
+ * grouping is the only thing the N posts have in common.
+ *
+ * This is deliberately NOT the pre-2026-05-20 model, which put `platforms[]`,
+ * `platformTexts` and `platformStatus[...].accountResults` inside a single
+ * document. Those fields stay deleted. A post is still bound to exactly one
+ * account; what changed is that one user action can create several of them.
+ *
+ * The consequence that shapes the whole route: a target can fail on its own
+ * without taking the others down. X refusing a 500-character body must not
+ * stop the LinkedIn post, and one expired token must not block the three
+ * healthy accounts next to it. So validation rejects TARGETS rather than
+ * requests, and the response is a per-target result array.
+ *
+ * Single-target requests keep their exact previous contract — same status
+ * codes, same error bodies, same top-level `postId`. Two rules hold that line:
+ * a validation stage that empties the target list answers in the shape it
+ * always did, and the failures that happen mid-write (quota, Cloud Tasks) only
+ * collapse into their old status codes when the request had one target to
+ * begin with. Everything else reports per target and keeps going.
+ */
+
+/** Why a target didn't make it. */
+type RejectionReason =
+  | 'account_unresolved'
+  | 'media_required'
+  | 'unsupported_media'
+  | 'video_too_long'
+  | 'text_empty'
+  | 'text_too_long'
+  | 'token_invalid'
+  | 'token_refresh_failed'
+  | 'quota_exceeded'
+  | 'not_bound'
+  | 'schedule_failed';
+
+interface ResolvedTarget {
+  /** The value the caller sent: a social_account doc ID, or a bare platform name on the legacy path. */
+  ref: string;
+  /** Set only when a real social_accounts doc was found in this workspace. */
+  accountId: string | null;
+  platform: Platform | null;
+  /** Display name for error copy: the account's name, else the platform. */
+  label: string | null;
+}
+
+interface TargetResult {
+  ref: string;
+  accountId: string | null;
+  platform: Platform | null;
+  postId?: string;
+  status: 'queued' | 'rejected' | 'failed';
+  reason?: RejectionReason;
+  error?: string;
+}
+
+/**
+ * Resolve every target in one batched read.
+ *
+ * This used to be up to three separate `social_accounts.doc(id).get()` calls
+ * per target — once for the media rules, once for the character limit, once to
+ * write the flat fields. At N targets that was 3N round trips for data that
+ * cannot change mid-request.
+ */
+async function resolveTargets(refs: string[], workspaceId: string): Promise<Map<string, ResolvedTarget>> {
+  const resolved = new Map<string, ResolvedTarget>();
+  const unique = Array.from(new Set(refs.filter((r): r is string => typeof r === 'string' && r.length > 0)));
+  if (unique.length === 0) return resolved;
+
+  let snapshots: Awaited<ReturnType<typeof adminDb.getAll>> = [];
+  try {
+    snapshots = await adminDb.getAll(...unique.map(ref => adminDb.collection('social_accounts').doc(ref)));
+  } catch (err) {
+    // error-reporting: log-only — falls back to treating each value as a
+    // platform name, exactly as the per-target lookup used to on a throw.
+    console.warn('[posts/create] batched account lookup failed:', err);
+  }
+
+  const byRef = new Map(snapshots.map(snap => [snap.id, snap]));
+
+  for (const ref of unique) {
+    const snap = byRef.get(ref);
+    const data = snap?.exists ? snap.data() : undefined;
+
+    if (data?.platform && data.workspaceId === workspaceId) {
+      const platform = String(data.platform).toLowerCase() as Platform;
+      resolved.set(ref, {
+        ref,
+        accountId: ref,
+        platform: SUPPORTED_PLATFORMS.includes(platform) ? platform : null,
+        label: data.accountName || platform,
+      });
+      continue;
+    }
+
+    // Legacy path: the caller sent a bare platform name rather than an account
+    // doc ID. Validation still applies; the flat fields just don't get written,
+    // which is what the publish worker keys off to refuse the post.
+    const asPlatform = ref.toLowerCase() as Platform;
+    if (SUPPORTED_PLATFORMS.includes(asPlatform)) {
+      resolved.set(ref, { ref, accountId: null, platform: asPlatform, label: asPlatform });
+      continue;
+    }
+
+    resolved.set(ref, { ref, accountId: null, platform: null, label: null });
+  }
+
+  return resolved;
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Verify authentication and subscription
@@ -25,14 +143,29 @@ export async function POST(request: NextRequest) {
     const authenticatedUserId = authResult.userId;
 
     const body = await request.json();
-    const { userId, workspaceId, content, scheduledFor, status, platformMetadata, publishNow, campaignId } = body;
-    // The compose UI still tracks targets in an array-shaped state; accept
-    // either an explicit `accountId` or a single-element `platforms` array.
-    const accountIdFromBody: string | undefined =
-      typeof body.accountId === 'string' && body.accountId
-        ? body.accountId
-        : (Array.isArray(body.platforms) && typeof body.platforms[0] === 'string' ? body.platforms[0] : undefined);
-    const platforms: string[] = accountIdFromBody ? [accountIdFromBody] : [];
+    const { userId, workspaceId, content, scheduledFor, status, platformMetadata, publishNow } = body;
+
+    // Targets. `accountIds` is the fan-out shape; `accountId` and a
+    // single-element `platforms` array are the single-account shapes the
+    // compose page and the MCP `create_post` tool still send.
+    const targets: string[] = (() => {
+      if (Array.isArray(body.accountIds)) {
+        return body.accountIds.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+      }
+      if (typeof body.accountId === 'string' && body.accountId) return [body.accountId];
+      if (Array.isArray(body.platforms) && typeof body.platforms[0] === 'string') return [body.platforms[0]];
+      return [];
+    })();
+
+    // Per-account copy, keyed by the same ref as `targets`. A target with no
+    // entry here uses the shared body — that is the "same post everywhere"
+    // case, and the map only carries the accounts the user actually tailored.
+    const texts: Record<string, string> =
+      body.texts && typeof body.texts === 'object' && !Array.isArray(body.texts) ? body.texts : {};
+    const textFor = (ref: string): string => {
+      const override = texts[ref];
+      return typeof override === 'string' ? override : (content?.text ?? '');
+    };
 
     // Validate required fields (content can be empty for drafts)
     // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
@@ -41,7 +174,7 @@ export async function POST(request: NextRequest) {
 
     // Quota is enforced inside commitPost at the moment of the write, not here:
     // a pre-flight check cannot see the write it is guarding.
-    if (!userId || !workspaceId || !scheduledFor || platforms === undefined) {
+    if (!userId || !workspaceId || !scheduledFor) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -56,8 +189,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // For non-draft posts, platforms array must not be empty
-    if (!isDraft && (!Array.isArray(platforms) || platforms.length === 0)) {
+    // For non-draft posts, at least one target is required
+    if (!isDraft && targets.length === 0) {
       return NextResponse.json(
         { error: 'Platforms are required for scheduled posts' },
         { status: 400 }
@@ -96,7 +229,7 @@ export async function POST(request: NextRequest) {
     maxDate.setDate(maxDate.getDate() + 30);
     if (!isDraft && scheduledDate > maxDate) {
       return NextResponse.json(
-        { 
+        {
           error: 'Posts cannot be scheduled more than 30 days in the future',
           details: 'Cloud Tasks limitation: Maximum scheduling window is 30 days'
         },
@@ -104,25 +237,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // CRITICAL: Validate media and text requirements BEFORE creating post in Firestore
-    // If validation fails, we return early and NO post is created, NO Cloud Tasks are scheduled
-    // This prevents invalid posts from being stored in the database
-    if (!isDraft && platforms && Array.isArray(platforms) && platforms.length > 0) {
+    const resolved = await resolveTargets(targets, workspaceId);
+
+    // Targets still in the running, in the order the caller sent them.
+    let viable: ResolvedTarget[] = targets
+      .map(ref => resolved.get(ref))
+      .filter((t): t is ResolvedTarget => !!t);
+
+    const rejections = new Map<string, TargetResult>();
+    const reject = (target: ResolvedTarget, reason: RejectionReason, error: string) => {
+      rejections.set(target.ref, {
+        ref: target.ref,
+        accountId: target.accountId,
+        platform: target.platform,
+        status: 'rejected',
+        reason,
+        error,
+      });
+      viable = viable.filter(t => t.ref !== target.ref);
+    };
+
+    // CRITICAL: Validate media and text requirements BEFORE creating anything in
+    // Firestore. A target that fails here is dropped from the batch and never
+    // written; when every target fails, the stage that emptied the list answers
+    // with the response shape it always did.
+    if (!isDraft && viable.length > 0) {
       const mediaUrls = content?.mediaUrls || [];
       const hasMedia = mediaUrls.length > 0;
-      
+
       console.log('Validating media requirements:', {
-        platformsCount: platforms.length,
-        platforms: platforms,
+        targetCount: viable.length,
+        targets: viable.map(t => t.ref),
         mediaUrlsCount: mediaUrls.length,
-        mediaUrls: mediaUrls,
-        hasMedia
+        hasMedia,
       });
-      
-      // Check each platform to see if it requires media
-      const platformsMissingMedia: string[] = [];
-      const unsupportedMediaErrors: string[] = [];
-      const overLengthVideoErrors: string[] = [];
 
       // Video lengths, for the platform duration caps. Read once for the whole
       // request and only when a target platform actually has a cap we enforce
@@ -136,58 +284,43 @@ export async function POST(request: NextRequest) {
         return mediaDurations;
       };
 
-      for (const platformOrId of platforms) {
-        // Skip if it's not a string
-        if (typeof platformOrId !== 'string') continue;
+      const platformsMissingMedia: string[] = [];
+      const unsupportedMediaErrors: string[] = [];
+      const overLengthVideoErrors: string[] = [];
 
-        let platformName: string | null = null;
-        let accountName: string | null = null;
+      for (const target of [...viable]) {
+        const { platform, label, ref } = target;
 
-        // Try to find the account to get the platform name
-        try {
-          const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
-          if (accountSnap.exists) {
-            const accountData = accountSnap.data();
-            if (accountData?.platform && accountData.workspaceId === workspaceId) {
-              platformName = accountData.platform.toLowerCase();
-              accountName = accountData.accountName || platformName;
-            }
-          }
-        } catch {
-          // error-reporting: log-only — falls back to treating the value as a
-          // platform name
-          // If lookup fails, treat as account ID that might not exist yet
-          // Check if it's a known platform name instead
-          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest'];
-          if (knownPlatforms.includes(platformOrId.toLowerCase())) {
-            platformName = platformOrId.toLowerCase();
-            accountName = platformName;
-          }
-        }
-
-        // If we couldn't determine the platform, skip validation for this item
-        // (it might be an invalid account ID, but we'll let the publish endpoint handle that)
-        if (!platformName) {
-          console.log(`Skipping validation for platform/account ID: ${platformOrId} (could not determine platform)`);
+        // Couldn't determine the platform — an account ID that doesn't exist,
+        // or belongs to another workspace. Previously this was silently skipped
+        // and left for the publish endpoint to reject hours later, from a Cloud
+        // Task, with nobody watching.
+        if (!platform) {
+          console.log(`Rejecting unresolved target: ${ref}`);
+          reject(target, 'account_unresolved', 'This account is not connected to this workspace');
           continue;
         }
 
-        // Check if this platform requires media
-        const requiresMedia = isMediaRequired(platformName);
-        console.log(`Platform ${platformName} (${accountName || platformOrId}): requiresMedia=${requiresMedia}, hasMedia=${hasMedia}`);
+        const displayName = label || platform;
+        const requiresMedia = isMediaRequired(platform);
+        console.log(`Platform ${platform} (${displayName}): requiresMedia=${requiresMedia}, hasMedia=${hasMedia}`);
 
         if (requiresMedia && !hasMedia) {
-          platformsMissingMedia.push(accountName || platformName);
+          platformsMissingMedia.push(displayName);
+          reject(target, 'media_required', `${displayName} requires an image or video to be attached`);
+          continue;
         }
 
         // Reject attached media whose type the platform doesn't accept at all
         // (e.g. a PDF attached to an X post). X silently drops the upload otherwise.
         if (hasMedia) {
-          const unsupported = findUnsupportedMediaForPlatform(platformName, mediaUrls);
+          const unsupported = findUnsupportedMediaForPlatform(platform, mediaUrls);
           if (unsupported.length > 0) {
-            const displayName = accountName || platformName;
             const types = Array.from(new Set(unsupported.map(u => u.mediaType))).join(', ');
-            unsupportedMediaErrors.push(`${displayName} does not support ${types} files`);
+            const message = `${displayName} does not support ${types} files`;
+            unsupportedMediaErrors.push(message);
+            reject(target, 'unsupported_media', message);
+            continue;
           }
         }
 
@@ -198,179 +331,145 @@ export async function POST(request: NextRequest) {
         //
         // Only ever refuses on a duration we recorded at upload. An unknown
         // length falls through to the publisher's own check, exactly as before.
-        if (hasMedia && maxDurationSecondsFor(platformName)) {
+        if (hasMedia && maxDurationSecondsFor(platform)) {
           const durations = await durationsFor();
+          let tooLong: string | null = null;
           for (const url of mediaUrls) {
             // Deliberately the platform's display name rather than the
             // account's: "YouTube Shorts accepts up to 3:00" names the rule,
             // and with two accounts on different platforms it is the only way
             // to tell which one refused.
-            const problem = checkDurationSeconds(platformName, durations.get(url));
-            if (problem) overLengthVideoErrors.push(problem);
+            const problem = checkDurationSeconds(platform, durations.get(url));
+            if (problem) { tooLong = problem; break; }
+          }
+          if (tooLong) {
+            overLengthVideoErrors.push(tooLong);
+            reject(target, 'video_too_long', tooLong);
+            continue;
           }
         }
       }
 
-      // If any platforms require media but none is provided, fail BEFORE creating post in Firestore
-      // This ensures NO post document is created in the database
-      if (platformsMissingMedia.length > 0) {
-        const platformList = platformsMissingMedia.join(', ');
-        console.error(`❌ Validation failed: Platforms requiring media have no media attached: ${platformList}`);
+      if (viable.length === 0) {
+        // Every target failed on media. Answer in the shape the single-account
+        // path always used, so existing callers keep parsing it.
+        if (platformsMissingMedia.length > 0) {
+          const platformList = platformsMissingMedia.join(', ');
+          console.error(`❌ Validation failed: Platforms requiring media have no media attached: ${platformList}`);
+          return NextResponse.json(
+            {
+              error: `${platformList} requires an image or video to be attached`,
+              details: `The following platform(s) require media: ${platformList}. Please add media to your post before publishing.`,
+            },
+            { status: 400 }
+          );
+        }
+        if (unsupportedMediaErrors.length > 0) {
+          console.error('❌ Validation failed: unsupported media type for target platform(s):', unsupportedMediaErrors);
+          return NextResponse.json(
+            {
+              error: unsupportedMediaErrors.length === 1 ? unsupportedMediaErrors[0] : unsupportedMediaErrors.join('; '),
+              details: 'Remove the attachment or unselect the platform(s) that do not support this file type.',
+            },
+            { status: 400 }
+          );
+        }
+        if (overLengthVideoErrors.length > 0) {
+          // Distinct messages only: the same clip over the same cap on two
+          // accounts is one thing to fix, not two.
+          const messages = Array.from(new Set(overLengthVideoErrors));
+          console.error('❌ Validation failed: video too long for target platform(s):', messages);
+          return NextResponse.json(
+            { error: messages[0], details: messages.join(' ') },
+            { status: 400 }
+          );
+        }
         return NextResponse.json(
           {
-            error: `${platformList} requires an image or video to be attached`,
-            details: `The following platform(s) require media: ${platformList}. Please add media to your post before publishing.`
-          },
-          { status: 400 }
-        );
-      }
-
-      if (unsupportedMediaErrors.length > 0) {
-        const errorMessage = unsupportedMediaErrors.length === 1
-          ? unsupportedMediaErrors[0]
-          : unsupportedMediaErrors.join('; ');
-        console.error('❌ Validation failed: unsupported media type for target platform(s):', unsupportedMediaErrors);
-        return NextResponse.json(
-          {
-            error: errorMessage,
-            details: 'Remove the attachment or unselect the platform(s) that do not support this file type.'
-          },
-          { status: 400 }
-        );
-      }
-
-      if (overLengthVideoErrors.length > 0) {
-        // Distinct messages only: the same clip over the same cap on two
-        // accounts is one thing to fix, not two.
-        const messages = Array.from(new Set(overLengthVideoErrors));
-        console.error('❌ Validation failed: video too long for target platform(s):', messages);
-        return NextResponse.json(
-          {
-            error: messages[0],
-            details: messages.join(' '),
+            error: 'None of the selected accounts are connected to this workspace',
+            details: 'Reconnect the account, or pick a different one.',
           },
           { status: 400 }
         );
       }
 
       console.log('✓ Media requirements validation passed');
-      
-      // Validate text is not empty (required for all platforms) BEFORE creating post in Firestore
-      // This ensures NO post document is created in the database if validation fails
-      const postText = content?.text?.trim() || '';
-      
-      // Check if text is empty - all platforms require text
-      if (!postText) {
-        console.error('❌ Validation failed: Post text is required for all social platforms');
-        return NextResponse.json(
-          { 
-            error: 'Post text is required for all social platforms',
-            details: 'Please enter some text content before publishing.'
-          },
-          { status: 400 }
-        );
-      }
-      
-      // Validate text length for all platforms BEFORE creating post in Firestore
-      // This ensures NO post document is created in the database if validation fails
+
+      // Text, per target. With per-account copy this is genuinely a per-target
+      // check: a body forked down to 250 characters passes on X while the
+      // shared 1,500-character version passes on LinkedIn.
       const textValidationErrors: string[] = [];
-      
-      for (const platformOrId of platforms) {
-        // Skip if it's not a string
-        if (typeof platformOrId !== 'string') continue;
-        
-        let platformName: Platform | null = null;
-        let accountName: string | null = null;
-        
-        // Try to find the account to get the platform name
-        try {
-          const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
-          if (accountSnap.exists) {
-            const accountData = accountSnap.data();
-            if (accountData?.platform && accountData.workspaceId === workspaceId) {
-              platformName = accountData.platform.toLowerCase() as Platform;
-              accountName = accountData.accountName || platformName;
-            }
-          }
-        } catch {
-          // error-reporting: log-only — falls back to treating the value as a
-          // platform name
-          // If lookup fails, check if it's a known platform name instead
-          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
-          const lowerPlatform = platformOrId.toLowerCase();
-          if (knownPlatforms.includes(lowerPlatform as Platform)) {
-            platformName = lowerPlatform as Platform;
-            accountName = platformName;
-          }
-        }
-        
-        // Skip validation if we couldn't determine the platform
-        if (!platformName) {
-          console.log(`Skipping text validation for platform/account ID: ${platformOrId} (could not determine platform)`);
+      const emptyTextTargets: string[] = [];
+
+      for (const target of [...viable]) {
+        const platform = target.platform!;
+        const displayName = target.label || platform;
+        const postText = textFor(target.ref).trim();
+
+        if (!postText) {
+          emptyTextTargets.push(displayName);
+          reject(target, 'text_empty', 'Post text is required for all social platforms');
           continue;
         }
-        
-        // Validate text for this platform
-        const validation = validateTextForPlatform(platformName, postText);
+
+        const validation = validateTextForPlatform(platform, postText);
         if (!validation.valid) {
-          const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
-          textValidationErrors.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
+          const message = `${displayName}: ${validation.error || `Text exceeds ${platform} character limit`}`;
+          textValidationErrors.push(message);
+          reject(target, 'text_too_long', message);
         }
       }
-      
-      // If any text validation failed, fail BEFORE creating post in Firestore
-      // This ensures NO post document is created in the database
-      if (textValidationErrors.length > 0) {
-        const errorMessage = textValidationErrors.length === 1
-          ? textValidationErrors[0]
-          : `Text validation failed for ${textValidationErrors.length} platform(s): ${textValidationErrors.join('; ')}`;
-        console.error(`❌ Text validation failed:`, textValidationErrors);
+
+      if (viable.length === 0) {
+        if (emptyTextTargets.length > 0 && textValidationErrors.length === 0) {
+          console.error('❌ Validation failed: Post text is required for all social platforms');
+          return NextResponse.json(
+            {
+              error: 'Post text is required for all social platforms',
+              details: 'Please enter some text content before publishing.',
+            },
+            { status: 400 }
+          );
+        }
+        console.error('❌ Text validation failed:', textValidationErrors);
         return NextResponse.json(
-          { 
-            error: errorMessage,
-            details: textValidationErrors.join('; ')
+          {
+            error: textValidationErrors.length === 1
+              ? textValidationErrors[0]
+              : `Text validation failed for ${textValidationErrors.length} platform(s): ${textValidationErrors.join('; ')}`,
+            details: textValidationErrors.join('; '),
           },
           { status: 400 }
         );
       }
-      
-      console.log('✓ Text validation passed for all platforms');
-      
-      // Validate token health for all selected accounts BEFORE creating post
-      // Extract account IDs from platforms array (filter out platform names)
-      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest'];
-      const accountIds: string[] = [];
-      
-      for (const platformOrId of platforms) {
-        if (typeof platformOrId !== 'string') continue;
-        
-        // If it's not a known platform name, treat it as an account ID
-        if (!supportedPlatforms.includes(platformOrId.toLowerCase())) {
-          accountIds.push(platformOrId);
-        }
-      }
-      
-      // Only validate if we have account IDs
+
+      console.log('✓ Text validation passed for all targets');
+
+      // Token health, per target. This used to 400 the whole request if any one
+      // account was dead, which for a fan-out means a single stale LinkedIn
+      // connection silently cancels the X and Threads posts next to it.
+      const accountIds = viable.map(t => t.accountId).filter((id): id is string => !!id);
+
       if (accountIds.length > 0) {
         console.log(`Validating tokens for ${accountIds.length} account(s) before scheduling post...`);
-        
-        // Validate tokens for scheduled date
+
         const tokenValidation = await validateTokensForScheduledDate(accountIds, scheduledDate);
-        
-        // If there are errors (tokens expired or will expire), return error
-        if (tokenValidation.errors.length > 0) {
+        const failedAccounts = tokenValidation.results
+          .filter(r => !r.isValid)
+          .map(r => ({
+            accountId: r.accountId,
+            accountName: r.accountName,
+            platform: r.platform,
+            error: r.error || 'Token is invalid',
+          }));
+
+        for (const failure of failedAccounts) {
+          const target = viable.find(t => t.accountId === failure.accountId);
+          if (target) reject(target, 'token_invalid', failure.error);
+        }
+
+        if (viable.length === 0) {
           console.error('❌ Token validation failed:', tokenValidation.errors);
-          
-          // Extract platform and account information from error messages
-          const failedAccounts = tokenValidation.results
-            .filter(r => !r.isValid)
-            .map(r => ({
-              accountId: r.accountId,
-              accountName: r.accountName,
-              platform: r.platform,
-              error: r.error || 'Token is invalid'
-            }));
-          
           return NextResponse.json(
             {
               error: 'One or more social accounts need to be reconnected',
@@ -381,97 +480,120 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        
-        // If there are warnings but tokens can be refreshed, attempt auto-refresh
-        if (tokenValidation.warnings.length > 0) {
+
+        // Warnings mean the token is refreshable. Only refresh what's still in
+        // the batch — an account already rejected above is nobody's problem.
+        const survivingIds = viable.map(t => t.accountId).filter((id): id is string => !!id);
+        if (tokenValidation.warnings.length > 0 && survivingIds.length > 0) {
           console.log(`Token warnings detected, attempting auto-refresh:`, tokenValidation.warnings);
-          
-          const refreshResult = await ensureTokensValidForScheduledDate(accountIds, scheduledDate);
-          
+
+          const refreshResult = await ensureTokensValidForScheduledDate(survivingIds, scheduledDate);
+
           if (refreshResult.failed > 0) {
-            const failedAccounts = refreshResult.results
-              .filter(r => !r.success)
-              .map(r => r.accountId);
-            
-            console.error(`❌ Failed to refresh ${refreshResult.failed} token(s):`, failedAccounts);
-            
-            // Return error if refresh failed for any account
-            return NextResponse.json(
-              {
-                error: 'Failed to refresh tokens for some accounts',
-                details: `Unable to refresh tokens for ${refreshResult.failed} account(s). Please reconnect these accounts.`,
-                failedAccounts,
-              },
-              { status: 400 }
-            );
+            const refreshFailed = refreshResult.results.filter(r => !r.success).map(r => r.accountId);
+            console.error(`❌ Failed to refresh ${refreshResult.failed} token(s):`, refreshFailed);
+
+            for (const accountId of refreshFailed) {
+              const target = viable.find(t => t.accountId === accountId);
+              if (target) reject(target, 'token_refresh_failed', 'Unable to refresh this account. Please reconnect it.');
+            }
+
+            if (viable.length === 0) {
+              return NextResponse.json(
+                {
+                  error: 'Failed to refresh tokens for some accounts',
+                  details: `Unable to refresh tokens for ${refreshResult.failed} account(s). Please reconnect these accounts.`,
+                  failedAccounts: refreshFailed,
+                },
+                { status: 400 }
+              );
+            }
           }
-          
+
           if (refreshResult.refreshed > 0) {
             console.log(`✓ Successfully refreshed ${refreshResult.refreshed} token(s) before scheduling`);
           }
-        } else {
+        } else if (tokenValidation.warnings.length === 0) {
           console.log('✓ All tokens are valid for scheduled date');
         }
       }
     }
 
-    // Only reach this point if all validations passed (or if it's a draft)
-    // Create the post in Firestore. Single-account: derive `accountId` +
-    // `platform` from the incoming target. The compose UI sends one entry
-    // in `platforms[]` (the picked social_account doc ID); we resolve it
-    // here and store the canonical flat fields.
-    const postData: Record<string, unknown> = {
-      workspaceId,
-      ownerId: userId,
-      content: content || { text: '' },
-      scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
-      status: status || 'scheduled',
-      createdAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
-      createdBy: userId,
-      updatedBy: userId,
-      // Provenance, for the publish worker. It runs hours later from a Cloud
-      // Task with only the doc to go on, so it cannot otherwise say whether a
-      // published post was drafted in the composer or by the user's LLM — the
-      // question the MCP-first thesis rests on. `publishNow` is a request flag
-      // that isn't persisted anywhere else, so "post now" and "schedule" are
-      // indistinguishable after the fact without this.
-      createdVia: 'web',
-      publishTrigger: publishNow ? 'now' : 'scheduled',
-    };
+    // Group the fan-out. A single-target request gets no campaign — there is
+    // nothing to group it with, and writing one would put a meaningless
+    // utm_campaign on every link the post carries.
+    const campaignId: string | undefined =
+      typeof body.campaignId === 'string' && body.campaignId
+        ? body.campaignId
+        : (viable.length > 1 ? randomUUID() : undefined);
 
-    if (platformMetadata && typeof platformMetadata === 'object') {
-      postData.platformMetadata = platformMetadata;
-    }
+    const results = new Map<string, TargetResult>(rejections);
 
-    if (Array.isArray(platforms) && platforms.length === 1 && typeof platforms[0] === 'string') {
-      const onlyEntry = platforms[0];
-      try {
-        const accountSnap = await adminDb.collection('social_accounts').doc(onlyEntry).get();
-        if (accountSnap.exists) {
-          const accountData = accountSnap.data();
-          if (accountData?.workspaceId === workspaceId && accountData?.platform) {
-            postData.accountId = onlyEntry;
-            postData.platform = accountData.platform;
-          }
-        }
-      } catch (err) {
-        // error-reporting: log-only — falls back to treating the value as a
-        // platform name
-        // Lookup failure isn't fatal — the post can still publish via the
-        // legacy platforms[] path. Just don't write the flat fields.
-        console.warn('[posts/create] flat-account lookup failed:', err);
+    // The write loop is deliberately sequential. On a capped plan every
+    // `commitPost` transaction shares one read set — the same owner and cycle
+    // range — so running them concurrently makes Firestore contend and retry
+    // them serially anyway, with a real chance of exhausting the retries.
+    //
+    // A failure on one target records that target and CONTINUES. Returning
+    // early here would strand the remaining targets as uncreated while the
+    // ones already committed are live and about to publish.
+    for (const target of viable) {
+      const now = admin.firestore.Timestamp.now();
+      const targetText = textFor(target.ref);
+
+      // Built fresh per target. This was one shared mutable object that got
+      // `accountId` / `platform` / `campaignId` assigned onto it, which in a
+      // loop would leak the first target's binding into every later post.
+      const postData: Record<string, unknown> = {
+        workspaceId,
+        ownerId: userId,
+        content: { ...(content || {}), text: targetText },
+        scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
+        status: status || 'scheduled',
+        createdAt: now,
+        updatedAt: now,
+        createdBy: userId,
+        updatedBy: userId,
+        // Provenance, for the publish worker. It runs hours later from a Cloud
+        // Task with only the doc to go on, so it cannot otherwise say whether a
+        // published post was drafted in the composer or by the user's LLM — the
+        // question the MCP-first thesis rests on. `publishNow` is a request flag
+        // that isn't persisted anywhere else, so "post now" and "schedule" are
+        // indistinguishable after the fact without this.
+        createdVia: 'web',
+        publishTrigger: publishNow ? 'now' : 'scheduled',
+      };
+
+      if (platformMetadata && typeof platformMetadata === 'object') {
+        // Keyed by account ID, so give each post only its own entry rather than
+        // every sibling's. Anything not account-keyed is passed through whole.
+        const own = (platformMetadata as Record<string, unknown>)[target.ref];
+        postData.platformMetadata = own !== undefined ? { [target.ref]: own } : platformMetadata;
       }
-    }
-    if (campaignId && typeof campaignId === 'string') {
-      postData.campaignId = campaignId;
-    }
 
-    let postId: string;
-    if (isDraft) {
-      // Drafts are free and never touch the quota, so they keep the plain write.
-      postId = (await adminDb.collection('posts').add(postData)).id;
-    } else {
+      if (target.accountId && target.platform) {
+        postData.accountId = target.accountId;
+        postData.platform = target.platform;
+      }
+
+      if (campaignId) {
+        postData.campaignId = campaignId;
+      }
+
+      let postId: string;
+      if (isDraft) {
+        // Drafts are free and never touch the quota, so they keep the plain write.
+        postId = (await adminDb.collection('posts').add(postData)).id;
+        results.set(target.ref, {
+          ref: target.ref,
+          accountId: target.accountId,
+          platform: target.platform,
+          postId,
+          status: 'queued',
+        });
+        continue;
+      }
+
       try {
         const committed = await commitPost({
           ownerId: authenticatedUserId,
@@ -486,34 +608,57 @@ export async function POST(request: NextRequest) {
         if (error instanceof PostQuotaExceededError) {
           // error-reporting: log-only — a plan limit refusal, answered with a 429 —
           // a product outcome, not a defect
-          return NextResponse.json(
-            {
-              // Compose renders `error` straight into a toast, so it stays a
-              // human sentence. The machine code goes in its own field.
-              error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
-              code: 'post_quota_exceeded',
-              used: error.quota.used,
-              limit: error.quota.limit,
-              cycleEnd: error.quota.cycle.end.toISOString(),
-            },
-            { status: 429 }
-          );
+          results.set(target.ref, {
+            ref: target.ref,
+            accountId: target.accountId,
+            platform: target.platform,
+            status: 'rejected',
+            reason: 'quota_exceeded',
+            // Compose renders this straight into a toast, so it stays a human
+            // sentence. The machine code lives in `reason`.
+            error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+          });
+          if (targets.length === 1) {
+            return NextResponse.json(
+              {
+                error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+                code: 'post_quota_exceeded',
+                used: error.quota.used,
+                limit: error.quota.limit,
+                cycleEnd: error.quota.cycle.end.toISOString(),
+              },
+              { status: 429 }
+            );
+          }
+          continue;
         }
         throw error;
       }
-    }
-    const postRef = adminDb.collection('posts').doc(postId);
 
-    // Only schedule a Cloud Task for scheduled posts (not drafts). Single-account
-    // posts derive the platform from the bound account; we wrote it above.
-    if (!isDraft) {
+      const postRef = adminDb.collection('posts').doc(postId);
+
+      // Single-account posts derive the platform from the bound account; we
+      // wrote it above. Without one there is nothing to dispatch to.
       const platform = (postData.platform as string | undefined) ?? '';
       if (!platform) {
-        return NextResponse.json(
-          { error: 'Cannot schedule: post is not bound to a connected social account.' },
-          { status: 400 },
-        );
+        results.set(target.ref, {
+          ref: target.ref,
+          accountId: target.accountId,
+          platform: target.platform,
+          postId,
+          status: 'failed',
+          reason: 'not_bound',
+          error: 'Cannot schedule: post is not bound to a connected social account.',
+        });
+        if (targets.length === 1) {
+          return NextResponse.json(
+            { error: 'Cannot schedule: post is not bound to a connected social account.' },
+            { status: 400 },
+          );
+        }
+        continue;
       }
+
       try {
         const cloudTaskName = await CloudTasksService.schedulePost(postId, scheduledDate, platform, !!publishNow);
         await postRef.update({
@@ -528,7 +673,7 @@ export async function POST(request: NextRequest) {
         await reportServerError(taskError, 'api.posts.create_cloud_task', {
           distinctId: authenticatedUserId,
         });
-        
+
         // Update post status to indicate task creation failed
         await postRef.update({
           status: 'failed',
@@ -549,14 +694,27 @@ export async function POST(request: NextRequest) {
           created_via: 'web',
         });
 
-        return NextResponse.json(
-          { 
-            error: 'Post created but failed to schedule task',
-            postId,
-            details: taskError instanceof Error ? taskError.message : 'Unknown error'
-          },
-          { status: 500 }
-        );
+        results.set(target.ref, {
+          ref: target.ref,
+          accountId: target.accountId,
+          platform: target.platform,
+          postId,
+          status: 'failed',
+          reason: 'schedule_failed',
+          error: taskError instanceof Error ? taskError.message : 'Unknown error',
+        });
+
+        if (targets.length === 1) {
+          return NextResponse.json(
+            {
+              error: 'Post created but failed to schedule task',
+              postId,
+              details: taskError instanceof Error ? taskError.message : 'Unknown error',
+            },
+            { status: 500 }
+          );
+        }
+        continue;
       }
 
       // The funnel's middle step. Emitted here rather than in the browser
@@ -575,18 +733,27 @@ export async function POST(request: NextRequest) {
         scheduled_for: scheduledDate.toISOString(),
       });
 
-      return NextResponse.json({
-        success: true,
+      results.set(target.ref, {
+        ref: target.ref,
+        accountId: target.accountId,
+        platform: target.platform,
         postId,
-        scheduledFor: scheduledDate.toISOString(),
+        status: 'queued',
       });
     }
 
-    // For draft posts, return without task names
+    // Caller order, so the client can line results up against the accounts it
+    // sent without matching on IDs.
+    const posts = targets.map(ref => results.get(ref)).filter((r): r is TargetResult => !!r);
+    const queued = posts.filter(p => p.status === 'queued');
+
     return NextResponse.json({
-      success: true,
-      postId,
+      success: queued.length > 0,
+      // Kept for the single-account callers that read it directly.
+      postId: queued[0]?.postId,
       scheduledFor: scheduledDate.toISOString(),
+      ...(campaignId ? { campaignId } : {}),
+      posts,
     });
 
   } catch (error) {
@@ -598,4 +765,3 @@ export async function POST(request: NextRequest) {
     });
   }
 }
-
