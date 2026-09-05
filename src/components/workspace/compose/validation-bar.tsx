@@ -40,12 +40,11 @@ interface ValidationBarProps {
    */
   forkedTexts?: Record<string, string>
   /**
-   * Write a separate version for one account, or open the one it already has.
+   * Jump to one account's tab, forking it if it is still on the shared text.
    *
-   * Offered on every selected account in the counter row, not only on ones
-   * that are failing. It was error-recovery-only to begin with, which meant
-   * the ordinary case — a different caption for LinkedIn and TikTok — had no
-   * entry point at all unless you first wrote something too long.
+   * The account tabs above the editor are the general way in. This is the
+   * shortcut from a specific failure — "too long for X" has one good answer,
+   * and it is a shorter version written for X.
    */
   onTailor?: (accountId: string) => void
 }
@@ -501,10 +500,10 @@ export function ValidationBar({
                     {blocks ? t('blocksPublishing') : t('worthKnowing')}
                   </span>
                   {/* The way out of the failure, offered where the failure is
-                      stated. "Too long for X" with several accounts selected
-                      has exactly one good answer — write a shorter version for
-                      X — and this is the button for it. Only for length: a
-                      missing video is not something different copy fixes. */}
+                      stated. The tabs above the editor are the general route;
+                      this is the shortcut from this specific error. Only for
+                      length: a missing video is not something different copy
+                      fixes. */}
                   {onTailor && !validation.textValid && selectedPlatforms.length > 1 &&
                     forkedTexts[validation.platformId] === undefined && (
                       <button
@@ -548,24 +547,15 @@ export function ValidationBar({
             const platformIcon = getPlatformIcon(validation.platformName)
             const isOverLimit = validation.textCount > validation.textMax
             const isForked = forkedTexts[validation.platformId] !== undefined
-            // Every selected account, always — this row is the one place that
-            // lists them all directly under the text they apply to.
-            const canTailor = !!onTailor && selectedPlatforms.length > 1
-            const Counter = canTailor ? 'button' : 'div'
+            // Status, not a control. This row was briefly clickable — click a
+            // counter to write a separate version — and nobody could have
+            // guessed that: "24 / 3,000" reads as a readout, because it is
+            // one. The account tabs above the editor carry that affordance.
             return (
               <TooltipProvider key={validation.platformId} delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Counter
-                      {...(canTailor
-                        ? { type: 'button' as const, onClick: () => onTailor(validation.platformId) }
-                        : {})}
-                      className={cn(
-                        'flex items-center gap-1.5',
-                        canTailor && 'rounded-[3px] px-1 -mx-1 py-0.5 hover:bg-band transition-colors',
-                        isForked && 'ring-1 ring-flame/40 bg-flame-tint'
-                      )}
-                    >
+                    <div className="flex items-center gap-1.5">
                       <div className={cn(
                         "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white flex-shrink-0",
                         platformIcon.bgColor
@@ -596,10 +586,12 @@ export function ValidationBar({
                       {isOverLimit && (
                         <AlertTriangle className="w-[10px] h-[10px] text-danger" />
                       )}
+                      {/* Which accounts carry their own copy, readable in one
+                          glance across the row. */}
                       {isForked && (
                         <Pencil className="w-[9px] h-[9px] text-flame" aria-hidden />
                       )}
-                    </Counter>
+                    </div>
                   </TooltipTrigger>
                   {/* Light surface, matching the app. The black tooltip this
                       replaces was the only dark panel on the compose page. */}
@@ -620,9 +612,9 @@ export function ValidationBar({
                     )}>
                       {validation.overallValid ? t('validated') : t('blocksPublishing')}
                     </p>
-                    {canTailor && (
+                    {isForked && (
                       <p className="font-sans text-[11px] leading-[16px] mt-1 text-ink-muted">
-                        {isForked ? t('editTailored') : t('tailorHint')}
+                        {t('editTailored')}
                       </p>
                     )}
                   </TooltipContent>

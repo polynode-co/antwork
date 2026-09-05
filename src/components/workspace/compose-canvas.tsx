@@ -2,7 +2,9 @@
 
 import React from 'react'
 import { reportHandledError } from '@/lib/error-reporting';
-import { FileText, Clock, Pencil, Send, CalendarClock, X } from 'lucide-react'
+import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
+import Image from 'next/image'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -153,66 +155,150 @@ interface ComposeCanvasProps {
   chatResetKey?: number
 }
 
+/** The account's own name, for the notice under the tabs. */
+function accountLabelFor(accountId: string | null, accounts: SocialAccount[]): string {
+  if (!accountId) return ''
+  const account = accounts.find((a) => a.id === accountId)
+  return account?.accountHandle || account?.accountName || account?.platform || ''
+}
+
 /**
- * The tab strip, which exists only once something has been tailored.
+ * One tab per account, plus the shared text they all start from.
  *
- * Most sends are one body on one or more accounts, and those never see this.
- * It appears the moment an account is split off the shared copy, and it is
- * also the only place that split can be undone — so "this account is written
- * separately now" is visible rather than a state you have to remember.
+ * This appears as soon as more than one account is selected — not once
+ * something has been tailored. The earlier version only showed itself after a
+ * fork existed, and the only way to create that fork was a button in the
+ * character-limit error, so writing a different caption for LinkedIn and
+ * TikTok required first writing something too long. The feature was reachable
+ * only through failure.
+ *
+ * Tabs are the plain signal for "different versions of the same thing", and
+ * they make the model visible without a word of explanation: there is a shared
+ * text, and each account can have its own. Clicking an account's tab shows
+ * what it will publish; typing there makes it that account's own copy. Looking
+ * changes nothing.
+ *
+ * There is deliberately no close control on a tab. An X beside an account name
+ * reads as "remove this account", which is a different and much worse action
+ * than "stop writing separately for it" — so that one lives in the notice
+ * under the tabs, spelled out.
  */
-function ForkTabs({
-  forkedAccountIds,
-  activeFork,
+function AccountTabs({
+  accountIds,
+  forkedTexts,
+  activeAccount,
   socialAccounts,
   onSelect,
-  onRelink,
 }: {
-  forkedAccountIds: string[]
-  activeFork: string | null
+  accountIds: string[]
+  forkedTexts: Record<string, string>
+  activeAccount: string | null
   socialAccounts: SocialAccount[]
   onSelect: (accountId: string | null) => void
-  onRelink: (accountId: string) => void
 }) {
   const t = useTranslations('compose.editor')
-  if (forkedAccountIds.length === 0) return null
+  if (accountIds.length <= 1) return null
+
+  const forkedCount = accountIds.filter((id) => forkedTexts[id] !== undefined).length
+  const sharedCount = accountIds.length - forkedCount
 
   const tabClass = (active: boolean) =>
     cn(
-      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-[3px] border-b-2 transition-colors',
+      'inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1.5 rounded-t-[3px] border-b-2 transition-colors',
       'font-mono text-[10px] font-semibold uppercase tracking-[0.12em]',
       active
         ? 'border-flame text-ink bg-paper'
-        : 'border-transparent text-ink-muted hover:text-ink'
+        : 'border-transparent text-ink-muted hover:text-ink hover:bg-band'
     )
 
   return (
     <div className="flex items-end gap-1 px-3 pt-2 border-b border-rule overflow-x-auto">
-      <button type="button" onClick={() => onSelect(null)} className={tabClass(activeFork === null)}>
-        {t('sharedTab')}
+      <button
+        type="button"
+        onClick={() => onSelect(null)}
+        className={tabClass(activeAccount === null)}
+      >
+        {forkedCount === 0
+          ? t('allAccountsTab', { count: accountIds.length })
+          : t('sharedTab', { count: sharedCount })}
       </button>
-      {forkedAccountIds.map((accountId) => {
+      {accountIds.map((accountId) => {
         const account = socialAccounts.find((a) => a.id === accountId)
-        const label = account?.accountHandle || account?.accountName || account?.platform || accountId
-        const active = activeFork === accountId
+        const label =
+          account?.accountHandle || account?.accountName || account?.platform || accountId
+        const logo = account ? getPlatformLogo(account.platform) : null
         return (
-          <span key={accountId} className={tabClass(active)}>
-            <button type="button" onClick={() => onSelect(accountId)} className="truncate max-w-[140px]">
+          <button
+            key={accountId}
+            type="button"
+            onClick={() => onSelect(accountId)}
+            className={tabClass(activeAccount === accountId)}
+            title={label}
+          >
+            {logo && (
+              <Image src={logo} alt="" width={11} height={11} className="object-contain shrink-0" />
+            )}
+            <span className="truncate max-w-[120px] normal-case tracking-normal font-sans text-[11px]">
               {label}
-            </button>
-            <button
-              type="button"
-              onClick={() => onRelink(accountId)}
-              aria-label={t('relinkAccount', { account: label })}
-              title={t('relinkAccount', { account: label })}
-              className="text-ink-muted hover:text-danger"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </span>
+            </span>
+            {/* A tailored account is marked on its own tab, so the set of
+                accounts written separately is readable without opening them. */}
+            {forkedTexts[accountId] !== undefined && (
+              <Pencil className="w-[9px] h-[9px] text-flame shrink-0" aria-hidden />
+            )}
+          </button>
         )
       })}
     </div>
+  )
+}
+
+/**
+ * What the box you are typing in actually does, said in a sentence.
+ *
+ * The tabs show the structure; this says the consequence, which is the part
+ * people get wrong — that editing an account's tab stops it following the
+ * shared text, and that it can be put back.
+ */
+function EditorScopeNotice({
+  activeAccount,
+  isForked,
+  accountLabel,
+  sharedCount,
+  onRelink,
+}: {
+  activeAccount: string | null
+  isForked: boolean
+  accountLabel: string
+  sharedCount: number
+  onRelink: () => void
+}) {
+  const t = useTranslations('compose.editor')
+
+  if (activeAccount === null) {
+    return (
+      <p className="px-4 pt-2 font-sans text-[11.5px] leading-[17px] text-ink-muted">
+        {t('scopeShared', { count: sharedCount })}
+      </p>
+    )
+  }
+
+  return (
+    <p className="px-4 pt-2 font-sans text-[11.5px] leading-[17px] text-ink-muted">
+      {isForked ? t('scopeTailored', { account: accountLabel }) : t('scopeFollowing', { account: accountLabel })}
+      {isForked && (
+        <>
+          {' '}
+          <button
+            type="button"
+            onClick={onRelink}
+            className="font-semibold text-flame hover:underline"
+          >
+            {t('useSharedText')}
+          </button>
+        </>
+      )}
+    </p>
   )
 }
 
@@ -411,14 +497,14 @@ export function ComposeCanvas({
   const editContentRef = React.useRef(editContent)
   editContentRef.current = editContent
   /**
-   * Which copy the editor is showing: `null` is the shared body, an account ID
-   * is that account's own version.
+   * Which tab the editor is showing: `null` is the shared text, an account ID
+   * is that account's own view.
    *
-   * The tab strip only appears once something has actually been tailored, so a
-   * user who never forks never sees tab chrome — which is most sends, and was
-   * the reason the previous per-platform tab strip felt like overhead.
+   * Selecting an account's tab does NOT fork it — the box shows what that
+   * account will publish, which is the shared text until someone types. The
+   * fork happens on the first keystroke, so browsing the tabs is free.
    */
-  const [activeFork, setActiveFork] = React.useState<string | null>(null)
+  const [activeAccount, setActiveAccount] = React.useState<string | null>(null)
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
 
@@ -985,7 +1071,7 @@ export function ComposeCanvas({
     if (forkedTexts[accountId] === undefined) {
       onPlatformTextsChange?.({ ...forkedTexts, [accountId]: editContentRef.current })
     }
-    setActiveFork(accountId)
+    setActiveAccount(accountId)
   }, [forkedTexts, onPlatformTextsChange])
 
   /** Put an account back on the shared body, discarding its own version. */
@@ -993,7 +1079,7 @@ export function ComposeCanvas({
     const next = { ...forkedTexts }
     delete next[accountId]
     onPlatformTextsChange?.(next)
-    setActiveFork(current => (current === accountId ? null : current))
+    setActiveAccount(current => (current === accountId ? null : current))
   }, [forkedTexts, onPlatformTextsChange])
 
   // An account that stops being a target takes its tailored copy with it.
@@ -1005,7 +1091,7 @@ export function ComposeCanvas({
     const next = { ...forkedTexts }
     for (const id of orphaned) delete next[id]
     onPlatformTextsChange?.(next)
-    setActiveFork(current => (current && orphaned.includes(current) ? null : current))
+    setActiveAccount(current => (current && orphaned.includes(current) ? null : current))
   }, [editPlatforms, forkedTexts, onPlatformTextsChange])
 
   const handlePlatformRemove = React.useCallback((platformOrId: string) => {
@@ -1137,22 +1223,32 @@ export function ComposeCanvas({
                 {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}
                 <div className="flex flex-col">
-                  <ForkTabs
-                    forkedAccountIds={Object.keys(forkedTexts)}
-                    activeFork={activeFork}
+                  <AccountTabs
+                    accountIds={editPlatforms}
+                    forkedTexts={forkedTexts}
+                    activeAccount={activeAccount}
                     socialAccounts={socialAccounts}
-                    onSelect={setActiveFork}
-                    onRelink={handleRelink}
+                    onSelect={setActiveAccount}
                   />
+                  {editPlatforms.length > 1 && (
+                    <EditorScopeNotice
+                      activeAccount={activeAccount}
+                      isForked={!!activeAccount && forkedTexts[activeAccount] !== undefined}
+                      accountLabel={accountLabelFor(activeAccount, socialAccounts)}
+                      sharedCount={editPlatforms.filter(id => forkedTexts[id] === undefined).length}
+                      onRelink={() => activeAccount && handleRelink(activeAccount)}
+                    />
+                  )}
                   <PostContentEditor
-                    content={activeFork ? (forkedTexts[activeFork] ?? editContent) : editContent}
+                    content={activeAccount ? (forkedTexts[activeAccount] ?? editContent) : editContent}
                     isReadOnly={isReadOnly}
                     onChange={(newValue) => {
-                      // Typing into a fork touches only that account's copy —
-                      // the shared body, and every account still following it,
-                      // are left exactly as they were.
-                      if (activeFork) {
-                        onPlatformTextsChange?.({ ...forkedTexts, [activeFork]: newValue })
+                      // Typing on an account's tab is what forks it. Until the
+                      // first keystroke it was showing the shared text, so
+                      // browsing the tabs changes nothing — and the moment it
+                      // does diverge, only that account's copy moves.
+                      if (activeAccount) {
+                        onPlatformTextsChange?.({ ...forkedTexts, [activeAccount]: newValue })
                         return
                       }
                       setEditContent(newValue)
@@ -1168,10 +1264,10 @@ export function ComposeCanvas({
                         })
                       }
                     }}
-                    // A fork is written for ONE account, so its character
-                    // limit is that account's — not the tightest across every
-                    // target, which is the limit the shared body answers to.
-                    selectedPlatforms={activeFork ? [activeFork] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
+                    // An account's tab answers to that account's character
+                    // limit; the shared text answers to the tightest limit
+                    // among the accounts still following it.
+                    selectedPlatforms={activeAccount ? [activeAccount] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
                     socialAccounts={socialAccounts}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}

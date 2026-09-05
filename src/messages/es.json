@@ -4221,7 +4221,6 @@
       "blocksPublishing": "Impide publicar",
       "worthKnowing": "Conviene saber",
       "tailorFor": "Adaptar para {platform}",
-      "tailorHint": "Escribe una versión aparte para esta cuenta",
       "editTailored": "Escrito aparte. Haz clic para editar su texto."
     },
     "postIdea": {
@@ -4301,8 +4300,12 @@
           "cta": "Conexiones de IA"
         }
       },
-      "sharedTab": "Compartido",
-      "relinkAccount": "Usar el texto compartido para {account}"
+      "sharedTab": "Compartido · {count}",
+      "allAccountsTab": "Las {count} cuentas",
+      "scopeShared": "Este texto se publica en las {count} cuentas. Abre una cuenta arriba para escribirle una versión aparte.",
+      "scopeFollowing": "{account} usa el texto compartido. Escribe aquí para crearle una versión aparte.",
+      "scopeTailored": "{account} tiene su propio texto.",
+      "useSharedText": "Usar el texto compartido"
     }
   },
   "dataDeletion": {
