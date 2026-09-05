@@ -266,17 +266,26 @@ module.exports = {
           '/reset-password',
           '/verify-email',
           '/oauth/consent',
-          // Auth surfaces. Both are noindex; /auth/finish additionally has no
-          // crawlable content at all (client-only magic-link handoff).
+          // Auth surfaces are noindex, and several have no crawlable content at
+          // all (client-only token handoffs).
           '/login',
-          '/auth/finish',
         ];
-        
+
+        // The top-level `exclude` list does NOT apply to additionalPaths, so
+        // every rule there has to be restated here. As a prefix rule rather
+        // than a list of literals: `/auth/reviewer` was added later, nobody
+        // remembered this file, and it sat in the sitemap as a noindexed URL
+        // asking Google to crawl a page whose only instruction is to go away.
+        const excludedPrefixes = ['/auth/', '/oauth/'];
+
         // Add all public routes for each locale
         for (const locale of locales) {
           for (const route of publicRoutes) {
             // Skip excluded routes
-            if (excludedRoutes.includes(route)) {
+            if (
+              excludedRoutes.includes(route) ||
+              excludedPrefixes.some((prefix) => route.startsWith(prefix))
+            ) {
               continue;
             }
             
