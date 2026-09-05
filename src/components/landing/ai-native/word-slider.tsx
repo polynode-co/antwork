@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 
 export interface SliderItem {
@@ -11,16 +11,16 @@ export interface SliderItem {
   invert?: boolean
 }
 
-/** Roll duration. Doubles as how long we wait before the silent rewind. */
-const ROLL_MS = 520
+/** How long one swap takes. The interval leaves the word at rest well beyond this. */
+const SWAP_MS = 750
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 /**
- * Every face is the same fixed height so the column can be moved by a flat
- * percentage of its own height, and so the clipped box never changes size
- * vertically as words swap.
+ * Every face is the same fixed height so the box never changes size
+ * vertically, and the vertical drift below has something to be clipped by.
  */
 const FACE_CLASS =
-  'flex h-[1.22em] shrink-0 items-center gap-[0.22em] whitespace-nowrap leading-none'
+  'col-start-1 row-start-1 flex h-[1.22em] items-center justify-self-center gap-[0.22em] whitespace-nowrap leading-none'
 
 function Face({ item }: { item: SliderItem }) {
   return (
@@ -31,7 +31,7 @@ function Face({ item }: { item: SliderItem }) {
         width={80}
         height={80}
         unoptimized
-        // Every face is above the fold and one of them is mid-roll within two
+        // Every face is above the fold and one of them is mid-swap within two
         // seconds, so lazy-loading would show a gap where a logo should be.
         loading="eager"
         className={`h-[0.72em] w-[0.72em] shrink-0 object-contain ${
@@ -44,16 +44,19 @@ function Face({ item }: { item: SliderItem }) {
 }
 
 /**
- * A word that rolls: logo + name, swapped on a timer inside a clipped box that
- * animates its width to the incoming word so the line re-centres smoothly
- * instead of snapping.
+ * A word that swaps: logo + name, cross-fading with a short vertical drift.
  *
- * Decoration only — the caller is expected to keep the real sentence in the
- * document for screen readers and crawlers and to `aria-hidden` this.
+ * All faces sit in one grid cell, so the box is as wide as the widest of them
+ * from the first paint and never changes size — the headline around it does
+ * not move when the word does. The incoming face rises in from just below
+ * centre while the outgoing one lifts out above it; the box clips both.
+ *
+ * Decoration only — the caller keeps the real sentence in the document for
+ * screen readers and crawlers and `aria-hidden`s this.
  */
 export function WordSlider({
   items,
-  intervalMs = 2400,
+  intervalMs = 2600,
   delayMs = 0,
 }: {
   items: SliderItem[]
@@ -61,16 +64,8 @@ export function WordSlider({
   /** Offsets the first swap, so two sliders on the page don't flip in lockstep. */
   delayMs?: number
 }) {
-  // The first face repeats at the end so last→first keeps rolling forward; the
-  // transform is then rewound to 0 with transitions off, which is invisible
-  // because the two faces are identical.
-  const faces = useMemo(() => (items.length ? [...items, items[0]] : []), [items])
-
   const [index, setIndex] = useState(0)
-  const [rolling, setRolling] = useState(true)
-  const [widths, setWidths] = useState<number[] | null>(null)
   const [reduced, setReduced] = useState(false)
-  const faceRefs = useRef<(HTMLSpanElement | null)[]>([])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -80,36 +75,13 @@ export function WordSlider({
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  // Measured widths drive the box. Re-measured on font load and whenever a face
-  // resizes, which is how the headline's responsive font-size reaches us.
-  useEffect(() => {
-    const measure = () => {
-      const next = faceRefs.current.map((el) => el?.getBoundingClientRect().width ?? 0)
-      setWidths((prev) =>
-        prev &&
-        prev.length === next.length &&
-        prev.every((w, i) => Math.abs(w - next[i]) < 0.5)
-          ? prev
-          : next
-      )
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    faceRefs.current.forEach((el) => el && observer.observe(el))
-    document.fonts?.ready.then(measure).catch(() => {
-      // error-reporting: log-only — if the font set never settles we keep the
-      // widths measured with the fallback face, which is off by a few pixels
-      // on a decorative headline and nothing else.
-    })
-    return () => observer.disconnect()
-  }, [faces])
-
   useEffect(() => {
     if (reduced || items.length < 2) return
+    const advance = () => setIndex((i) => (i + 1) % items.length)
     let interval: ReturnType<typeof setInterval> | undefined
     const kickoff = setTimeout(() => {
-      setIndex((i) => i + 1)
-      interval = setInterval(() => setIndex((i) => i + 1), intervalMs)
+      advance()
+      interval = setInterval(advance, intervalMs)
     }, delayMs + intervalMs)
     return () => {
       clearTimeout(kickoff)
@@ -117,66 +89,35 @@ export function WordSlider({
     }
   }, [reduced, items.length, intervalMs, delayMs])
 
-  // Landed on the duplicated face → rewind to the real one without animating.
-  useEffect(() => {
-    if (index !== items.length) return
-    const id = setTimeout(() => {
-      setRolling(false)
-      setIndex(0)
-    }, ROLL_MS)
-    return () => clearTimeout(id)
-  }, [index, items.length])
+  if (!items.length) return null
 
-  // Two frames, so the rewound transform is painted before transitions return.
-  useEffect(() => {
-    if (rolling) return
-    let second = 0
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setRolling(true))
-    })
-    return () => {
-      cancelAnimationFrame(first)
-      cancelAnimationFrame(second)
-    }
-  }, [rolling])
-
-  if (!faces.length) return null
-
-  const width = widths?.[index]
+  // The face that just left keeps drifting upward as it fades; every other
+  // hidden face waits below centre, ready to rise. A face moving from
+  // "leaving" back to "waiting" does so at zero opacity, so the direction
+  // change is never seen.
+  const leaving = (index - 1 + items.length) % items.length
 
   return (
-    <span
-      className="relative inline-flex overflow-hidden align-middle transition-[width] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-      style={width ? { width } : undefined}
-    >
-      {/* In flow but invisible: gives the box a correct width before JS has
-          measured anything, so the headline never paints at zero width. */}
-      <span className={`${FACE_CLASS} invisible`} aria-hidden="true">
-        <Face item={faces[index] ?? faces[0]} />
-      </span>
-
-      <span
-        aria-hidden="true"
-        className="absolute left-0 top-0 flex w-max flex-col items-start"
-        style={{
-          transform: `translateY(-${(index * 100) / faces.length}%)`,
-          transition: rolling
-            ? `transform ${ROLL_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
-            : 'none',
-        }}
-      >
-        {faces.map((item, i) => (
+    <span className="grid overflow-hidden align-middle">
+      {items.map((item, i) => {
+        const active = i === index
+        const shift = active ? 0 : i === leaving ? -45 : 45
+        return (
           <span
-            key={`${item.name}-${i}`}
-            ref={(el) => {
-              faceRefs.current[i] = el
-            }}
+            key={item.name}
             className={FACE_CLASS}
+            style={{
+              opacity: active ? 1 : 0,
+              transform: `translateY(${shift}%)`,
+              transition: reduced
+                ? 'none'
+                : `opacity ${SWAP_MS}ms ${EASE}, transform ${SWAP_MS}ms ${EASE}`,
+            }}
           >
             <Face item={item} />
           </span>
-        ))}
-      </span>
+        )
+      })}
     </span>
   )
 }

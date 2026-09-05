@@ -83,17 +83,18 @@ export function Hero() {
         />
       </a>
 
-      {/* Headline — "Manage <platform> / with <AI client>", both halves rolling.
+      {/* Headline — "Manage <platform> / from <AI client>", both halves swapping.
           The static sentence stays in the document as the accessible name (and
-          is what the OG card renders); the logo rolls are decoration layered on
+          is what the OG card renders); the logo swaps are decoration layered on
           top of it, so a crawler, a screen reader and the share image all still
           get one plain claim.
 
-          Each line is its own flex row rather than wrapped inline text: the
-          rolling boxes change width constantly, and letting them reflow across
-          a line break would make the headline jump. Base type is 32px rather
-          than the static version's 36px because the longest pairing the lists
-          can produce ("Gestiona Instagram") measures 318px, which fits a 360px
+          Nothing around a swap moves: each slider is a grid stack of all its
+          faces, so its box is the width of the widest one from the first paint
+          and stays there. Each line is its own flex row so the two boxes can't
+          share a line and push each other. Base type is 32px rather than the
+          static version's 36px because the widest line the lists can produce
+          ("Gestiona" + the Instagram face) measures 318px, which fits a 360px
           phone on one line and 357px would not; flex-wrap is the backstop for
           anything narrower. */}
       <h1 className="font-semibold text-[#1A1A1A] text-center text-[32px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
@@ -104,8 +105,8 @@ export function Hero() {
             <WordSlider items={SOCIAL_FACES} />
           </span>
           <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
-            <span>{t('headlineWith')}</span>
-            <WordSlider items={AGENT_FACES} delayMs={1200} />
+            <span>{t('headlineFrom')}</span>
+            <WordSlider items={AGENT_FACES} delayMs={1300} />
           </span>
         </span>
       </h1>
