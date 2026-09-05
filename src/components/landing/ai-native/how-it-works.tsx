@@ -8,6 +8,7 @@ import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { Play } from 'lucide-react'
 import { DEMO_CHAPTERS, formatTime, requestDemo, type DemoChapterKey } from './demo-video'
+import { LandingIllustration } from './illustration'
 
 const ORANGE = '#FF6D1F'
 const RULE = '#E5E2DC'
@@ -411,6 +412,15 @@ export function HowItWorks() {
             {t('description')}
           </p>
         </div>
+
+        {/* The description, drawn: a chat on the left, its drafts flying into
+            a calendar on the right. Sits on the section ground, so the six
+            cards below read as the detail of this one picture. */}
+        <LandingIllustration
+          src="/illustrations/chat-to-calendar.svg"
+          alt={t('illustration')}
+          className="mb-16 md:mb-20"
+        />
 
         {/* Timeline */}
         <div className="relative">
