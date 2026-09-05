@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ArrowDown, Play, Calendar, Check, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowRight, ArrowDown, Play } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { Link } from '@/i18n/routing'
 import { PostsToGrid } from './posts-to-grid'
@@ -11,38 +11,8 @@ import { raisedClass } from '@/components/ui/raised-button'
 import { requestDemo } from './demo-video'
 
 /**
- * Decorative floating cards anchored to the hero's outer margins.
- * Brutalist raised style (hard offset shadow) to match the CTAs / grids,
- * each tilted a few degrees and drifting via the `hero-float` keyframe.
- * Sits behind the central column (-z-10) and only shows from xl up so it
- * never crowds the install / posts grids. Purely ornamental → aria-hidden.
- */
-function HeroDecoCard({
-  position,
-  rotate,
-  delay,
-  children,
-}: {
-  position: string
-  rotate: number
-  delay: number
-  children: React.ReactNode
-}) {
-  return (
-    <div
-      className={`absolute animate-hero-float ${position}`}
-      style={{ ['--float-rot' as string]: `${rotate}deg`, animationDelay: `${delay}s` }}
-    >
-      <div className="flex items-center gap-2.5 border-[1.5px] border-[#1A1A1A] bg-[#FDFCF9] px-4 py-3 shadow-[0_3px_0_0_#525252]">
-        {children}
-      </div>
-    </div>
-  )
-}
-
-/**
  * Faint square grid behind the whole hero, masked to fade out at the edges
- * so it stays subtle. Sits below the floating cards (-z-20).
+ * so it stays subtle. Sits behind the central column (-z-20).
  */
 function HeroGrid() {
   return (
@@ -62,62 +32,6 @@ function HeroGrid() {
   )
 }
 
-function HeroDecorations() {
-  const t = useTranslations('aiNative.hero')
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden xl:block"
-    >
-      {/* Top-left — scheduled */}
-      <HeroDecoCard position="top-[14%] left-[3%]" rotate={-5} delay={0}>
-        <span className="flex h-7 w-7 items-center justify-center border-[1.5px] border-[#1A1A1A] bg-[#FFF1E8]">
-          <Calendar className="h-3.5 w-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
-        </span>
-        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
-          {t('decoScheduled')}
-        </span>
-      </HeroDecoCard>
-
-      {/* Top-right — posted to LinkedIn */}
-      <HeroDecoCard position="top-[12%] right-[3%]" rotate={5} delay={1.4}>
-        <Image
-          src="/linkedin-logo.svg"
-          alt=""
-          width={26}
-          height={26}
-          unoptimized
-          className="h-[26px] w-[26px] object-contain"
-        />
-        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
-          {t('decoPosted')}
-        </span>
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#16A34A]">
-          <Check className="h-3 w-3 text-white" strokeWidth={3} />
-        </span>
-      </HeroDecoCard>
-
-      {/* Bottom-left — impressions */}
-      <HeroDecoCard position="bottom-[14%] left-[4%]" rotate={4} delay={2.2}>
-        <span className="flex h-7 w-7 items-center justify-center border-[1.5px] border-[#1A1A1A] bg-[#FFF1E8]">
-          <TrendingUp className="h-3.5 w-3.5 text-[#FF6D1F]" strokeWidth={2.5} />
-        </span>
-        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
-          {t('decoImpressions')}
-        </span>
-      </HeroDecoCard>
-
-      {/* Bottom-right — drafted by AI */}
-      <HeroDecoCard position="bottom-[16%] right-[4%]" rotate={-4} delay={0.7}>
-        <Sparkles className="h-4 w-4 text-[#FF6D1F]" strokeWidth={2.5} />
-        <span className="font-sans text-[13px] font-semibold text-[#1A1A1A]">
-          {t('decoDrafted')}
-        </span>
-      </HeroDecoCard>
-    </div>
-  )
-}
-
 export function Hero() {
   const t = useTranslations('aiNative.hero')
   const headlineLines = t('headline').split('\n')
@@ -126,7 +40,6 @@ export function Hero() {
   return (
     <section className="relative isolate mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 flex flex-col items-center gap-6 md:gap-8 min-h-[calc(100svh-73px)] py-10 md:py-12 justify-center">
       <HeroGrid />
-      <HeroDecorations />
 
       {/* Uneed award — self-hosted so it survives the badge host going away,
           linking back to the listing.
