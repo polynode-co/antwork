@@ -3182,7 +3182,22 @@ export function mountPostCard(
       args.text = editDraft.text;
       args.account_id = accountId;
 
-      if (editDraft.scheduledFor) {
+      // The schedule goes along only when it is the user's doing. The picker
+      // holds the time to the minute, so a stored time with seconds comes
+      // back different, the server reads that as a move and re-mints the
+      // task — and a draft whose stored time has already passed then fails
+      // with "must be in the future" on a save that never touched the
+      // schedule. Text mode never sends it: a scheduled post stays scheduled
+      // because update_post leaves an omitted time alone. The full editor
+      // sends it when the user changed it, or when the post is not yet
+      // scheduled and its button says "Schedule", which is a commitment.
+      const originalLocal = post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "";
+      const scheduleChanged = editDraft.scheduledFor !== originalLocal;
+      const commitsSchedule =
+        editScope === "full" &&
+        !!editDraft.scheduledFor &&
+        (scheduleChanged || (post.status || "draft").toLowerCase() !== "scheduled");
+      if (commitsSchedule) {
         const iso = fromLocalDatetime(editDraft.scheduledFor);
         if (iso) args.scheduled_for = iso;
       }
@@ -3209,8 +3224,8 @@ export function mountPostCard(
         ...post,
         text: editDraft.text,
         platforms: [accountId],
-        scheduledFor: editDraft.scheduledFor ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
-        status: editDraft.scheduledFor ? "scheduled" : post.status,
+        scheduledFor: commitsSchedule ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
+        status: commitsSchedule ? "scheduled" : post.status,
       };
       isEditing = false;
       editDraft = null;
