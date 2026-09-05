@@ -132,9 +132,22 @@ describe('compose canvas state updaters are pure', () => {
     // reload, which is why the original had no toast to notice.
     const add = CANVAS.slice(
       CANVAS.indexOf('const handlePlatformAdd = React.useCallback'),
-      CANVAS.indexOf('const handlePlatformRemove = React.useCallback')
+      CANVAS.indexOf('/** Split an account off the shared body')
     )
-    expect(add).toContain('onDraftUpdate({ accountId: platformId })')
+    expect(add).toContain('onDraftUpdate({ accountId:')
     expect(add).toContain('compose_canvas.draft_account_add')
+  })
+
+  it.each([
+    ['add', 'const handlePlatformAdd = React.useCallback', '/** Split an account off the shared body'],
+    ['remove', 'const handlePlatformRemove = React.useCallback', '// If no post in review mode'],
+  ])('reports the whole selection upward on %s', (_label, from, to) => {
+    // The picker is multi-select. A draft document still holds ONE account, so
+    // `onDraftUpdate` can only speak for a single-account selection — the page
+    // learns about the rest through `onAccountsChange`. Losing this call is
+    // silent in exactly the same way the draft persist was: the chips look
+    // right and the send goes to one account.
+    const handler = CANVAS.slice(CANVAS.indexOf(from), CANVAS.indexOf(to))
+    expect(handler).toContain('onAccountsChange?.(next)')
   })
 })

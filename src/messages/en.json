@@ -4015,7 +4015,11 @@
       "deletePostError": "Failed to delete post",
       "saveDraftError": "Failed to clone post",
       "unscheduleError": "Failed to unschedule post",
-      "postUnscheduled": "Post moved back to draft"
+      "postUnscheduled": "Post moved back to draft",
+      "campaignQueued": "Queued on {count} accounts",
+      "campaignScheduled": "Scheduled on {count} accounts",
+      "campaignQueuedPartial": "Queued on {count} of {total}. Not sent to {accounts}.",
+      "campaignScheduledPartial": "Scheduled on {count} of {total}. Not sent to {accounts}."
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -4047,7 +4051,6 @@
       "schedule": "Schedule",
       "now": "Now",
       "whenToPublish": "When to publish",
-      "oneAccountPerPost": "One account per post",
       "postNow": "Post Now",
       "pinterestBoard": "Pinterest Board",
       "loadingBoards": "Loading boards...",
@@ -4133,7 +4136,12 @@
       },
       "reelNeedsVideo": "This account needs a video for a reel or short.",
       "whoCanSeeThis": "Who can see this",
-      "tiktokDisclosureSub": "Declare anything TikTok requires you to declare. Leave off if none apply."
+      "tiktokDisclosureSub": "Declare anything TikTok requires you to declare. Leave off if none apply.",
+      "onePostPerAccount": "One post per account, grouped as a campaign",
+      "scheduleAll": "Schedule {count} posts",
+      "schedulePartial": "Schedule {count} of {total}",
+      "postNowAll": "Post to {count} accounts",
+      "postNowPartial": "Post to {count} of {total}"
     },
     "sidebar": {
       "preview": "Preview",
@@ -4194,7 +4202,8 @@
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",
       "blocksPublishing": "Blocks publishing",
-      "worthKnowing": "Worth knowing"
+      "worthKnowing": "Worth knowing",
+      "tailorFor": "Tailor for {platform}"
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4272,7 +4281,9 @@
           "body": "Co-write this with {client}. Drafts land here, ready to review.",
           "cta": "AI connections"
         }
-      }
+      },
+      "sharedTab": "Shared",
+      "relinkAccount": "Use the shared copy for {account}"
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",

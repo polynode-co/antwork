@@ -80,6 +80,14 @@ function emitPostCreated(
   }
 }
 
+/** The account's own name for a result line; falls back to nothing rather than an ID. */
+function accountLabel(accountId: string | null, accounts: Array<{ id: string; accountName?: string; accountHandle?: string; platform: string }>): string {
+  if (!accountId) return ''
+  const account = accounts.find(a => a.id === accountId)
+  if (!account) return ''
+  return account.accountHandle || account.accountName || account.platform
+}
+
 export default function ComposePage() {
   const params = useParams()
   const searchParams = useSearchParams()
@@ -139,6 +147,11 @@ export default function ComposePage() {
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
+    // `xCommunityConfigs` is deliberately here now: it was the one per-account
+    // config typed out of this shape, so an X community choice was the only
+    // setting a reload silently dropped.
+    xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
+    forkedTexts?: Record<string, string>
   }, currentDraftId?: string | null) => {
     if (typeof window === 'undefined') return
     try {
@@ -204,6 +217,22 @@ export default function ComposePage() {
     }))
   })
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(persistedState?.selectedPlatforms || [])
+  /**
+   * Per-account copy, keyed by account ID.
+   *
+   * The editor holds one shared body; an account only appears here once the
+   * user has tailored it away from that body. So the map is both the override
+   * and the record of which accounts were deliberately written separately —
+   * no extra flag, and nothing new on the post document.
+   */
+  const [forkedTexts, setForkedTexts] = useState<Record<string, string>>(
+    persistedState?.forkedTexts || {}
+  )
+  // Read inside handleSuccess, which is memoised on the draft rather than on
+  // the account list; a ref keeps the result copy naming live accounts without
+  // rebuilding the callback on every accounts refresh.
+  const socialAccountsRef = React.useRef(socialAccounts)
+  socialAccountsRef.current = socialAccounts
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>(persistedState?.publishMode || 'now')
   const [scheduledDate, setScheduledDate] = useState(persistedState?.scheduledDate || '')
   const [scheduledTime, setScheduledTime] = useState(persistedState?.scheduledTime || '')
@@ -838,12 +867,14 @@ export default function ComposePage() {
         tiktokConfigs,
         instagramReelConfigs,
         instagramFacebookPostConfigs,
-        youtubeConfigs
+        youtubeConfigs,
+        xCommunityConfigs,
+        forkedTexts
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -1056,35 +1087,67 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
-      // Single-account: picker holds at most one account ID.
-      const accountIdToSave = selectedPlatforms[0]
-
       // Build platformMetadata from platform-specific configs.
       const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
+      let savedDraftId: string | null = null
 
-      // If we're working on an existing draft, update it. Otherwise, create a new one.
-      const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
-        content: {
-          text: content,
-          mediaUrls: finalMediaUrls
-        },
-        accountId: accountIdToSave,
-        scheduledFor,
-        ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
-      } as Partial<ScheduledPost>, draftId ? {
-        // Update existing draft if we have one
-        updateDraftId: draftId
-      } : {
-        // Create new draft if we don't have a draftId
-        createNew: true
-      })
-      
-      setDraftId(id)
+      if (selectedPlatforms.length > 1) {
+        // A fan-out draft is N draft documents sharing a campaign, so it goes
+        // through the same route the send does rather than the client write —
+        // that route mints the campaign, applies each account's own copy, and
+        // is the only place that knows how to do it once.
+        //
+        // It always creates: there is no "update these N drafts in place",
+        // because `draftId` names one document and the set does not have one.
+        const token = await user.getIdToken()
+        const response = await fetch('/api/posts/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            userId: user.uid,
+            workspaceId,
+            content: { text: content, mediaUrls: finalMediaUrls },
+            accountIds: selectedPlatforms,
+            ...(Object.keys(forkedTexts).length > 0 && { texts: forkedTexts }),
+            scheduledFor: scheduledFor.toISOString(),
+            status: 'draft',
+            ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+          }),
+        })
+        if (!response.ok) throw new ApiResponseError('Failed to save drafts', response.status)
+        setDraftId(null)
+      } else {
+        // Single-account: picker holds one account ID, and the draft is one
+        // document that can be updated in place.
+        const accountIdToSave = selectedPlatforms[0]
+
+        // If we're working on an existing draft, update it. Otherwise, create a new one.
+        const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
+          content: {
+            text: content,
+            mediaUrls: finalMediaUrls
+          },
+          accountId: accountIdToSave,
+          scheduledFor,
+          ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+        } as Partial<ScheduledPost>, draftId ? {
+          // Update existing draft if we have one
+          updateDraftId: draftId
+        } : {
+          // Create new draft if we don't have a draftId
+          createNew: true
+        })
+
+        setDraftId(id)
+        savedDraftId = id
+      }
       
       // Remove from cleared drafts list if it was there (user saved again after clearing)
       try {
         const clearedDrafts = JSON.parse(sessionStorage.getItem('clearedDrafts') || '[]')
-        const updatedClearedDrafts = clearedDrafts.filter((draftId: string) => draftId !== id)
+        const updatedClearedDrafts = clearedDrafts.filter(
+          (cleared: string) => cleared !== savedDraftId
+        )
         sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
       } catch (error) {
         // error-reporting: log-only — sessionStorage bookkeeping for which
@@ -1101,6 +1164,7 @@ export default function ComposePage() {
       
       // Clear all form state after successfully saving draft
       setContent('')
+      setForkedTexts({})
       setMediaFiles([])
       setWorkspaceMediaUrls([])
       setSelectedPlatforms([])
@@ -1130,7 +1194,10 @@ export default function ComposePage() {
   }
 
   // Clear draft after successful post
-  const handleSuccess = useCallback(async (isScheduled: boolean = false) => {
+  const handleSuccess = useCallback(async (
+    isScheduled: boolean = false,
+    result?: CreatePostResponse,
+  ) => {
     if (draftId) {
       try {
         await DatabaseService.deleteScheduledPost(draftId)
@@ -1161,6 +1228,7 @@ export default function ComposePage() {
     setMediaFiles([])
     setWorkspaceMediaUrls([])
     setSelectedPlatforms([])
+    setForkedTexts({})
     setPublishMode('now')
     setScheduledDate('')
     setScheduledTime('')
@@ -1168,6 +1236,36 @@ export default function ComposePage() {
 
     // Refresh posts to get latest data
     await refreshPosts()
+
+    // What actually happened, per account.
+    //
+    // Publishing is asynchronous — every post goes out through a Cloud Task,
+    // "post now" included — so what this can honestly report is that the posts
+    // were accepted and queued, plus any account the server refused. The
+    // publish outcome itself lands in the posts list, which already surfaces a
+    // failure with a retry.
+    const posts = result?.posts ?? []
+    const queued = posts.filter(p => p.status === 'queued')
+    const rejected = posts.filter(p => p.status !== 'queued')
+
+    if (posts.length > 1 || rejected.length > 0) {
+      const named = rejected
+        .map(p => accountLabel(p.accountId, socialAccountsRef.current))
+        .filter(Boolean)
+        .join(', ')
+      if (rejected.length === 0) {
+        toast.success(tToasts(isScheduled ? 'campaignScheduled' : 'campaignQueued', { count: queued.length }))
+      } else {
+        toast.warning(
+          tToasts(isScheduled ? 'campaignScheduledPartial' : 'campaignQueuedPartial', {
+            count: queued.length,
+            total: posts.length,
+            accounts: named,
+          })
+        )
+      }
+      return
+    }
 
     // Show success toast notification
     toast.success(isScheduled ? tToasts('postScheduledSuccessfully') : tToasts('postPublishedSuccessfully'))
@@ -1260,10 +1358,11 @@ export default function ComposePage() {
       updatedContent = updates.content.text
       contentUpdated = true
     }
-    if (updates.accountId !== undefined) {
-      // Single-account: picker shows at most one chip.
-      setSelectedPlatforms(updates.accountId ? [updates.accountId] : [])
-    }
+    // The account selection now arrives through `onAccountsChange`, which
+    // carries the whole list. This path only ever spoke for one account, so
+    // honouring it here would collapse a multi-account selection back to the
+    // first every time the canvas persisted a draft.
+
     if (updates.scheduledFor) {
       const date = new Date(updates.scheduledFor)
       setScheduledDate(date.toISOString().split('T')[0])
@@ -1466,7 +1565,8 @@ export default function ComposePage() {
             text: content,
             ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
           },
-          accountId: selectedPlatforms[0],
+          accountIds: selectedPlatforms,
+          ...(Object.keys(forkedTexts).length > 0 && { texts: forkedTexts }),
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           publishNow: true, // Execute Cloud Task immediately
@@ -1516,7 +1616,7 @@ export default function ComposePage() {
       // (src/app/api/posts/publish/[platform]/route.ts) owns it now.
       emitPostCreated(result, 'published', finalMediaUrls.length)
 
-      await handleSuccess(false)
+      await handleSuccess(false, result)
     } catch (error) {
       // Only reports when the failure is ours. A 429 plan limit, a 400 from any
       // of the create route's ten validation branches, or "Please reconnect"
@@ -1616,7 +1716,8 @@ export default function ComposePage() {
             text: content,
             mediaUrls: finalMediaUrls
           },
-          accountId: selectedPlatforms[0],
+          accountIds: selectedPlatforms,
+          ...(Object.keys(forkedTexts).length > 0 && { texts: forkedTexts }),
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
@@ -1677,7 +1778,7 @@ export default function ComposePage() {
 
       emitPostCreated(result, 'scheduled', finalMediaUrls.length)
 
-      await handleSuccess(true)
+      await handleSuccess(true, result)
     } catch (error) {
       reportClientFailure(error, 'compose.schedule')
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
@@ -1807,6 +1908,9 @@ export default function ComposePage() {
               user={user}
               draftPost={draftPostForCanvas}
               onDraftUpdate={handleDraftUpdate}
+              forkedTexts={forkedTexts}
+              onPlatformTextsChange={setForkedTexts}
+              onAccountsChange={setSelectedPlatforms}
               // Compose page specific props
               mode="compose"
               availableDrafts={availableDrafts}

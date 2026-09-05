@@ -13,6 +13,8 @@ import { ComposePreviewCard } from './compose-preview-card'
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
 // which unmounts/remounts the entire preview tree and forces images to reload.
+const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
+
 interface ComposeSidebarProps {
   collapsed?: boolean
   onToggleCollapse?: () => void
@@ -22,6 +24,8 @@ interface ComposeSidebarProps {
   editContent: string
   currentMediaUrls: string[]
   editPlatforms: string[]
+  /** Per-account copy; absent key means the account follows the shared body. */
+  forkedTexts?: Record<string, string>
   socialAccounts: SocialAccount[]
   selectedPlatformForView: string | undefined
   previewTheme: 'light' | 'dark'
@@ -105,6 +109,7 @@ export function ComposeSidebar({
   editContent,
   currentMediaUrls,
   editPlatforms,
+  forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   socialAccounts,
   previewTheme,
   onPreviewThemeChange,
@@ -318,17 +323,22 @@ export function ComposeSidebar({
               ) : (
                 <div className="flex flex-col gap-10">
                   {(() => {
-                    // One preview per platform: two accounts on the same
-                    // network render the same card twice.
-                    const uniquePlatformAccounts = selectedAccounts.reduce((acc, account) => {
-                      const platformKey = account.platform.toLowerCase()
-                      if (!acc.has(platformKey)) {
-                        acc.set(platformKey, account)
-                      }
-                      return acc
-                    }, new Map<string, SocialAccount>())
-
-                    const accountsToPreview = Array.from(uniquePlatformAccounts.values())
+                    // One preview per ACCOUNT.
+                    //
+                    // It used to be one per platform, because two accounts on
+                    // one network rendered an identical card twice. They no
+                    // longer do: each account can carry its own copy, and the
+                    // whole point of the rail is seeing how each one reads.
+                    // The de-dupe is kept for the case that has not changed —
+                    // two accounts on one network, both on the shared body.
+                    const seen = new Set<string>()
+                    const accountsToPreview = selectedAccounts.filter((account) => {
+                      if (forkedTexts[account.id] !== undefined) return true
+                      const key = account.platform.toLowerCase()
+                      if (seen.has(key)) return false
+                      seen.add(key)
+                      return true
+                    })
                     // The rail header names the platform when there is exactly
                     // one, so labelling the card as well said "LinkedIn" twice
                     // on the screen with nothing between the two. With several,
@@ -366,7 +376,17 @@ export function ComposeSidebar({
                               unlock a scroll that does not exist and the 56px
                               corner radius belonged to a handset the card is
                               no longer inside. */}
-                          <ComposePreviewCard post={previewPost} account={account} />
+                          <ComposePreviewCard
+                            post={
+                              forkedTexts[account.id] === undefined
+                                ? previewPost
+                                : {
+                                    ...previewPost,
+                                    content: { ...previewPost.content, text: forkedTexts[account.id] },
+                                  }
+                            }
+                            account={account}
+                          />
                         </div>
                       )
                     })

@@ -2,7 +2,8 @@
 
 import React from 'react'
 import { reportHandledError } from '@/lib/error-reporting';
-import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
+import { FileText, Clock, Pencil, Send, CalendarClock, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
@@ -57,6 +58,7 @@ const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
  */
 const COMPOSE_ACCEPT_TYPES =
   'image/jpeg,image/jpg,image/png,image/gif,image/webp,image/avif,video/*,application/pdf'
+const EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
 
 interface ComposeCanvasProps {
@@ -120,8 +122,17 @@ interface ComposeCanvasProps {
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
-  // Platform optimization props
+  /**
+   * Per-account copy, keyed by account ID.
+   *
+   * Absent key = that account uses the shared body. The map only ever holds
+   * the accounts the user actually tailored, which is also how the send tells
+   * "one post on three networks" from "three posts".
+   */
+  forkedTexts?: Record<string, string>
   onPlatformTextsChange?: (texts: Record<string, string>) => void
+  /** The full account selection, whenever it changes. */
+  onAccountsChange?: (accountIds: string[]) => void
   // Content change callback (used by review page to sync autosave)
   onContentChange?: (content: string) => void
   // Validation change callback (used by review page to track validation state)
@@ -141,6 +152,70 @@ interface ComposeCanvasProps {
   // Incremented to force AI chat reset (e.g. on "New Post")
   chatResetKey?: number
 }
+
+/**
+ * The tab strip, which exists only once something has been tailored.
+ *
+ * Most sends are one body on one or more accounts, and those never see this.
+ * It appears the moment an account is split off the shared copy, and it is
+ * also the only place that split can be undone — so "this account is written
+ * separately now" is visible rather than a state you have to remember.
+ */
+function ForkTabs({
+  forkedAccountIds,
+  activeFork,
+  socialAccounts,
+  onSelect,
+  onRelink,
+}: {
+  forkedAccountIds: string[]
+  activeFork: string | null
+  socialAccounts: SocialAccount[]
+  onSelect: (accountId: string | null) => void
+  onRelink: (accountId: string) => void
+}) {
+  const t = useTranslations('compose.editor')
+  if (forkedAccountIds.length === 0) return null
+
+  const tabClass = (active: boolean) =>
+    cn(
+      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-t-[3px] border-b-2 transition-colors',
+      'font-mono text-[10px] font-semibold uppercase tracking-[0.12em]',
+      active
+        ? 'border-flame text-ink bg-paper'
+        : 'border-transparent text-ink-muted hover:text-ink'
+    )
+
+  return (
+    <div className="flex items-end gap-1 px-3 pt-2 border-b border-rule overflow-x-auto">
+      <button type="button" onClick={() => onSelect(null)} className={tabClass(activeFork === null)}>
+        {t('sharedTab')}
+      </button>
+      {forkedAccountIds.map((accountId) => {
+        const account = socialAccounts.find((a) => a.id === accountId)
+        const label = account?.accountHandle || account?.accountName || account?.platform || accountId
+        const active = activeFork === accountId
+        return (
+          <span key={accountId} className={tabClass(active)}>
+            <button type="button" onClick={() => onSelect(accountId)} className="truncate max-w-[140px]">
+              {label}
+            </button>
+            <button
+              type="button"
+              onClick={() => onRelink(accountId)}
+              aria-label={t('relinkAccount', { account: label })}
+              title={t('relinkAccount', { account: label })}
+              className="text-ink-muted hover:text-danger"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
 
 export function ComposeCanvas({
   workspaceId,
@@ -205,8 +280,9 @@ export function ComposeCanvas({
   // X Community configuration props
   xCommunityConfigs = EMPTY_X_COMMUNITY_CONFIGS,
   onXCommunityConfigChange,
-  // Platform optimization props
+  forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
+  onAccountsChange,
   onContentChange,
   onValidationChange,
   onPlatformsChange,
@@ -334,6 +410,15 @@ export function ComposeCanvas({
   // callback always returns the latest value regardless of useCallback recreation timing.
   const editContentRef = React.useRef(editContent)
   editContentRef.current = editContent
+  /**
+   * Which copy the editor is showing: `null` is the shared body, an account ID
+   * is that account's own version.
+   *
+   * The tab strip only appears once something has actually been tailored, so a
+   * user who never forks never sees tab chrome — which is most sends, and was
+   * the reason the previous per-platform tab strip felt like overhead.
+   */
+  const [activeFork, setActiveFork] = React.useState<string | null>(null)
   const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
 
@@ -863,7 +948,7 @@ export function ComposeCanvas({
 
   // Shared by the sidebar picker and the mobile inline picker, so the two can't
   // drift. Single-account: the radio logic in compose-actions clears any prior
-  // selection before calling add, so this just pushes the new account.
+  // The picker is multi-select: add appends rather than replacing.
   const handlePlatformAdd = React.useCallback((platformId: string) => {
     setEditPlatforms(prev => [...prev, platformId])
 
@@ -871,15 +956,48 @@ export function ComposeCanvas({
     // React is free to run during render — and did, so picking an account
     // called setState on ComposePage mid-render. The persist does not need the
     // previous value anyway; it only ever wrote `platformId`.
-    if (mode === 'compose' && onDraftUpdate && draftPost) {
-      // Reported, and the tier matters here: unlike the text updates above
-      // there is NO toast. The account the user just picked silently fails to
-      // persist, they see it selected, and it is gone on reload.
-      onDraftUpdate({ accountId: platformId }).catch((error) =>
-        reportHandledError(error, 'compose_canvas.draft_account_add')
-      )
+    if (mode === 'compose') {
+      const next = [...editPlatformsRefLocal.current]
+      onAccountsChange?.(next)
+      // A draft document holds ONE account, so it can only track the selection
+      // while there is one. Past that the send fans out and the draft's own
+      // binding stops being the thing being edited.
+      if (onDraftUpdate && draftPost && next.length === 1) {
+        // Reported, and the tier matters here: unlike the text updates above
+        // there is NO toast. The account the user just picked silently fails to
+        // persist, they see it selected, and it is gone on reload.
+        onDraftUpdate({ accountId: next[0] }).catch((error) =>
+          reportHandledError(error, 'compose_canvas.draft_account_add')
+        )
+      }
     }
-  }, [mode, onDraftUpdate, draftPost, setEditPlatforms])
+  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
+
+  /** Split an account off the shared body, seeded with what is there now. */
+  const handleTailor = React.useCallback((accountId: string) => {
+    onPlatformTextsChange?.({ ...forkedTexts, [accountId]: editContentRef.current })
+    setActiveFork(accountId)
+  }, [forkedTexts, onPlatformTextsChange])
+
+  /** Put an account back on the shared body, discarding its own version. */
+  const handleRelink = React.useCallback((accountId: string) => {
+    const next = { ...forkedTexts }
+    delete next[accountId]
+    onPlatformTextsChange?.(next)
+    setActiveFork(current => (current === accountId ? null : current))
+  }, [forkedTexts, onPlatformTextsChange])
+
+  // An account that stops being a target takes its tailored copy with it.
+  // Leaving it behind means re-selecting the account silently resurrects copy
+  // the user last saw some time ago.
+  React.useEffect(() => {
+    const orphaned = Object.keys(forkedTexts).filter(id => !editPlatforms.includes(id))
+    if (orphaned.length === 0) return
+    const next = { ...forkedTexts }
+    for (const id of orphaned) delete next[id]
+    onPlatformTextsChange?.(next)
+    setActiveFork(current => (current && orphaned.includes(current) ? null : current))
+  }, [editPlatforms, forkedTexts, onPlatformTextsChange])
 
   const handlePlatformRemove = React.useCallback((platformOrId: string) => {
     setEditPlatforms(prev => prev.filter(p => p !== platformOrId))
@@ -888,14 +1006,18 @@ export function ComposeCanvas({
     // written — the reason it now maintains that ref in compose mode too. Same
     // reason as the add path: the side effect must not live inside an updater
     // React can run during render.
-    if (mode === 'compose' && onDraftUpdate && draftPost) {
-      // Reported for the same reason as the add path: silent, and the user
-      // believes the change stuck.
-      onDraftUpdate({ accountId: editPlatformsRefLocal.current[0] ?? undefined }).catch((error) =>
-        reportHandledError(error, 'compose_canvas.draft_account_remove')
-      )
+    if (mode === 'compose') {
+      const next = [...editPlatformsRefLocal.current]
+      onAccountsChange?.(next)
+      if (onDraftUpdate && draftPost && next.length <= 1) {
+        // Reported for the same reason as the add path: silent, and the user
+        // believes the change stuck.
+        onDraftUpdate({ accountId: next[0] ?? undefined }).catch((error) =>
+          reportHandledError(error, 'compose_canvas.draft_account_remove')
+        )
+      }
     }
-  }, [mode, onDraftUpdate, draftPost, setEditPlatforms])
+  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
 
   // If no post in review mode, show empty state
   // In compose mode, we always show the canvas even if draftPost is empty
@@ -1006,10 +1128,24 @@ export function ComposeCanvas({
                 {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}
                 <div className="flex flex-col">
+                  <ForkTabs
+                    forkedAccountIds={Object.keys(forkedTexts)}
+                    activeFork={activeFork}
+                    socialAccounts={socialAccounts}
+                    onSelect={setActiveFork}
+                    onRelink={handleRelink}
+                  />
                   <PostContentEditor
-                    content={editContent}
+                    content={activeFork ? (forkedTexts[activeFork] ?? editContent) : editContent}
                     isReadOnly={isReadOnly}
                     onChange={(newValue) => {
+                      // Typing into a fork touches only that account's copy —
+                      // the shared body, and every account still following it,
+                      // are left exactly as they were.
+                      if (activeFork) {
+                        onPlatformTextsChange?.({ ...forkedTexts, [activeFork]: newValue })
+                        return
+                      }
                       setEditContent(newValue)
                       // Update draft if callback provided
                       if (onDraftUpdate && draftPost) {
@@ -1023,7 +1159,10 @@ export function ComposeCanvas({
                         })
                       }
                     }}
-                    selectedPlatforms={editPlatforms}
+                    // A fork is written for ONE account, so its character
+                    // limit is that account's — not the tightest across every
+                    // target, which is the limit the shared body answers to.
+                    selectedPlatforms={activeFork ? [activeFork] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
                     socialAccounts={socialAccounts}
                     userTags={editUserTags}
                     onUserTagsChange={setEditUserTags}
@@ -1071,6 +1210,8 @@ export function ComposeCanvas({
                   reelsPlatforms={reelsPlatforms}
                   pinterestBoardIds={pinterestBoardIds}
                   tiktokConfigs={tiktokConfigs}
+                  forkedTexts={forkedTexts}
+                  onTailor={isReadOnly ? undefined : handleTailor}
                 />
               )}
               </div>
@@ -1092,6 +1233,7 @@ export function ComposeCanvas({
           editContent={editContent}
           currentMediaUrls={currentMediaUrls}
           editPlatforms={editPlatforms}
+          forkedTexts={forkedTexts}
           socialAccounts={socialAccounts}
           selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
           previewTheme={previewTheme}
@@ -1185,6 +1327,7 @@ export function ComposeCanvas({
                   editContent={editContent}
                   currentMediaUrls={currentMediaUrls}
                   editPlatforms={editPlatforms}
+                  forkedTexts={forkedTexts}
                   socialAccounts={socialAccounts}
                   selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
                   previewTheme={previewTheme}
@@ -1240,12 +1383,12 @@ export function ComposeCanvas({
                       return newMap
                     })
                   }}
-                  onPlatformRemove={(platformOrId) => {
-                    setEditPlatforms(prev => prev.filter(p => p !== platformOrId))
-                  }}
-                  onPlatformAdd={(platformId) => {
-                    setEditPlatforms(prev => [...prev, platformId])
-                  }}
+                  // The same handlers the desktop rail uses. These were inline
+                  // copies that only touched local state, so an account picked
+                  // on a phone never reached the draft or the page — it looked
+                  // selected and was gone on reload.
+                  onPlatformRemove={handlePlatformRemove}
+                  onPlatformAdd={handlePlatformAdd}
                   showAvailablePlatforms={showAvailablePlatforms}
                   onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}

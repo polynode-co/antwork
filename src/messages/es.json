@@ -4015,7 +4015,11 @@
       "deletePostError": "Error al eliminar el post",
       "saveDraftError": "Error al clonar el post",
       "unscheduleError": "Error al desprogramar el post",
-      "postUnscheduled": "El post ha vuelto a borrador"
+      "postUnscheduled": "El post ha vuelto a borrador",
+      "campaignQueued": "En cola en {count} cuentas",
+      "campaignScheduled": "Programado en {count} cuentas",
+      "campaignQueuedPartial": "En cola en {count} de {total}. No se envió a {accounts}.",
+      "campaignScheduledPartial": "Programado en {count} de {total}. No se envió a {accounts}."
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
@@ -4166,11 +4170,15 @@
       "schedule": "Programar",
       "now": "Ahora",
       "whenToPublish": "Cuándo publicar",
-      "oneAccountPerPost": "Una cuenta por publicación",
       "postNow": "Publicar Ahora",
       "reelNeedsVideo": "Esta cuenta necesita un vídeo para un reel o short.",
       "whoCanSeeThis": "Quién puede ver esto",
-      "tiktokDisclosureSub": "Declara lo que TikTok te obligue a declarar. Déjalo desactivado si no aplica nada."
+      "tiktokDisclosureSub": "Declara lo que TikTok te obligue a declarar. Déjalo desactivado si no aplica nada.",
+      "onePostPerAccount": "Una publicación por cuenta, agrupadas como campaña",
+      "scheduleAll": "Programar {count} publicaciones",
+      "schedulePartial": "Programar {count} de {total}",
+      "postNowAll": "Publicar en {count} cuentas",
+      "postNowPartial": "Publicar en {count} de {total}"
     },
     "sidebar": {
       "preview": "Vista Previa",
@@ -4210,7 +4218,8 @@
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado.",
       "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",
       "blocksPublishing": "Impide publicar",
-      "worthKnowing": "Conviene saber"
+      "worthKnowing": "Conviene saber",
+      "tailorFor": "Adaptar para {platform}"
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -4288,7 +4297,9 @@
           "body": "Escribe este post junto a {client}. Los borradores aparecen aquí, listos para revisar.",
           "cta": "Conexiones de IA"
         }
-      }
+      },
+      "sharedTab": "Compartido",
+      "relinkAccount": "Usar el texto compartido para {account}"
     }
   },
   "dataDeletion": {

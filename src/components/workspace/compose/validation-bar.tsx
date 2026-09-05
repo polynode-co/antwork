@@ -33,6 +33,18 @@ interface ValidationBarProps {
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
+  /**
+   * The copy for one account, when it has been tailored away from the shared
+   * body. Absent = that account uses the shared body, so validation reads the
+   * same text it always did.
+   */
+  forkedTexts?: Record<string, string>
+  /**
+   * Fork an account off the shared body. Rendered as "Tailor for X" beside the
+   * account, which is what turns "this is too long for X" from a dead end into
+   * the thing the author wanted to do anyway.
+   */
+  onTailor?: (accountId: string) => void
 }
 
 interface PlatformValidation {
@@ -85,6 +97,7 @@ const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bg
 const STABLE_EMPTY_ARRAY: string[] = []
 const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
+const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 
 export function ValidationBar({
@@ -99,6 +112,8 @@ export function ValidationBar({
   reelsPlatforms = STABLE_EMPTY_ARRAY,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
+  forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
+  onTailor,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -187,7 +202,9 @@ export function ValidationBar({
       const specs = getPlatformSpecs(platformName)
       const displayName = specs?.displayName || account.accountName || account.platform
 
-      const platformText = textToValidate
+      // Per account: a body tailored down to fit X passes there while the
+      // shared 1,500-character version still passes on LinkedIn.
+      const platformText = forkedTexts[platformId] ?? textToValidate
 
       // Check if text is empty (required for all platforms)
       const textIsEmpty = !platformText || platformText.trim().length === 0
@@ -322,20 +339,18 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, hasImageMedia, hasVideoMedia, reelsPlatforms, t, pinterestBoardIds, tiktokConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, reelsPlatforms, t, pinterestBoardIds, tiktokConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
-  // Deduplicate validations by platform name for display purposes
-  // Keep the first validation for each platform (they should have the same validation result)
-  const uniqueValidations = React.useMemo(() => {
-    const seen = new Set<string>()
-    return validations.filter(v => {
-      if (seen.has(v.platformName)) return false
-      seen.add(v.platformName)
-      return true
-    })
-  }, [validations])
+  // One row per ACCOUNT, not per platform.
+  //
+  // This used to dedupe on platform name, which was right while a post could
+  // only target one account: two LinkedIn rows would have said the same thing
+  // twice. Sending to several accounts at once makes them different rows —
+  // a personal LinkedIn and a company page can carry different copy, so they
+  // can fail differently, and collapsing them hides one of the failures.
+  const uniqueValidations = validations
 
 
   // Use refs for callbacks to avoid infinite re-render loops
@@ -442,7 +457,7 @@ export function ValidationBar({
             const platformIcon = getPlatformIcon(validation.platformName)
             const blocks = issues.some((issue) => issue.tone === 'error')
             return (
-              <div key={validation.platformName} className="flex flex-col gap-[5px]">
+              <div key={validation.platformId} className="flex flex-col gap-[5px]">
                 <span className="flex items-center gap-[7px]">
                   <span className={cn(
                     "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white shrink-0",
@@ -470,6 +485,21 @@ export function ValidationBar({
                   )}>
                     {blocks ? t('blocksPublishing') : t('worthKnowing')}
                   </span>
+                  {/* The way out of the failure, offered where the failure is
+                      stated. "Too long for X" with several accounts selected
+                      has exactly one good answer — write a shorter version for
+                      X — and this is the button for it. Only for length: a
+                      missing video is not something different copy fixes. */}
+                  {onTailor && !validation.textValid && selectedPlatforms.length > 1 &&
+                    forkedTexts[validation.platformId] === undefined && (
+                      <button
+                        type="button"
+                        onClick={() => onTailor(validation.platformId)}
+                        className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-flame hover:underline"
+                      >
+                        {t('tailorFor', { platform: validation.displayName })}
+                      </button>
+                    )}
                 </span>
 
                 <ul className="flex flex-col gap-[5px] pl-[21px]">

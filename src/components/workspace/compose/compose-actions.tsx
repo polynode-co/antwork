@@ -188,8 +188,17 @@ export function ComposeActions({
   // Derive read-only state from review decision or external prop (e.g. scheduled posts)
   const isReadOnly = reviewDecision != null || isReadOnlyProp
   
-  // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
-  const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
+  // Which section each selected account sits in. Facebook and Instagram can
+  // publish either a feed post or a reel, so the section is a real choice the
+  // user makes per account — it is not derivable from the platform.
+  //
+  // This used to be one global `lastSelectedSection` plus ~90 lines of
+  // heuristics inferring where Facebook and Instagram belonged from what else
+  // was selected. That reasoning only worked because exactly one account could
+  // be selected at a time; with several it has to guess, and the guesses
+  // contradict each other (a selected TikTok forced every Instagram into
+  // reels, whether or not the user put it there).
+  const [sectionByAccount, setSectionByAccount] = React.useState<Record<string, 'post' | 'reels'>>({})
   
   // Pinterest boards state - initialize from localStorage if available
   const [pinterestBoards, setPinterestBoards] = React.useState<Record<string, Array<{ id: string; name: string }>>>(() => {
@@ -221,137 +230,68 @@ export function ComposeActions({
     )
   }, [socialAccounts])
 
-  // Track which section accounts were selected in
-  // Use the last selected section to determine where Facebook/Instagram belong
-  const selectedPostPlatforms = React.useMemo(() => {
-    // Get all selected accounts that are NOT TikTok/YouTube (those are reels-only)
-    const allSelected = editPlatforms.filter(platformId => {
-      const account = socialAccounts.find(acc => acc.id === platformId)
-      if (!account) return false
-      const platform = account.platform.toLowerCase()
-      // Exclude TikTok and YouTube (reels-only)
-      return !['tiktok', 'youtube'].includes(platform)
-    })
-    
-    // Check if any reels-only accounts (TikTok/YouTube) are selected
-    const hasReelsOnlySelections = editPlatforms.some(platformId => {
-      const account = socialAccounts.find(acc => acc.id === platformId)
-      return account && ['tiktok', 'youtube'].includes(account.platform.toLowerCase())
-    })
-    
-    const lastSection = lastSelectedSection
-    
-    // If reels-only accounts are selected, Facebook/Instagram must be in reels section
-    // So exclude them from post selections
-    if (hasReelsOnlySelections) {
-      return allSelected.filter(platformId => {
-        const account = socialAccounts.find(acc => acc.id === platformId)
-        return account && !['facebook', 'instagram'].includes(account.platform.toLowerCase())
-      })
-    }
-    
-    // Use last selected section to determine Facebook/Instagram placement
-    // If last selection was in REELS, exclude Facebook/Instagram from POST
-    if (lastSection === 'reels') {
-      return allSelected.filter(platformId => {
-        const account = socialAccounts.find(acc => acc.id === platformId)
-        return account && !['facebook', 'instagram'].includes(account.platform.toLowerCase())
-      })
-    }
-    
-    // Otherwise (POST or null), include all non-reels-only accounts (including Facebook/Instagram)
-    return allSelected
-  }, [editPlatforms, socialAccounts, lastSelectedSection])
+  /** Default section for an account the user has not placed explicitly. */
+  const sectionFor = React.useCallback(
+    (accountId: string): 'post' | 'reels' => {
+      const explicit = sectionByAccount[accountId]
+      if (explicit) return explicit
+      const account = socialAccounts.find(acc => acc.id === accountId)
+      const platform = account?.platform.toLowerCase() ?? ''
+      return ['tiktok', 'youtube'].includes(platform) ? 'reels' : 'post'
+    },
+    [sectionByAccount, socialAccounts]
+  )
 
-  const selectedReelsShortsPlatforms = React.useMemo(() => {
-    // Get all selected accounts that can be in reels
-    const allReelsPossible = editPlatforms.filter(platformId => {
-      const account = socialAccounts.find(acc => acc.id === platformId)
-      if (!account) return false
-      const platform = account.platform.toLowerCase()
-      return ['facebook', 'instagram', 'tiktok', 'youtube'].includes(platform)
-    })
-    
-    // Check if any post-only accounts are selected
-    const hasPostOnlySelections = editPlatforms.some(platformId => {
-      const account = socialAccounts.find(acc => acc.id === platformId)
-      if (!account) return false
-      const platform = account.platform.toLowerCase()
-      return !['facebook', 'instagram', 'tiktok', 'youtube'].includes(platform)
-    })
-    
-    // If post-only accounts are selected, Facebook/Instagram must be in post section
-    // So exclude them from reels selections
-    if (hasPostOnlySelections) {
-      return allReelsPossible.filter(platformId => {
-        const account = socialAccounts.find(acc => acc.id === platformId)
-        return account && ['tiktok', 'youtube'].includes(account.platform.toLowerCase())
-      })
-    }
-    
-    // Use last selected section to determine Facebook/Instagram placement
-    // If last selection was in REELS, include Facebook/Instagram in REELS
-    if (lastSelectedSection === 'reels') {
-      return allReelsPossible
-    }
-    
-    // If last selection was in POST or null, and only Facebook/Instagram are selected,
-    // they default to POST section, so exclude from reels
-    const hasOnlyFacebookInstagram = allReelsPossible.length > 0 && 
-      allReelsPossible.every(platformId => {
-        const account = socialAccounts.find(acc => acc.id === platformId)
-        return account && ['facebook', 'instagram'].includes(account.platform.toLowerCase())
-      }) && !hasPostOnlySelections
-    
-    // If only Facebook/Instagram and last section was POST or null, exclude from reels
-    if (hasOnlyFacebookInstagram && (lastSelectedSection === 'post' || lastSelectedSection === null)) {
-      return []
-    }
-    
-    // Otherwise, include all reels-possible accounts
-    return allReelsPossible
-  }, [editPlatforms, socialAccounts, lastSelectedSection])
+  const selectedPostPlatforms = React.useMemo(
+    () => editPlatforms.filter(id => sectionFor(id) === 'post'),
+    [editPlatforms, sectionFor]
+  )
+
+  const selectedReelsShortsPlatforms = React.useMemo(
+    () => editPlatforms.filter(id => sectionFor(id) === 'reels'),
+    [editPlatforms, sectionFor]
+  )
 
   // Report reels platforms to parent for validation
   React.useEffect(() => {
     onReelsPlatformsChange?.(selectedReelsShortsPlatforms)
   }, [selectedReelsShortsPlatforms, onReelsPlatformsChange])
 
-  const handlePlatformToggle = (accountId: string, isPostMode: boolean) => {
-    // Single-account-per-post lockdown: the picker behaves like a radio
-    // group. Clicking the currently-selected account de-selects (no target);
-    // clicking anything else clears all prior selections and picks the new
-    // one. For Facebook/Instagram, re-clicking the same account in the
-    // opposite section (Post ↔ Reels) flips which section owns it without
-    // changing the selection itself.
-    const isSelected = editPlatforms.includes(accountId)
-    const currentlyInPostSection = isSelected && selectedPostPlatforms.includes(accountId)
-    const currentlyInReelsSection = isSelected && selectedReelsShortsPlatforms.includes(accountId)
+  // What the send button will actually do. An account whose copy breaks its
+  // own platform's rules is excluded by the server anyway, so previewing the
+  // real number here is the difference between "Post to 2 of 3" and a silent
+  // surprise in the result summary.
+  const sendableAccounts = React.useMemo(
+    () => editPlatforms.filter(id => platformValidations[id] !== false),
+    [editPlatforms, platformValidations]
+  )
 
-    // De-select: clicked the same account in its own section.
-    if (isSelected && ((isPostMode && currentlyInPostSection) || (!isPostMode && currentlyInReelsSection))) {
+  /** "Schedule" / "Schedule 3 posts" / "Schedule 2 of 3". */
+  const sendLabel = (single: string, all: string, partial: string) => {
+    if (editPlatforms.length <= 1) return t(single)
+    if (sendableAccounts.length === editPlatforms.length) {
+      return t(all, { count: editPlatforms.length })
+    }
+    return t(partial, { count: sendableAccounts.length, total: editPlatforms.length })
+  }
+
+  const handlePlatformToggle = (accountId: string, isPostMode: boolean) => {
+    // Multi-select. Clicking an account in the section it already sits in
+    // deselects it; clicking it in the other section moves it there without
+    // changing the selection. Everything else is left alone — a send can
+    // target several accounts at once, each producing its own post.
+    const section: 'post' | 'reels' = isPostMode ? 'post' : 'reels'
+    const isSelected = editPlatforms.includes(accountId)
+
+    if (isSelected && sectionFor(accountId) === section) {
       onPlatformRemove?.(accountId)
       return
     }
 
-    // Clear everything except (possibly) the clicked account. Single-target draft.
-    editPlatforms.forEach(id => {
-      if (id !== accountId) {
-        onPlatformRemove?.(id)
-      }
-    })
-
-    setLastSelectedSection(isPostMode ? 'post' : 'reels')
-
-    // If the clicked account wasn't already selected, add it. (When it WAS
-    // selected — only possible for FB/IG when the user clicked the opposite
-    // section — leave it in editPlatforms; lastSelectedSection above moves
-    // it visually between Posts and Reels.)
-    if (!isSelected) {
-      onPlatformAdd?.(accountId)
-    }
+    setSectionByAccount(prev => ({ ...prev, [accountId]: section }))
+    if (!isSelected) onPlatformAdd?.(accountId)
   }
-  
+
 
   // Get selected Pinterest accounts
   const selectedPinterestAccounts = React.useMemo(() => {
@@ -947,11 +887,12 @@ export function ComposeActions({
                 />
               )
             })}
-            {/* The rule, said once beside the choice. A post is bound to one
-                account (top-level accountId + platform); cross-account variants
-                are separate posts sharing a campaign. */}
+            {/* Said once beside the choice. Picking several accounts does not
+                make one post go to several places — it makes one post per
+                account, grouped as a campaign, each with its own copy if you
+                want one. */}
             <span className="font-sans text-[12px] text-ink-muted">
-              {t('oneAccountPerPost')}
+              {t('onePostPerAccount')}
             </span>
           </div>
         </div>
@@ -1790,12 +1731,16 @@ export function ComposeActions({
           {/* Schedule Button */}
           {onSchedule && publishMode === 'schedule' && (() => {
             const noAccounts = socialAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || !isContentValid
+            // Blocked only when NOTHING can go. With several accounts
+            // selected, one bad variant excludes that account and the rest
+            // still send — the label says how many, so it is not a surprise.
+            const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
+            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || nothingSendable
             const getDisabledReason = () => {
               if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
-              if (!isContentValid) {
+              if (nothingSendable) {
                 if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
                 return t('disabledReasons.contentValidationFailed')
               }
@@ -1815,7 +1760,9 @@ export function ComposeActions({
                 )}
               >
                 <Calendar className="h-4 w-4 flex-shrink-0" />
-                <span className="truncate">{t('schedule')}</span>
+                <span className="truncate">
+                  {sendLabel('schedule', 'scheduleAll', 'schedulePartial')}
+                </span>
               </Button>
             )
 
@@ -1839,13 +1786,14 @@ export function ComposeActions({
           {/* Post Now Button */}
           {onPostNow && publishMode === 'now' && (() => {
             const noAccounts = socialAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || !isContentValid
+            const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
+            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || nothingSendable
             const getDisabledReason = () => {
               if (isReadOnly) return t('disabledReasons.postIsScheduled')
               if (noAccounts) return t('disabledReasons.noAccountsConnected')
               if (isPosting) return t('disabledReasons.currentlyPosting')
               if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
-              if (!isContentValid) {
+              if (nothingSendable) {
                 if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
                 return t('disabledReasons.contentValidationFailed')
               }
@@ -1868,7 +1816,9 @@ export function ComposeActions({
                 ) : (
                   <Send className="h-4 w-4 flex-shrink-0" />
                 )}
-                <span className="truncate">{t('postNow')}</span>
+                <span className="truncate">
+                  {sendLabel('postNow', 'postNowAll', 'postNowPartial')}
+                </span>
               </Button>
             )
 
