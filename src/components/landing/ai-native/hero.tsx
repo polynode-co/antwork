@@ -6,9 +6,27 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, ArrowDown, Play } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { Link } from '@/i18n/routing'
-import { PostsToGrid } from './posts-to-grid'
+import { PostsToGrid, POST_PLATFORMS } from './posts-to-grid'
+import { WordSlider, type SliderItem } from './word-slider'
+import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { raisedClass } from '@/components/ui/raised-button'
 import { requestDemo } from './demo-video'
+
+/**
+ * The two rolling halves of the headline, both read off the lists that already
+ * drive the hero's grids below — so a platform or client added there shows up
+ * in the headline without a second edit.
+ */
+const SOCIAL_FACES: SliderItem[] = POST_PLATFORMS.map((p) => ({
+  name: p.name,
+  logo: p.logo,
+}))
+
+const AGENT_FACES: SliderItem[] = MCP_CLIENTS.map((c) => ({
+  name: c.name,
+  logo: c.logo,
+  invert: c.invert,
+}))
 
 /**
  * Faint square grid behind the whole hero, masked to fade out at the edges
@@ -65,19 +83,31 @@ export function Hero() {
         />
       </a>
 
-      {/* Headline */}
-      <h1 className="font-semibold text-[#1A1A1A] text-center text-[36px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
-        {headlineLines.map((line, i) => (
-          <React.Fragment key={i}>
-            {line}
-            {i < headlineLines.length - 1 && (
-              <>
-                {' '}
-                <br className="hidden sm:block" />
-              </>
-            )}
-          </React.Fragment>
-        ))}
+      {/* Headline — "Manage <platform> / with <AI client>", both halves rolling.
+          The static sentence stays in the document as the accessible name (and
+          is what the OG card renders); the logo rolls are decoration layered on
+          top of it, so a crawler, a screen reader and the share image all still
+          get one plain claim.
+
+          Each line is its own flex row rather than wrapped inline text: the
+          rolling boxes change width constantly, and letting them reflow across
+          a line break would make the headline jump. Base type is 32px rather
+          than the static version's 36px because the longest pairing the lists
+          can produce ("Gestiona Instagram") measures 318px, which fits a 360px
+          phone on one line and 357px would not; flex-wrap is the backstop for
+          anything narrower. */}
+      <h1 className="font-semibold text-[#1A1A1A] text-center text-[32px] sm:text-[52px] md:text-[60px] lg:text-[68px] leading-[1.02] tracking-[-0.025em] max-w-[1100px]">
+        <span className="sr-only">{headlineLines.join(' ')}</span>
+        <span aria-hidden="true" className="flex flex-col items-center">
+          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
+            <span>{t('headlineVerb')}</span>
+            <WordSlider items={SOCIAL_FACES} />
+          </span>
+          <span className="flex flex-wrap items-center justify-center gap-x-[0.25em]">
+            <span>{t('headlineWith')}</span>
+            <WordSlider items={AGENT_FACES} delayMs={1200} />
+          </span>
+        </span>
       </h1>
 
       {/* Subhead */}
