@@ -323,22 +323,16 @@ export function ComposeSidebar({
               ) : (
                 <div className="flex flex-col gap-10">
                   {(() => {
-                    // One preview per ACCOUNT.
+                    // One preview per ACCOUNT, with no de-duping.
                     //
-                    // It used to be one per platform, because two accounts on
-                    // one network rendered an identical card twice. They no
-                    // longer do: each account can carry its own copy, and the
-                    // whole point of the rail is seeing how each one reads.
-                    // The de-dupe is kept for the case that has not changed —
-                    // two accounts on one network, both on the shared body.
-                    const seen = new Set<string>()
-                    const accountsToPreview = selectedAccounts.filter((account) => {
-                      if (forkedTexts[account.id] !== undefined) return true
-                      const key = account.platform.toLowerCase()
-                      if (seen.has(key)) return false
-                      seen.add(key)
-                      return true
-                    })
+                    // It was one per platform, on the reasoning that two
+                    // accounts on one network render an identical card. They
+                    // do not: the card shows the author, so a personal profile
+                    // and a company page differ even on identical copy — and
+                    // collapsing them meant an account you had selected had no
+                    // preview at all, under a header that named the platform
+                    // and so could not tell you which one you were looking at.
+                    const accountsToPreview = selectedAccounts
                     // The rail header names the platform when there is exactly
                     // one, so labelling the card as well said "LinkedIn" twice
                     // on the screen with nothing between the two. With several,
@@ -368,6 +362,20 @@ export function ComposeSidebar({
                               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
                                 {iconInfo.displayName}
                               </span>
+                              {/* Which account, when the platform alone does
+                                  not say. Two LinkedIn cards are otherwise
+                                  distinguishable only by the avatar inside
+                                  them. */}
+                              {(account.accountHandle || account.accountName) && (
+                                <span className="font-mono text-[10px] text-[#8C857D] truncate">
+                                  {account.accountHandle || account.accountName}
+                                </span>
+                              )}
+                              {forkedTexts[account.id] !== undefined && (
+                                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-flame">
+                                  {t('tailored')}
+                                </span>
+                              )}
                             </div>
                           )}
                           {/* No frame, no ring, no click-to-scroll. All of that

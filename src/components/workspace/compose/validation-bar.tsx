@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { AlertTriangle, Info, Image as ImageIcon } from 'lucide-react'
+import { AlertTriangle, Info, Image as ImageIcon, Pencil } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import {
   validateTextForPlatform,
@@ -40,9 +40,12 @@ interface ValidationBarProps {
    */
   forkedTexts?: Record<string, string>
   /**
-   * Fork an account off the shared body. Rendered as "Tailor for X" beside the
-   * account, which is what turns "this is too long for X" from a dead end into
-   * the thing the author wanted to do anyway.
+   * Write a separate version for one account, or open the one it already has.
+   *
+   * Offered on every selected account in the counter row, not only on ones
+   * that are failing. It was error-recovery-only to begin with, which meant
+   * the ordinary case — a different caption for LinkedIn and TikTok — had no
+   * entry point at all unless you first wrote something too long.
    */
   onTailor?: (accountId: string) => void
 }
@@ -200,7 +203,19 @@ export function ValidationBar({
 
       const platformName = account.platform.toLowerCase() as Platform
       const specs = getPlatformSpecs(platformName)
-      const displayName = specs?.displayName || account.accountName || account.platform
+      // Two accounts on one network need telling apart. Everything here reads
+      // "LinkedIn: text exceeds…" and with a personal profile and a company
+      // page both selected that names neither of them.
+      const platformLabel = specs?.displayName || account.accountName || account.platform
+      const sharesPlatform = selectedPlatforms.some(otherId => {
+        if (otherId === platformId) return false
+        const other = socialAccounts.find(acc => acc.id === otherId)
+        return other?.platform.toLowerCase() === platformName
+      })
+      const accountLabel = account.accountHandle || account.accountName || ''
+      const displayName = sharesPlatform && accountLabel
+        ? `${platformLabel} · ${accountLabel}`
+        : platformLabel
 
       // Per account: a body tailored down to fit X passes there while the
       // shared 1,500-character version still passes on LinkedIn.
@@ -532,11 +547,25 @@ export function ValidationBar({
           {uniqueValidations.map((validation) => {
             const platformIcon = getPlatformIcon(validation.platformName)
             const isOverLimit = validation.textCount > validation.textMax
+            const isForked = forkedTexts[validation.platformId] !== undefined
+            // Every selected account, always — this row is the one place that
+            // lists them all directly under the text they apply to.
+            const canTailor = !!onTailor && selectedPlatforms.length > 1
+            const Counter = canTailor ? 'button' : 'div'
             return (
-              <TooltipProvider key={validation.platformName} delayDuration={200}>
+              <TooltipProvider key={validation.platformId} delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <div className="flex items-center gap-1.5">
+                    <Counter
+                      {...(canTailor
+                        ? { type: 'button' as const, onClick: () => onTailor(validation.platformId) }
+                        : {})}
+                      className={cn(
+                        'flex items-center gap-1.5',
+                        canTailor && 'rounded-[3px] px-1 -mx-1 py-0.5 hover:bg-band transition-colors',
+                        isForked && 'ring-1 ring-flame/40 bg-flame-tint'
+                      )}
+                    >
                       <div className={cn(
                         "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white flex-shrink-0",
                         platformIcon.bgColor
@@ -567,7 +596,10 @@ export function ValidationBar({
                       {isOverLimit && (
                         <AlertTriangle className="w-[10px] h-[10px] text-danger" />
                       )}
-                    </div>
+                      {isForked && (
+                        <Pencil className="w-[9px] h-[9px] text-flame" aria-hidden />
+                      )}
+                    </Counter>
                   </TooltipTrigger>
                   {/* Light surface, matching the app. The black tooltip this
                       replaces was the only dark panel on the compose page. */}
@@ -588,6 +620,11 @@ export function ValidationBar({
                     )}>
                       {validation.overallValid ? t('validated') : t('blocksPublishing')}
                     </p>
+                    {canTailor && (
+                      <p className="font-sans text-[11px] leading-[16px] mt-1 text-ink-muted">
+                        {isForked ? t('editTailored') : t('tailorHint')}
+                      </p>
+                    )}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>

@@ -4164,7 +4164,8 @@
       "choosePlatformToPreview": "Choose at least one platform to see the preview",
       "previewNotAvailable": "Preview not available for this platform",
       "aiNotAvailable": "AI Chat not available",
-      "aiNotAvailableDesc": "Configure your workspace to use AI chat"
+      "aiNotAvailableDesc": "Configure your workspace to use AI chat",
+      "tailored": "Tailored"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -4203,7 +4204,9 @@
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",
       "blocksPublishing": "Blocks publishing",
       "worthKnowing": "Worth knowing",
-      "tailorFor": "Tailor for {platform}"
+      "tailorFor": "Tailor for {platform}",
+      "tailorHint": "Write a separate version for this account",
+      "editTailored": "Written separately. Click to edit its copy."
     },
     "postIdea": {
       "title": "Post Idea",

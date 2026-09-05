@@ -973,9 +973,18 @@ export function ComposeCanvas({
     }
   }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
 
-  /** Split an account off the shared body, seeded with what is there now. */
+  /**
+   * Split an account off the shared body, seeded with what is there now — or,
+   * if it is already split, just go to it.
+   *
+   * The idempotence matters: this is reachable from the counter row on every
+   * selected account, so clicking one that is already tailored must open its
+   * copy rather than overwrite it with the shared body.
+   */
   const handleTailor = React.useCallback((accountId: string) => {
-    onPlatformTextsChange?.({ ...forkedTexts, [accountId]: editContentRef.current })
+    if (forkedTexts[accountId] === undefined) {
+      onPlatformTextsChange?.({ ...forkedTexts, [accountId]: editContentRef.current })
+    }
     setActiveFork(accountId)
   }, [forkedTexts, onPlatformTextsChange])
 

@@ -4201,7 +4201,8 @@
       "choosePlatformToPreview": "Elige al menos una plataforma para ver la vista previa",
       "previewNotAvailable": "Vista previa no disponible para esta plataforma",
       "aiNotAvailable": "Chat de IA no disponible",
-      "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA"
+      "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA",
+      "tailored": "Adaptado"
     },
     "validation": {
       "validated": "Listo para publicar",
@@ -4219,7 +4220,9 @@
       "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",
       "blocksPublishing": "Impide publicar",
       "worthKnowing": "Conviene saber",
-      "tailorFor": "Adaptar para {platform}"
+      "tailorFor": "Adaptar para {platform}",
+      "tailorHint": "Escribe una versión aparte para esta cuenta",
+      "editTailored": "Escrito aparte. Haz clic para editar su texto."
     },
     "postIdea": {
       "title": "Idea de Post",
