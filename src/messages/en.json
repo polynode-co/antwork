@@ -7341,7 +7341,6 @@
     },
     "featureGrid": {
       "eyebrow": "What it does",
-      "illustration": "One post on a phone, published out to six social feeds around it",
       "panels": {
         "calendar": "Calendar",
         "postCard": "Post card",
@@ -7636,7 +7635,6 @@
     },
     "howItWorks": {
       "eyebrow": "How it works · 6 steps",
-      "illustration": "A chat with an AI on the left, its drafts flying as paper planes into a content calendar on the right",
       "headline": "The Antwork loop, from <em>setup</em> to posts that compound",
       "description": "You just talk to your AI. Antwork handles everything before and after — and every post makes the next one sharper.",
       "watch": "Watch",
@@ -7797,7 +7795,6 @@
       "ctaDemo": "See it in action (90s)"
     },
     "faq": {
-      "illustration": "A quiet desk with a laptop mid-chat, posts flying out as paper planes toward a calendar",
       "headline": "Questions, answered.",
       "items": [
         {

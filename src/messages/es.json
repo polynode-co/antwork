@@ -7341,7 +7341,6 @@
     },
     "featureGrid": {
       "eyebrow": "Qué hace",
-      "illustration": "Una publicación en un móvil, publicada en seis feeds sociales a su alrededor",
       "panels": {
         "calendar": "Calendario",
         "postCard": "Tarjeta de post",
@@ -7636,7 +7635,6 @@
     },
     "howItWorks": {
       "eyebrow": "Cómo funciona · 6 pasos",
-      "illustration": "Un chat con una IA a la izquierda; sus borradores vuelan como aviones de papel hasta un calendario de contenidos a la derecha",
       "headline": "El ciclo de Antwork, de la <em>conexión</em> a publicaciones que suman",
       "description": "Tú solo hablas con tu IA. Antwork se encarga de todo lo demás, y cada publicación hace que la siguiente sea mejor.",
       "watch": "Ver",
@@ -7797,7 +7795,6 @@
       "ctaDemo": "Velo en acción (90s)"
     },
     "faq": {
-      "illustration": "Un escritorio tranquilo con un portátil en mitad de un chat; las publicaciones salen volando como aviones de papel hacia un calendario",
       "headline": "Preguntas, resueltas.",
       "items": [
         {

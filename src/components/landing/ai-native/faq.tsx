@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
 import { raisedClass } from '@/components/ui/raised-button'
 import { FaqSection, type FaqEntry } from '@/components/marketing/faq-section'
-import { LandingIllustration } from './illustration'
 
 export function Faq() {
   const t = useTranslations('aiNative.faq')
@@ -25,14 +24,6 @@ export function Faq() {
 
         {/* Closing CTA — keeps the conversion point the old final-CTA section carried */}
         <div className="flex flex-col items-center gap-4">
-          {/* The end state, drawn: a quiet desk, the laptop still in its chat,
-              posts already on their way and on the calendar. Tighter than the
-              scene's own margins so the CTA sits close under the ground line. */}
-          <LandingIllustration
-            src="/illustrations/desk-scene.svg"
-            alt={t('illustration')}
-            className="max-w-[880px] -mb-6 md:-mb-10"
-          />
           <p className="font-sans text-[15px] text-ink-soft text-center">{t('ctaText')}</p>
           <Link
             href="/login"

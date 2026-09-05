@@ -18,7 +18,6 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { raisedCardClass } from '@/components/ui/raised-button'
-import { LandingIllustration } from './illustration'
 
 /**
  * What Antwork does, ranked.
@@ -71,10 +70,6 @@ export function FeatureGrid() {
             {t('title')}
           </h2>
         </div>
-
-        {/* One post on a phone, fanning out to every feed. The claim the
-            cards below itemize, drawn once. */}
-        <LandingIllustration src="/illustrations/publish-everywhere.svg" alt={t('illustration')} />
 
         <div className="w-full flex flex-col lg:flex-row gap-5 md:gap-7 items-stretch">
           {/* Lead. Flame tint is the only one on the page, so it reads as the
