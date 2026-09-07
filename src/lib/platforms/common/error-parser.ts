@@ -77,6 +77,44 @@ export function wasRecognised(parsed: PlatformError): boolean {
 }
 
 /**
+ * Google's quota refusals, which do not look like anyone else's.
+ *
+ * Every other platform here signals "you are asking too often" with HTTP 429.
+ * Google answers **403** and puts the real cause in `error.errors[].reason`,
+ * so a quota-exhausted YouTube upload used to land in the 401/403 branch below
+ * and be answered with "Authentication failed. Please reconnect your account."
+ * That advice is not merely unhelpful, it is a wrong instruction: the account
+ * is healthy, and a user who follows it disconnects a working channel,
+ * reconnects it, and fails again identically.
+ *
+ * The two kinds are separated because they want opposite handling, and
+ * collapsing them would be a second bug in the other direction:
+ *
+ *   `daily` — the per-project daily allocation, which resets at midnight
+ *     Pacific. Cloud Tasks retries within a 30-second backoff window, so a
+ *     retry cannot possibly succeed. Permanent, like TikTok's 24-hour cap.
+ *
+ *   `rate`  — the short-term per-100-seconds limit. This one clears on its own
+ *     in seconds, so it is exactly what the retry budget is for. Transient.
+ *
+ * Matched on the reason tokens rather than the human-readable message, which
+ * is localised and contains markup.
+ */
+export type GoogleQuotaKind = 'daily' | 'rate';
+
+const GOOGLE_DAILY_QUOTA_REASONS = /\b(quotaexceeded|dailylimitexceeded|uploadlimitexceeded)\b/;
+const GOOGLE_RATE_LIMIT_REASONS = /\b(ratelimitexceeded|userratelimitexceeded)\b/;
+
+export function googleQuotaKind(errorMessage: string): GoogleQuotaKind | null {
+  const lower = errorMessage.toLowerCase();
+  // Daily first: `userRateLimitExceeded` and `quotaExceeded` can both appear in
+  // one response, and the daily ceiling is the one that governs what to do.
+  if (GOOGLE_DAILY_QUOTA_REASONS.test(lower)) return 'daily';
+  if (GOOGLE_RATE_LIMIT_REASONS.test(lower)) return 'rate';
+  return null;
+}
+
+/**
  * Parse error and generate actionable advice based on platform and error type
  */
 export function parsePlatformError(
@@ -108,9 +146,20 @@ export function parsePlatformError(
 
   // Parse error message to determine actionable advice
   const lowerError = errorMessage.toLowerCase();
+  const quotaKind = googleQuotaKind(errorMessage);
 
+  // Google quota, first in the chain. It arrives as 403, so it must beat the
+  // auth branch or it reads as an expired token; and its body can contain the
+  // words "rate limit", so it must also beat the 429 branch. See
+  // `googleQuotaKind` for why the two kinds are told apart.
+  if (quotaKind === 'daily') {
+    actionableAdvice = `Your daily ${platform} API quota is used up. It resets at midnight Pacific Time. This post was not published \u2014 reschedule it for after the reset.`;
+  }
+  else if (quotaKind === 'rate') {
+    actionableAdvice = `${platform} is briefly limiting how fast we can send requests. This usually clears within a minute and the post will be retried automatically.`;
+  }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
-  if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
+  else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
     actionableAdvice = 'TikTok has a limit on how many posts can be published through their API within 24 hours. Please wait and try again later, or post directly on TikTok.';
   }
   // Rate limiting (429) - check before authentication errors

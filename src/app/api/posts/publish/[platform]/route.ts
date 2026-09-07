@@ -16,6 +16,7 @@ import {
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
+  googleQuotaKind,
 } from '@/lib/platforms';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -506,8 +507,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // 5xx — the 400/410 paths below are non-retried because of the status
       // write, not because of the code.
       const errMsgLower = publishError.message.toLowerCase();
+      // Google answers 403 for quota, not 429, so a quota-exhausted upload
+      // otherwise satisfies BOTH `isPermanentStatus` and `isAuthError` below
+      // and is answered with "reconnect your account" — for an account that is
+      // perfectly healthy. The two kinds part company here: the daily
+      // allocation resets at midnight Pacific, which no retry inside a
+      // 30-second backoff can wait for, so it is permanent like TikTok's
+      // 24-hour cap; the short-term rate limit clears in seconds and is
+      // exactly what the retry budget exists for.
+      const quotaKind = googleQuotaKind(publishError.message);
+      const isQuotaDaily = quotaKind === 'daily';
+      const isQuotaRate = quotaKind === 'rate';
       const isPermanentStatus =
-        parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500;
+        parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500 &&
+        // A 403 that is really a transient rate limit is not a permanent 4xx.
+        !isQuotaRate;
       const isInvalidToken =
         errMsgLower.includes('invalid') && (errMsgLower.includes('token') || errMsgLower.includes('refresh'));
       const isValidation =
@@ -517,7 +531,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         (errMsgLower.includes('media') && (errMsgLower.includes('too small') || errMsgLower.includes('invalid format')));
       const isTikTokRateLimit = platform === 'tiktok' &&
         (errMsgLower.includes('spam_risk') || errMsgLower.includes('too_many_posts') || errMsgLower.includes('too many posts'));
-      const isAuthError = (parsed.statusCode === 401 || parsed.statusCode === 403) && !isValidation && !isTikTokRateLimit;
+      const isAuthError =
+        (parsed.statusCode === 401 || parsed.statusCode === 403) &&
+        !isValidation && !isTikTokRateLimit && quotaKind === null;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
@@ -527,7 +543,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch ||
-        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight;
+        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight ||
+        isQuotaDaily;
 
       // Retrying is only worth anything while attempts remain. On the last one
       // there is nothing left to wait for, so the post is marked failed and the
@@ -562,7 +579,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       let statusCode: number;
       if (isInvalidToken || isAuthError || isSandboxTokenMismatch) {
         statusCode = 410; // reconnect required
-      } else if (isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight) {
+      } else if (isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isQuotaDaily) {
         statusCode = 400;
       } else {
         // Non-2xx so Cloud Tasks retries. Still 500 on the final attempt: the
