@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
+import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
@@ -101,8 +103,8 @@ interface ComposeActionsProps {
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }> // accountId -> config
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
   // YouTube configuration props
-  youtubeConfigs?: Record<string, { privacyStatus?: string }> // accountId -> config
-  onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  youtubeConfigs?: Record<string, YoutubeConfig> // accountId -> config
+  onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }> // accountId -> config
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
@@ -1512,6 +1514,8 @@ export function ComposeActions({
                 {selectedYoutubeAccounts.map(account => {
                 const youtubeConfig = youtubeConfigs[account.id] || {}
                 const privacyStatus = youtubeConfig.privacyStatus || 'public'
+                const youtubeTitle = youtubeConfig.title || ''
+                const categoryId = youtubeConfig.categoryId || '22'
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
@@ -1547,6 +1551,75 @@ export function ComposeActions({
                         </SelectContent>
                       </Select>
                     </PlatformOptionField>
+
+                    {/* A real title field.
+                        YouTube always had one; we never offered it, so the
+                        first 100 characters of the post body became the video
+                        title. Fine for a Short, wrong for anything someone put
+                        work into. Left empty it still falls back to the body,
+                        which is what every existing post relies on. */}
+                    <PlatformOptionField
+                      label={t('titleOptional')}
+                      hint={t('tooltips.youtubeTitle')}
+                      action={
+                        <span className="font-mono text-[10px] text-ink-muted tabular-nums">
+                          {youtubeTitle.length}/100
+                        </span>
+                      }
+                    >
+                      <Input
+                        value={youtubeTitle}
+                        onChange={(e) => {
+                          if (onYoutubeConfigChange) {
+                            onYoutubeConfigChange(account.id, { title: e.target.value })
+                          }
+                        }}
+                        placeholder={t('youtubeTitlePlaceholder')}
+                        maxLength={100}
+                        disabled={isReadOnly}
+                        className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
+                      />
+                    </PlatformOptionField>
+
+                    <PlatformOptionField
+                      label={t('youtubeCategory')}
+                      hint={t('tooltips.youtubeCategory')}
+                    >
+                      <Select
+                        value={categoryId}
+                        onValueChange={(value) => {
+                          if (onYoutubeConfigChange) {
+                            onYoutubeConfigChange(account.id, { categoryId: value })
+                          }
+                        }}
+                        disabled={isReadOnly}
+                      >
+                        <SelectTrigger className={cn(isReadOnly && "opacity-50 cursor-not-allowed")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {YOUTUBE_CATEGORIES.map(category => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {t(`youtubeCategories.${category.key}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </PlatformOptionField>
+
+                    {/* YouTube requires this on every upload. We were never
+                        sending it, so it silently took the channel default. */}
+                    <PlatformOptionToggle
+                      label={t('youtubeMadeForKids')}
+                      hint={t('tooltips.youtubeMadeForKids')}
+                      checked={youtubeConfig.madeForKids === true}
+                      disabled={isReadOnly}
+                      onCheckedChange={(checked) => {
+                        if (onYoutubeConfigChange) {
+                          onYoutubeConfigChange(account.id, { madeForKids: checked })
+                        }
+                      }}
+                    />
                   </div>
                 )
               })}

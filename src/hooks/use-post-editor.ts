@@ -12,7 +12,9 @@ export type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/cr
 import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
 export type InstagramReelConfig = { postToGrid?: boolean }
 export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
-export type YoutubeConfig = { privacyStatus?: string }
+// Same reason as TikTok's above: the publisher reads this exact shape.
+export type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
+import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 export type XCommunityConfig = { communityId?: string; communityName?: string; shareWithFollowers?: boolean }
 
 export interface UsePostEditorOptions {
@@ -145,6 +147,16 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       } else if (platform === 'youtube') {
         const config = youtubeConfigs[accountId]
         if (config?.privacyStatus) metadata.privacyStatus = config.privacyStatus
+        // Only what the user actually set. An absent key means "the default the
+        // publisher has always used", so an empty title must not be written as
+        // one — it would override the body-derived title with nothing.
+        if (config?.title?.trim()) metadata.title = config.title.trim()
+        if (config?.description?.trim()) metadata.description = config.description.trim()
+        if (config?.categoryId) metadata.categoryId = config.categoryId
+        // A tri-state: unset means "let YouTube use the channel default", which
+        // is what happened for every video before this field existed.
+        if (config?.madeForKids !== undefined) metadata.madeForKids = config.madeForKids
+        if (config?.shorts !== undefined) metadata.shorts = config.shorts
       } else if (platform === 'instagram') {
         const reelConfig = instagramReelConfigs[accountId]
         if (reelConfig?.postToGrid !== undefined) metadata.postToGrid = reelConfig.postToGrid
@@ -208,7 +220,18 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         }
         if (m.postToGrid !== undefined) newInstagramReelConfigs[accountId] = { postToGrid: m.postToGrid as boolean }
         if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as 'timeline' | 'story' }
-        if (m.privacyStatus !== undefined) newYoutubeConfigs[accountId] = { privacyStatus: m.privacyStatus as string }
+        {
+          const youtube: Record<string, unknown> = {}
+          if (m.privacyStatus !== undefined) youtube.privacyStatus = m.privacyStatus
+          if (m.title !== undefined) youtube.title = m.title
+          if (m.description !== undefined) youtube.description = m.description
+          if (m.categoryId !== undefined) youtube.categoryId = m.categoryId
+          if (m.madeForKids !== undefined) youtube.madeForKids = m.madeForKids
+          if (m.shorts !== undefined) youtube.shorts = m.shorts
+          if (Object.keys(youtube).length > 0) {
+            newYoutubeConfigs[accountId] = youtube as YoutubeConfig
+          }
+        }
         if (m.communityId !== undefined) {
           const account = socialAccounts.find(a => a.id === accountId)
           if (account?.platform === 'x') {

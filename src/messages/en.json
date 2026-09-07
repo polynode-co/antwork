@@ -4121,7 +4121,10 @@
         "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
         "refreshBoards": "Refresh boards list from Pinterest",
         "xCommunity": "Post to an X Community you're a member of. Search by name to find your communities. Leave empty to post to your timeline.",
-        "xShareWithFollowers": "When enabled, your community post will also appear on your main timeline for all your followers to see."
+        "xShareWithFollowers": "When enabled, your community post will also appear on your main timeline for all your followers to see.",
+        "youtubeTitle": "The video's title on YouTube. Left empty, the first 100 characters of your post are used, which is what Antwork has always done.",
+        "youtubeCategory": "How YouTube files the video. People & Blogs is the default and is a safe choice for most content.",
+        "youtubeMadeForKids": "Required by YouTube on every upload. Turn this on only if the video is directed at children — it disables comments and personalised ads."
       },
       "disabledReasons": {
         "noAccountsConnected": "Connect a social account first to publish",
@@ -4139,7 +4142,27 @@
       "postNowAll": "Post to {count} accounts",
       "postNowPartial": "Post to {count} of {total}",
       "needsVideo": "Video only",
-      "needsMedia": "Needs media"
+      "needsMedia": "Needs media",
+      "youtubeTitlePlaceholder": "Leave empty to use the start of your post",
+      "youtubeCategory": "Category",
+      "youtubeMadeForKids": "Made for kids",
+      "youtubeCategories": {
+        "filmAnimation": "Film & Animation",
+        "autosVehicles": "Autos & Vehicles",
+        "music": "Music",
+        "petsAnimals": "Pets & Animals",
+        "sports": "Sports",
+        "travelEvents": "Travel & Events",
+        "gaming": "Gaming",
+        "peopleBlogs": "People & Blogs",
+        "comedy": "Comedy",
+        "entertainment": "Entertainment",
+        "newsPolitics": "News & Politics",
+        "howtoStyle": "Howto & Style",
+        "education": "Education",
+        "scienceTechnology": "Science & Technology",
+        "nonprofitsActivism": "Nonprofits & Activism"
+      }
     },
     "sidebar": {
       "preview": "Preview",

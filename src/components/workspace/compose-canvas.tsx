@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { reportHandledError } from '@/lib/error-reporting';
 import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
 import Image from 'next/image'
@@ -117,8 +118,8 @@ interface ComposeCanvasProps {
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void
   // YouTube configuration props
-  youtubeConfigs?: Record<string, { privacyStatus?: string }>
-  onYoutubeConfigChange?: (accountId: string, config: { privacyStatus?: string }) => void
+  youtubeConfigs?: Record<string, YoutubeConfig>
+  onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void

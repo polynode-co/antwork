@@ -4139,7 +4139,10 @@
         "youtubePrivacyUnlisted": "Cualquiera con el enlace puede ver tu video, pero no aparecerá en los resultados de búsqueda ni en tu canal.",
         "refreshBoards": "Actualizar lista de tableros de Pinterest",
         "xCommunity": "Publica en una Comunidad de X de la que eres miembro. Busca por nombre para encontrar tus comunidades. Deja vacío para publicar en tu timeline.",
-        "xShareWithFollowers": "Cuando está habilitado, tu publicación de comunidad también aparecerá en tu timeline principal para que todos tus seguidores la vean."
+        "xShareWithFollowers": "Cuando está habilitado, tu publicación de comunidad también aparecerá en tu timeline principal para que todos tus seguidores la vean.",
+        "youtubeTitle": "El título del vídeo en YouTube. Si lo dejas vacío se usan los primeros 100 caracteres de tu post, que es lo que Antwork ha hecho siempre.",
+        "youtubeCategory": "Cómo clasifica YouTube el vídeo. Gente y blogs es la opción por defecto y es segura para la mayoría de contenidos.",
+        "youtubeMadeForKids": "YouTube lo exige en cada subida. Actívalo solo si el vídeo está dirigido a niños: desactiva los comentarios y los anuncios personalizados."
       },
       "disabledReasons": {
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",
@@ -4176,7 +4179,27 @@
       "postNowAll": "Publicar en {count} cuentas",
       "postNowPartial": "Publicar en {count} de {total}",
       "needsVideo": "Solo vídeo",
-      "needsMedia": "Necesita archivo"
+      "needsMedia": "Necesita archivo",
+      "youtubeTitlePlaceholder": "Déjalo vacío para usar el inicio de tu post",
+      "youtubeCategory": "Categoría",
+      "youtubeMadeForKids": "Contenido para niños",
+      "youtubeCategories": {
+        "filmAnimation": "Cine y animación",
+        "autosVehicles": "Coches y vehículos",
+        "music": "Música",
+        "petsAnimals": "Mascotas y animales",
+        "sports": "Deportes",
+        "travelEvents": "Viajes y eventos",
+        "gaming": "Videojuegos",
+        "peopleBlogs": "Gente y blogs",
+        "comedy": "Comedia",
+        "entertainment": "Entretenimiento",
+        "newsPolitics": "Noticias y política",
+        "howtoStyle": "Tutoriales y estilo",
+        "education": "Educación",
+        "scienceTechnology": "Ciencia y tecnología",
+        "nonprofitsActivism": "ONG y activismo"
+      }
     },
     "sidebar": {
       "preview": "Vista Previa",
