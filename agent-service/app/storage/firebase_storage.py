@@ -912,7 +912,10 @@ _ALLOWED_UPLOAD_MIMES_VIDEO = frozenset({"video/mp4", "video/quicktime", "video/
 _ALLOWED_UPLOAD_MIMES_DOC = frozenset({"application/pdf"})
 
 _MAX_BYTES_IMAGE = 10 * 1024 * 1024
-_MAX_BYTES_VIDEO_PDF = 100 * 1024 * 1024
+# Mirrors MAX_VIDEO_PDF_UPLOAD_BYTES in src/lib/media/upload-limits.ts, which
+# carries the reasoning. There is no generator between the two: a change here
+# needs the same change there.
+_MAX_BYTES_VIDEO_PDF = 1024 * 1024 * 1024
 
 _MIME_TO_EXT = {
     "image/png": "png",

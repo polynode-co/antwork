@@ -43,8 +43,15 @@ export function constructPlatformUrl(
       return `https://www.threads.com/post/${postId}`;
     
     case 'youtube':
-      // YouTube Shorts URL format: https://www.youtube.com/shorts/{videoId}
-      return `https://www.youtube.com/shorts/${postId}`;
+      // `watch?v=` rather than `shorts/`, because it is right for both.
+      //
+      // YouTube serves a Short perfectly well from its watch URL, but a
+      // long-form video at `/shorts/{id}` is simply the wrong page. This was
+      // hardcoded to the Shorts form while Shorts was all we published, and it
+      // also disagreed with `youtube/fetcher.ts`, which has always written
+      // `watch?v=` — so the same video had two different permalinks depending
+      // on which side of the app produced it.
+      return `https://www.youtube.com/watch?v=${postId}`;
     
     case 'instagram':
       // Instagram URL format: https://www.instagram.com/p/{shortcode}/

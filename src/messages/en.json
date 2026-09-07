@@ -4696,21 +4696,21 @@
         "linkedin": "Failed to connect LinkedIn account. Please try again.",
         "facebook": "Failed to connect Facebook account. Please try again.",
         "threads": "Failed to connect Threads account. Please try again.",
-        "youtube": "Failed to connect YouTube Shorts account. Please try again.",
+        "youtube": "Failed to connect YouTube account. Please try again.",
         "instagram": "Failed to connect Instagram account. Please try again.",
         "tiktok": "Failed to connect TikTok account. Please try again.",
         "pinterest": "Failed to connect Pinterest account. Please try again.",
         "default": "Failed to connect social account. Please try again."
       },
       "configMissing": {
-        "youtube": "YouTube Shorts configuration is missing. Please contact support.",
+        "youtube": "YouTube configuration is missing. Please contact support.",
         "tiktok": "TikTok configuration is missing. Please contact support.",
         "pinterest": "Pinterest configuration is missing. Please contact support."
       },
       "errors": {
         "facebookInvalidScope": "Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.",
         "facebookUserDenied": "Facebook connection was cancelled. Please try again.",
-        "channelFetchFailed": "Failed to fetch YouTube Shorts channel information. Please try again.",
+        "channelFetchFailed": "Failed to fetch YouTube channel information. Please try again.",
         "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
         "instagramInsufficientRole": "Instagram account needs to be added as a tester. Go to Meta App Dashboard → Roles → Instagram Testers and add your Instagram account.",
         "noFacebookPages": "No Facebook pages found. You must be a PAGE ADMIN (not editor/moderator) to connect pages. Please check your page roles or grant page access in Facebook Settings → Business Integrations.",
@@ -8253,7 +8253,7 @@
         "facebook": "More text room than every other platform combined, and the smallest image ceiling of any of them.",
         "instagram": "Media is mandatory, and image and video can share a single carousel.",
         "threads": "Twenty items in one post, more than anywhere else, on a 500 character limit.",
-        "youtube": "Antwork posts to Shorts. The duration ceiling is a classification boundary rather than an upload limit: a longer video still uploads, it is simply not categorised as a Short.",
+        "youtube": "Antwork uploads video to your channel, long-form or Shorts. There is no Shorts flag in the API: YouTube classifies from duration and aspect ratio, so a vertical video under three minutes is filed as a Short and anything longer is a regular video.",
         "tiktok": "One video per post, and text alone will not publish.",
         "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum."
       }

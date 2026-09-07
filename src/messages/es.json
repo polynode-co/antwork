@@ -4696,21 +4696,21 @@
         "linkedin": "Error al conectar la cuenta de LinkedIn. Por favor, inténtalo de nuevo.",
         "facebook": "Error al conectar la cuenta de Facebook. Por favor, inténtalo de nuevo.",
         "threads": "Error al conectar la cuenta de Threads. Por favor, inténtalo de nuevo.",
-        "youtube": "Error al conectar la cuenta de YouTube Shorts. Por favor, inténtalo de nuevo.",
+        "youtube": "Error al conectar la cuenta de YouTube. Por favor, inténtalo de nuevo.",
         "instagram": "Error al conectar la cuenta de Instagram. Por favor, inténtalo de nuevo.",
         "tiktok": "Error al conectar la cuenta de TikTok. Por favor, inténtalo de nuevo.",
         "pinterest": "Error al conectar la cuenta de Pinterest. Por favor, inténtalo de nuevo.",
         "default": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo."
       },
       "configMissing": {
-        "youtube": "Falta la configuración de YouTube Shorts. Por favor, contacta con soporte.",
+        "youtube": "Falta la configuración de YouTube. Por favor, contacta con soporte.",
         "tiktok": "Falta la configuración de TikTok. Por favor, contacta con soporte.",
         "pinterest": "Falta la configuración de Pinterest. Por favor, contacta con soporte."
       },
       "errors": {
         "facebookInvalidScope": "La conexión de Facebook falló debido a permisos inválidos. Por favor, contacta con soporte o verifica la configuración de tu aplicación de Facebook.",
         "facebookUserDenied": "La conexión de Facebook fue cancelada. Por favor, inténtalo de nuevo.",
-        "channelFetchFailed": "Error al obtener la información del canal de YouTube Shorts. Por favor, inténtalo de nuevo.",
+        "channelFetchFailed": "Error al obtener la información del canal de YouTube. Por favor, inténtalo de nuevo.",
         "noChannelFound": "No se encontró ningún canal de YouTube. Por favor, asegúrate de tener un canal de YouTube.",
         "instagramInsufficientRole": "La cuenta de Instagram debe agregarse como probador. Ve al Panel de la Aplicación Meta → Roles → Probadores de Instagram y agrega tu cuenta de Instagram.",
         "noFacebookPages": "No se encontraron páginas de Facebook. Debes ser ADMINISTRADOR DE PÁGINA (no editor/moderador) para conectar páginas. Por favor, verifica los roles de tu página o otorga acceso a la página en Configuración de Facebook → Integraciones Empresariales.",
@@ -8253,7 +8253,7 @@
         "facebook": "Más espacio de texto que todas las demás juntas, y el límite de imagen más pequeño de todas ellas.",
         "instagram": "El contenido multimedia es obligatorio, e imagen y vídeo pueden compartir un mismo carrusel.",
         "threads": "Veinte elementos en una publicación, más que en ningún otro sitio, con un límite de 500 caracteres.",
-        "youtube": "Antwork publica en Shorts. El límite de duración es una frontera de clasificación, no un límite de subida: un vídeo más largo se sube igualmente, simplemente no se clasifica como Short.",
+        "youtube": "Antwork sube vídeo a tu canal, largo o Shorts. No existe una marca de Short en la API: YouTube clasifica según la duración y la relación de aspecto, así que un vídeo vertical de menos de tres minutos se archiva como Short y cualquiera más largo es un vídeo normal.",
         "tiktok": "Un vídeo por publicación, y el texto solo no se publica.",
         "pinterest": "Una imagen o vídeo por pin, y la única plataforma con una resolución mínima además de una máxima."
       }

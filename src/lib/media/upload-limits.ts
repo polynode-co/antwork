@@ -18,7 +18,8 @@
  * A user reported it on 2026-08-30: a 24.1 MB MP4, inside the documented
  * limit and far inside what the backend accepts, refused by the browser with
  * "10 MB". He was trying to attach a YouTube video, where 10 MB is not a
- * realistic ceiling for anything.
+ * realistic ceiling for anything. The video cap has since been raised again,
+ * for the same reason one step further out — see it below.
  *
  * The image cap is deliberately lower than video: images are re-encoded at
  * publish time (`image-processor.ts`) and every platform's own image limit is
@@ -28,8 +29,22 @@
 /** Images: png, jpeg, gif, webp, avif. */
 export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024
 
-/** Video (mp4, mov, webm) and PDF. */
-export const MAX_VIDEO_PDF_UPLOAD_BYTES = 100 * 1024 * 1024
+/**
+ * Video (mp4, mov, webm) and PDF.
+ *
+ * Raised from 100 MB when YouTube stopped being Shorts-only. 100 MB is roughly
+ * a ten-minute 1080p export, which is a ceiling nobody publishing long-form
+ * would accept.
+ *
+ * 1 GB rather than YouTube's own 256 GB because the constraint is ours, not
+ * theirs: the publish route runs inside a Cloud Run request with a 300-second
+ * timeout (`terraform/app/run.tf`), and a file that cannot finish inside it
+ * would be killed and retried from the start of a fresh upload session. 1 GB
+ * covers a half-hour 1080p video with room to spare and finishes comfortably
+ * inside the budget. Going higher is a Terraform change first, not a change
+ * here.
+ */
+export const MAX_VIDEO_PDF_UPLOAD_BYTES = 1024 * 1024 * 1024
 
 /**
  * The cap for a file, by what the browser reports it to be.
@@ -42,7 +57,18 @@ export function uploadCapForFile(file: { type: string; name: string }): number {
   return isImage ? MAX_IMAGE_UPLOAD_BYTES : MAX_VIDEO_PDF_UPLOAD_BYTES
 }
 
-/** `104857600` → `100 MB`. For limit copy and refusal messages. */
+/**
+ * `10485760` → `10 MB`, `1073741824` → `1 GB`. For limit copy and refusals.
+ *
+ * The GB branch exists because the video cap crossed 1024 MB, and "your file
+ * exceeds the 1024 MB limit" is a sentence that makes a reader stop and
+ * convert.
+ */
 export function formatUploadCap(bytes: number): string {
-  return `${Math.round(bytes / (1024 * 1024))} MB`
+  const mb = bytes / (1024 * 1024)
+  if (mb >= 1024) {
+    const gb = mb / 1024
+    return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`
+  }
+  return `${Math.round(mb)} MB`
 }

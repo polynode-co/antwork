@@ -11,6 +11,7 @@ import {
   checkVideoDuration,
   maxDurationSecondsFor,
 } from '@/lib/platforms/common/video-duration-check'
+import { shortsMaxDurationSeconds } from '@/lib/platforms/common/media-specs'
 
 /** A box: [4-byte size][4-char type][payload]. */
 function box(type: string, payload: Buffer): Buffer {
@@ -169,19 +170,38 @@ describe('checkDurationSeconds', () => {
    * of that happens.
    */
   it('refuses a video longer than the platform cap', () => {
-    // The prd case, 2026-08-30: a 4:23 clip on a YouTube Shorts post.
-    const error = checkDurationSeconds('youtube', 263)
+    const error = checkDurationSeconds('x', 263)
     expect(error).toContain('4:23')
-    expect(error).toContain('3:00')
+    expect(error).toContain('2:20')
   })
 
   it('allows a video inside the cap', () => {
     expect(checkDurationSeconds('youtube', 120)).toBeNull()
   })
 
+  it('no longer refuses a video merely for being longer than a Short', () => {
+    // The prd case of 2026-08-30 was a 4:23 clip refused on a YouTube post,
+    // and at the time that was right: YouTube meant Shorts here, so three
+    // minutes was the only length we could publish.
+    //
+    // It is wrong now. Three minutes is where YouTube stops *classifying* an
+    // upload as a Short, not a limit on uploading, and long-form is supported.
+    // The boundary still exists — it decides the #Shorts treatment — but it is
+    // `shortsMaxDurationSeconds`, not the cap that refuses a video.
+    expect(checkDurationSeconds('youtube', 263)).toBeNull()
+    expect(shortsMaxDurationSeconds('youtube')).toBe(180)
+  })
+
   it('allows a second of slack for container rounding', () => {
-    expect(checkDurationSeconds('youtube', 180.5)).toBeNull()
-    expect(checkDurationSeconds('youtube', 182)).not.toBeNull()
+    expect(checkDurationSeconds('x', 140.5)).toBeNull()
+    expect(checkDurationSeconds('x', 142)).not.toBeNull()
+  })
+
+  it('still refuses a video past YouTube\'s own ceiling', () => {
+    // Twelve hours. Long-form is not unlimited, and the cap is real again
+    // rather than a Shorts boundary wearing its name.
+    expect(checkDurationSeconds('youtube', 43_200)).toBeNull()
+    expect(checkDurationSeconds('youtube', 50_000)).not.toBeNull()
   })
 
   it('never blocks on a length it does not have', () => {
@@ -206,7 +226,7 @@ describe('checkDurationSeconds', () => {
   })
 
   it('names the account rather than the platform when given one', () => {
-    expect(checkDurationSeconds('youtube', 400, { displayName: 'Antwork Clips' })).toContain(
+    expect(checkDurationSeconds('youtube', 50_000, { displayName: 'Antwork Clips' })).toContain(
       'Antwork Clips'
     )
   })
@@ -215,13 +235,13 @@ describe('checkDurationSeconds', () => {
     // One rule, two entry points: a 200s clip must produce the same sentence
     // whether the length came from the container or from the media doc.
     const over = mp4(box('mvhd', mvhdV0(1000, 200_000))) // 200s
-    expect(checkVideoDuration('youtube', over)).toEqual(checkDurationSeconds('youtube', 200))
+    expect(checkVideoDuration('x', over)).toEqual(checkDurationSeconds('x', 200))
   })
 })
 
 describe('maxDurationSecondsFor', () => {
   it('reads the caps from the shared rules file', () => {
-    expect(maxDurationSecondsFor('youtube')).toBe(180)
+    expect(maxDurationSecondsFor('youtube')).toBe(43_200)
     expect(maxDurationSecondsFor('x')).toBe(140)
     expect(maxDurationSecondsFor('tiktok')).toBe(600)
   })

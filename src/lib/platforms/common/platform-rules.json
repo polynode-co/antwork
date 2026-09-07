@@ -357,7 +357,7 @@
     },
     "youtube": {
       "platform": "youtube",
-      "displayName": "YouTube Shorts",
+      "displayName": "YouTube",
       "mediaTypes": {
         "video": {
           "extensions": [
@@ -382,16 +382,17 @@
             "video/mp4",
             "video/3gpp"
           ],
-          "maxSizeBytes": 274877906944,
-          "maxSizeHuman": "256 GB",
+          "maxSizeBytes": 1073741824,
+          "maxSizeHuman": "1 GB",
           "maxResolution": {
-            "width": 1080,
-            "height": 1920
+            "width": 3840,
+            "height": 2160
           },
           "aspectRatios": [
+            "16:9",
             "9:16"
           ],
-          "maxDurationSeconds": 180,
+          "maxDurationSeconds": 43200,
           "maxItemsPerPost": 1,
           "canMixWith": [],
           "required": true
@@ -518,6 +519,9 @@
   },
   "derivedTitleLimits": {
     "youtube": 100
+  },
+  "shortsMaxDurationSeconds": {
+    "youtube": 180
   },
   "textCounting": {
     "x": {

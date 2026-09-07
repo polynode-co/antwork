@@ -6,6 +6,8 @@ import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } f
 import { checkVideoDuration, checkDurationSeconds } from '../common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
+import { readYouTubeConfig } from './config';
+import { shortsMaxDurationSeconds } from '../common/media-specs';
 
 /**
  * Largest file we will pull into memory purely to measure its length.
@@ -22,21 +24,23 @@ import { PreflightRejectionError } from '../common/error-parser';
 const adminDb = getAdminDb();
 
 /**
- * Publish to YouTube Shorts
+ * Publish a video to YouTube.
  *
- * Shorts wants a vertical 9:16 video. The duration ceiling is NOT stated here —
- * it lives in `platform-rules.json` as `maxDurationSeconds`, which every guard
- * and the MCP server read. This comment used to say 60 seconds, which stopped
- * being true when YouTube raised the cutoff to three minutes in October 2024,
- * and nothing failed because nothing reads a comment.
+ * This published Shorts and only Shorts for most of its life: it refused
+ * anything over three minutes, force-appended `#Shorts` to the title, the
+ * description and the tags, and linked to `youtube.com/shorts/`. None of that
+ * was YouTube's rule. Three minutes is the boundary at which YouTube stops
+ * *classifying* an upload as a Short, not a limit on uploading, and there is
+ * no Shorts flag in the API at all — YouTube infers it from duration and
+ * aspect ratio. See the note in `platforms/common/media-specs.ts`.
  *
- * That ceiling is a *classification* boundary rather than an upload limit: a
- * longer video still uploads to YouTube, it is simply not categorised as a
- * Short. There is no Shorts flag in the API — YouTube infers it from aspect
- * ratio and duration. See the note in `platforms/common/media-specs.ts`.
+ * So a Short is now one shape of YouTube video rather than the only one. The
+ * `#Shorts` treatment is applied when the video is short enough to earn it, or
+ * when the caller says so outright; title, description, category, kids
+ * designation and release time come from `platformMetadata` via
+ * `readYouTubeConfig`, each defaulting to what this function used to hardcode.
  *
- * We upload the first video from mediaUrls and add the #Shorts hashtag. If no
- * video is provided we throw, because Shorts requires video content.
+ * The bytes go up through `resumable-upload.ts`, one chunk at a time.
  */
 export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   // Proactively refresh token if expired or about to expire
@@ -54,7 +58,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     }
   }
 
-  console.log('Publishing to YouTube Shorts:', {
+  console.log('Publishing to YouTube:', {
     accountName: account.accountName,
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
@@ -63,14 +67,15 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   });
 
   if (!account.accessToken) {
-    console.error('No access token for YouTube Shorts account:', account.accountName);
-    throw new Error(`No YouTube Shorts access token found for account: ${account.accountName}`);
+    console.error('No access token for YouTube account:', account.accountName);
+    throw new Error(`No YouTube access token found for account: ${account.accountName}`);
   }
 
   const postText = post.content?.text?.trim() || '';
+  const config = readYouTubeConfig(post.platformMetadata, account.id);
   const shortsHashtagRegex = /#shorts\b/i;
   const ensureShortsInTitle = (title: string) => {
-    const baseTitle = title || `Short from ${new Date().toLocaleDateString()}`;
+    const baseTitle = title || `Video from ${new Date().toLocaleDateString()}`;
     return shortsHashtagRegex.test(baseTitle) ? baseTitle : `${baseTitle} #Shorts`.trim();
   };
   const ensureShortsInDescription = (description: string) => {
@@ -80,9 +85,9 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     return shortsHashtagRegex.test(description) ? description : `${description}\n\n#Shorts`;
   };
   
-  // YouTube Shorts requires video content - check if we have video media
+  // YouTube is a video platform - check we actually have one
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
-    throw new Error('YouTube Shorts requires video content. Please add a video file to your post.');
+    throw new Error('YouTube requires video content. Please add a video file to your post.');
   }
 
   // Find the first video file
@@ -154,7 +159,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   }
 
   if (!videoPath) {
-    throw new Error('No video file found in post media. YouTube Shorts requires video content.');
+    throw new Error('No video file found in post media. YouTube requires video content.');
   }
 
   console.log('Found video file:', { videoPath, videoContentType, videoSize });
@@ -189,45 +194,73 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   let durationError: string | null = null;
   if (durationSeconds !== null) {
     durationError = checkDurationSeconds('youtube', durationSeconds, {
-      displayName: 'YouTube Shorts',
+      displayName: 'YouTube',
     });
   } else if (videoSize <= DURATION_PROBE_MAX_BYTES) {
     const [bytes] = await file.download();
-    durationError = checkVideoDuration('youtube', bytes, { displayName: 'YouTube Shorts' });
+    durationError = checkVideoDuration('youtube', bytes, { displayName: 'YouTube' });
   }
 
-  // Shorts are classified by YouTube from aspect ratio and duration — there is
-  // no flag to set. Over three minutes it is simply uploaded as a regular
-  // video, which is not what anyone posting through a "Shorts" flow expects
-  // and is invisible until they look at their channel.
+  // Over YouTube's own ceiling — twelve hours — nothing can be done. That is a
+  // refusal. Being longer than a Short is not, any more, and used to be.
   if (durationError) {
-    throw new PreflightRejectionError(
-      `${durationError} Longer videos still upload to YouTube, but they are not published as Shorts.`
-    );
+    throw new PreflightRejectionError(durationError);
   }
 
-  // Prepare video metadata for YouTube Shorts
-  const videoTitle = ensureShortsInTitle(postText);
-  const videoDescription = ensureShortsInDescription(postText);
+  /**
+   * Is this a Short?
+   *
+   * There is no flag for it: YouTube classifies from duration and aspect
+   * ratio, and we do not measure aspect ratio anywhere. So this decides one
+   * thing only — whether to add the `#Shorts` hashtag and tag — and never the
+   * outcome.
+   *
+   * The default is inferred from length rather than assumed, which is the
+   * behaviour change. Every video published before this was tagged `#Shorts`
+   * unconditionally, including one that YouTube had already filed as long-form.
+   * An unmeasurable video is left untagged: wrongly labelling a long video a
+   * Short is worse than leaving the label off a genuine one.
+   */
+  const shortsBoundary = shortsMaxDurationSeconds('youtube');
+  const isShort =
+    config.shorts ??
+    (durationSeconds !== null && shortsBoundary !== undefined
+      ? durationSeconds <= shortsBoundary
+      : false);
+
+  // Title and description are separate fields now. They were the same string,
+  // so a title worth reading was also the first line of the description.
+  const rawTitle = config.title?.trim() || postText;
+  const rawDescription = config.description?.trim() || postText;
+  const videoTitle = isShort ? ensureShortsInTitle(rawTitle) : (rawTitle || `Video from ${new Date().toLocaleDateString()}`);
+  const videoDescription = isShort ? ensureShortsInDescription(rawDescription) : rawDescription;
+
   const normalizedTags =
     post.content?.hashtags
       ?.map(tag => tag.replace(/^#/, '').trim().substring(0, 30))
       .filter(Boolean) ?? [];
-  if (!normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
+  if (isShort && !normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
     normalizedTags.push('Shorts');
   }
 
-  // Extract YouTube configuration from post metadata (set by user in compose sidebar)
-  let privacyStatus = 'public'; // Default to public
-  
-  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
-    const metadata = post.platformMetadata as Record<string, { privacyStatus?: string }>;
-    const accountMetadata = metadata[account.id];
-    if (accountMetadata?.privacyStatus) {
-      privacyStatus = accountMetadata.privacyStatus;
-      console.log('Using privacy status from post platformMetadata:', privacyStatus);
-    }
-  }
+  const privacyStatus = config.privacyStatus || 'public';
+  const categoryId = config.categoryId || '22';
+
+  // `publishAt` only means anything on a private video: YouTube holds it and
+  // makes it public at that instant. Sent on a public one it is ignored, which
+  // would silently publish immediately. Forced rather than validated, so the
+  // caller cannot express the broken combination.
+  const publishAt = config.publishAt;
+  const effectivePrivacy = publishAt ? 'private' : privacyStatus;
+
+  console.log('YouTube video settings:', {
+    isShort,
+    privacyStatus: effectivePrivacy,
+    categoryId,
+    hasExplicitTitle: Boolean(config.title),
+    publishAt: publishAt ?? null,
+    madeForKids: config.madeForKids ?? null,
+  });
 
   // YouTube Data API v3 - Resumable upload
   // Step 1: Initialize resumable upload
@@ -236,10 +269,16 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       title: videoTitle.substring(0, 100), // YouTube title limit is 100 chars
       description: videoDescription.substring(0, 5000), // YouTube description limit is 5000 chars
       tags: normalizedTags,
-      categoryId: '22', // People & Blogs category
+      categoryId,
     },
     status: {
-      privacyStatus: privacyStatus, // Uses user-configured privacy setting
+      privacyStatus: effectivePrivacy,
+      // COPPA. YouTube requires the designation on every upload and we never
+      // sent it, so it silently fell back to the channel default.
+      ...(config.madeForKids !== undefined
+        ? { selfDeclaredMadeForKids: config.madeForKids }
+        : {}),
+      ...(publishAt ? { publishAt } : {}),
     },
   };
 
@@ -311,7 +350,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
           expiresAt: admin.firestore.FieldValue.delete(),
         });
 
-        throw new Error('YouTube Shorts access token has expired. Please reconnect your YouTube Shorts account in Settings > Social Connections.');
+        throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
       }
     } else {
       throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
@@ -337,6 +376,45 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   );
 
   const videoId = typeof uploadResult.id === 'string' ? uploadResult.id : undefined;
+
+  // What did YouTube actually do with it?
+  //
+  // The response carries `status`, and this used to read `id` and nothing
+  // else — so a video YouTube refused outright was reported as published, with
+  // a link to a page that shows an error. `rejectionReason` names causes the
+  // user can act on: a duplicate upload, a copyright claim, a trademark.
+  const returnedStatus = (uploadResult.status ?? {}) as {
+    uploadStatus?: string;
+    rejectionReason?: string;
+    privacyStatus?: string;
+  };
+
+  if (returnedStatus.uploadStatus === 'rejected') {
+    const reason = returnedStatus.rejectionReason || 'unspecified';
+    throw new PreflightRejectionError(
+      `YouTube rejected this video (${reason}). It was uploaded but will not be published.`
+    );
+  }
+
+  // The audit safety net. An API project that has not passed YouTube's
+  // compliance audit has every upload forced to private no matter what
+  // `privacyStatus` asked for, and nothing in the response says so except this
+  // field disagreeing with the request. Logged rather than thrown: the video
+  // exists and the post did publish, so failing it would be wrong — but a
+  // silent downgrade to private is exactly the kind of thing nobody notices
+  // until they wonder why a launch got no views.
+  if (
+    returnedStatus.privacyStatus &&
+    effectivePrivacy !== 'private' &&
+    returnedStatus.privacyStatus === 'private'
+  ) {
+    console.warn(
+      `YouTube stored this video as private although '${effectivePrivacy}' was requested. ` +
+        `This is what an unaudited API project does to every upload.`,
+      { videoId, accountId: account.id }
+    );
+  }
+
   const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;
 
   console.log(`✓ Successfully published to YouTube channel: ${account.accountName}, video ID: ${videoId}`);

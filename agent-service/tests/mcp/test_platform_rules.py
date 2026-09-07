@@ -147,23 +147,31 @@ class TestVideoDuration:
         assert rules.format_duration(seconds) == expected
 
     def test_over_the_cap_is_refused(self):
-        # YouTube Shorts: 180s.
-        problem = rules.check_media_for_publish("youtube", [VIDEO], None, {VIDEO: 263})
+        # X: 140s.
+        problem = rules.check_media_for_publish("x", [VIDEO], None, {VIDEO: 263})
         assert problem is not None
         assert problem["error"] == "video_too_long"
         assert "4:23" in problem["message"]
-        assert "3:00" in problem["message"]
-        assert problem["maxDurationSeconds"] == 180
+        assert "2:20" in problem["message"]
+        assert problem["maxDurationSeconds"] == 140
         assert problem["mediaUrl"] == VIDEO
+
+    def test_longer_than_a_short_is_no_longer_a_refusal(self):
+        # This asserted 180s for as long as YouTube meant Shorts here. Three
+        # minutes is where YouTube stops CLASSIFYING an upload as a Short, not
+        # a limit on uploading, and long-form is supported now. The boundary
+        # still exists — it decides the #Shorts treatment — but it is
+        # shortsMaxDurationSeconds, not the cap that refuses a video.
+        assert rules.check_media_for_publish("youtube", [VIDEO], None, {VIDEO: 263}) is None
 
     def test_under_the_cap_passes(self):
         assert rules.check_media_for_publish("youtube", [VIDEO], None, {VIDEO: 120}) is None
 
     def test_one_second_of_slack(self):
-        # Container durations carry rounding; refusing 180.5s against a 180s cap
-        # would be our arithmetic, not YouTube's rule.
-        assert rules.check_duration_seconds("youtube", 180.5) is None
-        assert rules.check_duration_seconds("youtube", 182) is not None
+        # Container durations carry rounding; refusing 140.5s against a 140s cap
+        # would be our arithmetic, not X's rule.
+        assert rules.check_duration_seconds("x", 140.5) is None
+        assert rules.check_duration_seconds("x", 142) is not None
 
     def test_unmeasured_video_never_blocks(self):
         # THE important case. A duration we could not read must fall through to
@@ -182,7 +190,9 @@ class TestVideoDuration:
 
     def test_caps_come_from_the_shared_rules_file(self):
         # Not hand-copied. If platform-rules.json moves, these move with it.
-        assert rules.PLATFORM_MEDIA_RULES["youtube"]["maxVideoSeconds"] == 180
+        # YouTube's own ceiling, twelve hours — not the Shorts boundary that
+        # used to wear this field's name.
+        assert rules.PLATFORM_MEDIA_RULES["youtube"]["maxVideoSeconds"] == 43200
         assert rules.PLATFORM_MEDIA_RULES["x"]["maxVideoSeconds"] == 140
         assert rules.PLATFORM_MEDIA_RULES["linkedin"]["maxVideoSeconds"] == 1800
 

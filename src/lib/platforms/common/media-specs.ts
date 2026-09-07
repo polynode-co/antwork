@@ -92,6 +92,26 @@ export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefin
 }
 
 /**
+ * The length at or under which YouTube classifies an upload as a Short.
+ *
+ * Deliberately NOT `maxDurationSeconds`. That field is the platform's upload
+ * limit — the length at which we refuse a video — and for YouTube that is now
+ * twelve hours. This is a *classification* boundary: past it the video still
+ * uploads perfectly well, it is simply filed as a regular video rather than a
+ * Short. There is no Shorts flag in the API; YouTube infers it from duration
+ * and aspect ratio.
+ *
+ * The two were the same number while YouTube meant "Shorts", and conflating
+ * them is how a three-minute ceiling ended up being enforced as though it were
+ * YouTube's own.
+ */
+export function shortsMaxDurationSeconds(platform: string): number | undefined {
+  return (rules.shortsMaxDurationSeconds as Record<string, number | undefined>)[
+    platform.toLowerCase()
+  ];
+}
+
+/**
  * Still images `adaptImageForPlatform` can actually transcode — that is, the
  * formats sharp can DECODE, intersected with what we let people upload.
  *

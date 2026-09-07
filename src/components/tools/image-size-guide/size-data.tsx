@@ -1,5 +1,5 @@
 import { InstagramLogo, LinkedinLogo, FacebookLogo, YoutubeLogo } from '@/components/socials/platform-logos';
-import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
+import { getPlatformSpecs, shortsMaxDurationSeconds } from '@/lib/platforms/common/media-specs';
 
 /**
  * The dimensions in this file are recommendations — the pixel sizes a network
@@ -21,6 +21,14 @@ const mediaNote = (platform: string, type: 'image' | 'video') =>
  *  It read "Máx 3 minutes" before. */
 const durationMinutes = (platform: string) => {
   const seconds = getPlatformSpecs(platform)?.mediaTypes.video?.maxDurationSeconds;
+  return seconds ? String(seconds / 60) : '';
+};
+
+/** The Shorts row is about the Shorts boundary, not YouTube's upload ceiling.
+ *  Reading `maxDurationSeconds` here said "Máx 3 minutes" only for as long as
+ *  the two happened to be the same number. */
+const shortsMinutes = (platform: string) => {
+  const seconds = shortsMaxDurationSeconds(platform);
   return seconds ? String(seconds / 60) : '';
 };
 
@@ -100,7 +108,7 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
     { nameKey: 'channelArt', width: 2560, height: 1440, aspectRatio: '16:9', noteKey: 'safeArea', noteParams: { size: '1546x423' } },
     { nameKey: 'videoThumbnail', width: 1280, height: 720, aspectRatio: '16:9', noteKey: 'minSize', noteParams: { size: '640x360' } },
     { nameKey: 'videoUpload', width: 1920, height: 1080, aspectRatio: '16:9', noteKey: 'maxSize', noteParams: { size: mediaNote('youtube', 'video') } },
-    { nameKey: 'shorts', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxDuration', noteParams: { minutes: durationMinutes('youtube') } },
+    { nameKey: 'shorts', width: 1080, height: 1920, aspectRatio: '9:16', noteKey: 'maxDuration', noteParams: { minutes: shortsMinutes('youtube') } },
     { nameKey: 'story', width: 1080, height: 1920, aspectRatio: '9:16' },
   ],
   pinterest: [

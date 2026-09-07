@@ -13,6 +13,7 @@ export {
   type MediaValidationResult,
   PLATFORM_SPECS,
   getPlatformSpecs,
+  shortsMaxDurationSeconds,
   isMediaTypeSupported,
   isFileSizeValid,
   isMediaCountValid,
