@@ -53,6 +53,13 @@ export const EVENTS = {
   // and it was only found by hitting it in person.
   MCP_CONSENT_VIEWED: 'mcp_consent_viewed',
   MCP_CONSENT_DECIDED: 'mcp_consent_decided',
+  // The one consent refusal with a recovery path, and a user outcome rather
+  // than a defect. The authorization code lives 10 minutes; a signed-out
+  // visitor who signs in inline (the emailed magic link especially) can take
+  // longer, and the code is dead by the time they approve. The page counts
+  // this instead of filing an $exception, and shows a restart screen. Its
+  // volume is the size of the slow-sign-in hole in the activation funnel.
+  MCP_CONSENT_EXPIRED: 'mcp_consent_expired',
   // The step before consent, and the only one we could not see.
   //
   // Every install path ends by handing the user to a third party — claude.ai's

@@ -46,12 +46,87 @@ const BORDER_STRONG = 'border-[#D8D3C9]'
 /** Mono eyebrow: the design language's signature label. */
 const EYEBROW = `font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${LABEL}`
 
+/**
+ * The dead-end recovery card: the broken pairing lockup, a cause box, and two
+ * ways back into the product. Shared by the two states this page cannot fix
+ * from here — a link that arrived without its code (`invalid`), and a code that
+ * expired while the user signed in (`expired`). The chrome is identical; the
+ * copy comes from the matching message namespace. The client label differs per
+ * caller (the invalid screen may have no real client), so it is passed in.
+ */
+function BrokenPairingCard({
+  variant,
+  clientLabel,
+}: {
+  variant: 'invalid' | 'expired'
+  clientLabel: string
+}) {
+  const t = useTranslations('oauthConsent')
+  return (
+    <div className="min-h-screen bg-paper flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]">
+        <div className="flex flex-col items-center gap-[18px] px-9 pt-[34px] pb-[26px]">
+          {/* The pairing lockup, broken: same two tiles, same dotted run,
+              with the link missing from the middle. */}
+          <div className="flex items-center gap-[13px]">
+            <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center">
+              <Image src="/logo.svg" alt="Antwork" width={22} height={22} priority />
+            </div>
+            <div className="flex items-center gap-1" aria-hidden>
+              <span className="w-[3px] h-[3px] rounded-full bg-flame" />
+              <Unlink className="w-3.5 h-3.5 text-[#C9C4B8]" strokeWidth={2} />
+              <span className="w-[3px] h-[3px] rounded-full bg-[#D5D0C5]" />
+            </div>
+            <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-dashed border-[#C9C4B8] rounded-[4px] flex items-center justify-center">
+              <span className="font-ibm-plex text-[20px] font-bold text-[#B5B0A5]">?</span>
+            </div>
+          </div>
+
+          <div className="w-full flex flex-col items-center gap-[9px]">
+            <p className={EYEBROW}>{t(`${variant}.eyebrow`)}</p>
+            <h1 className="w-full font-ibm-plex text-[30px] leading-[33px] font-bold text-ink text-center">
+              {t(`${variant}.title`)}
+            </h1>
+            <p className="w-full text-[14.5px] leading-[22px] text-ink-soft text-center">
+              {t(`${variant}.body`)}
+            </p>
+          </div>
+        </div>
+
+        <div className="px-9 pb-7">
+          <div className={`text-left bg-band border ${BORDER_STRONG} rounded-[4px] px-4 py-3.5`}>
+            <p className={`${EYEBROW} mb-2`}>{t(`${variant}.causeLabel`)}</p>
+            <p className="text-[13px] leading-5 text-ink-soft">{t(`${variant}.cause`, { client: clientLabel })}</p>
+          </div>
+        </div>
+
+        <div className={`flex items-center gap-3 px-9 pt-[18px] pb-5 bg-band border-t-[1.5px] ${BORDER_STRONG} rounded-b-[3px]`}>
+          <Link href="/home" className={raisedButtonClass('neutral', 'md', 'flex-1 justify-center')}>
+            {t('ctaApp')}
+          </Link>
+          <Link href="/automate" className={raisedButtonClass('primary', 'md', 'flex-1 justify-center')}>
+            {t('ctaSetup')}
+            <ArrowRight className="w-[15px] h-[15px]" />
+          </Link>
+        </div>
+      </div>
+
+      <p className="text-center text-[12.5px] text-ink-muted mt-7">
+        <Link href="/docs/mcp" className="text-flame font-semibold hover:underline">
+          {t('docsLink')} →
+        </Link>
+      </p>
+    </div>
+  )
+}
+
 export default function OAuthConsentPage() {
   const t = useTranslations('oauthConsent')
   const searchParams = useSearchParams()
   const { user, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [authorized, setAuthorized] = useState(false)
+  const [codeExpired, setCodeExpired] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
@@ -138,64 +213,7 @@ export default function OAuthConsentPage() {
   // The content is #982's; only the chrome moved to the raised card.
   if (!hasRequestParams) {
     const clientLabel = matchMcpClient(rawClientName)?.name || rawClientName || t('invalid.clientFallback')
-    return (
-      <div className="min-h-screen bg-paper flex flex-col items-center justify-center px-4 py-12">
-        <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]">
-          <div className="flex flex-col items-center gap-[18px] px-9 pt-[34px] pb-[26px]">
-            {/* The pairing lockup, broken: same two tiles, same dotted run,
-                with the link missing from the middle. */}
-            <div className="flex items-center gap-[13px]">
-              <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center">
-                <Image src="/logo.svg" alt="Antwork" width={22} height={22} priority />
-              </div>
-              <div className="flex items-center gap-1" aria-hidden>
-                <span className="w-[3px] h-[3px] rounded-full bg-flame" />
-                <Unlink className="w-3.5 h-3.5 text-[#C9C4B8]" strokeWidth={2} />
-                <span className="w-[3px] h-[3px] rounded-full bg-[#D5D0C5]" />
-              </div>
-              <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-dashed border-[#C9C4B8] rounded-[4px] flex items-center justify-center">
-                <span className="font-ibm-plex text-[20px] font-bold text-[#B5B0A5]">?</span>
-              </div>
-            </div>
-
-            <div className="w-full flex flex-col items-center gap-[9px]">
-              <p className={EYEBROW}>{t('invalid.eyebrow')}</p>
-              <h1 className="w-full font-ibm-plex text-[30px] leading-[33px] font-bold text-ink text-center">
-                {t('invalid.title')}
-              </h1>
-              <p className="w-full text-[14.5px] leading-[22px] text-ink-soft text-center">
-                {t('invalid.body')}
-              </p>
-            </div>
-          </div>
-
-          <div className="px-9 pb-7">
-            <div className={`text-left bg-band border ${BORDER_STRONG} rounded-[4px] px-4 py-3.5`}>
-              <p className={`${EYEBROW} mb-2`}>{t('invalid.causeLabel')}</p>
-              <p className="text-[13px] leading-5 text-ink-soft">
-                {t('invalid.cause', { client: clientLabel })}
-              </p>
-            </div>
-          </div>
-
-          <div className={`flex items-center gap-3 px-9 pt-[18px] pb-5 bg-band border-t-[1.5px] ${BORDER_STRONG} rounded-b-[3px]`}>
-            <Link href="/home" className={raisedButtonClass('neutral', 'md', 'flex-1 justify-center')}>
-              {t('invalid.ctaApp')}
-            </Link>
-            <Link href="/automate" className={raisedButtonClass('primary', 'md', 'flex-1 justify-center')}>
-              {t('invalid.ctaSetup')}
-              <ArrowRight className="w-[15px] h-[15px]" />
-            </Link>
-          </div>
-        </div>
-
-        <p className="text-center text-[12.5px] text-ink-muted mt-7">
-          <Link href="/docs/mcp" className="text-flame font-semibold hover:underline">
-            {t('invalid.docsLink')} →
-          </Link>
-        </p>
-      </div>
-    )
+    return <BrokenPairingCard variant="invalid" clientLabel={clientLabel} />
   }
 
   if (authLoading) {
@@ -254,7 +272,21 @@ export default function OAuthConsentPage() {
         // error-reporting: log-only — the body of a non-OK response may not be
         // JSON; the empty object feeds the message fallback below
         const data = await response.json().catch(() => ({}))
-        throw new Error(data.detail || t('errorAuthFailed'))
+        const detail = data.detail
+
+        // The one refusal with a recovery path: the 10-minute code TTL elapsed
+        // while the user signed in. Replaying the same code only fails again, so
+        // switch to the restart screen and count it as a product outcome — a
+        // slow sign-in is not a line of our code, so it does not file an
+        // $exception. Every other refusal still flows to the catch below.
+        if (response.status === 400 && detail?.error === 'authorization_expired') {
+          trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: clientName })
+          setCodeExpired(true)
+          setSubmitting(false)
+          return
+        }
+
+        throw new Error(typeof detail === 'string' ? detail : t('errorAuthFailed'))
       }
 
       const data = await response.json()
@@ -357,6 +389,11 @@ export default function OAuthConsentPage() {
     } finally {
       setSwitching(false)
     }
+  }
+
+  if (codeExpired) {
+    const clientLabel = matchMcpClient(rawClientName)?.name || clientName
+    return <BrokenPairingCard variant="expired" clientLabel={clientLabel} />
   }
 
   if (authorized) {

@@ -441,3 +441,28 @@ class TestRevokeReturnsTheGrantOwner:
         self._db(monkeypatch, doc)
 
         assert storage.revoke_refresh_token("rt") is None
+
+
+class TestCallbackExpiredCode:
+    """The consent page dispatches on this exact refusal shape.
+
+    A dead authorization code is the one `/oauth/callback` refusal with a
+    recovery path: the page shows a restart screen and counts a product event
+    instead of filing an `$exception`. It tells that branch apart by reading
+    `detail["error"]`, so if this ever goes back to a bare string the page
+    silently falls back to the generic failure and the user is told nothing
+    useful again.
+    """
+
+    async def test_missing_auth_request_returns_machine_readable_error(self, monkeypatch):
+        monkeypatch.setattr(router, "get_auth_request", lambda code: None)
+
+        with pytest.raises(HTTPException) as excinfo:
+            await router.oauth_callback(
+                router.CallbackRequest(code="dead-code", action="approve"),
+                authorization="Bearer irrelevant",
+            )
+
+        assert excinfo.value.status_code == 400
+        assert excinfo.value.detail["error"] == "authorization_expired"
+        assert excinfo.value.detail["error_description"]

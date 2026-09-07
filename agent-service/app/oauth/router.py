@@ -239,7 +239,19 @@ async def oauth_callback(body: CallbackRequest, authorization: str | None = Head
     """
     auth_req = get_auth_request(body.code)
     if not auth_req:
-        raise HTTPException(400, "Invalid or expired authorization code")
+        # The consent page arrives here with a code the /authorize redirect had
+        # just issued, so a miss almost always means the 10-minute code TTL
+        # elapsed while the user signed in. Return a machine-readable error so
+        # the page can offer a fresh start instead of replaying the dead code.
+        # A slow sign-in is a user outcome, not a line of our code to change, so
+        # the page counts it as a product event rather than an $exception.
+        raise HTTPException(
+            400,
+            detail={
+                "error": "authorization_expired",
+                "error_description": "Invalid or expired authorization code",
+            },
+        )
 
     if body.action == "deny":
         # Redirect to client with error
