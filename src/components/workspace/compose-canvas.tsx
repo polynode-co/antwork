@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { shouldApplyDraftSelection } from '@/lib/compose/selection-sync'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { reportHandledError } from '@/lib/error-reporting';
 import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
@@ -477,17 +476,11 @@ export function ComposeCanvas({
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
 
-  // Seed editPlatformsLocal from the draft — but never from the echo of our
-  // own write. See `shouldApplyDraftSelection` for the full account; briefly:
-  // in compose mode `initialPlatforms` is `[draftPost.accountId]`, a SINGLE
-  // account, and picking the first account writes that accountId to the draft.
-  // Re-seeding when it came back reset the selection to one, silently dropping
-  // any account picked during the round trip. The post then went out to one
-  // account with a green success toast.
+  // Sync editPlatformsLocal when initialPlatforms changes (only for compose mode)
   React.useEffect(() => {
-    if (mode === 'review') return
-    if (!shouldApplyDraftSelection(editPlatformsRefLocal.current, initialPlatforms)) return
-    setEditPlatformsLocal(initialPlatforms)
+    if (mode !== 'review') {
+      setEditPlatformsLocal(initialPlatforms)
+    }
   }, [initialPlatforms, mode])
 
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
