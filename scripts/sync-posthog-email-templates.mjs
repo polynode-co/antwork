@@ -99,6 +99,11 @@ function htmlBlocks(design) {
 }
 
 async function liveTemplate(target) {
+  // Drafted in this repo and not yet given a home in PostHog. Nothing to
+  // compare against, and not drift: the email is doing exactly what its target
+  // says it is.
+  if (target.kind === 'unpublished') return null
+
   // A workflow step, not the library template of the same name. The step holds
   // its own copy of the message and that copy is what goes out; the library
   // entry is what you clone from when building a step. Checking the library and
@@ -160,6 +165,7 @@ function show(label, expected, actual) {
 const artifact = JSON.parse(readFileSync(ARTIFACT, 'utf8'))
 
 let drifted = 0
+let unpublished = 0
 for (const expected of artifact.templates) {
   let live
   try {
@@ -167,6 +173,12 @@ for (const expected of artifact.templates) {
   } catch (error) {
     console.error(`✖ ${expected.key}: ${error.message}`)
     drifted += 1
+    continue
+  }
+
+  if (live === null) {
+    unpublished += 1
+    console.log(`○ ${expected.key} — drafted here, not in PostHog yet`)
     continue
   }
 
@@ -199,4 +211,8 @@ if (drifted > 0) {
   process.exit(1)
 }
 
-console.log(`\nAll ${artifact.templates.length} lifecycle emails match this repo.`)
+const checked = artifact.templates.length - unpublished
+console.log(
+  `\nAll ${checked} published lifecycle emails match this repo.` +
+    (unpublished > 0 ? ` ${unpublished} drafted here and not in PostHog yet.` : '')
+)

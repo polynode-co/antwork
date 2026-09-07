@@ -28,6 +28,21 @@
 export type LifecycleTarget =
   | {
       /**
+       * Written here, and nowhere in PostHog yet.
+       *
+       * The state between drafting an email and deciding to send it, which the
+       * two kinds below could not express: both are an address, so an email
+       * without one had to borrow an id it did not own or stay out of
+       * `LIFECYCLE_EMAILS` entirely, where nothing renders or reviews it.
+       *
+       * The sync check reports these and does not count them as drift. Wiring
+       * one means creating its template or workflow step in PostHog and
+       * swapping this for the id that comes back.
+       */
+      kind: 'unpublished'
+    }
+  | {
+      /**
        * A reusable template in the PostHog content library, addressed by
        * `/api/projects/:project/messaging_templates/:id/`.
        *

@@ -1,3 +1,4 @@
+import { connectedAiNoAccount } from './connected-ai-no-account'
 import { connectedAiNoDraft } from './connected-ai-no-draft'
 import { draftedNeverPublished } from './drafted-never-published'
 import { firstPostPublished } from './first-post-published'
@@ -20,6 +21,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   welcomeEn,
   welcomeEs,
   signedUpNeverConnected,
+  connectedAiNoAccount,
   connectedAiNoDraft,
   draftedNeverPublished,
   firstPostPublished,
