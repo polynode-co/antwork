@@ -1,0 +1,190 @@
+/**
+ * A resumable upload that is actually resumable.
+ *
+ * The publisher asked YouTube for `uploadType=resumable` from the first day
+ * and then never used any of it: it downloaded the whole video into a Buffer,
+ * copied that Buffer into an ArrayBuffer to hand to `fetch`, and PUT the lot in
+ * one request. Two full copies of the file in the heap of an instance that is
+ * also serving the app, and a dropped connection at 95% threw
+ * all of it away.
+ *
+ * That survived only because the media library refuses anything over 100 MB.
+ * It is the reason long-form video could not be supported at all.
+ *
+ * Here the file is read from GCS one chunk at a time and each chunk is PUT with
+ * a `Content-Range`, so peak memory is one chunk regardless of the file, and an
+ * interrupted upload asks the session how far it got and carries on instead of
+ * starting over.
+ *
+ * Protocol: https://developers.google.com/youtube/v3/guides/using_resumable_upload_protocol
+ */
+
+/**
+ * Google requires every chunk except the last to be a multiple of 256 KiB.
+ * 8 MiB is 32 of them: large enough that a 2 GB upload is ~250 requests rather
+ * than thousands, small enough that a retry re-sends very little and peak
+ * memory stays far under the instance's budget.
+ */
+export const CHUNK_BYTES = 8 * 1024 * 1024;
+
+/** Per-chunk network attempts before the upload is abandoned. */
+const MAX_CHUNK_ATTEMPTS = 4;
+
+/**
+ * The bytes, addressed by range rather than handed over all at once.
+ *
+ * An interface rather than a `File` so the chunking logic can be tested
+ * without a storage bucket — the GCS implementation is `gcsRangeSource`.
+ */
+export interface RangeSource {
+  readonly size: number;
+  /** Inclusive on both ends, like an HTTP range and like GCS's own API. */
+  readRange(start: number, end: number): Promise<Buffer>;
+}
+
+/** Minimal shape of the `@google-cloud/storage` File we depend on. */
+interface ReadableFile {
+  createReadStream(options: { start: number; end: number }): NodeJS.ReadableStream;
+}
+
+export function gcsRangeSource(file: ReadableFile, size: number): RangeSource {
+  return {
+    size,
+    readRange(start, end) {
+      return new Promise<Buffer>((resolve, reject) => {
+        const parts: Buffer[] = [];
+        file
+          .createReadStream({ start, end })
+          .on('data', (part: Buffer | string) =>
+            parts.push(typeof part === 'string' ? Buffer.from(part) : part)
+          )
+          .on('error', reject)
+          .on('end', () => resolve(Buffer.concat(parts)));
+      });
+    },
+  };
+}
+
+/**
+ * A refusal from YouTube that no retry can fix — a 4xx that is not 408/429.
+ *
+ * Separated from a transport failure so the publisher can let the route's
+ * classifier see the real status code and body instead of a generic message.
+ */
+export class ResumableUploadError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: string,
+  ) {
+    super(`YouTube API error (${status}): ${body}`);
+    this.name = 'ResumableUploadError';
+  }
+}
+
+const isRetryableStatus = (status: number) =>
+  status === 408 || status === 429 || status >= 500;
+
+/**
+ * Ask the session how many bytes it already holds.
+ *
+ * Returns the next byte offset to send, or the finished video when the server
+ * says the upload is already complete — which happens when a response was lost
+ * in transit rather than the request.
+ */
+async function queryOffset(
+  uploadUrl: string,
+  total: number,
+): Promise<{ done: true; body: string } | { done: false; offset: number }> {
+  const res = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Range': `bytes */${total}`, 'Content-Length': '0' },
+  });
+
+  if (res.status === 200 || res.status === 201) {
+    return { done: true, body: await res.text() };
+  }
+  if (res.status !== 308) {
+    throw new ResumableUploadError(res.status, (await res.text()).slice(0, 500));
+  }
+
+  // No Range header means the server has nothing yet.
+  const range = res.headers.get('Range');
+  const match = range?.match(/bytes=0-(\d+)/);
+  return { done: false, offset: match ? parseInt(match[1], 10) + 1 : 0 };
+}
+
+/**
+ * Send the file to an already-initiated session and return the video resource.
+ *
+ * `contentType` goes on every chunk because Google matches it against the
+ * `X-Upload-Content-Type` declared when the session was opened.
+ */
+export async function uploadInChunks(
+  uploadUrl: string,
+  source: RangeSource,
+  contentType: string,
+): Promise<Record<string, unknown>> {
+  const total = source.size;
+  if (total <= 0) {
+    throw new Error('Cannot upload an empty video file to YouTube.');
+  }
+
+  let offset = 0;
+  let attempts = 0;
+
+  while (offset < total) {
+    const end = Math.min(offset + CHUNK_BYTES, total) - 1;
+    const chunk = await source.readRange(offset, end);
+
+    let res: Response;
+    try {
+      res = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': String(chunk.length),
+          'Content-Range': `bytes ${offset}-${end}/${total}`,
+        },
+        // A fresh view of exactly this chunk. `chunk.buffer` is the pooled
+        // allocator's arena and would send unrelated bytes.
+        body: new Uint8Array(chunk),
+      });
+    } catch (networkError) {
+      // error-reporting: log-only — a transport failure is retried below and
+      // only escapes once the attempt budget is spent, which the throw carries
+      if (++attempts >= MAX_CHUNK_ATTEMPTS) throw networkError;
+      const resumed = await queryOffset(uploadUrl, total);
+      if (resumed.done) return JSON.parse(resumed.body) as Record<string, unknown>;
+      offset = resumed.offset;
+      continue;
+    }
+
+    // Done. The final chunk answers with the created video.
+    if (res.status === 200 || res.status === 201) {
+      return (await res.json()) as Record<string, unknown>;
+    }
+
+    // More to send. Trust the server's offset over our own arithmetic: it is
+    // authoritative about what it actually stored.
+    if (res.status === 308) {
+      attempts = 0;
+      const match = res.headers.get('Range')?.match(/bytes=0-(\d+)/);
+      offset = match ? parseInt(match[1], 10) + 1 : end + 1;
+      continue;
+    }
+
+    if (isRetryableStatus(res.status) && ++attempts < MAX_CHUNK_ATTEMPTS) {
+      const resumed = await queryOffset(uploadUrl, total);
+      if (resumed.done) return JSON.parse(resumed.body) as Record<string, unknown>;
+      offset = resumed.offset;
+      continue;
+    }
+
+    throw new ResumableUploadError(res.status, (await res.text()).slice(0, 500));
+  }
+
+  // Every byte was accepted but no chunk carried the final response. Ask.
+  const finished = await queryOffset(uploadUrl, total);
+  if (finished.done) return JSON.parse(finished.body) as Record<string, unknown>;
+  throw new Error('YouTube accepted the whole video but never returned it.');
+}

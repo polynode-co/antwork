@@ -3,7 +3,20 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
-import { checkVideoDuration } from '../common/video-duration-check';
+import { checkVideoDuration, checkDurationSeconds } from '../common/video-duration-check';
+import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
+import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
+
+/**
+ * Largest file we will pull into memory purely to measure its length.
+ *
+ * Only reached when the media library has no `durationSeconds` for the video —
+ * i.e. media uploaded before duration capture existed. It matches the library's
+ * own video cap, so every file that could take this path today behaves exactly
+ * as it did when this function downloaded everything. Above it the length is
+ * simply unknown, and an unknown length never blocks a publish.
+ */
+const DURATION_PROBE_MAX_BYTES = 100 * 1024 * 1024;
 import { PreflightRejectionError } from '../common/error-parser';
 
 const adminDb = getAdminDb();
@@ -75,6 +88,11 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   // Find the first video file
   let videoPath: string | null = null;
   let videoContentType: string = 'video/mp4';
+  // Kept alongside the path so the length can be looked up from the media
+  // library by URL, and so the size is read from the metadata we already
+  // fetched rather than by downloading the file to measure it.
+  let videoMediaUrl: string | null = null;
+  let videoSize = 0;
 
   for (const mediaUrl of post.content.mediaUrls) {
     try {
@@ -123,6 +141,8 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       // Use the first video file found
       videoPath = path;
       videoContentType = contentType;
+      videoMediaUrl = mediaUrl;
+      videoSize = Number(metadata.size ?? 0);
       break;
     } catch (error) {
       // error-reporting: log-only — per-item media failure; it is collected into
@@ -137,26 +157,49 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     throw new Error('No video file found in post media. YouTube Shorts requires video content.');
   }
 
-  console.log('Found video file:', { videoPath, videoContentType });
+  console.log('Found video file:', { videoPath, videoContentType, videoSize });
 
-  // Download video from Firebase Storage
   const bucket = admin.storage().bucket();
   const file = bucket.file(videoPath);
-  const [fileBuffer] = await file.download();
 
-  console.log('Downloaded video:', {
-    path: videoPath,
-    size: fileBuffer.length,
-    contentType: videoContentType
-  });
+  // A size of zero means the object metadata did not give us one, and the
+  // resumable protocol needs a byte count up front for `Content-Range`. There
+  // is nothing to upload and nothing to measure.
+  if (videoSize <= 0) {
+    throw new Error('The video file in this post is empty. Re-upload it and try again.');
+  }
+
+  // How long is it? Asked without downloading anything, where we can.
+  //
+  // The library stamps `durationSeconds` at upload, so the answer is normally
+  // one indexed read. The buffer parse below is the fallback for media that
+  // predates that, and it is bounded: it exists to preserve the exact
+  // behaviour small files had when this function downloaded everything, not to
+  // reintroduce it for large ones.
+  //
+  // An unknown duration returns null and null never blocks — see the header of
+  // `video-duration-check.ts`. Refusing a valid video because we could not
+  // measure it would be worse than the late rejection this prevents.
+  let durationSeconds: number | null = null;
+  if (videoMediaUrl && post.workspaceId) {
+    const known = await getMediaDurationsByUrl(post.workspaceId, [videoMediaUrl]);
+    durationSeconds = known.get(videoMediaUrl) ?? null;
+  }
+
+  let durationError: string | null = null;
+  if (durationSeconds !== null) {
+    durationError = checkDurationSeconds('youtube', durationSeconds, {
+      displayName: 'YouTube Shorts',
+    });
+  } else if (videoSize <= DURATION_PROBE_MAX_BYTES) {
+    const [bytes] = await file.download();
+    durationError = checkVideoDuration('youtube', bytes, { displayName: 'YouTube Shorts' });
+  }
 
   // Shorts are classified by YouTube from aspect ratio and duration — there is
   // no flag to set. Over three minutes it is simply uploaded as a regular
   // video, which is not what anyone posting through a "Shorts" flow expects
   // and is invisible until they look at their channel.
-  const durationError = checkVideoDuration('youtube', fileBuffer, {
-    displayName: 'YouTube Shorts',
-  });
   if (durationError) {
     throw new PreflightRejectionError(
       `${durationError} Longer videos still upload to YouTube, but they are not published as Shorts.`
@@ -200,20 +243,31 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     },
   };
 
-  // Initialize resumable upload session
-  const initiateResponse = await fetch(
-    `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
-    {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${account.accessToken}`,
-        'Content-Type': 'application/json',
-        'X-Upload-Content-Type': videoContentType,
-        'X-Upload-Content-Length': fileBuffer.length.toString(),
-      },
-      body: JSON.stringify(videoMetadata),
-    }
-  );
+  /**
+   * Open a resumable session and return its upload URL.
+   *
+   * Only the session is opened here. The bytes go up in `uploadInChunks`,
+   * which is why this can be retried after a token refresh without the retry
+   * carrying a second copy of the upload logic — the shape the 401 handler
+   * used to have, where the same PUT existed twice and only one of them was
+   * ever updated.
+   */
+  const openSession = async (): Promise<Response> =>
+    fetch(
+      `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${account.accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Upload-Content-Type': videoContentType,
+          'X-Upload-Content-Length': String(videoSize),
+        },
+        body: JSON.stringify(videoMetadata),
+      }
+    );
+
+  let initiateResponse = await openSession();
 
   if (!initiateResponse.ok) {
     const errorText = await initiateResponse.text();
@@ -224,72 +278,44 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     });
 
     // Check for expired token error - try refresh first
-    if (initiateResponse.status === 401 || initiateResponse.status === 403) {
-      const errorTextLower = errorText.toLowerCase();
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
-        // Try to refresh token before marking as needing reconnection
-        if (account.refreshToken) {
-          try {
-            console.log('YouTube token expired, attempting refresh...');
-            await refreshYouTubeToken(account);
-            // Retry the request with new token
-            const retryResponse = await fetch(
-              `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
-              {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${account.accessToken}`,
-                  'Content-Type': 'application/json',
-                  'X-Upload-Content-Type': videoContentType,
-                  'X-Upload-Content-Length': fileBuffer.length.toString(),
-                },
-                body: JSON.stringify(videoMetadata),
-              }
-            );
-            if (retryResponse.ok) {
-              const retryUploadUrl = retryResponse.headers.get('Location');
-              if (retryUploadUrl) {
-                // Continue with upload using retryUploadUrl
-                const arrayBuffer = fileBuffer.buffer.slice(
-                  fileBuffer.byteOffset,
-                  fileBuffer.byteOffset + fileBuffer.byteLength
-                ) as ArrayBuffer;
-                const uploadResponse = await fetch(retryUploadUrl, {
-                  method: 'PUT',
-                  headers: {
-                    'Content-Type': videoContentType,
-                    'Content-Length': fileBuffer.length.toString(),
-                  },
-                  body: arrayBuffer,
-                });
-                if (uploadResponse.ok) {
-                  const uploadResult = await uploadResponse.json();
-                  const videoId = uploadResult.id;
-                  const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;
-                  console.log(`✓ Successfully published to YouTube channel: ${account.accountName} (after token refresh), video ID: ${videoId}`);
-                  return videoId ? { postId: videoId, publishedUrl } : undefined;
-                }
-              }
-            }
-          } catch (refreshError) {
-            // error-reporting: log-only — the 401 handler on the call below
-            // performs the real refresh and marks the account for reconnection
-            console.error('YouTube token refresh failed:', refreshError);
-          }
+    const errorTextLower = errorText.toLowerCase();
+    const looksLikeDeadToken =
+      (initiateResponse.status === 401 || initiateResponse.status === 403) &&
+      errorTextLower.includes('token') &&
+      (errorTextLower.includes('expired') || errorTextLower.includes('invalid'));
+
+    if (looksLikeDeadToken) {
+      let refreshed = false;
+      if (account.refreshToken) {
+        try {
+          console.log('YouTube token expired, attempting refresh...');
+          await refreshYouTubeToken(account);
+          refreshed = true;
+        } catch (refreshError) {
+          // error-reporting: log-only — a failed refresh falls through to the
+          // reconnection marking below, which is the real report
+          console.error('YouTube token refresh failed:', refreshError);
         }
-        // If refresh failed or no refresh token, mark as needing reconnection
+      }
+
+      if (refreshed) {
+        initiateResponse = await openSession();
+      }
+
+      if (!refreshed || !initiateResponse.ok) {
+        // Refresh failed, or the new token was refused too. Mark for reconnect.
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
           accessToken: admin.firestore.FieldValue.delete(),
           expiresAt: admin.firestore.FieldValue.delete(),
         });
-        
+
         throw new Error('YouTube Shorts access token has expired. Please reconnect your YouTube Shorts account in Settings > Social Connections.');
       }
+    } else {
+      throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
     }
-
-    throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
   }
 
   // Get the upload URL from Location header
@@ -298,40 +324,22 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     throw new Error('YouTube did not return an upload URL');
   }
 
-  console.log('Initiated YouTube resumable upload, uploading video data...');
-
-  // Step 2: Upload the video file
-  // Convert Buffer to ArrayBuffer for fetch body
-  const arrayBuffer = fileBuffer.buffer.slice(
-    fileBuffer.byteOffset,
-    fileBuffer.byteOffset + fileBuffer.byteLength
-  ) as ArrayBuffer;
-
-  const uploadResponse = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': videoContentType,
-      'Content-Length': fileBuffer.length.toString(),
-    },
-    body: arrayBuffer,
+  console.log('Initiated YouTube resumable upload, streaming video data...', {
+    size: videoSize,
+    chunkBytes: CHUNK_BYTES,
   });
 
-  if (!uploadResponse.ok) {
-    const errorText = await uploadResponse.text();
-    console.error('YouTube video upload failed:', {
-      status: uploadResponse.status,
-      statusText: uploadResponse.statusText,
-      error: errorText,
-    });
-    throw new Error(`YouTube video upload failed (${uploadResponse.status}): ${errorText}`);
-  }
+  // The bytes, one chunk at a time. Peak memory is a chunk, not the file.
+  const uploadResult = await uploadInChunks(
+    uploadUrl,
+    gcsRangeSource(file, videoSize),
+    videoContentType
+  );
 
-  const uploadResult = await uploadResponse.json();
-  const videoId = uploadResult.id;
+  const videoId = typeof uploadResult.id === 'string' ? uploadResult.id : undefined;
   const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;
 
   console.log(`✓ Successfully published to YouTube channel: ${account.accountName}, video ID: ${videoId}`);
-  
+
   return videoId ? { postId: videoId, publishedUrl } : undefined;
 }
-
