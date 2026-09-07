@@ -5,6 +5,22 @@ const client = new CloudTasksClient();
 const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest'] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
+/**
+ * How long Cloud Tasks waits for a publish request before giving up on it.
+ *
+ * Cloud Tasks defaults to 10 minutes for an HTTP target, and Cloud Run's own
+ * request timeout is 900s (`terraform/app/run.tf`). Left at the default, Cloud
+ * Tasks would abandon a request Cloud Run is still serving and retry it — and
+ * a retried video upload is a second video on the channel, not a recovered
+ * one. The publisher has no idempotency key to protect it, because YouTube's
+ * resumable session is opened per attempt.
+ *
+ * So this sits ABOVE the Cloud Run timeout on purpose: Cloud Run must always
+ * be the one to give up first, so the task ends with a real status code rather
+ * than a deadline. Cloud Tasks allows up to 30 minutes.
+ */
+const PUBLISH_DISPATCH_DEADLINE_SECONDS = 960;
+
 export class CloudTasksService {
   private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
   private static location = process.env.NEXT_PUBLIC_LOCATION;
@@ -58,6 +74,7 @@ export class CloudTasksService {
           audience: url,
         },
       },
+      dispatchDeadline: { seconds: PUBLISH_DISPATCH_DEADLINE_SECONDS },
       ...(scheduleTime && { scheduleTime }),
     };
 
