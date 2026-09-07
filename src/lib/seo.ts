@@ -81,6 +81,32 @@ export const ogImageUrl = (options: {
   return `${siteConfig.url}/api/og${query ? `?${query}` : ''}`
 }
 
+/**
+ * The hreflang set for a locale-less path.
+ *
+ * Every member of a set has to name every other member, itself included. A
+ * page that advertises only the *other* locale points one way with no return
+ * link, and Google discards the annotation whole rather than reading half of
+ * it. `/compare/[slug]` once shipped exactly that shape.
+ *
+ * `hasCounterpart: false` says there is no set to describe, so nothing is
+ * emitted — a lone self-reference annotates nothing. That is the normal case
+ * for /blog, where en and es slugs are separate posts rather than translations.
+ */
+export function localeAlternates(path: string): Record<string, string>
+export function localeAlternates(path: string, hasCounterpart: boolean): Record<string, string> | undefined
+export function localeAlternates(
+  path: string,
+  hasCounterpart: boolean = true
+): Record<string, string> | undefined {
+  if (!hasCounterpart) return undefined
+  return {
+    'en': `${siteConfig.url}${path}`,
+    'es': `${siteConfig.url}/es${path}`,
+    'x-default': `${siteConfig.url}${path}`, // Default to English
+  }
+}
+
 export const generatePageMetadata = (options: {
   locale?: string
   title?: string
@@ -129,14 +155,11 @@ export const generatePageMetadata = (options: {
   const localePath = locale === 'en' ? '' : `/${locale}`
   const url = `${siteConfig.url}${localePath}${path}`
 
-  // Generate hreflang alternates
+  // Generate hreflang alternates. Every page routed through here exists in
+  // both locales by construction, so the set is always complete.
   const alternates = {
     canonical: url,
-    languages: {
-      'en': `${siteConfig.url}${path}`,
-      'es': `${siteConfig.url}/es${path}`,
-      'x-default': `${siteConfig.url}${path}`, // Default to English
-    },
+    languages: localeAlternates(path),
   }
 
   // Determine Open Graph locale

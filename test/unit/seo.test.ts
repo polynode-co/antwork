@@ -8,6 +8,7 @@ import {
   blogPostingStructuredData,
   featureStructuredData,
   generatePageMetadata,
+  localeAlternates,
   siteConfig,
 } from '@/lib/seo';
 
@@ -208,6 +209,32 @@ describe('seo structured-data builders', () => {
       expect(feature.isPartOf['@type']).toBe('SoftwareApplication');
       expect(feature['inLanguage']).toBe('en');
     });
+  });
+});
+
+describe('localeAlternates', () => {
+  it('names every member of the set, this page included', () => {
+    // The regression this guards: /compare/[slug] emitted only the *other*
+    // locale, so neither page named itself. An hreflang set whose members do
+    // not point back is discarded whole, which left the Spanish comparisons
+    // looking like untranslated duplicates of the English ones.
+    expect(localeAlternates('/compare/antwork-vs-buffer')).toEqual({
+      en: 'https://antwork.io/compare/antwork-vs-buffer',
+      es: 'https://antwork.io/es/compare/antwork-vs-buffer',
+      'x-default': 'https://antwork.io/compare/antwork-vs-buffer',
+    });
+  });
+
+  it('emits nothing when the path has no counterpart in the other locale', () => {
+    // /blog is the case: en and es slugs are separate posts, not translations.
+    // A lone self-reference annotates nothing, so there is no set to declare.
+    expect(localeAlternates('/blog/some-english-only-post', false)).toBeUndefined();
+  });
+
+  it('sends x-default to the English URL, never the /es one', () => {
+    const set = localeAlternates('/pricing');
+    expect(set?.['x-default']).toBe(set?.en);
+    expect(set?.['x-default']).not.toContain('/es/');
   });
 });
 

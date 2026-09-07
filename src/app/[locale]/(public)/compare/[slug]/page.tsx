@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, getComparePostBySlug, comparePostExistsInLocale } from '@/lib/compare';
-import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, ogImageUrl } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, localeAlternates, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -61,7 +61,6 @@ export async function generateMetadata({
   const canonicalUrl = `${siteConfig.url}${localePath}/compare/${slug}`;
   const ogLocale = locale === 'es' ? 'es_ES' : 'en_US';
   const otherLocale = locale === 'en' ? 'es' : 'en';
-  const otherLocalePath = otherLocale === 'en' ? '' : `/${otherLocale}`;
   const hasOtherLocale = comparePostExistsInLocale(slug, otherLocale);
 
   const metaTitle = post.seoTitle || post.title;
@@ -77,9 +76,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteConfig.url),
     alternates: {
       canonical: canonicalUrl,
-      languages: hasOtherLocale
-        ? { [otherLocale]: `${siteConfig.url}${otherLocalePath}/compare/${slug}` }
-        : undefined,
+      languages: localeAlternates(`/compare/${slug}`, hasOtherLocale),
     },
     openGraph: {
       type: 'article',
