@@ -278,6 +278,19 @@ class TestDerivedTitle:
         # the caption.
         assert rules.derived_title_notice(platform, "A" * 500) is None
 
+    def test_an_explicit_title_silences_it(self):
+        # The notice quotes a title the post will supposedly get. Once the post
+        # carries its own, that quote is a wrong prediction — and a specific
+        # one, which is worse than saying nothing: a user who believes it
+        # rewrites the opening of their post for no reason.
+        text = "A" * 150
+        assert rules.derived_title_notice("youtube", text) is not None
+        assert rules.derived_title_notice("youtube", text, has_explicit_title=True) is None
+
+    def test_the_flag_defaults_to_off(self):
+        # Every existing caller passes two arguments and must keep warning.
+        assert rules.derived_title_notice("youtube", "A" * 150) is not None
+
 
 class TestClassifyMedia:
     def test_extension_wins(self):

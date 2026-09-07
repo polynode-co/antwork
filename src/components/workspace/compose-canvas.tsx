@@ -1302,6 +1302,7 @@ export function ComposeCanvas({
                   onPlatformValidationsChange={setPlatformValidations}
                   pinterestBoardIds={pinterestBoardIds}
                   tiktokConfigs={tiktokConfigs}
+                  youtubeConfigs={youtubeConfigs}
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
                 />

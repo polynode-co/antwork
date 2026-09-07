@@ -360,14 +360,23 @@ def check_media_for_publish(
     return None
 
 
-def derived_title_notice(platform: str, text: str | None) -> dict | None:
+def derived_title_notice(
+    platform: str, text: str | None, has_explicit_title: bool = False
+) -> dict | None:
     """Tell the model when the platform will cut a title out of the post body.
 
     YouTube only. Not an error — the post publishes either way — but the model
     is the one writing the copy, and it can only open with a usable title if it
     knows the first 100 characters become one. Before this, the truncation was
     invisible on every surface we own and only visible on YouTube.
+
+    `has_explicit_title` silences it, because the derivation it describes is
+    then not happening. The post carries its own title on `platformMetadata`
+    and the publisher prefers it. Without this the notice made a specific,
+    quoted prediction — "it will be titled ..." — that was simply wrong.
     """
+    if has_explicit_title:
+        return None
     limit = DERIVED_TITLE_LIMITS.get((platform or "").lower())
     if not limit:
         return None

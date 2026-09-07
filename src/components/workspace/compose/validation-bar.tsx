@@ -15,6 +15,7 @@ import {
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -32,6 +33,8 @@ interface ValidationBarProps {
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
+  // YouTube's derived-title notice is only true while the title IS derived.
+  youtubeConfigs?: Record<string, YouTubePostConfig> // accountId -> config
   /**
    * The copy for one account, when it has been tailored away from the shared
    * body. Absent = that account uses the shared body, so validation reads the
@@ -99,6 +102,7 @@ const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
+const STABLE_EMPTY_YOUTUBE_CONFIGS: Record<string, YouTubePostConfig> = {}
 
 export function ValidationBar({
   text,
@@ -111,6 +115,7 @@ export function ValidationBar({
   className,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
+  youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
 }: ValidationBarProps) {
@@ -314,7 +319,16 @@ export function ValidationBar({
       }
 
       // Advisory only — deliberately not folded into overallValid.
-      const derivedTitle = getDerivedTitleWarning(platformName, platformText)
+      //
+      // Suppressed once the account has a title of its own, because the notice
+      // describes a derivation that is no longer happening. It used to fire
+      // regardless, so a post with the title "TITLE FIELD WINS" was told it
+      // would be published as "BODY TEXT - if this sentence is the video
+      // title…" — a specific, quoted, wrong prediction.
+      const hasExplicitTitle = Boolean(youtubeConfigs[platformId]?.title?.trim())
+      const derivedTitle = hasExplicitTitle
+        ? null
+        : getDerivedTitleWarning(platformName, platformText)
       const titleNotice = derivedTitle
         ? t('titleTruncated', {
             platform: displayName,
@@ -345,7 +359,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, youtubeConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 

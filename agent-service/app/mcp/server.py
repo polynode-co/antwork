@@ -127,6 +127,25 @@ def _token_can_publish(health: str | None) -> bool:
     return (health or "healthy") not in _CANNOT_PUBLISH
 
 
+def _has_explicit_youtube_title(post: dict) -> bool:
+    """Does this post carry a title of its own for its bound account?
+
+    Read off `platformMetadata[accountId].title`, which is where the composer
+    and the publisher both keep it. Used only to silence the derived-title
+    notice: while a post has no title the notice is true and useful, and once
+    it has one the notice is a wrong prediction.
+    """
+    account_id = post.get("accountId")
+    metadata = post.get("platformMetadata")
+    if not account_id or not isinstance(metadata, dict):
+        return False
+    entry = metadata.get(account_id)
+    if not isinstance(entry, dict):
+        return False
+    title = entry.get("title")
+    return isinstance(title, str) and bool(title.strip())
+
+
 def _char_limit_info(platform: str, text: str | None) -> dict[str, Any]:
     """Build the character-count / limit block for a draft tool result.
 
@@ -3346,7 +3365,9 @@ async def update_post_tool(
         if blocker:
             response["publishBlocker"] = blocker
         title_notice = platform_rules.derived_title_notice(
-            fresh.get("platform", ""), fresh.get("text", "")
+            fresh.get("platform", ""),
+            fresh.get("text", ""),
+            has_explicit_title=_has_explicit_youtube_title(fresh),
         )
         if title_notice:
             response["derivedTitle"] = title_notice
