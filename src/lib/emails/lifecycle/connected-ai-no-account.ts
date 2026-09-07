@@ -23,11 +23,16 @@ import type { LifecycleEmail } from './types'
 export const connectedAiNoAccount: LifecycleEmail = {
   key: 'connected-ai-no-account',
   name: 'Activation — connected AI, no social account',
-  // Not wired to anything yet, so this sends to nobody. Wiring it means either
-  // branching "Connected AI, never drafted" on whether the person has an
-  // account, or standing up a second workflow beside it. Both change what real
-  // users receive, so both are a decision rather than a push.
-  target: { kind: 'unpublished' },
+  // Wired 2026-09-07 as the fall-through branch of "Connected AI, never
+  // drafted", so the two emails are mutually exclusive by construction rather
+  // than by two workflows agreeing with each other. The branch tests
+  // `social_count > 0`; that property is absent rather than 0 for a person
+  // with no accounts, so unset falls through to here.
+  target: {
+    kind: 'hog_flow_action',
+    id: '019feb7f-5751-0000-0407-e74ea5c187e0',
+    actionId: 'email_no_account',
+  },
   subject: 'Your AI is connected. It has nowhere to post yet.',
   preheader: 'One social account, about thirty seconds, and the rest already works.',
   html: lifecycleHtml('One social account, about thirty seconds, and the rest already works.', [

@@ -45,7 +45,9 @@
       "key": "connected-ai-no-account",
       "name": "Activation — connected AI, no social account",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "019feb7f-5751-0000-0407-e74ea5c187e0",
+        "actionId": "email_no_account"
       },
       "subject": "Your AI is connected. It has nowhere to post yet.",
       "preheader": "One social account, about thirty seconds, and the rest already works.",
