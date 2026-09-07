@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { email, displayName, locale, providerId } = await request.json();
+    const { email, displayName, locale, providerId, surface } = await request.json();
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
@@ -44,9 +44,15 @@ export async function POST(request: NextRequest) {
     //
     // Safe to run first because `captureSignUpOnce` never throws and latches on
     // the user document, so a retry cannot double-count.
+    //
+    // `surface` is client-supplied, so it is clamped to the enum rather than
+    // passed through: this property is the denominator of a branch in the
+    // welcome email, and a third value would silently take neither side of it.
+    // Anything unrecognised falls back to 'web', which is what every account
+    // was before the caller started sending this.
     const claimed = await captureSignUpOnce(authResult.userId, {
       providerId,
-      surface: 'web',
+      surface: surface === 'mcp' ? 'mcp' : 'web',
       locale,
     });
 

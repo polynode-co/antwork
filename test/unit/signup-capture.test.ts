@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { normalizeAuthMethod } from '@/lib/auth-method'
+import { normalizeAuthMethod, signupSurfaceFromUrl } from '@/lib/auth-method'
 
 /**
  * `sign_up` is the denominator of every funnel in the project, so it has two
@@ -22,6 +22,10 @@ const ROUTE = readFileSync(
   'utf8'
 )
 const HELPER = readFileSync(join(process.cwd(), 'src/lib/signup-event.ts'), 'utf8')
+const CLIENT_AUTH = readFileSync(
+  join(process.cwd(), 'src/components/auth/auth-context.tsx'),
+  'utf8'
+)
 const PY_EVENTS = readFileSync(
   join(process.cwd(), 'agent-service/app/analytics/events.py'),
   'utf8'
@@ -108,11 +112,41 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(captureAt).toBeLessThan(firstSendAt)
   })
 
-  it('records which surface the account was born in', () => {
+  it('records which surface the account came from, and can say mcp', () => {
     // Web and MCP-first are otherwise indistinguishable downstream, because an
     // MCP-first user has no browser session to attribute.
-    expect(ROUTE).toContain("surface: 'web'")
+    //
+    // This used to assert the route hardcoded `surface: 'web'`, which is what
+    // it did — and the consequence was that no account could carry 'mcp',
+    // while `welcome.ts` branched on it three times. So the invariant
+    // worth pinning is that BOTH values are reachable and that the client's
+    // value is clamped, not that either one is written literally.
+    expect(ROUTE).toContain("surface === 'mcp' ? 'mcp' : 'web'")
     expect(HELPER).toContain('signup_surface')
+  })
+
+  it('decides the surface from the URL the signup happened on', () => {
+    expect(signupSurfaceFromUrl('https://antwork.io/')).toBe('web')
+    expect(signupSurfaceFromUrl('https://antwork.io/pricing')).toBe('web')
+    expect(signupSurfaceFromUrl('https://antwork.io/oauth/consent?code=abc')).toBe('mcp')
+    // Locale prefix, which the consent page always has in Spanish.
+    expect(signupSurfaceFromUrl('https://antwork.io/es/oauth/consent?code=abc')).toBe('mcp')
+    // The magic-link case, and the reason this reads the whole URL rather than
+    // the path: sign-in completes on /auth/finish and only then returns to
+    // consent, so at profile-creation time the path says nothing.
+    expect(
+      signupSurfaceFromUrl(
+        'https://antwork.io/auth/finish?returnUrl=https%3A%2F%2Fantwork.io%2Foauth%2Fconsent%3Fcode%3Dabc'
+      )
+    ).toBe('mcp')
+    // A lone '%' is not a valid escape; decodeURIComponent throws on it.
+    expect(signupSurfaceFromUrl('https://antwork.io/oauth/consent?x=100%')).toBe('mcp')
+    expect(signupSurfaceFromUrl(null)).toBe('web')
+  })
+
+  it('is wired into the client that reports the signup', () => {
+    expect(CLIENT_AUTH).toContain('signupSurfaceFromUrl(window.location.href)')
+    expect(CLIENT_AUTH).toContain('surface: signupSurface')
   })
 
   it('attaches an email to the person', () => {

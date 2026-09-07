@@ -17,6 +17,7 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
+import { signupSurfaceFromUrl } from '@/lib/auth-method';
 import { analytics, posthogAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { isPermissionDenied } from '@/lib/firestore-errors';
@@ -173,6 +174,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
             ? window.location.pathname.split('/')[1]
             : 'en';
           const emailLocale = pathLocale === 'es' ? 'es' : 'en';
+          // Where they came FROM, not which runtime made the row. Decided
+          // here because it can only be decided here: an MCP-first user still
+          // signs in on our own consent page, so the web path claims the
+          // signup latch for them too, and `signup_surface` was 'web' for
+          // every account ever created. `welcome.ts` branches on it three
+          // times and its MCP side had never run, so MCP-first users
+          // were handed a row of "connect your AI" links for the thing they
+          // had just finished doing.
+          const signupSurface = signupSurfaceFromUrl(window.location.href);
           fetch('/api/user/send-welcome-email', {
             method: 'POST',
             // A new user lands on /workspace/new and often navigates away at
@@ -191,6 +201,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
               // The admin notification used to hardcode `Method: email`, so
               // every signup looked like a magic link — Google ones
               providerId: signupProviderId,
+              surface: signupSurface,
             }),
             // Deliberately not reported, and not merely downgraded.
             //

@@ -5,7 +5,19 @@ import { normalizeAuthMethod } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
 
-/** Where an account came into existence. */
+/**
+ * Where the account came FROM.
+ *
+ * Not which runtime wrote the row: an MCP-first user still signs in on our own
+ * consent page, so the web path claims the latch for them too. Deciding it that
+ * way made this constant — every account read as 'web', and the welcome
+ * email's branches on it could never differ.
+ *
+ * 'mcp' now means the signup happened on /oauth/consent, which exists only as
+ * the destination of the agent service's /authorize redirect. The Python half
+ * (`claim_signup_event`) still stamps 'mcp' when it wins the latch, which is
+ * the case where no browser was involved at all.
+ */
 export type SignupSurface = 'web' | 'mcp'
 
 /**
