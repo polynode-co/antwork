@@ -255,6 +255,26 @@ export async function POST(request: NextRequest) {
         error,
       });
       viable = viable.filter(t => t.ref !== target.ref);
+
+      // Recorded at the point of refusal, because nothing downstream can.
+      // A rejected target never becomes a post document, so it leaves no trace
+      // in Firestore, and the publish worker it never reaches emits nothing
+      // either. Without this, "the post only went to one of my two accounts"
+      // is unanswerable after the fact — which is exactly what happened on
+      // 2026-09-07.
+      //
+      // Deliberately not awaited: a target was already refused for a reason the
+      // caller is about to be told, and blocking that response on an analytics
+      // round trip would make the refusal slower than the success.
+      void captureServer(userId, EVENTS.POST_TARGET_REJECTED, {
+        workspace_id: workspaceId,
+        platform: target.platform,
+        // No account id and no message: the reason is the countable thing, and
+        // an error string carries user copy into a property breakdown.
+        reason,
+        target_count: targets.length,
+        created_via: 'web',
+      });
     };
 
     // CRITICAL: Validate media and text requirements BEFORE creating anything in

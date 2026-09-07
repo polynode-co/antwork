@@ -240,6 +240,22 @@ export const EVENTS = {
 
   // Breakage
   POST_PUBLISH_FAILED: 'post_publish_failed',
+
+  /**
+   * One account was dropped from a post before anything was written for it.
+   *
+   * A product event, not an `$exception`: every reason is a real-world outcome
+   * we want to count — dead token, text over the platform's limit, media the
+   * platform will not take. Per CLAUDE.md's tiering these need a dashboard,
+   * not a pull request.
+   *
+   * It exists because `reject()` in `/api/posts/create` had NINE reasons and
+   * emitted nothing at all. When a post to two accounts reached only one on
+   * 2026-09-07, there was no way to tell afterwards whether the second had
+   * been refused and why, or had never been sent — the post document is never
+   * created, so nothing else records it either.
+   */
+  POST_TARGET_REJECTED: 'post_target_rejected',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
 
   // Marketing free tools
