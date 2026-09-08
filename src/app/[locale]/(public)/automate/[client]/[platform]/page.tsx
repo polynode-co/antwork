@@ -87,11 +87,11 @@ export async function generateMetadata({
   const p = getPlatformFacts(platform as Platform)
 
   const title = isEs
-    ? `Automatiza ${p.displayName} con ${c.name} | Antwork`
-    : `Automate ${p.displayName} with ${c.name} | Antwork`
+    ? `Conecta ${c.name} con ${p.displayName} | Antwork`
+    : `Connect ${c.name} to ${p.displayName} | Antwork`
   const description = isEs
-    ? `Redacta, programa y publica en ${p.displayName} desde ${c.name}. Conexión OAuth en un clic, sin claves de API, y paneles que se renderizan dentro del chat.`
-    : `Draft, schedule and publish to ${p.displayName} from ${c.name}. One-click OAuth, no API key, and panels that render inside the chat.`
+    ? `Sí, ${c.name} puede publicar en ${p.displayName}. Antwork es el conector MCP: una URL, un OAuth, y ${c.name} redacta, programa y publica sin clave de API ni extensión.`
+    : `Yes, ${c.name} can post to ${p.displayName}. Antwork is the MCP connector: one URL, one OAuth approval, and ${c.name} drafts, schedules and publishes — no API key, no extension.`
 
   const isDev =
     process.env.NEXT_PUBLIC_ENV === 'dev' ||
@@ -127,8 +127,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const t = LABELS[l]
 
   const title = isEs
-    ? `Automatiza ${p.displayName} con ${c.name}`
-    : `Automate ${p.displayName} with ${c.name}`
+    ? `Conecta ${c.name} con ${p.displayName}`
+    : `Connect ${c.name} to ${p.displayName}`
 
   const faq = buildFaq(l, c.name, p.displayName, p.textLimit)
 
@@ -160,7 +160,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.eyebrow}
         title={
           <>
-            {t.h1Lead(p.displayName)} <span className="text-flame">{c.name}</span>
+            {t.h1Before} <span className="text-flame">{c.name}</span> {t.h1After(p.displayName)}
           </>
         }
         lede={platformAngle.lede}
@@ -451,7 +451,8 @@ const LABELS = {
   en: {
     eyebrow: 'Automate',
     heroSecondary: 'Connect it',
-    h1Lead: (p: string) => `Automate ${p} with`,
+    h1Before: 'Connect',
+    h1After: (p: string) => `to ${p}`,
     oneCommand: 'One command',
     onePaste: 'One value to paste',
     oneClick: 'One click',
@@ -504,7 +505,8 @@ const LABELS = {
   es: {
     eyebrow: 'Automatiza',
     heroSecondary: 'Cómo conectarlo',
-    h1Lead: (p: string) => `Automatiza ${p} con`,
+    h1Before: 'Conecta',
+    h1After: (p: string) => `con ${p}`,
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',
     oneClick: 'Un clic',
@@ -562,6 +564,13 @@ function buildFaq(
 ): { question: string; answer: string }[] {
   if (l === 'es') {
     return [
+      // Primera a propósito. La página existe para responder "¿puede Claude
+      // conectarse a LinkedIn?", y antes no respondía esa pregunta en
+      // ninguna parte: empezaba por las claves de API.
+      {
+        question: `¿Puede ${clientName} conectarse a ${platformName}?`,
+        answer: `Sí. Antwork es el conector: añades una URL a ${clientName}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
+      },
       {
         question: `¿Necesito una clave de API para conectar ${clientName}?`,
         answer:
@@ -583,6 +592,12 @@ function buildFaq(
     ]
   }
   return [
+    // First on purpose. The page exists to answer "can Claude connect to
+    // LinkedIn", and it used to answer that nowhere — it opened on API keys.
+    {
+      question: `Can ${clientName} connect to ${platformName}?`,
+      answer: `Yes. Antwork is the connector: you add one URL to ${clientName}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
+    },
     {
       question: `Do I need an API key to connect ${clientName}?`,
       answer:
