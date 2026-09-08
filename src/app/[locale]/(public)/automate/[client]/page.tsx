@@ -205,8 +205,10 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </ol>
       </Section>
 
-      {/* Spoke grid. The single link every leaf gets, and the reason the footer
-          points here instead of at a leaf. */}
+      {/* Spoke grid. Each card links to the pair's own page where one exists
+          (claude-desktop x linkedin, x instagram) and to /socials/<platform>
+          otherwise — the platform half of the answer, on a page that survived
+          the leaf cut. Never back to this hub: that was 8 self-redirects. */}
       <Section title={t.platformsTitle(c.name)} meta={t.liveCount(platforms.length)}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {platforms.map((p) => (

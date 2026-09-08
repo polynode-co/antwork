@@ -5195,7 +5195,7 @@
       "ctaPricing": "Ver precios",
       "statPlatforms": "Plataformas",
       "statAgents": "Clientes de IA",
-      "statPairs": "Guías de conexión",
+      "statPairs": "Combinaciones agente × plataforma",
       "gridIntro": "Cada página de plataforma recoge los límites que Antwork aplica antes de publicar: cuántos caracteres admite el texto, cuántos archivos caben en una publicación, y qué formatos y duraciones acepta la red. Los números de abajo se leen del mismo archivo de reglas contra el que validan los publicadores, así que un borrador que pasa aquí pasa allí.",
       "factChars": "Caracteres",
       "factMedia": "Archivos / post",

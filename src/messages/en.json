@@ -5446,7 +5446,7 @@
       "ctaPricing": "See pricing",
       "statPlatforms": "Platforms",
       "statAgents": "AI clients",
-      "statPairs": "Setup guides",
+      "statPairs": "Agent × platform combos",
       "gridIntro": "Each platform page carries the limits Antwork enforces before it publishes: how many characters the body can hold, how many media items fit in one post, which file types and durations the network accepts. The numbers below are read from the same rules file the publishers validate against, so a draft that passes here passes there.",
       "factChars": "Characters",
       "factMedia": "Media / post",

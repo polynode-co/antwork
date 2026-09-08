@@ -1,12 +1,28 @@
 /**
- * Data for the `/automate/<client>/<platform>` landing pages.
+ * Data for the `/automate` cluster.
  *
  * These pages exist because the two dimensions we already publish never meet:
  * `/docs/mcp/<client>` covers "how do I connect Claude" and `/socials/<platform>`
  * covers "Antwork posts to LinkedIn", but nothing answers the query people
  * actually type — "post to LinkedIn from OpenClaw".
  *
- * Two rules keep this from turning into a thin-content farm:
+ * That premise was right. The execution was not: publishing the full 8x8 cross
+ * product put a page on every pair, splitting the variants of "connect claude to
+ * linkedin" across them. The demand is real
+ * and commercial (`claude linkedin connector` is 170/mo and was 10/mo a year
+ * ago), so nothing was wrong with the intent. What was wrong was splitting one
+ * query cluster across dozens of near-identical pages, none of them strong enough to
+ * win any of it.
+ *
+ * So there are now two lists, and the difference between them is the point:
+ *
+ * - `AUTOMATION_MATRIX` — which client can drive which platform. A product
+ *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
+ *   sitemap's hub list all derive from it, and it stays at the full 8x8.
+ * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
+ *   Two, both of them Claude, both chosen on measured search volume.
+ *
+ * Two rules keep what remains from turning into a thin-content farm:
  *
  * 1. **Every number is derived, never typed.** Limits and media specs come from
  *    `platform-rules.json` through the same accessors the publishers use, so a
@@ -16,9 +32,11 @@
  *    no other** — see `PLATFORM_ANGLE`. If a platform has nothing specific to
  *    say, it does not get a page.
  *
- * Expanding: add a locale-complete entry to `PLATFORM_ANGLE` / `CLIENT_ANGLE`
- * and list the pair in `AUTOMATION_MATRIX`. `generateStaticParams` and the
- * sitemap follow automatically.
+ * Expanding: a new client needs a locale-complete `CLIENT_ANGLE` entry and its
+ * rows in `AUTOMATION_MATRIX`; the hub and the sitemap follow automatically. A
+ * new *leaf* needs evidence — a keyword with volume that names the pair — and
+ * an entry in `AUTOMATION_LEAF_PAGES`. Do not add one because the grid looks
+ * asymmetric without it. That is the reasoning that produced the 128.
  */
 
 import { getPlatformSpecs, type MediaSpec, type MediaType } from '@/lib/platforms/common/media-specs'
@@ -33,21 +51,19 @@ import { getPlatformConfig } from '@/components/socials/platform-data'
 export type AutomationLocale = 'en' | 'es'
 
 /**
- * The pairs that have hand-written, locale-complete content.
+ * Which client can drive which platform. The full cross product, and true:
+ * every one of these eight clients really can post to every one of these eight
+ * platforms through the MCP server.
  *
- * This IS now the full cross product: 8 clients x 8 platforms x 2 locales = 128
- * pages. An earlier version of this comment argued against exactly that, and
- * the argument still has force — read it before adding a ninth client.
+ * This is a support matrix, NOT a page list — see `AUTOMATION_LEAF_PAGES` for
+ * the pages. It feeds the hub platform grid, the agent block on
+ * `/socials/<platform>`, and the sitemap's set of client hubs.
  *
- * What makes the cross product defensible here is that both halves are real
- * content rather than a template: `PLATFORM_ANGLE` carries four facts true of
- * that platform and no other, and `CLIENT_ANGLE` carries that client's actual
- * install shape, its plan gate, and whether it renders Antwork's iframes at
- * all. What it does NOT fix is that the platform half is identical across the
- * eight clients that share a platform — eight pages repeat the same four
- * LinkedIn facts, the same four prompts and the same limits table. If these
- * pages underperform, that duplication is the first thing to look at, and the
- * cheapest fix is cutting clients rather than rewriting copy.
+ * The older comment here predicted its own outcome and is worth keeping in
+ * substance: the platform half is identical across the eight clients that share
+ * a platform, so eight pages repeated the same four LinkedIn facts. That
+ * duplication is why the leaves are gone. The matrix survives because the
+ * relation it describes was never the problem.
  */
 export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: Platform }> = [
   { client: 'claude-desktop', platform: 'linkedin' },
@@ -116,8 +132,52 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'pinterest' },
 ]
 
+/**
+ * Membership in the support matrix.
+ *
+ * No route calls this any more — `hasAutomationLeafPage` guards the one route
+ * that still takes a pair. It is kept because `next-sitemap.config.js` does not
+ * import this module: it reads the file as text and slices between the literals
+ * `AUTOMATION_MATRIX` and `export function isAutomationPair` to find the pairs.
+ *
+ * Deleting this function would not throw. `indexOf` returns -1, `slice(start, -1)`
+ * runs to the end of the file, the regex still matches all 64 pairs, and the
+ * zero-pairs guard at `next-sitemap.config.js:353` never fires — it would only
+ * break later, silently, once something else edited the file body. So the name
+ * is load-bearing. `automation-linking.test.ts` runs that same parse and counts
+ * what it recovers.
+ */
 export function isAutomationPair(client: string, platform: string): boolean {
   return AUTOMATION_MATRIX.some((p) => p.client === client && p.platform === platform)
+}
+
+/**
+ * The pairs that get a URL of their own, at `/automate/<client>/<platform>`.
+ *
+ * Two, where the 8x8 matrix used to put 64. Both survive on measured demand
+ * rather than symmetry:
+ *
+ * - claude-desktop x linkedin — `claude linkedin connector` at 170/mo, up from
+ *   10/mo in December, competition low. The single best commercial
+ *   query this product has.
+ * - claude-desktop x instagram — `connect claude to instagram` at 40/mo and
+ *   `claude instagram connector` at 20/mo, both rising.
+ *
+ * Everything else measured at 10/mo or returned no data at all, and no pair
+ * belonging to any client other than Claude measured anything. The other 62
+ * pairs 301 to their client hub (`next.config.mjs`), which answers the same
+ * question one hop away and carries that client's install steps.
+ *
+ * Adding to this list is a claim that a keyword naming the pair has volume.
+ * Bring the number.
+ */
+export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platform: Platform }> = [
+  { client: 'claude-desktop', platform: 'linkedin' },
+  { client: 'claude-desktop', platform: 'instagram' },
+]
+
+export function hasAutomationLeafPage(client: string, platform: string): boolean {
+  return AUTOMATION_LEAF_PAGES.some((p) => p.client === client && p.platform === platform)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1115,12 +1175,22 @@ export interface AutomationPlatformLink {
   href: string
 }
 
-/** The platforms a given client can drive, for the hub grid and the docs page. */
+/**
+ * The platforms a given client can drive, for the hub grid and the docs page.
+ *
+ * A card links to the pair's own page where one exists, and otherwise to
+ * `/socials/<platform>`, which answers the platform half properly. Before the
+ * leaves were cut this always pointed at `/automate/<client>/<platform>`;
+ * leaving it that way would have sent all eight cards on every hub through a
+ * 301 back to the hub they were on.
+ */
 export function automationPlatformsForClient(client: string): AutomationPlatformLink[] {
   return AUTOMATION_MATRIX.filter((pair) => pair.client === client).map((pair) => ({
     platform: pair.platform,
     displayName: getPlatformFacts(pair.platform).displayName,
-    href: `/automate/${client}/${pair.platform}`,
+    href: hasAutomationLeafPage(client, pair.platform)
+      ? `/automate/${client}/${pair.platform}`
+      : `/socials/${pair.platform}`,
   }))
 }
 
@@ -1135,6 +1205,10 @@ export interface AutomationClientLink {
  *
  * Returns [] for a platform with no pair, and the socials template renders
  * nothing rather than an empty heading.
+ *
+ * Links to the pair's own page where one exists, and otherwise to the client
+ * hub, which carries that client's install steps — the half of the answer this
+ * button is actually promising.
  */
 export function automationClientsForPlatform(platform: string): AutomationClientLink[] {
   return AUTOMATION_MATRIX.filter((pair) => pair.platform === platform).map((pair) => {
@@ -1145,7 +1219,9 @@ export function automationClientsForPlatform(platform: string): AutomationClient
     return {
       client: pair.client,
       name: meta.name,
-      href: `/automate/${pair.client}/${platform}`,
+      href: hasAutomationLeafPage(pair.client, platform)
+        ? `/automate/${pair.client}/${platform}`
+        : `/automate/${pair.client}`,
     }
   })
 }

@@ -27,14 +27,14 @@ import {
 import { cn } from '@/lib/utils'
 import { ArrowRight, Check, Info } from 'lucide-react'
 import {
-  AUTOMATION_MATRIX,
+  AUTOMATION_LEAF_PAGES,
   CLIENT_ANGLE,
   PLATFORM_ANGLE,
   getClientFacts,
   getClientMark,
   getPlatformFacts,
   getPlatformMark,
-  isAutomationPair,
+  hasAutomationLeafPage,
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import type { McpClientId } from '@/lib/mcp-install'
@@ -43,9 +43,20 @@ import type { Platform } from '@/lib/platforms/common/text-validations'
 export const revalidate = 3600
 
 /**
+ * Nothing outside `AUTOMATION_LEAF_PAGES` renders. There were 64 pairs here and
+ * there are now 2; without this, a delisted pair would still build on demand
+ * and quietly undo the consolidation.
+ */
+export const dynamicParams = false
+
+/**
  * `/automate/<client>/<platform>` — the intent these pages catch is
- * "post to LinkedIn from OpenClaw", which neither `/docs/mcp/<client>` nor
+ * "connect Claude to LinkedIn", which neither `/docs/mcp/<client>` nor
  * `/socials/<platform>` answers.
+ *
+ * Two pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
+ * search volume that justifies each one and the reason the other 62 became
+ * redirects to their client hub.
  *
  * Every number on the page is read from `platform-rules.json` at build time
  * through the same accessors the publishers use, so the page cannot claim a
@@ -56,7 +67,7 @@ const LOCALES: AutomationLocale[] = ['en', 'es']
 
 export async function generateStaticParams() {
   return LOCALES.flatMap((locale) =>
-    AUTOMATION_MATRIX.map(({ client, platform }) => ({ locale, client, platform }))
+    AUTOMATION_LEAF_PAGES.map(({ client, platform }) => ({ locale, client, platform }))
   )
 }
 
@@ -69,7 +80,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, client, platform } = await params
   setRequestLocale(locale)
-  if (!isAutomationPair(client, platform)) return {}
+  if (!hasAutomationLeafPage(client, platform)) return {}
 
   const isEs = locale === 'es'
   const c = getClientFacts(client as McpClientId)
@@ -101,7 +112,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const { locale, client, platform } = await params
   setRequestLocale(locale)
 
-  if (!isAutomationPair(client, platform)) {
+  if (!hasAutomationLeafPage(client, platform)) {
     notFound()
   }
 

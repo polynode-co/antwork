@@ -27,7 +27,10 @@ interface OtherPlatform {
   unoptimized?: boolean
 }
 
-/** One `/automate/<client>/<platform>` page that exists for this platform. */
+/**
+ * One agent that can drive this platform. `href` is the pair's own page where
+ * one exists and the client hub otherwise — see `automationClientsForPlatform`.
+ */
 interface AutomationLink {
   client: string
   name: string
@@ -297,8 +300,8 @@ export function SocialPageTemplate({
             </div>
           </section>
 
-          {/* Drive it from an agent. Renders nothing when the platform has no
-              /automate pair — an empty heading would be worse than no section. */}
+          {/* Drive it from an agent. Renders nothing when no agent drives this
+              platform — an empty heading would be worse than no section. */}
           {automations.length > 0 && (
             <section className="flex flex-col gap-7">
               <SectionHead title={t('automateHeadline', { platform: platformName })} />

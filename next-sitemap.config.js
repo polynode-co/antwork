@@ -333,11 +333,15 @@ module.exports = {
         // the other locale that did not exist, so each one was a 404. Those
         // URLs now 301 to /blog via next.config.mjs.
 
-        // Add the agent x platform landing pages (/automate/<client>/<platform>).
-        // Same reason as the /docs/mcp block above: the route is dynamic, so the
-        // (public) directory scan skips it. Pairs are parsed out of
-        // AUTOMATION_MATRIX rather than duplicated here, so adding a pair to that
-        // array is the only edit needed to get it indexed.
+        // Add the /automate cluster. Same reason as the /docs/mcp block above:
+        // the routes are dynamic, so the (public) directory scan skips them.
+        //
+        // Two parses, because the module now keeps two lists: AUTOMATION_MATRIX
+        // (which client can drive which platform — the hubs come from its
+        // clients) and AUTOMATION_LEAF_PAGES (the pairs with a page of their
+        // own, currently 2 where there were 64). Both are read out of the
+        // source text rather than duplicated here, so editing either array is
+        // the only change needed to move what gets indexed.
         const automationSrc = fs.readFileSync(
           path.join(process.cwd(), 'src', 'lib', 'automation-pages.ts'),
           'utf8'
@@ -352,6 +356,20 @@ module.exports = {
         if (automationPairs.length === 0) {
           throw new Error(
             'next-sitemap: parsed zero pairs from AUTOMATION_MATRIX in ' +
+            'src/lib/automation-pages.ts — every /automate/<client> hub would ' +
+            'silently drop out of the sitemap.'
+          );
+        }
+        const leafBlock = automationSrc.slice(
+          automationSrc.indexOf('export const AUTOMATION_LEAF_PAGES'),
+          automationSrc.indexOf('export function hasAutomationLeafPage')
+        );
+        const automationLeaves = Array.from(
+          leafBlock.matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g)
+        ).map((m) => ({ client: m[1], platform: m[2] }));
+        if (automationLeaves.length === 0) {
+          throw new Error(
+            'next-sitemap: parsed zero pairs from AUTOMATION_LEAF_PAGES in ' +
             'src/lib/automation-pages.ts — /automate/<client>/<platform> would ' +
             'silently drop out of the sitemap.'
           );
@@ -370,7 +388,7 @@ module.exports = {
               priority: 0.8,
             });
           }
-          for (const { client, platform } of automationPairs) {
+          for (const { client, platform } of automationLeaves) {
             const base = `/automate/${client}/${platform}`;
             paths.push({
               loc: locale === 'en' ? base : `/${locale}${base}`,

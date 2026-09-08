@@ -1,10 +1,12 @@
 import { readFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import {
+  AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
   automationClients,
   automationClientsForPlatform,
   automationPlatformsForClient,
+  hasAutomationLeafPage,
 } from '@/lib/automation-pages'
 
 /**
@@ -162,13 +164,52 @@ describe('/automate link graph', () => {
       expect(src).toContain('href={p.href')
     })
 
-    // The point of the edge: a platform with a pair must be reachable from the
-    // platform page, which is where the platform-first reader lands.
-    it('every pair is reachable from its platform', () => {
+    // The point of the edge: every agent that drives a platform must be
+    // reachable from the platform page, which is where the platform-first
+    // reader lands. It used to land on the pair's own page; for 62 of the 64
+    // pairs that page is gone, so the edge now ends at the client hub, which
+    // carries the install steps the button is promising.
+    it('every agent is reachable from its platform', () => {
       for (const { client, platform } of AUTOMATION_MATRIX) {
         const links = automationClientsForPlatform(platform)
         expect(links.map((l) => l.client)).toContain(client)
-        expect(links.map((l) => l.href)).toContain(`/automate/${client}/${platform}`)
+        expect(links.map((l) => l.href)).toContain(
+          hasAutomationLeafPage(client, platform)
+            ? `/automate/${client}/${platform}`
+            : `/automate/${client}`
+        )
+      }
+    })
+
+    // The mirror, which nothing asserted before: the hub grid is the edge from
+    // a client to the platforms it drives.
+    it('every platform is reachable from its agent hub', () => {
+      for (const { client, platform } of AUTOMATION_MATRIX) {
+        const links = automationPlatformsForClient(client)
+        expect(links.map((l) => l.platform)).toContain(platform)
+        expect(links.map((l) => l.href)).toContain(
+          hasAutomationLeafPage(client, platform)
+            ? `/automate/${client}/${platform}`
+            : `/socials/${platform}`
+        )
+      }
+    })
+
+    // The regression this whole change exists to prevent. 64 pairs each had a
+    // page, all of them thin, and the two helpers emitted a two-segment URL for
+    // every one. If a helper starts doing that again for a pair with no page,
+    // the link 301s straight back to the page the reader was already on.
+    it('no helper links to a pair that has no page', () => {
+      const twoSegment = /^\/automate\/[^/]+\/[^/]+$/
+      for (const { client, platform } of AUTOMATION_MATRIX) {
+        for (const href of [
+          ...automationClientsForPlatform(platform).map((l) => l.href),
+          ...automationPlatformsForClient(client).map((l) => l.href),
+        ]) {
+          if (!twoSegment.test(href)) continue
+          const [, , c, p] = href.split('/')
+          expect(hasAutomationLeafPage(c, p)).toBe(true)
+        }
       }
     })
 
@@ -229,13 +270,40 @@ describe('/automate link graph', () => {
   describe('sitemap', () => {
     const src = read(SITEMAP_CONFIG)
 
-    it('emits the hubs as well as the leaves', () => {
+    it('emits the hubs as well as the pages that survived', () => {
       expect(src).toContain('`/automate/${client}`')
       expect(src).toContain('`/automate/${client}/${platform}`')
     })
 
     it('derives the hubs from the parsed pairs', () => {
       expect(src).toContain('automationHubs')
+    })
+
+    it('emits leaves from the leaf list, not from the matrix', () => {
+      expect(src).toContain('automationLeaves')
+      expect(src).toContain('AUTOMATION_LEAF_PAGES')
+    })
+
+    // The config does not import the module — it reads the file as text and
+    // slices between string literals. That parse fails SILENTLY: delete
+    // `export function isAutomationPair` and `indexOf` returns -1,
+    // `slice(start, -1)` runs to the end of the file, the regex still finds
+    // every pair, and the zero-pairs throw never fires. It only breaks later,
+    // when something else edits the file body. So run the config's own parse
+    // here and check it recovers exactly what the module exports.
+    it('can still parse both lists out of the module source', () => {
+      const lib = read(join(root, 'src/lib/automation-pages.ts'))
+      const pairsIn = (from: string, to: string) => [
+        ...lib
+          .slice(lib.indexOf(from), lib.indexOf(to))
+          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g),
+      ]
+      expect(pairsIn('AUTOMATION_MATRIX', 'export function isAutomationPair')).toHaveLength(
+        AUTOMATION_MATRIX.length
+      )
+      expect(
+        pairsIn('export const AUTOMATION_LEAF_PAGES', 'export function hasAutomationLeafPage')
+      ).toHaveLength(AUTOMATION_LEAF_PAGES.length)
     })
   })
 })
