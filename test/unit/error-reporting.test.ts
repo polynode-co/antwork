@@ -7,7 +7,12 @@ jest.mock('@/lib/analytics', () => ({
   posthogAnalytics: { captureException: jest.fn() },
 }))
 
-import { isGoogleOneTapFedCmNoise, isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting'
+import {
+  isGoogleOneTapFedCmNoise,
+  isNextHttpFallback,
+  isNextInternalContextError,
+  reportBoundaryError,
+} from '@/lib/error-reporting'
 import { posthogAnalytics } from '@/lib/analytics'
 
 const withStack = (message: string, stack: string) => {
@@ -128,5 +133,47 @@ describe('reportBoundaryError', () => {
     expect(posthogAnalytics.captureException).toHaveBeenCalledWith(expect.any(Error), {
       boundary: 'WorkspaceErrorBoundary',
     })
+  })
+})
+
+describe('isNextHttpFallback', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  const withDigest = (digest: unknown) => {
+    const error = new Error(
+      'Minified React error #441; visit https://react.dev/errors/441 for the full message'
+    )
+    Object.assign(error, { digest })
+    return error
+  }
+
+  it('recognises notFound() and its siblings by digest', () => {
+    // What a crawler hit on a blog URL that no longer exists produces.
+    expect(isNextHttpFallback(withDigest('NEXT_HTTP_ERROR_FALLBACK;404'))).toBe(true)
+    expect(isNextHttpFallback(withDigest('NEXT_HTTP_ERROR_FALLBACK;403'))).toBe(true)
+    expect(isNextHttpFallback(withDigest('NEXT_HTTP_ERROR_FALLBACK;401'))).toBe(true)
+  })
+
+  it('does NOT swallow a real Server Components failure', () => {
+    // The whole point of the boundary. A genuine server throw carries an opaque
+    // hash, and reads identically on the client — same #441 text, same empty
+    // frames — so the digest is the only thing telling them apart.
+    expect(isNextHttpFallback(withDigest('1f3c9a2b7e'))).toBe(false)
+    expect(isNextHttpFallback(withDigest(undefined))).toBe(false)
+    expect(isNextHttpFallback(new Error('Minified React error #441'))).toBe(false)
+  })
+
+  it('ignores a non-string digest and a non-Error', () => {
+    expect(isNextHttpFallback(withDigest(404))).toBe(false)
+    expect(isNextHttpFallback('NEXT_HTTP_ERROR_FALLBACK;404')).toBe(false)
+    expect(isNextHttpFallback(null)).toBe(false)
+  })
+
+  it('stops reportBoundaryError from filing it', () => {
+    const error = withDigest('NEXT_HTTP_ERROR_FALLBACK;404')
+    expect(reportBoundaryError(error, 'ErrorBoundary')).toBe(false)
+    expect(posthogAnalytics.captureException).not.toHaveBeenCalled()
   })
 })

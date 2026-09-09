@@ -94,13 +94,44 @@ export function reportHandledError(
  * intentionally ignored, true when it was a real error and got reported. Callers
  * use the return value to decide whether to render their fallback UI.
  */
+/**
+ * Next signalling an HTTP status, not a failure.
+ *
+ * `notFound()`, `forbidden()` and `unauthorized()` are control flow: they throw
+ * so the framework can unwind the render and swap in the matching page. In
+ * production that throw reaches the client as a bare "Minified React error
+ * #441" (an error occurred in the Server Components render) with no message and
+ * no frames, so the nearest error boundary catches it and, until this filter,
+ * reported it.
+ *
+ * The digest is what makes it recognisable. A real server throw gets an opaque
+ * hash; these get the literal `NEXT_HTTP_ERROR_FALLBACK;<status>`. Matching the
+ * prefix rather than `;404` covers the sibling helpers without a second edit.
+ *
+ * Crawler hits on blog URLs that no longer exist produce these, while the
+ * server rendered the correct localised
+ * 404 and `onRequestError` — right — reported nothing. A 404 is an outcome to
+ * count, never a defect to file, and this one filed against the repair loop.
+ *
+ * Keep it anchored to the digest. Matching on "#441" instead would swallow
+ * every genuine Server Components failure, which is the one thing this boundary
+ * exists to catch.
+ */
+export function isNextHttpFallback(error: unknown): boolean {
+  if (!(error instanceof Error) || !('digest' in error)) {
+    return false
+  }
+  const digest = (error as Error & { digest?: unknown }).digest
+  return typeof digest === 'string' && digest.startsWith('NEXT_HTTP_ERROR_FALLBACK')
+}
+
 export function reportBoundaryError(
   error: unknown,
   boundary: string,
   componentStack?: string | null,
   properties?: Record<string, unknown>
 ): boolean {
-  if (isNextInternalContextError(error)) {
+  if (isNextInternalContextError(error) || isNextHttpFallback(error)) {
     return false
   }
 
