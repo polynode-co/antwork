@@ -32,6 +32,7 @@ export function createBeforeSend(appEnv: string) {
       const list = (event.properties?.$exception_list ?? []) as Array<{
         type?: string
         value?: string
+        stacktrace?: { frames?: Array<{ filename?: string }> }
       }>
 
       // Drop the browser's opaque cross-origin "Script error." at capture time.
@@ -40,9 +41,14 @@ export function createBeforeSend(appEnv: string) {
       // file, line, or stack — so it can never be debugged, yet
       // capture_unhandled_errors files each one as a first-class issue that
       // pollutes the inbox the signal scouts read. We set crossOrigin="anonymous"
-      // on the GSI and gtag loaders so a real third-party failure arrives
+      // on the gtag loader so a real Google Analytics failure arrives
       // de-anonymised with a stack; anything still reaching here as
       // "Script error." is by definition unactionable.
+      //
+      // The GSI (Google One Tap) loader is the opposite case: that endpoint
+      // answers no CORS header, so crossOrigin was removed on 2026-08-02 and its
+      // failures arrive with readable third-party frames rather than an opaque
+      // "Script error." The frame-origin filter below drops those instead.
       //
       // Filtered in the SDK, not in a PostHog project filter, on purpose:
       // project-level filters do not apply to raw HogQL.
@@ -96,6 +102,28 @@ export function createBeforeSend(appEnv: string) {
         (e?.value ?? '').includes('Object Not Found Matching Id')
       )
       if (isExtensionNoise) return null
+
+      // Drop the unhandled throw whose entire stack lives inside Google's One
+      // Tap script. `google-one-tap.tsx` loads
+      // https://accounts.google.com/gsi/client on every public page, and that
+      // endpoint answers no CORS header — so crossOrigin cannot de-anonymise it
+      // (see the "Script error." note above) and a throw inside it arrives with
+      // readable third-party frames instead. No line of our code sits in that
+      // stack, so nothing here is actionable, yet capture_unhandled_errors files
+      // each one as a first-class issue that the signal scouts read.
+      //
+      // Match on the frame origin, never the message or the line number: the
+      // minified symbol and the line both shift with each Google release of the
+      // script, so matching either would put a per-release value into the
+      // fingerprint and file a fresh issue every release. The script URL is
+      // stable. Same treatment as the four classes above.
+      const frames = list.flatMap((e) => e?.stacktrace?.frames ?? [])
+      const isGoogleIdentityScript =
+        frames.length > 0 &&
+        frames.every((f) =>
+          (f?.filename ?? '').startsWith('https://accounts.google.com/gsi/client')
+        )
+      if (isGoogleIdentityScript) return null
     }
 
     // Tag automated traffic, do NOT drop it. See automation-detection.ts for

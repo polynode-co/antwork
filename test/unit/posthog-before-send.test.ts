@@ -32,11 +32,19 @@ const mockInternal = detectInternalVisitor as jest.MockedFunction<typeof detectI
  * after the filter shipped, because the filter lived in only one init. These
  * tests hold the filter and the stamps in the one place both inits now use.
  */
-const exception = (list: Array<{ type?: string; value?: string }>): CaptureResult =>
+const exception = (
+  list: Array<{
+    type?: string
+    value?: string
+    stacktrace?: { frames?: Array<{ filename?: string }> }
+  }>
+): CaptureResult =>
   ({
     event: '$exception',
     properties: { $exception_list: list },
   }) as unknown as CaptureResult
+
+const GSI = 'https://accounts.google.com/gsi/client'
 
 describe('createBeforeSend', () => {
   const beforeSend = createBeforeSend('prd')
@@ -64,6 +72,48 @@ describe('createBeforeSend', () => {
     const value =
       'Non-Error promise rejection captured with value: Object Not Found Matching Id:42, MethodName:update, ParamCount:4'
     expect(beforeSend(exception([{ value }]))).toBeNull()
+  })
+
+  it('drops the throw whose whole stack lives inside Google One Tap', () => {
+    // Every frame is the GSI script; no line of ours can act on it.
+    expect(
+      beforeSend(
+        exception([
+          {
+            type: 'Error',
+            value: 'pa',
+            stacktrace: { frames: [{ filename: GSI }, { filename: GSI }] },
+          },
+        ])
+      )
+    ).toBeNull()
+  })
+
+  it('drops it regardless of the per-release line number in the message', () => {
+    // The message and line shift per Google release (the two prd events already
+    // differ by line); the frame origin is what stays stable.
+    const send = (value: string) =>
+      beforeSend(
+        exception([{ type: 'Error', value, stacktrace: { frames: [{ filename: GSI }] } }])
+      )
+    expect(send('pa')).toBeNull()
+    expect(send('qb')).toBeNull()
+  })
+
+  it('keeps a throw that only passes through Google One Tap', () => {
+    // One frame of ours in the stack means the fix could be ours — keep it.
+    const result = beforeSend(
+      exception([
+        {
+          type: 'TypeError',
+          value: 'x is undefined',
+          stacktrace: {
+            frames: [{ filename: GSI }, { filename: 'https://antwork.io/_next/static/chunk.js' }],
+          },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
   })
 
   it('keeps a real exception and stamps env, release, and automation', () => {
