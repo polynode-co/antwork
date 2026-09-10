@@ -172,6 +172,29 @@ export default function ConnectionsPage() {
     scroller.scrollTop = Math.max(0, offset - scroller.clientHeight / 2 + target.offsetHeight / 2)
   }
 
+  /**
+   * The sidebar's own "Add account" widget lands here with `?addAccount=1`
+   * instead of calling `goToPicker` directly — it's a sibling component tree
+   * (see `AppSidebar`), reachable only by navigation, so there is no shared
+   * state to trigger a scroll with. Same param->effect->strip idiom as the
+   * `select`/`sessionId` pair above, gated on `loading`/`currentWorkspace` (and
+   * the target actually existing) the same way the visibility observer below
+   * is, since a fresh navigation here can land mid-loading-screen before
+   * `#add-account` exists yet.
+   */
+  const addAccountHandledRef = useRef(false)
+  const addAccountParam = searchParams.get('addAccount')
+  useEffect(() => {
+    if (addAccountHandledRef.current || addAccountParam !== '1') return
+    if (loading || !currentWorkspace || !document.getElementById('add-account')) return
+    addAccountHandledRef.current = true
+    goToPicker()
+    const params = new URLSearchParams(window.location.search)
+    params.delete('addAccount')
+    const search = params.toString()
+    window.history.replaceState({}, '', window.location.pathname + (search ? `?${search}` : ''))
+  }, [addAccountParam, loading, currentWorkspace])
+
   // ...which is worth offering only when the picker is off screen. The billing
   // strip is the footer of the same card the picker heads, so on any normal
   // desktop viewport both are visible at once and "Add another account" was a

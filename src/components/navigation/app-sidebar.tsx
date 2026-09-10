@@ -186,7 +186,14 @@ function UsageCard({ accountCount }: { accountCount: number | null }) {
 
       <button
         type="button"
-        onClick={() => router.push(`/workspace/${currentWorkspace?.id}/connections` as never)}
+        onClick={() =>
+          // `?addAccount=1` and not a bare push: this button is reachable from the
+          // connections page itself (the sidebar persists across routes), where a
+          // push to the same path is a no-op — nothing visibly happens and the
+          // click reads as broken. The param makes the page notice even when the
+          // route doesn't change.
+          router.push(`/workspace/${currentWorkspace?.id}/connections?addAccount=1` as never)
+        }
         className="w-full inline-flex items-center justify-center gap-[7px] px-2.5 py-2.5 bg-flame-tint border-[1.5px] border-ink rounded-[3px] hover:bg-flame hover:text-white transition-colors group"
       >
         <Plus className="w-3 h-3 shrink-0 text-flame group-hover:text-white" strokeWidth={2.5} />
