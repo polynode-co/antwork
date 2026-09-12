@@ -4,11 +4,14 @@ import { join } from 'path'
 /**
  * Every path that can refuse for the allowance must also be able to charge.
  *
- * A route that catches `SocialAccountLimitReachedError` but not
- * `AccountPaymentRequiredError` fails closed — no account, no checkout, and a
- * usage-billed user simply cannot connect. That is safe, but it is also broken,
- * and it would be invisible: the failure is a redirect to an error page, not a
- * 500, so nothing reaches error tracking.
+ * A route that catches the plan refusal but not the purchase fails closed — no
+ * account, no checkout, and a usage-billed user simply cannot connect. That is
+ * safe, but it is also broken, and it would be invisible: the failure is a
+ * redirect to an error page, not a 500, so nothing reaches error tracking.
+ *
+ * Both are recognised by their brand (`isAccountPaymentRequired` /
+ * `isSocialAccountLimitReached`), never by `instanceof` — see
+ * `account-limit-outcome.test.ts` for the defect that forced that.
  */
 
 const DIR = 'src/app/api/socials'
@@ -47,8 +50,12 @@ describe('account checkout wiring', () => {
       // the purchase, parks every page with its real identity, and resolves them
       // together through `resolveSelectionBilling` — the same path the pickers
       // use. What must never happen is a callback that can only refuse.
+      // Matched by the GUARD, not the class. Recognising the purchase by
+      // `instanceof` is the defect `isAccountPaymentRequired` exists to fix —
+      // the thrower and the catcher land in different server chunks — so a
+      // callback naming the class here would be wired the broken way.
       const classifies =
-        source.includes('AccountPaymentRequiredError') ||
+        source.includes('isAccountPaymentRequired') ||
         source.includes('classifyAccountLimitError')
       const provisions =
         source.includes('provisionPaidAccount') || source.includes('resolveSelectionBilling')

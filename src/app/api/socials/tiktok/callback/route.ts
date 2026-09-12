@@ -6,7 +6,7 @@ import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
-import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
@@ -233,7 +233,7 @@ export async function GET(request: NextRequest) {
         //
         // Per-account billing: the allowance is a price, not a wall. Park the
         // account and send them to checkout instead of refusing.
-        if (limitError instanceof AccountPaymentRequiredError) {
+        if (isAccountPaymentRequired(limitError)) {
           return provisionPaidAccount({
             userId,
             workspaceId,

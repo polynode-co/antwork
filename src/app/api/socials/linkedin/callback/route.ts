@@ -4,9 +4,9 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
-import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
-import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
   gateReconnect,
@@ -402,7 +402,7 @@ export async function GET(request: NextRequest) {
           } catch (limitError) {
             // Re-thrown carrying the payload: the handler that can open a
             // checkout is the outer catch, which cannot see `accountData`.
-            if (limitError instanceof AccountPaymentRequiredError) {
+            if (isAccountPaymentRequired(limitError)) {
               throw new AccountCheckoutNeeded(accountData as Record<string, unknown>);
             }
             throw limitError;
@@ -463,7 +463,7 @@ export async function GET(request: NextRequest) {
         //
         // A plan refusal is not a connection failure and must not be labelled
         // as one — the reason feeds the funnel.
-        if (autoConnectError instanceof SocialAccountLimitReachedError) {
+        if (isSocialAccountLimitReached(autoConnectError)) {
           await captureSocialConnectFailed({
             userId,
             workspaceId,

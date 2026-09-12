@@ -295,8 +295,15 @@ export const ONBOARDING_ACCOUNT_LIMIT = 5;
  * connection failure (an `$exception`). Threads used to let this throw reach its
  * generic handler, which filed an exception for a refusal and degraded the user's
  * message to `connection_failed`.
+ *
+ * Read the brand, never `instanceof` — see `isSocialAccountLimitReached`.
  */
 export class SocialAccountLimitReachedError extends Error {
+  /**
+   * The brand `isSocialAccountLimitReached` actually tests. See that function:
+   * an `instanceof` against this class is not reliable across server chunks.
+   */
+  readonly isSocialAccountLimitReached = true as const;
   readonly used: number;
   readonly limit: number;
   /** Slots left. Zero when already at the limit; never negative. */
@@ -402,7 +409,17 @@ export async function countPendingAccounts(userId: string): Promise<number> {
   return snapshot.size;
 }
 
+/**
+ * Connecting past the included allowance, on usage billing. A purchase.
+ *
+ * Read the brand, never `instanceof` — see `isAccountPaymentRequired`.
+ */
 export class AccountPaymentRequiredError extends Error {
+  /**
+   * The brand `isAccountPaymentRequired` actually tests. See that function: an
+   * `instanceof` against this class is not reliable across server chunks.
+   */
+  readonly isAccountPaymentRequired = true as const;
   readonly used: number;
   readonly allowance: number;
   readonly adding: number;
@@ -464,6 +481,52 @@ export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
 }
 
 /**
+ * Is this the plan refusal?
+ *
+ * Deliberately NOT `instanceof`. The module that throws and the module that
+ * catches land in different server chunks, and each chunk carries its own copy
+ * of this one — so the class the thrower constructs is not the class the
+ * catcher compares against, and every `instanceof` site returns false in
+ * production while the source reads as though it cannot.
+ *
+ * This is the same defect `isPreflightRejection` was written for on 2026-08-31
+ * (`platforms/common/error-parser.ts`), which documents the chunk ids. It was
+ * fixed there and left here, with this consequence: a Threads connection that
+ * was simply out of free accounts fell past the refusal branch in
+ * `socials/threads/callback`, redirected with the generic `connection_failed`
+ * instead of the upgrade code, and filed a `socials.callback:threads:callback`
+ * exception into the repair loop — for a user who needed a paywall, not a pull
+ * request.
+ *
+ * A brand on the instance survives module duplication because it is read off
+ * the object, not off a class identity.
+ */
+export function isSocialAccountLimitReached(
+  error: unknown
+): error is SocialAccountLimitReachedError {
+  return (
+    error instanceof Error &&
+    (error as Partial<SocialAccountLimitReachedError>).isSocialAccountLimitReached === true
+  );
+}
+
+/**
+ * Is this the purchase?
+ *
+ * Same reasoning as `isSocialAccountLimitReached` above, and the more expensive
+ * of the two to get wrong: a missed refusal shows the wrong message, a missed
+ * purchase drops the user out of a checkout they were willing to start.
+ */
+export function isAccountPaymentRequired(
+  error: unknown
+): error is AccountPaymentRequiredError {
+  return (
+    error instanceof Error &&
+    (error as Partial<AccountPaymentRequiredError>).isAccountPaymentRequired === true
+  );
+}
+
+/**
  * The `?error=` code for a caught connection refusal.
  *
  * The four callbacks that catch this branch generically bind an `unknown`, so
@@ -471,7 +534,7 @@ export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
  * preserves what those catches did before there were two kinds of refusal.
  */
 export function accountLimitErrorCode(error: unknown): string {
-  return error instanceof SocialAccountLimitReachedError
+  return isSocialAccountLimitReached(error)
     ? error.code
     : 'social_account_limit_reached';
 }

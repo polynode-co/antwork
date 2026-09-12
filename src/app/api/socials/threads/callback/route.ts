@@ -4,9 +4,9 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
 import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
-import { SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
-import { AccountPaymentRequiredError } from '@/lib/quota-helpers';
+import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
   provisionPaidAccount,
@@ -181,7 +181,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (error instanceof SocialAccountLimitReachedError) {
+    if (isSocialAccountLimitReached(error)) {
       // `userId` / `workspaceId` are scoped to the try above, so re-read them
       // from state the same way the generic handler below does.
       let limitUserId = '';
@@ -427,7 +427,7 @@ async function saveThreadsAccount(
     } catch (error) {
       // Re-thrown carrying the payload, because the handler that can open a
       // checkout is the route's outer catch and it cannot see `threadsAccount`.
-      if (error instanceof AccountPaymentRequiredError) {
+      if (isAccountPaymentRequired(error)) {
         throw new AccountCheckoutNeeded(threadsAccount as unknown as Record<string, unknown>);
       }
       throw error;

@@ -1,7 +1,13 @@
-import { readFileSync, readdirSync } from 'fs'
+import { readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome'
-import { AccountPaymentRequiredError, SocialAccountLimitReachedError } from '@/lib/quota-helpers'
+import {
+  AccountPaymentRequiredError,
+  SocialAccountLimitReachedError,
+  accountLimitErrorCode,
+  isAccountPaymentRequired,
+  isSocialAccountLimitReached,
+} from '@/lib/quota-helpers'
 
 /**
  * A purchase must never be reported as a broken limit check.
@@ -109,4 +115,122 @@ describe('select routes route every outcome through the classifier', () => {
       expect(guardAt).toBeLessThan(reportAt)
     }
   )
+})
+
+/**
+ * The brand must survive module duplication.
+ *
+ * THE BUG THIS LOCKS DOWN: a Threads connection that was simply out of free
+ * accounts fell past the refusal branch in `socials/threads/callback`,
+ * redirected with the generic `connection_failed` instead of the upgrade
+ * code, and filed a `socials.callback:threads:callback` exception into the
+ * repair loop.
+ *
+ * The branch read `error instanceof SocialAccountLimitReachedError` and the
+ * source looked correct. It cannot work: the module that throws and the module
+ * that catches land in different server chunks, each carrying its own copy of
+ * `quota-helpers`, so the class the thrower constructs is not the class the
+ * catcher compares against. `isPreflightRejection` was written for this exact
+ * defect on 2026-08-31 and documents the chunk ids; the same fix was never
+ * applied to these two.
+ *
+ * A second class object standing in for the second chunk's copy is the only
+ * way to test it — an in-process `new` shares one class and passes either way,
+ * which is why every previous test passed while prd was broken.
+ */
+describe('the account-limit guards survive a duplicated module', () => {
+  /** A second chunk's copy of the class: same shape, different identity. */
+  class ForeignLimitReached extends Error {
+    readonly isSocialAccountLimitReached = true as const
+    readonly code = 'social_account_limit_reached'
+    constructor(message: string) {
+      super(message)
+      this.name = 'SocialAccountLimitReachedError'
+    }
+  }
+
+  class ForeignPaymentRequired extends Error {
+    readonly isAccountPaymentRequired = true as const
+    constructor(message: string) {
+      super(message)
+      this.name = 'AccountPaymentRequiredError'
+    }
+  }
+
+  it('classifies a refusal thrown by another chunk as a refusal', () => {
+    const error = new ForeignLimitReached('Your free plan allows 2 social accounts.')
+    // The assertion that would have caught the incident: before the brand this
+    // returned `unknown`, which is what filed the exception.
+    expect(classifyAccountLimitError(error)).toEqual({
+      kind: 'refused',
+      message: 'Your free plan allows 2 social accounts.',
+    })
+  })
+
+  it('classifies a purchase thrown by another chunk as a purchase', () => {
+    expect(classifyAccountLimitError(new ForeignPaymentRequired('needs a card'))).toEqual({
+      kind: 'payment_required',
+    })
+  })
+
+  it('confirms instanceof is what fails, so the brand is load-bearing', () => {
+    const error = new ForeignLimitReached('out of accounts')
+    expect(error instanceof SocialAccountLimitReachedError).toBe(false)
+    expect(isSocialAccountLimitReached(error)).toBe(true)
+  })
+
+  it('still calls an unbranded error unknown, so the guard has not widened', () => {
+    expect(classifyAccountLimitError(new Error('firestore unavailable'))).toEqual({
+      kind: 'unknown',
+    })
+    // A plain object carrying the brand is not an Error and must not pass.
+    expect(isSocialAccountLimitReached({ isSocialAccountLimitReached: true })).toBe(false)
+    expect(isAccountPaymentRequired({ isAccountPaymentRequired: true })).toBe(false)
+  })
+
+  it('reads the upgrade code off a refusal from another chunk', () => {
+    // The callbacks redirect with this. An unrecognised error silently
+    // degrades it to the same literal, so assert the recognised path too.
+    expect(accountLimitErrorCode(new ForeignLimitReached('x'))).toBe(
+      'social_account_limit_reached'
+    )
+  })
+})
+
+/**
+ * No call site may go back to `instanceof` on either class.
+ *
+ * The guards only help where they are used, and the fix above touched ten
+ * files. A source assertion is the cheap half of this file's job — the
+ * behavioural tests above are the other half.
+ */
+describe('no call site compares these classes with instanceof', () => {
+  const ROOTS = ['src/app/api/socials', 'src/lib/socials', 'src/lib/quota-helpers.ts']
+
+  const files: string[] = []
+  const walk = (path: string) => {
+    // A root may be a single file; `readdirSync` throws ENOTDIR on one.
+    if (!statSync(join(process.cwd(), path)).isDirectory()) {
+      files.push(path)
+      return
+    }
+    for (const entry of readdirSync(join(process.cwd(), path), { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(join(path, entry.name))
+      else if (entry.name.endsWith('.ts')) files.push(join(path, entry.name))
+    }
+  }
+  ROOTS.forEach(walk)
+
+  it('finds the files it is meant to guard', () => {
+    expect(files.length).toBeGreaterThan(10)
+  })
+
+  it.each(files)('%s', (path) => {
+    const code = readFileSync(join(process.cwd(), path), 'utf8')
+      // Comments quote the historical buggy shape on purpose.
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+    expect(code).not.toMatch(/instanceof\s+SocialAccountLimitReachedError/)
+    expect(code).not.toMatch(/instanceof\s+AccountPaymentRequiredError/)
+  })
 })

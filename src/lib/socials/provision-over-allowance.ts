@@ -17,7 +17,7 @@ import {
   type AccountCheckoutTrigger,
 } from '@/lib/billing-analytics';
 import {
-  AccountPaymentRequiredError,
+  isAccountPaymentRequired,
   accountLimitErrorCode,
   checkSocialAccountLimit,
   countBillableAccounts,
@@ -343,7 +343,7 @@ export async function reconnectRequiresPayment(input: {
     await checkSocialAccountLimit(input.userId, 1, input.platform);
     return false;
   } catch (error) {
-    if (error instanceof AccountPaymentRequiredError) return true;
+    if (isAccountPaymentRequired(error)) return true;
     throw error;
   }
 }

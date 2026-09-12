@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
-import { checkSocialAccountLimit, SocialAccountLimitReachedError } from '@/lib/quota-helpers';
+import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics'
@@ -359,7 +359,7 @@ export async function GET(request: NextRequest) {
         if (outcome.kind === 'payment_required') {
           pendingPayment = true;
         }
-        if (outcome.kind === 'refused' && error instanceof SocialAccountLimitReachedError) {
+        if (outcome.kind === 'refused' && isSocialAccountLimitReached(error)) {
           await captureSocialConnectFailed({
             userId,
             workspaceId,

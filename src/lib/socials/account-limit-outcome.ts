@@ -1,6 +1,6 @@
 import {
-  AccountPaymentRequiredError,
-  SocialAccountLimitReachedError,
+  isAccountPaymentRequired,
+  isSocialAccountLimitReached,
 } from '@/lib/quota-helpers';
 
 /**
@@ -35,10 +35,10 @@ export type AccountLimitOutcome =
   | { kind: 'unknown' };
 
 export function classifyAccountLimitError(error: unknown): AccountLimitOutcome {
-  if (error instanceof AccountPaymentRequiredError) {
+  if (isAccountPaymentRequired(error)) {
     return { kind: 'payment_required' };
   }
-  if (error instanceof SocialAccountLimitReachedError) {
+  if (isSocialAccountLimitReached(error)) {
     return { kind: 'refused', message: error.message };
   }
   return { kind: 'unknown' };
