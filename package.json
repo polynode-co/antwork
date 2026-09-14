@@ -104,6 +104,7 @@
     "@swc/helpers": "0.5.5"
   },
   "devDependencies": {
+    "@eslint/compat": "^2.1.1",
     "@firebase/rules-unit-testing": "^5.0.2",
     "@jest/globals": "^30.5.1",
     "@posthog/nextjs-config": "^1.11.1",
@@ -115,7 +116,7 @@
     "@types/unist": "^3.0.3",
     "autoprefixer": "^10.5.5",
     "concurrently": "^10.0.5",
-    "eslint": "^9.39.5",
+    "eslint": "^10.10.0",
     "eslint-config-next": "^16.3.4",
     "jest": "^29.7.0",
     "jest-environment-node": "^30.5.1",

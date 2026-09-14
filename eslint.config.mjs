@@ -1,3 +1,4 @@
+import { fixupConfigRules } from '@eslint/compat'
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals'
 import nextTypescript from 'eslint-config-next/typescript'
 
@@ -14,8 +15,17 @@ import nextTypescript from 'eslint-config-next/typescript'
  * FlatCompat — the migration path documented for eslintrc-shaped configs — makes
  * ESLint die with "TypeError: Converting circular structure to JSON", because it
  * tries to validate an already-flat config as legacy data.
+ *
+ * `fixupConfigRules` is for ESLint 10, not eslintrc. `eslint-config-next@16.3`
+ * still bundles eslint-plugin-react, -import and -jsx-a11y, whose latest
+ * releases cap their peer at ESLint 9 and call context methods ESLint 10
+ * removed (`context.getFilename`), so linting died loading
+ * `react/display-name`. The shim restores those methods on the plugins' rules
+ * without re-validating the flat arrays. Verified when adopted: identical
+ * per-rule results to ESLint 9 over `src` and `packages/cli/src`. Drop it once
+ * eslint-config-next ships plugins that support ESLint 10.
  */
-export default [
+export default fixupConfigRules([
   {
     // Flat config carries no implicit ignores beyond node_modules, so what
     // `.eslintignore` used to cover has to be stated. Build output and vendored
@@ -69,4 +79,4 @@ export default [
       '@next/next/no-img-element': 'off',
     },
   },
-]
+])
