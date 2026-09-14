@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
 import { checkActionCode, applyActionCode } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { resolveAuthActionForward } from '@/lib/auth-action-link';
+import { reportHandledError } from '@/lib/error-reporting';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -23,10 +25,24 @@ function VerifyEmailPageContent() {
   useEffect(() => {
     if (verificationAttemptedRef.current) return;
 
+    // This is the project's Firebase action URL, so magic sign-in links land
+    // here too. Hand them to the finish page instead of failing verification.
+    const forward = resolveAuthActionForward(window.location.search, window.location.origin);
+    if (forward) {
+      verificationAttemptedRef.current = true;
+      window.location.replace(forward);
+      return;
+    }
+
     const oobCode = searchParams?.get('oobCode');
     const mode = searchParams?.get('mode');
 
     if (!oobCode || mode !== 'verifyEmail') {
+      if (mode && mode !== 'verifyEmail') {
+        // A Firebase action this page has no route for is our gap, not the
+        // user's: without this report such a link would fail silently.
+        reportHandledError(new Error(`Unhandled auth action mode: ${mode}`), 'auth.action_link.unhandled_mode', { mode });
+      }
       setError(t('genericError'));
       return;
     }
