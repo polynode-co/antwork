@@ -4609,22 +4609,28 @@
         "description": "Connect your X (Twitter) account"
       },
       "facebook": {
-        "description": "Connect your Facebook business page"
+        "description": "Connect your Facebook business page",
+        "requirement": "Requires a Facebook Page you administer. Meta does not allow posting to personal profiles."
       },
       "threads": {
-        "description": "Connect your Threads account"
+        "description": "Connect your Threads account",
+        "requirement": "Requires a Threads profile, which you create from Instagram."
       },
       "youtube": {
-        "description": "Connect your YouTube channel for video uploads"
+        "description": "Connect your YouTube channel for video uploads",
+        "requirement": "Requires a YouTube channel on the Google account you connect."
       },
       "instagram": {
-        "description": "Connect your Instagram account"
+        "description": "Connect your Instagram account",
+        "requirement": "Requires a Professional account (Business or Creator). Personal Instagram accounts cannot connect."
       },
       "tiktok": {
-        "description": "Connect your TikTok account to post videos"
+        "description": "Connect your TikTok account to post videos",
+        "requirement": "Video posts only."
       },
       "pinterest": {
-        "description": "Connect your Pinterest account to create pins"
+        "description": "Connect your Pinterest account to create pins",
+        "requirement": "Requires at least one board to pin to."
       },
       "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts."
     },
@@ -4841,6 +4847,9 @@
         "authRequired": "Please sign in again to finish connecting."
       },
       "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Prorated from today, no checkout."
+    },
+    "requirements": {
+      "heading": "Before you connect"
     }
   },
   "calendarPage": {

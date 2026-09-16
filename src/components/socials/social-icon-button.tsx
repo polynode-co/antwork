@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand'
+import { PLATFORM_BRAND, hasRequirement, type SocialPlatform } from '@/components/socials/platform-brand'
 
 /**
  * A platform to connect, as a chip.
@@ -41,6 +41,10 @@ export function SocialIconButton({
   const tPrice = useTranslations('socials.connectPrice')
 
   const priced = typeof nextAccountPrice === 'number' && nextAccountPrice > 0
+  // Also rendered as a visible list under the picker, because this tooltip does
+  // not open on touch and the picker's worst case is a phone. This copy is the
+  // desktop-hover convenience, not the delivery mechanism.
+  const requirement = hasRequirement(platform) ? t(`${platform}.requirement`) : null
 
   return (
     <Tooltip>
@@ -73,11 +77,18 @@ export function SocialIconButton({
         side="bottom"
         className="bg-ink text-paper border-ink font-sans text-[11px] max-w-xs"
       >
-        {disabled
-          ? t('accountLimitReached')
-          : priced
-            ? `${t(`${platform}.description`)} · ${tPrice('perMonth', { price: nextAccountPrice })}`
-            : t(`${platform}.description`)}
+        {disabled ? (
+          t('accountLimitReached')
+        ) : (
+          <>
+            {priced
+              ? `${t(`${platform}.description`)} · ${tPrice('perMonth', { price: nextAccountPrice })}`
+              : t(`${platform}.description`)}
+            {requirement && (
+              <span className="block mt-1 text-[#D8D3C9]">{requirement}</span>
+            )}
+          </>
+        )}
       </TooltipContent>
     </Tooltip>
   )

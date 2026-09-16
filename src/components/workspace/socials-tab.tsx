@@ -31,7 +31,11 @@ import {
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
-import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import {
+  PLATFORM_BRAND,
+  PLATFORM_ORDER,
+  PLATFORMS_WITH_REQUIREMENT,
+} from '@/components/socials/platform-brand';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
@@ -67,6 +71,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
   const tPending = useTranslations('socials.pendingPayment');
+  const tPlatforms = useTranslations('socials.platforms');
+  const tRequirements = useTranslations('socials.requirements');
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
@@ -739,6 +745,38 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             nextAccountPrice={nextAccountPrice}
           />
         ))}
+      </div>
+
+      {/* What each platform needs you to have ALREADY, before the button works.
+          Six of the eight gate on something, and every one of those gates is
+          enforced on the platform's side — so the user is redirected away,
+          refused there, and never returns to see the toast we wrote. In prd
+          that reads as silence: `facebook/callback` was not reached
+          across several attempts, and one user tried Instagram four times in 90
+          seconds with nothing telling her that a personal account cannot
+          connect.
+
+          Rendered here rather than on the chips because the chips are eight
+          across at xl and two across on a phone — there is no room for a second
+          line in either — and because the tooltip that carries the same copy
+          does not open on touch. */}
+      <div className="mb-4 rounded-[4px] border-[1.5px] border-[#D8D3C9] bg-paper px-3 py-2.5">
+        <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-1.5">
+          {tRequirements('heading')}
+        </p>
+        <ul className="space-y-1">
+          {PLATFORMS_WITH_REQUIREMENT.map((platform) => (
+            <li
+              key={platform}
+              className="font-sans text-[11px] leading-[1.45] text-[#6B6560]"
+            >
+              <span className="font-semibold text-ink">
+                {PLATFORM_BRAND[platform].name}
+              </span>{' '}
+              {tPlatforms(`${platform}.requirement`)}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Connected Accounts */}

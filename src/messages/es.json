@@ -4609,22 +4609,28 @@
         "description": "Conecta tu cuenta de X (Twitter)"
       },
       "facebook": {
-        "description": "Conecta tu página de negocio de Facebook"
+        "description": "Conecta tu página de negocio de Facebook",
+        "requirement": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales."
       },
       "threads": {
-        "description": "Conecta tu cuenta de Threads"
+        "description": "Conecta tu cuenta de Threads",
+        "requirement": "Necesitas un perfil de Threads, que se crea desde Instagram."
       },
       "youtube": {
-        "description": "Conecta tu canal de YouTube para subir videos"
+        "description": "Conecta tu canal de YouTube para subir videos",
+        "requirement": "Necesitas un canal de YouTube en la cuenta de Google que conectes."
       },
       "instagram": {
-        "description": "Conecta tu cuenta de Instagram"
+        "description": "Conecta tu cuenta de Instagram",
+        "requirement": "Necesitas una cuenta profesional (empresa o creador). Las cuentas personales de Instagram no pueden conectarse."
       },
       "tiktok": {
-        "description": "Conecta tu cuenta de TikTok para publicar videos"
+        "description": "Conecta tu cuenta de TikTok para publicar videos",
+        "requirement": "Solo publicaciones de vídeo."
       },
       "pinterest": {
-        "description": "Conecta tu cuenta de Pinterest para crear pines"
+        "description": "Conecta tu cuenta de Pinterest para crear pines",
+        "requirement": "Necesitas al menos un tablero donde guardar los pines."
       },
       "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas."
     },
@@ -4841,6 +4847,9 @@
         "authRequired": "Vuelve a iniciar sesión para terminar de conectar."
       },
       "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago."
+    },
+    "requirements": {
+      "heading": "Antes de conectar"
     }
   },
   "publicSocials": {

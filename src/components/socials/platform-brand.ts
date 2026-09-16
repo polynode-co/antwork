@@ -39,3 +39,51 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'youtube',
   'pinterest',
 ]
+
+/**
+ * Platforms you must already have something *before* the connect button works.
+ *
+ * Not decoration. Every entry here is a gate the platform enforces on its own
+ * side, which means the user is redirected away, refused by Meta/Google, and —
+ * because they never come back — never sees the toast we wrote for it. In prd
+ * that reads as a silent nothing: `facebook/callback` was not reached
+ * across several attempts, and one user tried Instagram four times in 90 seconds
+ * with no idea why it kept not working.
+ *
+ * So the requirement has to be on the screen BEFORE the click, and it cannot
+ * live only in the chip's tooltip — the picker's worst case is a phone, and a
+ * tooltip does not open on touch.
+ *
+ * Sourced from what our own code demands, not from guesswork:
+ *   facebook  — every scope is `pages_*` and the callback reads `/me/accounts`,
+ *               erroring `no_facebook_pages`. Meta has not allowed API posting
+ *               to personal profiles for years.
+ *   instagram — we use Instagram Business Login (`instagram_business_basic`,
+ *               `…_content_publish`, `…_manage_insights`), which Meta only
+ *               grants to a professional (Business or Creator) account.
+ *   threads   — `threads_basic` needs a Threads profile, which is created from
+ *               Instagram and is not implied by having an Instagram account.
+ *   youtube   — the callback errors `no_channel_found` when `channels.list`
+ *               comes back empty.
+ *   tiktok    — the scopes are `video.publish` / `video.upload` only.
+ *   pinterest — the publisher requires a numeric `board_id`, chosen in compose.
+ *
+ * linkedin and x are absent deliberately: an account is the only requirement,
+ * and both need nothing more.
+ *
+ * Whether these are *sufficient* is a different question — see
+ * `no_facebook_pages_retry_business` for the case where the page exists but is
+ * owned by a Business portfolio we were not allowed to see.
+ */
+export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
+  'instagram',
+  'threads',
+  'facebook',
+  'tiktok',
+  'youtube',
+  'pinterest',
+]
+
+export function hasRequirement(platform: SocialPlatform): boolean {
+  return PLATFORMS_WITH_REQUIREMENT.includes(platform)
+}
