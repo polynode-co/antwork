@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, COMPETITOR_BILLING } from '@/lib/compare';
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { generatePageMetadata } from '@/lib/seo';
 import { CompareCard } from '@/components/compare/compare-card';
 import { Link } from '@/i18n/routing';
@@ -63,16 +64,21 @@ export default async function ComparePage({
 
   /* The roundup table. Someone searching "<tool> alternative" is comparing
      bills, and the billing MODEL is the axis that actually separates these
-     four — per seat, per channel and per brand-count scale very differently
-     from per workspace. Each figure carries the vendor's own pricing page as
+     four — per seat and per brand-count scale very differently from per
+     connected account. Each figure carries the vendor's own pricing page as
      its citation, because an unsourced price on a public page is both wrong
-     within a quarter and the exact thing we refuse to publish. */
+     within a quarter and the exact thing we refuse to publish.
+
+     Our own row is sourced too, from `FREE_ACCOUNT_ALLOWANCE` rather than a
+     number typed here: it said "per workspace" for as long as the constant
+     said 2, which is the failure mode of writing your own pricing out by hand
+     on a page whose whole point is that pricing claims are sourced. */
   const tableHead = isEs
     ? { tool: 'Herramienta', billing: 'Cómo factura', source: 'Fuente', detail: 'Comparativa' }
     : { tool: 'Tool', billing: 'How it bills', source: 'Source', detail: 'Comparison' };
   const oursBilling = isEs
-    ? 'Por espacio de trabajo. Las 2 primeras cuentas, gratis para siempre'
-    : 'Per workspace. First 2 connected accounts free forever';
+    ? `Por cuenta conectada, 5 $/cuenta/mes. Las ${FREE_ACCOUNT_ALLOWANCE} primeras, gratis para siempre`
+    : `Per connected account, $5/account/mo. First ${FREE_ACCOUNT_ALLOWANCE} free forever`;
   const roundupLabel = isEs ? 'De un vistazo' : 'At a glance';
   const readLabel = isEs ? 'Ver' : 'Read';
   const noPosts = locale === 'es' ? 'Aún no hay comparativas. ¡Vuelve pronto!' : 'No comparisons yet. Check back soon!';

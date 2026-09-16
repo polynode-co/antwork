@@ -99,6 +99,7 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   // decision being made.
   'src/app/[locale]/(public)/pricing/page.tsx',
   'src/app/[locale]/(public)/docs/limits/page.tsx',
+  'src/app/[locale]/(public)/compare/page.tsx',
   'src/components/tools/tool-cta.tsx',
   'src/components/pricing/pricing-calculator.tsx',
 ]);
