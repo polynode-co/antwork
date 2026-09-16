@@ -2,6 +2,17 @@
 
 **Draft, schedule and publish social content without leaving your AI assistant. Antwork exposes your whole social presence over MCP, so Claude (or any MCP client) can plan a week of posts, attach media and publish — while the web app stays available for calendar, library and analytics work.**
 
+## 🏗 Architecture
+
+![Antwork production architecture](docs/architecture/antwork-architecture.svg)
+
+Two front doors onto one Firestore: browsers reach the Next.js app, AI clients reach
+`agent-service` over MCP. Only the Next.js app holds platform tokens and calls the
+networks. **The interactive version** — pan, zoom, search, trace a relationship, export —
+is `docs/architecture/antwork-architecture.html`; open it from a clone, since GitHub
+serves committed HTML as plain text. See [`docs/architecture/`](docs/architecture/) to
+regenerate it.
+
 ## ✨ Key Features
 
 - **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 44 tools — draft, schedule, publish, analyse — plus embedded MCP-App iframes (post card, calendar, media gallery) that render inside the AI client
