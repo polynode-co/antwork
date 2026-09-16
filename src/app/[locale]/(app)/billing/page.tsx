@@ -8,6 +8,22 @@ import { toast } from 'sonner';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
 
+/**
+ * Where a signed-in user goes when the Stripe portal is not the answer.
+ *
+ * This was `/pricing`, and that is a public marketing page whose CTA is
+ * "Start with 2 free accounts" pointing at `/login` — which, for someone
+ * already signed in, bounces to `/home`. So clicking Billing produced
+ * billing -> pricing -> login -> home and no way to see a plan. One prd user
+ * ran that loop three times in 90 seconds on 2026-09-14 before giving up.
+ *
+ * `/home` is redirect-only and lands on `/workspace/<id>/connections`, which
+ * is where the account count and the per-account price strip actually live —
+ * under usage billing that page IS the billing surface for anyone inside the
+ * free allowance, because there is no subscription to manage yet.
+ */
+const BILLING_FALLBACK = '/home';
+
 export default function BillingPage() {
   const router = useRouter();
   const { user } = useAuth();
@@ -55,26 +71,23 @@ export default function BillingPage() {
 
               window.location.href = url;
             } catch (error) {
-              // Reported: the user clicked "manage billing" and was bounced to
-              // pricing instead. Nothing else records why.
+              // Reported: the user clicked "manage billing" and the portal did
+              // not open. Nothing else records why.
               reportHandledError(error, 'billing.open_customer_portal');
               toast.error(t('failedToOpen'));
-              router.push('/pricing');
+              router.push(BILLING_FALLBACK);
             }
           } else {
-            // No Stripe customer ID, redirect to pricing
-            router.push('/pricing');
+            router.push(BILLING_FALLBACK);
           }
         } else {
-          // No active subscription, redirect to pricing
-          router.push('/pricing');
+          router.push(BILLING_FALLBACK);
         }
       } catch (error) {
         // Reported: this reads entitlement, and the failure path silently sends
-        // a paying customer to the pricing page.
+        // a paying customer somewhere that is not their billing.
         reportHandledError(error, 'billing.check_subscription');
-        // On error, redirect to pricing
-        router.push('/pricing');
+        router.push(BILLING_FALLBACK);
       }
     };
 
