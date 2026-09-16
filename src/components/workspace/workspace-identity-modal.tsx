@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { reportHandledError } from '@/lib/error-reporting';
+import { reportHandledError } from '@/lib/error-reporting'
+import { LAST_WORKSPACE } from '@/lib/workspace-errors'
 import Image from 'next/image'
 import { ChevronDown, Image as ImageIcon, Loader2, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -127,6 +128,14 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
 
   const isOwner = !!(user?.uid && currentWorkspace?.ownerId === user.uid)
 
+  // An account must always keep one workspace. Deleting the last one soft-
+  // deletes everything in it and then lands the user in a brand-new empty
+  // workspace, because /home sends an empty list to /workspace/new, which
+  // provisions one. That reads as "delete did nothing" while the posts,
+  // accounts and media are in fact gone. The list here is active-only
+  // (getWorkspacesByUser filters isActive), so its length is the real count.
+  const isOnlyWorkspace = workspaces.length <= 1
+
   // The zone the workspace was created with. Blank means it predates the
   // field, in which case the browser's own zone is the honest default to show.
   const savedTimezone = currentWorkspace?.settings?.defaultPostingSchedule?.timezone || ''
@@ -225,7 +234,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
   }
 
   const handleDelete = async () => {
-    if (!currentWorkspace || deleting) return
+    if (!currentWorkspace || deleting || isOnlyWorkspace) return
     setDeleting(true)
     try {
       const deletedId = currentWorkspace.id
@@ -245,6 +254,14 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
       onOpenChange(false)
       toast.success(t('deleteSuccess'))
     } catch (error) {
+      // A server-side refusal is not a defect, so it must not file an
+      // $exception — it would file one per click. Only unexplained failures
+      // are worth a PostHog issue.
+      if (DatabaseService.workspaceErrorCode(error) === LAST_WORKSPACE) {
+        setDeleteOpen(false)
+        toast.error(t('deleteOnlyWorkspace'))
+        return
+      }
       reportHandledError(error, 'workspace_identity_modal.handle_delete');
       console.error('[WorkspaceIdentityModal] Delete failed:', error)
       toast.error(t('deleteError'))
@@ -638,16 +655,27 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                       {t('deleteCta')}
                     </span>
                     <span className="font-sans text-[12px] leading-[17px] text-ink-muted">
-                      {t('deleteHelp')}
+                      {isOnlyWorkspace ? t('deleteOnlyWorkspaceHelp') : t('deleteHelp')}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setDeleteOpen(true)}
-                    disabled={saving || deleting}
-                    className="flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-danger rounded-[4px] font-sans text-[12px] font-semibold text-danger hover:bg-danger hover:text-white transition-colors disabled:opacity-50 group"
+                    disabled={saving || deleting || isOnlyWorkspace}
+                    title={isOnlyWorkspace ? t('deleteOnlyWorkspaceHelp') : undefined}
+                    className={
+                      isOnlyWorkspace
+                        ? 'flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-danger rounded-[4px] font-sans text-[12px] font-semibold text-danger opacity-50 cursor-not-allowed'
+                        : 'flex items-center gap-[7px] px-3.5 py-[9px] bg-paper border-[1.5px] border-danger rounded-[4px] font-sans text-[12px] font-semibold text-danger hover:bg-danger hover:text-white transition-colors disabled:opacity-50 group'
+                    }
                   >
-                    <Trash2 className="w-[13px] h-[13px] text-danger group-hover:text-white" />
+                    <Trash2
+                      className={
+                        isOnlyWorkspace
+                          ? 'w-[13px] h-[13px] text-danger'
+                          : 'w-[13px] h-[13px] text-danger group-hover:text-white'
+                      }
+                    />
                     {t('deleteShort')}
                   </button>
                 </div>

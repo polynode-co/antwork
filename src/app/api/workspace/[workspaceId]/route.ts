@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuth } from '@/lib/api-auth';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { Timestamp } from 'firebase-admin/firestore';
+import { LAST_WORKSPACE } from '@/lib/workspace-errors';
 
 const PURGE_AFTER_DAYS = 30;
 
@@ -36,6 +37,31 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
 
   if (workspace.isActive === false) {
     return NextResponse.json({ ok: true, alreadyDeleted: true });
+  }
+
+  // An account must always keep one workspace. Deleting the last one used to
+  // "succeed" and then strand the user in a loop: /home sees an empty list and
+  // sends them to /workspace/new, which provisions a fresh empty workspace
+  // named "My brand". So the delete read as a no-op while it had in fact
+  // soft-deleted every post, account and media item behind it. The modal
+  // disables the button for this case; this is the boundary that actually
+  // holds, for a stale client, a race between two tabs, or a direct call.
+  const activeOwned = await adminDb
+    .collection('workspaces')
+    .where('ownerId', '==', userId)
+    .where('isActive', '==', true)
+    .limit(2)
+    .get();
+
+  if (activeOwned.size <= 1) {
+    return NextResponse.json(
+      {
+        error:
+          'This is your only workspace. Create another one before deleting this one.',
+        code: LAST_WORKSPACE,
+      },
+      { status: 409 }
+    );
   }
 
   const now = Timestamp.now();

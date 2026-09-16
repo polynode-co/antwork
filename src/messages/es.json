@@ -3006,6 +3006,8 @@
       "savePermissionError": "No tienes permiso para actualizar este espacio de trabajo.",
       "deleteCta": "Eliminar espacio",
       "deleteHelp": "Elimina sus publicaciones, archivos, conexiones y temas. Las publicaciones programadas se cancelan. No se puede deshacer.",
+      "deleteOnlyWorkspaceHelp": "Este es tu único espacio de trabajo. Crea otro antes de eliminar este.",
+      "deleteOnlyWorkspace": "No puedes eliminar tu único espacio de trabajo. Crea otro primero.",
       "deleteOwnerOnly": "Solo el propietario del espacio puede eliminarlo.",
       "deleteDialogTitle": "¿Eliminar este espacio?",
       "deleteDialogDescription": "Se desactivará \"{name}\" y se cancelarán las publicaciones programadas. Dejará de aparecer en la barra lateral.",

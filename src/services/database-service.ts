@@ -236,9 +236,26 @@ export class DatabaseService {
     if (!res.ok) {
       // error-reporting: log-only — the body of a non-OK response may not be JSON;
       // the empty object feeds the message fallback below
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(body.error || `Failed to delete workspace (${res.status})`);
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+      };
+      const error = new Error(
+        body.error || `Failed to delete workspace (${res.status})`
+      ) as Error & { code?: string };
+      // Carried as a property rather than an Error subclass on purpose — see
+      // lib/workspace-errors.ts. Callers branch on this to tell a deliberate
+      // refusal (the only workspace) from a failure worth reporting.
+      if (body.code) error.code = body.code;
+      throw error;
     }
+  }
+
+  /** Reads the refusal code `deleteWorkspace` attaches, if there is one. */
+  static workspaceErrorCode(error: unknown): string | undefined {
+    if (typeof error !== 'object' || error === null) return undefined;
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' ? code : undefined;
   }
 
   static async deleteScheduledPost(postId: string): Promise<void> {
