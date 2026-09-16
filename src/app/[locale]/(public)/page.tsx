@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
-import { organizationStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
+import { organizationStructuredData, personStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { Hero } from '@/components/landing/ai-native/hero';
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase';
@@ -68,6 +68,9 @@ export default async function LandingPage({
 
       <StructuredData data={[
         organizationStructuredData(locale),
+        // Resolves the `founder` @id the Organization above points at. Without
+        // it that reference dangles on this page — see personStructuredData.
+        personStructuredData({ locale }),
         softwareApplicationStructuredData(locale),
         webSiteStructuredData(locale),
       ]} />

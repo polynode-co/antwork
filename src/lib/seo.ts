@@ -281,15 +281,28 @@ export const organizationStructuredData = (locale: string = 'en') => {
 }
 
 /**
- * The founder as a schema.org Person, for /about.
+ * The founder as a schema.org Person.
  *
  * `@id` is the anchor `organizationStructuredData` points at, and `worksFor`
- * closes the loop the other way. `description` comes from the page's own copy
- * so the two never drift.
+ * closes the loop the other way.
+ *
+ * Emitted on BOTH /about and the home page, and the reason is the whole point
+ * of the node. JSON-LD `@id` resolves within one document: a page that emits
+ * the Organization with `founder: {"@id": ".../#founder"}` and no Person
+ * carrying that id has a dangling reference, which a parser drops. The home
+ * page did exactly that, so the one signal chosen to separate this Antwork
+ * from the six others — a named human with four corroborating profiles — was
+ * absent from the home page. Adding it here is not
+ * decoration; without it the `founder` line on the home page resolves to
+ * nothing.
+ *
+ * `description` is optional because the two call sites want different things:
+ * /about passes its own meta copy, the home page omits it rather than
+ * duplicating that copy into a second page's graph.
  */
 export const personStructuredData = (options: {
   locale?: string
-  description: string
+  description?: string
 }) => ({
   "@context": "https://schema.org",
   "@type": "Person",
@@ -299,7 +312,7 @@ export const personStructuredData = (options: {
   "url": `${siteConfig.url}${localizedPath(options.locale ?? 'en', '/about')}`,
   "image": founder.image,
   "email": founder.email,
-  "description": options.description,
+  ...(options.description ? { "description": options.description } : {}),
   "sameAs": [...founder.profiles],
   "worksFor": {
     "@type": "Organization",

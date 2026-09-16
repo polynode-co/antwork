@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { getAllComparePosts } from '@/lib/compare';
+import { getAllComparePosts, COMPETITOR_BILLING } from '@/lib/compare';
 import { generatePageMetadata } from '@/lib/seo';
 import { CompareCard } from '@/components/compare/compare-card';
+import { Link } from '@/i18n/routing';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
@@ -15,14 +16,24 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
+  /*
+   * Titled for the query, not for the page's own filing system.
+   *
+   * "Antwork vs Competitors | Comparison Articles" targeted nothing: nobody
+   * types "comparison articles", and the brand half only matches searches for
+   * the brand itself. The volume in this category sits on "<tool> alternative" —
+   * people leaving a tool they already pay for, who are shopping — so the
+   * title names the tools they are leaving. That is also what the page
+   * honestly contains: four alternatives, each with its billing model.
+   */
   const titles = {
-    en: 'Antwork vs Competitors | Comparison Articles',
-    es: 'Antwork vs Competidores | Artículos Comparativos',
+    en: 'Hootsuite, Buffer & Sprout Social Alternatives (2026) | Antwork',
+    es: 'Alternativas a Hootsuite, Buffer y Sprout Social (2026) | Antwork',
   };
 
   const descriptions = {
-    en: 'Detailed comparisons between Antwork and other social media management tools. Find out which platform is right for you.',
-    es: 'Comparaciones detalladas entre Antwork y otras herramientas de gestión de redes sociales. Descubre qué plataforma es la adecuada para ti.',
+    en: 'Hootsuite, Sprout Social, Buffer and Metricool compared side by side, each with its billing model taken from the vendor’s own pricing page — plus where an AI-native alternative fits.',
+    es: 'Hootsuite, Sprout Social, Buffer y Metricool comparados lado a lado, cada uno con su modelo de precios tomado de la página oficial del proveedor, y dónde encaja una alternativa nativa de IA.',
   };
 
   return generatePageMetadata({
@@ -43,10 +54,27 @@ export default async function ComparePage({
 
   const posts = await getAllComparePosts(locale);
 
-  const heroTitle = locale === 'es' ? 'Antwork vs el resto.' : 'Antwork vs the rest.';
-  const heroDescription = locale === 'es'
-    ? 'Comparaciones honestas entre Antwork y otras herramientas de gestión de redes sociales.'
-    : 'Honest comparisons between Antwork and other social media management tools.';
+  const isEs = locale === 'es';
+
+  const heroTitle = isEs ? 'Alternativas, comparadas.' : 'The alternatives, compared.';
+  const heroDescription = isEs
+    ? 'Cómo factura cada herramienta de gestión de redes sociales, con la fuente al lado, y dónde encaja Antwork.'
+    : 'How each social media management tool bills, with the source next to it, and where Antwork fits.';
+
+  /* The roundup table. Someone searching "<tool> alternative" is comparing
+     bills, and the billing MODEL is the axis that actually separates these
+     four — per seat, per channel and per brand-count scale very differently
+     from per workspace. Each figure carries the vendor's own pricing page as
+     its citation, because an unsourced price on a public page is both wrong
+     within a quarter and the exact thing we refuse to publish. */
+  const tableHead = isEs
+    ? { tool: 'Herramienta', billing: 'Cómo factura', source: 'Fuente', detail: 'Comparativa' }
+    : { tool: 'Tool', billing: 'How it bills', source: 'Source', detail: 'Comparison' };
+  const oursBilling = isEs
+    ? 'Por espacio de trabajo. Las 2 primeras cuentas, gratis para siempre'
+    : 'Per workspace. First 2 connected accounts free forever';
+  const roundupLabel = isEs ? 'De un vistazo' : 'At a glance';
+  const readLabel = isEs ? 'Ver' : 'Read';
   const noPosts = locale === 'es' ? 'Aún no hay comparativas. ¡Vuelve pronto!' : 'No comparisons yet. Check back soon!';
   const sectionLabel = locale === 'es' ? 'Todas las comparativas' : 'All comparisons';
   const countLabel = locale === 'es'
@@ -66,6 +94,89 @@ export default async function ComparePage({
           <p className="font-sans text-[#555555] text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[600px]">
             {heroDescription}
           </p>
+        </section>
+
+        {/* Roundup table */}
+        <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-16 md:pb-20">
+          <div className="max-w-[1280px] mx-auto flex flex-col gap-5">
+            <h2 className="font-semibold text-[28px] md:text-[32px] text-[#1A1A1A] tracking-[-0.02em]">
+              {roundupLabel}
+            </h2>
+            {/* Scrolls rather than wraps: four columns of prose at phone width
+                would reflow into something unreadable. */}
+            <div className="overflow-x-auto -mx-[18px] px-[18px] md:mx-0 md:px-0">
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#E5E1D8]">
+                    {[tableHead.tool, tableHead.billing, tableHead.source, tableHead.detail].map(
+                      (h) => (
+                        <th
+                          key={h}
+                          scope="col"
+                          className="py-3 pr-6 font-sans text-[11px] font-semibold uppercase tracking-[0.11em] text-[#8C857D]"
+                        >
+                          {h}
+                        </th>
+                      )
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPETITOR_BILLING.map((row) => (
+                    <tr key={row.slug} className="border-b border-[#E5E1D8]">
+                      <th
+                        scope="row"
+                        className="py-4 pr-6 align-top font-sans text-[15px] font-semibold text-[#1A1A1A]"
+                      >
+                        {row.name}
+                      </th>
+                      <td className="py-4 pr-6 align-top font-sans text-[14.5px] leading-[23px] text-[#555555]">
+                        {row.billing[isEs ? 'es' : 'en']}
+                      </td>
+                      <td className="py-4 pr-6 align-top font-sans text-[13.5px]">
+                        <a
+                          href={row.source}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="text-[#777777] underline underline-offset-2 hover:text-[#1A1A1A] break-all"
+                        >
+                          {new URL(row.source).hostname.replace(/^www\./, '')}
+                        </a>
+                      </td>
+                      <td className="py-4 align-top font-sans text-[13.5px]">
+                        <Link
+                          href={`/compare/${row.slug}`}
+                          className="text-[#1A1A1A] font-semibold underline underline-offset-2"
+                        >
+                          {readLabel}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-[#F6F3EC]">
+                    <th
+                      scope="row"
+                      className="py-4 pl-3 pr-6 align-top font-sans text-[15px] font-semibold text-[#1A1A1A]"
+                    >
+                      Antwork
+                    </th>
+                    <td className="py-4 pr-6 align-top font-sans text-[14.5px] leading-[23px] text-[#555555]">
+                      {oursBilling}
+                    </td>
+                    <td className="py-4 pr-6 align-top font-sans text-[13.5px]">
+                      <Link
+                        href="/pricing"
+                        className="text-[#777777] underline underline-offset-2 hover:text-[#1A1A1A]"
+                      >
+                        antwork.io
+                      </Link>
+                    </td>
+                    <td className="py-4 pr-3 align-top" />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         {/* Grid */}

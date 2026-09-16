@@ -257,6 +257,42 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </ol>
           </section>
 
+          {/* Is it native? Placed second on purpose: it is the objection the
+              reader carries in from the results page, and everything below it
+              is wasted on someone still deciding whether this category of
+              thing exists. */}
+          <section id="native" className="flex flex-col gap-5 scroll-mt-24">
+            <SectionHead title={t.nativeTitle(c.name, p.displayName)} />
+            <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[680px]">
+              {t.nativeLede(c.name, p.displayName)}
+            </p>
+            <ul className="flex flex-col">
+              {t.nativeRows(c.name, p.displayName).map((row) => (
+                <li
+                  key={row.approach}
+                  className={cn(
+                    'grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-2 md:gap-10 py-4 border-b border-rule last:border-b-0',
+                    'ours' in row && row.ours ? 'bg-flame-tint -mx-4 px-4 rounded-[4px]' : ''
+                  )}
+                >
+                  <span className="flex items-center gap-2.5 font-sans text-[15px] font-semibold text-ink">
+                    {'ours' in row && row.ours ? (
+                      <Check
+                        aria-hidden="true"
+                        className="w-[15px] h-[15px] shrink-0 text-flame"
+                        strokeWidth={2.5}
+                      />
+                    ) : null}
+                    {row.approach}
+                  </span>
+                  <span className="font-sans text-[14.5px] leading-[24px] text-ink-soft">
+                    {row.shape}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           {/* Prompts */}
           <section id="prompts" className="flex flex-col gap-5 scroll-mt-24">
             <SectionHead title={t.promptsTitle(p.displayName)} />
@@ -425,7 +461,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-type SectionId = 'connect' | 'prompts' | 'panels' | 'only' | 'questions'
+type SectionId = 'connect' | 'native' | 'prompts' | 'panels' | 'only' | 'questions'
 
 /**
  * The rail must list what the page actually renders. The panels section is
@@ -434,8 +470,8 @@ type SectionId = 'connect' | 'prompts' | 'panels' | 'only' | 'questions'
  */
 function sectionIdsFor(rendersPanels: boolean): SectionId[] {
   return rendersPanels
-    ? ['connect', 'prompts', 'panels', 'only', 'questions']
-    : ['connect', 'prompts', 'only', 'questions']
+    ? ['connect', 'native', 'prompts', 'panels', 'only', 'questions']
+    : ['connect', 'native', 'prompts', 'only', 'questions']
 }
 
 
@@ -461,6 +497,7 @@ const LABELS = {
     railTitle: 'On this page',
     rail: {
       connect: 'Connect',
+      native: 'Is it native?',
       prompts: 'Prompts',
       panels: 'Panels',
       only: 'Only here',
@@ -495,6 +532,32 @@ const LABELS = {
       'A table of recent posts you can click into',
     ],
     onlyTitle: (p: string) => `What is different about ${p}`,
+    /* The "native" block. This exists because of what the SERP for "<client>
+       <platform> connector" actually contains: the top results are general
+       integration toolkits and workflow builders, and one of them ranks with a
+       snippet asserting that no native connector exists at all. That is the
+       question the reader arrives with, and answering it plainly is worth more
+       than another feature list. Deliberately says what each APPROACH leaves
+       you holding rather than making claims about any named competitor's
+       product, which we cannot keep accurate. */
+    nativeTitle: (c: string, p: string) => `Is there a native ${c} connector for ${p}?`,
+    nativeLede: (c: string, p: string) =>
+      `Anthropic does not publish a first-party ${p} connector. What ${c} ships is support for custom connectors over MCP, and Antwork is one of them — so "native" in the sense that matters is settled: you add it in ${c}'s own connector settings and it appears as ${c}'s own tools, not as a browser extension or a pasted API key.`,
+    nativeRows: (c: string, p: string) => [
+      {
+        approach: 'A general integration toolkit',
+        shape: `One MCP endpoint that fronts hundreds of apps. ${p} is one entry in a catalogue, and the tools you get are the generic ones that catalogue exposes.`,
+      },
+      {
+        approach: 'A workflow builder',
+        shape: `You build and maintain a flow, then trigger it. ${c} is a node inside the automation rather than the thing driving it, and every change means editing the flow.`,
+      },
+      {
+        approach: 'Antwork, a purpose-built connector',
+        shape: `Drafting, scheduling and publishing to ${p} are first-class tools with the platform's real limits enforced server-side, and ${c} drives them directly from the conversation.`,
+        ours: true,
+      },
+    ],
     faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
@@ -515,6 +578,7 @@ const LABELS = {
     railTitle: 'En esta página',
     rail: {
       connect: 'Conectar',
+      native: '¿Es nativo?',
       prompts: 'Prompts',
       panels: 'Paneles',
       only: 'Solo aquí',
@@ -547,6 +611,24 @@ const LABELS = {
       'Una tabla de publicaciones recientes en la que puedes entrar',
     ],
     onlyTitle: (p: string) => `Qué tiene ${p} de distinto`,
+    nativeTitle: (c: string, p: string) => `¿Existe un conector nativo de ${c} para ${p}?`,
+    nativeLede: (c: string, p: string) =>
+      `Anthropic no publica un conector propio de ${p}. Lo que ${c} sí trae es soporte para conectores personalizados sobre MCP, y Antwork es uno de ellos: en el sentido que importa, la respuesta es sí. Lo añades desde los ajustes de conectores de ${c} y aparece como herramientas del propio ${c}, no como una extensión del navegador ni una clave de API pegada.`,
+    nativeRows: (c: string, p: string) => [
+      {
+        approach: 'Un kit de integraciones genérico',
+        shape: `Un único endpoint MCP que da acceso a cientos de apps. ${p} es una entrada más del catálogo, y las herramientas que obtienes son las genéricas que ese catálogo expone.`,
+      },
+      {
+        approach: 'Un constructor de flujos',
+        shape: `Construyes y mantienes un flujo y luego lo disparas. ${c} es un nodo dentro de la automatización en vez de lo que la dirige, y cada cambio pasa por editar el flujo.`,
+      },
+      {
+        approach: 'Antwork, un conector específico',
+        shape: `Redactar, programar y publicar en ${p} son herramientas de primera clase, con los límites reales de la plataforma validados en el servidor, y ${c} las maneja directamente desde la conversación.`,
+        ours: true,
+      },
+    ],
     faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,
@@ -570,6 +652,17 @@ function buildFaq(
       {
         question: `¿Puede ${clientName} conectarse a ${platformName}?`,
         answer: `Sí. Antwork es el conector: añades una URL a ${clientName}, apruebas ${platformName} una vez por OAuth y a partir de ahí ${clientName} redacta, programa y publica en tu cuenta desde el propio chat. No hay clave de API, ni extensión de navegador, ni copiar y pegar entre pestañas.`,
+      },
+      // Segunda porque es la objeción, no la pregunta. Quien busca "conector
+      // de X para Y" se encuentra resultados que afirman que no existe uno
+      // nativo; conviene responder eso literalmente y en una frase.
+      {
+        question: `¿Existe un conector nativo de ${clientName} para ${platformName}?`,
+        answer: `Anthropic no publica un conector propio de ${platformName}, pero ${clientName} admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de ${clientName} y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.`,
+      },
+      {
+        question: `¿En qué se diferencia de Zapier, n8n o un kit de integraciones?`,
+        answer: `En qué dirige la acción. En un constructor de flujos, ${clientName} es un nodo dentro de una automatización que tú mantienes. Con Antwork, redactar, programar y publicar en ${platformName} son herramientas que ${clientName} maneja directamente en la conversación, y los límites de la plataforma se validan en el servidor en vez de depender de lo que tenga el flujo.`,
       },
       {
         question: `¿Necesito una clave de API para conectar ${clientName}?`,
@@ -597,6 +690,17 @@ function buildFaq(
     {
       question: `Can ${clientName} connect to ${platformName}?`,
       answer: `Yes. Antwork is the connector: you add one URL to ${clientName}, approve ${platformName} once over OAuth, and from then on ${clientName} drafts, schedules and publishes to your account from the chat itself. No API key, no browser extension, no copying between tabs.`,
+    },
+    // Second because it is the objection rather than the question. Someone
+    // searching "<client> <platform> connector" lands on results asserting
+    // that no native one exists; answer that literally, in one sentence.
+    {
+      question: `Is there a native ${clientName} connector for ${platformName}?`,
+      answer: `Anthropic does not publish a first-party ${platformName} connector, but ${clientName} supports custom connectors over MCP and Antwork is one. You add it from ${clientName}'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.`,
+    },
+    {
+      question: 'How is this different from Zapier, n8n or an integration toolkit?',
+      answer: `What drives the action. In a workflow builder, ${clientName} is a node inside an automation you maintain. With Antwork, drafting, scheduling and publishing to ${platformName} are tools ${clientName} operates directly in the conversation, and the platform's limits are enforced server-side rather than being whatever the flow happens to carry.`,
     },
     {
       question: `Do I need an API key to connect ${clientName}?`,

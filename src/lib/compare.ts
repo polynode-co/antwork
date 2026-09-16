@@ -3,6 +3,75 @@ import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
 
+/**
+ * How each competitor bills, for the roundup table on `/compare`.
+ *
+ * WHY THIS IS A CONSTANT AND NOT PROSE. `/compare` used to be a wall of cards
+ * titled "Antwork vs Competitors", which targets a phrase nobody types. The
+ * query with the volume is "<competitor> alternative" — and that query wants a
+ * list it can scan, not four links to click through one at a time. A table is
+ * the difference between the page matching that intent and not.
+ *
+ * EVERY FIGURE HERE IS ALREADY SOURCED. These are not new claims: each line is
+ * the same one the matching `content/compare/<locale>/antwork-vs-*.mdx` makes
+ * in its own overview table, and `source` is the vendor's published pricing
+ * page that it cites. Do not add a competitor here without a page of its own
+ * carrying the same figure and the same link — an unsourced number on a public
+ * page is the one thing this table must never become, and vendor pricing moves
+ * often enough that an invented one would be wrong within a quarter.
+ *
+ * `billing` describes the SHAPE of the bill rather than a headline price,
+ * because the shape is what actually decides the comparison: per seat, per
+ * channel and per brand-count scale very differently from per workspace.
+ */
+export interface CompetitorBilling {
+  /** Matches the MDX slug, so the table row can link to the full comparison. */
+  slug: string;
+  name: string;
+  billing: { en: string; es: string };
+  /** The vendor's own pricing page — rendered as the citation on the row. */
+  source: string;
+}
+
+export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
+  {
+    slug: 'antwork-vs-hootsuite',
+    name: 'Hootsuite',
+    billing: {
+      en: 'Per seat, $99–399/user/mo',
+      es: 'Por asiento, 99–399 $/usuario/mes',
+    },
+    source: 'https://www.hootsuite.com/plans',
+  },
+  {
+    slug: 'antwork-vs-sprout-social',
+    name: 'Sprout Social',
+    billing: {
+      en: 'Per seat, from $79/seat/mo (Essentials, billed annually)',
+      es: 'Por asiento, desde 79 $/asiento/mes (Essentials, facturación anual)',
+    },
+    source: 'https://sproutsocial.com/pricing/',
+  },
+  {
+    slug: 'antwork-vs-buffer',
+    name: 'Buffer',
+    billing: {
+      en: 'Per channel, $5/channel/mo (Essentials), $10 (Team)',
+      es: 'Por canal, 5 $/canal/mes (Essentials), 10 $ (Team)',
+    },
+    source: 'https://buffer.com/pricing',
+  },
+  {
+    slug: 'antwork-vs-metricool',
+    name: 'Metricool',
+    billing: {
+      en: 'Per brand count, €16–29/mo (to 10 brands), €43–130 (to 50)',
+      es: 'Por número de marcas, 16–29 €/mes (hasta 10), 43–130 € (hasta 50)',
+    },
+    source: 'https://metricool.com/pricing/',
+  },
+] as const;
+
 export interface ComparePost {
   slug: string;
   title: string;
