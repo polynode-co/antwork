@@ -16,6 +16,12 @@ import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
+import {
+  campaignSiblings,
+  hydrateCampaign,
+  planCampaignSave,
+  type CampaignEdit,
+} from '@/components/workspace/compose/campaign-targets'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
 import { usePostEditor } from '@/hooks/use-post-editor'
@@ -407,6 +413,11 @@ export default function ComposePage() {
 
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
+  // Set when the loaded post belongs to a fan-out campaign, so a save updates
+  // those N documents instead of minting a second copy of the campaign.
+  // `draftId` still names the clicked one, which is what the sidebar
+  // highlights and what the single-account save path updates in place.
+  const [campaignEdit, setCampaignEdit] = useState<CampaignEdit | null>(null)
   // Chat reset was previously bumped by the "+ New Post" button (now removed).
   // Loading a different post drives chat reset via its own props.
   const chatResetKey = 0
@@ -590,15 +601,38 @@ export default function ComposePage() {
         
         setWorkspaceMediaUrls(persistedState.workspaceMediaUrls || [])
         setSelectedPlatforms(persistedState.selectedPlatforms || [])
+        setForkedTexts(persistedState.forkedTexts || {})
         setPublishMode(persistedState.publishMode || 'now')
         setScheduledDate(persistedState.scheduledDate || '')
         setScheduledTime(persistedState.scheduledTime || '')
+        // The unsaved copy replaces the text, never the identity of what is
+        // being edited: this is still the same campaign's documents.
+        const resumed = campaignSiblings(draftPost, workspacePosts)
+        setCampaignEdit(
+          !asClone && resumed.length > 1
+            ? hydrateCampaign(draftPost, resumed).edit
+            : null,
+        )
       } else {
-        // Load from draft as normal
-        setContent(draftPost.content.text || '')
-        
-        // Single-account: the draft binds to one accountId.
-        const rawPlatforms = draftPost.accountId ? [draftPost.accountId] : []
+        // A post carrying a `campaignId` is one target of a fan-out, and the
+        // composer is where that fan-out was expressed: reopen the whole set,
+        // not the one document that was clicked. Anything else loses the other
+        // targets AND their per-account copy, and a save would then write the
+        // campaign a second time.
+        const siblings = campaignSiblings(draftPost, workspacePosts)
+        const campaign = siblings.length > 1
+          ? hydrateCampaign(draftPost, siblings)
+          : null
+
+        setContent(campaign ? campaign.content : (draftPost.content.text || ''))
+        setForkedTexts(campaign ? campaign.forkedTexts : {})
+        setCampaignEdit(campaign && !asClone ? campaign.edit : null)
+
+        // Each document binds to exactly one accountId; the campaign is the
+        // union of its targets.
+        const rawPlatforms = campaign
+          ? campaign.accountIds
+          : (draftPost.accountId ? [draftPost.accountId] : [])
         const accountIds = convertPlatformsToAccountIds(rawPlatforms)
         console.log('Converted platforms to account IDs:', accountIds)
         setSelectedPlatforms(accountIds)
@@ -653,7 +687,7 @@ export default function ComposePage() {
       reportHandledError(error, 'compose.load_post')
       toast.error(tToasts('failedToLoadPost'))
     }
-  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, tToasts])
+  }, [setContent, setSelectedPlatforms, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, setWorkspaceMediaUrls, setForkedTexts, clearPersistedState, convertPlatformsToAccountIds, loadPersistedState, workspacePosts, tToasts])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -959,13 +993,19 @@ export default function ComposePage() {
     try {
       await DatabaseService.deleteScheduledPost(postId)
       await refreshPosts()
-      // If the deleted post was currently loaded, clear the editor
-      if (draftId === postId) {
+      // If the deleted post was currently loaded, clear the editor. A campaign
+      // target counts as loaded too: its document is gone, so the map the save
+      // would write back through no longer describes anything.
+      const wasLoaded = draftId === postId
+        || Object.values(campaignEdit?.postIdByAccount ?? {}).includes(postId)
+      if (wasLoaded) {
         setContent('')
+        setForkedTexts({})
         setMediaFiles([])
         setWorkspaceMediaUrls([])
         setSelectedPlatforms([])
         setDraftId(null)
+        setCampaignEdit(null)
         editor.resetAllState()
         clearPersistedState()
       }
@@ -976,7 +1016,7 @@ export default function ComposePage() {
       console.error('Error deleting post:', error)
       toast.error(tToasts('deletePostError'))
     }
-  }, [draftId, refreshPosts, tToasts, editor, clearPersistedState, setContent, setMediaFiles, setWorkspaceMediaUrls, setSelectedPlatforms, setDraftId])
+  }, [draftId, campaignEdit, refreshPosts, tToasts, editor, clearPersistedState, setContent, setForkedTexts, setMediaFiles, setWorkspaceMediaUrls, setSelectedPlatforms, setDraftId])
 
   // Unschedule a scheduled post (revert to draft so it becomes editable).
   //
@@ -1015,6 +1055,113 @@ export default function ComposePage() {
     }
   }, [draftId, user, refreshPosts, tToasts])
 
+  /**
+   * Write an edited campaign back over the documents it was loaded from.
+   *
+   * Updates run before creates and deletes so that a failure part-way through
+   * leaves every surviving target carrying the new copy, rather than a campaign
+   * half of which was never touched. Each call throws on the first failure; the
+   * caller reports it.
+   */
+  const applyCampaignEdit = useCallback(async (args: {
+    edit: CampaignEdit
+    accountIds: string[]
+    text: string
+    texts: Record<string, string>
+    mediaUrls: string[]
+    scheduledFor: Date
+    platformMetadata: Record<string, Record<string, unknown>>
+  }) => {
+    if (!user?.uid) throw new Error('Not signed in')
+    const token = await user.getIdToken()
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+    const plan = planCampaignSave(args.edit, args.accountIds)
+
+    for (const target of plan.update) {
+      const own = args.platformMetadata[target.accountId]
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          postId: target.postId,
+          userId: user.uid,
+          content: {
+            text: args.texts[target.accountId] ?? args.text,
+            mediaUrls: args.mediaUrls,
+          },
+          accountId: target.accountId,
+          scheduledFor: args.scheduledFor.toISOString(),
+          // A campaign that has shrunk to a single target is no longer a
+          // campaign: the create route refuses to mint an id for one post for
+          // the same reason, so the survivor should not keep carrying one.
+          campaignId: args.accountIds.length > 1 ? args.edit.campaignId : null,
+          ...(own !== undefined && { platformMetadata: { [target.accountId]: own } }),
+        }),
+      })
+      if (!response.ok) {
+        throw new ApiResponseError('Failed to update campaign post', response.status)
+      }
+    }
+
+    // The campaign as it stands after this save, so a second save updates the
+    // documents this one just wrote instead of creating another copy.
+    const nextPostIdByAccount: Record<string, string> = {}
+    for (const target of plan.update) {
+      nextPostIdByAccount[target.accountId] = target.postId
+    }
+
+    if (plan.create.length > 0) {
+      const added = plan.create
+      const response = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId,
+          content: { text: args.text, mediaUrls: args.mediaUrls },
+          accountIds: added,
+          // Joining the campaign that is already open, not starting one.
+          campaignId: args.edit.campaignId,
+          ...(Object.keys(args.texts).length > 0 && { texts: args.texts }),
+          scheduledFor: args.scheduledFor.toISOString(),
+          status: 'draft',
+          ...(Object.keys(args.platformMetadata).length > 0 && {
+            platformMetadata: args.platformMetadata,
+          }),
+        }),
+      })
+      if (!response.ok) {
+        throw new ApiResponseError('Failed to add campaign targets', response.status)
+      }
+      const created = await response.json() as {
+        posts?: { accountId: string | null; postId?: string }[]
+      }
+      for (const post of created.posts ?? []) {
+        if (post.accountId && post.postId) nextPostIdByAccount[post.accountId] = post.postId
+      }
+    }
+
+    // An account removed from the picker takes its document with it. The
+    // composer's selection is the whole truth about who the campaign targets,
+    // so leaving the document behind would keep publishing to an account the
+    // user just took off the list.
+    for (const target of plan.remove) {
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers,
+        body: JSON.stringify({ postId: target.postId, userId: user.uid }),
+      })
+      if (!response.ok) {
+        throw new ApiResponseError('Failed to drop campaign target', response.status)
+      }
+    }
+
+    return {
+      campaignId: args.edit.campaignId,
+      postIdByAccount: nextPostIdByAccount,
+    } satisfies CampaignEdit
+  }, [user, workspaceId])
+
   // Manual save draft function
   const handleSaveDraft = async () => {
     if (!user?.uid || !workspaceId) {
@@ -1025,6 +1172,14 @@ export default function ComposePage() {
     // Don't save if there's no content
     if (!content.trim()) {
       toast.error(tToasts('pleaseEnterContent'))
+      return
+    }
+
+    // Schedule and publish already refuse an empty picker; save has to as well
+    // now that it can be editing a campaign, where "no accounts selected" would
+    // otherwise read as "drop every target" and delete the whole thing.
+    if (selectedPlatforms.length === 0) {
+      toast.error(tToasts('selectAtLeastOnePlatform'))
       return
     }
 
@@ -1088,7 +1243,31 @@ export default function ComposePage() {
       const platformMetadata = editor.buildPlatformMetadata(selectedPlatforms)
       let savedDraftId: string | null = null
 
-      if (selectedPlatforms.length > 1) {
+      if (campaignEdit) {
+        // Editing a campaign that already exists: write back over its own
+        // documents. Creating here instead would leave the originals in place
+        // and the user with the campaign twice.
+        const next = await applyCampaignEdit({
+          edit: campaignEdit,
+          accountIds: selectedPlatforms,
+          text: content,
+          texts: forkedTexts,
+          mediaUrls: finalMediaUrls,
+          scheduledFor,
+          platformMetadata,
+        })
+
+        if (selectedPlatforms.length > 1) {
+          setCampaignEdit(next)
+          setDraftId(null)
+        } else {
+          // Down to one target: it is an ordinary single-account draft again,
+          // and `applyCampaignEdit` has already cleared its `campaignId`.
+          setCampaignEdit(null)
+          savedDraftId = next.postIdByAccount[selectedPlatforms[0]] ?? null
+          setDraftId(savedDraftId)
+        }
+      } else if (selectedPlatforms.length > 1) {
         // A fan-out draft is N draft documents sharing a campaign, so it goes
         // through the same route the send does rather than the client write —
         // that route mints the campaign, applies each account's own copy, and
@@ -1096,6 +1275,7 @@ export default function ComposePage() {
         //
         // It always creates: there is no "update these N drafts in place",
         // because `draftId` names one document and the set does not have one.
+        // An edit of an existing campaign takes the branch above instead.
         const token = await user.getIdToken()
         const response = await fetch('/api/posts/create', {
           method: 'POST',
@@ -1169,6 +1349,7 @@ export default function ComposePage() {
       setScheduledDate('')
       setScheduledTime('')
       setDraftId(null)
+      setCampaignEdit(null)
       editor.resetAllState()
 
       // Clear persisted state
@@ -1195,21 +1376,34 @@ export default function ComposePage() {
     isScheduled: boolean = false,
     result?: CreatePostResponse,
   ) => {
-    if (draftId) {
+    // Publishing and scheduling create fresh documents, so whatever was loaded
+    // is now a leftover. For a campaign that is every one of its drafts, not
+    // just the one `draftId` names — deleting only that one leaves the other
+    // targets sitting in the list as drafts of a post that already went out.
+    const sourceIds = campaignEdit
+      ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
+      : (draftId ? [draftId] : [])
+
+    if (sourceIds.length > 0) {
       try {
-        await DatabaseService.deleteScheduledPost(draftId)
-        
+        for (const id of sourceIds) {
+          await DatabaseService.deleteScheduledPost(id)
+        }
+
         // Remove from cleared drafts list if it was there
         try {
           const clearedDrafts = JSON.parse(sessionStorage.getItem('clearedDrafts') || '[]')
-          const updatedClearedDrafts = clearedDrafts.filter((id: string) => id !== draftId)
+          const updatedClearedDrafts = clearedDrafts.filter(
+            (id: string) => !sourceIds.includes(id)
+          )
           sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
         } catch (error) {
           // error-reporting: log-only — same sessionStorage bookkeeping as above.
           console.error('Error updating cleared drafts:', error)
         }
-        
+
         setDraftId(null)
+        setCampaignEdit(null)
       } catch (error) {
         // Reported: the draft the user discarded is still there on reload, and
         // nothing told them the delete failed.
@@ -1267,7 +1461,7 @@ export default function ComposePage() {
     // Show success toast notification
     toast.success(isScheduled ? tToasts('postScheduledSuccessfully') : tToasts('postPublishedSuccessfully'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftId, clearPersistedState, refreshPosts, tToasts])
+  }, [draftId, campaignEdit, clearPersistedState, refreshPosts, tToasts])
 
 
   // The effect that used to live here stripped TikTok and YouTube from the
