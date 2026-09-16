@@ -53,35 +53,59 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Store state in query params for verification in callback
+  const businessAccess = searchParams.get('businessAccess') === 'true';
+
+  // Store state in query params for verification in callback.
+  // `businessAccess` rides along so the callback can tell "no pages, and we
+  // never asked for business access" (escalate) from "no pages even with it"
+  // (the user really has no page).
   const state = Buffer.from(JSON.stringify({
     workspaceId,
     userId,
     onboarding,
     reauthAccountId,
+    businessAccess,
   })).toString('base64');
-  
+
   // Facebook permissions for page management
   // pages_show_list: Required to retrieve pages via /me/accounts endpoint
   // pages_manage_posts: Required to post to pages
-  // business_management: Required for pages under Business Manager (most business pages)
-  //   - Without this, /me/accounts returns 0 pages even if selected during OAuth
-  //   - This permission shows a "business selection" screen during OAuth
-  //   - Unfortunately unavoidable for business-owned pages
   // pages_read_engagement: Required to read post reactions, comments, shares, and insights
   // read_insights: Required for post insights (impressions, engaged users)
-  // All these permissions are available in Development mode for testing
-  const scope = 'pages_show_list,pages_manage_posts,pages_read_engagement,business_management,read_insights';
-  
-  // Force user to enter email/login instead of auto-selecting logged-in account
-  // auth_type=reauthenticate forces the login screen to appear
+  //
+  // business_management is NOT here by default, and that is the point. It is
+  // genuinely required for pages owned by a Business portfolio — without it
+  // /me/accounts returns 0 of them — but asking for it flips Meta into Business
+  // Login (`is_business_login=1` comes back on the dialog), which adds a
+  // portfolio-selection wizard in front of every user, including the ones who
+  // just have a personal page and no portfolio at all, and a connect can be
+  // abandoned there before facebook/callback is ever reached. So:
+  // facebook/callback was not reached:
+  // connect attempts, no returns. So: ask for the plain page scopes
+  // first, and let `no_facebook_pages` escalate to business access for the
+  // users who actually need it (see the callback).
+  const scope = [
+    'pages_show_list',
+    'pages_manage_posts',
+    'pages_read_engagement',
+    'read_insights',
+    ...(businessAccess ? ['business_management'] : []),
+  ].join(',');
+
+  // No `auth_type`. It used to be pinned to `reauthenticate`, which forces a
+  // password re-entry on every attempt even for a user already logged into
+  // Facebook — a hard stop on mobile, where the password is in a manager the
+  // in-app browser cannot reach. `rerequest` on the reconnect path is the
+  // documented way to re-ask for permissions the user previously declined, and
+  // costs no password prompt.
+  const authType = reauthenticate ? 'rerequest' : null;
   const authUrl = `https://www.facebook.com/v22.0/dialog/oauth?` +
     `response_type=code&` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
     `state=${state}&` +
-    `scope=${encodeURIComponent(scope)}&` +
-    `auth_type=reauthenticate`;
+    `scope=${encodeURIComponent(scope)}` +
+    (authType ? `&auth_type=${authType}` : '');
 
   // Intent, recorded before we hand off to facebook. Without this the
   // consent-screen drop-off is invisible: a user who never clicked and a

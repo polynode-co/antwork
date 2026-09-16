@@ -4737,6 +4737,8 @@
         "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
         "instagramInsufficientRole": "Instagram account needs to be added as a tester. Go to Meta App Dashboard → Roles → Instagram Testers and add your Instagram account.",
         "noFacebookPages": "No Facebook pages found. You must be a PAGE ADMIN (not editor/moderator) to connect pages. Please check your page roles or grant page access in Facebook Settings → Business Integrations.",
+        "noFacebookPagesRetryBusiness": "No Facebook pages found. If your page belongs to a Meta Business portfolio, we need business access to see it. You must also be a PAGE ADMIN, not an editor or moderator.",
+        "noFacebookPagesRetryAction": "Try with business access",
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",

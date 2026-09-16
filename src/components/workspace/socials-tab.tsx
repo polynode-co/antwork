@@ -250,6 +250,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       }
       loadSocialAccounts();
     } else if (error) {
+      // No `social_connect_failed` here. The event is emitted server-side by
+      // the callbacks themselves (`captureSocialConnectFailed`), which is the
+      // only place that knows *why*; firing a second copy from the browser
+      // would double-count every path that already reports.
+      //
       // Was a substring sniff on the English prose the callbacks passed through
       // ("social account limit" / "limit reached"), which is why the refusal
       // could never be translated: translating it broke the match. The callbacks
@@ -351,6 +356,22 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           case 'no_facebook_pages':
             toast.error(tErrorToasts('noFacebookPages'), { duration: 12000 });
+            break;
+          // We asked for the page scopes only and Facebook returned nothing.
+          // The likeliest reason is a page owned by a Business portfolio, which
+          // `/me/accounts` cannot see without `business_management` — so this
+          // is an offer to try again with it, not a dead end. The plain
+          // `no_facebook_pages` above is the same message WITHOUT the retry,
+          // used once business access has already been granted and there is
+          // genuinely no page to find.
+          case 'no_facebook_pages_retry_business':
+            toast.error(tErrorToasts('noFacebookPagesRetryBusiness'), {
+              duration: 15000,
+              action: {
+                label: tErrorToasts('noFacebookPagesRetryAction'),
+                onClick: () => handleConnect('facebook', { businessAccess: true }),
+              },
+            });
             break;
           case 'connection_failed':
             toast.error(tErrorToasts('connectionFailed'));
@@ -509,7 +530,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   };
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest') => {
+  const handleConnect = async (
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest',
+    // Facebook only. The default connect asks for the page scopes alone,
+    // because adding `business_management` flips Meta into Business Login and
+    // puts a portfolio wizard in front of every user. This is the escalation
+    // for the ones whose page turns out to be owned by a portfolio, offered
+    // only after a first attempt came back with no pages.
+    options?: { businessAccess?: boolean }
+  ) => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
       return;
@@ -518,6 +547,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     const url = new URL(`/api/socials/${platform}/connect`, window.location.origin);
     url.searchParams.set('workspaceId', workspaceId);
     url.searchParams.set('userId', user.uid);
+    if (options?.businessAccess) {
+      url.searchParams.set('businessAccess', 'true');
+    }
 
     if (platform === 'threads') {
       const token = await user.getIdToken();

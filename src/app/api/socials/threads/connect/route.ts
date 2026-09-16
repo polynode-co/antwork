@@ -102,9 +102,8 @@ export async function GET(request: NextRequest) {
     authUrl.searchParams.set('scope', scopes);
     authUrl.searchParams.set('response_type', 'code');
     authUrl.searchParams.set('state', state);
-    // Force user to enter email/login instead of auto-selecting logged-in account
-    // auth_type=reauthenticate forces the login screen to appear
-    authUrl.searchParams.set('auth_type', 'reauthenticate');
+    // No `auth_type=reauthenticate` — see instagram/connect for the reasoning.
+    // It forced a password re-entry on every attempt.
 
     // Intent, recorded before we hand off to threads. Without this the
     // consent-screen drop-off is invisible: a user who never clicked and a

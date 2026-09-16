@@ -4737,6 +4737,8 @@
         "noChannelFound": "No se encontró ningún canal de YouTube. Por favor, asegúrate de tener un canal de YouTube.",
         "instagramInsufficientRole": "La cuenta de Instagram debe agregarse como probador. Ve al Panel de la Aplicación Meta → Roles → Probadores de Instagram y agrega tu cuenta de Instagram.",
         "noFacebookPages": "No se encontraron páginas de Facebook. Debes ser ADMINISTRADOR DE PÁGINA (no editor/moderador) para conectar páginas. Por favor, verifica los roles de tu página o otorga acceso a la página en Configuración de Facebook → Integraciones Empresariales.",
+        "noFacebookPagesRetryBusiness": "No se encontraron páginas de Facebook. Si tu página pertenece a un portafolio empresarial de Meta, necesitamos acceso empresarial para verla. También debes ser ADMINISTRADOR DE PÁGINA, no editor ni moderador.",
+        "noFacebookPagesRetryAction": "Reintentar con acceso empresarial",
         "connectionFailed": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo.",
         "tokenExchangeFailed": "Error de autenticación. Por favor, intenta conectar de nuevo.",
         "profileFetchFailed": "Error al obtener la información del perfil. Por favor, inténtalo de nuevo.",

@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
-import { captureSocialConnected } from '@/lib/social-connect-analytics'
-import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import {
+  captureSocialConnected,
+  captureSocialConnectFailed,
+  redirectWithConnectFailure,
+  reportSocialCallbackError,
+} from '@/lib/social-connect-analytics';
 import { isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
@@ -64,10 +68,12 @@ export async function GET(request: NextRequest) {
       console.error('Threads OAuth error:', error);
       // Try to get workspaceId from state for better redirect
       let workspaceId = '';
+      let stateUserId: string | undefined;
       try {
         if (state) {
           const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
           workspaceId = decoded.workspaceId || '';
+          stateUserId = decoded.userId || undefined;
         }
       } catch (e) {
         // error-reporting: log-only — the state blob is only read to pick a nicer
@@ -77,7 +83,13 @@ export async function GET(request: NextRequest) {
       const redirectUrl = workspaceId 
         ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`
         : `${process.env.APP_URL}/home?error=threads_auth_failed`;
-      return NextResponse.redirect(redirectUrl);
+      return redirectWithConnectFailure({
+        userId: stateUserId,
+        workspaceId: workspaceId || undefined,
+        platform: 'threads',
+        reason: 'threads_auth_failed',
+        redirectUrl,
+      });
     }
 
     if (!code || !state) {
@@ -212,10 +224,12 @@ export async function GET(request: NextRequest) {
     await reportSocialCallbackError({ error: error, platform: 'threads', stage: 'callback' });
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
+    let catchUserId: string | undefined;
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
         workspaceId = decoded.workspaceId || '';
+        catchUserId = decoded.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer
@@ -225,7 +239,15 @@ export async function GET(request: NextRequest) {
     const redirectUrl = workspaceId 
       ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
       : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers — see facebook/callback for why the $exception and the funnel
+    // event are not alternatives.
+    return redirectWithConnectFailure({
+      userId: catchUserId,
+      workspaceId: workspaceId || undefined,
+      platform: 'threads',
+      reason: 'connection_failed',
+      redirectUrl,
+    });
   }
 }
 

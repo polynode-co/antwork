@@ -73,15 +73,18 @@ export async function GET(request: NextRequest) {
   // Use Instagram-specific OAuth endpoint for Business Login
   // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-1--get-authorization
   // Business Login for Instagram uses https://www.instagram.com/oauth/authorize, not Facebook's OAuth endpoint
-  // Force user to enter email/login instead of auto-selecting logged-in account
-  // auth_type=reauthenticate forces the login screen to appear
+  //
+  // No `auth_type=reauthenticate`. It forced a password re-entry on every
+  // attempt, including for a user already logged in — the intent was to let
+  // someone pick a different account, but the cost is the whole flow on mobile,
+  // where the password lives in a manager the in-app browser cannot reach.
+  // LinkedIn's connect sends no auth_type either.
   const authUrl = `https://www.instagram.com/oauth/authorize?` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
     `response_type=code&` +
     `scope=${encodeURIComponent(scope)}&` +
-    `state=${encodeURIComponent(state)}&` +
-    `auth_type=reauthenticate`;
+    `state=${encodeURIComponent(state)}`;
 
   // Intent, recorded before we hand off to instagram. Without this the
   // consent-screen drop-off is invisible: a user who never clicked and a

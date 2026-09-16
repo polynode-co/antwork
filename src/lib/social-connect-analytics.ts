@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
@@ -315,4 +316,40 @@ export async function captureSocialAccountDisconnected(args: {
     // /health carries the bridge counters instead
     console.error('[social-connect-analytics] disconnect capture failed', error)
   }
+}
+
+/**
+ * Redirect a failed connect AND count it, in one call.
+ *
+ * `captureSocialConnectFailed` alone was wired to only some sites, because
+ * nothing forces the pairing: an error redirect is one `NextResponse.redirect`
+ * and the capture is a separate line somebody has to remember. They drifted
+ * exactly as you would expect: most of the callbacks' error redirects had no
+ * capture call, Facebook's `no_facebook_pages` branch among them, so a
+ * failed connect could leave nothing between `social_connect_started` and the
+ * missing `social_account_connected` to read.
+ *
+ * Returning the `NextResponse` means the call site is still a single `return`,
+ * so there is no shape in which the redirect happens and the capture does not.
+ *
+ * `userId` is optional because the pre-state branches genuinely do not have
+ * one — a bad `state` blob is unattributable. Those still redirect; they just
+ * capture nothing, which is the documented behaviour of the helper below.
+ */
+export async function redirectWithConnectFailure(args: {
+  userId: string | undefined | null
+  workspaceId?: string
+  platform: string
+  reason: string
+  redirectUrl: string
+}): Promise<NextResponse> {
+  if (args.userId) {
+    await captureSocialConnectFailed({
+      userId: args.userId,
+      workspaceId: args.workspaceId,
+      platform: args.platform,
+      reason: args.reason,
+    })
+  }
+  return NextResponse.redirect(args.redirectUrl)
 }

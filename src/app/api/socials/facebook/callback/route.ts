@@ -5,8 +5,12 @@ import * as admin from 'firebase-admin';
 import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
-import { captureSocialConnected } from '@/lib/social-connect-analytics'
-import { captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import {
+  captureSocialConnected,
+  captureSocialConnectFailed,
+  redirectWithConnectFailure,
+  reportSocialCallbackError,
+} from '@/lib/social-connect-analytics';
 import {
   isBillableAccount,
   newAccountBillingFields,
@@ -64,18 +68,20 @@ export async function GET(request: NextRequest) {
       // Try to extract workspaceId and show a more helpful message
       let workspaceId = '';
       let isOnboarding = false;
+      let stateUserId: string | undefined;
       try {
         if (state) {
           const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
           workspaceId = decoded.workspaceId || '';
           isOnboarding = decoded.onboarding || false;
+          stateUserId = decoded.userId || undefined;
         }
       } catch (err) {
         // error-reporting: log-only — the state blob is only read to pick a nicer
         // redirect; the error redirect below works without it
         console.error('Failed to decode state in error handler:', err);
       }
-      
+
       console.warn('Facebook OAuth: pages_read_engagement scope error (scope is disabled in app):', {
         errorCode: fbError,
         errorMessage: fbErrorMessage,
@@ -86,11 +92,17 @@ export async function GET(request: NextRequest) {
       // Redirect with a more specific error that suggests the workaround
       const redirectUrl = isOnboarding
         ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=facebook_invalid_scope`
-        : workspaceId 
+        : workspaceId
           ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=facebook_invalid_scope`
           : `${process.env.APP_URL}/home?error=facebook_invalid_scope`;
-      
-      return NextResponse.redirect(redirectUrl);
+
+      return redirectWithConnectFailure({
+        userId: stateUserId,
+        workspaceId: workspaceId || undefined,
+        platform: 'facebook',
+        reason: 'facebook_invalid_scope',
+        redirectUrl,
+      });
     }
     
     // Other errors - handle normally
@@ -106,18 +118,20 @@ export async function GET(request: NextRequest) {
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
     let isOnboarding = false;
+    let stateUserId: string | undefined;
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
         workspaceId = decoded.workspaceId || '';
         isOnboarding = decoded.onboarding || false;
+        stateUserId = decoded.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer
       // redirect; the error redirect below works without it
       console.error('Failed to decode state in error handler:', err);
     }
-    
+
     // Handle specific Facebook error codes
     let redirectErrorCode = 'facebook_auth_failed';
     if (errorReason === 'user_denied' || fbError === 'user_denied') {
@@ -125,14 +139,20 @@ export async function GET(request: NextRequest) {
     } else if (fbErrorMessage?.toLowerCase().includes('invalid scope')) {
       redirectErrorCode = 'facebook_invalid_scope';
     }
-    
+
     const redirectUrl = isOnboarding
       ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${redirectErrorCode}`
-      : workspaceId 
+      : workspaceId
         ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${redirectErrorCode}`
         : `${process.env.APP_URL}/home?error=${redirectErrorCode}`;
-    
-    return NextResponse.redirect(redirectUrl);
+
+    return redirectWithConnectFailure({
+      userId: stateUserId,
+      workspaceId: workspaceId || undefined,
+      platform: 'facebook',
+      reason: redirectErrorCode,
+      redirectUrl,
+    });
   }
 
   if (!code || !state) {
@@ -306,12 +326,26 @@ export async function GET(request: NextRequest) {
     // Facebook handles page selection in their OAuth screen, so we save all returned pages directly
     const isOnboarding = stateData.onboarding || false;
     
-    // If no pages were returned, redirect with error
+    // No pages came back. Two different situations wear the same shape here,
+    // and telling the user the wrong one is what made this a dead end:
+    //
+    //   - We asked for the plain page scopes (the default) and this user's page
+    //     is owned by a Business portfolio, so /me/accounts cannot see it. The
+    //     fix is to ask again WITH `business_management`, which is a link, not
+    //     a lecture.
+    //   - We already asked with business access and still got nothing. This
+    //     user genuinely has no page, and "try again" would be a loop.
     if (pages.length === 0) {
-      const redirectUrl = isOnboarding
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_facebook_pages`
-        : `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_facebook_pages`;
-      return NextResponse.redirect(redirectUrl);
+      const errorCode = stateData.businessAccess
+        ? 'no_facebook_pages'
+        : 'no_facebook_pages_retry_business';
+      return redirectWithConnectFailure({
+        userId,
+        workspaceId,
+        platform: 'facebook',
+        reason: errorCode,
+        redirectUrl: `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorCode}`,
+      });
     }
 
     // Check account limit before saving
@@ -521,24 +555,16 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
     await reportSocialCallbackError({ error: error, platform: 'facebook', stage: 'callback' });
-    // Try to extract workspaceId from state for better error redirect
+    // One decode, not the two identical ones this used to run back to back.
     let workspaceId = '';
+    let isOnboarding = false;
+    let stateUserId: string | undefined;
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
         workspaceId = decoded.workspaceId || '';
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    // Try to get onboarding flag from state for better error redirect
-    let isOnboarding = false;
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
         isOnboarding = decoded.onboarding || false;
+        stateUserId = decoded.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer
@@ -551,6 +577,15 @@ export async function GET(request: NextRequest) {
       : workspaceId 
         ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
         : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers, deliberately: `reportSocialCallbackError` above files the
+    // $exception with a stack because our code threw, and this counts the
+    // outcome in the connect funnel alongside every other way it can fail.
+    return redirectWithConnectFailure({
+      userId: stateUserId,
+      workspaceId: workspaceId || undefined,
+      platform: 'facebook',
+      reason: 'connection_failed',
+      redirectUrl,
+    });
   }
 }

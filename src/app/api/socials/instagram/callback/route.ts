@@ -3,8 +3,12 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
-import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
-import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
+import {
+  captureSocialConnected,
+  captureSocialConnectFailed,
+  redirectWithConnectFailure,
+  reportSocialCallbackError,
+} from '@/lib/social-connect-analytics';
 import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
@@ -23,10 +27,12 @@ export async function GET(request: NextRequest) {
     
     // Decode state to get workspaceId for better error redirect
     let workspaceId = '';
+    let stateUserId: string | undefined;
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
         workspaceId = decoded.workspaceId || '';
+        stateUserId = decoded.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer
@@ -57,7 +63,13 @@ export async function GET(request: NextRequest) {
       ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorMessage}`
       : `${process.env.APP_URL}/home?error=${errorMessage}`;
     
-    return NextResponse.redirect(redirectUrl);
+    return redirectWithConnectFailure({
+      userId: stateUserId,
+      workspaceId: workspaceId || undefined,
+      platform: 'instagram',
+      reason: errorMessage,
+      redirectUrl,
+    });
   }
 
   if (!code || !state) {
@@ -418,10 +430,12 @@ export async function GET(request: NextRequest) {
     await reportSocialCallbackError({ error: error, platform: 'instagram', stage: 'callback' });
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
+    let catchUserId: string | undefined;
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
         workspaceId = decoded.workspaceId || '';
+        catchUserId = decoded.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer
@@ -434,7 +448,15 @@ export async function GET(request: NextRequest) {
       // put untranslated internal text in front of the user.
       ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
       : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers — see facebook/callback for why the $exception and the funnel
+    // event are not alternatives.
+    return redirectWithConnectFailure({
+      userId: catchUserId,
+      workspaceId: workspaceId || undefined,
+      platform: 'instagram',
+      reason: 'connection_failed',
+      redirectUrl,
+    });
   }
 }
 
