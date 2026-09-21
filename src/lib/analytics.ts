@@ -234,6 +234,17 @@ export const activation = {
     trackEvent(EVENTS.POST_CREATED, properties)
   },
 
+  // The user asked for the platform grid. `source` is the affordance that sent
+  // them — the connections topbar, the billing strip's "Add another account",
+  // or the sidebar widget, which arrives as a navigation rather than a click.
+  //
+  // This is the denominator `social_connect_started` never had. Without it a
+  // user who reached for the picker and picked nothing is indistinguishable
+  // from one who never looked for it.
+  socialPickerReached: (source: 'topbar' | 'billing_strip' | 'sidebar') => {
+    trackEvent(EVENTS.SOCIAL_PICKER_REACHED, { source })
+  },
+
   // The MCP install handoff. `method` is the InstallMethod kind — `deeplink`,
   // `deeplink-copy`, `command`, `paste-url`, `paste-config` — so the funnel can
   // tell a one-click path from a copy-and-paste-into-someone-else's-settings

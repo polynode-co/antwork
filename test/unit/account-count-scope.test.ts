@@ -64,7 +64,7 @@ describe('the strip does not offer a jump to something already on screen', () =>
     // visible at once, and the click did nothing observable.
     expect(PAGE).toContain('IntersectionObserver')
     expect(PAGE).toContain("document.getElementById('add-account')")
-    expect(PAGE).toContain('onAdd={pickerVisible ? undefined : goToPicker}')
+    expect(PAGE).toContain("onAdd={pickerVisible ? undefined : () => goToPicker('billing_strip')}")
     expect(BILLING_BAR).toContain('{onAdd && (')
   })
 

@@ -21,6 +21,7 @@ import {
   type PickerPlatform,
 } from '@/components/connections/account-picker-modal'
 import { RaisedButton } from '@/components/ui/raised-button'
+import { activation } from '@/lib/analytics'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 
@@ -162,15 +163,53 @@ export default function ConnectionsPage() {
   // the MCP client poll re-renders this page every few seconds, which kills an
   // animation in flight. Measured both; an instant jump is the only one that
   // actually moves.
+  //
+  // ...but a scroll is the whole effect only while there is somewhere to
+  // scroll. The grid is already on screen often enough — a short page, a
+  // settled AI step, a user who has scrolled — that "take you to the choice"
+  // degrades into a button that does nothing, and the topbar's cannot opt out
+  // of that the way the billing strip does by hiding: it is this page's
+  // primary action and the only one a new account sees above the fold. So the
+  // click ends in two things that land whether or not the scroll moved.
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const goToPicker = () => {
+  const flashTimer = useRef<number | null>(null)
+  const goToPicker = (source: 'topbar' | 'billing_strip' | 'sidebar') => {
     const scroller = scrollerRef.current
     const target = document.getElementById('add-account')
     if (!scroller || !target) return
+
+    activation.socialPickerReached(source)
+
     const offset =
       target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
     scroller.scrollTop = Math.max(0, offset - scroller.clientHeight / 2 + target.offsetHeight / 2)
+
+    // Focus first, and it is the half that is not decoration: until now this
+    // was a mouse-only control. A keyboard or screen-reader user pressed the
+    // page's primary button, the focus ring stayed on it, and nothing was
+    // announced — the grid it points at was reachable only by tabbing past
+    // everything between. `#add-account` carries `tabIndex={-1}` for this.
+    // `preventScroll` because the line above already chose the position.
+    target.focus({ preventScroll: true })
+
+    const flash = ['ring-2', 'ring-flame', 'ring-offset-4', 'ring-offset-paper', 'rounded-[6px]']
+    target.classList.add(...flash, 'transition-shadow', 'duration-300')
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current)
+    flashTimer.current = window.setTimeout(() => {
+      target.classList.remove(...flash)
+      flashTimer.current = null
+    }, 900)
   }
+
+  // A flash in flight outlives this component on a fast navigation away, and
+  // the callback then writes classes to a detached node. Harmless, but the
+  // timer is ours.
+  useEffect(
+    () => () => {
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current)
+    },
+    []
+  )
 
   /**
    * The sidebar's own "Add account" widget lands here with `?addAccount=1`
@@ -188,7 +227,7 @@ export default function ConnectionsPage() {
     if (addAccountHandledRef.current || addAccountParam !== '1') return
     if (loading || !currentWorkspace || !document.getElementById('add-account')) return
     addAccountHandledRef.current = true
-    goToPicker()
+    goToPicker('sidebar')
     const params = new URLSearchParams(window.location.search)
     params.delete('addAccount')
     const search = params.toString()
@@ -313,7 +352,7 @@ export default function ConnectionsPage() {
             </Link>
             <RaisedButton
               variant="primary"
-              onClick={goToPicker}
+              onClick={() => goToPicker('topbar')}
               className="gap-2 px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
@@ -387,7 +426,7 @@ export default function ConnectionsPage() {
                   maxAccounts={billing.maxAccounts}
                   allowance={allowance}
                   workspaceCount={workspaces.length}
-                  onAdd={pickerVisible ? undefined : goToPicker}
+                  onAdd={pickerVisible ? undefined : () => goToPicker('billing_strip')}
                 />
               )
             }

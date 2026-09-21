@@ -752,9 +752,17 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-3">
         {tSection('add')}
       </p>
+      {/* `tabIndex={-1}`: the grid is not interactive itself — every tile inside
+          is its own button — but it has to be focusable for the two "Connect
+          account" controls that scroll here to land focus on it. That is what
+          makes them work with a keyboard, and what announces the grid instead
+          of moving the viewport in silence. `outline-none` because the ring
+          flash those controls add is the visible affordance; a focus outline on
+          a div nobody tabbed to reads as a rendering artefact. */}
       <div
         id="add-account"
-        className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-4 scroll-mt-24"
+        tabIndex={-1}
+        className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-4 scroll-mt-24 outline-none"
       >
         {PLATFORM_ORDER.map((platform) => (
           <SocialIconButton

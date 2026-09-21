@@ -90,6 +90,22 @@ export const EVENTS = {
   // started >> connected means the consent screen is the wall. started ≈ 0 means
   // the button is. The callbacks were verified not to be throwing, so this is
   // the only remaining way to tell them apart.
+  // The step before `social_connect_started`, and the one that tells the two
+  // readings of `started ≈ 0` apart.
+  //
+  // That comment below says a near-zero `started` means "the button is the
+  // wall", but it cannot say WHICH wall: a user who never found the platform
+  // grid and a user who found it and did not pick a platform both emit
+  // nothing. On 2026-09-19 a signup clicked the topbar's Connect
+  // account 4s after landing, never emitted `social_connect_started`, and
+  // left 6s later; the only trace was $autocapture, and the funnel showed the
+  // same shape it would have shown had they never clicked at all.
+  //
+  // Named for the product fact, not the button — `source` carries which of
+  // the three affordances was used, so a redesign that moves them does not
+  // rename the event. Symmetric with `account_paywall_reached`: step zero of
+  // its funnel, fired before the user has committed to anything.
+  SOCIAL_PICKER_REACHED: 'social_picker_reached',
   SOCIAL_CONNECT_STARTED: 'social_connect_started',
   // Emitted by the OAuth callback that writes the account, NOT the browser.
   // It used to fire from whichever page the browser happened to land on, and
