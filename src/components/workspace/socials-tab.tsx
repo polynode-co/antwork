@@ -193,14 +193,34 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   useEffect(() => {
     const success = searchParams.get('success');
     const error = searchParams.get('error');
+    const notice = searchParams.get('notice');
 
-    const paramsKey = `${success || ''}_${error || ''}`;
+    const paramsKey = `${success || ''}_${error || ''}_${notice || ''}`;
 
-    if (paramsKey === processedParamsRef.current || (!success && !error)) {
+    if (paramsKey === processedParamsRef.current || (!success && !error && !notice)) {
       return;
     }
 
     processedParamsRef.current = paramsKey;
+
+    // A duplicate OAuth callback. Not a failure and deliberately not routed
+    // through the error switch below: the sibling delivery of the same callback
+    // is what owns the outcome, and on 2026-09-20 it finished 850ms AFTER the
+    // losing one had already redirected the browser here. So the account can be
+    // absent from the list this render and present the next — hence an info
+    // toast rather than silence, and a second load rather than trusting the
+    // first.
+    if (notice === 'connect_duplicate') {
+      const cleanParams = new URLSearchParams(window.location.search);
+      cleanParams.delete('notice');
+      const cleanSearch = cleanParams.toString();
+      window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+
+      toast.info(tErrorToasts('connectDuplicate'), { duration: 6000 });
+      loadSocialAccounts();
+      const settle = setTimeout(() => loadSocialAccounts(), 2000);
+      return () => clearTimeout(settle);
+    }
 
     if (success) {
       const cleanParams = new URLSearchParams(window.location.search);

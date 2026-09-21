@@ -16,6 +16,11 @@ import {
   provisionPaidAccount,
   reconnectRequiresPayment,
 } from '@/lib/socials/provision-over-allowance';
+import {
+  TokenExchangeError,
+  isTokenExchangeError,
+  respondToTokenExchangeFailure,
+} from '@/lib/socials/token-exchange-failure';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,7 +121,21 @@ export async function GET(request: NextRequest) {
     }
 
     // Exchange code for access token
-    const tokenResponse = await exchangeCodeForToken(code);
+    let tokenResponse: ThreadsTokenResponse;
+    try {
+      tokenResponse = await exchangeCodeForToken(code);
+    } catch (exchangeError) {
+      if (isTokenExchangeError(exchangeError)) {
+        return respondToTokenExchangeFailure({
+          status: exchangeError.status,
+          body: exchangeError.body,
+          platform: 'threads',
+          userId,
+          workspaceId,
+        });
+      }
+      throw exchangeError;
+    }
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
@@ -275,9 +294,9 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error('Token exchange failed:', errorText);
-    throw new Error(`Token exchange failed: ${response.statusText}`);
+    // Carries the provider's own words to the call site, which is the only
+    // place that can classify them and redirect. See TokenExchangeError.
+    throw new TokenExchangeError(response.status, await response.text());
   }
 
   const shortLivedTokenData = await response.json();

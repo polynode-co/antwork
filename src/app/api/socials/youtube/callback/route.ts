@@ -11,6 +11,7 @@ import {
   gateReconnect,
   provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
+import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 
 const adminDb = getAdminDb();
 
@@ -78,11 +79,13 @@ export async function GET(request: NextRequest) {
     });
 
     if (!tokenResponse.ok) {
-      const errorData = await tokenResponse.text();
-      console.error('YouTube token exchange failed:', errorData);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=token_exchange_failed`
-      );
+      return respondToTokenExchangeFailure({
+        status: tokenResponse.status,
+        body: await tokenResponse.text(),
+        platform: 'youtube',
+        userId,
+        workspaceId,
+      });
     }
 
     const tokenData = await tokenResponse.json();

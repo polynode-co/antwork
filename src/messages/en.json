@@ -4749,6 +4749,7 @@
         "noFacebookPagesRetryAction": "Try with business access",
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
+        "connectDuplicate": "That connection was already being set up in another tab. Your accounts are up to date below.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
         "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade to connect more accounts.",
         "socialAccountCeilingReached": "You've reached {ceiling} connected accounts, the most a self-serve account can hold. Get in touch and we'll set the rest up with you.",

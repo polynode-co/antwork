@@ -19,6 +19,7 @@ import {
 } from '@/lib/socials/account-billing';
 import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
+import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 
 const adminDb = getAdminDb();
 
@@ -193,9 +194,13 @@ export async function GET(request: NextRequest) {
     });
 
     if (!tokenResponse.ok) {
-      const errorData = await tokenResponse.text();
-      console.error('Token exchange failed:', errorData);
-      throw new Error('Token exchange failed');
+      return respondToTokenExchangeFailure({
+        status: tokenResponse.status,
+        body: await tokenResponse.text(),
+        platform: 'facebook',
+        userId,
+        workspaceId,
+      });
     }
 
     const tokenData = await tokenResponse.json();

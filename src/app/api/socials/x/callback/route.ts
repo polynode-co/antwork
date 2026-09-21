@@ -8,6 +8,7 @@ import { newAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
+import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure'
 
 const adminDb = getAdminDb()
 
@@ -70,9 +71,13 @@ export async function GET(request: NextRequest) {
     })
 
     if (!tokenResp.ok) {
-      const txt = await tokenResp.text()
-      console.error('X token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${stateData.workspaceId}/connections?error=token_exchange_failed`)
+      return respondToTokenExchangeFailure({
+        status: tokenResp.status,
+        body: await tokenResp.text(),
+        platform: 'x',
+        userId: stateData.userId,
+        workspaceId: stateData.workspaceId,
+      })
     }
 
     const tokenData = await tokenResp.json() as {
