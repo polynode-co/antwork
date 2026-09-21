@@ -86,6 +86,29 @@ describe('classifyChannel', () => {
     expect(at('$direct', { utmSource: 'newsletter-week-12' })).toBe('referral')
   })
 
+  it('keeps a tagged directory listing out of social', () => {
+    // `producthunt.com` is in SOCIAL_HOSTS, so before `utm_medium=referral` was
+    // handled this returned 'social'
+    // for a directory. Any listing hosted on a social,
+    // search or email host had the same trap.
+    expect(at('www.producthunt.com', { utmMedium: 'referral', utmSource: 'producthunt' })).toBe('referral')
+    expect(at('$direct', { utmMedium: 'referral', utmSource: 'uneed' })).toBe('referral')
+    expect(at('www.uneed.best', { utmMedium: 'referral', utmSource: 'uneed' })).toBe('referral')
+  })
+
+  it('lets an AI assistant outrank our own referral tag', () => {
+    // The assistant is the acquisition; the listing it cited is just the page
+    // it happened to find. Collapsing this into referral hides the channel
+    // it came through.
+    expect(at('chatgpt.com', { utmMedium: 'referral', utmSource: 'glama' })).toBe('ai_assistant')
+  })
+
+  it('still calls an untagged social referrer social', () => {
+    // The new rule keys on the tag, so inference is untouched without one.
+    expect(at('www.producthunt.com')).toBe('social')
+    expect(at('www.linkedin.com')).toBe('social')
+  })
+
   it('is case and prefix insensitive', () => {
     expect(at('WWW.LinkedIn.COM')).toBe('social')
     expect(at('  ChatGPT.com  ')).toBe('ai_assistant')

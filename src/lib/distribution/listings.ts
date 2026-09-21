@@ -1,0 +1,140 @@
+/**
+ * Every place Antwork is listed, and the tagged URL each one points at.
+ *
+ *
+ * The tagged URL is DERIVED from `id`, never stored, so a listing cannot carry
+ * a `utm_source` this file does not know about. That matters because the whole
+ * point of tagging is the read-back: `classifyChannel` has to resolve what we
+ * submit, and `distribution-ledger.test.ts` asserts the round-trip.
+ */
+
+/**
+ * The site origin.
+ *
+ * Deliberately a local constant rather than an import of `siteConfig` from
+ * `@/lib/seo`: that module imports THIS one for its `sameAs` set, and a cycle
+ * between the two is a fragility nobody needs for one string. The test asserts
+ * the two agree, which is the same guarantee without the edge.
+ */
+const SITE_ORIGIN = 'https://antwork.io'
+
+export type ListingStatus = 'live' | 'pending' | 'not-submitted' | 'rejected'
+
+export type ListingKind =
+  | 'mcp-registry'
+  | 'product-directory'
+  | 'app-store'
+  | 'awesome-list'
+
+export type Listing = {
+  /**
+   * Slug, and ALSO the `utm_source` value. One field rather than two so the
+   * ledger and the analytics read-back cannot disagree.
+   */
+  id: string
+  name: string
+  kind: ListingKind
+  /** The antwork.io path this listing sends people to. */
+  landingPath: string
+  /** Our page on their site. `null` when not submitted, or not yet recorded. */
+  profileUrl: string | null
+  /** ISO date, or `null` if it predates this ledger and nobody wrote it down. */
+  submittedAt: string | null
+  status: ListingStatus
+  /** Can we edit the listing? Decides whether a wrong URL is fixable. */
+  ours: boolean
+  /** Does the URL we got in there carry UTM? */
+  tagged: boolean
+  notes: string
+}
+
+/**
+ * Landing-page choice, measured rather than assumed.
+ *
+ * point at `/docs/*` are historical and not ours to change.
+ */
+export const LISTINGS: readonly Listing[] = [
+  {
+    id: 'mcp-registry',
+    name: 'Official MCP registry',
+    landingPath: '/',
+    profileUrl: 'https://registry.modelcontextprotocol.io/v0/servers?search=io.antwork/social',
+    status: 'live',
+  },
+  {
+    id: 'glama',
+    name: 'Glama',
+    landingPath: '/',
+    profileUrl: 'https://glama.ai/mcp/connectors/io.antwork/social',
+    status: 'live',
+  },
+  {
+    id: 'smithery',
+    name: 'Smithery',
+    landingPath: '/',
+    profileUrl: 'https://smithery.ai/servers/iker-gonzalez/antwork',
+    status: 'live',
+  },
+  {
+    id: 'mcpservers-org',
+    name: 'mcpservers.org',
+    landingPath: '/docs/mcp',
+    profileUrl: 'https://mcpservers.org/servers/antwork-io-docs-mcp',
+    status: 'live',
+  },
+  {
+    id: 'clawhub',
+    name: 'ClawHub',
+    profileUrl: null,
+    status: 'live',
+  },
+  {
+    id: 'uneed',
+    name: 'Uneed',
+    landingPath: '/',
+    profileUrl: 'https://www.uneed.best/tool/antwork',
+    status: 'live',
+  },
+  {
+    id: 'producthunt',
+    name: 'Product Hunt',
+    landingPath: '/',
+    profileUrl: null,
+    status: 'live',
+  },
+  {
+    id: 'tensorblock-awesome',
+    name: 'TensorBlock/awesome-mcp-servers',
+    landingPath: '/docs/mcp',
+    profileUrl: 'https://github.com/TensorBlock/awesome-mcp-servers/blob/main/docs/social-media--content-platforms.md',
+    status: 'live',
+  },
+]
+
+/**
+ * The URL to hand a directory.
+ *
+ * `utm_medium=referral` is what `classifyChannel` keys on to keep these out of
+ * `social` — `producthunt.com` sits in that classifier's SOCIAL_HOSTS list, so
+ * an untagged or differently-tagged listing link is filed as the one channel
+ */
+export function listingUrl(entry: Pick<Listing, 'id' | 'landingPath'>): string {
+  const [path, existingQuery] = entry.landingPath.split('?')
+  const params = new URLSearchParams(existingQuery)
+  params.set('utm_source', entry.id)
+  params.set('utm_medium', 'referral')
+  return `${SITE_ORIGIN}${path}?${params.toString()}`
+}
+
+/**
+ * Live listings as schema.org `sameAs` candidates.
+ *
+ * These are OUTBOUND profile URLs and must never be the tagged inbound ones:
+ * `sameAs` names other profiles of this entity, so pointing it back at our own
+ * campaign-tagged homepage would be both wrong and crawler-visible noise.
+ */
+export function listingProfiles(): string[] {
+  return LISTINGS.filter((l) => l.status === 'live' && l.profileUrl).map((l) => l.profileUrl as string)
+}
+
+export { SITE_ORIGIN as LISTING_SITE_ORIGIN }

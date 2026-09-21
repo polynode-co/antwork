@@ -1,5 +1,7 @@
 // SEO configuration and metadata for the application
 
+import { listingProfiles } from "@/lib/distribution/listings"
+
 export const siteConfig = {
   name: "Antwork",
   url: "https://antwork.io",
@@ -264,8 +266,15 @@ export const organizationStructuredData = (locale: string = 'en') => {
     "logo": siteConfig.ogImage,
     "description": localeConfig.description,
     "inLanguage": locale === 'es' ? 'es' : 'en',
+    // Every directory that lists Antwork is a profile of this entity on another
+    // site, which is exactly what `sameAs` is for. It is also the cheapest
+    // corroboration signal available against the six other companies trading as
+    // Antwork — and it is the same set the AI-assistant channel is won on, since
+    // an assistant recommends what it can cite. Sourced from the distribution
+    // ledger so a new listing lands here by being recorded, not by remembering.
     "sameAs": [
       siteConfig.links.twitter,
+      ...listingProfiles(),
     ],
     // Named by `@id` rather than inlined, so the Person emitted on /about and
     // this reference are one node in the graph instead of two similar ones.

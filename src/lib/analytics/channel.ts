@@ -181,6 +181,23 @@ export function classifyChannel(inputs: ChannelInputs): Channel {
   // webmail and the assistant have to be resolved first or Gmail on the web
   // becomes organic search too.
   if (matches(domain, AI_HOSTS)) return 'ai_assistant';
+
+  // A directory listing we tagged ourselves. Deliberately NOT in the explicit-tag
+  // block at the top, because that block runs before the referrer is resolved and
+  // this one must lose to two things above it:
+  //
+  //   - `ai_assistant`, just above. If an assistant cites our tagged listing URL,
+  //     the assistant is the acquisition, not the directory. Folding that into
+  //     referral is exactly what the AI_HOSTS comment warns against.
+  //   - `internal`, further up. Our own host with a stray tag is still a walk
+  //     across the app.
+  //
+  // It has to beat SOCIAL_HOSTS below, which is the bug it fixes: `producthunt.com`
+  // is in that list, so a tagged Product Hunt click was returning `social` — the
+  // social channel — instead of referral. Same trap for any
+  // listing hosted on a social, search or email host.
+  if (medium === 'referral') return 'referral';
+
   if (matches(domain, EMAIL_HOSTS)) return 'email';
   if (matches(domain, SOCIAL_HOSTS)) return 'social';
   if (matches(domain, SEARCH_HOSTS)) return 'organic_search';

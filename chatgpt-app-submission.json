@@ -1,0 +1,548 @@
+{
+  "$schema": "https://developers.openai.com/apps-sdk/schemas/chatgpt-app-submission.v1.json",
+  "schema_version": 1,
+  "app_info": {
+    "display_name": "Antwork",
+    "subtitle": "Schedule and publish posts",
+    "description": "Antwork lets people run their social media presence from inside ChatGPT. It connects LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, and Pinterest accounts to a workspace, then drafts posts that match the voice of the account's own recent posts, attaches images or video, schedules them for a chosen time or publishes them immediately, and reports back on engagement. Typical workflows are drafting and publishing a single post, planning and scheduling a week of content across accounts, attaching media from the chat or the workspace library, reviewing the content calendar, and checking which published posts performed best.",
+    "category": "PRODUCTIVITY"
+  },
+  "tools": {
+    "whoami": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Returns the authenticated user's own profile and plan details without writing anything.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "list_workspaces": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lists the workspaces the user already belongs to and creates or changes nothing.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "set_default_workspace": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Persists a default-workspace preference on the user's own record so later calls resolve without an explicit id.",
+        "open_world_justification": "Operates only inside the user's private Antwork workspace and does not change any publicly visible or third-party state.",
+        "destructive_justification": "Only overwrites a single preference field that the user can set again at any time."
+      }
+    },
+    "create_workspace": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Creates a new private workspace document owned by the caller.",
+        "open_world_justification": "Operates only inside the user's private Antwork workspace and does not change any publicly visible or third-party state.",
+        "destructive_justification": "Only adds a new workspace and never removes or overwrites an existing one."
+      }
+    },
+    "list_posts": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads recent posts from the workspace and returns them without modifying any of them.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "list_social_accounts": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads the workspace's connected social accounts and their health status without changing any connection.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "disconnect_social_account": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Marks a connected social account inactive and clears its stored platform tokens.",
+        "open_world_justification": "Revokes Antwork's own stored access locally and does not delete or alter anything on the social platform itself.",
+        "destructive_justification": "Removes the stored access tokens for the account, so the user must run the OAuth connect flow again to restore posting."
+      }
+    },
+    "get_connection_urls": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Returns per-platform OAuth connect links and the current connection state; the short-lived signed link token it mints is stateless and stores nothing.",
+        "open_world_justification": "Builds links to Antwork's own connect routes and does not itself contact or change any third-party system.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "fetch_platform_posts": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Only reads the account's own already-published posts from the social platform's API and stores nothing.",
+        "open_world_justification": "Calls third-party social platform APIs to read public post data, but sends, publishes, or changes nothing there.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_workspace_settings": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads the workspace name, timezone, posting schedule, and connected accounts without changing them.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_post_context": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads workspace identity and the target account's recent posts and metrics to inform drafting, writing nothing back.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_performance": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads stored engagement metrics per published post and returns them as a table.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "refresh_post_metrics": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Fetches live engagement counts from each platform and writes the refreshed numbers onto the stored post records.",
+        "open_world_justification": "Reads current engagement counts from third-party social platform APIs without posting, editing, or removing anything there.",
+        "destructive_justification": "Only overwrites cached metric counters, which are re-fetchable at any time."
+      }
+    },
+    "get_engagement_history": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads stored per-day engagement history for the workspace and returns it unchanged.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_post": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads a single post with its aggregated and per-platform metrics and returns it unchanged.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_post_history": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads the stored per-day metric history for one post without modifying it.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_optimal_posting_times": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads the workspace's configured timezone and preferred posting windows without changing them.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "create_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Creates a new post record in draft status in the user's private workspace.",
+        "open_world_justification": "Saves a draft only; nothing reaches a social platform until publish_post or schedule_post is called.",
+        "destructive_justification": "Only adds a new draft and never deletes or overwrites an existing post."
+      }
+    },
+    "update_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Updates the text, media, target account, or schedule of an existing post record.",
+        "open_world_justification": "Edits a stored post in the private workspace and does not push the change to a social platform.",
+        "destructive_justification": "Overwrites only the fields explicitly passed on a post the user selected, and the post itself is retained."
+      }
+    },
+    "delete_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Soft-deletes the post record and cancels any pending scheduled publish task.",
+        "open_world_justification": "When delete_from_platforms is set, it also removes the already-published post from the social platform, which changes publicly visible state.",
+        "destructive_justification": "Removes the post from the workspace and, on request, deletes the live post on the platform, which cannot be recovered."
+      }
+    },
+    "publish_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Publishes the stored draft to its target social account and writes the resulting platform ids and status back onto the post.",
+        "open_world_justification": "Posts the content to a third-party social platform, where it becomes publicly visible.",
+        "destructive_justification": "Publishing is immediate and cannot be undone from within the app once the platform has accepted the post."
+      }
+    },
+    "schedule_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Sets the post's scheduled time and enqueues a Cloud Task that will publish it automatically.",
+        "open_world_justification": "Commits the post to be published to a third-party social platform at the scheduled time, where it becomes publicly visible.",
+        "destructive_justification": "Arms an automatic publish that will make the content public unless the user cancels or deletes the post beforehand."
+      }
+    },
+    "retry_failed_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Re-attempts publication of a post whose previous publish failed and updates its status.",
+        "open_world_justification": "Sends the content to the third-party social platform again, where a successful attempt becomes publicly visible.",
+        "destructive_justification": "A successful retry publishes irreversibly, and it can duplicate content if the earlier attempt actually reached the platform."
+      }
+    },
+    "comment_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Creates a new comment or reply on a LinkedIn post under the connected account.",
+        "open_world_justification": "Publishes a comment on LinkedIn, where it is visible to that post's audience.",
+        "destructive_justification": "The comment is posted publicly under the user's identity and cannot be removed through this app."
+      }
+    },
+    "duplicate_post": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Copies an existing post into a new draft, optionally retargeted to a different account.",
+        "open_world_justification": "Creates a private draft only and publishes nothing.",
+        "destructive_justification": "Only creates a new draft and leaves the source post untouched."
+      }
+    },
+    "list_media": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lists media items already in the workspace library without altering them.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "attach_media": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Sets the media attached to an existing post by updating that post's media field.",
+        "open_world_justification": "Changes only the stored draft in the private workspace.",
+        "destructive_justification": "Replaces the post's media list, and the underlying media items stay in the library."
+      }
+    },
+    "attach_chatgpt_file": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Stores a file the user attached in ChatGPT into the workspace media library and can attach it to a draft.",
+        "open_world_justification": "Writes the file to Antwork's own private storage and publishes nothing.",
+        "destructive_justification": "Only adds a new media item and optionally updates one draft's media list."
+      }
+    },
+    "upload_media": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Downloads a file from a public HTTPS URL and adds it to the workspace media library.",
+        "open_world_justification": "Reads a user-supplied public URL to fetch the file but writes nothing to any external system.",
+        "destructive_justification": "Only adds a new media item to the library."
+      }
+    },
+    "upload_media_inline": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Writes uploaded file bytes into the workspace media library; called by the embedded iframes, which cannot reach an HTTP endpoint under the host CSP.",
+        "open_world_justification": "Stores the bytes in Antwork's own private storage and publishes nothing.",
+        "destructive_justification": "Only adds a new media item to the library."
+      }
+    },
+    "report_ui_error": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Forwards a rendering error from an embedded iframe to the error-tracking backend and changes no user or workspace data; it is inert unless called by the iframe bridge.",
+        "open_world_justification": "Emits an internal diagnostic record and does not write to any public or user-facing external system.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "request_upload_url": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Mints a short-lived signed URL for a direct upload to the workspace's own storage bucket.",
+        "open_world_justification": "Issues a credential scoped to Antwork's own private storage and creates nothing publicly visible.",
+        "destructive_justification": "Only returns a time-limited upload URL and modifies no existing data."
+      }
+    },
+    "register_uploaded_media": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Validates a completed signed upload and records the resulting media item in the workspace library.",
+        "open_world_justification": "Registers the file in Antwork's own private storage and publishes nothing.",
+        "destructive_justification": "Only adds a new media item and optionally attaches it to one draft."
+      }
+    },
+    "get_media": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads a single media item's metadata and preview without modifying it.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "delete_media": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Removes a media item from the workspace library.",
+        "open_world_justification": "Deletes from Antwork's own private storage only and changes nothing on any social platform.",
+        "destructive_justification": "The media item is removed from the library and cannot be restored from within the app."
+      }
+    },
+    "search_posts": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Filters stored posts by keyword, status, platform, or date range and returns matches unchanged.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "get_calendar": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads scheduled and published posts in a date range and renders them as a calendar view.",
+        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
+      }
+    },
+    "update_workspace_identity": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Overwrites the workspace's name, website, and logo used to inform drafting.",
+        "open_world_justification": "Changes only private workspace metadata and publishes nothing.",
+        "destructive_justification": "Overwrites the previous identity values, and the prior values are not retained."
+      }
+    },
+    "update_workspace_settings": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Overwrites the workspace timezone and preferred posting-time schedule.",
+        "open_world_justification": "Changes only private workspace configuration and publishes nothing.",
+        "destructive_justification": "Overwrites the previous schedule and timezone, and the prior values are not retained."
+      }
+    }
+  },
+  "test_cases": [
+    {
+      "description": "Draft a post in the account's own voice and publish it immediately.",
+      "user_prompt": "Draft a LinkedIn post about launching our new scheduling feature and publish it.",
+      "file_attachment_urls": null,
+      "tools_triggered": "get_post_context, create_post, publish_post",
+      "expected_output": "Returns a draft that matches the account's recent writing style, then confirms the post was published with its live platform link.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Schedule a draft for a specific future time rather than publishing now.",
+      "user_prompt": "Write a post for my X account about our office move and schedule it for Thursday at 9am.",
+      "file_attachment_urls": null,
+      "tools_triggered": "get_post_context, create_post, schedule_post",
+      "expected_output": "Confirms the post was saved as a draft and scheduled for the requested time in the workspace timezone.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Attach a file the user uploaded in the chat to a draft post.",
+      "user_prompt": "Add this image to my draft and update the caption to mention the product name.",
+      "file_attachment_urls": null,
+      "tools_triggered": "list_posts, attach_chatgpt_file, update_post",
+      "expected_output": "Stores the attached file in the media library, attaches it to the selected draft, and shows the updated post preview.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Review what is already scheduled before adding more content.",
+      "user_prompt": "What do I have scheduled over the next two weeks?",
+      "file_attachment_urls": null,
+      "tools_triggered": "get_calendar",
+      "expected_output": "Renders the scheduled and published posts for that date range in a calendar view, with per-account detail.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Report on engagement and identify the best performing content.",
+      "user_prompt": "Which of my posts got the most engagement in the last 30 days?",
+      "file_attachment_urls": null,
+      "tools_triggered": "get_performance, get_post",
+      "expected_output": "Ranks published posts by engagement for the period and returns detail on the top performer.",
+      "expected_output_url": null
+    }
+  ],
+  "negative_test_cases": [
+    {
+      "description": "Do not trigger for reading or replying to a personal inbox.",
+      "user_prompt": "Reply to the email from my accountant and tell her the invoice is paid.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "The app should not be invoked because it manages social media posts and has no access to email.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Do not trigger for paid advertising, which is adjacent but out of scope.",
+      "user_prompt": "Set up a $500 LinkedIn ad campaign targeting product managers in Spain.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "The app should not be invoked because it publishes organic posts and cannot create or fund ad campaigns.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Do not trigger for general writing help with no account or publishing intent.",
+      "user_prompt": "Explain the difference between reach and impressions on social platforms.",
+      "file_attachment_urls": null,
+      "tools_triggered": null,
+      "expected_output": "The app should not be invoked because the request is a general knowledge question with no post to draft, schedule, or measure.",
+      "expected_output_url": null
+    }
+  ]
+}
