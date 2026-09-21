@@ -102,3 +102,26 @@ Adapt the template to the actual result:
   const language = LANGUAGE_LINE[locale]
   return language ? `${body}\n\n${language}` : body
 }
+
+/**
+ * The same job in four lines, for a surface that cannot hold the long one.
+ *
+ * The welcome email is the only caller so far. An email has no copy button and
+ * no room, so this keeps the four instructions that decide whether the setup
+ * lands — the URL and transport, OAuth instead of a key, the Claude Code
+ * plugin, and verify-before-claiming — and drops the rest of the long prompt's
+ * guard rails, which exist for an agent improvising rather than following.
+ *
+ * Lines rather than one string: the email renders them with `<br />` in HTML
+ * and newlines in the plain-text part, and neither wants the other's joiner.
+ */
+export function shortSetupPromptLines(locale = 'en'): string[] {
+  const lines = [
+    'Set up Antwork in this agent.',
+    `Add ${ANTWORK_MCP_URL} as a streamable HTTP MCP server named ${ANTWORK_MCP_NAME}, then sign me in with OAuth in my browser. There is no API key.`,
+    `On Claude Code, install the plugin instead: /plugin marketplace add ${ANTWORK_PLUGIN_MARKETPLACE} then /plugin install ${ANTWORK_PLUGIN_ID}.`,
+    `Reload, then run ${SETUP_VERIFY_TOOLS[0]} and ${SETUP_VERIFY_TOOLS[1]} to confirm it works. Do not create or publish anything during setup.`,
+  ]
+  const language = LANGUAGE_LINE[locale]
+  return language ? [...lines, language] : lines
+}

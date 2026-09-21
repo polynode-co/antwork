@@ -14,6 +14,8 @@
  * on `signup_surface` rather than pretending everyone arrived through a browser.
  */
 import {
+  emailButton,
+  emailCode,
   emailMonoLabel,
   emailPanel,
   emailSignature,
@@ -21,6 +23,7 @@ import {
   escapeHtml,
 } from '../../email-layout'
 import { surfaceColors } from '../../colors'
+import { shortSetupPromptLines } from '../../mcp-setup-prompt'
 import { LIQUID_IS_MCP, liquidFirstName, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -55,6 +58,12 @@ interface WelcomeCopy {
   /** Two steps, not three: the MCP-server step is the one they just did. */
   stepsMcp: [string, string]
   noCurve: string
+  /** Primary action, per branch. Both land on `/home`, which opens Connections. */
+  cta: string
+  ctaMcp: string
+  promptLabel: string
+  /** Sits under the prompt block: what it is and where the long one lives. */
+  promptNote: string
   connectLabel: string
   reply: string
 }
@@ -81,6 +90,11 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
       'Ask your AI to create and publish a post',
     ],
     noCurve: 'That’s it. No learning curve.',
+    cta: 'Connect your social accounts',
+    ctaMcp: 'Connect a social account',
+    promptLabel: 'Paste this into your AI',
+    promptNote:
+      'That is step two in one paste. Your AI reads it, adds Antwork and walks you through the sign-in. The longer version, with a one-click copy, is on your connections page.',
     connectLabel: 'Connect your favorite AI',
     reply:
       'If you have questions or feedback, just reply to this email. I read every one.',
@@ -106,6 +120,11 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
       'Pide a tu IA que cree y publique un post',
     ],
     noCurve: 'Eso es todo. Sin curva de aprendizaje.',
+    cta: 'Conecta tus redes sociales',
+    ctaMcp: 'Conecta una red social',
+    promptLabel: 'Pega esto en tu IA',
+    promptNote:
+      'Es el paso dos en un solo pegado. Tu IA lo lee, añade Antwork y te guía en el inicio de sesión. La versión larga, con copia en un clic, está en tu página de conexiones.',
     connectLabel: 'Conecta tu IA favorita',
     reply: 'Si tienes preguntas o feedback, solo responde a este email. Leo todos.',
   },
@@ -147,6 +166,26 @@ function clientLinks(locale: 'en' | 'es'): string {
   return `<p style="margin:0;line-height:2.1;">${links}</p>`
 }
 
+/**
+ * Where both branches' buttons go. `/home` opens the workspace on Connections,
+ * which is the one screen holding both remaining steps — the social grid and
+ * the setup-prompt card — so neither branch needs its own destination.
+ */
+function homeHref(content: string): string {
+  return withUtm('https://antwork.io/home', { campaign: 'welcome', content })
+}
+
+/**
+ * The setup prompt, short enough for an email.
+ *
+ * `emailCode` is a single table cell, so the lines are joined with `<br />`
+ * rather than newlines — a `\n` in HTML is whitespace and the four
+ * instructions would render as one paragraph.
+ */
+function promptBlock(locale: 'en' | 'es'): string {
+  return emailCode(shortSetupPromptLines(locale).map(escapeHtml).join('<br />'))
+}
+
 /** `{% if mcp %}a{% else %}b{% endif %}`, decided per send rather than per template. */
 function branch(mcp: string, web: string): string {
   return `{% if ${LIQUID_IS_MCP} %}${mcp}{% else %}${web}{% endif %}`
@@ -164,10 +203,20 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
       stepsPanel(copy.steps, copy.stepsLabel)
     ),
     emailText(copy.noCurve),
-    // Only for someone who has not connected one yet. Handing an MCP-first user
-    // a row of "connect your AI" links is telling them to do the thing that put
-    // them on this list.
+    // One button per branch, and the same one the rest of the lifecycle set
+    // uses. This email had none: eight underlined client links were the only
+    // thing to click, none of which is the step the reader is actually on.
+    branch(
+      emailButton(homeHref('connect-account'), copy.ctaMcp),
+      emailButton(homeHref('connect-accounts'), copy.cta)
+    ),
+    // Both only for someone who has not connected an AI yet. Handing an
+    // MCP-first user a setup prompt, or a row of "connect your AI" links, is
+    // telling them to do the thing that put them on this list.
     `{% unless ${LIQUID_IS_MCP} %}`,
+    `<div style="margin:0 0 8px;">${emailMonoLabel(copy.promptLabel)}</div>`,
+    promptBlock(locale),
+    emailText(copy.promptNote),
     `<div style="margin:0 0 8px;">${emailMonoLabel(copy.connectLabel)}</div>`,
     clientLinks(locale),
     `<div style="height:24px;line-height:24px;font-size:0;">&nbsp;</div>`,
@@ -192,6 +241,21 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
     '',
     copy.noCurve,
     '',
+    branch(
+      `${copy.ctaMcp}: ${homeHref('connect-account')}`,
+      `${copy.cta}: ${homeHref('connect-accounts')}`
+    ),
+    '',
+    `{% unless ${LIQUID_IS_MCP} %}`,
+    copy.promptLabel,
+    '',
+    shortSetupPromptLines(locale)
+      .map((line) => `    ${line}`)
+      .join('\n'),
+    '',
+    copy.promptNote,
+    '',
+    '{% endunless %}',
     copy.reply,
     '',
     'Iker',
