@@ -116,6 +116,59 @@ describe('createBeforeSend', () => {
     expect(result).not.toBeNull()
   })
 
+  it('drops the frameless DOM-mutation NotFoundError', () => {
+    // An extension moved a node React was tracking, so React's next commit hit
+    // a parent that no longer owned it. Nothing in our bundle can act on it.
+    expect(
+      beforeSend(
+        exception([
+          {
+            type: 'DOMException',
+            value:
+              "NotFoundError: Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.",
+          },
+        ])
+      )
+    ).toBeNull()
+  })
+
+  it('drops it on the WebKit wording too', () => {
+    // Chromium names the failed method, WebKit says only "The object can not be
+    // found here" — matching the whole message would file one issue per engine.
+    expect(
+      beforeSend(
+        exception([
+          { type: 'DOMException', value: 'NotFoundError: The object can not be found here.' },
+        ])
+      )
+    ).toBeNull()
+  })
+
+  it('keeps a NotFoundError that carries frames', () => {
+    // The zero-frame gate is the whole safety margin: a real reconciliation bug
+    // in our own tree arrives with react-dom and our chunk in the stack, and
+    // must still file. This class never has a frame.
+    const result = beforeSend(
+      exception([
+        {
+          type: 'DOMException',
+          value: "NotFoundError: Failed to execute 'removeChild' on 'Node'.",
+          stacktrace: {
+            frames: [{ filename: 'https://antwork.io/_next/static/chunk.js' }],
+          },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
+  it('keeps a frameless DOMException that is not a NotFoundError', () => {
+    const result = beforeSend(
+      exception([{ type: 'DOMException', value: 'QuotaExceededError: storage is full' }])
+    )
+    expect(result).not.toBeNull()
+  })
+
   it('keeps a real exception and stamps env, release, and automation', () => {
     process.env.NEXT_PUBLIC_COMMIT_SHA = 'abc123'
     const result = beforeSend(exception([{ type: 'TypeError', value: 'x is undefined' }]))

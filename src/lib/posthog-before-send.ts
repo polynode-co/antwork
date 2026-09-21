@@ -103,6 +103,31 @@ export function createBeforeSend(appEnv: string) {
       )
       if (isExtensionNoise) return null
 
+      // Drop the frameless DOM-mutation NotFoundError. A browser translation
+      // feature, a password manager, or any extension that rewrites the page
+      // moves a node React is still tracking, and React's next commit calls
+      // `insertBefore` or `removeChild` against a parent that no longer owns
+      // it. The browser throws a DOMException, `capture_unhandled_errors`
+      // files it, and no line of our code can act on it — the mutation came
+      // from outside the bundle.
+      //
+      // Gated on having NO frames at all, which is what makes this safe to
+      // drop rather than a blanket ban on the message. A genuine reconciliation
+      // bug in our own tree arrives with `react-dom` frames and our chunk in
+      // the stack, and still files. None of these events ever carried a single frame.
+      //
+      // Match on the DOMException name, never the rest of the message: WebKit
+      // says "The object can not be found here" where Chromium names the failed
+      // method, so matching the full text would file a fresh issue per engine.
+      // Same treatment as the four classes above.
+      const isFramelessDomNotFound = list.some(
+        (e) =>
+          e?.type === 'DOMException' &&
+          (e?.value ?? '').startsWith('NotFoundError') &&
+          (e?.stacktrace?.frames?.length ?? 0) === 0
+      )
+      if (isFramelessDomNotFound) return null
+
       // Drop the unhandled throw whose entire stack lives inside Google's One
       // Tap script. `google-one-tap.tsx` loads
       // https://accounts.google.com/gsi/client on every public page, and that
