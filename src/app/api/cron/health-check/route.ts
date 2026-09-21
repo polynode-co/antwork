@@ -8,6 +8,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { captureServer } from '@/lib/server-analytics';
 import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
+import { shouldWarnAboutDeadConnection } from '@/lib/socials/reconnect-warning';
 import { EVENTS } from '@/lib/events';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,65 @@ const WARN_BEFORE_DEADLINE_DAYS = 30;
 
 
 const adminDb = getAdminDb();
+
+/**
+ * Record how long this connection has been dead, and say whether to warn.
+ *
+ * Called at the two terminal branches below — refresh was impossible, or it
+ * was attempted and the platform refused — which are exactly the cases where
+ * the user is the only remedy left and the account will therefore be found
+ * dead again tomorrow, and every night after that.
+ *
+ * Returns whether this run is still within the warning window. Past it the
+ * account keeps being checked and keeps its `needs_reconnection` badge; it just
+ * stops emitting an event that says `expiring` about a token which died months
+ * ago. See `lib/socials/reconnect-warning` for why the window is counted in
+ * sweeps rather than days past expiry.
+ */
+async function recordUnrecoverableSweep(accountId: string, previous: number | undefined): Promise<boolean> {
+  const sweeps = (previous ?? 0) + 1;
+  try {
+    await adminDb.collection('social_accounts').doc(accountId).update({
+      unrecoverableSweeps: sweeps,
+    });
+  } catch (error) {
+    // error-reporting: log-only — the counter is a mute, not a correctness
+    // guarantee. Failing to persist it costs one extra warning on a later run,
+    // which the PostHog workflow's 45-day mask absorbs anyway; failing the
+    // health check over it would cost the whole sweep.
+    log.error('unrecoverable-sweep counter write failed', {
+      job: 'health_check',
+      accountId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  return shouldWarnAboutDeadConnection(sweeps);
+}
+
+/**
+ * The connection answered again, so the run of dead sweeps ends.
+ *
+ * `checkAllAccountsHealth` already does this for anything it found healthy. It
+ * cannot do it here: an account that was unhealthy at sweep time and refreshed
+ * successfully a moment later is only known to be alive after the refresh, and
+ * without this it would keep a stale count and go quiet early the next time its
+ * token genuinely died.
+ */
+async function clearUnrecoverableSweeps(accountId: string, previous: number | undefined): Promise<void> {
+  if (!previous) return;
+  try {
+    await adminDb.collection('social_accounts').doc(accountId).update({
+      unrecoverableSweeps: 0,
+    });
+  } catch (error) {
+    // error-reporting: log-only — see `recordUnrecoverableSweep`.
+    log.error('unrecoverable-sweep reset failed', {
+      job: 'health_check',
+      accountId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
 
 /**
  * How far past its slot a post must be before it counts as stuck.
@@ -279,6 +339,7 @@ export async function GET() {
               
               if (revalidation.isHealthy) {
                 console.log(`✓ Confirmed refreshed token is valid for ${account.accountName} (${account.platform}) [accountId: ${account.id}]`);
+                await clearUnrecoverableSweeps(account.id, account.unrecoverableSweeps);
               }
 
               // A refresh that worked and cannot move what is actually expiring.
@@ -331,11 +392,16 @@ export async function GET() {
               console.warn(`✗ Failed to refresh token for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${refreshResult.error}`);
               
               refreshResults.flaggedForReconnect++;
-              
-              // The user is the only remedy left, so tell them. One event per account
-              // per run; a PostHog workflow does the deduping and the sending, which
-              // is where lifecycle email already lives here.
-              await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
+
+              // The user is the only remedy left, so tell them — for the first
+              // week, and then stop. The count still rises after that and the
+              // account is still checked; only the event goes quiet.
+              const warn = await recordUnrecoverableSweep(account.id, account.unrecoverableSweeps);
+
+              // One event per account per run while the warning is live; a PostHog
+              // workflow does the deduping and the sending, which is where lifecycle
+              // email already lives here.
+              if (warn) await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
                 platform: account.platform,
                 account_id: account.id,
                 account_name: account.accountName ?? null,
@@ -364,11 +430,16 @@ export async function GET() {
                            : 'Token validation failed');
             
             refreshResults.flaggedForReconnect++;
-            
-            // The user is the only remedy left, so tell them. One event per account
-            // per run; a PostHog workflow does the deduping and the sending, which
-            // is where lifecycle email already lives here.
-            await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
+
+            // The user is the only remedy left, so tell them — for the first
+            // week, and then stop. Without the stop, this branch kept emitting
+            // for tokens dead for months.
+            const warn = await recordUnrecoverableSweep(account.id, account.unrecoverableSweeps);
+
+            // One event per account per run while the warning is live; a PostHog
+            // workflow does the deduping and the sending, which is where lifecycle
+            // email already lives here.
+            if (warn) await captureServer(account.ownerId, EVENTS.SOCIAL_ACCOUNT_TOKEN_EXPIRING, {
               platform: account.platform,
               account_id: account.id,
               account_name: account.accountName ?? null,

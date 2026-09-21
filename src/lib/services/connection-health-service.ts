@@ -377,6 +377,12 @@ export async function checkAllAccountsHealth(): Promise<{
     await accountRef.update({
       tokenHealthStatus: healthCheck.tokenHealthStatus,
       lastHealthCheckAt: admin.firestore.Timestamp.now(),
+      // A connection that answers its platform is not dead, so the run of
+      // unrecoverable sweeps that silenced its warning ends here. Written on
+      // the healthy path only: the unhealthy path cannot increment from here,
+      // because whether the user is the only remedy is not known until the
+      // cron has tried to refresh. That lives in api/cron/health-check.
+      ...(healthCheck.isHealthy ? { unrecoverableSweeps: 0 } : {}),
     });
     
     if (healthCheck.isHealthy) {

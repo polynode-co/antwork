@@ -331,6 +331,19 @@ export interface SocialAccount {
   refreshTokenExpiresAt?: Date;
   tokenHealthStatus?: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection'; // Token health status
   lastHealthCheckAt?: Date; // Last time token health was validated
+  /**
+   * Consecutive health sweeps that found this connection dead and beyond our
+   * power to refresh. Reset to 0 by any healthy check or successful refresh.
+   *
+   * Exists so the nightly warning has an end. Past `MAX_WARNING_SWEEPS` the
+   * health-check cron stops emitting `social_account_token_expiring` for this
+   * account — see `lib/socials/reconnect-warning`. It is NOT a disable flag and
+   * nothing outside that cron reads it: the account stays `isActive`, stays on
+   * the Socials page and keeps its Reconnect button.
+   *
+   * Absent on documents written before this field existed; treat missing as 0.
+   */
+  unrecoverableSweeps?: number;
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
   loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
