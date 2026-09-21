@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { ArrowRight, ArrowDown, ArrowUpRight, ChevronRight, CheckCircle2, Loader2, X, AlertTriangle, ExternalLink } from 'lucide-react'
 import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions, type OnInstallAttempt } from './install-instructions'
+import { SetupPromptCard } from './setup-prompt-card'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
 import { Link } from '@/i18n/routing'
@@ -246,6 +247,16 @@ export function InstallPanel({
         })}
       </div>
 
+      {/* Everything the grid does not cover, which is most AI clients.
+
+          Not on the public landing. The card's copy button is flame-filled,
+          and the hero's whole job is to have exactly one of those on screen —
+          "Start free". A visitor without an account cannot finish this prompt
+          anyway; it tells them to go and sign up, which is the button they
+          were already looking at. `/docs/mcp` renders the same card for the
+          reader who is actually wiring something up. */}
+      {mode === 'authenticated' && <SetupPromptCard />}
+
       {/* Selected install — modal so the side-by-side hero layout doesn't shift. */}
       {selectedClient && (
         <InstallModal
@@ -256,30 +267,15 @@ export function InstallPanel({
         />
       )}
 
-      {/* The step's foot: what to do if your client isn't in the grid, and the
-          way out if you aren't going to connect one at all. Both used to sit
-          alone — the note above the grid, the opt-out below it — which read as
-          two unrelated asides bracketing the cards. One row, because they are
-          the same sentence: this works with anything, or with nothing.
-          Authenticated only; the public landing says both in its hero. */}
+      {/* The way out, if you aren't going to connect an AI at all.
+          Authenticated only; the public landing says it in its hero.
+
+          It used to share this row with a `footerHelp` line — "don't see your
+          tool? any MCP client works, paste this URL". `SetupPromptCard` above
+          now answers that question with something the reader can act on, so
+          the line was repeating the card a few pixels lower with less in it. */}
       {mode === 'authenticated' && (
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-          <p className="font-sans text-[12px] text-ink-muted max-w-[720px]">
-            {t.rich('footerHelp', {
-              // `footerHelp` carries `<url></url>`, a TAG, not a `{url}`
-              // placeholder. next-intl only treats a function value as a tag
-              // handler; against a placeholder it substitutes the value
-              // verbatim, so the function itself lands in the output and React
-              // refuses it — "Functions are not valid as a React child", logged
-              // on every render of this panel. The tag is also the only shape
-              // `t.rich` types a function for.
-              url: () => (
-                <code className="font-mono text-[11.5px] px-1.5 py-0.5 bg-band border border-rule">
-                  {ANTWORK_MCP_URL}
-                </code>
-              ),
-            })}
-          </p>
+        <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
           <button
             type="button"
             onClick={() => void setAiOptOut(true)}

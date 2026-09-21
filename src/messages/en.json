@@ -7892,7 +7892,6 @@
     "installPanel": {
       "header": "PICK YOURS TO INSTALL",
       "connected": "Connected",
-      "footerHelp": "Don't see your AI tool? Any MCP-compatible client works with Antwork — paste <url></url> as an HTTP MCP server.",
       "modalAriaLabel": "Install Antwork in {name}",
       "modalTitle": "Install in {name}",
       "listening": "Listening for your AI client to connect…",
@@ -7913,6 +7912,15 @@
       "transport": "Streamable HTTP · OAuth 2.1 · No API key",
       "listeningFor": "Listening for {name} to connect…",
       "troubleshoot": "Troubleshoot"
+    },
+    "setupPrompt": {
+      "eyebrow": "ANY OTHER AI",
+      "title": "Don't see your AI? Let it set itself up.",
+      "body": "Copy this prompt into any MCP-compatible agent. It installs <url></url>, walks you through the sign-in, and verifies the connection before it reports back.",
+      "copy": "Copy setup prompt",
+      "copied": "Copied — paste it into your AI",
+      "preview": "Read the prompt",
+      "hide": "Hide the prompt"
     },
     "installInstructions": {
       "copy": "Copy",

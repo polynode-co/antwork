@@ -17,6 +17,7 @@ import {
   Pre,
 } from '@/components/docs/docs-page-layout'
 import { McpClientGrid } from '@/components/docs/mcp-client-grid'
+import { SetupPromptCard } from '@/components/onboarding/setup-prompt-card'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 
 // Cache for an hour — docs change slowly.
@@ -174,6 +175,11 @@ export default async function McpDocsPage({
               each instead of two. */}
           <P>{t('quickStart.perClientIntro')}</P>
           <McpClientGrid />
+
+          {/* The other eight-ninths of the MCP client list. Same card the
+              in-app Connections page renders, and it carries its own copy, so
+              the one prompt cannot drift between the two surfaces. */}
+          <SetupPromptCard className="mt-4" />
 
           <Callout>
             <strong>{t('callouts.signupFirstStrong')}</strong>{' '}
