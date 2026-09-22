@@ -1,0 +1,92 @@
+import type { NextRequest, NextResponse } from 'next/server';
+import { verifySubscriptionAccess } from '@/lib/api-auth';
+import { verifyApiKey } from '@/lib/api-keys/verify';
+import { hasScope, type ApiKeyPrincipal, type ApiKeyScope } from '@/lib/api-keys/types';
+import { apiError } from './errors';
+
+/**
+ * The one guard every `/api/v1/*` route goes through.
+ *
+ * Deliberately shaped as a sibling of `verifyAuthAndSubscription` in
+ * `src/lib/api-auth.ts` — key in place of Firebase ID token, the same
+ * subscription check, the same "returns a response on failure" contract — so
+ * the two read as the same idea applied to two credential classes rather than
+ * as two competing auth systems.
+ *
+ * The subscription check is reused rather than reimplemented on purpose. A
+ * lapsed card must close the API door exactly as it closes the app door; a
+ * second implementation is how those two drift apart and one of them keeps
+ * serving a customer who stopped paying.
+ */
+
+export type ApiV1Principal = ApiKeyPrincipal
+
+export type ApiV1Auth =
+  | { ok: true; principal: ApiV1Principal }
+  | { ok: false; response: NextResponse };
+
+function bearer(request: NextRequest): string | null {
+  const header = request.headers.get('authorization');
+  if (!header) return null;
+  // Case-insensitive scheme: `Bearer`, `bearer` and `BEARER` are all the same
+  // token to every HTTP client, and rejecting two of them is a support ticket.
+  const match = /^bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+}
+
+export async function authenticateApiV1(
+  request: NextRequest,
+  options?: { scope?: ApiKeyScope },
+): Promise<ApiV1Auth> {
+  const verification = await verifyApiKey(bearer(request));
+
+  if (!verification.ok) {
+    // Every failure answers 401 with the same shape. A caller learns that the
+    // key did not work, never whether the ID existed, whether the secret was
+    // close, or which environment it belonged to.
+    const message =
+      verification.reason === 'missing'
+        ? 'No API key provided. Send it as `Authorization: Bearer ak_live_...`.'
+        : verification.reason === 'revoked'
+          ? 'This API key has been revoked.'
+          : 'Invalid API key.';
+
+    return {
+      ok: false,
+      response: apiError(401, 'authentication_error', `api_key_${verification.reason}`, message),
+    };
+  }
+
+  const { principal } = verification;
+
+  if (options?.scope && !hasScope(principal.scopes, options.scope)) {
+    return {
+      ok: false,
+      response: apiError(
+        403,
+        'permission_error',
+        'insufficient_scope',
+        `This API key does not have the \`${options.scope}\` scope.`,
+      ),
+    };
+  }
+
+  const subscription = await verifySubscriptionAccess(principal.ownerId);
+  if (!subscription.hasAccess) {
+    return {
+      ok: false,
+      response: apiError(
+        403,
+        'permission_error',
+        'subscription_inactive',
+        'The account behind this API key does not have an active subscription.',
+      ),
+    };
+  }
+
+  // Rate limiting slots in here, between "who are you" and "go ahead". It is
+  // deliberately not stubbed: an inert limiter reads as a limiter, and the
+  // first thing anyone would do with one is trust it.
+
+  return { ok: true, principal };
+}

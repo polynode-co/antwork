@@ -144,6 +144,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // API keys
+    match /api_keys/{keyId} {
+      // Server-only, both ways, and the catch-all below would already deny it.
+      // Written out anyway because this collection holds credential hashes:
+      // the next person adding a rule should find an explicit "no" here rather
+      // than an absence they have to interpret. Keys are issued, listed and
+      // revoked through /api/user/api-keys via the Admin SDK, so no client
+      // ever needs to reach the documents.
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

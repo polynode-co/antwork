@@ -1,0 +1,167 @@
+import crypto from 'crypto';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { hashApiKeySecret } from './mint';
+import {
+  API_KEYS_COLLECTION,
+  parseApiKey,
+  type ApiKeyEnvironment,
+  type ApiKeyPrincipal,
+  type ApiKeyScope,
+  type ApiKeyVerification,
+} from './types';
+
+/**
+ * Verify a bearer API key.
+ *
+ * One `get()` by document ID, never a query: the key ID is the public half of
+ * the token *and* the document ID, so there is no index to maintain and no
+ * collection scan on the hot path.
+ */
+
+/** What the cache holds. Carries the hash; the returned principal never does. */
+type CachedPrincipal = ApiKeyPrincipal & { hash: string };
+
+interface CacheEntry {
+  expiresAt: number;
+  principal: CachedPrincipal | null;
+  /** Wall-clock of the last `lastUsedAt` write, to throttle it. */
+  usageWrittenAt: number;
+}
+
+/**
+ * Per-instance, 60 seconds.
+ *
+ * Without it every API call is a Firestore read, and the free tier is 50K reads
+ * a day — a key doing 10K calls would spend a fifth of it proving itself.
+ *
+ * **The cost is that a revoked key keeps working for up to 60 seconds on an
+ * instance that already has it hot.** Every other instance refuses it at once.
+ * That is the trade, and it is still far tighter than the 5-minute stateless
+ * access tokens the MCP server issues, which cannot be revoked before they
+ * expire at all. If a leaked key ever has to die instantly, drop this TTL
+ * rather than adding a revocation list.
+ */
+const CACHE_TTL_MS = 60_000;
+
+/** At most one `lastUsedAt` write per key per hour, per instance. */
+const USAGE_WRITE_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Bounded, so a flood of bogus key IDs cannot grow the map without limit. */
+const MAX_CACHE_ENTRIES = 5_000;
+
+const cache = new Map<string, CacheEntry>();
+
+/** Test seam, and what to call if a key is ever revoked in anger. */
+export function clearApiKeyCache(): void {
+  cache.clear();
+}
+
+function remember(keyId: string, principal: CachedPrincipal | null): CacheEntry {
+  if (cache.size >= MAX_CACHE_ENTRIES) cache.clear();
+  const entry: CacheEntry = { expiresAt: Date.now() + CACHE_TTL_MS, principal, usageWrittenAt: 0 };
+  cache.set(keyId, entry);
+  return entry;
+}
+
+/**
+ * Constant-time compare of two hex digests.
+ *
+ * Both sides are sha256 hex so the lengths always match, but the guard stays:
+ * `timingSafeEqual` throws on a length mismatch, and a stored hash that is
+ * empty or truncated would turn a failed lookup into a 500.
+ */
+function digestsMatch(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+
+function stripHash(principal: CachedPrincipal): ApiKeyPrincipal {
+  const { keyId, ownerId, scopes, environment } = principal;
+  return { keyId, ownerId, scopes, environment };
+}
+
+export async function verifyApiKey(token: string | null | undefined): Promise<ApiKeyVerification> {
+  if (!token) return { ok: false, reason: 'missing' };
+
+  const parsed = parseApiKey(token);
+  if (!parsed) return { ok: false, reason: 'malformed' };
+
+  const cached = cache.get(parsed.keyId);
+  if (cached && cached.expiresAt > Date.now()) {
+    if (!cached.principal) return { ok: false, reason: 'unknown' };
+
+    // The secret is still checked on every call. The cache holds the record,
+    // not a decision — otherwise a valid key ID with the wrong secret would be
+    // waved through for a minute.
+    if (!digestsMatch(hashApiKeySecret(parsed.secret), cached.principal.hash)) {
+      return { ok: false, reason: 'unknown' };
+    }
+    if (cached.principal.environment !== parsed.environment) {
+      return { ok: false, reason: 'unknown' };
+    }
+
+    maybeRecordUsage(parsed.keyId, cached);
+    return { ok: true, principal: stripHash(cached.principal) };
+  }
+
+  const snap = await getAdminDb().collection(API_KEYS_COLLECTION).doc(parsed.keyId).get();
+  if (!snap.exists) {
+    // Negative results are cached too, so a scripted sweep costs one read per
+    // distinct ID per minute rather than one per request.
+    remember(parsed.keyId, null);
+    return { ok: false, reason: 'unknown' };
+  }
+
+  const data = snap.data() as Record<string, unknown>;
+  const hash = String(data.hash ?? '');
+  const environment = (data.environment as ApiKeyEnvironment) ?? 'live';
+
+  if (!digestsMatch(hashApiKeySecret(parsed.secret), hash)) {
+    // Deliberately NOT cached as a negative: the ID is real, and caching it
+    // would let one wrong guess lock the legitimate holder out for a minute.
+    return { ok: false, reason: 'unknown' };
+  }
+
+  // A live key presented as `ak_test_…` is not a test key. Answered as
+  // `unknown` rather than its own reason, so probing cannot enumerate which
+  // IDs exist in which environment.
+  if (environment !== parsed.environment) return { ok: false, reason: 'unknown' };
+
+  if (data.revokedAt) {
+    remember(parsed.keyId, null);
+    return { ok: false, reason: 'revoked' };
+  }
+
+  const principal: CachedPrincipal = {
+    keyId: parsed.keyId,
+    ownerId: String(data.ownerId ?? ''),
+    scopes: Array.isArray(data.scopes) ? (data.scopes as ApiKeyScope[]) : [],
+    environment,
+    hash,
+  };
+
+  maybeRecordUsage(parsed.keyId, remember(parsed.keyId, principal));
+  return { ok: true, principal: stripHash(principal) };
+}
+
+/**
+ * Best-effort `lastUsedAt`, throttled to once an hour per instance.
+ *
+ * A write on every request would double the cost of the hot path and add a
+ * failure mode to authentication, all to power a "last used" column. Throttled
+ * and unawaited, it is approximate by construction — which is what the field is
+ * documented as.
+ */
+function maybeRecordUsage(keyId: string, entry: CacheEntry): void {
+  const now = Date.now();
+  if (now - entry.usageWrittenAt < USAGE_WRITE_INTERVAL_MS) return;
+  entry.usageWrittenAt = now;
+
+  void getAdminDb()
+    .collection(API_KEYS_COLLECTION)
+    .doc(keyId)
+    .update({ lastUsedAt: admin.firestore.Timestamp.now() })
+    // error-reporting: log-only — a best-effort timestamp nobody makes a
+    // decision from; failing the request over it would be strictly worse.
+    .catch(() => undefined);
+}

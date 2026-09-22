@@ -511,6 +511,7 @@ describe('default deny', () => {
   // Server-only collections. These hold OAuth grants and platform tokens; a
   // client must never reach them.
   const serverOnly = [
+    'api_keys',
     'oauth_clients',
     'oauth_refresh_tokens',
     'oauth_auth_requests',
