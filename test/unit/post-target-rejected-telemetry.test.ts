@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * `reject()` in /api/posts/create had NINE rejection reasons and emitted no
- * telemetry at all.
+ * `reject()` had NINE rejection reasons and emitted no telemetry at all.
+ *
+ * It lived in /api/posts/create until the fan-out rules were lifted into
+ * `src/lib/posts/create-posts.ts` so the MCP tools and the public API could
+ * reach them too. This guard follows the code rather than the route, because
+ * what it protects is the rule that every path dropping a target records it —
+ * and that rule now has more than one caller depending on it.
  *
  * A refused target never becomes a post document, so it leaves no trace in
  * Firestore either, and the publish worker it never reaches emits nothing. On
@@ -15,7 +20,7 @@ import { join } from 'node:path'
 
 describe('a dropped target is recorded where it is dropped', () => {
   const route = readFileSync(
-    join(process.cwd(), 'src/app/api/posts/create/route.ts'),
+    join(process.cwd(), 'src/lib/posts/create-posts.ts'),
     'utf8'
   )
 

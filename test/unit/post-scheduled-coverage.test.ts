@@ -58,8 +58,31 @@ const MUST_NOT_EMIT: Record<string, string> = {
     'counting it would inflate the middle above the top.',
 };
 
+/**
+ * Where a route's committing logic actually lives, when it is not the route.
+ *
+ * `posts/create` delegates its fan-out, validation and write loop to
+ * `createPosts()` so the MCP tools and the public API reach the same rules
+ * instead of each keeping a copy — and the emit went with them. This guard
+ * follows the code rather than the file, because what it protects is that every
+ * committing path emits, not which file the call happens to sit in. A route
+ * that delegates is still on the hook for the event.
+ */
+const DELEGATES_TO: Record<string, string> = {
+  'posts/create/route.ts': 'src/lib/posts/create-posts.ts',
+};
+
 const read = (rel: string) => fs.readFileSync(path.join(API, rel), 'utf8');
-const emits = (rel: string) => read(rel).includes('EVENTS.POST_SCHEDULED');
+
+/** A route's own source, plus the source it delegates the commit to. */
+const sourcesFor = (rel: string): string[] => {
+  const delegate = DELEGATES_TO[rel];
+  return delegate
+    ? [read(rel), fs.readFileSync(path.join(process.cwd(), delegate), 'utf8')]
+    : [read(rel)];
+};
+
+const emits = (rel: string) => sourcesFor(rel).some((s) => s.includes('EVENTS.POST_SCHEDULED'));
 
 describe('post_scheduled covers every committing route', () => {
   it.each(MUST_EMIT)('%s emits', (rel) => {
@@ -81,8 +104,10 @@ describe('post_scheduled covers every committing route', () => {
       });
 
     const schedulers = walk(API)
-      .filter((f) => /CloudTasksService|createScheduledPostTask/.test(fs.readFileSync(f, 'utf8')))
       .map((f) => path.relative(API, f).split(path.sep).join('/'))
+      .filter((rel) =>
+        sourcesFor(rel).some((s) => /CloudTasksService|createScheduledPostTask/.test(s)),
+      )
       .sort();
 
     expect(schedulers).toEqual(
@@ -95,7 +120,7 @@ describe('post_scheduled covers every committing route', () => {
     // agree. `platform` in particular is the breakdown that says which network
     // people abandon, and it is absent from `commitPost`.
     for (const rel of MUST_EMIT) {
-      const source = read(rel);
+      const source = sourcesFor(rel).find((s) => s.includes('EVENTS.POST_SCHEDULED')) ?? '';
       const call = source.slice(source.indexOf('EVENTS.POST_SCHEDULED'));
       const body = call.slice(0, call.indexOf('});'));
       for (const key of ['post_id', 'workspace_id', 'platform', 'publish_now', 'campaign_id', 'scheduled_for']) {

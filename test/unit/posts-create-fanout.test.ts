@@ -25,7 +25,7 @@
 
 import { POST } from '@/app/api/posts/create/route'
 import { CloudTasksService } from '@/services/cloud-tasks-service'
-import { commitPost } from '@/lib/posts/commit-post'
+import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { validateTokensForScheduledDate } from '@/lib/services/token-validation-service'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
@@ -336,6 +336,79 @@ describe('fan-out', () => {
     expect(json.success).toBe(true)
     expect(addedDrafts).toHaveLength(2)
     expect(committed).toHaveLength(0)
+    expect(schedulePost).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The four single-target responses the compose page and the MCP tool dispatch
+ * on, none of which were pinned before. They are characterised here ahead of
+ * the `create-posts.ts` extraction so the refactor has something to be checked
+ * against: each one is a specific status and body shape that a caller reads
+ * fields out of, and each is produced by a mid-write failure rather than by
+ * validation, which is the part of the route hardest to move safely.
+ */
+describe('single-target failure shapes', () => {
+  it('429s with the quota code, counts and cycle end when the plan is spent', async () => {
+    ;(commitPost as jest.Mock).mockRejectedValueOnce(
+      new (PostQuotaExceededError as new (q: unknown) => Error)({
+        plan: 'free',
+        used: 30,
+        limit: 30,
+        cycle: { start: new Date('2026-09-01'), end: new Date('2026-10-01') },
+      }),
+    )
+
+    const res = await post(base({ accountId: 'acc-li' }))
+    const json = await res.json()
+
+    expect(res.status).toBe(429)
+    expect(json.code).toBe('post_quota_exceeded')
+    expect(json.used).toBe(30)
+    expect(json.limit).toBe(30)
+    expect(json.cycleEnd).toBe(new Date('2026-10-01').toISOString())
+    expect(schedulePost).not.toHaveBeenCalled()
+  })
+
+  it('500s with the post id when Cloud Tasks refuses its only target', async () => {
+    schedulePost.mockRejectedValueOnce(new Error('queue unavailable'))
+
+    const res = await post(base({ accountId: 'acc-li' }))
+    const json = await res.json()
+
+    // The post exists and is permanently dead — the caller needs the id to
+    // show it, which is why this is not a bare 500.
+    expect(res.status).toBe(500)
+    expect(json.error).toBe('Post created but failed to schedule task')
+    expect(json.postId).toBe('post-1')
+    expect(json.details).toBe('queue unavailable')
+    expect(committed).toHaveLength(1)
+  })
+
+  it('400s before writing anything when the schedule is past the 30-day horizon', async () => {
+    const res = await post(
+      base({
+        accountId: 'acc-li',
+        scheduledFor: new Date(Date.now() + 40 * 24 * 60 * 60 * 1000).toISOString(),
+      }),
+    )
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.error).toBe('Posts cannot be scheduled more than 30 days in the future')
+    expect(committed).toHaveLength(0)
+  })
+
+  it('400s when its only target is a bare platform name with no account behind it', async () => {
+    // `platforms: ['linkedin']` is the legacy shape: it passes validation but
+    // binds to nothing, so the post is written and then cannot be dispatched.
+    const res = await post(base({ platforms: ['linkedin'] }))
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.error).toBe('Cannot schedule: post is not bound to a connected social account.')
+    expect(committed).toHaveLength(1)
+    expect(committed[0].accountId).toBeUndefined()
     expect(schedulePost).not.toHaveBeenCalled()
   })
 })
