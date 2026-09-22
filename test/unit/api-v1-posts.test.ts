@@ -11,8 +11,19 @@ import { POST } from '@/app/api/v1/posts/route'
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { resolveWorkspace } from '@/lib/api-v1/workspace'
 import { createPosts, resolveTargets } from '@/lib/posts/create-posts'
+import {
+  beginIdempotent,
+  completeIdempotent,
+  releaseIdempotent,
+} from '@/lib/api-v1/idempotency'
 
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
+jest.mock('@/lib/api-v1/idempotency', () => ({
+  ...jest.requireActual('@/lib/api-v1/idempotency'),
+  beginIdempotent: jest.fn(),
+  completeIdempotent: jest.fn(async () => undefined),
+  releaseIdempotent: jest.fn(async () => undefined),
+}))
 jest.mock('@/lib/api-v1/workspace', () => ({ resolveWorkspace: jest.fn() }))
 jest.mock('@/lib/posts/create-posts', () => ({
   // The horizon rule is domain logic, not a collaborator — a mocked version
@@ -26,12 +37,15 @@ const auth = authenticateApiV1 as jest.Mock
 const workspace = resolveWorkspace as jest.Mock
 const create = createPosts as jest.Mock
 const resolve = resolveTargets as jest.Mock
+const begin = beginIdempotent as jest.Mock
+const complete = completeIdempotent as jest.Mock
+const release = releaseIdempotent as jest.Mock
 
 const PRINCIPAL = { keyId: 'k1', ownerId: 'user-1', scopes: ['write', 'publish'], environment: 'live' }
 
-const post = (body: unknown) =>
+const post = (body: unknown, headers: Record<string, string> = {}) =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  POST({ json: async () => body, headers: new Headers() } as any)
+  POST({ json: async () => body, headers: new Headers(headers) } as any)
 
 const SOON = () => new Date(Date.now() + 60 * 60 * 1000).toISOString()
 
@@ -41,7 +55,15 @@ const queued = (ref: string, platform: string, postId: string) => ({
 
 beforeEach(() => {
   jest.clearAllMocks()
-  auth.mockResolvedValue({ ok: true, principal: PRINCIPAL })
+  auth.mockResolvedValue({
+    ok: true,
+    principal: PRINCIPAL,
+    rateLimit: {
+      allowed: true, limit: 10000, remaining: 9999,
+      resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 0, scope: 'ok',
+    },
+  })
+  begin.mockResolvedValue({ kind: 'proceed', docId: 'idem-1' })
   workspace.mockResolvedValue({ ok: true, workspaceId: 'ws-1' })
   resolve.mockResolvedValue(
     new Map([
@@ -258,5 +280,97 @@ describe('request validation', () => {
     const res = await post({ accounts: ['acc-li'], text: 'hi' })
     expect(res.status).toBe(401)
     expect(workspace).not.toHaveBeenCalled()
+  })
+})
+
+describe('rate limit headers', () => {
+  it('reports the budget on a successful create, not only on a 429', async () => {
+    const res = await post({ accounts: ['acc-li'], text: 'hi' })
+
+    expect(res.headers.get('X-RateLimit-Limit')).toBe('10000')
+    expect(res.headers.get('X-RateLimit-Remaining')).toBe('9999')
+    expect(res.headers.get('X-RateLimit-Reset')).toBe(
+      String(Math.floor(new Date('2026-09-23T00:00:00Z').getTime() / 1000)),
+    )
+  })
+})
+
+describe('idempotency', () => {
+  const KEY = { 'idempotency-key': 'req-1' }
+
+  it('is not consulted when the caller sends no key', async () => {
+    await post({ accounts: ['acc-li'], text: 'hi' })
+    expect(begin).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
+  })
+
+  it('records the answer after a successful create', async () => {
+    await post({ accounts: ['acc-li'], text: 'hi' }, KEY)
+
+    expect(begin).toHaveBeenCalledWith('user-1', 'req-1', expect.any(String))
+    expect(complete).toHaveBeenCalledWith('idem-1', expect.objectContaining({ status: 202 }))
+  })
+
+  it('records the answer even when nothing was accepted', async () => {
+    // A retry after a total failure must get the same refusal, not try again.
+    create.mockResolvedValue({
+      posts: [{
+        ref: 'acc-x', accountId: 'acc-x', platform: 'x',
+        status: 'rejected', reason: 'token_invalid', error: 'Reconnect',
+      }],
+      queued: [], campaignId: undefined, emptiedAt: 'token', diagnostics: {},
+    })
+
+    await post({ accounts: ['acc-x'], text: 'hi' }, KEY)
+    expect(complete).toHaveBeenCalledWith('idem-1', expect.objectContaining({ status: 400 }))
+  })
+
+  it('replays the stored response without creating anything', async () => {
+    begin.mockResolvedValue({
+      kind: 'replay',
+      response: { status: 202, body: { object: 'post_batch', posts: [{ id: 'post-1' }] } },
+    })
+
+    const res = await post({ accounts: ['acc-li'], text: 'hi' }, KEY)
+    const json = await res.json()
+
+    expect(res.status).toBe(202)
+    expect(json.posts).toEqual([{ id: 'post-1' }])
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('409s while the first request is still in flight', async () => {
+    begin.mockResolvedValue({ kind: 'in_flight' })
+
+    const res = await post({ accounts: ['acc-li'], text: 'hi' }, KEY)
+
+    expect(res.status).toBe(409)
+    expect((await res.json()).error.code).toBe('idempotency_in_flight')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('422s when the key was used for a different body', async () => {
+    begin.mockResolvedValue({ kind: 'mismatch' })
+
+    const res = await post({ accounts: ['acc-li'], text: 'hi' }, KEY)
+    const json = await res.json()
+
+    expect(res.status).toBe(422)
+    expect(json.error.code).toBe('idempotency_key_reused')
+    expect(json.error.param).toBe('Idempotency-Key')
+  })
+
+  it('also accepts x-request-id, which is the other common spelling', async () => {
+    await post({ accounts: ['acc-li'], text: 'hi' }, { 'x-request-id': 'req-9' })
+    expect(begin).toHaveBeenCalledWith('user-1', 'req-9', expect.any(String))
+  })
+
+  it('drops the lock when the create throws, so the retry is not blocked', async () => {
+    create.mockRejectedValue(new Error('firestore exploded'))
+
+    await post({ accounts: ['acc-li'], text: 'hi' }, KEY)
+
+    expect(release).toHaveBeenCalledWith('idem-1')
+    expect(complete).not.toHaveBeenCalled()
   })
 })

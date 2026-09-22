@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
+import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiServerError } from '@/lib/api-v1/errors';
 import { serializeAccount } from '@/lib/api-v1/serialize';
 
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
       .map(row => serializeAccount(row.id, row.data))
       .sort((a, b) => a.platform.localeCompare(b.platform) || a.name.localeCompare(b.name));
 
-    return NextResponse.json({ object: 'list', accounts });
+    return NextResponse.json({ object: 'list', accounts }, { headers: rateLimitHeaders(auth.rateLimit) });
   } catch (error) {
     return apiServerError(error, 'api.v1.accounts.list', ownerId);
   }

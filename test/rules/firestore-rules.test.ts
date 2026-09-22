@@ -512,6 +512,8 @@ describe('default deny', () => {
   // client must never reach them.
   const serverOnly = [
     'api_keys',
+    'api_usage',
+    'idempotency_keys',
     'oauth_clients',
     'oauth_refresh_tokens',
     'oauth_auth_requests',

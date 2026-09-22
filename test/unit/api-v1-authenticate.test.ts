@@ -13,12 +13,23 @@
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate'
 import { verifyApiKey } from '@/lib/api-keys/verify'
 import { verifySubscriptionAccess } from '@/lib/api-auth'
+import { checkApiRateLimit } from '@/lib/api-v1/rate-limit'
 
 jest.mock('@/lib/api-keys/verify', () => ({ verifyApiKey: jest.fn() }))
 jest.mock('@/lib/api-auth', () => ({ verifySubscriptionAccess: jest.fn() }))
+jest.mock('@/lib/api-v1/rate-limit', () => ({
+  ...jest.requireActual('@/lib/api-v1/rate-limit'),
+  checkApiRateLimit: jest.fn(),
+}))
 
 const keyCheck = verifyApiKey as jest.Mock
 const subCheck = verifySubscriptionAccess as jest.Mock
+const limiter = checkApiRateLimit as jest.Mock
+
+const ALLOWED = {
+  allowed: true, limit: 10000, remaining: 9999,
+  resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 0, scope: 'ok' as const,
+}
 
 const PRINCIPAL = { keyId: 'abc123', ownerId: 'user-1', scopes: ['write'], environment: 'live' }
 
@@ -32,6 +43,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   keyCheck.mockResolvedValue({ ok: true, principal: PRINCIPAL })
   subCheck.mockResolvedValue({ hasAccess: true })
+  limiter.mockResolvedValue(ALLOWED)
 })
 
 const bodyOf = async (auth: Awaited<ReturnType<typeof authenticateApiV1>>) => {
@@ -42,7 +54,7 @@ const bodyOf = async (auth: Awaited<ReturnType<typeof authenticateApiV1>>) => {
 describe('a good key', () => {
   it('passes the principal through', async () => {
     const auth = await authenticateApiV1(req(`Bearer ${KEY}`))
-    expect(auth).toEqual({ ok: true, principal: PRINCIPAL })
+    expect(auth).toEqual({ ok: true, principal: PRINCIPAL, rateLimit: ALLOWED })
   })
 
   it('accepts any casing of the Bearer scheme', async () => {
@@ -126,5 +138,50 @@ describe('subscription', () => {
   it('checks the key owner, not the caller', async () => {
     await authenticateApiV1(req(`Bearer ${KEY}`))
     expect(subCheck).toHaveBeenCalledWith('user-1')
+  })
+})
+
+describe('rate limiting', () => {
+  it('429s with the envelope and the standard headers', async () => {
+    limiter.mockResolvedValue({
+      allowed: false, limit: 120, remaining: 0,
+      resetAt: new Date('2026-09-22T10:01:00Z'), retryAfterSeconds: 42, scope: 'burst',
+    })
+
+    const auth = await authenticateApiV1(req(`Bearer ${KEY}`))
+    if (auth.ok) throw new Error('expected a refusal')
+
+    expect(auth.response.status).toBe(429)
+    expect((await auth.response.json()).error).toMatchObject({
+      type: 'rate_limit_error',
+      code: 'rate_limit_burst',
+    })
+    expect(auth.response.headers.get('Retry-After')).toBe('42')
+    expect(auth.response.headers.get('X-RateLimit-Remaining')).toBe('0')
+  })
+
+  it('names the daily ceiling separately from the burst one', async () => {
+    limiter.mockResolvedValue({
+      allowed: false, limit: 10000, remaining: 0,
+      resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 3600, scope: 'daily',
+    })
+
+    const auth = await authenticateApiV1(req(`Bearer ${KEY}`))
+    if (auth.ok) throw new Error('expected a refusal')
+    expect((await auth.response.json()).error.code).toBe('rate_limit_daily')
+  })
+
+  it('does not count a request that failed authentication', async () => {
+    // A bad key did no work; charging it against the budget would let anyone
+    // exhaust a stranger's allowance by guessing at their key id.
+    keyCheck.mockResolvedValue({ ok: false, reason: 'unknown' })
+    await authenticateApiV1(req('Bearer nope'))
+    expect(limiter).not.toHaveBeenCalled()
+  })
+
+  it('does not count a request refused for an inactive subscription', async () => {
+    subCheck.mockResolvedValue({ hasAccess: false })
+    await authenticateApiV1(req(`Bearer ${KEY}`))
+    expect(limiter).not.toHaveBeenCalled()
   })
 })

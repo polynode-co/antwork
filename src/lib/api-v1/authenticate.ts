@@ -3,6 +3,7 @@ import { verifySubscriptionAccess } from '@/lib/api-auth';
 import { verifyApiKey } from '@/lib/api-keys/verify';
 import { hasScope, type ApiKeyPrincipal, type ApiKeyScope } from '@/lib/api-keys/types';
 import { apiError } from './errors';
+import { checkApiRateLimit, rateLimitHeaders, type RateLimitVerdict } from './rate-limit';
 
 /**
  * The one guard every `/api/v1/*` route goes through.
@@ -22,7 +23,7 @@ import { apiError } from './errors';
 export type ApiV1Principal = ApiKeyPrincipal
 
 export type ApiV1Auth =
-  | { ok: true; principal: ApiV1Principal }
+  | { ok: true; principal: ApiV1Principal; rateLimit: RateLimitVerdict }
   | { ok: false; response: NextResponse };
 
 function bearer(request: NextRequest): string | null {
@@ -84,9 +85,25 @@ export async function authenticateApiV1(
     };
   }
 
-  // Rate limiting slots in here, between "who are you" and "go ahead". It is
-  // deliberately not stubbed: an inert limiter reads as a limiter, and the
-  // first thing anyone would do with one is trust it.
+  // Last, between "who are you" and "go ahead", because a request refused for
+  // a bad key or a dead subscription did no work and should not count against
+  // the caller's budget.
+  const verdict = await checkApiRateLimit(principal.keyId);
+  if (!verdict.allowed) {
+    return {
+      ok: false,
+      response: apiError(
+        429,
+        'rate_limit_error',
+        verdict.scope === 'burst' ? 'rate_limit_burst' : 'rate_limit_daily',
+        verdict.scope === 'burst'
+          ? `Too many requests. This key allows ${verdict.limit} per minute.`
+          : `Daily request limit reached. This key allows ${verdict.limit} per day, resetting at ${verdict.resetAt.toISOString()}.`,
+        undefined,
+        rateLimitHeaders(verdict),
+      ),
+    };
+  }
 
-  return { ok: true, principal };
+  return { ok: true, principal, rateLimit: verdict };
 }

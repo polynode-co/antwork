@@ -39,10 +39,11 @@ export function apiError(
   code: string,
   message: string,
   param?: string,
+  headers?: Record<string, string>,
 ): NextResponse<ApiErrorBody> {
   return NextResponse.json<ApiErrorBody>(
     { error: { type, code, message, ...(param ? { param } : {}) } },
-    { status },
+    { status, ...(headers ? { headers } : {}) },
   );
 }
 

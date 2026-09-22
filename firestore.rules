@@ -155,6 +155,19 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Public-API bookkeeping
+    match /idempotency_keys/{keyHash} {
+      // Server-only. Holds the stored response of a completed request, so a
+      // client read would hand one customer another's post ids.
+      allow read, write: if false;
+    }
+
+    match /api_usage/{usageId} {
+      // Server-only. A client-writable counter is a client-adjustable rate
+      // limit.
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

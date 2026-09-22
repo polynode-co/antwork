@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
+import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { serializePost } from '@/lib/api-v1/serialize';
 
@@ -36,7 +37,7 @@ export async function GET(
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
 
-    return NextResponse.json(serializePost(postId, data));
+    return NextResponse.json(serializePost(postId, data), { headers: rateLimitHeaders(auth.rateLimit) });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.get', ownerId);
   }

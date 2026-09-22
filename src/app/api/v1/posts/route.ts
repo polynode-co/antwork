@@ -11,6 +11,13 @@ import {
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
 import { mapPlatformOptions } from '@/lib/platforms/common/platform-options';
+import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
+import {
+  beginIdempotent,
+  completeIdempotent,
+  hashRequestBody,
+  releaseIdempotent,
+} from '@/lib/api-v1/idempotency';
 
 /**
  * `POST /api/v1/posts` — create one post per target account.
@@ -41,11 +48,16 @@ type Body = Record<string, unknown>;
 
 export async function POST(request: NextRequest) {
   let ownerId: string | undefined;
+  let idempotencyDocId: string | undefined;
 
   try {
     const auth = await authenticateApiV1(request, { scope: 'write' });
     if (!auth.ok) return auth.response;
     ownerId = auth.principal.ownerId;
+
+    // On every answer, not only the 429. A client that can discover its budget
+    // only by exhausting it will exhaust it.
+    const headers = rateLimitHeaders(auth.rateLimit);
 
     const body = (await request
       .json()
@@ -212,6 +224,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Idempotency starts HERE, immediately before the only thing that writes.
+    // Everything above is validation: deterministic, side-effect free, and
+    // cheap to repeat. Recording those outcomes would mean a caller who fixed
+    // their key rotation still could not retry a request that never created
+    // anything. What must never happen twice is the create.
+    const idempotencyKey =
+      request.headers.get('idempotency-key') ?? request.headers.get('x-request-id');
+
+    if (idempotencyKey) {
+      const outcome = await beginIdempotent(ownerId, idempotencyKey, hashRequestBody(body));
+
+      if (outcome.kind === 'replay') {
+        return NextResponse.json(outcome.response.body, {
+          status: outcome.response.status,
+          headers,
+        });
+      }
+      if (outcome.kind === 'in_flight') {
+        return apiError(
+          409,
+          'invalid_request_error',
+          'idempotency_in_flight',
+          'A request with this Idempotency-Key is still being processed. Retry shortly.',
+          undefined,
+          headers,
+        );
+      }
+      if (outcome.kind === 'mismatch') {
+        return apiError(
+          422,
+          'invalid_request_error',
+          'idempotency_key_reused',
+          'This Idempotency-Key was already used for a different request body.',
+          'Idempotency-Key',
+          headers,
+        );
+      }
+      idempotencyDocId = outcome.docId;
+    }
+
     const result = await createPosts({
       ownerId,
       workspaceId: workspace.workspaceId,
@@ -250,24 +302,32 @@ export async function POST(request: NextRequest) {
 
     // Nothing was accepted. The array still ships, because the reason is on
     // each target and a bare error would throw it away.
-    if (result.queued.length === 0) {
-      const first = result.posts.find(p => p.status !== 'queued');
-      return NextResponse.json(
-        {
-          error: {
-            type: 'invalid_request_error',
-            code: first?.reason ?? 'no_targets_accepted',
-            message: first?.error ?? 'No target account accepted this post.',
-            param: 'accounts',
-          },
-          ...body202,
-        },
-        { status: 400 },
-      );
-    }
+    const first = result.posts.find(p => p.status !== 'queued');
+    const answer =
+      result.queued.length === 0
+        ? {
+            status: 400,
+            body: {
+              error: {
+                type: 'invalid_request_error',
+                code: first?.reason ?? 'no_targets_accepted',
+                message: first?.error ?? 'No target account accepted this post.',
+                param: 'accounts',
+              },
+              ...body202,
+            },
+          }
+        : { status: 202, body: body202 };
 
-    return NextResponse.json(body202, { status: 202 });
+    // Recorded even when it is the 400: the posts were created or refused, and
+    // a retry must get the same answer rather than trying again.
+    if (idempotencyDocId) await completeIdempotent(idempotencyDocId, answer);
+
+    return NextResponse.json(answer.body, { status: answer.status, headers });
   } catch (error) {
+    // Drop the lock, or the retry that correctly follows a 500 answers 409
+    // until the key expires tomorrow.
+    if (idempotencyDocId) await releaseIdempotent(idempotencyDocId);
     return apiServerError(error, 'api.v1.posts.create', ownerId);
   }
 }
