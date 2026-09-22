@@ -1890,7 +1890,7 @@
         "metaTitle": "Autenticación MCP — Documentación de Antwork",
         "metaDescription": "OAuth 2.1 con PKCE y registro dinámico de clientes: scopes, duración de los tokens, endpoints de descubrimiento y cómo se conecta un cliente de terceros en nombre de un usuario.",
         "title": "Autenticación",
-        "subtitle": "OAuth 2.1 con PKCE. No existen claves de API, y no hay forma de obtener una.",
+        "subtitle": "OAuth 2.1 con PKCE. El servidor MCP no emite claves de API ni las necesita.",
         "breadcrumbCurrent": "Autenticación",
         "endpointsTitle": "Los endpoints",
         "endpointsIntro": "Todo lo de abajo lo sirve el servidor de autorización en `https://api.antwork.io`. Un cliente que lea los dos documentos de descubrimiento no necesita nada más de esta página.",
@@ -1923,7 +1923,7 @@
         "dcrTitle": "Conectar un cliente propio",
         "dcrBody": "El registro está abierto, así que puede conectarse un cliente MCP del que nadie ha oído hablar: `POST /oauth/register` con un nombre y una redirect URI, manda al usuario por `/oauth/authorize` e intercambia el código. La pantalla de consentimiento le nombra tu cliente al usuario, y el permiso es suyo y suyo es revocarlo. Así se conecta cada cliente de la lista de inicio rápido: no hay acuerdo privado con ninguno.",
         "noCiTitle": "No hay acceso desatendido",
-        "noCiBody": "El servidor de autorización ofrece `authorization_code` y `refresh_token`, y nada más. Ni `client_credentials`, ni device code, ni claves de API, ni una UI que pudiera emitir una. Cada token está ligado a un usuario que lo aprobó en un navegador, que es también la razón por la que el CLI no funciona en CI."
+        "noCiBody": "El servidor de autorización ofrece `authorization_code` y `refresh_token`, y nada más. Ni `client_credentials`, ni device code, ni clave de API. Cada token está ligado a un usuario que lo aprobó en un navegador, que es también la razón por la que el CLI no funciona en CI. Un servidor sin navegador donde mostrar una pantalla de consentimiento quiere la API REST, que sí usa claves."
       },
       "tools": {
         "metaTitle": "Referencia de tools MCP — Documentación de Antwork",
@@ -2073,7 +2073,7 @@
     "automation": {
       "title": "Automatización y CI",
       "intro": "La CLI no funciona desatendida, y eso es una característica del servidor, no un olvido aquí.",
-      "body": "El servidor de autorización de Antwork solo ofrece los flujos de código de autorización y de actualización. No hay flujo de código de dispositivo, ni credenciales de cliente, ni claves de API, así que todo primer inicio de sesión necesita a una persona con un navegador.",
+      "body": "El servidor de autorización de Antwork solo ofrece los flujos de código de autorización y de actualización. No hay flujo de código de dispositivo ni credenciales de cliente, así que todo primer inicio de sesión por MCP o por el CLI necesita a una persona con un navegador. Los servidores desatendidos deberían usar la API REST, que se autentica con una clave.",
       "warningTitle": "No pongas un token de actualización en CI",
       "warningBody": "Rota cada vez que se usa, así que la primera ejecución lo consumiría y la segunda fallaría. Dar soporte real a la automatización requiere un tipo de flujo nuevo en el servidor; está en la hoja de ruta, no a un truco de distancia."
     },
@@ -8380,11 +8380,16 @@
         "name": "Skills de agente",
         "lede": "Un plugin de Claude Code de código abierto que envuelve las tools MCP en flujos más completos: redacción, calendarios, campañas, auditorías.",
         "meta": "MIT · se instala con un comando"
+      },
+      "api": {
+        "name": "API REST",
+        "lede": "Crea publicaciones en tus cuentas conectadas desde tu propio servidor, con una clave de API. Un endpoint crea y otro te dice qué ha pasado.",
+        "meta": "Clave de API · LinkedIn y X"
       }
     },
     "groups": {
       "ways": "Conéctalo",
-      "rules": "A qué están sujetos los dos",
+      "rules": "A qué están sujetos los tres",
       "more": "Ir más lejos"
     }
   },
@@ -8508,5 +8513,132 @@
     "signingIn": "Iniciando sesión",
     "failedTitle": "Este enlace no es válido",
     "failedBody": "Falta el enlace de acceso, ha caducado o ha sido revocado. Solicita uno nuevo."
+  },
+  "docsApi": {
+    "meta": {
+      "title": "API REST",
+      "description": "Publica en tus cuentas conectadas desde tu propio servidor. Claves de API, un endpoint para crear y otro para consultar. LinkedIn y X."
+    },
+    "hero": {
+      "title": "API REST",
+      "subtitle": "Crea publicaciones en tus cuentas conectadas desde un servidor, con una clave de API. Un endpoint crea y otro te dice qué ha pasado.",
+      "docsCrumb": "Documentación",
+      "copy": "Copiar",
+      "copied": "Copiado"
+    },
+    "chips": {
+      "version": "Versión",
+      "auth": "Autenticación",
+      "authValue": "Clave de API",
+      "rate": "Límite",
+      "rateValue": "{count}/día"
+    },
+    "auth": {
+      "title": "Autenticación",
+      "meta": "{count} permisos",
+      "intro": "Cada petición lleva una clave de API como bearer token. Las claves son para servidores. Si lo que quieres es conectar un asistente en vez de escribir código, usa el servidor MCP: se autentica en el navegador y no necesita ninguna clave.",
+      "createTitle": "Obtener una clave",
+      "createBody": "Se crea desde los ajustes de tu cuenta. La clave completa se muestra una sola vez, al crearla, y después no se puede recuperar porque solo se guarda su hash. Si la pierdes, crea otra.",
+      "formatBody": "Las claves tienen la forma `ak_live_<id>_<secreto>`. La parte `<id>` es pública e identifica la clave en tus ajustes; la parte secreta es la que nunca debe acabar en un repositorio, en un log ni en un navegador.",
+      "callout": "Una clave revocada deja de funcionar al instante en todos los servidores salvo en uno que la haya usado en el último minuto, que mantiene una caché corta. Revoca y rota, en vez de esperar.",
+      "scopesTitle": "Permisos",
+      "scopesBody": "Una clave lleva permisos. `write`, `publish` y `media` implican `read`, así que nunca hace falta pedir ambos. `write` no implica `publish` a propósito: una clave que redacta no puede enviar.",
+      "scopeHeaders": {
+        "name": "Permiso",
+        "desc": "Permite"
+      },
+      "scopes": {
+        "read": "Leer publicaciones y cuentas conectadas.",
+        "write": "Crear y modificar publicaciones, incluidos borradores.",
+        "publish": "Crear una publicación que saldrá de verdad, ya o programada.",
+        "media": "Adjuntar y gestionar medios."
+      }
+    },
+    "create": {
+      "title": "Crear publicaciones",
+      "intro": "Una petición crea una publicación por cada cuenta de destino. Cada una es independiente, con su propia programación y su propio resultado; solo comparten un id de campaña.",
+      "responseBody": "La respuesta es `202 Accepted`, nunca `200`. Nada se publica dentro de la petición: la publicación se encola y un worker la envía, así que la respuesta dice qué se ha aceptado, no qué se ha publicado.",
+      "statusTitle": "Qué significa cada estado",
+      "statuses": {
+        "queued": "`queued` — aceptada y programada. Consulta el id para ver qué pasa.",
+        "rejected": "`rejected` — rechazada antes de escribir nada. No existe; corrige `reason` y vuelve a enviar.",
+        "failed": "`failed` — se creó pero no se pudo programar. Existe y no va a salir."
+      },
+      "partialCallout": "Un destino falla solo. Una cuenta que se pasa del límite de caracteres no cancela las demás, así que un `202` puede contener rechazos. Lee todas las entradas de `posts`, no solo el código de estado. Solo cuando no se acepta ninguna la respuesta es un `400`, y el array viaja igualmente con ella.",
+      "scheduleTitle": "Programación",
+      "scheduleBody": "Omite `scheduledFor` para publicar de inmediato. Pasa una fecha ISO 8601 para programar, como mucho {days} días por delante: la cola que hay detrás no acepta tareas más lejanas, y el error indica la fecha máxima que sí acepta.",
+      "draftNote": "`draft: true` crea un borrador y no envía nada. Solo necesita el permiso `write`.",
+      "targetsNote": "Como máximo {count} cuentas por petición.",
+      "textsNote": "`texts` sustituye el `text` compartido por cuenta, indexado por id de cuenta. Úsalo cuando una plataforma necesite una versión más corta."
+    },
+    "poll": {
+      "title": "Consultar una publicación",
+      "intro": "La llamada de creación devuelve ids; aquí es donde ves qué ha sido de ellos. Consulta en vez de esperar en la petición de creación, que responde mucho antes de que la plataforma conteste.",
+      "errorBody": "Una vez ha salido, se rellenan `publishedUrl` y `platformPostId`. Si ha fallado, `error.message` dice qué contestó la plataforma y `error.advice` qué hacer al respecto."
+    },
+    "accounts": {
+      "title": "Listar cuentas",
+      "intro": "La primera llamada de cualquier integración, porque crear una publicación requiere ids de cuenta y no hay otra forma de conocerlos.",
+      "filterBody": "Filtra con `?workspaceId=` o `?platform=`.",
+      "healthCallout": "Conviene mirar `tokenHealth` antes de publicar. Una conexión que necesita reautorizarse falla en el momento de publicar, que puede ser días después de la petición que la programó."
+    },
+    "options": {
+      "title": "Opciones por plataforma",
+      "intro": "Todo lo específico de una plataforma va en `options`, indexado por plataforma y aplicado a todas las cuentas de esa plataforma en la petición. Solo las plataformas de esta tabla aceptan opciones por la API.",
+      "none": "no acepta opciones",
+      "headers": {
+        "name": "Plataforma",
+        "desc": "Acepta"
+      },
+      "strictCallout": "Las claves desconocidas se rechazan, no se ignoran. Una errata es un `400` que nombra el campo, no una publicación que sale sin el ajuste que pediste."
+    },
+    "idempotency": {
+      "title": "Idempotencia",
+      "intro": "Envía una cabecera `Idempotency-Key` en cada creación. Sin ella, un timeout de red seguido del reintento que tu cliente HTTP hace por su cuenta produce una segunda publicación.",
+      "scopeBody": "La clave se recuerda 24 horas, asociada a tu cuenta y al cuerpo exacto de la petición.",
+      "outcomes": {
+        "replay": "Misma clave, mismo cuerpo, ya terminada: se devuelve la respuesta original y no se crea nada nuevo.",
+        "inFlight": "Misma clave mientras la primera petición sigue en curso: `409`. Reintenta en un momento.",
+        "mismatch": "Misma clave, cuerpo distinto: `422`. Devolver la primera respuesta para otra petición sería peor que rechazarla."
+      },
+      "validationCallout": "Solo se recuerda una creación completada. Una petición rechazada por validación no, así que corregir el cuerpo y reenviarlo con la misma clave funciona."
+    },
+    "limits": {
+      "title": "Límites de uso",
+      "meta": "{count}/día",
+      "intro": "Cada clave permite {daily} peticiones al día y {burst} por minuto. Los topes existen para frenar un bucle descontrolado, no para racionar el uso normal. Si te acercas a alguno, escríbenos en vez de sortearlo.",
+      "headersBody": "Todas las respuestas llevan el presupuesto actual, no solo las rechazadas, así que nunca hace falta agotar el límite para conocerlo. `X-RateLimit-Reset` es un timestamp Unix; `Retry-After` solo aparece en un `429` y va en segundos.",
+      "meterCallout": "Las peticiones se cuentan pero no se facturan. Antwork cobra por cuenta conectada, no por llamada, así que esto es un tope de uso razonable y no un contador de facturación."
+    },
+    "errors": {
+      "title": "Errores",
+      "intro": "Todos los fallos tienen la misma forma. `type` es la clase sobre la que ramificar, `code` es el identificador estable del problema concreto y `param` nombra el campo culpable cuando lo hay. Trata `message` como texto para una persona leyendo un log: puede cambiar.",
+      "headers": {
+        "name": "Tipo",
+        "desc": "Significa"
+      },
+      "types": {
+        "authentication_error": "La clave falta, está mal formada, no existe o está revocada. Siempre `401`, y a propósito nunca dice cuál de las cuatro.",
+        "permission_error": "La clave es válida pero le falta el permiso, o la cuenta detrás no tiene suscripción activa. `403`.",
+        "invalid_request_error": "Algo de la petición está mal. `400`, o `404` para una publicación que no existe en tu cuenta.",
+        "rate_limit_error": "Se alcanzó un tope. `429`, con `Retry-After`.",
+        "api_error": "Algo se rompió de nuestro lado. `500`. Se puede reintentar con la misma clave de idempotencia."
+      },
+      "codeBody": "Ramifica sobre `code`, nunca sobre `message`. Los códigos son parte del contrato; las frases no."
+    },
+    "toc": {
+      "header": "En esta página",
+      "helpTitle": "¿Algo no cuadra?",
+      "helpBody": "Si la API no se comporta como dice esta página, hay un error en una de las dos. Cuéntanos en cuál."
+    },
+    "cross": {
+      "mcp": "Servidor MCP",
+      "limits": "Límites y cuotas",
+      "platforms": "Reglas por plataforma"
+    },
+    "neighbours": {
+      "prev": "Anterior",
+      "next": "Siguiente"
+    }
   }
 }

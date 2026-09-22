@@ -11,6 +11,7 @@ import {
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
 import { mapPlatformOptions } from '@/lib/platforms/common/platform-options';
+import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import {
   beginIdempotent,
@@ -41,8 +42,6 @@ import {
  * tool parse those bodies. A developer gets the array instead, with the reason
  * on each target.
  */
-
-const MAX_TARGETS = 25;
 
 type Body = Record<string, unknown>;
 
@@ -82,12 +81,12 @@ export async function POST(request: NextRequest) {
         'accounts',
       );
     }
-    if (accounts.length > MAX_TARGETS) {
+    if (accounts.length > MAX_TARGETS_PER_REQUEST) {
       return apiError(
         400,
         'invalid_request_error',
         'too_many_accounts',
-        `A single request can target at most ${MAX_TARGETS} accounts.`,
+        `A single request can target at most ${MAX_TARGETS_PER_REQUEST} accounts.`,
         'accounts',
       );
     }

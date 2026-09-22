@@ -66,7 +66,7 @@ The skills are Claude Code only. Do not hand-copy them into another agent; witho
 
 ## 4. Sign in
 
-OAuth only. Antwork issues no API keys, so there is no key to paste and nothing belongs in chat, in a repository or in an environment variable.
+OAuth only. The MCP server issues no API keys, so there is no key to paste and nothing belongs in chat, in a repository or in an environment variable.
 Start the flow and let me approve it in my browser. The consent screen signs me into my Antwork account.
 I need a free Antwork account first — https://antwork.io/login. MCP access is not gated on a paid plan.
 

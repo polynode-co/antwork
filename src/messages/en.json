@@ -1890,7 +1890,7 @@
         "metaTitle": "MCP authentication — Antwork docs",
         "metaDescription": "OAuth 2.1 with PKCE and dynamic client registration: scopes, token lifetimes, the discovery endpoints, and how a third-party client connects on a user’s behalf.",
         "title": "Authentication",
-        "subtitle": "OAuth 2.1 with PKCE. No API keys exist, and there is no way to get one.",
+        "subtitle": "OAuth 2.1 with PKCE. The MCP server issues no API keys and needs none.",
         "breadcrumbCurrent": "Authentication",
         "endpointsTitle": "The endpoints",
         "endpointsIntro": "Everything below is served by the authorization server at `https://api.antwork.io`. A client that reads the two discovery documents needs nothing else from this page.",
@@ -1923,7 +1923,7 @@
         "dcrTitle": "Connecting a client of your own",
         "dcrBody": "Registration is open, so an MCP client nobody has heard of can connect: `POST /oauth/register` with a name and a redirect URI, send the user through `/oauth/authorize`, and exchange the code. The consent screen names your client to the user, and the grant is theirs to revoke. This is how every client on the quick-start list connects — there is no private arrangement for any of them.",
         "noCiTitle": "There is no unattended access",
-        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else. No `client_credentials`, no device code, no API keys, and no UI that could issue one. Every token is bound to a user who approved it in a browser, which is also why the CLI cannot run in CI."
+        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else. No `client_credentials`, no device code and no API key. Every token is bound to a user who approved it in a browser, which is also why the CLI cannot run in CI. A server with no browser to put a consent screen in front of wants the REST API instead, which does use keys."
       },
       "tools": {
         "metaTitle": "MCP tool reference — Antwork docs",
@@ -2073,7 +2073,7 @@
     "automation": {
       "title": "Automation and CI",
       "intro": "The CLI does not work unattended, and this is a property of the server rather than an omission here.",
-      "body": "Antwork's authorization server offers only the authorization-code and refresh-token grants. There is no device-code flow, no client-credentials grant and no API keys, so every first sign-in needs a human at a browser.",
+      "body": "Antwork's authorization server offers only the authorization-code and refresh-token grants. There is no device-code flow and no client-credentials grant, so every first sign-in through MCP or the CLI needs a human at a browser. Unattended servers should use the REST API, which authenticates with a key.",
       "warningTitle": "Do not put a refresh token in CI",
       "warningBody": "It rotates on every use, so the first pipeline run would consume it and the second would fail. Supporting automation properly needs a new grant type on the server; it is on the roadmap rather than a workaround away."
     },
@@ -8380,11 +8380,16 @@
         "name": "Agent skills",
         "lede": "An open-source Claude Code plugin that wraps the MCP tools in higher-level workflows: drafting, calendars, campaigns, audits.",
         "meta": "MIT · install in one command"
+      },
+      "api": {
+        "name": "REST API",
+        "lede": "Create posts on your connected accounts from your own server, with an API key. One endpoint creates, one tells you what happened.",
+        "meta": "API key · LinkedIn and X"
       }
     },
     "groups": {
       "ways": "Connect it",
-      "rules": "What both are held to",
+      "rules": "What they are all held to",
       "more": "Going further"
     }
   },
@@ -8508,5 +8513,132 @@
     "signingIn": "Signing you in",
     "failedTitle": "This link is not valid",
     "failedBody": "The access link is missing, expired or has been revoked. Ask for a fresh one."
+  },
+  "docsApi": {
+    "meta": {
+      "title": "REST API",
+      "description": "Post to your connected social accounts from your own server. API keys, one endpoint to create, one to poll. LinkedIn and X."
+    },
+    "hero": {
+      "title": "REST API",
+      "subtitle": "Create posts on your connected accounts from a server, with an API key. One endpoint creates, one endpoint tells you what happened.",
+      "docsCrumb": "Docs",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "chips": {
+      "version": "Version",
+      "auth": "Auth",
+      "authValue": "API key",
+      "rate": "Rate limit",
+      "rateValue": "{count}/day"
+    },
+    "auth": {
+      "title": "Authentication",
+      "meta": "{count} scopes",
+      "intro": "Every request carries an API key as a bearer token. Keys are for servers. If you are connecting an assistant rather than writing code, use the MCP server instead, which signs in through your browser and needs no key at all.",
+      "createTitle": "Getting a key",
+      "createBody": "Create one from your account settings. The full key is shown once, at the moment it is created, and cannot be retrieved afterwards because only its hash is stored. Losing it means creating another.",
+      "formatBody": "Keys look like `ak_live_<id>_<secret>`. The `<id>` half is public and identifies the key in your settings; the secret half is the part that must never reach a repository, a log or a browser.",
+      "callout": "A revoked key stops working immediately on every server except one that used it in the last minute, which keeps a short cache. Revoke and rotate rather than waiting.",
+      "scopesTitle": "Scopes",
+      "scopesBody": "A key carries scopes. `write`, `publish` and `media` each imply `read`, so asking for both is never necessary. `write` deliberately does not imply `publish`: a key that can draft cannot send.",
+      "scopeHeaders": {
+        "name": "Scope",
+        "desc": "Allows"
+      },
+      "scopes": {
+        "read": "Read posts and connected accounts.",
+        "write": "Create and change posts, including drafts.",
+        "publish": "Create a post that will actually go out, now or on a schedule.",
+        "media": "Attach and manage media."
+      }
+    },
+    "create": {
+      "title": "Creating posts",
+      "intro": "One request creates one post per target account. Each is an independent post with its own schedule and its own outcome; they share only a campaign id.",
+      "responseBody": "The answer is `202 Accepted`, never `200`. Nothing publishes inside the request: a post is queued and a worker sends it, so the response tells you what was accepted rather than what was published.",
+      "statusTitle": "What each target status means",
+      "statuses": {
+        "queued": "`queued` — accepted, and scheduled. Poll the id to see what happened.",
+        "rejected": "`rejected` — refused before anything was written. Nothing exists; fix `reason` and send again.",
+        "failed": "`failed` — the post was created but could not be scheduled. It exists and will not go out."
+      },
+      "partialCallout": "A target fails alone. One account over its character limit does not cancel the others, so a `202` can contain rejections. Read every entry in `posts`, not just the status code. Only when nothing at all was accepted is the answer a `400`, and the array still ships with it.",
+      "scheduleTitle": "Scheduling",
+      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule, at most {days} days ahead — the queue behind this will not accept a task further out, and the error names the latest time it will take.",
+      "draftNote": "`draft: true` creates a draft and sends nothing. It needs only the `write` scope.",
+      "targetsNote": "At most {count} accounts in one request.",
+      "textsNote": "`texts` overrides the shared `text` per account, keyed by account id. Use it when one platform needs a shorter version."
+    },
+    "poll": {
+      "title": "Checking a post",
+      "intro": "The create call returns ids; this is where you learn what became of them. Poll rather than waiting on the create request, which returns long before the platform has answered.",
+      "errorBody": "Once it has gone out, `publishedUrl` and `platformPostId` are filled in. If it failed, `error.message` says what the platform said and `error.advice` says what to do about it."
+    },
+    "accounts": {
+      "title": "Listing accounts",
+      "intro": "The first call any integration makes, because creating a post takes account ids and there is no other way to learn them.",
+      "filterBody": "Narrow with `?workspaceId=` or `?platform=`.",
+      "healthCallout": "`tokenHealth` is worth reading before you post. A connection that needs reauthorising fails at publish time, which may be days after the request that scheduled it."
+    },
+    "options": {
+      "title": "Platform options",
+      "intro": "Anything platform-specific goes in `options`, keyed by platform and applied to every account of that platform in the request. Only the platforms listed here accept options through the API.",
+      "none": "accepts no options",
+      "headers": {
+        "name": "Platform",
+        "desc": "Accepts"
+      },
+      "strictCallout": "Unknown keys are refused rather than ignored. A typo is a `400` naming the field, not a post that quietly goes out without the setting you asked for."
+    },
+    "idempotency": {
+      "title": "Idempotency",
+      "intro": "Send an `Idempotency-Key` header on every create. Without one, a network timeout followed by the retry your HTTP client makes on its own produces a second post.",
+      "scopeBody": "The key is remembered for 24 hours, scoped to your account and to the exact request body.",
+      "outcomes": {
+        "replay": "Same key, same body, already finished — the original response is returned again and nothing new is created.",
+        "inFlight": "Same key while the first request is still running — `409`. Retry in a moment.",
+        "mismatch": "Same key, different body — `422`. Returning the first answer for a second request would be worse than refusing."
+      },
+      "validationCallout": "Only a completed create is remembered. A request rejected by validation is not, so fixing the body and sending it again under the same key works."
+    },
+    "limits": {
+      "title": "Rate limits",
+      "meta": "{count}/day",
+      "intro": "Each key allows {daily} requests a day and {burst} a minute. The ceilings exist to catch a runaway loop, not to ration normal use. If you are near either one, get in touch rather than working around it.",
+      "headersBody": "Every response carries the current budget, not just the ones that are refused, so you never have to exhaust the limit to discover it. `X-RateLimit-Reset` is a Unix timestamp; `Retry-After` appears only on a `429` and is in seconds.",
+      "meterCallout": "Requests are counted but never billed. Antwork charges per connected account, not per call, so this is a fair-use ceiling rather than a meter."
+    },
+    "errors": {
+      "title": "Errors",
+      "intro": "Every failure has the same shape. `type` is the class to branch on, `code` is the stable identifier for the specific problem, and `param` names the offending field where there is one. Treat `message` as copy for a human reading a log; it can change.",
+      "headers": {
+        "name": "Type",
+        "desc": "Means"
+      },
+      "types": {
+        "authentication_error": "The key is missing, malformed, unknown or revoked. Always `401`, and deliberately never says which.",
+        "permission_error": "The key is valid but lacks the scope, or the account behind it has no active subscription. `403`.",
+        "invalid_request_error": "Something about the request is wrong. `400`, or `404` for a post that does not exist on your account.",
+        "rate_limit_error": "A ceiling was reached. `429`, with `Retry-After`.",
+        "api_error": "Something broke on our side. `500`. Safe to retry with the same idempotency key."
+      },
+      "codeBody": "Branch on `code`, never on `message`. The codes are part of the contract; the sentences are not."
+    },
+    "toc": {
+      "header": "On this page",
+      "helpTitle": "Something look wrong?",
+      "helpBody": "If the API does not behave the way this page says, that is a bug in one of the two. Tell us which."
+    },
+    "cross": {
+      "mcp": "MCP server",
+      "limits": "Limits and allowances",
+      "platforms": "Platform rules"
+    },
+    "neighbours": {
+      "prev": "Previous",
+      "next": "Next"
+    }
   }
 }
