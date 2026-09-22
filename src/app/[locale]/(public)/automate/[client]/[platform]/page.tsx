@@ -174,11 +174,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <Mark mark={platformMark} label={p.displayName} size="lg" />
           </div>
         }
-        cta={{
-          href: '/login',
-          label: t.ctaButton,
-          secondary: { href: '#connect', label: t.heroSecondary },
-        }}
+        /* One action, and it names both sides. Two buttons here asked the
+           reader to choose between signing up and scrolling, which is not a
+           choice they arrived wanting to make — and "Connect your AI" restated
+           the category when the H1 directly above had already named the pair. */
+        cta={{ href: '/login', label: t.ctaButton(c.name, p.displayName) }}
         aside={
           <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
@@ -459,7 +459,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       <ClosingCta
         title={t.ctaTitle(c.name)}
         body={t.ctaBody(p.displayName)}
-        button={t.ctaButton}
+        button={t.ctaButton(c.name, p.displayName)}
       />
 
       <LandingFooter />
@@ -525,7 +525,6 @@ function sectionIdsFor(rendersPanels: boolean): SectionId[] {
 const LABELS = {
   en: {
     eyebrow: 'Automate',
-    heroSecondary: 'Connect it',
     h1Before: 'Connect',
     h1After: (p: string) => `to ${p}`,
     oneCommand: 'One command',
@@ -558,7 +557,7 @@ const LABELS = {
     ctaTitle: (c: string) => `Never leave ${c} to post again.`,
     ctaBody: (p: string) =>
       `One command, one consent screen, and ${p} is something you can just ask for.`,
-    ctaButton: 'Connect your AI',
+    ctaButton: (c: string, p: string) => `Connect ${c} to ${p}`,
     quickStart: 'Connect it',
     promptsTitle: (p: string) => `What you can say once ${p} is connected`,
     panelsTitle: 'You see it before it goes out',
@@ -619,7 +618,6 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
-    heroSecondary: 'Cómo conectarlo',
     h1Before: 'Conecta',
     h1After: (p: string) => `con ${p}`,
     oneCommand: 'Un comando',
@@ -650,7 +648,7 @@ const LABELS = {
     ctaTitle: (c: string) => `No vuelvas a salir de ${c} para publicar.`,
     ctaBody: (p: string) =>
       `Un comando, una pantalla de consentimiento, y ${p} pasa a ser algo que simplemente pides.`,
-    ctaButton: 'Conecta tu IA',
+    ctaButton: (c: string, p: string) => `Conecta ${c} con ${p}`,
     quickStart: 'Conéctalo',
     promptsTitle: (p: string) => `Qué puedes pedir una vez conectado ${p}`,
     panelsTitle: 'Lo ves antes de que salga',
