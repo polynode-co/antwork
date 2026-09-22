@@ -2,14 +2,12 @@ import React from 'react'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
-import { Link } from '@/i18n/routing'
 import {
   generatePageMetadata,
   faqStructuredData,
   breadcrumbStructuredData,
   siteConfig,
 } from '@/lib/seo'
-import Image from 'next/image'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
@@ -25,7 +23,7 @@ import {
   SectionHead,
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
-import { ArrowRight, Check, Info } from 'lucide-react'
+import { Check, Info } from 'lucide-react'
 import {
   AUTOMATION_LEAF_PAGES,
   CLIENT_ANGLE,
@@ -90,8 +88,8 @@ export async function generateMetadata({
     ? `Conecta ${c.name} con ${p.displayName} | Antwork`
     : `Connect ${c.name} to ${p.displayName} | Antwork`
   const description = isEs
-    ? `Sí, ${c.name} puede publicar en ${p.displayName}. Antwork es el conector MCP: una URL, un OAuth, y ${c.name} redacta, programa y publica sin clave de API ni extensión.`
-    : `Yes, ${c.name} can post to ${p.displayName}. Antwork is the MCP connector: one URL, one OAuth approval, and ${c.name} drafts, schedules and publishes — no API key, no extension.`
+    ? `Sí, ${c.name} puede publicar en ${p.displayName}. Antwork es el conector MCP: una URL, un OAuth, y ${c.name} redacta, programa y publica contra la API oficial de ${p.displayName}. Sin clave de API ni extensión.`
+    : `Yes, ${c.name} can post to ${p.displayName}. Antwork is the MCP connector: one URL, one OAuth approval, and ${c.name} drafts, schedules and publishes through ${p.displayName}'s official API. No API key, no browser extension.`
 
   const isDev =
     process.env.NEXT_PUBLIC_ENV === 'dev' ||
@@ -130,7 +128,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
     ? `Conecta ${c.name} con ${p.displayName}`
     : `Connect ${c.name} to ${p.displayName}`
 
-  const faq = buildFaq(l, c.name, p.displayName, p.textLimit)
+  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, platformAngle.faq)
 
   const sampleDraft = t.sampleDraft(p.displayName)
   const sectionIds = sectionIdsFor(clientAngle.rendersPanels)
@@ -202,6 +200,30 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </div>
         }
       />
+
+      {/* The extractable answer, and the first prose after the H1 on purpose.
+          An AI Overview lifts a passage and reuses it away from the page; a
+          passage that needs the surrounding sections to make sense cannot be
+          lifted, so this one repeats every entity it depends on by name and
+          carries no pronoun pointing outside itself. The boundary line under
+          it is not hedging — the sources currently cited for this query are
+          outreach and analytics products, and being summarised as one of those
+          would win a citation this product then fails. */}
+      {platformAngle.answer ? (
+        <section className={cn(GUTTER, 'pt-9 md:pt-11')}>
+          <div className="max-w-[760px] flex flex-col gap-3.5 p-6 md:p-7 bg-band border border-rule border-l-[3px] border-l-flame rounded-[4px]">
+            <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+              {t.shortAnswer}
+            </span>
+            <p className="font-sans text-[16.5px] leading-[28px] text-ink">{platformAngle.answer}</p>
+            {platformAngle.boundary ? (
+              <p className="font-sans text-[14px] leading-[24px] text-ink-soft mt-1 pt-3.5 border-t border-rule">
+                {platformAngle.boundary}
+              </p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {/* Body. The rail is the device that holds the long page together; it is
           desktop-only because on a phone it would cost a screenful before any
@@ -444,6 +466,23 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       <StructuredData
         data={[
+          /* Built from the same steps the page renders, so it cannot drift.
+             Google retired HowTo rich results, so this is not here for a SERP
+             feature: it is here because it hands a crawler the setup as
+             discrete ordered steps rather than leaving it to infer them from
+             three styled list items. */
+          {
+            '@context': 'https://schema.org',
+            '@type': 'HowTo',
+            name: title,
+            description: platformAngle.answer ?? platformAngle.lede,
+            step: clientAngle.steps.map((step, i) => ({
+              '@type': 'HowToStep',
+              position: i + 1,
+              name: step.title,
+              text: step.body,
+            })),
+          },
           breadcrumbStructuredData([
             { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
             { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
@@ -494,6 +533,7 @@ const LABELS = {
     oneClick: 'One click',
     installButton: (c: string) => `Add to ${c}`,
     deeplinkNote: 'the server name and URL travel inside the link',
+    shortAnswer: 'The short answer',
     railTitle: 'On this page',
     rail: {
       connect: 'Connect',
@@ -542,8 +582,16 @@ const LABELS = {
        product, which we cannot keep accurate. */
     nativeTitle: (c: string, p: string) => `Is there a native ${c} connector for ${p}?`,
     nativeLede: (c: string, p: string) =>
-      `Anthropic does not publish a first-party ${p} connector. What ${c} ships is support for custom connectors over MCP, and Antwork is one of them — so "native" in the sense that matters is settled: you add it in ${c}'s own connector settings and it appears as ${c}'s own tools, not as a browser extension or a pasted API key.`,
+      `Anthropic does not publish a first-party ${p} connector, which is why most answers to this question stop at "not natively". What ${c} does ship is support for custom connectors over MCP, and Antwork is one of them, so the practical answer is yes: you add it in ${c}'s own connector settings and it appears as ${c}'s own tools, not as a browser extension or a pasted API key. These are the approaches you are actually choosing between, and they differ in what each one leaves you holding.`,
     nativeRows: (c: string, p: string) => [
+      {
+        approach: 'An analytics connector',
+        shape: `Pulls ${p} numbers into the chat so you can ask about followers, impressions or ad spend in plain language. It reads. Publishing is not part of what it does.`,
+      },
+      {
+        approach: 'A prospecting or outreach server',
+        shape: `Profile lookup, enrichment and drafted messages, aimed at finding people rather than posting. These generally ask you to paste a vendor API key into the connector, so the vendor sits between ${c} and ${p} holding a key and whatever it gathered about the people you searched for.`,
+      },
       {
         approach: 'A general integration toolkit',
         shape: `One MCP endpoint that fronts hundreds of apps. ${p} is one entry in a catalogue, and the tools you get are the generic ones that catalogue exposes.`,
@@ -553,8 +601,12 @@ const LABELS = {
         shape: `You build and maintain a flow, then trigger it. ${c} is a node inside the automation rather than the thing driving it, and every change means editing the flow.`,
       },
       {
-        approach: 'Antwork, a purpose-built connector',
-        shape: `Drafting, scheduling and publishing to ${p} are first-class tools with the platform's real limits enforced server-side, and ${c} drives them directly from the conversation.`,
+        approach: 'A browser extension',
+        shape: `Drives ${p} inside your own logged-in tab. Nothing to authorize, and nothing authorized either: it is your session being automated, which is the arrangement ${p}'s User Agreement is most explicit about.`,
+      },
+      {
+        approach: 'Antwork, a publishing connector',
+        shape: `Drafting, scheduling and publishing to ${p} are first-class tools, running against ${p}'s official API on scopes you granted, with the platform's real limits enforced server-side. ${c} drives them from the conversation. No vendor API key.`,
         ours: true,
       },
     ],
@@ -575,6 +627,7 @@ const LABELS = {
     oneClick: 'Un clic',
     installButton: (c: string) => `Añadir a ${c}`,
     deeplinkNote: 'el nombre del servidor y la URL van dentro del enlace',
+    shortAnswer: 'La respuesta corta',
     railTitle: 'En esta página',
     rail: {
       connect: 'Conectar',
@@ -613,8 +666,16 @@ const LABELS = {
     onlyTitle: (p: string) => `Qué tiene ${p} de distinto`,
     nativeTitle: (c: string, p: string) => `¿Existe un conector nativo de ${c} para ${p}?`,
     nativeLede: (c: string, p: string) =>
-      `Anthropic no publica un conector propio de ${p}. Lo que ${c} sí trae es soporte para conectores personalizados sobre MCP, y Antwork es uno de ellos: en el sentido que importa, la respuesta es sí. Lo añades desde los ajustes de conectores de ${c} y aparece como herramientas del propio ${c}, no como una extensión del navegador ni una clave de API pegada.`,
+      `Anthropic no publica un conector propio de ${p}, y por eso casi todas las respuestas a esta pregunta se quedan en "de forma nativa, no". Lo que ${c} sí trae es soporte para conectores personalizados sobre MCP, y Antwork es uno de ellos, así que en la práctica la respuesta es sí: lo añades desde los ajustes de conectores de ${c} y aparece como herramientas del propio ${c}, no como una extensión del navegador ni una clave de API pegada. Estas son las opciones entre las que de verdad eliges, y se diferencian en lo que cada una te deja en las manos.`,
     nativeRows: (c: string, p: string) => [
+      {
+        approach: 'Un conector de analítica',
+        shape: `Trae los números de ${p} al chat para que preguntes por seguidores, impresiones o inversión en anuncios en lenguaje normal. Lee. Publicar no entra en lo que hace.`,
+      },
+      {
+        approach: 'Un servidor de prospección',
+        shape: `Búsqueda de perfiles, enriquecimiento y mensajes redactados, pensado para encontrar gente más que para publicar. Suelen pedirte pegar una clave de API del proveedor en el conector, así que el proveedor queda entre ${c} y ${p} con una clave y con lo que haya recopilado sobre las personas que buscaste.`,
+      },
       {
         approach: 'Un kit de integraciones genérico',
         shape: `Un único endpoint MCP que da acceso a cientos de apps. ${p} es una entrada más del catálogo, y las herramientas que obtienes son las genéricas que ese catálogo expone.`,
@@ -624,8 +685,12 @@ const LABELS = {
         shape: `Construyes y mantienes un flujo y luego lo disparas. ${c} es un nodo dentro de la automatización en vez de lo que la dirige, y cada cambio pasa por editar el flujo.`,
       },
       {
-        approach: 'Antwork, un conector específico',
-        shape: `Redactar, programar y publicar en ${p} son herramientas de primera clase, con los límites reales de la plataforma validados en el servidor, y ${c} las maneja directamente desde la conversación.`,
+        approach: 'Una extensión de navegador',
+        shape: `Maneja ${p} dentro de tu propia pestaña con la sesión abierta. No hay nada que autorizar, y nada autorizado tampoco: es tu sesión siendo automatizada, que es justo lo que el Acuerdo de Usuario de ${p} trata de forma más explícita.`,
+      },
+      {
+        approach: 'Antwork, un conector de publicación',
+        shape: `Redactar, programar y publicar en ${p} son herramientas de primera clase, contra la API oficial de ${p} y con los permisos que concediste, con los límites reales de la plataforma validados en el servidor. ${c} las maneja desde la conversación. Sin clave de API de terceros.`,
         ours: true,
       },
     ],
@@ -638,12 +703,36 @@ const LABELS = {
   },
 } as const
 
+type FaqItem = { question: string; answer: string }
+
+/**
+ * The shared questions, with the platform's own spliced in after the two
+ * openers.
+ *
+ * Position is the whole point. The first two answer the query itself and the
+ * objection that comes with it, and those hold for every pair. What follows
+ * them is taken from the `people_also_ask` block on the SERP this page
+ * targets — real sub-questions, not invented ones — and those are per platform,
+ * so they cannot live in this shared table.
+ */
 function buildFaq(
   l: AutomationLocale,
   clientName: string,
   platformName: string,
+  textLimit: number,
+  platformFaq?: readonly FaqItem[]
+): FaqItem[] {
+  const base = baseFaq(l, clientName, platformName, textLimit)
+  if (!platformFaq?.length) return base
+  return [...base.slice(0, 2), ...platformFaq, ...base.slice(2)]
+}
+
+function baseFaq(
+  l: AutomationLocale,
+  clientName: string,
+  platformName: string,
   textLimit: number
-): { question: string; answer: string }[] {
+): FaqItem[] {
   if (l === 'es') {
     return [
       // Primera a propósito. La página existe para responder "¿puede Claude

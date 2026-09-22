@@ -354,6 +354,39 @@ export interface PlatformAngle {
   only: { title: string; body: string }[]
   /** Prompts a reader can paste, shaped by this platform's real constraints. */
   prompts: string[]
+  /**
+   * The extractable answer: one self-contained paragraph that answers the query
+   * this page is for, stated so it survives being lifted out of the page.
+   *
+   * Written against a real artefact rather than a guess. The AI Overview for
+   * `claude linkedin connector` opens by asserting that Claude has no native
+   * LinkedIn integration and then enumerates three ways round it, and every
+   * source it cites describes reading LinkedIn rather than posting to it. An
+   * answer that only makes sense with the rest of the page around it cannot
+   * compete with that, so this one names every entity it depends on — Antwork,
+   * the client, the platform — and uses no pronoun that points off-paragraph.
+   *
+   * Optional because only a leaf page renders it, and a leaf page is only
+   * created where there is a query worth answering this way.
+   */
+  answer?: string
+  /**
+   * What the connector does NOT do, in the reader's own terms.
+   *
+   * This is here for accuracy first and citability second. The cited sources on
+   * this SERP are outreach and analytics products; a page that lets a summariser
+   * infer Antwork does profile scraping or lead enrichment earns a citation it
+   * then fails, which is worse than no citation. Saying the boundary plainly is
+   * also the thing a summariser can quote to distinguish us from the others.
+   */
+  boundary?: string
+  /**
+   * Platform-specific questions, spliced into the shared FAQ after the two
+   * openers. These are taken verbatim from the `people_also_ask` block on the
+   * SERP this page targets, because those are the sub-questions the overview
+   * decomposes the query into.
+   */
+  faq?: { question: string; answer: string }[]
 }
 
 export interface ClientAngle {
@@ -694,6 +727,46 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   linkedin: {
     en: {
       lede: 'LinkedIn is the one platform where the agent can also read and answer the comments, and the only one that takes a PDF as a post.',
+      answer:
+        `Yes. Claude can post to LinkedIn through Antwork, a Model Context Protocol (MCP) connector. ` +
+        `You paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
+        `OAuth screen, and from then on Claude drafts, schedules and publishes posts to your LinkedIn account ` +
+        `from inside the conversation. Antwork calls LinkedIn's official API with the scopes you granted, so ` +
+        `there is no API key to generate, no browser extension to install, and no logged-in browser session ` +
+        `being driven on your behalf.`,
+      boundary:
+        `Antwork is a publishing connector, not a prospecting one. It drafts, schedules and publishes posts, ` +
+        `reads the engagement on posts you own, and replies to comments underneath them. It does not search ` +
+        `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
+      faq: [
+        {
+          question: 'Why does LinkedIn block Claude?',
+          answer:
+            `LinkedIn does not block Claude specifically. What it restricts is automated access to the site ` +
+            `itself: the LinkedIn User Agreement prohibits scraping and driving linkedin.com with bots, ` +
+            `extensions or browser automation, and that is what most Claude-to-LinkedIn setups are built on. ` +
+            `Antwork never touches the website. It calls LinkedIn's official API with a token you granted on ` +
+            `LinkedIn's own consent screen, so what LinkedIn sees is an authorized application using the ` +
+            `scopes you approved.`,
+        },
+        {
+          question: 'Why is the connector not found in Claude?',
+          answer:
+            `Almost always the plan. Custom connectors are a paid Claude feature, so on the free plan the Add ` +
+            `custom connector option is absent rather than broken. On Pro, Max, Team or Enterprise it sits ` +
+            `under Settings, then Connectors, then Add custom connector. If the dialog is there but Antwork's ` +
+            `tools never appear after you add it, the OAuth approval did not finish: open the connector again ` +
+            `and complete the browser consent screen.`,
+        },
+        {
+          question: 'Can Claude read my LinkedIn messages or other people\'s profiles?',
+          answer:
+            `No. Antwork requests only the scopes it needs to publish on your behalf and to read engagement on ` +
+            `your own posts. It never receives your LinkedIn password, it has no messaging scope so it cannot ` +
+            `open your inbox or your direct messages, and it cannot look up anyone else's profile. You can ` +
+            `revoke the connection from LinkedIn at any time and the token stops working immediately.`,
+        },
+      ],
       only: [
         {
           title: 'It can reply to comments',
@@ -721,6 +794,47 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'LinkedIn es la única plataforma donde el agente además puede leer y responder los comentarios, y la única que acepta un PDF como publicación.',
+      answer:
+        `Sí. Claude puede publicar en LinkedIn a través de Antwork, un conector sobre Model Context Protocol ` +
+        `(MCP). Pegas una URL en el diálogo Add custom connector de Claude, apruebas LinkedIn una vez en la ` +
+        `propia pantalla de OAuth de LinkedIn, y a partir de ahí Claude redacta, programa y publica en tu ` +
+        `cuenta de LinkedIn desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos ` +
+        `que concediste, así que no hay clave de API que generar, ni extensión de navegador que instalar, ni ` +
+        `una sesión abierta del navegador que alguien maneje por ti.`,
+      boundary:
+        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
+        `engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ` +
+        `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
+      faq: [
+        {
+          question: '¿Por qué LinkedIn bloquea a Claude?',
+          answer:
+            `LinkedIn no bloquea a Claude en particular. Lo que restringe es el acceso automatizado al propio ` +
+            `sitio: el Acuerdo de Usuario de LinkedIn prohíbe el scraping y manejar linkedin.com con bots, ` +
+            `extensiones o automatización del navegador, que es justo sobre lo que están construidos la ` +
+            `mayoría de montajes de Claude con LinkedIn. Antwork no toca la web. Llama a la API oficial de ` +
+            `LinkedIn con un token que concediste en la pantalla de consentimiento de LinkedIn, así que lo que ` +
+            `LinkedIn ve es una aplicación autorizada usando los permisos que aprobaste.`,
+        },
+        {
+          question: '¿Por qué no aparece el conector en Claude?',
+          answer:
+            `Casi siempre es el plan. Los conectores personalizados son una función de pago de Claude, así que ` +
+            `en el plan gratuito la opción Add custom connector no está, más que estar rota. En Pro, Max, Team ` +
+            `o Enterprise se encuentra en Settings, luego Connectors, luego Add custom connector. Si el diálogo ` +
+            `sí está pero las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
+            `llegó a completarse: abre el conector otra vez y termina la pantalla de consentimiento.`,
+        },
+        {
+          question: '¿Puede Claude leer mis mensajes de LinkedIn o los perfiles de otras personas?',
+          answer:
+            `No. Antwork pide solo los permisos que necesita para publicar en tu nombre y leer el engagement de ` +
+            `tus propias publicaciones. Nunca recibe tu contraseña de LinkedIn, no tiene permiso de mensajería ` +
+            `así que no puede abrir tu bandeja ni tus mensajes directos, y no puede consultar el perfil de ` +
+            `nadie más. Puedes revocar la conexión desde LinkedIn cuando quieras y el token deja de funcionar ` +
+            `al instante.`,
+        },
+      ],
       only: [
         {
           title: 'Puede responder comentarios',
