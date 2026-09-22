@@ -1,0 +1,158 @@
+import type { PlatformError, PlatformSuccess } from '@/types/database';
+
+/**
+ * Internal documents to public JSON.
+ *
+ * Every `/api/v1` response goes through here, and the reason it is one module
+ * rather than a few inline `map`s is the omissions. `social_accounts` carries
+ * `accessToken` and `refreshToken`; `posts` carries `cloudTaskName`,
+ * `deadLetteredTaskName` and the raw `platformStatus` union. None of those are
+ * a customer's business, and every one of them would leak by default from a
+ * route that spread the document and deleted what it remembered to.
+ *
+ * So these functions build the public shape field by field. Nothing reaches a
+ * caller that is not named here, and `api-v1-serialize.test.ts` asserts that
+ * for the fields that would actually hurt.
+ */
+
+/** Firestore Timestamp, Date, or absent. */
+function toIso(value: unknown): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'object' && 'toDate' in value) {
+    return (value as { toDate: () => Date }).toDate().toISOString();
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  return null;
+}
+
+export interface PublicPost {
+  object: 'post';
+  id: string;
+  workspaceId: string;
+  accountId: string | null;
+  platform: string | null;
+  campaignId: string | null;
+  status: string;
+  text: string;
+  mediaUrls: string[];
+  scheduledFor: string | null;
+  publishedAt: string | null;
+  /** The post on the platform, once it exists. */
+  publishedUrl: string | null;
+  platformPostId: string | null;
+  /**
+   * Populated only on a failure, and only with sentences — never a stack.
+   * `advice` is the platform-specific next step ("reconnect this account"),
+   * which is the difference between a caller retrying and a caller guessing.
+   */
+  error: { message: string; advice: string | null } | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/**
+ * Pull the per-platform outcome out of `platformStatus`.
+ *
+ * That field is a union of a bare string and two object shapes, which is fine
+ * internally and unpublishable as-is.
+ */
+function readPlatformStatus(
+  platformStatus: unknown,
+  platform: string | null,
+): {
+  publishedUrl: string | null;
+  platformPostId: string | null;
+  error: string | null;
+  advice: string | null;
+} {
+  const empty = { publishedUrl: null, platformPostId: null, error: null, advice: null };
+  if (!platform || !platformStatus || typeof platformStatus !== 'object') return empty;
+
+  const entry = (platformStatus as Record<string, unknown>)[platform];
+  if (!entry) return empty;
+  if (typeof entry === 'string') return empty;
+  if (typeof entry !== 'object') return empty;
+
+  const status = (entry as { status?: string }).status;
+  if (status === 'success') {
+    const ok = entry as PlatformSuccess;
+    return {
+      publishedUrl: ok.publishedUrl ?? null,
+      platformPostId: ok.postId ?? null,
+      error: null,
+      advice: null,
+    };
+  }
+
+  const failed = entry as PlatformError;
+  return {
+    publishedUrl: null,
+    platformPostId: null,
+    error: typeof failed.errorMessage === 'string' ? failed.errorMessage : null,
+    advice: typeof failed.actionableAdvice === 'string' ? failed.actionableAdvice : null,
+  };
+}
+
+export function serializePost(id: string, data: Record<string, unknown>): PublicPost {
+  const platform = (data.platform as string | undefined) ?? null;
+  const content = (data.content as Record<string, unknown> | undefined) ?? {};
+  const outcome = readPlatformStatus(data.platformStatus, platform);
+
+  const errorMessage =
+    outcome.error ?? (typeof data.errorMessage === 'string' ? data.errorMessage : null);
+
+  return {
+    object: 'post',
+    id,
+    workspaceId: String(data.workspaceId ?? ''),
+    accountId: (data.accountId as string | undefined) ?? null,
+    platform,
+    campaignId: (data.campaignId as string | undefined) ?? null,
+    status: String(data.status ?? 'draft'),
+    text: typeof content.text === 'string' ? content.text : '',
+    mediaUrls: Array.isArray(content.mediaUrls) ? (content.mediaUrls as string[]) : [],
+    scheduledFor: toIso(data.scheduledFor),
+    publishedAt: toIso(data.publishedAt),
+    publishedUrl: outcome.publishedUrl,
+    platformPostId: outcome.platformPostId,
+    error: errorMessage ? { message: errorMessage, advice: outcome.advice } : null,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}
+
+export interface PublicAccount {
+  object: 'account';
+  id: string;
+  workspaceId: string;
+  platform: string;
+  name: string;
+  handle: string | null;
+  accountType: string | null;
+  active: boolean;
+  /**
+   * Whether the connection is usable, so a caller can spot a dead account
+   * before a post fails on it rather than after.
+   */
+  tokenHealth: string;
+  connectedAt: string | null;
+}
+
+export function serializeAccount(id: string, data: Record<string, unknown>): PublicAccount {
+  return {
+    object: 'account',
+    id,
+    workspaceId: String(data.workspaceId ?? ''),
+    platform: String(data.platform ?? ''),
+    name: String(data.accountName ?? ''),
+    handle: (data.accountHandle as string | undefined) ?? null,
+    accountType: (data.accountType as string | undefined) ?? null,
+    active: data.isActive !== false,
+    tokenHealth: String(data.tokenHealthStatus ?? 'unknown'),
+    connectedAt: toIso(data.connectedAt),
+  };
+}

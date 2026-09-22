@@ -30,7 +30,11 @@ export type QuotaSurface =
   | 'web_update'
   | 'internal_schedule'
   | 'internal_publish'
-  | 'internal_retry';
+  | 'internal_retry'
+  // The public API. Its own value rather than reusing `web_create`, because
+  // "which surface is burning the quota" stops being answerable the moment two
+  // of them share a label.
+  | 'api_create';
 
 export interface QuotaSnapshot {
   plan: PlanType;

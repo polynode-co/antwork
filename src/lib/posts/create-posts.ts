@@ -129,6 +129,14 @@ export interface CreatePostsInput {
   campaignId?: string;
   createdVia: 'web' | 'mcp' | 'api';
   surface: QuotaSurface;
+  /**
+   * Targets already resolved by the caller, to skip the batched read.
+   *
+   * The public API has to resolve them before it can validate `options`
+   * against each target's platform, and resolving twice is a second Firestore
+   * batch on every request for data that cannot change in between.
+   */
+  resolved?: Map<string, ResolvedTarget>;
 }
 
 export interface CreatePostsResult {
@@ -241,7 +249,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   };
   let emptiedAt: EmptiedStage = null;
 
-  const resolved = await resolveTargets(targets, workspaceId);
+  const resolved = input.resolved ?? (await resolveTargets(targets, workspaceId));
 
   // Targets still in the running, in the order the caller sent them.
   let viable: ResolvedTarget[] = targets

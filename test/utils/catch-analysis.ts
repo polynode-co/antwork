@@ -26,6 +26,10 @@ const REPORTERS = new Set([
   'reportBoundaryError',
   'reportSocialCallbackError',
   'serverErrorResponse',
+  // `serverErrorResponse`'s counterpart for /api/v1: reports through
+  // `reportServerError`, then answers in the public error envelope instead of
+  // the first-party routes' flat `{ error: string }`.
+  'apiServerError',
   // Conditionally files an `$exception` and always emits a product event, so a
   // catch that calls it has made the decision this gate exists to force.
   'reportClientFailure',

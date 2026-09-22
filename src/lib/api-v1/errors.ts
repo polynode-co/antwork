@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { reportServerError } from '@/lib/server-error-reporting';
 
 /**
  * The single error envelope for `/api/v1/*`.
@@ -43,4 +44,21 @@ export function apiError(
     { error: { type, code, message, ...(param ? { param } : {}) } },
     { status },
   );
+}
+
+/**
+ * An unexpected throw inside a `/api/v1` route.
+ *
+ * Reports, then answers in the envelope. `serverErrorResponse` from
+ * `src/lib/api-error.ts` does the same job for the first-party routes but
+ * returns their flat `{ error: string }` body, which would put a second shape
+ * into this surface at exactly the moment a caller is least able to handle one.
+ */
+export async function apiServerError(
+  error: unknown,
+  scope: string,
+  distinctId?: string,
+): Promise<NextResponse<ApiErrorBody>> {
+  await reportServerError(error, scope, distinctId ? { distinctId } : undefined);
+  return apiError(500, 'api_error', 'internal_error', 'Something went wrong on our end.');
 }
