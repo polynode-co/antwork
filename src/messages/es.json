@@ -8542,17 +8542,20 @@
       "formatBody": "Las claves tienen la forma `ak_live_<id>_<secreto>`. La parte `<id>` es pública e identifica la clave en tus ajustes; la parte secreta es la que nunca debe acabar en un repositorio, en un log ni en un navegador.",
       "callout": "Una clave revocada deja de funcionar al instante en todos los servidores salvo en uno que la haya usado en el último minuto, que mantiene una caché corta. Revoca y rota, en vez de esperar.",
       "scopesTitle": "Permisos",
-      "scopesBody": "Una clave lleva permisos. `write`, `publish` y `media` implican `read`, así que nunca hace falta pedir ambos. `write` no implica `publish` a propósito: una clave que redacta no puede enviar.",
+      "scopesBody": "Una clave lleva permisos. `write`, `publish` y `media` implican `read`. `write` y `publish` son independientes, no anidados: crear un borrador necesita `write`, y crear una publicación que va a salir de verdad necesita `publish`. Una clave solo con `publish` puede enviar pero no redactar, que es la forma deliberada de una clave cuyo trabajo es entregar contenido escrito en otro sitio.",
       "scopeHeaders": {
         "name": "Permiso",
         "desc": "Permite"
       },
       "scopes": {
         "read": "Leer publicaciones y cuentas conectadas.",
-        "write": "Crear y modificar publicaciones, incluidos borradores.",
-        "publish": "Crear una publicación que saldrá de verdad, ya o programada.",
+        "write": "Crear borradores y modificar publicaciones.",
+        "publish": "Crear una publicación que saldrá de verdad, ya o programada. Basta por sí solo.",
         "media": "Adjuntar y gestionar medios."
-      }
+      },
+      "testTitle": "Claves de prueba",
+      "testBody": "Una clave creada con `environment: \"test\"` tiene la forma `ak_test_…` y está sujeta a todas las reglas de una clave real: los mismos permisos, la misma validación, los mismos errores. Y ahí se detiene. No se crea ninguna publicación ni se publica nada, la respuesta lleva `livemode: false`, y cada entrada tiene un id `null` porque no hay nada que consultar.",
+      "testCallout": "Las lecturas siguen siendo reales. `GET /api/v1/accounts` devuelve tus cuentas conectadas de verdad con una clave de prueba, porque un sandbox vacío no sirve para construir nada. Todas las respuestas reales llevan `livemode: true`, así que nunca hay que deducir en qué mundo estás."
     },
     "create": {
       "title": "Crear publicaciones",
@@ -8569,7 +8572,8 @@
       "scheduleBody": "Omite `scheduledFor` para publicar de inmediato. Pasa una fecha ISO 8601 para programar, como mucho {days} días por delante: la cola que hay detrás no acepta tareas más lejanas, y el error indica la fecha máxima que sí acepta.",
       "draftNote": "`draft: true` crea un borrador y no envía nada. Solo necesita el permiso `write`.",
       "targetsNote": "Como máximo {count} cuentas por petición.",
-      "textsNote": "`texts` sustituye el `text` compartido por cuenta, indexado por id de cuenta. Úsalo cuando una plataforma necesite una versión más corta."
+      "textsNote": "`texts` sustituye el `text` compartido por cuenta, indexado por id de cuenta. Úsalo cuando una plataforma necesite una versión más corta.",
+      "mediaNote": "`media` acepta URLs de medios de Antwork, no cualquiera. Un archivo tiene que estar en tu biblioteca antes de poder adjuntarlo; una URL externa se rechaza con `media_not_hosted` en vez de aceptarse y fallar al publicar. Subir archivos por la API todavía no está disponible."
     },
     "poll": {
       "title": "Consultar una publicación",

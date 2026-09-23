@@ -8542,17 +8542,20 @@
       "formatBody": "Keys look like `ak_live_<id>_<secret>`. The `<id>` half is public and identifies the key in your settings; the secret half is the part that must never reach a repository, a log or a browser.",
       "callout": "A revoked key stops working immediately on every server except one that used it in the last minute, which keeps a short cache. Revoke and rotate rather than waiting.",
       "scopesTitle": "Scopes",
-      "scopesBody": "A key carries scopes. `write`, `publish` and `media` each imply `read`, so asking for both is never necessary. `write` deliberately does not imply `publish`: a key that can draft cannot send.",
+      "scopesBody": "A key carries scopes. `write`, `publish` and `media` each imply `read`. `write` and `publish` are separate rather than nested: creating a draft needs `write`, and creating a post that will actually go out needs `publish`. A key granted only `publish` can send but not draft, which is a deliberate shape for a key that exists to deliver content authored elsewhere.",
       "scopeHeaders": {
         "name": "Scope",
         "desc": "Allows"
       },
       "scopes": {
         "read": "Read posts and connected accounts.",
-        "write": "Create and change posts, including drafts.",
-        "publish": "Create a post that will actually go out, now or on a schedule.",
+        "write": "Create drafts, and change posts.",
+        "publish": "Create a post that will actually go out, now or on a schedule. Sufficient on its own.",
         "media": "Attach and manage media."
-      }
+      },
+      "testTitle": "Test keys",
+      "testBody": "A key created with `environment: \"test\"` looks like `ak_test_…` and is held to every rule a live key is: the same scopes, the same validation, the same errors. It then stops. No post is created and nothing is published, the answer carries `livemode: false`, and each entry has a `null` id because there is nothing to fetch.",
+      "testCallout": "Reads are still real. `GET /api/v1/accounts` returns your actual connected accounts on a test key, because a sandbox with nothing in it cannot be used to build anything. Every live answer carries `livemode: true`, so a caller never has to infer which world it is in."
     },
     "create": {
       "title": "Creating posts",
@@ -8569,7 +8572,8 @@
       "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule, at most {days} days ahead — the queue behind this will not accept a task further out, and the error names the latest time it will take.",
       "draftNote": "`draft: true` creates a draft and sends nothing. It needs only the `write` scope.",
       "targetsNote": "At most {count} accounts in one request.",
-      "textsNote": "`texts` overrides the shared `text` per account, keyed by account id. Use it when one platform needs a shorter version."
+      "textsNote": "`texts` overrides the shared `text` per account, keyed by account id. Use it when one platform needs a shorter version.",
+      "mediaNote": "`media` takes Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached; an external URL is refused with `media_not_hosted` rather than accepted and then failed at publish time. Uploading through the API is not available yet."
     },
     "poll": {
       "title": "Checking a post",

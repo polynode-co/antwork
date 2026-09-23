@@ -182,6 +182,40 @@ describe('partial and total failure', () => {
 })
 
 describe('scopes', () => {
+  const withScopes = (scopes: string[]) =>
+    auth.mockResolvedValue({
+      ok: true,
+      principal: { ...PRINCIPAL, scopes },
+      rateLimit: {
+        allowed: true, limit: 10000, remaining: 9999,
+        resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 0, scope: 'ok',
+      },
+    })
+
+  it('lets a publish-only key publish', async () => {
+    // The bug this replaced: the route asked for `write` first and `publish`
+    // on top, so a key granted exactly `publish` could not publish. Nonsense
+    // on its face, and it contradicted the documented "a key that can draft
+    // cannot send", which reads as "publish is the one that sends".
+    withScopes(['publish'])
+
+    const res = await post({ accounts: ['acc-li'], text: 'hi' })
+
+    expect(res.status).toBe(202)
+    expect(create).toHaveBeenCalled()
+  })
+
+  it('refuses a publish-only key a draft, because drafting is `write`', async () => {
+    withScopes(['publish'])
+
+    const res = await post({ accounts: ['acc-li'], text: 'hi', draft: true })
+    const json = await res.json()
+
+    expect(res.status).toBe(403)
+    expect(json.error.message).toContain('`write` scope')
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('refuses to create a publishing post without the publish scope', async () => {
     auth.mockResolvedValue({ ok: true, principal: { ...PRINCIPAL, scopes: ['write'] } })
 
@@ -372,5 +406,80 @@ describe('idempotency', () => {
 
     expect(release).toHaveBeenCalledWith('idem-1')
     expect(complete).not.toHaveBeenCalled()
+  })
+})
+
+describe('test mode', () => {
+  const testKey = () =>
+    auth.mockResolvedValue({
+      ok: true,
+      principal: { ...PRINCIPAL, environment: 'test' },
+      rateLimit: {
+        allowed: true, limit: 10000, remaining: 9999,
+        resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 0, scope: 'ok',
+      },
+    })
+
+  it('creates nothing and publishes nothing', async () => {
+    // Before this, `environment` was recorded, echoed in the token as
+    // `ak_test_...`, and changed nothing — a key that looked like a sandbox
+    // key posted to a real timeline.
+    testKey()
+
+    const res = await post({ accounts: ['acc-li'], text: 'hi' })
+    const json = await res.json()
+
+    expect(res.status).toBe(202)
+    expect(json.livemode).toBe(false)
+    expect(create).not.toHaveBeenCalled()
+    expect(begin).not.toHaveBeenCalled()
+  })
+
+  it('returns null ids, because nothing exists to fetch', async () => {
+    testKey()
+    const json = await (await post({ accounts: ['acc-li', 'acc-x'], text: 'hi' })).json()
+
+    expect(json.posts.map((p: { id: unknown }) => p.id)).toEqual([null, null])
+    expect(json.posts.map((p: { accountId: string }) => p.accountId)).toEqual(['acc-li', 'acc-x'])
+  })
+
+  it('is still held to every validation a live key is', async () => {
+    testKey()
+
+    // A sandbox that accepts what production refuses teaches the wrong thing.
+    const json = await (await post({
+      accounts: ['acc-x'], text: 'hi', options: { x: { bogus: true } },
+    })).json()
+
+    expect(json.error.code).toBe('invalid_option')
+  })
+
+  it('marks a live answer livemode: true, so a caller never has to infer it', async () => {
+    const json = await (await post({ accounts: ['acc-li'], text: 'hi' })).json()
+    expect(json.livemode).toBe(true)
+  })
+})
+
+describe('media', () => {
+  it('refuses a URL that is not Antwork-hosted, before writing anything', async () => {
+    // The publishers reject these too, but from inside a Cloud Task hours
+    // later, after the caller was told the post was accepted.
+    const res = await post({
+      accounts: ['acc-li'], text: 'hi', media: ['https://example.com/cat.png'],
+    })
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.error.code).toBe('media_not_hosted')
+    expect(json.error.param).toBe('media')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('accepts a Firebase Storage URL', async () => {
+    const url = 'https://firebasestorage.googleapis.com/v0/b/bucket/o/media%2Fx.png?alt=media'
+    const res = await post({ accounts: ['acc-li'], text: 'hi', media: [url] })
+
+    expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].content.mediaUrls).toEqual([url])
   })
 })

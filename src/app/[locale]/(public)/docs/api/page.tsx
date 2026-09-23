@@ -126,6 +126,9 @@ export default async function ApiDocsPage({
             rows={scopeRows}
             headers={{ name: t('auth.scopeHeaders.name'), desc: t('auth.scopeHeaders.desc') }}
           />
+          <Sub>{t('auth.testTitle')}</Sub>
+          <P>{renderInlineCode(t('auth.testBody'))}</P>
+          <Callout>{renderInlineCode(t('auth.testCallout'))}</Callout>
         </>
       ),
     },
@@ -190,6 +193,7 @@ export default async function ApiDocsPage({
                 t('create.targetsNote', { count: String(MAX_TARGETS_PER_REQUEST) }),
               ),
               renderInlineCode(t('create.textsNote')),
+              renderInlineCode(t('create.mediaNote')),
             ]}
           />
         </>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
-import { hasScope } from '@/lib/api-keys/types';
+import { hasScope, type ApiKeyScope } from '@/lib/api-keys/types';
 import {
   createPosts,
   isBeyondScheduleHorizon,
@@ -11,6 +11,7 @@ import {
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
 import { mapPlatformOptions } from '@/lib/platforms/common/platform-options';
+import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
 import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import {
@@ -50,7 +51,9 @@ export async function POST(request: NextRequest) {
   let idempotencyDocId: string | undefined;
 
   try {
-    const auth = await authenticateApiV1(request, { scope: 'write' });
+    // No scope demanded here. Which one this request needs depends on whether
+    // it is a draft, and that is in the body, which has not been read yet.
+    const auth = await authenticateApiV1(request);
     if (!auth.ok) return auth.response;
     ownerId = auth.principal.ownerId;
 
@@ -135,6 +138,23 @@ export async function POST(request: NextRequest) {
         );
       }
       mediaUrls = body.media as string[];
+
+      // Refused here rather than at publish time. The publishers only accept
+      // Antwork-hosted media — `extractFirebaseStorageUrl` returns null for
+      // anything else and the post fails — but they do that inside a Cloud
+      // Task, hours later, after the post was written and the caller was told
+      // it was accepted. Same rule as every other validation on this route:
+      // reject the target before anything exists.
+      const unreachable = mediaUrls.find(url => !extractFirebaseStorageUrl(url));
+      if (unreachable) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'media_not_hosted',
+          `\`${unreachable}\` is not an Antwork media URL. Media must be uploaded to your library before it can be attached; an arbitrary external URL cannot be published.`,
+          'media',
+        );
+      }
     }
 
     // No `scheduledFor` means now. A separate `publishNow` flag would let a
@@ -187,15 +207,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Drafting and sending are separate permissions, as they are separate steps
-    // everywhere else in this product. A `write` key can draft; sending needs
-    // `publish`.
-    if (!isDraft && !hasScope(auth.principal.scopes, 'publish')) {
+    // One scope, matching what this request actually does. Drafting and sending
+    // are separate permissions, as they are separate steps everywhere else in
+    // this product: a `write` key can draft, and sending needs `publish`.
+    //
+    // This deliberately does NOT require both. Demanding `write` up front and
+    // `publish` on top of it meant a key granted exactly `publish` could not
+    // publish — which is nonsense on its face, contradicts the documented
+    // "a key that can draft cannot send", and is the first thing a caller hits.
+    const required: ApiKeyScope = isDraft ? 'write' : 'publish';
+    if (!hasScope(auth.principal.scopes, required)) {
       return apiError(
         403,
         'permission_error',
         'insufficient_scope',
-        'Creating a post that will be published needs the `publish` scope. Use `draft: true` to only create a draft.',
+        isDraft
+          ? 'Creating a draft needs the `write` scope.'
+          : 'Creating a post that will be published needs the `publish` scope. Use `draft: true` to only create a draft.',
       );
     }
 
@@ -220,6 +248,39 @@ export async function POST(request: NextRequest) {
         'invalid_option',
         options.errors.map(e => `${e.param}: ${e.message}`).join('; '),
         options.errors[0].param,
+      );
+    }
+
+    // A test key stops here, having been held to every rule a live key is.
+    //
+    // Before this, `environment` was recorded on the key, echoed in the token
+    // as `ak_test_…`, and changed NOTHING: a key that looked like a sandbox
+    // key published to a real timeline. A name that promises safety it does
+    // not provide is worse than no sandbox at all, because it is the one a
+    // developer reaches for while wiring up a retry loop.
+    //
+    // Reads are deliberately still real. A sandbox with no accounts in it
+    // cannot be used to build anything, and listing accounts is where every
+    // integration starts.
+    if (auth.principal.environment === 'test') {
+      return NextResponse.json(
+        {
+          object: 'post_batch',
+          livemode: false,
+          campaignId: null,
+          // `null`, because nothing was created and there is nothing to fetch.
+          // A synthetic id that 404s on the next call would be worse.
+          posts: targetList.map(target => ({
+            object: 'post_result' as const,
+            id: null,
+            accountId: target.accountId,
+            platform: target.platform,
+            status: 'queued' as const,
+            reason: null,
+            message: null,
+          })),
+        },
+        { status: 202, headers },
       );
     }
 
@@ -295,6 +356,8 @@ export async function POST(request: NextRequest) {
 
     const body202 = {
       object: 'post_batch' as const,
+      // On every answer, so a caller never has to infer which world it is in.
+      livemode: true,
       campaignId: result.campaignId ?? null,
       posts,
     };
