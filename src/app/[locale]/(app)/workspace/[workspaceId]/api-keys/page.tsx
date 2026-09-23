@@ -14,9 +14,12 @@ import { reportHandledError } from '@/lib/error-reporting'
 /**
  * API keys.
  *
- * Account-level rather than workspace-level, which is why it sits beside
- * Billing in the user menu and not in the workspace sidebar: a key belongs to
- * the person, carries their scopes, and reaches every workspace they own.
+ * **Account-level, under a workspace URL.** It sits in the sidebar's setup
+ * group, beside Connections, because that is where someone wiring Antwork up
+ * goes looking. The route is workspace-shaped only because the sidebar is; a
+ * key belongs to the person, carries their scopes and reaches every workspace
+ * they own, and the subtitle says so in as many words — a key reached from
+ * inside a workspace otherwise reads as belonging to it.
  *
  * The page exists because until now the only way to get a key was to write a
  * document into Firestore by hand. `POST /api/user/api-keys` shipped without a

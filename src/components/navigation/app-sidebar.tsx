@@ -5,18 +5,7 @@ import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useTranslations } from "next-intl"
 import Image from "next/image"
-import {
-  Settings,
-  Calendar,
-  ChartColumn,
-  FileText,
-  Image as ImageIcon,
-  PenSquare,
-  Share2,
-  ChevronsUpDown,
-  Check,
-  Plus,
-} from "lucide-react"
+import { Calendar, ChartColumn, Check, ChevronsUpDown, FileText, Image as ImageIcon, KeyRound, PenSquare, Plus, Settings, Share2 } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -410,6 +399,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // `match` stays "/connections" — the old "/socials" path only ever renders
     // a redirect now, so it never needs to light a nav item.
     { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Share2, group: "setup" },
+    // Account-level, sitting under a workspace URL because this is where the
+    // setup group is. The page says so in its first line, because a key
+    // reached from inside a workspace reads as belonging to it and does not.
+    { key: "apiKeys", labelKey: "apiKeys", href: `/workspace/${wsId}/api-keys`, match: "/api-keys", icon: KeyRound, group: "setup" },
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn, group: "setup" },
   ]
 
