@@ -21,8 +21,6 @@ export const API_KEYS_COLLECTION = 'api_keys';
 export const API_KEY_SCOPES = ['read', 'write', 'publish', 'media'] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
-export type ApiKeyEnvironment = 'live' | 'test';
-
 /**
  * Which scopes a granted scope carries with it.
  *
@@ -56,7 +54,6 @@ export interface ApiKeyRecord {
   /** sha256 of the secret half, hex. */
   hash: string;
   scopes: ApiKeyScope[];
-  environment: ApiKeyEnvironment;
   createdAt: Date;
   /** Approximate — see the write throttle in `verify.ts`. */
   lastUsedAt?: Date;
@@ -68,7 +65,6 @@ export interface ApiKeyPrincipal {
   keyId: string;
   ownerId: string;
   scopes: ApiKeyScope[];
-  environment: ApiKeyEnvironment;
 }
 
 /** Everything that can go wrong before a request is even looked at. */
@@ -83,16 +79,22 @@ export type ApiKeyVerification =
   | { ok: false; reason: ApiKeyFailure };
 
 /**
- * `ak_<env>_<keyId>_<secret>`.
+ * `ak_<keyId>_<secret>`.
+ *
+ * There is no `live` / `test` segment. One briefly existed and was removed:
+ * the prefix promised a sandbox that for a while did not exist at all, and
+ * once it did the extra concept bought less than it cost. A segment that can
+ * only ever hold one value is worse than none. If test keys come back they
+ * come back as a real feature and the format changes with them, which is
+ * affordable because keys are rotatable credentials.
  *
  * Parsed by regex rather than by splitting on `_`, because the secret is
  * base64url and so contains `_` and `-` of its own. The fixed-width hex keyId
  * is what makes the split unambiguous.
  */
-export const API_KEY_PATTERN = /^ak_(live|test)_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
+export const API_KEY_PATTERN = /^ak_([0-9a-f]{16})_([A-Za-z0-9_-]{43})$/;
 
 export interface ParsedApiKey {
-  environment: ApiKeyEnvironment;
   keyId: string;
   secret: string;
 }
@@ -101,9 +103,5 @@ export function parseApiKey(token: string | null | undefined): ParsedApiKey | nu
   if (!token) return null;
   const match = API_KEY_PATTERN.exec(token.trim());
   if (!match) return null;
-  return {
-    environment: match[1] as ApiKeyEnvironment,
-    keyId: match[2],
-    secret: match[3],
-  };
+  return { keyId: match[1], secret: match[2] };
 }

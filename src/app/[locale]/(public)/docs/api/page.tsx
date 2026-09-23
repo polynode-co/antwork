@@ -117,7 +117,7 @@ export default async function ApiDocsPage({
           <P>{renderInlineCode(t('auth.intro'))}</P>
           <Sub>{t('auth.createTitle')}</Sub>
           <P>{renderInlineCode(t('auth.createBody'))}</P>
-          <Pre label="Authorization">{`Authorization: Bearer ak_live_a1b2c3d4e5f6a7b8_<secret>`}</Pre>
+          <Pre label="Authorization">{`Authorization: Bearer ak_a1b2c3d4e5f6a7b8_<secret>`}</Pre>
           <P>{renderInlineCode(t('auth.formatBody'))}</P>
           <Callout>{renderInlineCode(t('auth.callout'))}</Callout>
           <Sub>{t('auth.scopesTitle')}</Sub>
@@ -126,9 +126,6 @@ export default async function ApiDocsPage({
             rows={scopeRows}
             headers={{ name: t('auth.scopeHeaders.name'), desc: t('auth.scopeHeaders.desc') }}
           />
-          <Sub>{t('auth.testTitle')}</Sub>
-          <P>{renderInlineCode(t('auth.testBody'))}</P>
-          <Callout>{renderInlineCode(t('auth.testCallout'))}</Callout>
         </>
       ),
     },

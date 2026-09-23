@@ -31,13 +31,12 @@ export async function GET(request: NextRequest) {
         keyId: key.keyId,
         name: key.name,
         scopes: key.scopes,
-        environment: key.environment,
         createdAt: key.createdAt.toISOString(),
         lastUsedAt: key.lastUsedAt?.toISOString() ?? null,
         revokedAt: key.revokedAt?.toISOString() ?? null,
         // The displayable stub. Never the secret half, which was hashed at
         // mint time and is not recoverable from anywhere.
-        prefix: `ak_${key.environment}_${key.keyId}`,
+        prefix: `ak_${key.keyId}`,
       })),
     });
   } catch (error) {
@@ -80,16 +79,13 @@ export async function POST(request: NextRequest) {
       scopes = Array.from(new Set(body.scopes as ApiKeyScope[]));
     }
 
-    const environment = body?.environment === 'test' ? 'test' : 'live';
-
-    const minted = await mintApiKey({ ownerId: auth.userId, name, scopes, environment });
+    const minted = await mintApiKey({ ownerId: auth.userId, name, scopes });
 
     return NextResponse.json(
       {
         keyId: minted.keyId,
         name,
         scopes,
-        environment,
         createdAt: minted.record.createdAt.toISOString(),
         // The only time this is ever readable. Only the hash was stored, so
         // there is no endpoint that could return it again.

@@ -6,10 +6,23 @@ import { toast } from 'sonner'
 import { Check, Copy, KeyRound, Loader, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell, PageHeader } from '@/components/ui/app-page'
+import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
+import {
+  Panel,
+  PanelHeader,
+  AppEmptyState,
+  IconTile,
+  rowClass,
+  readoutClass,
+  firmPanelClass,
+  dialogAccentStrip,
+  inputClass,
+  labelClass,
+} from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { Link } from '@/i18n/routing'
 import { reportHandledError } from '@/lib/error-reporting'
+import { cn } from '@/lib/utils'
 
 /**
  * API keys.
@@ -21,23 +34,22 @@ import { reportHandledError } from '@/lib/error-reporting'
  * they own, and the subtitle says so in as many words — a key reached from
  * inside a workspace otherwise reads as belonging to it.
  *
- * The page exists because until now the only way to get a key was to write a
- * document into Firestore by hand. `POST /api/user/api-keys` shipped without a
- * caller.
+ * Built on the app's own surfaces rather than hand-rolled Tailwind: `Panel`
+ * and `PanelHeader` for the two blocks, `rowClass` for the list, `IconTile`
+ * for the mark, `AppEmptyState` for nothing-yet, `inputClass` / `labelClass`
+ * for the form. The first version of this page reinvented all of them and read
+ * as a different product.
  *
  * **The secret is shown once and is not recoverable.** Only its hash is stored,
  * so there is no endpoint that could return it again and no amount of UI can
- * change that. The create flow therefore has to treat the moment after
- * creation as the only chance the reader gets, which is what the revealed
- * panel below is for — it does not collapse on its own, and it says plainly
- * that closing it ends the opportunity.
+ * change that. The reveal is therefore the loudest thing on the page — ink
+ * border, flame strip, and it stays until dismissed rather than fading.
  */
 
 interface ApiKeyRow {
   keyId: string
   name: string
   scopes: string[]
-  environment: 'live' | 'test'
   createdAt: string
   lastUsedAt: string | null
   revokedAt: string | null
@@ -51,7 +63,6 @@ export default function ApiKeysPage() {
   const [keys, setKeys] = useState<ApiKeyRow[] | null>(null)
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
-  const [environment, setEnvironment] = useState<'live' | 'test'>('live')
   const [revealed, setRevealed] = useState<{ token: string; name: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [busyKeyId, setBusyKeyId] = useState<string | null>(null)
@@ -83,7 +94,7 @@ export default function ApiKeysPage() {
       const res = await fetch('/api/user/api-keys', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), environment }),
+        body: JSON.stringify({ name: name.trim() }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error ?? `Failed to create API key (${res.status})`)
@@ -128,165 +139,163 @@ export default function ApiKeysPage() {
 
   if (authLoading || keys === null) return <BrandedLoading />
 
-  const live = keys.filter(k => !k.revokedAt)
+  const active = keys.filter(k => !k.revokedAt)
   const revoked = keys.filter(k => k.revokedAt)
 
   return (
     <PageShell>
       <PageHeader title={t('title')} description={t('subtitle')} />
-      <div className="flex flex-col gap-8 max-w-3xl pt-6">
-        {/* The one-time reveal. Deliberately not a toast and not a modal that
-            closes on an outside click: this is the only moment the secret
-            exists anywhere outside the caller's clipboard. */}
+
+      <div className="flex flex-col gap-6 max-w-3xl pt-6">
+        {/* The one-time reveal. Ink-edged with the flame strip, which is the
+            app's loudest surface, because this is the only moment the secret
+            exists anywhere outside the reader's clipboard. */}
         {revealed && (
-          <div className="flex flex-col gap-3 p-5 bg-flame-tint border border-flame rounded-[6px]">
-            <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-flame" />
-              <span className="font-sans text-[15px] font-semibold text-ink">
-                {t('reveal.title', { name: revealed.name })}
-              </span>
+          <div className={firmPanelClass('shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden')}>
+            <div className={dialogAccentStrip} />
+            <div className="flex flex-col gap-3 p-5">
+              <SectionHeading
+                eyebrow={t('reveal.eyebrow')}
+                title={t('reveal.title', { name: revealed.name })}
+                description={t('reveal.body')}
+              />
+              <div className="flex items-center gap-2">
+                <code className={readoutClass('flex-1 font-mono text-[12.5px] break-all')}>
+                  {revealed.token}
+                </code>
+                <RaisedButton onClick={copy} variant="neutral" className="shrink-0">
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  {copied ? t('reveal.copied') : t('reveal.copy')}
+                </RaisedButton>
+              </div>
+              <button
+                onClick={() => setRevealed(null)}
+                className="self-start font-sans text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
+              >
+                {t('reveal.dismiss')}
+              </button>
             </div>
-            <p className="font-sans text-[14px] leading-[22px] text-ink-soft">
-              {t('reveal.body')}
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2.5 bg-ink text-paper rounded-[4px] font-mono text-[12.5px] break-all">
-                {revealed.token}
-              </code>
-              <RaisedButton onClick={copy} variant="neutral" className="shrink-0">
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? t('reveal.copied') : t('reveal.copy')}
-              </RaisedButton>
-            </div>
-            <button
-              onClick={() => setRevealed(null)}
-              className="self-start font-sans text-[13px] text-ink-soft underline underline-offset-2 hover:text-ink"
-            >
-              {t('reveal.dismiss')}
-            </button>
           </div>
         )}
 
-        {/* Create */}
-        <div className="flex flex-col gap-3">
-          <h2 className="font-sans text-[16px] font-semibold text-ink">{t('create.title')}</h2>
-          <p className="font-sans text-[14px] leading-[22px] text-ink-soft">
-            {t('create.body')}{' '}
-            <Link href="/docs/api" className="underline underline-offset-2 hover:text-ink">
-              {t('create.docsLink')}
-            </Link>
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && void create()}
-              placeholder={t('create.placeholder')}
-              maxLength={60}
-              className="flex-1 px-3 py-2.5 bg-paper border border-rule rounded-[4px] font-sans text-[14px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink"
-            />
-            <select
-              value={environment}
-              onChange={e => setEnvironment(e.target.value as 'live' | 'test')}
-              className="px-3 py-2.5 bg-paper border border-rule rounded-[4px] font-sans text-[14px] text-ink focus:outline-none focus:border-ink"
-            >
-              <option value="live">{t('create.live')}</option>
-              <option value="test">{t('create.test')}</option>
-            </select>
-            <RaisedButton onClick={() => void create()} disabled={creating || !name.trim()}>
-              {creating ? <Loader className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              {t('create.button')}
-            </RaisedButton>
+        <Panel>
+          <PanelHeader title={t('create.title')} />
+          <div className="flex flex-col gap-3 p-4">
+            <p className="font-sans text-[12.5px] leading-[1.55] text-ink-muted">
+              {t('create.body')}{' '}
+              <Link href="/docs/api" className="text-ink underline underline-offset-2">
+                {t('create.docsLink')}
+              </Link>
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="api-key-name" className={labelClass}>
+                {t('create.label')}
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="api-key-name"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && void create()}
+                  placeholder={t('create.placeholder')}
+                  maxLength={60}
+                  className={inputClass}
+                />
+                <RaisedButton
+                  onClick={() => void create()}
+                  disabled={creating || !name.trim()}
+                  className="shrink-0"
+                >
+                  {creating ? (
+                    <Loader className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
+                  {t('create.button')}
+                </RaisedButton>
+              </div>
+            </div>
           </div>
-          {environment === 'test' && (
-            <p className="font-sans text-[13px] leading-[21px] text-ink-soft">{t('create.testNote')}</p>
-          )}
-        </div>
+        </Panel>
 
-        <KeyList
-          title={t('list.active')}
-          empty={t('list.emptyActive')}
-          rows={live}
-          busyKeyId={busyKeyId}
-          onRevoke={revoke}
-          t={t}
-        />
+        <Panel>
+          <PanelHeader title={t('list.active')} count={active.length || undefined} />
+          {active.length === 0 ? (
+            <AppEmptyState
+              icon={KeyRound}
+              title={t('list.emptyTitle')}
+              description={t('list.emptyBody')}
+            />
+          ) : (
+            <ul>
+              {active.map(key => (
+                <KeyRow
+                  key={key.keyId}
+                  row={key}
+                  busy={busyKeyId === key.keyId}
+                  onRevoke={() => revoke(key)}
+                  t={t}
+                />
+              ))}
+            </ul>
+          )}
+        </Panel>
 
         {revoked.length > 0 && (
-          <KeyList title={t('list.revoked')} rows={revoked} busyKeyId={null} t={t} />
+          <Panel>
+            <PanelHeader title={t('list.revoked')} count={revoked.length} />
+            <ul>
+              {revoked.map(key => (
+                <KeyRow key={key.keyId} row={key} busy={false} t={t} />
+              ))}
+            </ul>
+          </Panel>
         )}
       </div>
     </PageShell>
   )
 }
 
-function KeyList({
-  title,
-  empty,
-  rows,
-  busyKeyId,
+function KeyRow({
+  row,
+  busy,
   onRevoke,
   t,
 }: {
-  title: string
-  empty?: string
-  rows: ApiKeyRow[]
-  busyKeyId: string | null
-  onRevoke?: (key: ApiKeyRow) => void
+  row: ApiKeyRow
+  busy: boolean
+  onRevoke?: () => void
   t: ReturnType<typeof useTranslations>
 }) {
+  const used = row.revokedAt
+    ? t('list.revokedAt', { date: formatDate(row.revokedAt) })
+    : row.lastUsedAt
+      ? t('list.lastUsed', { date: formatDate(row.lastUsedAt) })
+      : t('list.neverUsed')
+
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-sans text-[16px] font-semibold text-ink">{title}</h2>
-      {rows.length === 0 && empty ? (
-        <p className="font-sans text-[14px] text-ink-soft">{empty}</p>
-      ) : (
-        <ul className="flex flex-col border border-rule rounded-[6px] overflow-hidden">
-          {rows.map(key => (
-            <li
-              key={key.keyId}
-              className="flex items-center gap-4 px-4 py-3.5 border-b border-rule last:border-b-0 bg-paper"
-            >
-              <div className="flex-1 min-w-0 flex flex-col gap-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-sans text-[14.5px] font-semibold text-ink">{key.name}</span>
-                  {key.environment === 'test' && (
-                    <span className="px-1.5 py-0.5 bg-band rounded-[3px] font-mono text-[10px] uppercase tracking-wide text-ink-soft">
-                      {t('list.testBadge')}
-                    </span>
-                  )}
-                </div>
-                {/* The public half only. The secret was never stored. */}
-                <code className="font-mono text-[12px] text-ink-muted truncate">{key.prefix}…</code>
-                <span className="font-sans text-[12.5px] text-ink-muted">
-                  {key.revokedAt
-                    ? t('list.revokedAt', { date: formatDate(key.revokedAt) })
-                    : key.lastUsedAt
-                      ? t('list.lastUsed', { date: formatDate(key.lastUsedAt) })
-                      : t('list.neverUsed')}
-                  {' · '}
-                  {key.scopes.join(', ')}
-                </span>
-              </div>
-              {onRevoke && (
-                <button
-                  onClick={() => onRevoke(key)}
-                  disabled={busyKeyId === key.keyId}
-                  aria-label={t('list.revoke')}
-                  className="shrink-0 p-2 rounded-[4px] text-ink-muted hover:text-[#B3261E] hover:bg-band transition-colors disabled:opacity-50"
-                >
-                  {busyKeyId === key.keyId ? (
-                    <Loader className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-4 h-4" />
-                  )}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+    <li className={rowClass(cn(row.revokedAt && 'opacity-55'))}>
+      <IconTile icon={KeyRound} size="sm" />
+      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className="font-sans text-[13.5px] font-semibold text-ink truncate">{row.name}</span>
+        {/* The public half only. The secret was never stored. */}
+        <code className="font-mono text-[11.5px] text-ink-muted truncate">{row.prefix}…</code>
+      </div>
+      <div className="hidden sm:flex flex-col items-end gap-0.5 shrink-0">
+        <span className="font-sans text-[12px] text-ink-muted tabular-nums">{used}</span>
+        <span className="font-mono text-[10.5px] text-ink-muted">{row.scopes.join(' · ')}</span>
+      </div>
+      {onRevoke && (
+        <button
+          onClick={onRevoke}
+          disabled={busy}
+          aria-label={t('list.revoke')}
+          className="shrink-0 p-2 text-ink-muted hover:text-danger hover:bg-band transition-colors disabled:opacity-50"
+        >
+          {busy ? <Loader className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+        </button>
       )}
-    </div>
+    </li>
   )
 }
 

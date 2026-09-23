@@ -1,11 +1,6 @@
 import crypto from 'crypto';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import {
-  API_KEYS_COLLECTION,
-  type ApiKeyEnvironment,
-  type ApiKeyRecord,
-  type ApiKeyScope,
-} from './types';
+import { API_KEYS_COLLECTION, type ApiKeyRecord, type ApiKeyScope } from './types';
 
 /**
  * Issue, list and revoke API keys.
@@ -34,7 +29,6 @@ export interface MintApiKeyInput {
   ownerId: string;
   name: string;
   scopes: ApiKeyScope[];
-  environment?: ApiKeyEnvironment;
 }
 
 export interface MintedApiKey {
@@ -48,7 +42,6 @@ export interface MintedApiKey {
 }
 
 export async function mintApiKey(input: MintApiKeyInput): Promise<MintedApiKey> {
-  const environment: ApiKeyEnvironment = input.environment ?? 'live';
   const adminDb = getAdminDb();
 
   // `.create()` rather than `.set()`: a colliding ID must fail loudly rather
@@ -65,7 +58,6 @@ export async function mintApiKey(input: MintApiKeyInput): Promise<MintedApiKey> 
       name: input.name,
       hash: hashApiKeySecret(secret),
       scopes: input.scopes,
-      environment,
       createdAt: admin.firestore.Timestamp.fromDate(createdAt),
     };
 
@@ -80,14 +72,13 @@ export async function mintApiKey(input: MintApiKeyInput): Promise<MintedApiKey> 
 
     return {
       keyId,
-      token: `ak_${environment}_${keyId}_${secret}`,
+      token: `ak_${keyId}_${secret}`,
       record: {
         keyId,
         ownerId: input.ownerId,
         name: input.name,
         hash: doc.hash,
         scopes: input.scopes,
-        environment,
         createdAt,
       },
     };
@@ -106,7 +97,6 @@ function toRecord(id: string, data: Record<string, unknown>): ApiKeyRecord {
     name: String(data.name ?? ''),
     hash: String(data.hash ?? ''),
     scopes: Array.isArray(data.scopes) ? (data.scopes as ApiKeyScope[]) : [],
-    environment: (data.environment as ApiKeyEnvironment) ?? 'live',
     createdAt: toDate(data.createdAt) ?? new Date(0),
     lastUsedAt: toDate(data.lastUsedAt),
     revokedAt: toDate(data.revokedAt),

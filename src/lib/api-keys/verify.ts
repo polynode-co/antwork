@@ -4,7 +4,6 @@ import { hashApiKeySecret } from './mint';
 import {
   API_KEYS_COLLECTION,
   parseApiKey,
-  type ApiKeyEnvironment,
   type ApiKeyPrincipal,
   type ApiKeyScope,
   type ApiKeyVerification,
@@ -76,8 +75,8 @@ function digestsMatch(a: string, b: string): boolean {
 }
 
 function stripHash(principal: CachedPrincipal): ApiKeyPrincipal {
-  const { keyId, ownerId, scopes, environment } = principal;
-  return { keyId, ownerId, scopes, environment };
+  const { keyId, ownerId, scopes } = principal;
+  return { keyId, ownerId, scopes };
 }
 
 export async function verifyApiKey(token: string | null | undefined): Promise<ApiKeyVerification> {
@@ -96,10 +95,6 @@ export async function verifyApiKey(token: string | null | undefined): Promise<Ap
     if (!digestsMatch(hashApiKeySecret(parsed.secret), cached.principal.hash)) {
       return { ok: false, reason: 'unknown' };
     }
-    if (cached.principal.environment !== parsed.environment) {
-      return { ok: false, reason: 'unknown' };
-    }
-
     maybeRecordUsage(parsed.keyId, cached);
     return { ok: true, principal: stripHash(cached.principal) };
   }
@@ -114,18 +109,12 @@ export async function verifyApiKey(token: string | null | undefined): Promise<Ap
 
   const data = snap.data() as Record<string, unknown>;
   const hash = String(data.hash ?? '');
-  const environment = (data.environment as ApiKeyEnvironment) ?? 'live';
 
   if (!digestsMatch(hashApiKeySecret(parsed.secret), hash)) {
     // Deliberately NOT cached as a negative: the ID is real, and caching it
     // would let one wrong guess lock the legitimate holder out for a minute.
     return { ok: false, reason: 'unknown' };
   }
-
-  // A live key presented as `ak_test_…` is not a test key. Answered as
-  // `unknown` rather than its own reason, so probing cannot enumerate which
-  // IDs exist in which environment.
-  if (environment !== parsed.environment) return { ok: false, reason: 'unknown' };
 
   if (data.revokedAt) {
     remember(parsed.keyId, null);
@@ -136,7 +125,6 @@ export async function verifyApiKey(token: string | null | undefined): Promise<Ap
     keyId: parsed.keyId,
     ownerId: String(data.ownerId ?? ''),
     scopes: Array.isArray(data.scopes) ? (data.scopes as ApiKeyScope[]) : [],
-    environment,
     hash,
   };
 

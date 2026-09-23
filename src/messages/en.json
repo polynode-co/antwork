@@ -8540,7 +8540,7 @@
       "intro": "Every request carries an API key as a bearer token. Keys are for servers. If you are connecting an assistant rather than writing code, use the MCP server instead, which signs in through your browser and needs no key at all.",
       "createTitle": "Getting a key",
       "createBody": "Create one from your account settings. The full key is shown once, at the moment it is created, and cannot be retrieved afterwards because only its hash is stored. Losing it means creating another.",
-      "formatBody": "Keys look like `ak_live_<id>_<secret>`. The `<id>` half is public and identifies the key in your settings; the secret half is the part that must never reach a repository, a log or a browser.",
+      "formatBody": "Keys look like `ak_<id>_<secret>`. The `<id>` half is public and identifies the key in your settings; the secret half is the part that must never reach a repository, a log or a browser.",
       "callout": "A revoked key stops working immediately on every server except one that used it in the last minute, which keeps a short cache. Revoke and rotate rather than waiting.",
       "scopesTitle": "Scopes",
       "scopesBody": "A key carries scopes. `write`, `publish` and `media` each imply `read`. `write` and `publish` are separate rather than nested: creating a draft needs `write`, and creating a post that will actually go out needs `publish`. A key granted only `publish` can send but not draft, which is a deliberate shape for a key that exists to deliver content authored elsewhere.",
@@ -8553,10 +8553,7 @@
         "write": "Create drafts, and change posts.",
         "publish": "Create a post that will actually go out, now or on a schedule. Sufficient on its own.",
         "media": "Attach and manage media."
-      },
-      "testTitle": "Test keys",
-      "testBody": "A key created with `environment: \"test\"` looks like `ak_test_…` and is held to every rule a live key is: the same scopes, the same validation, the same errors. It then stops. No post is created and nothing is published, the answer carries `livemode: false`, and each entry has a `null` id because there is nothing to fetch.",
-      "testCallout": "Reads are still real. `GET /api/v1/accounts` returns your actual connected accounts on a test key, because a sandbox with nothing in it cannot be used to build anything. Every live answer carries `livemode: true`, so a caller never has to infer which world it is in."
+      }
     },
     "create": {
       "title": "Creating posts",
@@ -8662,8 +8659,9 @@
     "revokeFailed": "Could not revoke the key.",
     "revoked": "Revoked {name}.",
     "reveal": {
+      "eyebrow": "Copy it now",
       "title": "{name} is ready",
-      "body": "Copy it now. Only a hash of this key is stored, so this is the one time it can be shown and there is no way to recover it later. A lost key is replaced, not retrieved.",
+      "body": "Only a hash of this key is stored, so this is the one time it can be shown. A lost key is replaced, not retrieved.",
       "copy": "Copy",
       "copied": "Copied",
       "dismiss": "I have copied it"
@@ -8672,18 +8670,16 @@
       "title": "Create a key",
       "body": "Name it after the thing that will use it, so revoking the right one later is obvious.",
       "docsLink": "Read the API reference",
+      "label": "Name",
       "placeholder": "Production server",
-      "live": "Live",
-      "test": "Test",
-      "button": "Create key",
-      "testNote": "A test key is held to every rule a live key is and then stops: nothing is created and nothing is published. Reads still return your real accounts."
+      "button": "Create key"
     },
     "list": {
       "active": "Active keys",
-      "emptyActive": "No keys yet.",
       "revoked": "Revoked",
-      "testBadge": "Test",
       "revoke": "Revoke key",
+      "emptyTitle": "No keys yet",
+      "emptyBody": "Create one above to call the Antwork API from your own server.",
       "revokedAt": "Revoked {date}",
       "lastUsed": "Last used {date}",
       "neverUsed": "Never used"

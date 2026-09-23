@@ -409,57 +409,6 @@ describe('idempotency', () => {
   })
 })
 
-describe('test mode', () => {
-  const testKey = () =>
-    auth.mockResolvedValue({
-      ok: true,
-      principal: { ...PRINCIPAL, environment: 'test' },
-      rateLimit: {
-        allowed: true, limit: 10000, remaining: 9999,
-        resetAt: new Date('2026-09-23T00:00:00Z'), retryAfterSeconds: 0, scope: 'ok',
-      },
-    })
-
-  it('creates nothing and publishes nothing', async () => {
-    // Before this, `environment` was recorded, echoed in the token as
-    // `ak_test_...`, and changed nothing — a key that looked like a sandbox
-    // key posted to a real timeline.
-    testKey()
-
-    const res = await post({ accounts: ['acc-li'], text: 'hi' })
-    const json = await res.json()
-
-    expect(res.status).toBe(202)
-    expect(json.livemode).toBe(false)
-    expect(create).not.toHaveBeenCalled()
-    expect(begin).not.toHaveBeenCalled()
-  })
-
-  it('returns null ids, because nothing exists to fetch', async () => {
-    testKey()
-    const json = await (await post({ accounts: ['acc-li', 'acc-x'], text: 'hi' })).json()
-
-    expect(json.posts.map((p: { id: unknown }) => p.id)).toEqual([null, null])
-    expect(json.posts.map((p: { accountId: string }) => p.accountId)).toEqual(['acc-li', 'acc-x'])
-  })
-
-  it('is still held to every validation a live key is', async () => {
-    testKey()
-
-    // A sandbox that accepts what production refuses teaches the wrong thing.
-    const json = await (await post({
-      accounts: ['acc-x'], text: 'hi', options: { x: { bogus: true } },
-    })).json()
-
-    expect(json.error.code).toBe('invalid_option')
-  })
-
-  it('marks a live answer livemode: true, so a caller never has to infer it', async () => {
-    const json = await (await post({ accounts: ['acc-li'], text: 'hi' })).json()
-    expect(json.livemode).toBe(true)
-  })
-})
-
 describe('media', () => {
   it('refuses a URL that is not Antwork-hosted, before writing anything', async () => {
     // The publishers reject these too, but from inside a Cloud Task hours

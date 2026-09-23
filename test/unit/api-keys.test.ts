@@ -74,8 +74,21 @@ describe('minting', () => {
     const { token, keyId } = await mint()
 
     expect(token).toMatch(API_KEY_PATTERN)
-    const parsed = parseApiKey(token)
-    expect(parsed).toEqual({ environment: 'live', keyId, secret: expect.any(String) })
+    expect(parseApiKey(token)).toEqual({ keyId, secret: expect.any(String) })
+  })
+
+  it('carries no environment segment', async () => {
+    // One existed and was removed. A segment that can only ever hold one value
+    // is worse than none, and `ak_test_` previously promised a sandbox that
+    // did not exist.
+    const { token } = await mint()
+    expect(token.startsWith('ak_live_')).toBe(false)
+    expect(token.startsWith('ak_test_')).toBe(false)
+    // Anchored on the shape rather than on a segment count: the secret is
+    // base64url and contains underscores of its own, so splitting on `_` gives
+    // a length that varies with the random bytes. The first version of this
+    // assertion did exactly that and passed or failed depending on the run.
+    expect(token).toMatch(/^ak_[0-9a-f]{16}_/)
   })
 
   it('never stores the plaintext secret, only its hash', async () => {
@@ -105,7 +118,7 @@ describe('verifying', () => {
 
     expect(result).toEqual({
       ok: true,
-      principal: { keyId, ownerId: 'user-1', scopes: ['write'], environment: 'live' },
+      principal: { keyId, ownerId: 'user-1', scopes: ['write'] },
     })
   })
 
@@ -130,7 +143,7 @@ describe('verifying', () => {
 
   it('rejects a malformed token without touching Firestore', async () => {
     expect(await verifyApiKey('not-a-key')).toEqual({ ok: false, reason: 'malformed' })
-    expect(await verifyApiKey('sk_live_deadbeefdeadbeef_' + 'a'.repeat(43)))
+    expect(await verifyApiKey('sk_deadbeefdeadbeef_' + 'a'.repeat(43)))
       .toEqual({ ok: false, reason: 'malformed' })
     expect(getCalls).toBe(0)
   })
@@ -138,13 +151,6 @@ describe('verifying', () => {
   it('reports a missing token distinctly from a bad one', async () => {
     expect(await verifyApiKey(null)).toEqual({ ok: false, reason: 'missing' })
     expect(await verifyApiKey('')).toEqual({ ok: false, reason: 'missing' })
-  })
-
-  it('refuses a live key presented as a test key', async () => {
-    const { token } = await mint()
-    const swapped = token.replace('ak_live_', 'ak_test_')
-
-    expect(await verifyApiKey(swapped)).toEqual({ ok: false, reason: 'unknown' })
   })
 
   it('fails closed once the key is revoked', async () => {
@@ -190,7 +196,7 @@ describe('the verification cache', () => {
   })
 
   it('caches an unknown id so a sweep costs one read, not one per request', async () => {
-    const bogus = `ak_live_${'0'.repeat(16)}_${'c'.repeat(43)}`
+    const bogus = `ak_${'0'.repeat(16)}_${'c'.repeat(43)}`
 
     expect(await verifyApiKey(bogus)).toEqual({ ok: false, reason: 'unknown' })
     expect(await verifyApiKey(bogus)).toEqual({ ok: false, reason: 'unknown' })

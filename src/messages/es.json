@@ -8540,7 +8540,7 @@
       "intro": "Cada petición lleva una clave de API como bearer token. Las claves son para servidores. Si lo que quieres es conectar un asistente en vez de escribir código, usa el servidor MCP: se autentica en el navegador y no necesita ninguna clave.",
       "createTitle": "Obtener una clave",
       "createBody": "Se crea desde los ajustes de tu cuenta. La clave completa se muestra una sola vez, al crearla, y después no se puede recuperar porque solo se guarda su hash. Si la pierdes, crea otra.",
-      "formatBody": "Las claves tienen la forma `ak_live_<id>_<secreto>`. La parte `<id>` es pública e identifica la clave en tus ajustes; la parte secreta es la que nunca debe acabar en un repositorio, en un log ni en un navegador.",
+      "formatBody": "Las claves tienen la forma `ak_<id>_<secreto>`. La parte `<id>` es pública e identifica la clave en tus ajustes; la parte secreta es la que nunca debe acabar en un repositorio, en un log ni en un navegador.",
       "callout": "Una clave revocada deja de funcionar al instante en todos los servidores salvo en uno que la haya usado en el último minuto, que mantiene una caché corta. Revoca y rota, en vez de esperar.",
       "scopesTitle": "Permisos",
       "scopesBody": "Una clave lleva permisos. `write`, `publish` y `media` implican `read`. `write` y `publish` son independientes, no anidados: crear un borrador necesita `write`, y crear una publicación que va a salir de verdad necesita `publish`. Una clave solo con `publish` puede enviar pero no redactar, que es la forma deliberada de una clave cuyo trabajo es entregar contenido escrito en otro sitio.",
@@ -8553,10 +8553,7 @@
         "write": "Crear borradores y modificar publicaciones.",
         "publish": "Crear una publicación que saldrá de verdad, ya o programada. Basta por sí solo.",
         "media": "Adjuntar y gestionar medios."
-      },
-      "testTitle": "Claves de prueba",
-      "testBody": "Una clave creada con `environment: \"test\"` tiene la forma `ak_test_…` y está sujeta a todas las reglas de una clave real: los mismos permisos, la misma validación, los mismos errores. Y ahí se detiene. No se crea ninguna publicación ni se publica nada, la respuesta lleva `livemode: false`, y cada entrada tiene un id `null` porque no hay nada que consultar.",
-      "testCallout": "Las lecturas siguen siendo reales. `GET /api/v1/accounts` devuelve tus cuentas conectadas de verdad con una clave de prueba, porque un sandbox vacío no sirve para construir nada. Todas las respuestas reales llevan `livemode: true`, así que nunca hay que deducir en qué mundo estás."
+      }
     },
     "create": {
       "title": "Crear publicaciones",
@@ -8662,8 +8659,9 @@
     "revokeFailed": "No se ha podido revocar la clave.",
     "revoked": "{name} revocada.",
     "reveal": {
+      "eyebrow": "Cópiala ahora",
       "title": "{name} está lista",
-      "body": "Cópiala ahora. Solo se guarda un hash de esta clave, así que esta es la única vez que se puede mostrar y no hay forma de recuperarla después. Una clave perdida se sustituye, no se recupera.",
+      "body": "Solo se guarda un hash de esta clave, así que esta es la única vez que se puede mostrar. Una clave perdida se sustituye, no se recupera.",
       "copy": "Copiar",
       "copied": "Copiada",
       "dismiss": "Ya la he copiado"
@@ -8672,18 +8670,16 @@
       "title": "Crear una clave",
       "body": "Ponle el nombre de lo que la va a usar, para que después sea obvio cuál revocar.",
       "docsLink": "Ver la referencia de la API",
+      "label": "Nombre",
       "placeholder": "Servidor de producción",
-      "live": "Real",
-      "test": "Prueba",
-      "button": "Crear clave",
-      "testNote": "Una clave de prueba está sujeta a todas las reglas de una real y ahí se detiene: no se crea nada ni se publica nada. Las lecturas siguen devolviendo tus cuentas reales."
+      "button": "Crear clave"
     },
     "list": {
       "active": "Claves activas",
-      "emptyActive": "Todavía no hay claves.",
       "revoked": "Revocadas",
-      "testBadge": "Prueba",
       "revoke": "Revocar clave",
+      "emptyTitle": "Todavía no hay claves",
+      "emptyBody": "Crea una arriba para llamar a la API de Antwork desde tu propio servidor.",
       "revokedAt": "Revocada el {date}",
       "lastUsed": "Último uso el {date}",
       "neverUsed": "Sin usar"

@@ -279,7 +279,6 @@ export async function POST(request: NextRequest) {
             param: 'accounts',
           },
           object: 'post_batch',
-          livemode: auth.principal.environment === 'live',
           campaignId: null,
           posts: unresolvedResults,
         },
@@ -295,39 +294,6 @@ export async function POST(request: NextRequest) {
         'invalid_option',
         options.errors.map(e => `${e.param}: ${e.message}`).join('; '),
         options.errors[0].param,
-      );
-    }
-
-    // A test key stops here, having been held to every rule a live key is.
-    //
-    // Before this, `environment` was recorded on the key, echoed in the token
-    // as `ak_test_…`, and changed NOTHING: a key that looked like a sandbox
-    // key published to a real timeline. A name that promises safety it does
-    // not provide is worse than no sandbox at all, because it is the one a
-    // developer reaches for while wiring up a retry loop.
-    //
-    // Reads are deliberately still real. A sandbox with no accounts in it
-    // cannot be used to build anything, and listing accounts is where every
-    // integration starts.
-    if (auth.principal.environment === 'test') {
-      return NextResponse.json(
-        {
-          object: 'post_batch',
-          livemode: false,
-          campaignId: null,
-          // `null`, because nothing was created and there is nothing to fetch.
-          // A synthetic id that 404s on the next call would be worse.
-          posts: targetList.map(target => ({
-            object: 'post_result' as const,
-            id: null,
-            accountId: target.accountId,
-            platform: target.platform,
-            status: 'queued' as const,
-            reason: null,
-            message: null,
-          })),
-        },
-        { status: 202, headers },
       );
     }
 
@@ -407,8 +373,6 @@ export async function POST(request: NextRequest) {
 
     const body202 = {
       object: 'post_batch' as const,
-      // On every answer, so a caller never has to infer which world it is in.
-      livemode: true,
       campaignId: result.campaignId ?? null,
       posts: ordered,
     };

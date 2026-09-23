@@ -43,11 +43,11 @@ export async function authenticateApiV1(
 
   if (!verification.ok) {
     // Every failure answers 401 with the same shape. A caller learns that the
-    // key did not work, never whether the ID existed, whether the secret was
-    // close, or which environment it belonged to.
+    // key did not work, never whether the ID existed or whether the secret was
+    // close.
     const message =
       verification.reason === 'missing'
-        ? 'No API key provided. Send it as `Authorization: Bearer ak_live_...`.'
+        ? 'No API key provided. Send it as `Authorization: Bearer ak_...`.'
         : verification.reason === 'revoked'
           ? 'This API key has been revoked.'
           : 'Invalid API key.';
