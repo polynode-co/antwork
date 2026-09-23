@@ -8578,7 +8578,9 @@
     "poll": {
       "title": "Consultar una publicación",
       "intro": "La llamada de creación devuelve ids; aquí es donde ves qué ha sido de ellos. Consulta en vez de esperar en la petición de creación, que responde mucho antes de que la plataforma conteste.",
-      "errorBody": "Una vez ha salido, se rellenan `publishedUrl` y `platformPostId`. Si ha fallado, `error.message` dice qué contestó la plataforma y `error.advice` qué hacer al respecto."
+      "errorBody": "Una vez ha salido, se rellenan `publishedUrl` y `platformPostId`. Si ha fallado, `error.message` dice qué contestó la plataforma y `error.advice` qué hacer al respecto.",
+      "listTitle": "Listar publicaciones",
+      "listBody": "`GET /api/v1/posts` es la vía de recuperación: la única otra forma de llegar a una publicación es un id que la llamada de creación devolvió una vez. De más reciente a más antigua, limitado a tu clave. Filtro opcional `status`, `limit` hasta 100 y `cursor` tomado del `nextCursor` de la página anterior. Un `nextCursor` nulo significa que no hay más."
     },
     "accounts": {
       "title": "Listar cuentas",
@@ -8643,6 +8645,12 @@
     "neighbours": {
       "prev": "Anterior",
       "next": "Siguiente"
+    },
+    "remove": {
+      "title": "Cancelar y borrar",
+      "intro": "`DELETE /api/v1/posts/{id}` cancela una publicación programada o elimina un borrador. Una publicación ya publicada se borra de forma lógica para conservar su histórico de engagement, y en cualquier caso desaparece de todas las lecturas de esta API. Necesita el permiso `write`.",
+      "platformBody": "La publicación en la plataforma se queda como está salvo que lo pidas. `?deleteFromPlatform=true` encola además el borrado de la publicación en vivo, que es irreversible y visible para otras personas. Quitar una publicación de Antwork y borrarla de LinkedIn son intenciones distintas, así que la API no lo adivina.",
+      "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación."
     }
   }
 }

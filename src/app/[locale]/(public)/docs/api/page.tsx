@@ -225,6 +225,12 @@ export default async function ApiDocsPage({
   "updatedAt": "2026-10-01T09:00:04.000Z"
 }`}</Pre>
           <P>{renderInlineCode(t('poll.errorBody'))}</P>
+          <Sub>{t('poll.listTitle')}</Sub>
+          <P>{renderInlineCode(t('poll.listBody'))}</P>
+          <Pre label="GET /v1/posts">{`curl "${BASE_URL}/posts?status=scheduled&limit=25" \\
+  -H "Authorization: Bearer $ANTWORK_API_KEY"
+
+{ "object": "list", "posts": [ ... ], "nextCursor": "MTc5MDA3..." }`}</Pre>
         </>
       ),
     },
@@ -254,6 +260,24 @@ export default async function ApiDocsPage({
 }`}</Pre>
           <P>{renderInlineCode(t('accounts.filterBody'))}</P>
           <Callout>{renderInlineCode(t('accounts.healthCallout'))}</Callout>
+        </>
+      ),
+    },
+    {
+      id: 'remove',
+      title: t('remove.title'),
+      headMeta: 'DELETE /v1/posts/{id}',
+      content: (
+        <>
+          <P>{renderInlineCode(t('remove.intro'))}</P>
+          <P>{renderInlineCode(t('remove.platformBody'))}</P>
+          <Pre label="200 OK">{`{
+  "object": "post_deleted",
+  "id": "pQ7x...",
+  "softDeleted": true,
+  "platformDeletionQueuedFor": ["linkedin"]
+}`}</Pre>
+          <Callout>{renderInlineCode(t('remove.callout'))}</Callout>
         </>
       ),
     },

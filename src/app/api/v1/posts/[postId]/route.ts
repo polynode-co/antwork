@@ -4,6 +4,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { serializePost } from '@/lib/api-v1/serialize';
+import { deletePostWithCascade } from '@/lib/posts/delete-post';
 
 /**
  * `GET /api/v1/posts/{id}` — the poll target.
@@ -40,5 +41,76 @@ export async function GET(
     return NextResponse.json(serializePost(postId, data), { headers: rateLimitHeaders(auth.rateLimit) });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.get', ownerId);
+  }
+}
+
+/**
+ * `DELETE /api/v1/posts/{id}` — cancel or remove a post.
+ *
+ * Until now a scheduled post could be created through the API and then only
+ * stopped from the web app, which is a bad shape for anything automated: the
+ * thing that scheduled it could not unschedule it.
+ *
+ * Delegates to `deletePostWithCascade`, so this gets the behaviour the web and
+ * MCP paths already have — the Cloud Task is cancelled, a published post is
+ * soft-deleted so its engagement history survives, and a draft is removed
+ * outright.
+ *
+ * **The post on the platform is left alone unless asked.** `?deleteFromPlatform=true`
+ * queues deletion of the live post as well, which is irreversible and visible
+ * to other people, so it is opt-in rather than the default. Removing a post
+ * from Antwork and deleting it from LinkedIn are different intentions and the
+ * API should not guess.
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ postId: string }> },
+) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'write' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+
+    const { postId } = await params;
+    const snap = await getAdminDb().collection('posts').doc(postId).get();
+    const data = snap.exists ? (snap.data() as Record<string, unknown>) : undefined;
+
+    // Ownership is checked here rather than left to the helper, so a post
+    // belonging to someone else is indistinguishable from one that is gone.
+    if (!data || data.ownerId !== ownerId || data.deletedAt) {
+      return apiError(
+        404,
+        'invalid_request_error',
+        'post_not_found',
+        `No post \`${postId}\` on this account.`,
+        undefined,
+        headers,
+      );
+    }
+
+    const deleteFromPlatform =
+      new URL(request.url).searchParams.get('deleteFromPlatform') === 'true';
+
+    const result = await deletePostWithCascade(postId, {
+      userId: ownerId,
+      deleteFromPlatforms: deleteFromPlatform,
+    });
+
+    return NextResponse.json(
+      {
+        object: 'post_deleted',
+        id: result.postId,
+        // `true` means the document survives for analytics; the post is gone
+        // from every read on this API either way.
+        softDeleted: result.softDeleted,
+        platformDeletionQueuedFor: result.platformDeletionQueuedFor,
+      },
+      { headers },
+    );
+  } catch (error) {
+    return apiServerError(error, 'api.v1.posts.delete', ownerId);
   }
 }

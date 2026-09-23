@@ -12,6 +12,8 @@ import {
 } from '@/lib/posts/create-posts';
 import { mapPlatformOptions } from '@/lib/platforms/common/platform-options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { serializePost } from '@/lib/api-v1/serialize';
 import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import {
@@ -391,5 +393,130 @@ export async function POST(request: NextRequest) {
     // until the key expires tomorrow.
     if (idempotencyDocId) await releaseIdempotent(idempotencyDocId);
     return apiServerError(error, 'api.v1.posts.create', ownerId);
+  }
+}
+
+/**
+ * `GET /api/v1/posts` — the recovery path.
+ *
+ * Without it the only way to reach a post is an id the create call returned
+ * once, so a caller who lost a response has nothing: no listing, no search, no
+ * way back. Every other read on this API exists because something upstream
+ * hands you an id; this is the one that does not need one.
+ *
+ * Two filters, both index-backed, and deliberately no more. Filtering in
+ * memory over a page would silently return short pages, and an equality filter
+ * per field means a composite index per combination — which is how a query
+ * surface becomes an index-drift problem (`project_firestore_deploy_index_drift`).
+ */
+export async function GET(request: NextRequest) {
+  let ownerId: string | undefined;
+
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'read' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+
+    const url = new URL(request.url);
+    const status = url.searchParams.get('status');
+    const rawLimit = url.searchParams.get('limit');
+    const cursor = url.searchParams.get('cursor');
+
+    if (status && !POST_STATUSES.includes(status)) {
+      return apiError(
+        400,
+        'invalid_request_error',
+        'invalid_status',
+        `\`status\` must be one of: ${POST_STATUSES.join(', ')}.`,
+        'status',
+        headers,
+      );
+    }
+
+    let limit = DEFAULT_PAGE_SIZE;
+    if (rawLimit !== null) {
+      const parsed = Number(rawLimit);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_PAGE_SIZE) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'invalid_limit',
+          `\`limit\` must be an integer between 1 and ${MAX_PAGE_SIZE}.`,
+          'limit',
+          headers,
+        );
+      }
+      limit = parsed;
+    }
+
+    let query = getAdminDb()
+      .collection('posts')
+      .where('ownerId', '==', ownerId) as FirebaseFirestore.Query;
+    if (status) query = query.where('status', '==', status);
+    query = query.orderBy('createdAt', 'desc');
+
+    if (cursor) {
+      const decoded = decodeCursor(cursor);
+      if (!decoded) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'invalid_cursor',
+          '`cursor` is not a cursor this API issued. Use the `nextCursor` from the previous page.',
+          'cursor',
+          headers,
+        );
+      }
+      query = query.startAfter(admin.firestore.Timestamp.fromMillis(decoded.millis), decoded.id);
+    }
+
+    // One extra row, to know whether there is a next page without a count.
+    const snap = await query.limit(limit + 1).get();
+    const rows = snap.docs.slice(0, limit);
+    const hasMore = snap.docs.length > limit;
+
+    const posts = rows
+      .map(d => ({ id: d.id, data: d.data() as Record<string, unknown> }))
+      // Soft-deleted posts survive for analytics and are not the caller's.
+      .filter(r => !r.data.deletedAt)
+      .map(r => serializePost(r.id, r.data));
+
+    const last = rows[rows.length - 1];
+    const nextCursor = hasMore && last ? encodeCursor(last) : null;
+
+    return NextResponse.json({ object: 'list', posts, nextCursor }, { headers });
+  } catch (error) {
+    return apiServerError(error, 'api.v1.posts.list', ownerId);
+  }
+}
+
+const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed'];
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
+
+/**
+ * Opaque, and it has to carry the document id as well as the timestamp.
+ *
+ * Two posts created in the same millisecond are not rare on a fan-out — they
+ * are written in one loop — and a cursor on the timestamp alone would either
+ * skip one or repeat it forever.
+ */
+function encodeCursor(doc: FirebaseFirestore.QueryDocumentSnapshot): string {
+  const createdAt = doc.get('createdAt') as { toMillis?: () => number } | undefined;
+  const millis = typeof createdAt?.toMillis === 'function' ? createdAt.toMillis() : 0;
+  return Buffer.from(`${millis}:${doc.id}`).toString('base64url');
+}
+
+function decodeCursor(cursor: string): { millis: number; id: string } | null {
+  try {
+    const [millis, id] = Buffer.from(cursor, 'base64url').toString('utf8').split(':');
+    const parsed = Number(millis);
+    if (!id || !Number.isFinite(parsed)) return null;
+    return { millis: parsed, id };
+  } catch {
+    // error-reporting: log-only — a malformed cursor is the caller's, and is
+    // answered with the 400 above.
+    return null;
   }
 }

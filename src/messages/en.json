@@ -8578,7 +8578,9 @@
     "poll": {
       "title": "Checking a post",
       "intro": "The create call returns ids; this is where you learn what became of them. Poll rather than waiting on the create request, which returns long before the platform has answered.",
-      "errorBody": "Once it has gone out, `publishedUrl` and `platformPostId` are filled in. If it failed, `error.message` says what the platform said and `error.advice` says what to do about it."
+      "errorBody": "Once it has gone out, `publishedUrl` and `platformPostId` are filled in. If it failed, `error.message` says what the platform said and `error.advice` says what to do about it.",
+      "listTitle": "Listing posts",
+      "listBody": "`GET /api/v1/posts` is the recovery path: the only other way to reach a post is an id the create call returned once. Newest first, scoped to your key. Optional `status` filter, `limit` up to 100, and `cursor` from the previous page's `nextCursor`. A null `nextCursor` means there are no more."
     },
     "accounts": {
       "title": "Listing accounts",
@@ -8643,6 +8645,12 @@
     "neighbours": {
       "prev": "Previous",
       "next": "Next"
+    },
+    "remove": {
+      "title": "Cancelling and deleting",
+      "intro": "`DELETE /api/v1/posts/{id}` cancels a scheduled post or removes a draft. A published post is soft-deleted so its engagement history survives, and disappears from every read on this API either way. Needs the `write` scope.",
+      "platformBody": "The post on the platform is left alone unless you ask. `?deleteFromPlatform=true` also queues deletion of the live post, which is irreversible and visible to other people. Removing a post from Antwork and deleting it from LinkedIn are different intentions, so the API does not guess.",
+      "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does."
     }
   }
 }
