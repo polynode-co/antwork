@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { LogOut, CreditCard, Settings, ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown, CreditCard, KeyRound, LogOut, Settings } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -149,6 +149,12 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
             <DropdownMenuItem onClick={() => router.push('/billing')} className={itemClasses}>
               <CreditCard />
               {tNav('billing')}
+            </DropdownMenuItem>
+            {/* Beside Billing rather than in the workspace sidebar: a key
+                belongs to the account and reaches every workspace it owns. */}
+            <DropdownMenuItem onClick={() => router.push('/api-keys')} className={itemClasses}>
+              <KeyRound />
+              {tNav('apiKeys')}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator className="my-0" />

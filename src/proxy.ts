@@ -105,7 +105,11 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
+     * - api/ (API routes). The trailing slash is load-bearing: without it the
+     *   pattern excludes any path whose FIRST LETTERS are "api", so `/api-keys`
+     *   never reached the locale rewrite and 404'd on the unprefixed English
+     *   route while `/es/api-keys` worked. Any future `/api…` page would have
+     *   hit the same thing.
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
@@ -114,7 +118,7 @@ export const config = {
      * Note: We include static files in the matcher so we can rewrite
      * locale-prefixed static file requests (e.g., /en/logo.svg -> /logo.svg)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.*).*)',
+    '/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.*).*)',
   ],
 }
 

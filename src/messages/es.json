@@ -146,7 +146,8 @@
       "setup": "Configuración"
     },
     "accountCount": "{count, plural, =0 {sin cuentas} one {# cuenta} other {# cuentas}}",
-    "account": "Cuenta"
+    "account": "Cuenta",
+    "apiKeys": "Claves de API"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -8651,6 +8652,41 @@
       "intro": "`DELETE /api/v1/posts/{id}` cancela una publicación programada o elimina un borrador. Una publicación ya publicada se borra de forma lógica para conservar su histórico de engagement, y en cualquier caso desaparece de todas las lecturas de esta API. Necesita el permiso `write`.",
       "platformBody": "La publicación en la plataforma se queda como está salvo que lo pidas. `?deleteFromPlatform=true` encola además el borrado de la publicación en vivo, que es irreversible y visible para otras personas. Quitar una publicación de Antwork y borrarla de LinkedIn son intenciones distintas, así que la API no lo adivina.",
       "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación."
+    }
+  },
+  "apiKeys": {
+    "title": "Claves de API",
+    "subtitle": "Claves para llamar a la API REST de Antwork desde tu propio servidor. Pertenecen a tu cuenta, no a un espacio de trabajo, y alcanzan todo lo que alcanza tu cuenta.",
+    "loadFailed": "No se han podido cargar tus claves de API.",
+    "createFailed": "No se ha podido crear la clave.",
+    "revokeFailed": "No se ha podido revocar la clave.",
+    "revoked": "{name} revocada.",
+    "reveal": {
+      "title": "{name} está lista",
+      "body": "Cópiala ahora. Solo se guarda un hash de esta clave, así que esta es la única vez que se puede mostrar y no hay forma de recuperarla después. Una clave perdida se sustituye, no se recupera.",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "dismiss": "Ya la he copiado"
+    },
+    "create": {
+      "title": "Crear una clave",
+      "body": "Ponle el nombre de lo que la va a usar, para que después sea obvio cuál revocar.",
+      "docsLink": "Ver la referencia de la API",
+      "placeholder": "Servidor de producción",
+      "live": "Real",
+      "test": "Prueba",
+      "button": "Crear clave",
+      "testNote": "Una clave de prueba está sujeta a todas las reglas de una real y ahí se detiene: no se crea nada ni se publica nada. Las lecturas siguen devolviendo tus cuentas reales."
+    },
+    "list": {
+      "active": "Claves activas",
+      "emptyActive": "Todavía no hay claves.",
+      "revoked": "Revocadas",
+      "testBadge": "Prueba",
+      "revoke": "Revocar clave",
+      "revokedAt": "Revocada el {date}",
+      "lastUsed": "Último uso el {date}",
+      "neverUsed": "Sin usar"
     }
   }
 }

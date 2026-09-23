@@ -146,7 +146,8 @@
       "setup": "Setup"
     },
     "accountCount": "{count, plural, =0 {no accounts} one {# account} other {# accounts}}",
-    "account": "Account"
+    "account": "Account",
+    "apiKeys": "API keys"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -8651,6 +8652,41 @@
       "intro": "`DELETE /api/v1/posts/{id}` cancels a scheduled post or removes a draft. A published post is soft-deleted so its engagement history survives, and disappears from every read on this API either way. Needs the `write` scope.",
       "platformBody": "The post on the platform is left alone unless you ask. `?deleteFromPlatform=true` also queues deletion of the live post, which is irreversible and visible to other people. Removing a post from Antwork and deleting it from LinkedIn are different intentions, so the API does not guess.",
       "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does."
+    }
+  },
+  "apiKeys": {
+    "title": "API keys",
+    "subtitle": "Keys for calling the Antwork REST API from your own server. They belong to your account, not to one workspace, and reach everything your account reaches.",
+    "loadFailed": "Could not load your API keys.",
+    "createFailed": "Could not create the key.",
+    "revokeFailed": "Could not revoke the key.",
+    "revoked": "Revoked {name}.",
+    "reveal": {
+      "title": "{name} is ready",
+      "body": "Copy it now. Only a hash of this key is stored, so this is the one time it can be shown and there is no way to recover it later. A lost key is replaced, not retrieved.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "dismiss": "I have copied it"
+    },
+    "create": {
+      "title": "Create a key",
+      "body": "Name it after the thing that will use it, so revoking the right one later is obvious.",
+      "docsLink": "Read the API reference",
+      "placeholder": "Production server",
+      "live": "Live",
+      "test": "Test",
+      "button": "Create key",
+      "testNote": "A test key is held to every rule a live key is and then stops: nothing is created and nothing is published. Reads still return your real accounts."
+    },
+    "list": {
+      "active": "Active keys",
+      "emptyActive": "No keys yet.",
+      "revoked": "Revoked",
+      "testBadge": "Test",
+      "revoke": "Revoke key",
+      "revokedAt": "Revoked {date}",
+      "lastUsed": "Last used {date}",
+      "neverUsed": "Never used"
     }
   }
 }
