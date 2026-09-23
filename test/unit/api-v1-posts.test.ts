@@ -483,3 +483,50 @@ describe('media', () => {
     expect(create.mock.calls[0][0].content.mediaUrls).toEqual([url])
   })
 })
+
+describe('unresolved accounts', () => {
+  /** Nothing in the resolved map, so every ref comes back with no platform. */
+  const unknown = () => resolve.mockResolvedValue(new Map())
+
+  it('refuses a draft whose account does not exist', async () => {
+    // The bug this replaced: `createPosts` skips validation entirely for
+    // drafts, which is right for a composer saving a half-finished post and
+    // wrong for an API caller who named an account. The post was written with
+    // `accountId: null`, reported back as `queued`, and could never publish.
+    unknown()
+
+    const res = await post({ accounts: ['made-up'], text: 'hi', draft: true })
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.error.code).toBe('account_unresolved')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('refuses a scheduled post the same way', async () => {
+    // The shape `resolveTargets` actually returns for an unknown id: an entry
+    // with a null platform, not a missing entry. Both must be refused.
+    resolve.mockResolvedValue(
+      new Map([['made-up', { ref: 'made-up', accountId: null, platform: null, label: null }]]),
+    )
+    const res = await post({ accounts: ['made-up'], text: 'hi' })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error.code).toBe('account_unresolved')
+  })
+
+  it('still lets the resolvable targets through, with the bad one rejected', async () => {
+    // A target fails alone, which is the rule everywhere else on this route.
+    resolve.mockResolvedValue(
+      new Map([['acc-li', { ref: 'acc-li', accountId: 'acc-li', platform: 'linkedin', label: 'Iker' }]]),
+    )
+
+    const res = await post({ accounts: ['made-up', 'acc-li'], text: 'hi', draft: true })
+    const json = await res.json()
+
+    expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].targets).toEqual(['acc-li'])
+    // Caller order preserved, refusal included.
+    expect(json.posts.map((p: { status: string }) => p.status)).toEqual(['rejected', 'queued'])
+    expect(json.posts[0].reason).toBe('account_unresolved')
+  })
+})

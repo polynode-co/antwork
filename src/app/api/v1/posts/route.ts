@@ -242,6 +242,51 @@ export async function POST(request: NextRequest) {
       .map(ref => resolved.get(ref))
       .filter((t): t is ResolvedTarget => !!t);
 
+    // An account id that resolves to nothing is refused here, for drafts too.
+    //
+    // `createPosts` skips its whole validation block when `isDraft`, which is
+    // right for the composer — someone saving a half-finished draft has not
+    // necessarily picked an account yet. It is wrong for an API caller who
+    // named one explicitly: the post was written with `accountId: null`,
+    // reported back as `queued`, and could never publish. Not a failure later,
+    // an orphan forever.
+    //
+    // Done in the route rather than in `createPosts` so the composer and the
+    // MCP tools keep the behaviour they were built on.
+    // Read from `accounts`, not from `targetList`: a ref the resolver returns
+    // no entry for at all is dropped when building that list, so checking it
+    // there would let exactly the unknown ids through.
+    const unresolved = accounts.filter(ref => !resolved.get(ref)?.platform);
+    const bound = accounts.filter(ref => !unresolved.includes(ref));
+
+    const unresolvedResults = unresolved.map(ref => ({
+      object: 'post_result' as const,
+      id: null,
+      accountId: null,
+      platform: null,
+      status: 'rejected' as const,
+      reason: 'account_unresolved' as const,
+      message: 'This account is not connected to this workspace',
+    }));
+
+    if (bound.length === 0) {
+      return NextResponse.json(
+        {
+          error: {
+            type: 'invalid_request_error',
+            code: 'account_unresolved',
+            message: 'None of these accounts are connected to this workspace.',
+            param: 'accounts',
+          },
+          object: 'post_batch',
+          livemode: auth.principal.environment === 'live',
+          campaignId: null,
+          posts: unresolvedResults,
+        },
+        { status: 400, headers },
+      );
+    }
+
     const options = mapPlatformOptions(body.options, targetList);
     if (options.errors.length > 0) {
       return apiError(
@@ -329,7 +374,7 @@ export async function POST(request: NextRequest) {
     const result = await createPosts({
       ownerId,
       workspaceId: workspace.workspaceId,
-      targets: accounts,
+      targets: bound,
       content: { text, mediaUrls },
       texts,
       scheduledDate,
@@ -343,6 +388,7 @@ export async function POST(request: NextRequest) {
       resolved,
     });
 
+    const byRef = new Map(unresolved.map((ref, i) => [ref, unresolvedResults[i]]));
     const posts = result.posts.map(p => ({
       object: 'post_result' as const,
       id: p.postId ?? null,
@@ -356,12 +402,15 @@ export async function POST(request: NextRequest) {
       message: p.error ?? null,
     }));
 
+    // Caller order, refusals included, so the array lines up with `accounts`.
+    const ordered = accounts.map(ref => byRef.get(ref) ?? posts.shift()).filter(Boolean);
+
     const body202 = {
       object: 'post_batch' as const,
       // On every answer, so a caller never has to infer which world it is in.
       livemode: true,
       campaignId: result.campaignId ?? null,
-      posts,
+      posts: ordered,
     };
 
     // Nothing was accepted. The array still ships, because the reason is on
