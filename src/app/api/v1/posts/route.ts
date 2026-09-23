@@ -454,7 +454,17 @@ export async function GET(request: NextRequest) {
       .collection('posts')
       .where('ownerId', '==', ownerId) as FirebaseFirestore.Query;
     if (status) query = query.where('status', '==', status);
-    query = query.orderBy('createdAt', 'desc');
+    // Both orderBy constraints are explicit because the cursor carries two
+    // values. Firestore appends `__name__` implicitly for ordering, but NOT
+    // for cursor arity: `startAfter(ts, id)` against a single declared
+    // orderBy is rejected with "Too many cursor values specified", which is a
+    // runtime failure a mocked Firestore cannot reproduce.
+    //
+    // `desc` on both matches the implicit `__name__` direction of the
+    // composite indexes in `firestore.indexes.json`, so no new index is needed.
+    query = query
+      .orderBy('createdAt', 'desc')
+      .orderBy(admin.firestore.FieldPath.documentId(), 'desc');
 
     if (cursor) {
       const decoded = decodeCursor(cursor);

@@ -35,13 +35,13 @@ jest.mock('@/lib/api-v1/idempotency', () => ({
 /** Rows the fake query returns, and what the query was asked for. */
 let rows: Array<{ id: string; data: Record<string, unknown> }>
 let docs: Record<string, Record<string, unknown> | undefined>
-let recorded: { wheres: unknown[][]; order?: unknown[]; startAfter?: unknown[]; limit?: number }
+let recorded: { wheres: unknown[][]; orders: unknown[][]; startAfter?: unknown[]; limit?: number }
 
 jest.mock('@/lib/firebase-admin', () => {
   const makeQuery = () => {
     const q: Record<string, unknown> = {}
     q.where = (...a: unknown[]) => { recorded.wheres.push(a); return q }
-    q.orderBy = (...a: unknown[]) => { recorded.order = a; return q }
+    q.orderBy = (...a: unknown[]) => { recorded.orders.push(a); return q }
     q.startAfter = (...a: unknown[]) => { recorded.startAfter = a; return q }
     q.limit = (n: number) => { recorded.limit = n; return q }
     q.get = async () => ({
@@ -69,6 +69,7 @@ jest.mock('@/lib/firebase-admin', () => {
     adminDb,
     admin: {
       firestore: {
+        FieldPath: { documentId: () => '__name__' },
         Timestamp: {
           fromMillis: (m: number) => ({ __millis: m }),
           fromDate: (d: Date) => ({ toDate: () => d, toMillis: () => d.getTime() }),
@@ -113,7 +114,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   rows = []
   docs = {}
-  recorded = { wheres: [] }
+  recorded = { wheres: [], orders: [] }
   auth.mockResolvedValue({ ok: true, principal: PRINCIPAL, rateLimit: RATE })
   cascade.mockResolvedValue({ postId: 'p1', softDeleted: false, platformDeletionQueuedFor: [] })
 })
@@ -129,7 +130,7 @@ describe('listing', () => {
     expect(json.posts.map((p: { id: string }) => p.id)).toEqual(['p1', 'p2'])
     expect(json.posts[0].object).toBe('post')
     expect(recorded.wheres[0]).toEqual(['ownerId', '==', 'user-1'])
-    expect(recorded.order).toEqual(['createdAt', 'desc'])
+    expect(recorded.orders[0]).toEqual(['createdAt', 'desc'])
   })
 
   it('scopes to the key owner and never to a workspace alone', async () => {
@@ -180,7 +181,7 @@ describe('pagination', () => {
     expect(withMore.nextCursor).toEqual(expect.any(String))
 
     rows = [postRow('p1')]
-    recorded = { wheres: [] }
+    recorded = { wheres: [], orders: [] }
     const noMore = await (await get('?limit=2')).json()
     expect(noMore.nextCursor).toBeNull()
   })
@@ -203,6 +204,31 @@ describe('pagination', () => {
 
     await get(`?cursor=${cursor}`)
     expect(recorded.startAfter).toEqual([{ __millis: 1790071200000 }, 'p2'])
+  })
+
+  it('declares one orderBy per cursor value', async () => {
+    // Firestore rejects `startAfter(a, b)` against a single declared orderBy
+    // with "Too many cursor values specified" — it appends `__name__` for
+    // ordering but not for cursor arity. This shipped and 500'd on page two of
+    // the first real pagination walk, because a mocked Firestore records the
+    // arguments happily and enforces nothing.
+    //
+    // So assert the invariant the real thing enforces, which a mock can.
+    rows = [postRow('p1')]
+    const cursor = Buffer.from(`1790071200000:p0`).toString('base64url')
+
+    await get(`?cursor=${cursor}`)
+
+    expect(recorded.startAfter).toHaveLength(recorded.orders.length)
+  })
+
+  it('orders the document id in the same direction as createdAt', async () => {
+    // A composite index carries `__name__` in the direction of its last field.
+    // Ordering them differently needs an index that does not exist.
+    await get()
+    expect(recorded.orders).toHaveLength(2)
+    expect(recorded.orders[0][1]).toBe('desc')
+    expect(recorded.orders[1][1]).toBe('desc')
   })
 
   it('refuses a cursor it did not issue', async () => {
