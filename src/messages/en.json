@@ -4953,8 +4953,6 @@
       "error": "Could not set up your workspace. Please try again."
     },
     "questionnaire": {
-      "title": "Three quick questions",
-      "intro": "They take ten seconds and help us build what you actually need.",
       "pickAll": "Pick all that apply",
       "foundVia": {
         "title": "Where did you find us?",
@@ -5000,9 +4998,14 @@
           "other": "Another one"
         }
       },
-      "continue": "Continue",
       "skip": "Skip for now",
-      "failed": "That didn't save. Try again, or skip for now."
+      "failed": "That didn't save. Try again, or skip for now.",
+      "ok": "OK",
+      "finish": "Finish",
+      "pressEnter": "press Enter ↵",
+      "stepOf": "{current} of {total}",
+      "previous": "Previous question",
+      "next": "Next question"
     }
   },
   "onboardingSocials": {

@@ -5333,8 +5333,6 @@
       "error": "No hemos podido preparar tu espacio de trabajo. Inténtalo de nuevo."
     },
     "questionnaire": {
-      "title": "Tres preguntas rápidas",
-      "intro": "Son diez segundos y nos ayudan a construir lo que de verdad necesitas.",
       "pickAll": "Elige todas las que apliquen",
       "foundVia": {
         "title": "¿Dónde nos encontraste?",
@@ -5380,9 +5378,14 @@
           "other": "Otra"
         }
       },
-      "continue": "Continuar",
       "skip": "Saltar por ahora",
-      "failed": "No se ha guardado. Inténtalo de nuevo o sáltalo por ahora."
+      "failed": "No se ha guardado. Inténtalo de nuevo o sáltalo por ahora.",
+      "ok": "OK",
+      "finish": "Terminar",
+      "pressEnter": "pulsa Enter ↵",
+      "stepOf": "{current} de {total}",
+      "previous": "Pregunta anterior",
+      "next": "Pregunta siguiente"
     }
   },
   "onboardingSocials": {
