@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
@@ -107,9 +108,9 @@ export async function GET(request: NextRequest) {
     // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
     // The actual access token will be refreshed automatically before it expires
     const expiresAt = refresh_token
-      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+      ? Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
       : (expires_in 
-          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
+          ? Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
           : null);
 
     console.log(`YouTube token info: access token expires in ${expires_in || 3600} seconds (${((expires_in || 3600) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
@@ -150,8 +151,8 @@ export async function GET(request: NextRequest) {
       expiresIn: expires_in,
       accounts,
       onboarding: onboarding || false,
-      createdAt: admin.firestore.Timestamp.now(),
-      expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
+      createdAt: Timestamp.now(),
+      expiresAtTimestamp: Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
     if (typeof stateData.reauthAccountId === 'string' && stateData.reauthAccountId) {
       sessionData.reauthAccountId = stateData.reauthAccountId;
@@ -180,8 +181,8 @@ export async function GET(request: NextRequest) {
 
         // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
         const accountExpiresAt = refresh_token
-          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
-          : (expiresAt || admin.firestore.Timestamp.fromDate(new Date(Date.now() + 3600 * 1000))) // 1 hour default
+          ? Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+          : (expiresAt || Timestamp.fromDate(new Date(Date.now() + 3600 * 1000))) // 1 hour default
 
         const accountData: Record<string, unknown> = {
           workspaceId,
@@ -190,7 +191,7 @@ export async function GET(request: NextRequest) {
           accountType: 'personal',
           profileImageUrl: firstAccount.profileImageUrl || null,
           isActive: true,
-          lastSyncAt: admin.firestore.Timestamp.now(),
+          lastSyncAt: Timestamp.now(),
           accessToken: access_token,
           refreshToken: refresh_token || null,
           expiresAt: accountExpiresAt,
@@ -214,7 +215,7 @@ export async function GET(request: NextRequest) {
           // Update existing account
           await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
             ...accountData,
-            connectedAt: admin.firestore.Timestamp.now(),
+            connectedAt: Timestamp.now(),
           });
         } else {
           // This branch had NO limit check. `youtube/select` enforced one, but
@@ -237,7 +238,7 @@ export async function GET(request: NextRequest) {
             platform: 'youtube',
             accountId,
             ...accountData,
-            connectedAt: admin.firestore.Timestamp.now(),
+            connectedAt: Timestamp.now(),
             ...newAccountBillingFields(),
           });
         }
@@ -245,8 +246,8 @@ export async function GET(request: NextRequest) {
         // Update workspace settings to mark YouTube as connected
         await adminDb.collection('workspaces').doc(workspaceId).update({
           'settings.socialMediaConnections.youtube': true,
-          connectionsModifiedAt: admin.firestore.Timestamp.now(),
-          updatedAt: admin.firestore.Timestamp.now(),
+          connectionsModifiedAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
         });
 
         // Clean up session data

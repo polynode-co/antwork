@@ -3,7 +3,7 @@
  * For use in API routes and server-side code
  */
 
-import { initializeAdmin, admin } from '@/lib/firebase-admin';
+import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
 
 /**
  * Download an image from an external URL and upload it to Firebase Storage
@@ -46,7 +46,7 @@ export async function downloadAndStoreImage(
     }
 
     // Upload to Firebase Storage
-    const bucket = admin.storage().bucket();
+    const bucket = getAdminStorage().bucket();
     const file = bucket.file(storagePath);
 
     // Generate a download token so we can construct a Firebase download URL

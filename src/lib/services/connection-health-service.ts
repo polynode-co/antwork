@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { hasRefreshTokenCeiling } from '@/lib/socials/refresh-token-ceiling';
@@ -376,7 +377,7 @@ export async function checkAllAccountsHealth(): Promise<{
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     await accountRef.update({
       tokenHealthStatus: healthCheck.tokenHealthStatus,
-      lastHealthCheckAt: admin.firestore.Timestamp.now(),
+      lastHealthCheckAt: Timestamp.now(),
       // A connection that answers its platform is not dead, so the run of
       // unrecoverable sweeps that silenced its warning ends here. Written on
       // the healthy path only: the unhealthy path cannot increment from here,

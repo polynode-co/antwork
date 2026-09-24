@@ -1,4 +1,5 @@
-import { admin } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
+
 
 /**
  * Re-exported so server code keeps one import for "the billing rules", but
@@ -30,7 +31,7 @@ export { isBillableAccount } from '@/lib/socials/billable-account';
 export function newAccountBillingFields() {
   return {
     billingState: 'billable' as const,
-    firstConnectedAt: admin.firestore.Timestamp.now(),
+    firstConnectedAt: Timestamp.now(),
   };
 }
 
@@ -49,7 +50,7 @@ export function pendingAccountBillingFields() {
   return {
     billingState: 'pending_payment' as const,
     isActive: false,
-    firstConnectedAt: admin.firestore.Timestamp.now(),
+    firstConnectedAt: Timestamp.now(),
   };
 }
 
@@ -77,7 +78,7 @@ export function parkedAccountBillingFields() {
   return {
     billingState: 'pending_payment' as const,
     isActive: false,
-    updatedAt: admin.firestore.Timestamp.now(),
+    updatedAt: Timestamp.now(),
   };
 }
 
@@ -93,7 +94,7 @@ export function releasedAccountFields() {
   return {
     isActive: false,
     billingState: 'released' as const,
-    updatedAt: admin.firestore.Timestamp.now(),
+    updatedAt: Timestamp.now(),
   };
 }
 
@@ -116,10 +117,10 @@ export function abandonedAccountFields() {
   return {
     billingState: 'abandoned' as const,
     isActive: false,
-    accessToken: admin.firestore.FieldValue.delete(),
-    refreshToken: admin.firestore.FieldValue.delete(),
-    mainAccessToken: admin.firestore.FieldValue.delete(),
-    pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
-    updatedAt: admin.firestore.Timestamp.now(),
+    accessToken: FieldValue.delete(),
+    refreshToken: FieldValue.delete(),
+    mainAccessToken: FieldValue.delete(),
+    pendingCheckoutSessionId: FieldValue.delete(),
+    updatedAt: Timestamp.now(),
   };
 }

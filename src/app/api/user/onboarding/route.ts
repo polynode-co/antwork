@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 
@@ -55,8 +56,8 @@ export async function POST(request: NextRequest) {
     await userRef.set(
       {
         uid: userId,
-        onboardingCompletedAt: admin.firestore.Timestamp.now(),
-        updatedAt: admin.firestore.Timestamp.now(),
+        onboardingCompletedAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
       { merge: true }
     );

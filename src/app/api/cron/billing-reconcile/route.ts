@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -173,7 +174,7 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
     .get();
 
   const stale = pending.docs.filter((doc) => {
-    const connectedAt = doc.data().connectedAt as admin.firestore.Timestamp | undefined;
+    const connectedAt = doc.data().connectedAt as Timestamp | undefined;
     // No timestamp at all means we cannot prove it is old. Left alone: the
     // expiry webhook is still the primary path, and releasing an account we
     // cannot date would be worse than leaving it for a human.
@@ -199,7 +200,7 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
       const ownerId = data.ownerId as string | undefined;
       if (!ownerId) continue;
 
-      const connectedAt = data.connectedAt as admin.firestore.Timestamp | undefined;
+      const connectedAt = data.connectedAt as Timestamp | undefined;
       const hours = connectedAt ? (Date.now() - connectedAt.toMillis()) / 3_600_000 : 0;
       const entry = byOwner.get(ownerId) ?? { platforms: [], oldestHours: 0 };
       const platform = data.platform as string | undefined;

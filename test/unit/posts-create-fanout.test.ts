@@ -42,6 +42,7 @@ let committed: Array<Record<string, unknown>> = []
 let addedDrafts: Array<Record<string, unknown>> = []
 let postSeq = 0
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ __ts: 'now' }), fromDate: (d: Date) => ({ __ts: d.toISOString() }), } }))
 jest.mock('@/lib/firebase-admin', () => {
   const adminDb = {
     collection: (name: string) => ({
@@ -66,14 +67,6 @@ jest.mock('@/lib/firebase-admin', () => {
   return {
     getAdminDb: () => adminDb,
     adminDb,
-    admin: {
-      firestore: {
-        Timestamp: {
-          now: () => ({ __ts: 'now' }),
-          fromDate: (d: Date) => ({ __ts: d.toISOString() }),
-        },
-      },
-    },
   }
 })
 

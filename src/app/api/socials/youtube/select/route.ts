@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
@@ -22,7 +23,7 @@ interface YouTubeSessionData {
   workspaceId: string;
   accessToken: string;
   refreshToken?: string | null;
-  expiresAt?: admin.firestore.Timestamp;
+  expiresAt?: Timestamp;
   expiresIn?: number;
   accounts: Array<{
     id: string;
@@ -33,7 +34,7 @@ interface YouTubeSessionData {
   }>;
   onboarding?: boolean;
   reauthAccountId?: string;
-  expiresAtTimestamp?: admin.firestore.Timestamp;
+  expiresAtTimestamp?: Timestamp;
 }
 
 export async function POST(request: NextRequest) {
@@ -237,8 +238,8 @@ export async function POST(request: NextRequest) {
       // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
       // The actual access token will be refreshed automatically before it expires
       const accountExpiresAt = refreshToken
-        ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
-        : (expiresAt || admin.firestore.Timestamp.fromDate(new Date(Date.now() + 3600 * 1000))) // 1 hour default
+        ? Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+        : (expiresAt || Timestamp.fromDate(new Date(Date.now() + 3600 * 1000))) // 1 hour default
 
       const accountData: Record<string, unknown> = {
         workspaceId,
@@ -248,7 +249,7 @@ export async function POST(request: NextRequest) {
         accountType: 'personal',
         profileImageUrl: account.profileImageUrl || null,
         isActive: true,
-        lastSyncAt: admin.firestore.Timestamp.now(),
+        lastSyncAt: Timestamp.now(),
         accessToken,
         refreshToken: refreshToken || null,
         expiresAt: accountExpiresAt,
@@ -276,7 +277,7 @@ export async function POST(request: NextRequest) {
         // Update existing account
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...(parking ? parkedAccountBillingFields() : {}),
         });
         if (parking) pendingAccountIds.push(updateDocId);
@@ -286,7 +287,7 @@ export async function POST(request: NextRequest) {
           ownerId: userId,
           platform: 'youtube',
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...newAccountBillingFields(),
           ...(parking ? parkedAccountBillingFields() : {}),
         });
@@ -311,7 +312,7 @@ export async function POST(request: NextRequest) {
         // Channel no longer selected - mark as inactive
         await accountDoc.ref.update({
           isActive: false,
-          lastSyncAt: admin.firestore.Timestamp.now(),
+          lastSyncAt: Timestamp.now(),
         });
       }
     }
@@ -319,8 +320,8 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark YouTube as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.youtube': true,
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // Clean up session data

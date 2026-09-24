@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -78,7 +79,7 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
   const updateData: Record<string, unknown> = {
     accessToken: tokenData.access_token,
     isActive: true,
-    lastSyncAt: admin.firestore.Timestamp.now(), // Update lastSyncAt to track when token was refreshed
+    lastSyncAt: Timestamp.now(), // Update lastSyncAt to track when token was refreshed
   };
 
   // YouTube may not return a new refresh token, keep existing one if not provided
@@ -91,14 +92,14 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
   // The actual access token will be refreshed automatically before it expires
   if (account.refreshToken || tokenData.refresh_token) {
     // We have a refresh token, so set long expiration (1 year) since we can always refresh
-    const expiresAt = admin.firestore.Timestamp.fromDate(
+    const expiresAt = Timestamp.fromDate(
       new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
     );
     updateData.expiresAt = expiresAt;
     console.log(`YouTube access token refreshed (expires in ${tokenData.expires_in || 3600} seconds / ${((tokenData.expires_in || 3600) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - expiresAt set to 1 year for tracking.`);
   } else if (tokenData.expires_in) {
     // No refresh token, use actual expiration
-    const expiresAt = admin.firestore.Timestamp.fromDate(
+    const expiresAt = Timestamp.fromDate(
       new Date(Date.now() + tokenData.expires_in * 1000)
     );
     updateData.expiresAt = expiresAt;
@@ -121,7 +122,7 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
   // saw an account permanently inside its `expiring_soon` window, which is how
   // a real user was emailed "your YouTube connection expires in 365 days".
   if (updateData.expiresAt) {
-    account.expiresAt = (updateData.expiresAt as admin.firestore.Timestamp).toDate();
+    account.expiresAt = (updateData.expiresAt as Timestamp).toDate();
   }
   account.isActive = true;
 

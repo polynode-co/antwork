@@ -1,4 +1,7 @@
-import admin from 'firebase-admin';
+import { applicationDefault, getApps, initializeApp, type App } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { GoogleAuth } from 'google-auth-library';
 import { getConfig } from './config';
 
@@ -7,8 +10,9 @@ import { getConfig } from './config';
  * Safe to call multiple times - returns the existing app if already initialized
  */
 export function initializeAdmin() {
-  if (admin.apps.length > 0) {
-    return admin.apps[0]!;
+  const existing = getApps();
+  if (existing.length > 0) {
+    return existing[0]!;
   }
 
   const config = getConfig();
@@ -16,8 +20,8 @@ export function initializeAdmin() {
   // Application Default Credentials everywhere: the service account on Cloud
   // Run, whatever `gcloud auth application-default login` left behind locally.
   // This used to branch on NODE_ENV into two identical initializeApp calls.
-  const app: admin.app.App = admin.initializeApp({
-    credential: admin.credential.applicationDefault(),
+  const app: App = initializeApp({
+    credential: applicationDefault(),
     projectId: config.projectId,
     storageBucket: config.firebase.storageBucket,
   });
@@ -29,7 +33,7 @@ export function initializeAdmin() {
   // rejected. Must be set
   // before any Firestore operation runs on this app — settings() is locked
   // after the first read or write.
-  admin.firestore(app).settings({ ignoreUndefinedProperties: true });
+  getFirestore(app).settings({ ignoreUndefinedProperties: true });
 
   return app;
 }
@@ -39,7 +43,7 @@ export function initializeAdmin() {
  */
 export function getAdminDb() {
   initializeAdmin();
-  return admin.firestore();
+  return getFirestore();
 }
 
 /**
@@ -47,7 +51,15 @@ export function getAdminDb() {
  */
 export function getAdminAuth() {
   initializeAdmin();
-  return admin.auth();
+  return getAuth();
+}
+
+/**
+ * Get Admin Storage instance
+ */
+export function getAdminStorage() {
+  initializeAdmin();
+  return getStorage();
 }
 
 /**
@@ -55,7 +67,7 @@ export function getAdminAuth() {
  */
 export async function verifyIdToken(token: string) {
   initializeAdmin();
-  return await admin.auth().verifyIdToken(token);
+  return await getAuth().verifyIdToken(token);
 }
 
 /**
@@ -121,5 +133,4 @@ export async function canSignUrls(): Promise<boolean> {
 export const adminAuth = getAdminAuth();
 export const adminDb = getAdminDb();
 
-export { admin };
 

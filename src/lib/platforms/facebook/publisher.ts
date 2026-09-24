@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { resolveMediaContentType, ensureMediaFileName, isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
@@ -90,7 +91,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           continue;
         }
 
-        const bucket = admin.storage().bucket();
+        const bucket = getAdminStorage().bucket();
         const file = bucket.file(path);
 
         const [exists] = await file.exists();
@@ -293,8 +294,8 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
         
         throw new Error('Facebook access token has expired. Please reconnect your Facebook account in Settings > Social Connections.');

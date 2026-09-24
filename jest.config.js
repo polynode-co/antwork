@@ -75,5 +75,19 @@ const customJestConfig = {
   },
 }
 
-// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig)
+// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async.
+//
+// `jose` is ESM-only (v6) and arrives through firebase-admin 14 -> jwks-rsa, so
+// any test that loads `firebase-admin/auth` needs it transformed. Node itself
+// loads it fine via require(esm); only jest's CJS loader cannot. next/jest owns
+// `transformIgnorePatterns`, so its first pattern is widened here rather than
+// replaced.
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)()
+  config.transformIgnorePatterns = config.transformIgnorePatterns.map((pattern) =>
+    pattern.startsWith('/node_modules/(?!.pnpm)(?!(')
+      ? pattern.replace('(?!(', '(?!(jose|')
+      : pattern
+  )
+  return config
+}

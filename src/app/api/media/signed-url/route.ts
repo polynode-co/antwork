@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
+import { initializeAdmin, canSignUrls, getAdminStorage } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get file from Firebase Storage
-    const bucket = admin.storage().bucket();
+    const bucket = getAdminStorage().bucket();
     const file = bucket.file(path);
     
     // Check if file exists

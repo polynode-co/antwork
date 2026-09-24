@@ -12,7 +12,8 @@ import {
 } from '@/lib/posts/create-posts';
 import { isPublicApiPlatform, mapPlatformOptions } from '@/lib/platforms/common/platform-options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldPath } from 'firebase-admin/firestore';
 import { serializePost } from '@/lib/api-v1/serialize';
 import {
   DEFAULT_PAGE_SIZE,
@@ -513,7 +514,7 @@ export async function GET(request: NextRequest) {
     // composite indexes in `firestore.indexes.json`, so no new index is needed.
     query = query
       .orderBy('createdAt', 'desc')
-      .orderBy(admin.firestore.FieldPath.documentId(), 'desc');
+      .orderBy(FieldPath.documentId(), 'desc');
 
     if (cursor) {
       const decoded = decodeCursor(cursor);
@@ -527,7 +528,7 @@ export async function GET(request: NextRequest) {
           headers,
         );
       }
-      query = query.startAfter(admin.firestore.Timestamp.fromMillis(decoded.millis), decoded.id);
+      query = query.startAfter(Timestamp.fromMillis(decoded.millis), decoded.id);
     }
 
     // One extra row, to know whether there is a next page without a count.

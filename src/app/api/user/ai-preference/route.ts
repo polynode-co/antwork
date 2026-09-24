@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 
 const adminDb = getAdminDb();
 
@@ -48,9 +49,9 @@ export async function POST(request: NextRequest) {
         {
           uid: userId,
           aiOptOutAt: optOut
-            ? admin.firestore.Timestamp.now()
-            : admin.firestore.FieldValue.delete(),
-          updatedAt: admin.firestore.Timestamp.now(),
+            ? Timestamp.now()
+            : FieldValue.delete(),
+          updatedAt: Timestamp.now(),
         },
         { merge: true }
       );

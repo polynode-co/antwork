@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
@@ -127,7 +128,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const isVideo = isPathMediaType(path, 'video');
         console.log(`Detected media type: ${isVideo ? 'video' : 'image'}`);
         
-        const bucket = admin.storage().bucket();
+        const bucket = getAdminStorage().bucket();
         const file = bucket.file(path);
         
         const [exists] = await file.exists();
@@ -315,8 +316,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       const accountRef = adminDb.collection('social_accounts').doc(account.id);
       await accountRef.update({
         isActive: false,
-        accessToken: admin.firestore.FieldValue.delete(),
-        expiresAt: admin.firestore.FieldValue.delete(),
+        accessToken: FieldValue.delete(),
+        expiresAt: FieldValue.delete(),
       });
       
       throw new Error(`Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.`);
@@ -330,8 +331,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
         
         throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
@@ -721,8 +722,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
         
         throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');

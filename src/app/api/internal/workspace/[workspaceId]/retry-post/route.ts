@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
@@ -75,8 +76,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         deliverAt: scheduledFor,
         surface: 'internal_retry',
         fields: {
-          platformStatus: admin.firestore.FieldValue.delete(),
-          errorMessage: admin.firestore.FieldValue.delete(),
+          platformStatus: FieldValue.delete(),
+          errorMessage: FieldValue.delete(),
         },
       });
     } catch (error) {
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     await postDoc.ref.update({
       cloudTaskName,
-      updatedAt: admin.firestore.Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     return NextResponse.json({

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 
 const adminDb = getAdminDb();
 
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Activate the free plan — no Stripe involvement
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
 
     await adminDb.collection('users').doc(userId).set({
       uid: userId,

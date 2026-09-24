@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { admin } from '@/lib/firebase-admin';
+import { getAdminStorage } from '@/lib/firebase-admin';
 import { getPlatformSpecs } from './media-specs';
 
 interface AdaptResult {
@@ -156,7 +156,7 @@ export async function adaptAndUploadForPlatform(
   const ext = result.contentType === 'image/png' ? 'png' : 'jpg';
   const tempPath = `temp/processed/${platform}/${Date.now()}.${ext}`;
 
-  const bucket = admin.storage().bucket();
+  const bucket = getAdminStorage().bucket();
   const file = bucket.file(tempPath);
 
   await file.save(result.buffer, {

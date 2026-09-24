@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
-import * as admin from 'firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
@@ -294,7 +294,7 @@ export async function GET(request: NextRequest) {
     const pageTokenLifeSeconds = exchangedForLongLived
       ? PAGE_TOKEN_TRACKING_SECONDS
       : longLivedExpiresIn;
-    const expiresAt = admin.firestore.Timestamp.fromDate(
+    const expiresAt = Timestamp.fromDate(
       new Date(Date.now() + pageTokenLifeSeconds * 1000),
     );
 
@@ -434,7 +434,7 @@ export async function GET(request: NextRequest) {
         accountType: 'page',
         profileImageUrl: pageProfileImage,
         isActive: true,
-        lastSyncAt: admin.firestore.Timestamp.now(),
+        lastSyncAt: Timestamp.now(),
         accessToken: pageAccessToken,
         expiresAt,
         tokenHealthStatus: 'healthy',
@@ -462,7 +462,7 @@ export async function GET(request: NextRequest) {
         // Update existing page
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...(parking ? parkedAccountBillingFields() : {}),
         });
         if (parking) {
@@ -477,7 +477,7 @@ export async function GET(request: NextRequest) {
           ownerId: userId,
           platform: 'facebook',
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...(parking ? pendingAccountBillingFields() : newAccountBillingFields()),
         });
         if (parking) {
@@ -489,8 +489,8 @@ export async function GET(request: NextRequest) {
     // Update workspace settings to mark Facebook as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.facebook': true,
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // Redirect directly to success page (no selection page needed)

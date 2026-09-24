@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { abandonedAccountFields, releasedAccountFields } from '@/lib/socials/account-billing';
 import {
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     // offered as a publish target.
     if (account?.workspaceId) {
       await adminDb.collection('workspaces').doc(account.workspaceId).update({
-        connectionsModifiedAt: admin.firestore.Timestamp.now(),
+        connectionsModifiedAt: Timestamp.now(),
       });
     }
 

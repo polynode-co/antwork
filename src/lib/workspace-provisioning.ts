@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 
 /**
  * Workspace creation. One implementation, three callers.
@@ -82,7 +83,7 @@ export async function createWorkspaceForUser(
     }
   }
 
-  const now = admin.firestore.Timestamp.now();
+  const now = Timestamp.now();
   const workspaceRef = await adminDb.collection('workspaces').add({
     name,
     ...(website ? { website } : {}),

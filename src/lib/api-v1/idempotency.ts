@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 
 /**
  * Idempotency for the mutating `/api/v1` routes.
@@ -94,8 +95,8 @@ export async function beginIdempotent(
         ownerId,
         requestHash,
         status: 'in_progress',
-        createdAt: admin.firestore.Timestamp.fromDate(now),
-        expiresAt: admin.firestore.Timestamp.fromDate(
+        createdAt: Timestamp.fromDate(now),
+        expiresAt: Timestamp.fromDate(
           new Date(now.getTime() + TTL_HOURS * 60 * 60 * 1000),
         ),
       });

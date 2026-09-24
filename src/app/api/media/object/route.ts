@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { initializeAdmin, admin } from '@/lib/firebase-admin';
+import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
@@ -53,7 +53,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     initializeAdmin();
-    const file = admin.storage().bucket().file(path);
+    const file = getAdminStorage().bucket().file(path);
 
     // Deleting an object that is already gone is a no-op, not an error — the
     // media page calls this while also removing the Firestore record.

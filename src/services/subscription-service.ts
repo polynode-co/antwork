@@ -1,4 +1,5 @@
-import { getAdminDb, getAdminAuth, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminAuth } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue, DocumentReference } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 import { ACTIVE_PLAN, getPlanFromPriceId, getPlanFromProductId } from '@/lib/stripe-price-ids';
 import { getSubscriptionLimits as getSubscriptionLimitsUtil, SubscriptionPlan } from '@/lib/subscription-limits';
@@ -49,10 +50,10 @@ export class SubscriptionService {
    * NOT_FOUND here is the correct outcome and is swallowed.
    */
   private static async stampStripeCheck(
-    userRef: admin.firestore.DocumentReference
+    userRef: DocumentReference
   ): Promise<void> {
     try {
-      await userRef.update({ lastStripeCheckAt: admin.firestore.Timestamp.now() });
+      await userRef.update({ lastStripeCheckAt: Timestamp.now() });
     } catch {
       // error-reporting: log-only — no document yet, or a lost race. Both are
       // fine; this is only a throttle.
@@ -87,7 +88,7 @@ export class SubscriptionService {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
       // Prepare subscription data (use set with merge to handle missing documents)
-      const now = admin.firestore.Timestamp.now();
+      const now = Timestamp.now();
       const subscriptionUpdateData: Record<string, unknown> = {
         uid: userId, // Ensure uid is set when creating new document
         stripeCustomerId: subscriptionData.stripeCustomerId,
@@ -100,13 +101,13 @@ export class SubscriptionService {
 
       // Add optional fields if they exist (convert Date to Firestore Timestamp)
       if (subscriptionData.currentPeriodStart) {
-        subscriptionUpdateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(subscriptionData.currentPeriodStart);
+        subscriptionUpdateData.currentPeriodStart = Timestamp.fromDate(subscriptionData.currentPeriodStart);
       }
       if (subscriptionData.currentPeriodEnd) {
-        subscriptionUpdateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(subscriptionData.currentPeriodEnd);
+        subscriptionUpdateData.currentPeriodEnd = Timestamp.fromDate(subscriptionData.currentPeriodEnd);
       }
       if (subscriptionData.trialEnd) {
-        subscriptionUpdateData.trialEnd = admin.firestore.Timestamp.fromDate(subscriptionData.trialEnd);
+        subscriptionUpdateData.trialEnd = Timestamp.fromDate(subscriptionData.trialEnd);
       }
       if (subscriptionData.cancelAtPeriodEnd !== undefined) {
         subscriptionUpdateData.cancelAtPeriodEnd = subscriptionData.cancelAtPeriodEnd;
@@ -137,7 +138,7 @@ export class SubscriptionService {
         // Helper to convert Firestore Timestamp to Date
         const toDate = (timestamp: unknown): Date | undefined => {
           if (!timestamp) return undefined;
-          if (timestamp instanceof admin.firestore.Timestamp) {
+          if (timestamp instanceof Timestamp) {
             return timestamp.toDate();
           }
           if (typeof timestamp === 'object' && timestamp !== null && 'toDate' in timestamp) {
@@ -224,7 +225,7 @@ export class SubscriptionService {
       const lastCheck = userData?.lastStripeCheckAt;
       if (lastCheck) {
         let lastCheckDate: Date | null = null;
-        if (lastCheck instanceof admin.firestore.Timestamp) {
+        if (lastCheck instanceof Timestamp) {
           lastCheckDate = lastCheck.toDate();
         } else if (typeof lastCheck === 'object' && lastCheck !== null && 'toDate' in lastCheck) {
           lastCheckDate = (lastCheck as { toDate: () => Date }).toDate();
@@ -334,7 +335,7 @@ export class SubscriptionService {
     try {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
-      const now = admin.firestore.Timestamp.now();
+      const now = Timestamp.now();
       const updateData: Record<string, unknown> = {
         uid: userId, // Ensure uid is set when creating new document
         subscriptionStatus: status,
@@ -364,13 +365,13 @@ export class SubscriptionService {
       }
       if (additionalData?.currentPeriodStart) {
         // Handle Date objects, Timestamps, or date-like objects
-        if (additionalData.currentPeriodStart instanceof admin.firestore.Timestamp) {
+        if (additionalData.currentPeriodStart instanceof Timestamp) {
           updateData.currentPeriodStart = additionalData.currentPeriodStart;
         } else if (additionalData.currentPeriodStart instanceof Date) {
-          updateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodStart);
+          updateData.currentPeriodStart = Timestamp.fromDate(additionalData.currentPeriodStart);
         } else if (typeof additionalData.currentPeriodStart === 'object' && 'getTime' in additionalData.currentPeriodStart) {
           // Handle date-like objects that might not pass instanceof check
-          updateData.currentPeriodStart = admin.firestore.Timestamp.fromMillis(
+          updateData.currentPeriodStart = Timestamp.fromMillis(
             (additionalData.currentPeriodStart as Date).getTime()
           );
         } else {
@@ -379,13 +380,13 @@ export class SubscriptionService {
       }
       if (additionalData?.currentPeriodEnd) {
         // Handle Date objects, Timestamps, or date-like objects
-        if (additionalData.currentPeriodEnd instanceof admin.firestore.Timestamp) {
+        if (additionalData.currentPeriodEnd instanceof Timestamp) {
           updateData.currentPeriodEnd = additionalData.currentPeriodEnd;
         } else if (additionalData.currentPeriodEnd instanceof Date) {
-          updateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(additionalData.currentPeriodEnd);
+          updateData.currentPeriodEnd = Timestamp.fromDate(additionalData.currentPeriodEnd);
         } else if (typeof additionalData.currentPeriodEnd === 'object' && 'getTime' in additionalData.currentPeriodEnd) {
           // Handle date-like objects that might not pass instanceof check
-          updateData.currentPeriodEnd = admin.firestore.Timestamp.fromMillis(
+          updateData.currentPeriodEnd = Timestamp.fromMillis(
             (additionalData.currentPeriodEnd as Date).getTime()
           );
         } else {
@@ -398,9 +399,9 @@ export class SubscriptionService {
         const pastDueSince = (additionalData as { subscriptionPastDueSince?: Date | null })?.subscriptionPastDueSince;
         if (pastDueSince === null) {
           // Explicitly delete the field when cleared
-          updateData.subscriptionPastDueSince = admin.firestore.FieldValue.delete();
+          updateData.subscriptionPastDueSince = FieldValue.delete();
         } else if (pastDueSince instanceof Date) {
-          updateData.subscriptionPastDueSince = admin.firestore.Timestamp.fromDate(pastDueSince);
+          updateData.subscriptionPastDueSince = Timestamp.fromDate(pastDueSince);
         }
       }
 
@@ -420,7 +421,7 @@ export class SubscriptionService {
    */
   static async downgradeToFreePlan(userId: string): Promise<void> {
     const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     await userRef.set({
       plan: 'free',
       subscriptionStatus: 'active',
@@ -543,7 +544,7 @@ export class SubscriptionService {
       }
 
       let lastSynced: Date;
-      if (lastSyncedAt instanceof admin.firestore.Timestamp) {
+      if (lastSyncedAt instanceof Timestamp) {
         lastSynced = lastSyncedAt.toDate();
       } else if (typeof lastSyncedAt === 'object' && lastSyncedAt !== null && 'toDate' in lastSyncedAt) {
         lastSynced = (lastSyncedAt as { toDate: () => Date }).toDate();
@@ -584,7 +585,7 @@ export class SubscriptionService {
         return null;
       }
 
-      if (lastSyncedAt instanceof admin.firestore.Timestamp) {
+      if (lastSyncedAt instanceof Timestamp) {
         return lastSyncedAt.toDate();
       } else if (typeof lastSyncedAt === 'object' && lastSyncedAt !== null && 'toDate' in lastSyncedAt) {
         return (lastSyncedAt as { toDate: () => Date }).toDate();
@@ -617,8 +618,8 @@ export class SubscriptionService {
       
       // Document exists, update it
       await userRef.update({
-        stripeCustomerId: admin.firestore.FieldValue.delete(),
-        subscriptionId: admin.firestore.FieldValue.delete(),
+        stripeCustomerId: FieldValue.delete(),
+        subscriptionId: FieldValue.delete(),
         subscriptionStatus: 'canceled',
         // `free`, not `pro`. The Stripe customer has been deleted, so there is
         // no subscription and no entitlement — granting the paid tier here was
@@ -628,7 +629,7 @@ export class SubscriptionService {
         // back; storing `pro` with no subscription is a trap for any later code
         // that reads `plan` directly, which usage billing will.
         plan: 'free',
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       });
 
     } catch (error) {
@@ -786,7 +787,7 @@ export class SubscriptionService {
         if (!trialEndTimestamp) return false;
 
         let trialEnd: Date;
-        if (trialEndTimestamp instanceof admin.firestore.Timestamp) {
+        if (trialEndTimestamp instanceof Timestamp) {
           trialEnd = trialEndTimestamp.toDate();
         } else if (typeof trialEndTimestamp === 'object' && trialEndTimestamp !== null && 'toDate' in trialEndTimestamp) {
           trialEnd = (trialEndTimestamp as { toDate: () => Date }).toDate();
@@ -843,7 +844,7 @@ export class SubscriptionService {
         if (!trialEndTimestamp) return 0;
 
         let trialEnd: Date;
-        if (trialEndTimestamp instanceof admin.firestore.Timestamp) {
+        if (trialEndTimestamp instanceof Timestamp) {
           trialEnd = trialEndTimestamp.toDate();
         } else if (typeof trialEndTimestamp === 'object' && trialEndTimestamp !== null && 'toDate' in trialEndTimestamp) {
           trialEnd = (trialEndTimestamp as { toDate: () => Date }).toDate();

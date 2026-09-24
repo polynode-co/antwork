@@ -20,6 +20,7 @@ let reads = 0
 let writes = 0
 let failReads = false
 
+jest.mock('firebase-admin/firestore', () => ({ FieldValue: { increment: (n: number) => ({ __inc: n }) }, Timestamp: { fromDate: (d: Date) => ({ toDate: () => d }) } }))
 jest.mock('@/lib/firebase-admin', () => {
   const adminDb = {
     collection: () => ({
@@ -40,12 +41,6 @@ jest.mock('@/lib/firebase-admin', () => {
   return {
     getAdminDb: () => adminDb,
     adminDb,
-    admin: {
-      firestore: {
-        FieldValue: { increment: (n: number) => ({ __inc: n }) },
-        Timestamp: { fromDate: (d: Date) => ({ toDate: () => d }) },
-      },
-    },
   }
 })
 

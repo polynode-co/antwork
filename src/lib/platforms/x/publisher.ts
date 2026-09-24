@@ -1,4 +1,4 @@
-import { admin } from '@/lib/firebase-admin';
+import { getAdminStorage } from '@/lib/firebase-admin';
 import { pdfToPng } from 'pdf-to-png-converter';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
@@ -387,7 +387,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         console.log('📥 Downloading media from Firebase Storage:', path);
         
         // Download media from Firebase Storage using Admin SDK
-        const bucket = admin.storage().bucket();
+        const bucket = getAdminStorage().bucket();
         const file = bucket.file(path);
         
         // Check if file exists

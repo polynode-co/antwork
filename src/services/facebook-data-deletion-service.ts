@@ -1,6 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
-import * as admin from 'firebase-admin';
+import { Timestamp, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 export interface DataDeletionRequest {
   userId: string;
@@ -43,7 +42,7 @@ export class FacebookDataDeletionService {
       // Meta sends app-scoped user ID in deletion requests
       // IMPORTANT: All Facebook pages connected by the same user share the same appScopedUserId
       // When a user removes the app, ALL their Facebook pages should be deleted
-      const foundAccounts: Array<{ doc: admin.firestore.QueryDocumentSnapshot; platform: 'facebook' | 'threads' | 'instagram' }> = [];
+      const foundAccounts: Array<{ doc: QueryDocumentSnapshot; platform: 'facebook' | 'threads' | 'instagram' }> = [];
       let foundPlatform: 'facebook' | 'threads' | 'instagram' | null = null;
       
       for (const searchPlatform of platformsToSearch) {
@@ -272,7 +271,7 @@ export class FacebookDataDeletionService {
     // Convert Firestore Timestamp to Date if needed
     let requestedAt: Date;
     if (rawData.requestedAt && typeof rawData.requestedAt === 'object' && 'toDate' in rawData.requestedAt) {
-      requestedAt = (rawData.requestedAt as unknown as admin.firestore.Timestamp).toDate();
+      requestedAt = (rawData.requestedAt as unknown as Timestamp).toDate();
     } else if (rawData.requestedAt instanceof Date) {
       requestedAt = rawData.requestedAt;
     } else {

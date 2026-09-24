@@ -31,16 +31,16 @@ jest.mock('google-auth-library', () => ({
   })),
 }))
 
-jest.mock('firebase-admin', () => ({
-  __esModule: true,
-  default: {
-    apps: [{}],
-    credential: { applicationDefault: jest.fn() },
-    initializeApp: jest.fn(),
-    firestore: jest.fn(() => ({ settings: jest.fn() })),
-    auth: jest.fn(),
-  },
+jest.mock('firebase-admin/app', () => ({
+  getApps: () => [{}],
+  applicationDefault: jest.fn(),
+  initializeApp: jest.fn(),
 }))
+jest.mock('firebase-admin/firestore', () => ({
+  getFirestore: jest.fn(() => ({ settings: jest.fn() })),
+}))
+jest.mock('firebase-admin/auth', () => ({ getAuth: jest.fn() }))
+jest.mock('firebase-admin/storage', () => ({ getStorage: jest.fn() }))
 
 jest.mock('@/lib/config', () => ({
   getConfig: () => ({ projectId: 'p', firebase: { storageBucket: 'b' } }),

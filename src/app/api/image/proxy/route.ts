@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, admin } from '@/lib/firebase-admin';
+import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
 import { parseByteRange } from '@/lib/media/range';
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +59,7 @@ function evictStaleEntries() {
 }
 
 async function fetchAndCache(path: string): Promise<CacheEntry> {
-  const bucket = admin.storage().bucket();
+  const bucket = getAdminStorage().bucket();
   const file = bucket.file(path);
 
   const [exists] = await file.exists();

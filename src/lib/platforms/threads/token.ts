@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -113,7 +114,7 @@ export async function refreshThreadsToken(account: SocialAccount): Promise<strin
     accessToken: tokenData.access_token,
     expiresAt,
     isActive: true,
-    lastSyncAt: admin.firestore.Timestamp.now(),
+    lastSyncAt: Timestamp.now(),
   });
 
   console.log(`✓ Refreshed Threads token for account: ${account.accountName} (expires in ${tokenData.expires_in || 5184000} seconds / ${((tokenData.expires_in || 5184000) / 86400).toFixed(1)} days)`);

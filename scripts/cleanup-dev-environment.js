@@ -32,7 +32,9 @@
  *   ./scripts/cleanup-dev-environment.js
  */
 
-const admin = require('firebase-admin');
+const { initializeApp, getApp } = require('firebase-admin/app');
+
+const { getFirestore } = require('firebase-admin/firestore');
 const readline = require('readline');
 const Stripe = require('stripe');
 const fs = require('fs');
@@ -435,13 +437,13 @@ async function cleanupDevEnvironment() {
     // Initialize with Application Default Credentials (user credentials via gcloud)
     console.log('🔐 Using Application Default Credentials (gcloud user credentials)\n');
     
-    admin.initializeApp({
+    initializeApp({
       projectId: DEV_PROJECT_ID,
     });
     
     // Verify we're connected to the correct project
-    const db = admin.firestore();
-    const projectId = await admin.app().options.projectId;
+    const db = getFirestore();
+    const projectId = await getApp().options.projectId;
     
     if (projectId !== DEV_PROJECT_ID) {
       console.error(`❌ ERROR: Connected to wrong project: ${projectId}`);

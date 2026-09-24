@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/lib/metrics/capabilities';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
@@ -344,7 +345,7 @@ async function writeFlatSnapshots(
             reachBasis: basisByPlatform[platform]?.impressions ?? 'impressions',
             degradedFields: degradedByPlatform[platform] ?? null,
             rebasedFields: rebasedByPlatform[platform] ?? null,
-            recordedAt: admin.firestore.Timestamp.now(),
+            recordedAt: Timestamp.now(),
           },
           { merge: true },
         );
@@ -437,7 +438,7 @@ async function refreshOnePost(
 
       metricsUpdate[`platformMetrics.${platform}`] = {
         metrics: collected,
-        fetchedAt: admin.firestore.Timestamp.now(),
+        fetchedAt: Timestamp.now(),
         ...(degradedFields.length ? { degradedFields } : {}),
         // Persisted so the NEXT read can tell whether the meaning changed
         // again, and so the read model can label the number correctly.
@@ -476,7 +477,7 @@ async function refreshOnePost(
   try {
     await post._ref.update({
       ...metricsUpdate,
-      metricsUpdatedAt: admin.firestore.Timestamp.now(),
+      metricsUpdatedAt: Timestamp.now(),
     });
 
     // One home for engagement history: the flat, top-level

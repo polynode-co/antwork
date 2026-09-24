@@ -18,7 +18,8 @@ import {
   captureAccountCheckoutAbandoned,
 } from '@/lib/billing-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import {
   ACCOUNT_BILLING_FLOW,
@@ -1017,7 +1018,7 @@ async function activatePendingAccounts(
     await adminDb.collection('users').doc(userId).set(
       {
         accountSubscriptionId: subscriptionId,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
       { merge: true }
     );
@@ -1035,9 +1036,9 @@ async function activatePendingAccounts(
     await doc.ref.update({
       billingState: 'billable',
       isActive: true,
-      billableSince: admin.firestore.Timestamp.now(),
-      pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      billableSince: Timestamp.now(),
+      pendingCheckoutSessionId: FieldValue.delete(),
+      updatedAt: Timestamp.now(),
     });
     const platform = doc.data()?.platform as string | undefined;
     if (platform) platforms.push(platform);
@@ -1093,8 +1094,8 @@ async function clearAccountSubscription(subscription: Stripe.Subscription): Prom
 
   await ref.set(
     {
-      accountSubscriptionId: admin.firestore.FieldValue.delete(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      accountSubscriptionId: FieldValue.delete(),
+      updatedAt: Timestamp.now(),
     },
     { merge: true }
   );

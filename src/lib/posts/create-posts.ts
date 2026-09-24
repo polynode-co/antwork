@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
@@ -480,7 +481,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // early here would strand the remaining targets as uncreated while the
   // ones already committed are live and about to publish.
   for (const target of viable) {
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     const targetText = textFor(target.ref);
 
     // Built fresh per target. This was one shared mutable object that got
@@ -490,7 +491,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       workspaceId,
       ownerId,
       content: { ...(content || {}), text: targetText },
-      scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
+      scheduledFor: Timestamp.fromDate(scheduledDate),
       status: status || 'scheduled',
       createdAt: now,
       updatedAt: now,
@@ -590,7 +591,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       const cloudTaskName = await CloudTasksService.schedulePost(postId, scheduledDate, platform, !!publishNow);
       await postRef.update({
         cloudTaskName,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
         updatedBy: ownerId,
       });
     } catch (taskError) {
@@ -605,7 +606,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       await postRef.update({
         status: 'failed',
         errorMessage: 'Failed to schedule task',
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
         updatedBy: ownerId,
       });
 

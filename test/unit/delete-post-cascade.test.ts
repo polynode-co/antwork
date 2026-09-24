@@ -54,6 +54,7 @@ const postRef = {
   collection: (name: string) => pagedCollection(name),
 };
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => 'ts' }, FieldValue: { delete: () => 'del' } }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) =>
@@ -62,7 +63,6 @@ jest.mock('@/lib/firebase-admin', () => ({
         : pagedCollection(name),
     batch: () => batch,
   }),
-  admin: { firestore: { Timestamp: { now: () => 'ts' }, FieldValue: { delete: () => 'del' } } },
 }));
 
 jest.mock('@/services/cloud-tasks-service', () => ({

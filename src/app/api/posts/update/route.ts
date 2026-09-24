@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
@@ -116,7 +117,7 @@ export async function PUT(request: NextRequest) {
 
     // Prepare update data
     const updateData: Record<string, unknown> = {
-      updatedAt: admin.firestore.Timestamp.now(),
+      updatedAt: Timestamp.now(),
       updatedBy: userId,
     };
 
@@ -149,7 +150,7 @@ export async function PUT(request: NextRequest) {
 
     if (campaignId !== undefined) {
       if (campaignId === null || campaignId === '') {
-        updateData.campaignId = admin.firestore.FieldValue.delete();
+        updateData.campaignId = FieldValue.delete();
       } else if (typeof campaignId === 'string') {
         updateData.campaignId = campaignId;
       }
@@ -227,7 +228,7 @@ export async function PUT(request: NextRequest) {
       updateData.validationWarnings = validationWarnings;
     } else {
       // Clear validation warnings if there are none
-      updateData.validationWarnings = admin.firestore.FieldValue.delete();
+      updateData.validationWarnings = FieldValue.delete();
     }
 
     // Handle schedule time update
@@ -263,7 +264,7 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      updateData.scheduledFor = admin.firestore.Timestamp.fromDate(newScheduledDate);
+      updateData.scheduledFor = Timestamp.fromDate(newScheduledDate);
 
       // Update the Cloud Task if post is scheduled (or becoming scheduled).
       const willBeScheduled = status === 'scheduled' || (status === undefined && postData?.status === 'scheduled');
@@ -292,7 +293,7 @@ export async function PUT(request: NextRequest) {
           await postRef.update({
             status: 'failed',
             errorMessage: 'Failed to update task schedule',
-            updatedAt: admin.firestore.Timestamp.now(),
+            updatedAt: Timestamp.now(),
             updatedBy: userId,
           });
           // Same class as posts/create: the post is now dead and the user
@@ -324,8 +325,8 @@ export async function PUT(request: NextRequest) {
 
     if (becomesCommitted) {
       const deliverAt =
-        (updateData.scheduledFor as admin.firestore.Timestamp | undefined)?.toDate?.() ??
-        (postData?.scheduledFor as admin.firestore.Timestamp | undefined)?.toDate?.() ??
+        (updateData.scheduledFor as Timestamp | undefined)?.toDate?.() ??
+        (postData?.scheduledFor as Timestamp | undefined)?.toDate?.() ??
         new Date();
 
       try {

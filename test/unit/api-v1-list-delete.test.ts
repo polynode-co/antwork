@@ -37,6 +37,7 @@ let rows: Array<{ id: string; data: Record<string, unknown> }>
 let docs: Record<string, Record<string, unknown> | undefined>
 let recorded: { wheres: unknown[][]; orders: unknown[][]; startAfter?: unknown[]; limit?: number }
 
+jest.mock('firebase-admin/firestore', () => ({ FieldPath: { documentId: () => '__name__' }, Timestamp: { fromMillis: (m: number) => ({ __millis: m }), fromDate: (d: Date) => ({ toDate: () => d, toMillis: () => d.getTime() }), now: () => ({ toDate: () => new Date() }), } }))
 jest.mock('@/lib/firebase-admin', () => {
   const makeQuery = () => {
     const q: Record<string, unknown> = {}
@@ -67,16 +68,6 @@ jest.mock('@/lib/firebase-admin', () => {
   return {
     getAdminDb: () => adminDb,
     adminDb,
-    admin: {
-      firestore: {
-        FieldPath: { documentId: () => '__name__' },
-        Timestamp: {
-          fromMillis: (m: number) => ({ __millis: m }),
-          fromDate: (d: Date) => ({ toDate: () => d, toMillis: () => d.getTime() }),
-          now: () => ({ toDate: () => new Date() }),
-        },
-      },
-    },
   }
 })
 

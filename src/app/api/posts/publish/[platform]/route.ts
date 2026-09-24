@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { tagPostText } from '@/lib/social-utm';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
@@ -366,7 +367,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         [`platformStatus.${platform}`]: platformError,
         status: 'failed',
         errorMessage: platformError.errorMessage,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       });
       await capturePublishFailure(post, platform, postId, 'no_text', { retryable: false });
       return NextResponse.json({
@@ -399,7 +400,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         [`platformStatus.${platform}`]: platformError,
         status: 'failed',
         errorMessage: platformError.errorMessage,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       });
       await capturePublishFailure(post, platform, postId, 'no_account', { retryable: false });
       return NextResponse.json({
@@ -437,7 +438,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         [`platformStatus.${platform}`]: platformError,
         status: 'failed',
         errorMessage: platformError.errorMessage,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       });
       // The churn case worth watching: the post was fine, the connection rotted.
       await capturePublishFailure(post, platform, postId, 'account_unhealthy', {
@@ -569,11 +570,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // rejected post look like a transport problem.
         ...(outOfAttempts
           ? {
-              deadLetteredAt: admin.firestore.Timestamp.now(),
+              deadLetteredAt: Timestamp.now(),
               deadLetteredTaskName: taskName(request),
             }
           : {}),
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       });
 
       let statusCode: number;
@@ -653,8 +654,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     await postRef.update({
       [`platformStatus.${platform}`]: success,
       status: 'published',
-      publishedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      publishedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // The real one. Everything that reaches here actually went out to a

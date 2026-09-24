@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
@@ -77,7 +78,7 @@ describe('pending-payment accounts', () => {
     const transition = helper.slice(helper.indexOf('export function abandonedAccountFields'))
     expect(transition).toContain("billingState: 'abandoned' as const")
     for (const field of ['accessToken', 'refreshToken', 'mainAccessToken']) {
-      expect(transition).toContain(`${field}: admin.firestore.FieldValue.delete()`)
+      expect(transition).toContain(`${field}: FieldValue.delete()`)
     }
   })
 

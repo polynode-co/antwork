@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
@@ -20,7 +21,7 @@ interface FacebookSessionData {
   userId: string;
   workspaceId: string;
   accessToken: string;
-  expiresAt?: admin.firestore.Timestamp;
+  expiresAt?: Timestamp;
   expiresIn?: number;
   accounts: Array<{
     id: string;
@@ -32,7 +33,7 @@ interface FacebookSessionData {
   }>;
   appScopedUserId?: string | null; // App-scoped user ID for data deletion matching
   onboarding?: boolean;
-  expiresAtTimestamp?: admin.firestore.Timestamp;
+  expiresAtTimestamp?: Timestamp;
 }
 
 export async function POST(request: NextRequest) {
@@ -235,7 +236,7 @@ export async function POST(request: NextRequest) {
         accountType,
         profileImageUrl: account.profileImageUrl || null,
         isActive: true,
-        lastSyncAt: admin.firestore.Timestamp.now(),
+        lastSyncAt: Timestamp.now(),
         accessToken: account.accessToken,
         expiresAt,
         tokenHealthStatus: 'healthy',
@@ -258,7 +259,7 @@ export async function POST(request: NextRequest) {
         // Update existing account
         await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...(parking ? parkedAccountBillingFields() : {}),
         });
         if (parking) pendingAccountIds.push(existingAccounts.docs[0].id);
@@ -270,7 +271,7 @@ export async function POST(request: NextRequest) {
           platform: 'facebook',
           accountId,
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...newAccountBillingFields(),
           ...(parking ? parkedAccountBillingFields() : {}),
         });
@@ -308,7 +309,7 @@ export async function POST(request: NextRequest) {
         // Only deactivate if it wasn't already connected before this session
         await accountDoc.ref.update({
           isActive: false,
-          lastSyncAt: admin.firestore.Timestamp.now(),
+          lastSyncAt: Timestamp.now(),
         });
       }
     }
@@ -316,8 +317,8 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark Facebook as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.facebook': true,
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // Clean up session data

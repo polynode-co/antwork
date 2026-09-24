@@ -11,23 +11,24 @@
  */
 
 require('dotenv').config();
-const admin = require('firebase-admin');
+const { getApps, initializeApp, cert } = require('firebase-admin/app');
+const { Timestamp, FieldValue, getFirestore } = require('firebase-admin/firestore');
 
 // Initialize Firebase Admin
-if (!admin.apps.length) {
+if (!getApps().length) {
   // Check if running in GCP (will use default credentials)
   if (process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.GCLOUD_PROJECT) {
-    admin.initializeApp();
+    initializeApp();
   } else {
     // Local development - use service account
     const serviceAccount = require('../service-account-key.json');
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
+    initializeApp({
+      credential: cert(serviceAccount)
     });
   }
 }
 
-const db = admin.firestore();
+const db = getFirestore();
 
 async function fixTikTokExpiration() {
   console.log('🔍 Finding active TikTok accounts...\n');
@@ -62,8 +63,8 @@ async function fixTikTokExpiration() {
         oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
         
         await doc.ref.update({
-          expiresAt: admin.firestore.Timestamp.fromDate(oneYearFromNow),
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          expiresAt: Timestamp.fromDate(oneYearFromNow),
+          connectedAt: FieldValue.serverTimestamp(),
         });
         
         updated++;
@@ -92,7 +93,7 @@ async function fixTikTokExpiration() {
       
       // Update expiresAt to 1 year from connection
       await doc.ref.update({
-        expiresAt: admin.firestore.Timestamp.fromDate(oneYearFromConnection),
+        expiresAt: Timestamp.fromDate(oneYearFromConnection),
         tokenHealthStatus: 'healthy', // Reset health status
       });
       

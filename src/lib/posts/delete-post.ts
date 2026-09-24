@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import type { ScheduledPost } from '@/types/database';
@@ -159,9 +160,9 @@ export async function deletePostWithCascade(
   const softDeleted = preserveAnalytics && isPublished;
   if (softDeleted) {
     await postRef.update({
-      deletedAt: admin.firestore.Timestamp.now(),
+      deletedAt: Timestamp.now(),
       deletedBy: options.userId ?? null,
-      updatedAt: admin.firestore.Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
   } else {
     await postRef.delete();

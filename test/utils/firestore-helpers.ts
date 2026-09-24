@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { UserSubscription } from '@/services/subscription-service';
 
 const adminDb = getAdminDb();
@@ -29,8 +30,8 @@ export async function createTestUser(
       subscriptionId: data?.subscriptionId || '',
       subscriptionStatus: data?.subscriptionStatus || 'active',
       plan: data?.plan || 'pro',
-      createdAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     },
     { merge: true }
   );
@@ -67,7 +68,7 @@ export async function updateTestUserSubscription(
 ): Promise<void> {
   const userRef = adminDb.collection('users').doc(userId);
   const updateData: Record<string, unknown> = {
-    updatedAt: admin.firestore.Timestamp.now(),
+    updatedAt: Timestamp.now(),
   };
 
   if (subscriptionData.stripeCustomerId) {
@@ -83,17 +84,17 @@ export async function updateTestUserSubscription(
     updateData.plan = subscriptionData.plan;
   }
   if (subscriptionData.currentPeriodStart) {
-    updateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(
+    updateData.currentPeriodStart = Timestamp.fromDate(
       subscriptionData.currentPeriodStart
     );
   }
   if (subscriptionData.currentPeriodEnd) {
-    updateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(
+    updateData.currentPeriodEnd = Timestamp.fromDate(
       subscriptionData.currentPeriodEnd
     );
   }
   if (subscriptionData.trialEnd) {
-    updateData.trialEnd = admin.firestore.Timestamp.fromDate(subscriptionData.trialEnd);
+    updateData.trialEnd = Timestamp.fromDate(subscriptionData.trialEnd);
   }
   if (subscriptionData.cancelAtPeriodEnd !== undefined) {
     updateData.cancelAtPeriodEnd = subscriptionData.cancelAtPeriodEnd;
@@ -119,7 +120,7 @@ export async function getSubscriptionState(
 
   const toDate = (timestamp: unknown): Date | undefined => {
     if (!timestamp) return undefined;
-    if (timestamp instanceof admin.firestore.Timestamp) {
+    if (timestamp instanceof Timestamp) {
       return timestamp.toDate();
     }
     if (typeof timestamp === 'object' && timestamp !== null && 'toDate' in timestamp) {

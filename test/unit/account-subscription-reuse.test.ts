@@ -47,6 +47,7 @@ jest.mock('stripe', () => {
 
 let userDocData: Record<string, unknown> | undefined
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: jest.fn(() => ({ seconds: 0 })) }, FieldValue: { delete: jest.fn(() => 'DELETE') } }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: jest.fn(() => ({
@@ -55,12 +56,6 @@ jest.mock('@/lib/firebase-admin', () => ({
       })),
     })),
   })),
-  admin: {
-    firestore: {
-      Timestamp: { now: jest.fn(() => ({ seconds: 0 })) },
-      FieldValue: { delete: jest.fn(() => 'DELETE') },
-    },
-  },
 }))
 
 jest.mock('@/lib/quota-helpers', () => ({

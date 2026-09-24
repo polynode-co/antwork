@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -54,7 +55,7 @@ export async function refreshTikTokToken(account: SocialAccount): Promise<string
   const updateData: Record<string, unknown> = {
     accessToken: access_token,
     isActive: true,
-    lastSyncAt: admin.firestore.Timestamp.now(),
+    lastSyncAt: Timestamp.now(),
   };
 
   if (refresh_token) {

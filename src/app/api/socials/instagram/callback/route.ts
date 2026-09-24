@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import * as admin from 'firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import {
@@ -269,7 +269,7 @@ export async function GET(request: NextRequest) {
         accountHandle: `@${instagramAccount.username}`,
         accountType: instagramAccount.account_type?.toLowerCase() || 'scale',
         isActive: true,
-        lastSyncAt: admin.firestore.Timestamp.now(),
+        lastSyncAt: Timestamp.now(),
         accessToken: longLivedToken, // Store long-lived Instagram User access token (60 days)
         expiresAt,
         tokenHealthStatus: 'healthy',
@@ -317,7 +317,7 @@ export async function GET(request: NextRequest) {
         // Update existing account (reconnection - update connectedAt)
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
         });
       } else {
         // Check social account limit before creating new account
@@ -360,7 +360,7 @@ export async function GET(request: NextRequest) {
           ...accountData,
           ownerId: userId,
           platform: 'instagram',
-          connectedAt: admin.firestore.Timestamp.now(),
+          connectedAt: Timestamp.now(),
           ...newAccountBillingFields(),
         });
       }
@@ -379,7 +379,7 @@ export async function GET(request: NextRequest) {
         // Account no longer available - mark as inactive
         await accountDoc.ref.update({
           isActive: false,
-          lastSyncAt: admin.firestore.Timestamp.now(),
+          lastSyncAt: Timestamp.now(),
         });
       }
     }
@@ -387,8 +387,8 @@ export async function GET(request: NextRequest) {
     // Update workspace settings to mark Instagram as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.instagram': true,
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
 

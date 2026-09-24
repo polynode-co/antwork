@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
@@ -118,7 +119,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       const path = decodeURIComponent(pathMatch[1]);
       
       // Download from Firebase Storage to verify it exists and get metadata
-      const bucket = admin.storage().bucket();
+      const bucket = getAdminStorage().bucket();
       const file = bucket.file(path);
 
       const [exists] = await file.exists();
@@ -164,7 +165,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
 
   console.log('Found video file:', { videoPath, videoContentType, videoSize });
 
-  const bucket = admin.storage().bucket();
+  const bucket = getAdminStorage().bucket();
   const file = bucket.file(videoPath);
 
   // A size of zero means the object metadata did not give us one, and the
@@ -346,8 +347,8 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
 
         throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');

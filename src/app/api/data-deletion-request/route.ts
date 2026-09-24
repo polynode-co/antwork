@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { serverErrorResponse } from '@/lib/api-error';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import crypto from 'crypto';
 
@@ -35,8 +35,7 @@ export async function POST(request: NextRequest) {
     // If userId is provided (user is logged in), verify they match the email
     if (userId) {
       try {
-        const { auth } = await import('firebase-admin');
-        const userRecord = await auth().getUser(userId);
+        const userRecord = await getAdminAuth().getUser(userId);
         if (userRecord.email?.toLowerCase() !== email.toLowerCase()) {
           return NextResponse.json(
             { error: 'Email address does not match your account' },

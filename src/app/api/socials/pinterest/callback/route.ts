@@ -1,6 +1,7 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
@@ -158,19 +159,19 @@ export async function GET(request: NextRequest) {
     // If expires_in is valid and reasonable, use it
     // Calculate expiresAt right before storing to ensure accurate timing
     const now = Date.now();
-    let expiresAt: admin.firestore.Timestamp;
+    let expiresAt: Timestamp;
     
     if (expires_in && expires_in > 3600) {
       // Valid expiration time (more than 1 hour)
       const expirationDate = new Date(now + expires_in * 1000);
-      expiresAt = admin.firestore.Timestamp.fromDate(expirationDate);
+      expiresAt = Timestamp.fromDate(expirationDate);
       console.log(`Pinterest token expires in ${expires_in} seconds (${(expires_in / 86400).toFixed(1)} days)`);
       console.log(`Calculated expiresAt: ${expirationDate.toISOString()}, current time: ${new Date(now).toISOString()}`);
     } else {
       // Pinterest tokens are permanent by design - set to 1 year to track but they won't actually expire
       // Refresh tokens last indefinitely, so we can always refresh
       const oneYearFromNow = now + 365 * 24 * 60 * 60 * 1000;
-      expiresAt = admin.firestore.Timestamp.fromDate(new Date(oneYearFromNow));
+      expiresAt = Timestamp.fromDate(new Date(oneYearFromNow));
       if (expires_in !== undefined) {
         console.log(`Pinterest returned expires_in=${expires_in} (${expires_in < 3600 ? 'very short' : 'invalid'}), treating as permanent token (1 year expiration set for tracking)`);
       } else {
@@ -186,7 +187,7 @@ export async function GET(request: NextRequest) {
       accountType: 'personal',
       profileImageUrl: profileImageUrl,
       isActive: true,
-      lastSyncAt: admin.firestore.Timestamp.now(),
+      lastSyncAt: Timestamp.now(),
       accessToken: access_token,
       expiresAt: expiresAt, // Always set expiration
       // The one-year wall, which `expiresAt` above is not: that is the access
@@ -194,7 +195,7 @@ export async function GET(request: NextRequest) {
       // refresh token by using it, so this is the date the user has to act.
       refreshTokenExpiresAt: (() => {
         const ceiling = refreshTokenCeilingFrom('pinterest', new Date(now));
-        return ceiling ? admin.firestore.Timestamp.fromDate(ceiling) : null;
+        return ceiling ? Timestamp.fromDate(ceiling) : null;
       })(),
       tokenHealthStatus: 'healthy',
     };
@@ -246,7 +247,7 @@ export async function GET(request: NextRequest) {
       const updatePayload = {
         ...accountData,
         expiresAt: expiresAt, // Explicitly set to ensure correct value
-        connectedAt: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
       };
       
       await adminDb.collection('social_accounts').doc(accountDocId).update(updatePayload);
@@ -255,8 +256,8 @@ export async function GET(request: NextRequest) {
       const verifyDoc = await adminDb.collection('social_accounts').doc(accountDocId).get();
       const verifyData = verifyDoc.data();
       if (verifyData?.expiresAt && verifyData?.connectedAt) {
-        const storedExpiresAt = verifyData.expiresAt as admin.firestore.Timestamp;
-        const storedConnectedAt = verifyData.connectedAt as admin.firestore.Timestamp;
+        const storedExpiresAt = verifyData.expiresAt as Timestamp;
+        const storedConnectedAt = verifyData.connectedAt as Timestamp;
         const daysDifference = (storedExpiresAt.toMillis() - storedConnectedAt.toMillis()) / (1000 * 60 * 60 * 24);
         console.log(`✓ Updated Pinterest account ${accountDocId} - expiresAt: ${storedExpiresAt.toDate().toISOString()}, connectedAt: ${storedConnectedAt.toDate().toISOString()}, difference: ${daysDifference.toFixed(2)} days`);
         
@@ -309,7 +310,7 @@ export async function GET(request: NextRequest) {
         ownerId: userId,
         platform: 'pinterest',
         accountId: accountIdToStore, // Using user's Pinterest ID as accountId
-        connectedAt: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
         ...accountData,
         ...newAccountBillingFields(),
       });
@@ -321,8 +322,8 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.pinterest': true,
       'settings.selectedSocialAccounts.pinterest': [accountDocId],
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // Redirect based on onboarding flag

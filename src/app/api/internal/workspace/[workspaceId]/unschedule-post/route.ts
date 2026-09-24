@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -72,10 +73,10 @@ export async function POST(
 
     const updateData: Record<string, unknown> = {
       status: 'draft',
-      updatedAt: admin.firestore.Timestamp.now(),
+      updatedAt: Timestamp.now(),
     };
     if (cloudTaskName) {
-      updateData.cloudTaskName = admin.firestore.FieldValue.delete();
+      updateData.cloudTaskName = FieldValue.delete();
     }
     await postRef.update(updateData);
 

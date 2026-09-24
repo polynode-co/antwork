@@ -76,6 +76,7 @@ function docRef(id: string) {
   }
 }
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => 'NOW' }, FieldValue: { delete: () => 'DELETE' } }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: (name: string) => {
@@ -103,12 +104,6 @@ jest.mock('@/lib/firebase-admin', () => ({
       }
     },
   })),
-  admin: {
-    firestore: {
-      Timestamp: { now: () => 'NOW' },
-      FieldValue: { delete: () => 'DELETE' },
-    },
-  },
 }))
 
 jest.mock('@/lib/api-auth', () => ({

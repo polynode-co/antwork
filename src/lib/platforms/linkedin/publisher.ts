@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount, UserTag } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { ensureValidToken } from '../common/token-utils';
@@ -127,7 +128,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         }
 
         // Download file from Firebase Storage
-        const bucket = admin.storage().bucket();
+        const bucket = getAdminStorage().bucket();
         const file = bucket.file(path);
 
         const [exists] = await file.exists();
@@ -190,8 +191,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
                 const accountRef = adminDb.collection('social_accounts').doc(account.id);
                 await accountRef.update({
                   isActive: false,
-                  accessToken: admin.firestore.FieldValue.delete(),
-                  expiresAt: admin.firestore.FieldValue.delete(),
+                  accessToken: FieldValue.delete(),
+                  expiresAt: FieldValue.delete(),
                 });
                 throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
               }
@@ -271,8 +272,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
               const accountRef = adminDb.collection('social_accounts').doc(account.id);
               await accountRef.update({
                 isActive: false,
-                accessToken: admin.firestore.FieldValue.delete(),
-                expiresAt: admin.firestore.FieldValue.delete(),
+                accessToken: FieldValue.delete(),
+                expiresAt: FieldValue.delete(),
               });
 
               throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
@@ -608,8 +609,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
         
         throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');

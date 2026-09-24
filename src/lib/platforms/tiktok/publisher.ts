@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
@@ -163,7 +164,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       const path = decodeURIComponent(pathMatch[1]);
       
       // Download from Firebase Storage to verify it exists and get metadata
-      const bucket = admin.storage().bucket();
+      const bucket = getAdminStorage().bucket();
       const file = bucket.file(path);
 
       const [exists] = await file.exists();
@@ -208,7 +209,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   console.log('Found video file:', { videoPath, videoContentType });
 
   // Download video from Firebase Storage
-  const bucket = admin.storage().bucket();
+  const bucket = getAdminStorage().bucket();
   const file = bucket.file(videoPath);
   const [fileBuffer] = await file.download();
 
@@ -303,8 +304,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
         
         throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');

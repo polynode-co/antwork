@@ -7,6 +7,7 @@ let mockGet: jest.Mock;
 let mockSet: jest.Mock;
 
 // Mock Firebase Admin
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: jest.fn(() => ({ seconds: Date.now() / 1000 })), } }))
 jest.mock('@/lib/firebase-admin', () => {
   return {
     getAdminDb: jest.fn(() => ({
@@ -17,13 +18,6 @@ jest.mock('@/lib/firebase-admin', () => {
         })),
       })),
     })),
-    admin: {
-      firestore: {
-        Timestamp: {
-          now: jest.fn(() => ({ seconds: Date.now() / 1000 })),
-        },
-      },
-    },
   };
 });
 

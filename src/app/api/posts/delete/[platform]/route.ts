@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformSuccess } from '@/types/database';
 import {
@@ -131,8 +132,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     if (allSucceeded) {
       try {
         await postRef.update({
-          [`platformDeletedAt.${platform}`]: admin.firestore.Timestamp.now(),
-          updatedAt: admin.firestore.Timestamp.now(),
+          [`platformDeletedAt.${platform}`]: Timestamp.now(),
+          updatedAt: Timestamp.now(),
         });
       } catch (updateErr) {
         // error-reporting: log-only — bookkeeping on a delete that already
@@ -145,9 +146,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         await postRef.update({
           [`platformDeletionError.${platform}`]: {
             message: errors[0] || `Failed to delete from ${platform}`,
-            failedAt: admin.firestore.Timestamp.now(),
+            failedAt: Timestamp.now(),
           },
-          updatedAt: admin.firestore.Timestamp.now(),
+          updatedAt: Timestamp.now(),
         });
       } catch (updateErr) {
         // error-reporting: log-only — bookkeeping on a delete that already

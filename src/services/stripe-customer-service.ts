@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { reportServerError } from '@/lib/server-error-reporting';
 
 const adminDb = getAdminDb();
@@ -104,7 +105,7 @@ export class StripeCustomerService {
           // Ensure Firestore is up to date (in case it was out of sync)
           try {
             await userRef.set(
-              { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+              { stripeCustomerId, updatedAt: Timestamp.now() },
               { merge: true }
             );
           } catch (error: unknown) {
@@ -141,7 +142,7 @@ export class StripeCustomerService {
         // Clear the stale customer ID from Firestore
         try {
           await userRef.set(
-            { stripeCustomerId: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.Timestamp.now() },
+            { stripeCustomerId: FieldValue.delete(), updatedAt: Timestamp.now() },
             { merge: true }
           );
           console.log('✅ Cleared stale customer ID from Firestore');
@@ -199,7 +200,7 @@ export class StripeCustomerService {
               await userRef.set(
                 { 
                   stripeCustomerId, 
-                  updatedAt: admin.firestore.Timestamp.now() 
+                  updatedAt: Timestamp.now() 
                 },
                 { merge: true }
               );
@@ -295,7 +296,7 @@ export class StripeCustomerService {
           await userRef.set(
             { 
               stripeCustomerId, 
-              updatedAt: admin.firestore.Timestamp.now() 
+              updatedAt: Timestamp.now() 
             },
             { merge: true }
           );
@@ -359,7 +360,7 @@ export class StripeCustomerService {
                   
                   // Update Firestore only if metadata update succeeded
                   await userRef.set(
-                    { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                    { stripeCustomerId, updatedAt: Timestamp.now() },
                     { merge: true }
                   );
 
@@ -375,7 +376,7 @@ export class StripeCustomerService {
                   } else {
                     // For other errors, still try to use the customer
                     await userRef.set(
-                      { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                      { stripeCustomerId, updatedAt: Timestamp.now() },
                       { merge: true }
                     );
                     return stripeCustomerId;
@@ -411,7 +412,7 @@ export class StripeCustomerService {
                     
                     // Update Firestore only if metadata update succeeded
                     await userRef.set(
-                      { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                      { stripeCustomerId, updatedAt: Timestamp.now() },
                       { merge: true }
                     );
                     
@@ -427,7 +428,7 @@ export class StripeCustomerService {
                     } else {
                       // For other errors, still try to use the customer
                       await userRef.set(
-                        { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+                        { stripeCustomerId, updatedAt: Timestamp.now() },
                         { merge: true }
                       );
                       return stripeCustomerId;
@@ -461,7 +462,7 @@ export class StripeCustomerService {
                 console.log('⚠️ Customer from Firestore was deleted in Stripe:', retryData.stripeCustomerId);
                 // Clear the stale ID
                 await userRef.set(
-                  { stripeCustomerId: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.Timestamp.now() },
+                  { stripeCustomerId: FieldValue.delete(), updatedAt: Timestamp.now() },
                   { merge: true }
                 );
               }
@@ -470,7 +471,7 @@ export class StripeCustomerService {
               console.log('⚠️ Customer from Firestore does not exist in Stripe:', retryData.stripeCustomerId);
               // Clear the stale ID
               await userRef.set(
-                { stripeCustomerId: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.Timestamp.now() },
+                { stripeCustomerId: FieldValue.delete(), updatedAt: Timestamp.now() },
                 { merge: true }
               );
             }
@@ -496,7 +497,7 @@ export class StripeCustomerService {
             
             // Update Firestore
             await userRef.set(
-              { stripeCustomerId, updatedAt: admin.firestore.Timestamp.now() },
+              { stripeCustomerId, updatedAt: Timestamp.now() },
               { merge: true }
             );
             

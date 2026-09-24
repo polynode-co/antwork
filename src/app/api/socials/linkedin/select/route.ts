@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
@@ -31,7 +32,7 @@ interface LinkedInSessionData {
   workspaceId: string;
   accessToken: string;
   refreshToken?: string;
-  expiresAt?: admin.firestore.Timestamp;
+  expiresAt?: Timestamp;
   accounts: Array<{
     id: string;
     name: string;
@@ -41,7 +42,7 @@ interface LinkedInSessionData {
   }>;
   onboarding?: boolean;
   reauthAccountId?: string;
-  expiresAtTimestamp?: admin.firestore.Timestamp;
+  expiresAtTimestamp?: Timestamp;
 }
 
 export async function POST(request: NextRequest) {
@@ -282,7 +283,7 @@ export async function POST(request: NextRequest) {
           accountType,
           profileImageUrl: account.profileImageUrl || null,
           isActive: true,
-          lastSyncAt: admin.firestore.Timestamp.now(),
+          lastSyncAt: Timestamp.now(),
           accessToken,
           expiresAt,
           tokenHealthStatus: 'healthy',
@@ -304,7 +305,7 @@ export async function POST(request: NextRequest) {
           console.log(`[LinkedIn Select] Updating existing account: ${existingDocId} (${accountId})`);
           await adminDb.collection('social_accounts').doc(existingDocId).update({
             ...accountData,
-            connectedAt: admin.firestore.Timestamp.now(),
+            connectedAt: Timestamp.now(),
             ...(parking ? parkedAccountBillingFields() : {}),
           });
           if (parking) pendingAccountIds.push(existingDocId);
@@ -314,7 +315,7 @@ export async function POST(request: NextRequest) {
             ownerId: userId,
             platform: 'linkedin',
             ...accountData,
-            connectedAt: admin.firestore.Timestamp.now(),
+            connectedAt: Timestamp.now(),
             ...newAccountBillingFields(),
             ...(parking ? parkedAccountBillingFields() : {}),
           });
@@ -334,8 +335,8 @@ export async function POST(request: NextRequest) {
     // Update workspace settings to mark LinkedIn as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.linkedin': true,
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // Clean up session data

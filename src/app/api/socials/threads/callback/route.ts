@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import {
@@ -52,7 +53,7 @@ interface ThreadsAccountDoc {
   isActive: boolean;
   connectedAt: Date;
   lastSyncAt: Date;
-  expiresAt?: admin.firestore.Timestamp; // Firestore Timestamp for proper storage
+  expiresAt?: Timestamp; // Firestore Timestamp for proper storage
   profileImageUrl?: string;
   appScopedUserId?: string; // App-scoped user ID for data deletion matching
   tokenHealthStatus?: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection'; // Token health status
@@ -398,14 +399,14 @@ async function saveThreadsAccount(
   // Always set expiresAt - required field
   // Convert expiresAt to Firestore Timestamp (required for Firestore storage)
   if (tokenResponse.expires_in) {
-    threadsAccount.expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenResponse.expires_in * 1000));
+    threadsAccount.expiresAt = Timestamp.fromDate(new Date(Date.now() + tokenResponse.expires_in * 1000));
     const expiresInDays = (tokenResponse.expires_in / 86400).toFixed(2);
     console.log(`Threads token expires in ${tokenResponse.expires_in} seconds (${expiresInDays} days)`);
   } else {
     // Threads API doesn't always return expires_in, but tokens are typically long-lived (60 days)
     // Set a default expiration of 60 days to track expiration
     const defaultExpirationDays = 60;
-    threadsAccount.expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + defaultExpirationDays * 24 * 60 * 60 * 1000));
+    threadsAccount.expiresAt = Timestamp.fromDate(new Date(Date.now() + defaultExpirationDays * 24 * 60 * 60 * 1000));
     console.warn(`Threads API did not return expires_in, using default expiration of ${defaultExpirationDays} days`);
   }
 
@@ -479,13 +480,13 @@ async function saveThreadsAccount(
 
     await db.collection('social_accounts').doc(updateDocId).update({
       ...threadsAccount,
-      connectedAt: admin.firestore.Timestamp.fromDate(new Date()), // Update to current date on reconnection
+      connectedAt: Timestamp.fromDate(new Date()), // Update to current date on reconnection
     });
   }
 
   // Update workspace settings to mark Threads as connected
   await db.collection('workspaces').doc(workspaceId).update({
     'settings.socialMediaConnections.threads': true,
-    connectionsModifiedAt: admin.firestore.Timestamp.now(),
+    connectionsModifiedAt: Timestamp.now(),
   });
 }

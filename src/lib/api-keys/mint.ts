@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { API_KEYS_COLLECTION, type ApiKeyRecord, type ApiKeyScope } from './types';
 
 /**
@@ -58,7 +59,7 @@ export async function mintApiKey(input: MintApiKeyInput): Promise<MintedApiKey> 
       name: input.name,
       hash: hashApiKeySecret(secret),
       scopes: input.scopes,
-      createdAt: admin.firestore.Timestamp.fromDate(createdAt),
+      createdAt: Timestamp.fromDate(createdAt),
     };
 
     try {
@@ -137,6 +138,6 @@ export async function revokeApiKey(ownerId: string, keyId: string): Promise<bool
   if (data.ownerId !== ownerId) return false;
   if (data.revokedAt) return true;
 
-  await ref.update({ revokedAt: admin.firestore.Timestamp.now() });
+  await ref.update({ revokedAt: Timestamp.now() });
   return true;
 }

@@ -10,9 +10,9 @@
 
 import type { SocialAccount } from '@/types/database';
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toDate: () => new Date() }) } }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({ collection: () => ({ doc: () => ({ update: async () => {} }) }) })),
-  admin: { firestore: { Timestamp: { now: () => ({ toDate: () => new Date() }) } } },
 }));
 
 const DAY = 24 * 60 * 60 * 1000;

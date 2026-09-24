@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { rateLimit } from '@/lib/rate-limit';
 
 /**
@@ -153,10 +154,10 @@ export async function checkApiRateLimit(keyId: string): Promise<RateLimitVerdict
       {
         keyId,
         day,
-        count: admin.firestore.FieldValue.increment(1),
+        count: FieldValue.increment(1),
         // Declared in `firestore.indexes.json` as a TTL field. A policy set
         // with gcloud alone breaks the next firestore deploy.
-        expiresAt: admin.firestore.Timestamp.fromDate(
+        expiresAt: Timestamp.fromDate(
           new Date(now.getTime() + 35 * 24 * 60 * 60 * 1000),
         ),
       },

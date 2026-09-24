@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
@@ -145,7 +146,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       }
 
       isVideo = isVideoFile;
-      const bucket = admin.storage().bucket();
+      const bucket = getAdminStorage().bucket();
       const file = bucket.file(path);
       
       const [exists] = await file.exists();
@@ -490,8 +491,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
           isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
         });
         
         throw new Error('Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.');

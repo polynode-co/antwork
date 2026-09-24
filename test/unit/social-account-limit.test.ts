@@ -44,6 +44,7 @@ function makeQuery() {
   return query;
 }
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: jest.fn() } }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: (name: string) => {
@@ -56,7 +57,6 @@ jest.mock('@/lib/firebase-admin', () => ({
       };
     },
   })),
-  admin: { firestore: { Timestamp: { now: jest.fn() } } },
 }));
 
 jest.mock('@/lib/server-error-reporting', () => ({

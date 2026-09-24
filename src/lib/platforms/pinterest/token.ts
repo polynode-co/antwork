@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { reportServerError } from '@/lib/server-error-reporting';
 import type { SocialAccount } from '@/types/database';
 
@@ -101,7 +102,7 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
 
   if (tokenData.expires_in) {
     // Convert expires_in (seconds) to Firestore Timestamp
-    const expiresAt = admin.firestore.Timestamp.fromDate(
+    const expiresAt = Timestamp.fromDate(
       new Date(Date.now() + tokenData.expires_in * 1000)
     );
     updateData.expiresAt = expiresAt;

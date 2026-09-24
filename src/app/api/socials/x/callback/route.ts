@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAdminDb, admin } from '@/lib/firebase-admin'
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin'
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target'
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
@@ -105,8 +106,8 @@ export async function GET(request: NextRequest) {
     // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
     // The actual access token will be refreshed automatically before it expires
     const expiresAt = tokenData.refresh_token
-      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
-      : admin.firestore.Timestamp.fromDate(new Date(Date.now() + (tokenData.expires_in || 7200) * 1000))
+      ? Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+      : Timestamp.fromDate(new Date(Date.now() + (tokenData.expires_in || 7200) * 1000))
 
     console.log(`X token info: access token expires in ${tokenData.expires_in || 7200} seconds (${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
@@ -116,7 +117,7 @@ export async function GET(request: NextRequest) {
       accountName: me.data.name,
       accountHandle: `@${me.data.username}`,
       isActive: true,
-      lastSyncAt: admin.firestore.Timestamp.now(),
+      lastSyncAt: Timestamp.now(),
       accessToken: tokenData.access_token,
       expiresAt: expiresAt,
       tokenHealthStatus: 'healthy',
@@ -182,7 +183,7 @@ export async function GET(request: NextRequest) {
       if (gated) return gated;
       await accountsRef.doc(accountId).update({
         ...payload,
-        connectedAt: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
       })
     } else {
       // Check social account limit before creating new account
@@ -224,7 +225,7 @@ export async function GET(request: NextRequest) {
       const newAccountRef = await accountsRef.add({
         ownerId: userId,
         platform: 'x',
-        connectedAt: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
         ...payload,
         ...newAccountBillingFields(),
       });
@@ -236,8 +237,8 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.x': true,
       'settings.selectedSocialAccounts.x': [accountId],
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     })
 
     await captureSocialConnected({

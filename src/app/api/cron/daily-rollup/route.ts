@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import type { PostMetrics } from '@/types/database';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -479,7 +480,7 @@ async function runRollupForDate(targetDate: string): Promise<{
           Object.entries(rebasedByPlatform).map(([p, set]) => [p, Array.from(set).sort()])
         ),
         postCount: rows.length,
-        recordedAt: admin.firestore.Timestamp.now(),
+        recordedAt: Timestamp.now(),
       },
       { merge: true }
     );

@@ -19,6 +19,7 @@ import {
 
 let store: Map<string, Record<string, unknown>>
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { fromDate: (d: Date) => ({ toDate: () => d }) } }))
 jest.mock('@/lib/firebase-admin', () => {
   const docRef = (id: string) => ({
     id,
@@ -50,9 +51,6 @@ jest.mock('@/lib/firebase-admin', () => {
   return {
     getAdminDb: () => adminDb,
     adminDb,
-    admin: {
-      firestore: { Timestamp: { fromDate: (d: Date) => ({ toDate: () => d }) } },
-    },
   }
 })
 

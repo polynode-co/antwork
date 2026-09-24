@@ -1,6 +1,7 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
@@ -295,7 +296,7 @@ export async function GET(request: NextRequest) {
 
     // Generate a unique session ID for storing temporary OAuth data
     const sessionId = `linkedin_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
+    const expiresAt = Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes)
     // `reauthAccountId` (when present) marks this session as a re-auth of an
@@ -313,8 +314,8 @@ export async function GET(request: NextRequest) {
       expiresIn: expires_in,
       accounts,
       onboarding: stateData.onboarding || false,
-      createdAt: admin.firestore.Timestamp.now(),
-      expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
+      createdAt: Timestamp.now(),
+      expiresAtTimestamp: Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
     if (typeof stateData.reauthAccountId === 'string' && stateData.reauthAccountId) {
       sessionData.reauthAccountId = stateData.reauthAccountId;
@@ -349,7 +350,7 @@ export async function GET(request: NextRequest) {
           accountType: firstAccount.type,
           profileImageUrl: firstAccount.profileImageUrl || null,
           isActive: true,
-          lastSyncAt: admin.firestore.Timestamp.now(),
+          lastSyncAt: Timestamp.now(),
           accessToken: access_token,
           expiresAt,
           // The one-year wall. `expiresAt` above is the ~60-day ACCESS token
@@ -357,7 +358,7 @@ export async function GET(request: NextRequest) {
           // LinkedIn does not extend a refresh token by using it. Without it
           // the account reads healthy until the day refresh starts failing.
           refreshTokenExpiresAt: ceiling
-            ? admin.firestore.Timestamp.fromDate(ceiling)
+            ? Timestamp.fromDate(ceiling)
             : null,
           tokenHealthStatus: 'healthy',
         };
@@ -383,7 +384,7 @@ export async function GET(request: NextRequest) {
           // Update existing account
           await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
             ...accountData,
-            connectedAt: admin.firestore.Timestamp.now(),
+            connectedAt: Timestamp.now(),
           });
         } else {
           // This branch had NO limit check. `linkedin/select` enforced one, but
@@ -407,7 +408,7 @@ export async function GET(request: NextRequest) {
             platform: 'linkedin',
             accountId,
             ...accountData,
-            connectedAt: admin.firestore.Timestamp.now(),
+            connectedAt: Timestamp.now(),
             ...newAccountBillingFields(),
           });
         }
@@ -415,8 +416,8 @@ export async function GET(request: NextRequest) {
         // Update workspace settings to mark LinkedIn as connected
         await adminDb.collection('workspaces').doc(workspaceId).update({
           'settings.socialMediaConnections.linkedin': true,
-          connectionsModifiedAt: admin.firestore.Timestamp.now(),
-          updatedAt: admin.firestore.Timestamp.now(),
+          connectionsModifiedAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
         });
 
         // Clean up session data

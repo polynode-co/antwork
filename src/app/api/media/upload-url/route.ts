@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
+import { initializeAdmin, canSignUrls, getAdminStorage } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import {
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
     }
 
     const path = storageObjectPath(workspaceId, uploadKind, fileName);
-    const bucket = admin.storage().bucket();
+    const bucket = getAdminStorage().bucket();
     const file = bucket.file(path);
 
     // v4 signed PUT. `contentType` is bound into the signature, so the browser

@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { reportServerError } from '@/lib/server-error-reporting';
 
@@ -114,13 +115,13 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
                 accessToken: retryTokenData.access_token,
                 isActive: true,
                 tokenHealthStatus: 'healthy',
-                lastSyncAt: admin.firestore.Timestamp.now(),
+                lastSyncAt: Timestamp.now(),
               };
               if (retryTokenData.refresh_token) {
                 retryUpdateData.refreshToken = retryTokenData.refresh_token;
               }
               if (account.refreshToken || retryTokenData.refresh_token) {
-                retryUpdateData.expiresAt = admin.firestore.Timestamp.fromDate(
+                retryUpdateData.expiresAt = Timestamp.fromDate(
                   new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
                 );
               }
@@ -151,7 +152,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
           const accountRef = adminDb.collection('social_accounts').doc(account.id);
           await accountRef.update({
             tokenHealthStatus: 'needs_reconnection',
-            lastSyncAt: admin.firestore.Timestamp.now(),
+            lastSyncAt: Timestamp.now(),
           });
         } catch (updateError) {
           // Reported, for the same reason as Pinterest's: this write is the only
@@ -187,7 +188,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
   const updateData: Record<string, unknown> = {
     accessToken: tokenData.access_token,
     isActive: true, // Ensure account is marked as active after successful refresh
-    lastSyncAt: admin.firestore.Timestamp.now(), // Update lastSyncAt to track when token was refreshed
+    lastSyncAt: Timestamp.now(), // Update lastSyncAt to track when token was refreshed
   };
 
   // Always update refresh token if provided (X may rotate it)
@@ -204,14 +205,14 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
   // The actual access token will be refreshed automatically before it expires
   if (account.refreshToken || tokenData.refresh_token) {
     // We have a refresh token, so set long expiration (1 year) since we can always refresh
-    const expiresAt = admin.firestore.Timestamp.fromDate(
+    const expiresAt = Timestamp.fromDate(
       new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
     );
     updateData.expiresAt = expiresAt;
     console.log(`X access token refreshed (expires in ${tokenData.expires_in || 7200} seconds / ${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - expiresAt set to 1 year for tracking.`);
   } else if (tokenData.expires_in) {
     // No refresh token, use actual expiration
-    const expiresAt = admin.firestore.Timestamp.fromDate(
+    const expiresAt = Timestamp.fromDate(
       new Date(Date.now() + tokenData.expires_in * 1000)
     );
     updateData.expiresAt = expiresAt;
@@ -234,7 +235,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
   // saw an account permanently inside its `expiring_soon` window, which is how
   // a real user was emailed "your YouTube connection expires in 365 days".
   if (updateData.expiresAt) {
-    account.expiresAt = (updateData.expiresAt as admin.firestore.Timestamp).toDate();
+    account.expiresAt = (updateData.expiresAt as Timestamp).toDate();
   }
   account.isActive = true; // Ensure account object reflects active status
 

@@ -1,4 +1,5 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { log } from '@/lib/log';
 import type { SocialAccount } from '@/types/database';
 import { refreshLinkedInToken } from '@/lib/platforms/linkedin/token';
@@ -185,7 +186,7 @@ async function markUnrefreshable(account: SocialAccount): Promise<void> {
   try {
     await adminDb.collection('social_accounts').doc(account.id).update({
       tokenHealthStatus: 'needs_reconnection',
-      lastHealthCheckAt: admin.firestore.Timestamp.now(),
+      lastHealthCheckAt: Timestamp.now(),
     });
   } catch (error) {
     // error-reporting: log-only — failing to record the state must not turn one
@@ -309,7 +310,7 @@ async function attemptRefresh(
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     await accountRef.update({
       tokenHealthStatus: 'healthy',
-      lastHealthCheckAt: admin.firestore.Timestamp.now(),
+      lastHealthCheckAt: Timestamp.now(),
     });
     
     return { success: true, outcome: 'refreshed' };
@@ -321,8 +322,8 @@ async function attemptRefresh(
     
     // Update token health status based on error
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
-    const updateData: Record<string, admin.firestore.FieldValue | string | boolean> = {
-      lastHealthCheckAt: admin.firestore.Timestamp.now(),
+    const updateData: Record<string, FieldValue | string | boolean> = {
+      lastHealthCheckAt: Timestamp.now(),
     };
     
     const needsReconnection = errorMessage.includes('needs to be reconnected') || 

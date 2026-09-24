@@ -1,5 +1,6 @@
 import crypto from 'crypto';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { hashApiKeySecret } from './mint';
 import {
   API_KEYS_COLLECTION,
@@ -148,7 +149,7 @@ function maybeRecordUsage(keyId: string, entry: CacheEntry): void {
   void getAdminDb()
     .collection(API_KEYS_COLLECTION)
     .doc(keyId)
-    .update({ lastUsedAt: admin.firestore.Timestamp.now() })
+    .update({ lastUsedAt: Timestamp.now() })
     // error-reporting: log-only — a best-effort timestamp nobody makes a
     // decision from; failing the request over it would be strictly worse.
     .catch(() => undefined);

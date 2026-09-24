@@ -16,6 +16,7 @@ import { API_KEY_PATTERN, hasScope, parseApiKey } from '@/lib/api-keys/types'
 let store: Map<string, Record<string, unknown>>
 let getCalls = 0
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toDate: () => new Date('2026-09-22T10:00:00Z') }), fromDate: (d: Date) => ({ toDate: () => d }), } }))
 jest.mock('@/lib/firebase-admin', () => {
   const adminDb = {
     collection: () => ({
@@ -50,14 +51,6 @@ jest.mock('@/lib/firebase-admin', () => {
   return {
     getAdminDb: () => adminDb,
     adminDb,
-    admin: {
-      firestore: {
-        Timestamp: {
-          now: () => ({ toDate: () => new Date('2026-09-22T10:00:00Z') }),
-          fromDate: (d: Date) => ({ toDate: () => d }),
-        },
-      },
-    },
   }
 })
 

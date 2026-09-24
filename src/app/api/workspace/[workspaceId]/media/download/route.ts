@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { adminDb } from '@/lib/firebase-admin';
-import admin from 'firebase-admin';
+import { adminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
@@ -138,7 +137,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     fileName = fileName.split('?')[0];
     
     // Download file from Firebase Storage
-    const bucket = admin.storage().bucket();
+    const bucket = getAdminStorage().bucket();
     const file = bucket.file(path);
     
     // Check if file exists

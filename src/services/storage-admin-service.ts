@@ -1,4 +1,4 @@
-import { admin, initializeAdmin } from '@/lib/firebase-admin';
+import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
 
 /**
  * Server-side only storage operations using Firebase Admin SDK
@@ -13,7 +13,7 @@ export class StorageAdminService {
   static async deleteFile(url: string): Promise<void> {
     try {
       initializeAdmin();
-      const bucket = admin.storage().bucket();
+      const bucket = getAdminStorage().bucket();
       
       // Extract the path from the download URL
       // Format: https://firebasestorage.googleapis.com/v0/b/bucket-name/o/path%2Fto%2Ffile.png?alt=media&token=...
@@ -55,7 +55,7 @@ export class StorageAdminService {
   static async deleteWorkspaceMedia(workspaceId: string): Promise<void> {
     try {
       initializeAdmin();
-      const bucket = admin.storage().bucket();
+      const bucket = getAdminStorage().bucket();
       
       // Delete files from media directory
       const mediaPrefix = `workspaces/${workspaceId}/media/`;

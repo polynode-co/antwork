@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
@@ -151,7 +152,7 @@ export async function GET(request: NextRequest) {
     // IMPORTANT: Store the REFRESH TOKEN expiration (1 year), not the access token expiration (24 hours)
     // The access token is automatically refreshed daily, so users don't need to worry about it
     // Users only need to reconnect when the refresh token expires (after 1 year)
-    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)); // 1 year for refresh token
+    const expiresAt = Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)); // 1 year for refresh token
     
     console.log(`TikTok token info: access token expires in ${expires_in || 86400} seconds (${((expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid for 1 year. Setting expiresAt to 1 year (refresh token lifetime).`);
 
@@ -163,7 +164,7 @@ export async function GET(request: NextRequest) {
       accountType: 'personal',
       profileImageUrl: avatarUrl,
       isActive: true,
-      lastSyncAt: admin.firestore.Timestamp.now(),
+      lastSyncAt: Timestamp.now(),
       accessToken: access_token,
       expiresAt: expiresAt, // Always set expiration
       tokenHealthStatus: 'healthy',
@@ -206,7 +207,7 @@ export async function GET(request: NextRequest) {
       if (gated) return gated;
       await adminDb.collection('social_accounts').doc(accountDocId).update({
         ...accountData,
-        connectedAt: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
       });
     } else {
       // Check social account limit before creating new account
@@ -248,7 +249,7 @@ export async function GET(request: NextRequest) {
       const newAccountRef = await adminDb.collection('social_accounts').add({
         ownerId: userId,
         platform: 'tiktok',
-        connectedAt: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
         ...accountData,
         ...newAccountBillingFields(),
       });
@@ -259,8 +260,8 @@ export async function GET(request: NextRequest) {
     await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.tiktok': true,
       'settings.selectedSocialAccounts.tiktok': [accountDocId],
-      connectionsModifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     // Redirect based on onboarding flag

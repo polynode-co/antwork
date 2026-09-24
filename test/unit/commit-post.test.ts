@@ -69,6 +69,7 @@ const docRef = (id: string) => ({
 
 let runTransactionSpy: jest.Mock;
 
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: jest.fn() } }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: (name: string) => {
@@ -90,7 +91,6 @@ jest.mock('@/lib/firebase-admin', () => ({
     },
     runTransaction: (...args: unknown[]) => runTransactionSpy(...args),
   })),
-  admin: { firestore: { Timestamp: { now: jest.fn() } } },
 }));
 
 jest.mock('@/lib/server-error-reporting', () => ({

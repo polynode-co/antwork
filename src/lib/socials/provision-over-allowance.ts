@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import {
   createAccountCheckoutSession,
   getLiveAccountSubscription,
@@ -138,8 +139,8 @@ export async function provisionPaidAccount(input: {
         workspaceId: input.workspaceId,
         platform: input.platform,
         isActive: true,
-        connectedAt: admin.firestore.Timestamp.now(),
-        billableSince: admin.firestore.Timestamp.now(),
+        connectedAt: Timestamp.now(),
+        billableSince: Timestamp.now(),
         ...(await billingFieldsFor(ref, input.existingAccountId, newAccountBillingFields())),
       },
       { merge: true }
@@ -203,7 +204,7 @@ export async function provisionPaidAccount(input: {
       ownerId: input.userId,
       workspaceId: input.workspaceId,
       platform: input.platform,
-      connectedAt: admin.firestore.Timestamp.now(),
+      connectedAt: Timestamp.now(),
       ...(await billingFieldsFor(ref, input.existingAccountId, pendingAccountBillingFields())),
     },
     { merge: true }
@@ -539,9 +540,9 @@ async function activatePendingSelection(
       adminDb.collection('social_accounts').doc(id).update({
         billingState: 'billable',
         isActive: true,
-        billableSince: admin.firestore.Timestamp.now(),
-        pendingCheckoutSessionId: admin.firestore.FieldValue.delete(),
-        updatedAt: admin.firestore.Timestamp.now(),
+        billableSince: Timestamp.now(),
+        pendingCheckoutSessionId: FieldValue.delete(),
+        updatedAt: Timestamp.now(),
       })
     )
   );

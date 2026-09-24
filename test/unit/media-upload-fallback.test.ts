@@ -25,17 +25,15 @@ const getSignedUrl = jest.fn()
 jest.mock('@/lib/firebase-admin', () => ({
   initializeAdmin: jest.fn(),
   canSignUrls: (...a: unknown[]) => canSignUrls(...(a as [])),
-  admin: {
-    storage: () => ({
-      bucket: () => ({
-        name: 'bucket.test',
-        file: () => ({
-          save: (...a: unknown[]) => save(...(a as [])),
-          getSignedUrl: (...a: unknown[]) => getSignedUrl(...(a as [])),
-        }),
+  getAdminStorage: () => ({
+    bucket: () => ({
+      name: 'bucket.test',
+      file: () => ({
+        save: (...a: unknown[]) => save(...(a as [])),
+        getSignedUrl: (...a: unknown[]) => getSignedUrl(...(a as [])),
       }),
     }),
-  },
+  }),
 }))
 jest.mock('@/lib/api-auth', () => ({
   verifyAuthAndSubscription: (...a: unknown[]) => verifyAuthAndSubscription(...(a as [])),
