@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
 import { Loader2, Mail, ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useAuth } from '@/components/auth/auth-context';
+import { useAuth, EMAIL_FOR_SIGNIN_KEY } from '@/components/auth/auth-context';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Button } from '@/components/ui/button';
@@ -15,18 +15,37 @@ import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { classifyAuthFailure } from '@/lib/auth-error';
 
-type Phase = 'completing' | 'needEmail' | 'error';
+type Phase = 'completing' | 'needEmail' | 'error' | 'resent';
+
+/** The address the dead link was sent to, when this browser still remembers it. */
+function rememberedEmail(): string {
+  try {
+    return window.localStorage.getItem(EMAIL_FOR_SIGNIN_KEY) || '';
+  } catch {
+    // error-reporting: log-only — storage can be blocked; the field just starts empty
+    return '';
+  }
+}
 
 function FinishContent() {
   const t = useTranslations('login.magicLink');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isEmailSignInLink, completeSignInWithEmailLink } = useAuth();
+  const { isEmailSignInLink, completeSignInWithEmailLink, sendSignInLink } = useAuth();
 
   const [phase, setPhase] = useState<Phase>('completing');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resendError, setResendError] = useState(false);
   const attempted = useRef(false);
+
+  // An expired or already-used link is an ordinary outcome (links are short-lived
+  // and mail scanners pre-open them), so the error phase offers a fresh link in
+  // place instead of sending the user back to the start to retype their email.
+  const showError = React.useCallback(() => {
+    setEmail((current) => current || rememberedEmail());
+    setPhase('error');
+  }, []);
 
   // Send the user on to their intended destination after sign-in succeeds.
   const redirectAfterSignIn = React.useCallback(() => {
@@ -64,14 +83,14 @@ function FinishContent() {
         setPhase('needEmail');
         return;
       }
-      setPhase('error');
+      showError();
       const { reason, report } = classifyAuthFailure(err);
       authAnalytics.failed('email', reason);
       if (report) {
         reportHandledError(err, 'auth.sign_in.finish', { reason });
       }
     }
-  }, [completeSignInWithEmailLink, redirectAfterSignIn]);
+  }, [completeSignInWithEmailLink, redirectAfterSignIn, showError]);
 
   // Attempt completion once on mount.
   useEffect(() => {
@@ -79,12 +98,12 @@ function FinishContent() {
     attempted.current = true;
 
     if (!isEmailSignInLink(window.location.href)) {
-      setPhase('error');
+      showError();
       authAnalytics.failed('email', 'invalid_link');
       return;
     }
     finish();
-  }, [finish, isEmailSignInLink]);
+  }, [finish, isEmailSignInLink, showError]);
 
   const handleConfirmEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +111,33 @@ function FinishContent() {
     setSubmitting(true);
     await finish(email);
     setSubmitting(false);
+  };
+
+  const handleResend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setSubmitting(true);
+    setResendError(false);
+    try {
+      authAnalytics.attempted('email');
+      // Same destination the dead link carried, so the fresh one lands where
+      // the user was headed.
+      await sendSignInLink(email, {
+        returnUrl: searchParams.get('returnUrl') || undefined,
+        website: searchParams.get('website') || undefined,
+      });
+      authAnalytics.magicLinkSent();
+      setPhase('resent');
+    } catch (err) {
+      setResendError(true);
+      const { reason, report } = classifyAuthFailure(err);
+      authAnalytics.failed('email', reason);
+      if (report) {
+        reportHandledError(err, 'auth.sign_in.resend', { reason });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (phase === 'completing') {
@@ -138,18 +184,55 @@ function FinishContent() {
                 {t('confirmEmail')}
               </Button>
             </form>
+          ) : phase === 'resent' ? (
+            <div className="space-y-3 text-center">
+              <Mail className="h-5 w-5 text-[#FF6D1F] mx-auto" />
+              <p className="font-sans text-[14px] font-semibold text-[#1A1A1A]">{t('sentTitle')}</p>
+              <p className="font-sans text-[13px] text-[#555555] leading-[1.55]">
+                {t('sentDescription', { email })}
+              </p>
+            </div>
           ) : (
-            <div className="space-y-4 text-center">
+            <form onSubmit={handleResend} className="space-y-4">
               <p className="font-sans text-[14px] text-[#1A1A1A] leading-[1.6]">
                 {t('invalidLink')}
               </p>
+              <div className="space-y-1.5">
+                <Label htmlFor="resendEmail" className="text-xs font-medium text-[#777777] font-sans">
+                  {t('emailLabel')}
+                </Label>
+                <Input
+                  id="resendEmail"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={submitting}
+                  className="h-11 !border-[#E5E2DC] !bg-[#FDFCF9] !text-[#1A1A1A] !rounded-none focus:!border-[#FF6D1F] focus:!ring-1 focus:!ring-[#FF6D1F] font-sans !text-sm"
+                />
+              </div>
+              {resendError && (
+                <p role="alert" className="font-sans text-[13px] text-[#B42318]">
+                  {t('resendFailed')}
+                </p>
+              )}
               <Button
+                type="submit"
+                disabled={submitting || !email}
+                className="w-full h-11 bg-[#FF6D1F] text-[#1A1A1A] hover:bg-[#FF6D1F]/90 font-semibold !rounded-none font-sans text-sm"
+              >
+                {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Mail className="w-4 h-4 mr-2" />}
+                {t('sendNewLink')}
+              </Button>
+              <button
+                type="button"
                 onClick={() => router.push('/login')}
-                className="w-full h-11 bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] font-semibold !rounded-none font-sans text-sm"
+                className="w-full font-sans text-[13px] text-[#777777] underline underline-offset-2 hover:text-[#1A1A1A]"
               >
                 {t('backToLogin')}
-              </Button>
-            </div>
+              </button>
+            </form>
           )}
         </div>
       </div>

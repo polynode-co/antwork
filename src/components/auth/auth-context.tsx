@@ -324,7 +324,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const href = typeof window !== 'undefined' ? window.location.href : '';
 
     if (!isSignInWithEmailLink(auth, href)) {
-      throw new Error('Invalid or expired sign-in link.');
+      // Coded like Firebase's own expired-link error so `classifyAuthFailure`
+      // counts it as the ordinary outcome it is instead of filing it as unknown.
+      throw Object.assign(new Error('Invalid or expired sign-in link.'), {
+        code: 'auth/invalid-action-code',
+      });
     }
 
     const email = emailOverride

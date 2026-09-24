@@ -343,8 +343,12 @@ export default function ConnectionsPage() {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {/* New tab: this is the onboarding page, and a reader who leaves it
+                for the docs in the same tab rarely finds the way back. */}
             <Link
               href="/docs/mcp"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-2 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
             >
               <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />

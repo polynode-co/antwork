@@ -2198,12 +2198,14 @@
       "tryAgain": "usa otro correo",
       "redirecting": "Redirigiendo...",
       "completing": "Iniciando sesión...",
-      "invalidLink": "Este enlace de acceso no es válido o ha caducado. Solicita uno nuevo para continuar.",
+      "invalidLink": "Este enlace de acceso ha caducado o ya se usó. Podemos enviarte uno nuevo.",
       "enterEmailPrompt": "Confirma la dirección de correo a la que se envió este enlace.",
       "confirmEmail": "Confirmar e iniciar sesión",
       "backToLogin": "Volver a iniciar sesión",
       "oneTapFailed": "El inicio de sesión con Google no se completó. Prueba con el enlace por correo.",
-      "oneTapRestricted": "Esa cuenta de Google no está permitida en este entorno."
+      "oneTapRestricted": "Esa cuenta de Google no está permitida en este entorno.",
+      "sendNewLink": "Enviarme un enlace nuevo",
+      "resendFailed": "No pudimos enviar un enlace nuevo. Revisa la dirección e inténtalo de nuevo."
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",

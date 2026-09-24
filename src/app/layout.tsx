@@ -2,6 +2,7 @@ import '@/styles/globals.css'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { inter, jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
+import { DOM_MUTATION_GUARD_SOURCE } from '@/lib/dom-mutation-guard'
 
 const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
@@ -61,6 +62,10 @@ export default async function RootLayout({
     // same CSS rule.
     <html lang={locale} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
+        {/* First thing in <head> so it is in place before React hydrates. A raw
+            <script>, not next/script: that defers to afterInteractive, which is
+            after the commits it has to protect. See dom-mutation-guard.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: DOM_MUTATION_GUARD_SOURCE }} />
         {/* Theme bootstrap script removed — the AI-first redesign is committed
             cream and there's no dark/light toggle. Stripping this prevents a
             stale `localStorage.theme = 'dark'` from flashing the page black on

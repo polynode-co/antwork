@@ -609,8 +609,9 @@ export function InstallModal({
             <span className="flex-1" />
           )}
           <Link
-            href="/docs/mcp"
+            href="/docs/mcp/troubleshooting"
             target="_blank"
+            rel="noopener noreferrer"
             className="group inline-flex items-center gap-1.5 shrink-0 font-sans text-[13px] font-semibold text-ink hover:text-flame transition-colors"
           >
             {t('troubleshoot')}
@@ -797,8 +798,9 @@ function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
       </div>
 
       <Link
-        href="/docs/mcp"
+        href="/docs/mcp/troubleshooting"
         target="_blank"
+        rel="noopener noreferrer"
         className="inline-flex items-center gap-1 ml-7 font-sans text-[12.5px] font-semibold text-[#B8730A] underline-offset-2 hover:underline self-start"
       >
         {t('stalledHelpLink')}

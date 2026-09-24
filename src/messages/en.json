@@ -2198,12 +2198,14 @@
       "tryAgain": "use a different email",
       "redirecting": "Redirecting...",
       "completing": "Signing you in...",
-      "invalidLink": "This sign-in link is invalid or has expired. Request a new one to continue.",
+      "invalidLink": "This sign-in link has expired or was already used. We can send you a fresh one.",
       "enterEmailPrompt": "Confirm the email address this link was sent to.",
       "confirmEmail": "Confirm & sign in",
       "backToLogin": "Back to sign in",
       "oneTapFailed": "Google sign-in didn't complete. Try the email link instead.",
-      "oneTapRestricted": "That Google account isn't allowed on this environment."
+      "oneTapRestricted": "That Google account isn't allowed on this environment.",
+      "sendNewLink": "Email me a new link",
+      "resendFailed": "We couldn't send a new link. Check the address and try again."
     },
     "resetPassword": {
       "title": "Reset Password",
