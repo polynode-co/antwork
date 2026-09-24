@@ -12,6 +12,7 @@ import {
   provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 
 const adminDb = getAdminDb();
 
@@ -23,21 +24,12 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth errors
   if (error) {
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (e) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state:', e);
-    }
-    const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=youtube_auth_failed`
-      : `${process.env.APP_URL}/home?error=youtube_auth_failed`;
-    return NextResponse.redirect(redirectUrl);
+    return respondToProviderError({
+      platform: 'youtube',
+      state,
+      error,
+      failureCode: 'youtube_auth_failed',
+    });
   }
 
   if (!code || !state) {
@@ -58,9 +50,7 @@ export async function GET(request: NextRequest) {
     const redirectUri = `${process.env.APP_URL}/api/socials/youtube/callback`;
 
     if (!clientId || !clientSecret) {
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=youtube_config_missing`
-      );
+      return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'youtube_config_missing' });
     }
 
     // Exchange authorization code for access token
@@ -104,17 +94,13 @@ export async function GET(request: NextRequest) {
     if (!channelResponse.ok) {
       const errorText = await channelResponse.text();
       console.error('Failed to fetch YouTube channel:', errorText);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=channel_fetch_failed`
-      );
+      return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'channel_fetch_failed' });
     }
 
     const channelData = await channelResponse.json();
     
     if (!channelData.items || channelData.items.length === 0) {
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_channel_found`
-      );
+      return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'no_channel_found' });
     }
 
     // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
@@ -319,7 +305,7 @@ export async function GET(request: NextRequest) {
         })
 
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=youtube_connection_failed`);
+        return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'youtube_connection_failed' });
       }
     }
 
@@ -332,36 +318,9 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error in YouTube OAuth callback:', error);
     await reportSocialCallbackError({ error: error, platform: 'youtube', stage: 'callback' });
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    // Try to get onboarding flag from state for better error redirect
-    let isOnboarding = false;
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        isOnboarding = decoded.onboarding || false;
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    
-    const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
-      : workspaceId
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
-        : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers, as facebook does: the $exception above is for the stack, this
+    // is the outcome in the connect funnel.
+    return respondToConnectFailure({ platform: 'youtube', state, code: 'connection_failed' });
   }
 }
 

@@ -45,8 +45,9 @@ function HomeRedirectContent() {
       // Handle OAuth callback messages first
       const success = searchParams.get('success');
       const error = searchParams.get('error');
-      const message = searchParams.get('message');
       const workspaceId = searchParams.get('workspaceId');
+      // An OAuth error to hand on to Connections, which is where it is rendered.
+      let forwardedError: string | null = null;
 
       if (success && !toastShownRef.current) {
         toastShownRef.current = true;
@@ -107,26 +108,14 @@ function HomeRedirectContent() {
           }
         }
       } else if (error && !toastShownRef.current) {
+        // Not toasted here. This used to keep its own English-only copy of the
+        // error switch, and it had drifted: `account_limit_reached` — what every
+        // connect route sends when the pre-check refuses — fell through to
+        // "Connection failed. Please try again.", telling a user at their plan
+        // limit that something had broken. The translated switch in
+        // `SocialsTab` knows every code, so the code goes there.
         toastShownRef.current = true;
-        let errorMessage = 'Connection failed. Please try again.';
-        if (error === 'linkedin_auth_failed') {
-          errorMessage = `LinkedIn authentication failed${message ? `: ${message}` : '.'}`;
-        } else if (error === 'x_auth_failed') {
-          errorMessage = `X (Twitter) authentication failed${message ? `: ${message}` : '.'}`;
-        } else if (error === 'token_exchange_failed') {
-          errorMessage = 'Failed to exchange authorization token. Please try again.';
-        } else if (error === 'profile_fetch_failed') {
-          errorMessage = 'Failed to fetch profile information. Please try again.';
-        } else if (error === 'connection_failed') {
-          errorMessage = 'Connection failed. Please try again.';
-        } else if (error === 'facebook_invalid_scope') {
-          errorMessage = 'Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.';
-        } else if (error === 'facebook_user_denied') {
-          errorMessage = 'Facebook connection was cancelled. Please try again.';
-        } else if (error === 'missing_parameters') {
-          errorMessage = 'Missing required parameters. Please try again.';
-        }
-        toast.error(errorMessage);
+        forwardedError = error;
 
         // If we have a workspaceId from OAuth error, switch to that workspace
         if (workspaceId) {
@@ -190,7 +179,14 @@ function HomeRedirectContent() {
         //
         // No gate either way. The sidebar works, and a deep link to any page
         // still resolves — this only decides where a bare /home ends up.
-        router.replace(`/workspace/${targetWorkspace.id}/connections`);
+        const forward = new URLSearchParams();
+        if (forwardedError) {
+          forward.set('error', forwardedError);
+          const platform = searchParams.get('platform');
+          if (platform) forward.set('platform', platform);
+        }
+        const query = forward.toString();
+        router.replace(`/workspace/${targetWorkspace.id}/connections${query ? `?${query}` : ''}`);
       } else {
         // Recovery: workspaces.length > 0 was true above, so this branch should
         // only fire if every workspace failed to resolve (e.g. transient error).

@@ -20,6 +20,7 @@ import {
 import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { respondToProviderError } from '@/lib/socials/provider-error';
 
 const adminDb = getAdminDb();
 
@@ -106,53 +107,23 @@ export async function GET(request: NextRequest) {
       });
     }
     
-    // Other errors - handle normally
+    // Other errors: a decline, or Meta refusing the request.
     console.error('Facebook OAuth error:', {
       error: fbError,
       errorCode,
       errorMessage: fbErrorMessage,
       errorReason,
       errorDescription,
-      fullUrl: request.url
     });
-    
-    // Try to extract workspaceId from state for better error redirect
-    let workspaceId = '';
-    let isOnboarding = false;
-    let stateUserId: string | undefined;
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-        isOnboarding = decoded.onboarding || false;
-        stateUserId = decoded.userId || undefined;
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
 
-    // Handle specific Facebook error codes
-    let redirectErrorCode = 'facebook_auth_failed';
-    if (errorReason === 'user_denied' || fbError === 'user_denied') {
-      redirectErrorCode = 'facebook_user_denied';
-    } else if (fbErrorMessage?.toLowerCase().includes('invalid scope')) {
-      redirectErrorCode = 'facebook_invalid_scope';
-    }
-
-    const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${redirectErrorCode}`
-      : workspaceId
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${redirectErrorCode}`
-        : `${process.env.APP_URL}/home?error=${redirectErrorCode}`;
-
-    return redirectWithConnectFailure({
-      userId: stateUserId,
-      workspaceId: workspaceId || undefined,
+    return respondToProviderError({
       platform: 'facebook',
-      reason: redirectErrorCode,
-      redirectUrl,
+      state,
+      error: fbError,
+      errorReason,
+      failureCode: fbErrorMessage?.toLowerCase().includes('invalid scope')
+        ? 'facebook_invalid_scope'
+        : 'facebook_auth_failed',
     });
   }
 

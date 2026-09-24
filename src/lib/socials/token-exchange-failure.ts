@@ -177,6 +177,9 @@ export async function respondToTokenExchangeFailure(args: {
     workspaceId: args.workspaceId,
     platform: args.platform,
     reason: 'token_exchange_failed',
-    redirectUrl: `${connections}?error=token_exchange_failed`,
+    // `platform` so the toast can name it. The code alone reads as "something
+    // broke"; the likeliest cause on Google and LinkedIn is a code that expired
+    // or was spent by an earlier delivery, and a retry fixes both.
+    redirectUrl: `${connections}?error=token_exchange_failed&platform=${args.platform}`,
   })
 }

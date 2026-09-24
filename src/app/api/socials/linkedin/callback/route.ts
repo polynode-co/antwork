@@ -13,6 +13,7 @@ import {
   provisionPaidAccount,
 } from '@/lib/socials/provision-over-allowance';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 
 const adminDb = getAdminDb();
 
@@ -24,22 +25,12 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth errors
   if (error) {
-    // Try to get workspaceId from state for better redirect
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (e) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state:', e);
-    }
-    const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=linkedin_auth_failed`
-      : `${process.env.APP_URL}/home?error=linkedin_auth_failed`;
-    return NextResponse.redirect(redirectUrl);
+    return respondToProviderError({
+      platform: 'linkedin',
+      state,
+      error,
+      failureCode: 'linkedin_auth_failed',
+    });
   }
 
   if (!code || !state) {
@@ -102,9 +93,7 @@ export async function GET(request: NextRequest) {
 
     if (!profileResponse.ok) {
       console.error('Failed to fetch LinkedIn profile');
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/home?error=profile_fetch_failed`
-      );
+      return respondToConnectFailure({ platform: 'linkedin', workspaceId, userId, code: 'profile_fetch_failed' });
     }
 
     const profileData = await profileResponse.json();
@@ -490,7 +479,7 @@ export async function GET(request: NextRequest) {
         })
 
         // Redirect back to onboarding with error if auto-connect fails
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=linkedin_connection_failed`);
+        return respondToConnectFailure({ platform: 'linkedin', workspaceId, userId, code: 'linkedin_connection_failed' });
       }
     }
 
@@ -506,35 +495,8 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
     await reportSocialCallbackError({ error: error, platform: 'linkedin', stage: 'callback' });
-    console.error('Error details:', {
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-      code,
-      state: state ? state.substring(0, 50) + '...' : null,
-    });
-    
-    // Try to extract workspaceId from state for better error redirect
-    let workspaceId = '';
-    let isOnboarding = false;
-    try {
-      if (state) {
-        // URL decode first in case it's URL-encoded
-        const decodedState = decodeURIComponent(state);
-        const decoded = JSON.parse(Buffer.from(decodedState, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-        isOnboarding = decoded.onboarding || false;
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    
-    const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
-      : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
-        : `${process.env.APP_URL}/home?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers, as facebook does: the $exception above is for the stack, this
+    // is the outcome in the connect funnel.
+    return respondToConnectFailure({ platform: 'linkedin', state, code: 'connection_failed' });
   }
 }

@@ -114,6 +114,13 @@ export const EVENTS = {
   // unreachable because no callback ever redirected there.
   SOCIAL_ACCOUNT_CONNECTED: 'social_account_connected',
   SOCIAL_CONNECT_FAILED: 'social_connect_failed',
+  // The third way a connect ends, and the only one the server cannot see: the
+  // user left the provider's screen without it ever calling us back (back
+  // button, a closed login page). Browser-side because nothing else observes
+  // it — lossy behind ad blockers, like `account_checkout_abandoned`'s
+  // `returned` leg. Without it `social_connect_started` with no partner was
+  // indistinguishable from an event we forgot to emit.
+  SOCIAL_CONNECT_ABANDONED: 'social_connect_abandoned',
   POST_CREATED: 'post_created',
   // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
   // place a post genuinely goes out, and it runs long after any page is open.

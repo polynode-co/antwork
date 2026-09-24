@@ -4743,23 +4743,28 @@
         "pinterest": "Pinterest configuration is missing. Please contact support."
       },
       "errors": {
-        "facebookInvalidScope": "Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.",
+        "facebookInvalidScope": "Facebook refused the permissions Antwork asks for. That's a problem on our side, not yours. Try again later, or connect another platform in the meantime.",
         "facebookUserDenied": "Facebook connection was cancelled. Please try again.",
         "channelFetchFailed": "Failed to fetch YouTube channel information. Please try again.",
         "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
-        "instagramInsufficientRole": "Instagram account needs to be added as a tester. Go to Meta App Dashboard → Roles → Instagram Testers and add your Instagram account.",
+        "instagramInsufficientRole": "Instagram isn't letting Antwork connect this account yet. Write to us and we'll sort it out, or connect another platform in the meantime.",
         "noFacebookPages": "No Facebook pages found. You must be a PAGE ADMIN (not editor/moderator) to connect pages. Please check your page roles or grant page access in Facebook Settings → Business Integrations.",
         "noFacebookPagesRetryBusiness": "No Facebook pages found. If your page belongs to a Meta Business portfolio, we need business access to see it. You must also be a PAGE ADMIN, not an editor or moderator.",
         "noFacebookPagesRetryAction": "Try with business access",
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
+        "tokenExchangeFailedPlatform": "{platform} didn't accept that sign-in. It usually means the sign-in expired, so connect again and it should go through.",
         "connectDuplicate": "That connection was already being set up in another tab. Your accounts are up to date below.",
         "profileFetchFailed": "Failed to fetch profile information. Please try again.",
         "socialAccountLimitReached": "You've reached your plan's social account limit. Upgrade to connect more accounts.",
         "socialAccountCeilingReached": "You've reached {ceiling} connected accounts, the most a self-serve account can hold. Get in touch and we'll set the rest up with you.",
         "accountBillingCancelled": "Checkout cancelled, so the account is waiting on payment. Finish setup whenever you're ready.",
         "accountBillingUnavailable": "We couldn't start checkout for that account. Please try again.",
-        "default": "An error occurred while connecting your account."
+        "default": "An error occurred while connecting your account.",
+        "connectCancelled": "You closed the {platform} permission screen, so nothing was connected. Connect again whenever you're ready.",
+        "connectCancelledGeneric": "You closed the permission screen, so nothing was connected. Connect again whenever you're ready.",
+        "connectAbandoned": "{platform} didn't finish connecting, so nothing was added. Click {platform} to try again, and approve the permission screen to finish.",
+        "connectRestart": "The connection came back incomplete. Please start it again from here."
       }
     },
     "accountDetail": {

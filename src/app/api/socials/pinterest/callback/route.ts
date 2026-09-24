@@ -11,6 +11,7 @@ import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-ove
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 
 const adminDb = getAdminDb();
 
@@ -22,21 +23,12 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth errors
   if (error) {
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (e) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state:', e);
-    }
-    const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=pinterest_auth_failed`
-      : `${process.env.APP_URL}/home?error=pinterest_auth_failed`;
-    return NextResponse.redirect(redirectUrl);
+    return respondToProviderError({
+      platform: 'pinterest',
+      state,
+      error,
+      failureCode: 'pinterest_auth_failed',
+    });
   }
 
   if (!code || !state) {
@@ -57,9 +49,7 @@ export async function GET(request: NextRequest) {
     const redirectUri = `${process.env.APP_URL}/api/socials/pinterest/callback`;
 
     if (!clientId || !clientSecret) {
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=pinterest_config_missing`
-      );
+      return respondToConnectFailure({ platform: 'pinterest', workspaceId, userId, code: 'pinterest_config_missing' });
     }
 
     // Exchange authorization code for access token
@@ -102,9 +92,7 @@ export async function GET(request: NextRequest) {
 
     if (!access_token) {
       console.error('No access token in Pinterest response:', tokenData);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_access_token`
-      );
+      return respondToConnectFailure({ platform: 'pinterest', workspaceId, userId, code: 'no_access_token' });
     }
 
     // Log token response for debugging
@@ -132,9 +120,7 @@ export async function GET(request: NextRequest) {
     if (!userResponse.ok) {
       const errorText = await userResponse.text();
       console.error('Failed to fetch Pinterest user info:', errorText);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=user_info_fetch_failed`
-      );
+      return respondToConnectFailure({ platform: 'pinterest', workspaceId, userId, code: 'user_info_fetch_failed' });
     }
 
     const userData = await userResponse.json();
@@ -355,21 +341,9 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error in Pinterest OAuth callback:', error);
     await reportSocialCallbackError({ error: error, platform: 'pinterest', stage: 'callback' });
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
-      : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers, as facebook does: the $exception above is for the stack, this
+    // is the outcome in the connect funnel.
+    return respondToConnectFailure({ platform: 'pinterest', state, code: 'connection_failed' });
   }
 }
 

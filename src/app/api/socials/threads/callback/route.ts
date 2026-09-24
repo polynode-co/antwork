@@ -21,6 +21,7 @@ import {
   isTokenExchangeError,
   respondToTokenExchangeFailure,
 } from '@/lib/socials/token-exchange-failure';
+import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,30 +71,12 @@ export async function GET(request: NextRequest) {
   try {
 
     if (error) {
-      console.error('Threads OAuth error:', error);
-      // Try to get workspaceId from state for better redirect
-      let workspaceId = '';
-      let stateUserId: string | undefined;
-      try {
-        if (state) {
-          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
-          workspaceId = decoded.workspaceId || '';
-          stateUserId = decoded.userId || undefined;
-        }
-      } catch (e) {
-        // error-reporting: log-only — the state blob is only read to pick a nicer
-        // redirect; the error redirect below works without it
-        console.error('Failed to decode state:', e);
-      }
-      const redirectUrl = workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`
-        : `${process.env.APP_URL}/home?error=threads_auth_failed`;
-      return redirectWithConnectFailure({
-        userId: stateUserId,
-        workspaceId: workspaceId || undefined,
+      return respondToProviderError({
         platform: 'threads',
-        reason: 'threads_auth_failed',
-        redirectUrl,
+        state,
+        error,
+        errorReason: searchParams.get('error_reason'),
+        failureCode: 'threads_auth_failed',
       });
     }
 
@@ -139,7 +122,7 @@ export async function GET(request: NextRequest) {
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`);
+      return respondToConnectFailure({ platform: 'threads', workspaceId, userId, code: 'threads_auth_failed' });
     }
 
     // Get user profile from Threads
@@ -147,7 +130,7 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=threads_auth_failed`);
+      return respondToConnectFailure({ platform: 'threads', workspaceId, userId, code: 'threads_auth_failed' });
     }
 
     // Get app-scoped user ID for data deletion matching

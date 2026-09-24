@@ -9,6 +9,7 @@ import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-ove
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 
 const adminDb = getAdminDb();
 
@@ -20,21 +21,12 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth errors
   if (error) {
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (e) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state:', e);
-    }
-    const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=tiktok_auth_failed`
-      : `${process.env.APP_URL}/home?error=tiktok_auth_failed`;
-    return NextResponse.redirect(redirectUrl);
+    return respondToProviderError({
+      platform: 'tiktok',
+      state,
+      error,
+      failureCode: 'tiktok_auth_failed',
+    });
   }
 
   if (!code || !state) {
@@ -55,9 +47,7 @@ export async function GET(request: NextRequest) {
     const redirectUri = `${process.env.APP_URL}/api/socials/tiktok/callback`;
 
     if (!clientId || !clientSecret) {
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=tiktok_config_missing`
-      );
+      return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'tiktok_config_missing' });
     }
 
     // Exchange authorization code for access token
@@ -96,9 +86,7 @@ export async function GET(request: NextRequest) {
 
     if (!access_token) {
       console.error('No access token in TikTok response:', tokenData);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_access_token`
-      );
+      return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'no_access_token' });
     }
 
     // Get TikTok user information
@@ -122,9 +110,7 @@ export async function GET(request: NextRequest) {
     if (!userResponse.ok) {
       const errorText = await userResponse.text();
       console.error('Failed to fetch TikTok user info:', errorText);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=user_info_fetch_failed`
-      );
+      return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'user_info_fetch_failed' });
     }
 
     const userData = await userResponse.json();
@@ -133,9 +119,7 @@ export async function GET(request: NextRequest) {
     const userInfo = userData.data?.user || userData.user;
     if (!userInfo) {
       console.error('No user info in TikTok response:', userData);
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=no_user_info`
-      );
+      return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'no_user_info' });
     }
 
     const userId_tiktok = userInfo.open_id || userInfo.id;
@@ -295,21 +279,9 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error in TikTok OAuth callback:', error);
     await reportSocialCallbackError({ error: error, platform: 'tiktok', stage: 'callback' });
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    const redirectUrl = workspaceId
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
-      : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers, as facebook does: the $exception above is for the stack, this
+    // is the outcome in the connect funnel.
+    return respondToConnectFailure({ platform: 'tiktok', state, code: 'connection_failed' });
   }
 }
 

@@ -14,6 +14,7 @@ import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-ove
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
+import { respondToProviderError } from '@/lib/socials/provider-error';
 
 const adminDb = getAdminDb();
 
@@ -24,52 +25,26 @@ export async function GET(request: NextRequest) {
   const error = searchParams.get('error');
 
   if (error) {
-    console.error('Instagram OAuth error:', error);
-    
-    // Decode state to get workspaceId for better error redirect
-    let workspaceId = '';
-    let stateUserId: string | undefined;
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-        stateUserId = decoded.userId || undefined;
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    
-    // Check for specific error reasons
     const errorReason = searchParams.get('error_reason');
     const errorDescription = searchParams.get('error_description');
-    
-    // Check URL message parameter (Instagram sometimes puts error in message param)
+    // Meta also sends a human `message` param on some errors.
     const urlMessage = searchParams.get('message');
-    
-    let errorMessage = 'instagram_auth_failed';
-    
-    // Check for insufficient developer role error in various forms
-    if (
-      errorReason === 'insufficient_developer_role' || 
+
+    // "Insufficient developer role" is Meta refusing a user who is not a tester
+    // on an app still in development mode. Worth its own message: nothing the
+    // user retries will change it.
+    const insufficientRole =
+      errorReason === 'insufficient_developer_role' ||
       error === 'insufficient_developer_role' ||
-      (urlMessage && urlMessage.toLowerCase().includes('insufficient developer role')) ||
-      (errorDescription && errorDescription.toLowerCase().includes('insufficient developer role'))
-    ) {
-      errorMessage = 'instagram_insufficient_role';
-    }
-    
-    const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorMessage}`
-      : `${process.env.APP_URL}/home?error=${errorMessage}`;
-    
-    return redirectWithConnectFailure({
-      userId: stateUserId,
-      workspaceId: workspaceId || undefined,
+      (urlMessage?.toLowerCase().includes('insufficient developer role') ?? false) ||
+      (errorDescription?.toLowerCase().includes('insufficient developer role') ?? false);
+
+    return respondToProviderError({
       platform: 'instagram',
-      reason: errorMessage,
-      redirectUrl,
+      state,
+      error,
+      errorReason,
+      failureCode: insufficientRole ? 'instagram_insufficient_role' : 'instagram_auth_failed',
     });
   }
 

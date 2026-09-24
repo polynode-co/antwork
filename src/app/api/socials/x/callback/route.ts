@@ -9,6 +9,7 @@ import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-ove
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure'
+import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error'
 
 const adminDb = getAdminDb()
 
@@ -19,22 +20,12 @@ export async function GET(request: NextRequest) {
   const error = searchParams.get('error')
 
   if (error) {
-    // Try to get workspaceId from state for better redirect
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (e) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state:', e);
-    }
-    const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=x_auth_failed`
-      : `${process.env.APP_URL}/home?error=x_auth_failed`;
-    return NextResponse.redirect(redirectUrl);
+    return respondToProviderError({
+      platform: 'x',
+      state,
+      error,
+      failureCode: 'x_auth_failed',
+    })
   }
 
   if (!code || !state) {
@@ -96,7 +87,7 @@ export async function GET(request: NextRequest) {
     if (!meResp.ok) {
       const t = await meResp.text()
       console.error('X users/me failed', t)
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=profile_fetch_failed`)
+      return respondToConnectFailure({ platform: 'x', workspaceId, userId, code: 'profile_fetch_failed' })
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string } }
 
@@ -265,22 +256,9 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     console.error('Error in X OAuth callback:', e)
     await reportSocialCallbackError({ error: e, platform: 'x', stage: 'callback' });
-    // Try to extract workspaceId from state for better error redirect
-    let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (err) {
-      // error-reporting: log-only — the state blob is only read to pick a nicer
-      // redirect; the error redirect below works without it
-      console.error('Failed to decode state in error handler:', err);
-    }
-    const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=connection_failed`
-      : `${process.env.APP_URL}/home?error=connection_failed`;
-    return NextResponse.redirect(redirectUrl);
+    // Both tiers, as facebook does: the $exception above is for the stack, this
+    // is the outcome in the connect funnel.
+    return respondToConnectFailure({ platform: 'x', state, code: 'connection_failed' })
   }
 }
 

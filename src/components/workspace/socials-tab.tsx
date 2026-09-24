@@ -41,6 +41,22 @@ import { RaisedButton } from '@/components/ui/raised-button';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
+import { getPlatformDisplayName } from '@/lib/platform-utils';
+import {
+  clearPendingConnect,
+  markConnectStarted,
+  takeAbandonedConnect,
+} from '@/lib/connections/pending-connect';
+
+/**
+ * The name to put in a sign-in message. `getPlatformDisplayName` says "YouTube
+ * Shorts" because that is what we publish; the consent screen the user just
+ * saw says YouTube.
+ */
+function signInName(platform: string | null): string | null {
+  if (!platform) return null;
+  return platform === 'youtube' ? 'YouTube' : getPlatformDisplayName(platform);
+}
 
 interface SocialsTabProps {
   workspaceId: string;
@@ -123,6 +139,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   }, [connectedCount, isUsageBilled, maxSocialAccounts, onAccountsChange]);
 
   const processedParamsRef = useRef<string>('');
+  // The abandoned-connect check runs once per mount, not per param change.
+  const abandonCheckedRef = useRef(false);
+
   const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
@@ -197,6 +216,33 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
     const paramsKey = `${success || ''}_${error || ''}_${notice || ''}`;
 
+    // `select` is the account picker, which the page opens. It is an outcome
+    // too, and this effect can run before the page's on the same commit — a
+    // child's effects fire first.
+    if (success || error || notice || searchParams.get('select')) {
+      // An outcome came back, so whatever connect was pending is accounted for.
+      clearPendingConnect();
+    } else if (!abandonCheckedRef.current) {
+      // Once per mount: arrived with no outcome at all. If a connect was started
+      // from here in the last few minutes, the provider never called us back —
+      // the user left its screen another way. Nothing server-side can see that,
+      // so say it here rather than let them land on an unchanged page.
+      abandonCheckedRef.current = true;
+      const abandoned = takeAbandonedConnect();
+      if (abandoned) {
+        trackEvent(EVENTS.SOCIAL_CONNECT_ABANDONED, {
+          platform: abandoned.platform,
+          seconds_away: abandoned.secondsAway,
+        });
+        toast.info(
+          tErrorToasts('connectAbandoned', {
+            platform: signInName(abandoned.platform) ?? abandoned.platform,
+          }),
+          { duration: 8000 }
+        );
+      }
+    }
+
     if (paramsKey === processedParamsRef.current || (!success && !error && !notice)) {
       return;
     }
@@ -226,6 +272,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       const cleanParams = new URLSearchParams(window.location.search);
       cleanParams.delete('success');
       cleanParams.delete('error');
+      cleanParams.delete('platform');
+      cleanParams.delete('details');
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
 
@@ -287,7 +335,19 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       // now send the `social_account_limit_reached` code instead, so it joins
       // the switch like every other outcome.
       {
+        const platformName = signInName(searchParams.get('platform'));
         switch (error) {
+          // The user pressed Cancel on the provider's consent screen. A choice,
+          // not a failure, so it is not red.
+          case 'connect_cancelled':
+            if (platformName) {
+              toast.info(tErrorToasts('connectCancelled', { platform: platformName }), { duration: 6000 });
+            } else {
+              toast.info(tErrorToasts('connectCancelledGeneric'), { duration: 6000 });
+            }
+            break;
+          // The connect routes' own pre-check, forwarded here by /home.
+          case 'account_limit_reached':
           case 'social_account_limit_reached':
             toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
             break;
@@ -402,12 +462,34 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'connection_failed':
             toast.error(tErrorToasts('connectionFailed'));
             break;
+          // Typically a code that expired or was already spent by an earlier
+          // delivery of the same callback, so the honest advice is to go again.
           case 'token_exchange_failed':
-            toast.error(tErrorToasts('tokenExchangeFailed'));
+          case 'no_access_token':
+            toast.error(
+              platformName
+                ? tErrorToasts('tokenExchangeFailedPlatform', { platform: platformName })
+                : tErrorToasts('tokenExchangeFailed'),
+              { duration: 8000 }
+            );
             break;
           case 'profile_fetch_failed':
           case 'user_info_fetch_failed':
+          case 'no_user_info':
             toast.error(tErrorToasts('profileFetchFailed'));
+            break;
+          case 'linkedin_connection_failed':
+            toast.error(tFailedToasts('linkedin'));
+            break;
+          case 'youtube_connection_failed':
+            toast.error(tFailedToasts('youtube'));
+            break;
+          // The callback came back without a usable `code`/`state`. Nothing to
+          // retry from here but the whole connect.
+          case 'missing_parameters':
+          case 'invalid_state':
+          case 'threads_auth_invalid':
+            toast.error(tErrorToasts('connectRestart'), { duration: 8000 });
             break;
           default:
             // Always the translated fallback. This used to show the raw query
@@ -421,6 +503,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       const cleanParams = new URLSearchParams(window.location.search);
       cleanParams.delete('success');
       cleanParams.delete('error');
+      cleanParams.delete('platform');
+      cleanParams.delete('details');
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
@@ -545,6 +629,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
       if (data.redirectUrl) {
         toast.success(tToasts('reauthRedirecting', { platform }), { id: `reauth-${accountId}` });
+        markConnectStarted(platform);
         window.location.href = data.redirectUrl;
       } else {
         throw new Error('No redirect URL provided');
@@ -582,6 +667,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       url.searchParams.set('token', token);
     }
 
+    markConnectStarted(platform);
     window.location.href = url.toString();
   };
 

@@ -22,6 +22,12 @@ import {
 } from '@/components/connections/account-picker-modal'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
+import {
+  holdPendingPicker,
+  readPendingPicker,
+  releasePendingPicker,
+} from '@/lib/connections/pending-picker'
+import { clearPendingConnect } from '@/lib/connections/pending-connect'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 
@@ -59,11 +65,26 @@ export default function ConnectionsPage() {
    * they are a poor thing to keep it open with: closing would mean a navigation
    * just to hide a dialog, and a reload or a back button would reopen a
    * checkout session that has already been spent.
+   *
+   * Seeded from `readPendingPicker()` because this page is remounted on most
+   * OAuth returns, AFTER the effect below has already stripped the params —
+   * see `pending-picker.ts`. Without it the picker opened and vanished in the
+   * same second, and the user was left on Connections with nothing connected.
    */
   const [picker, setPicker] = useState<{
     platform: PickerPlatform
     sessionId: string
-  } | null>(null)
+  } | null>(() => {
+    const pending = readPendingPicker()
+    return pending && isPickerPlatform(pending.platform)
+      ? { platform: pending.platform, sessionId: pending.sessionId }
+      : null
+  })
+
+  const closePicker = useCallback(() => {
+    releasePendingPicker()
+    setPicker(null)
+  }, [])
 
   const clearPickerParams = useCallback(() => {
     const params = new URLSearchParams(window.location.search)
@@ -77,6 +98,10 @@ export default function ConnectionsPage() {
   const sessionIdParam = searchParams.get('sessionId')
   useEffect(() => {
     if (!isPickerPlatform(selectParam) || !sessionIdParam) return
+    holdPendingPicker(selectParam, sessionIdParam)
+    // The round trip came back with an outcome, so it was not abandoned.
+    // `SocialsTab` would otherwise find no `success`/`error` and say it was.
+    clearPendingConnect()
     setPicker({ platform: selectParam, sessionId: sessionIdParam })
     // Strip them straight away. `history.replaceState` and not `router.replace`
     // because this page polls for MCP clients every few seconds and a
@@ -96,10 +121,10 @@ export default function ConnectionsPage() {
    */
   const handlePickerConnected = useCallback(
     (platform: PickerPlatform) => {
-      setPicker(null)
+      closePicker()
       router.replace(`${pathname}?success=${platform}_connected`, { scroll: false })
     },
-    [router, pathname]
+    [router, pathname, closePicker]
   )
 
   // "I won't be using an AI", read straight off the profile rather than lifted
@@ -444,7 +469,7 @@ export default function ConnectionsPage() {
         <AccountPickerModal
           platform={picker.platform}
           sessionId={picker.sessionId}
-          onClose={() => setPicker(null)}
+          onClose={closePicker}
           onConnected={handlePickerConnected}
         />
       )}
