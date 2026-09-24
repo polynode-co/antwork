@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { AppEmptyState } from '@/components/ui/app-surface'
+import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { toast } from 'sonner'
 import Image from 'next/image'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
@@ -812,6 +813,10 @@ export default function WorkspaceCalendar() {
           </RaisedButton>
         </div>
       </header>
+
+      {/* A brand-new workspace says what this page will hold and what is
+          still missing. Renders nothing once the workspace has a post. */}
+      <FirstRunBanner surface="calendar" />
 
       {/* Calendar Grid */}
       <div data-testid="workspace-calendar" className="flex-1 flex flex-col min-h-0 overflow-hidden">

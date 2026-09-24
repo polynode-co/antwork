@@ -21,6 +21,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
+import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
@@ -469,6 +470,10 @@ export default function MediaPage() {
           </RaisedButton>
         </div>
       </header>
+
+      {/* A brand-new workspace says what this page will hold and what is
+          still missing. Renders nothing once the workspace has a post. */}
+      <FirstRunBanner surface="media" />
 
       {/* Toolbar */}
       {hasAnyMedia && (

@@ -775,6 +775,27 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         ))}
       </div>
 
+      {/* The wall, said on the page. It used to live only in the chips' hover
+          tooltip, which never opens on touch — so on a phone eight greyed
+          buttons did nothing and nothing said why. */}
+      {isLimitReached && (
+        <div
+          role="status"
+          className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[4px] border-[1.5px] border-ink bg-band px-3.5 py-3"
+        >
+          <p className="font-sans text-[13px] leading-[1.45] text-ink">
+            {tPlatforms('accountLimitReached')}
+          </p>
+          <RaisedButton
+            variant="primary"
+            onClick={() => router.push(`/${locale}/billing`)}
+            className="shrink-0 px-4 py-2 rounded-[4px] font-sans text-[13px] font-semibold"
+          >
+            {tPlatforms('accountLimitAction')}
+          </RaisedButton>
+        </div>
+      )}
+
       {/* What each platform needs you to have ALREADY, before the button works.
           Six of the eight gate on something, and every one of those gates is
           enforced on the platform's side — so the user is redirected away,

@@ -165,11 +165,12 @@ export function AccountPickerModal({
   const t = useTranslations('socials.picker')
   const tPlatform = useTranslations(`onboardingSocials.platforms.${platform}`)
   const { user } = useAuth()
-  const { subscription } = useSubscription()
+  const { subscription, loading: subscriptionLoading } = useSubscription()
   const brand = PLATFORM_BRAND[platform]
 
   const [accounts, setAccounts] = useState<PickerAccount[] | null>(null)
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  /** Null until the user ticks something; until then the default below applies. */
+  const [picked, setPicked] = useState<Set<string> | null>(null)
   const [saving, setSaving] = useState(false)
   const fetchedRef = useRef<string | null>(null)
 
@@ -198,6 +199,8 @@ export function AccountPickerModal({
    * quoted here could come in under the invoice.
    */
   const [paidCount, setPaidCount] = useState(0)
+  /** Whether `paidCount` is an answer yet, so the first selection can wait for it. */
+  const [paidCountKnown, setPaidCountKnown] = useState(false)
   useEffect(() => {
     if (!user?.uid || !isUsageBilled) return
     let cancelled = false
@@ -213,6 +216,8 @@ export function AccountPickerModal({
         // server is the authority. A failure shows the conservative figure
         // rather than blocking the picker.
         console.error('Could not count billable accounts:', error)
+      } finally {
+        if (!cancelled) setPaidCountKnown(true)
       }
     })()
     return () => {
@@ -225,6 +230,30 @@ export function AccountPickerModal({
   // price or checkout is ever offered.
   const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
   const remaining = includedRemaining(paidCount, allowance)
+
+  /**
+   * The first selection, made once the price of it is known.
+   *
+   * Everything not already connected used to start ticked, on the reasoning
+   * that the user had just approved exactly these on the platform's consent
+   * screen. But LinkedIn returns a personal profile AND every page the person
+   * administers from one consent, and a single "Connect selected" then spent
+   * the whole free allowance before they had seen what it was. A new
+   * user did exactly that, found every other platform priced, and disconnected
+   * everything.
+   *
+   * So only what fits in the remaining free accounts starts ticked. The rest
+   * are one click away, with the price on screen before that click.
+   */
+  const defaultSelection = (() => {
+    if (accounts === null) return new Set<string>()
+    // Wait for the model and the count: pre-selecting on a guess would tick
+    // accounts the footer then prices.
+    if (subscriptionLoading || (isUsageBilled && !paidCountKnown)) return new Set<string>()
+    const unconnected = accounts.filter((a) => !a.isConnected).map((a) => a.id)
+    return new Set(isUsageBilled ? unconnected.slice(0, remaining) : unconnected)
+  })()
+  const selected = picked ?? defaultSelection
   const billedCount = isUsageBilled ? Math.max(0, selected.size - remaining) : 0
   /** Stripe appears only when there is something to charge and nothing to charge it to. */
   const goesToCheckout = billedCount > 0 && !hasCardOnFile
@@ -258,9 +287,6 @@ export function AccountPickerModal({
       }))
 
       setAccounts(rows)
-      // Everything not already connected starts ticked: the user just approved
-      // exactly these on the platform's own consent screen.
-      setSelected(new Set(rows.filter((a) => !a.isConnected).map((a) => a.id)))
     } catch (error) {
       // error-reporting: log-only — `trackFlowFailure` below is the product
       // event for this, and an abort is usually the user closing the modal.
@@ -278,6 +304,7 @@ export function AccountPickerModal({
     }
   }, [user, platform, sessionId, t, accountLabelPlural, onClose])
 
+
   useEffect(() => {
     if (!user) return
     // Once per session id, however often this effect re-runs.
@@ -287,8 +314,8 @@ export function AccountPickerModal({
   }, [user, sessionId, loadAccounts])
 
   const toggle = (id: string) => {
-    setSelected((current) => {
-      const next = new Set(current)
+    setPicked((current) => {
+      const next = new Set(current ?? defaultSelection)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
@@ -473,6 +500,21 @@ export function AccountPickerModal({
               <p className="font-sans text-[11.5px] leading-[17px] text-ink-muted">
                 {t(`tips.${platform}`)}
               </p>
+
+              {/* The allowance, stated before the choice rather than totalled in
+                  the footer after it. Only where there is a price to state: a
+                  comp and a legacy plan have none. */}
+              {isUsageBilled && allowance !== null && (
+                <p className="rounded-[4px] border-[1.5px] border-[#D8D3C9] bg-band px-3 py-2.5 font-sans text-[12px] leading-[17px] text-ink-soft">
+                  {remaining > 0
+                    ? t('allowanceRemaining', {
+                        free: allowance,
+                        remaining,
+                        price: ACCOUNT_PRICE_USD,
+                      })
+                    : t('allowanceSpent', { free: allowance, price: ACCOUNT_PRICE_USD })}
+                </p>
+              )}
             </div>
           )}
         </div>

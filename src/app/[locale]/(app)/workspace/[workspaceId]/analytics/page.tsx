@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Share2 } from 'lucide-react'
 import { PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
+import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -70,6 +71,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 
 export default function AnalyticsPage() {
   const t = useTranslations('analytics')
+  const firstRunStep = useFirstRunStep()
   const { currentWorkspace, loading } = useWorkspace()
   const { user } = useAuth()
 
@@ -276,7 +278,11 @@ export default function AnalyticsPage() {
         />
       )}
 
-      {data && platforms.length === 0 && state !== 'error' && (
+      {data && platforms.length === 0 && state !== 'error' && firstRunStep && (
+        <FirstRunEmptyState surface="analytics" step={firstRunStep} />
+      )}
+
+      {data && platforms.length === 0 && state !== 'error' && !firstRunStep && (
         <AppEmptyState
           icon={Share2}
           title={t('empty.noPublished')}

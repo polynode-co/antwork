@@ -1,6 +1,11 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { isUsageBilled, type BillingModel } from '@/lib/billing/billing-model'
+import {
+  isUsageBilled,
+  resolveBillingModel,
+  USAGE_BILLING_LAUNCHED_AT,
+  type BillingModel,
+} from '@/lib/billing/billing-model'
 
 /**
  * The switch between the two pricing worlds.
@@ -33,9 +38,37 @@ describe('billing model switch', () => {
     }
   })
 
-  it('reads a missing field as legacy', () => {
-    // The single most important line in the module.
-    expect(MODEL).toContain("billingModel === 'usage' ? 'usage' : 'legacy'")
+  it('reads a missing field as legacy for a document that predates the launch', () => {
+    const before = USAGE_BILLING_LAUNCHED_AT - 1
+    expect(resolveBillingModel(undefined, before)).toBe('legacy')
+    expect(resolveBillingModel(null, before)).toBe('legacy')
+    // No creation time at all is not evidence of anything.
+    expect(resolveBillingModel(undefined, null)).toBe('legacy')
+    expect(resolveBillingModel(undefined, undefined)).toBe('legacy')
+  })
+
+  it('reads a missing field as usage for a document born after the launch', () => {
+    // The skeleton-doc path: agent-service or a server route writes the user
+    // document first, the browser sees `docExists` and never stamps the model.
+    // Users were walled at two accounts on a plan that no longer exists.
+    expect(resolveBillingModel(undefined, USAGE_BILLING_LAUNCHED_AT)).toBe('usage')
+    expect(resolveBillingModel(undefined, USAGE_BILLING_LAUNCHED_AT + 86_400_000)).toBe('usage')
+  })
+
+  it('honours an explicit value whenever the document was born', () => {
+    const after = USAGE_BILLING_LAUNCHED_AT + 1
+    expect(resolveBillingModel('usage', null)).toBe('usage')
+    expect(resolveBillingModel('legacy', after)).toBe('legacy')
+    // Junk is not absence: it fails closed, even on a new document.
+    for (const junk of ['', 'Usage', 'free', 0, false]) {
+      expect(resolveBillingModel(junk, after)).toBe('legacy')
+    }
+  })
+
+  it('dates documents by their server createTime, not a writable field', () => {
+    // `createdAt` in the document is client-writable; `createTime` is not.
+    expect(MODEL).toContain('snapshot.createTime')
+    expect(MODEL).not.toMatch(/resolveBillingModel\([^)]*createdAt\b/)
   })
 
   it('signals payment-required with a distinct type, so uneducated callers fail closed', () => {

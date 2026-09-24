@@ -4635,7 +4635,8 @@
         "description": "Connect your Pinterest account to create pins",
         "requirement": "Requires at least one board to pin to."
       },
-      "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts."
+      "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts.",
+      "accountLimitAction": "See billing"
     },
     "connectedAccounts": {
       "title": "Connected Accounts",
@@ -4850,7 +4851,9 @@
         "saveFailed": "Couldn't connect those accounts. Please try again.",
         "authRequired": "Please sign in again to finish connecting."
       },
-      "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Prorated from today, no checkout."
+      "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Prorated from today, no checkout.",
+      "allowanceRemaining": "Your first {free} accounts are free and you have {remaining} left. We ticked what fits. Each extra account is ${price} a month.",
+      "allowanceSpent": "Your {free} free accounts are in use, so each account you tick here is ${price} a month."
     },
     "requirements": {
       "heading": "Before you connect"
@@ -8687,6 +8690,28 @@
       "revokedAt": "Revoked {date}",
       "lastUsed": "Last used {date}",
       "neverUsed": "Never used"
+    }
+  },
+  "firstRun": {
+    "copy": "Copy prompt",
+    "copied": "Copied",
+    "surfaces": {
+      "posts": "Your drafts and published posts will show up here",
+      "calendar": "Scheduled posts will fill this calendar",
+      "analytics": "Reach and engagement show up here once a post is published",
+      "media": "Images and videos you attach to posts are kept here",
+      "compose": "You can write posts by hand here too"
+    },
+    "steps": {
+      "ai": "Antwork is run from your AI assistant. Connect Claude, ChatGPT or another assistant first, then ask it to draft a post.",
+      "accounts": "Connect the social account you want to post to. Your AI assistant needs somewhere to publish.",
+      "prompt": "You're set up. Open your AI assistant and ask it for a post. The draft lands here for you to review.",
+      "write": "You're set up. Write your first post and schedule it."
+    },
+    "actions": {
+      "ai": "Connect your AI",
+      "accounts": "Connect an account",
+      "write": "Write a post"
     }
   }
 }

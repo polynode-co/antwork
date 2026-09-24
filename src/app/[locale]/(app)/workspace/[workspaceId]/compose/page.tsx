@@ -39,6 +39,7 @@ import { useTranslations } from 'next-intl'
 import { activation } from '@/lib/analytics'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
+import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
@@ -2067,6 +2068,10 @@ export default function ComposePage() {
           </div>
         </div>
       </div>
+
+      {/* A new workspace with nothing to post to hears why here, before it
+          writes a post it cannot save. Kept clear of the fixed right rail. */}
+      <FirstRunBanner surface="compose" className="md:mr-[448px]" />
 
       <div className="flex-1 min-w-0 overflow-hidden relative">
         <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 px-4 sm:px-6 md:px-8 overflow-hidden">

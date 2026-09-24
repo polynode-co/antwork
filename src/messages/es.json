@@ -4635,7 +4635,8 @@
         "description": "Conecta tu cuenta de Pinterest para crear pines",
         "requirement": "Necesitas al menos un tablero donde guardar los pines."
       },
-      "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas."
+      "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas.",
+      "accountLimitAction": "Ver facturación"
     },
     "connectedAccounts": {
       "title": "Cuentas Conectadas",
@@ -4850,7 +4851,9 @@
         "saveFailed": "No hemos podido conectar esas cuentas. Inténtalo de nuevo.",
         "authRequired": "Vuelve a iniciar sesión para terminar de conectar."
       },
-      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago."
+      "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago.",
+      "allowanceRemaining": "Tus primeras {free} cuentas son gratis y te {remaining, plural, one {queda #} other {quedan #}}. Hemos marcado las que caben. Cada cuenta extra cuesta {price} $ al mes.",
+      "allowanceSpent": "Tus {free} cuentas gratuitas están en uso, así que cada cuenta que marques aquí cuesta {price} $ al mes."
     },
     "requirements": {
       "heading": "Antes de conectar"
@@ -8687,6 +8690,28 @@
       "revokedAt": "Revocada el {date}",
       "lastUsed": "Último uso el {date}",
       "neverUsed": "Sin usar"
+    }
+  },
+  "firstRun": {
+    "copy": "Copiar prompt",
+    "copied": "Copiado",
+    "surfaces": {
+      "posts": "Aquí aparecerán tus borradores y publicaciones",
+      "calendar": "Tus publicaciones programadas llenarán este calendario",
+      "analytics": "El alcance y la interacción aparecen aquí cuando publiques algo",
+      "media": "Aquí se guardan las imágenes y los vídeos que adjuntas a tus publicaciones",
+      "compose": "También puedes escribir publicaciones a mano aquí"
+    },
+    "steps": {
+      "ai": "Antwork se usa desde tu asistente de IA. Conecta primero Claude, ChatGPT u otro asistente y pídele que redacte una publicación.",
+      "accounts": "Conecta la cuenta social en la que quieres publicar. Tu asistente de IA necesita un sitio donde publicar.",
+      "prompt": "Ya está todo listo. Abre tu asistente de IA y pídele una publicación. El borrador aparecerá aquí para que lo revises.",
+      "write": "Ya está todo listo. Escribe tu primera publicación y prográmala."
+    },
+    "actions": {
+      "ai": "Conectar tu IA",
+      "accounts": "Conectar una cuenta",
+      "write": "Escribir una publicación"
     }
   }
 }

@@ -15,17 +15,58 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * every current user by construction, not by a feature flag someone has to
  * remember to configure.
  *
- * Absent means legacy. Never infer `usage` from a missing field — that would
- * silently move a grandfathered user onto a model where connecting an account
- * costs money.
+ * Absent means legacy — for a document that existed before per-account pricing.
+ * Inferring `usage` there would silently move a grandfathered user onto a model
+ * where connecting an account costs money.
+ *
+ * A document created AFTER the launch is different, and `resolveBillingModel`
+ * says why.
  */
 export type BillingModel = 'legacy' | 'usage';
+
+/**
+ * When per-account pricing launched (`2796daa1`, 2026-08-26). Every user document
+ * created before this carries an explicit `billingModel` — the 2026-08-28
+ * backfill stamped all of them — so absence before it is a genuine legacy
+ * user and absence after it is not.
+ */
+export const USAGE_BILLING_LAUNCHED_AT = Date.parse('2026-08-26T00:00:00Z');
+
+/**
+ * The model, from what is stored and when the document was born.
+ *
+ * `billingModel` is stamped only by the browser's create-if-absent profile write
+ * in `auth-context.tsx`. But the browser is often not the first writer: an
+ * MCP-first signup's agent-service merge-writes (`defaultWorkspaceId`,
+ * `ensure_user_profile`) and several server routes create the document first,
+ * the browser then sees `docExists` and — correctly — does not seed plan
+ * fields. Those users were born after the launch with no model, read as
+ * `legacy`, and hit a hard two-account wall: "Account limit reached. Upgrade
+ * your plan", on a plan that no longer exists.
+ *
+ * `createdAtMs` is the Firestore document's own `createTime`, never a field in
+ * the document: server-assigned, it cannot be forged or backdated by any
+ * writer, which is what makes it safe to grant `usage` on.
+ */
+export function resolveBillingModel(
+  stored: unknown,
+  createdAtMs: number | null | undefined
+): BillingModel {
+  if (stored === 'usage') return 'usage';
+  if (stored !== undefined && stored !== null) return 'legacy';
+  return typeof createdAtMs === 'number' && createdAtMs >= USAGE_BILLING_LAUNCHED_AT
+    ? 'usage'
+    : 'legacy';
+}
 
 export async function getBillingModel(userId: string): Promise<BillingModel> {
   try {
     const adminDb = getAdminDb();
     const snapshot = await adminDb.collection('users').doc(userId).get();
-    return snapshot.data()?.billingModel === 'usage' ? 'usage' : 'legacy';
+    return resolveBillingModel(
+      snapshot.data()?.billingModel,
+      snapshot.createTime ? snapshot.createTime.toMillis() : null
+    );
   } catch (error) {
     // Never throw. Callers include `/api/user/subscription`, where every other
     // read already swallows its own failures and degrades — this was the one

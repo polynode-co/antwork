@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
+import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { PageShell } from '@/components/ui/app-page'
 import { RaisedButton } from '@/components/ui/raised-button'
 import {
@@ -48,6 +49,8 @@ export default function PostsPage() {
   const { scheduledPosts, refreshPosts, currentWorkspace, loading, postsLoading } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
+  // Before any early return: it is a hook.
+  const firstRunStep = useFirstRunStep()
 
   const [statusTab, setStatusTab] = React.useState<StatusTab>('all')
   const [accountId, setAccountId] = React.useState<string>(ALL_ACCOUNTS)
@@ -306,7 +309,9 @@ export default function PostsPage() {
 
       {/* Rows */}
       <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8">
-        {!isLoading && !hasAnyPosts ? (
+        {!isLoading && !hasAnyPosts && firstRunStep ? (
+          <FirstRunEmptyState surface="posts" step={firstRunStep} />
+        ) : !isLoading && !hasAnyPosts ? (
           <AppEmptyState
             icon={FileText}
             title={t('noPosts.title')}
