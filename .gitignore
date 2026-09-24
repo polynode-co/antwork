@@ -301,3 +301,8 @@ sessions.db
 /public/robots.txt
 /public/sitemap.xml
 /public/sitemap-*.xml
+
+# Firebase emulator state for `npm run dev:emu` (see scripts/start-emulators.js)
+.emulator-data/
+firebase-debug.log
+firestore-debug.log

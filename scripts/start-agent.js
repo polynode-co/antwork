@@ -28,6 +28,7 @@ const { spawn, execSync } = require('child_process');
 const path = require('path');
 const { ROOT, readEnv, agentPort, agentEnv } = require('./lib/dev-env');
 const { superviseChild } = require('./lib/child-shutdown');
+const { emulatorEnv } = require('./lib/emulators');
 const { buildMcpApps, describe } = require('./lib/mcp-apps');
 
 const PORT = agentPort();
@@ -106,6 +107,10 @@ for (const key of SHARED_WITH_NEXTJS) {
 // with Next.js, then anything the shell exported — so a deliberate override
 // still wins, and a stale copy in `agent-service/.env` does not.
 const env = { ...agentEnv(), ...shared, ...process.env };
+// `dev:emu` only (empty otherwise): Firestore and Auth to the local emulators.
+// Last, so a stale GOOGLE_CLOUD_PROJECT in the file cannot split the agent from
+// the database the browser is using. See scripts/lib/emulators.js.
+Object.assign(env, emulatorEnv());
 // Both names, because `app/config.py` reads OAUTH_ISSUER FIRST and falls back
 // to AGENT_SERVICE_URL. Setting only the fallback left a stale
 // `OAUTH_ISSUER=http://localhost:8081` in `agent-service/.env` winning, so the

@@ -52,13 +52,19 @@ export function getConfig(): AppConfig {
       environment: 'dev',
       projectId: 'antwork-app-dev-01',
       location: 'europe-west1',
-      allowedUsers: [
-        'tester-1@example.com',
-        'tester-2@example.com',
-        'iker.gonzalez@antwork.io',
-        'internal-3@example.com',
-        'internal-2@example.com',
-      ],
+      // The allowlist guards the real dev project. Against the local emulators
+      // (`npm run dev:emu`) there is nothing to guard, and being a brand-new
+      // signup with any throwaway address is the reason to run them.
+      allowedUsers:
+        process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1'
+          ? []
+          : [
+              'tester-1@example.com',
+              'tester-2@example.com',
+              'iker.gonzalez@antwork.io',
+              'internal-3@example.com',
+              'internal-2@example.com',
+            ],
       stripe: {
         publishableKey: stripePublishableKey
       },

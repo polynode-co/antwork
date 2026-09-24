@@ -19,9 +19,12 @@
 const { spawn } = require('child_process');
 const { readEnv } = require('./lib/dev-env');
 const { superviseChild } = require('./lib/child-shutdown');
+const { emulatorEnv, emulatorsRequested } = require('./lib/emulators');
 
 const agentUrl = readEnv('AGENT_URL');
-const env = { ...process.env };
+// `dev:emu` only; empty otherwise. See scripts/lib/emulators.js.
+const env = { ...process.env, ...emulatorEnv() };
+if (emulatorsRequested()) console.log('🧪 Firestore + Auth -> local emulators');
 
 if (agentUrl) {
   env.NEXT_PUBLIC_AGENT_SERVICE_URL = agentUrl;

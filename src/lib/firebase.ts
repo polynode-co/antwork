@@ -2,6 +2,7 @@
 import { initializeApp } from "firebase/app";
 import {
   browserLocalPersistence,
+  connectAuthEmulator,
   browserPopupRedirectResolver,
   browserSessionPersistence,
   getAuth,
@@ -9,7 +10,7 @@ import {
   inMemoryPersistence,
   initializeAuth,
 } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getConfig } from "./config";
 
@@ -73,6 +74,19 @@ try {
         });
   dbInstance = getFirestore(app);
   storageInstance = getStorage(app);
+
+  // `npm run dev:emu` only: Firestore and Auth on the local emulators (see
+  // scripts/lib/emulators.js). Ports match firebase.json. The flag is inlined
+  // at compile time and only the dev launcher sets it, and the NODE_ENV check
+  // keeps a production build from ever honouring a stray copy. Storage is not
+  // emulated — media stays in the dev bucket.
+  if (
+    process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "1" &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    connectFirestoreEmulator(dbInstance, "127.0.0.1", 8637);
+    connectAuthEmulator(authInstance, "http://127.0.0.1:9099", { disableWarnings: true });
+  }
 } catch (error) {
   // Log the error for debugging
   console.error('Firebase initialization error:', error);
