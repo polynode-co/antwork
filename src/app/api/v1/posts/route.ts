@@ -504,6 +504,14 @@ export async function GET(request: NextRequest) {
       .collection('posts')
       .where('ownerId', '==', ownerId) as FirebaseFirestore.Query;
     if (status) query = query.where('status', '==', status);
+    // Only posts whose `createdAt` is a real Timestamp. Firestore orders by
+    // TYPE before value, and a range filter matches only its own type, so this
+    // one line is what keeps the order honest. Without it, prd posts carrying
+    // a non-Timestamp `createdAt` sorted ahead of every real one on a `desc`
+    // query: a post created a second ago was not on page 1, and a page that
+    // ended on one of them encoded `millis = 0` in its cursor, so page 2 came
+    // back empty. It uses the same (ownerId, [status,] createdAt) indexes.
+    query = query.where('createdAt', '>', Timestamp.fromMillis(0));
     // Both orderBy constraints are explicit because the cursor carries two
     // values. Firestore appends `__name__` implicitly for ordering, but NOT
     // for cursor arity: `startAfter(ts, id)` against a single declared

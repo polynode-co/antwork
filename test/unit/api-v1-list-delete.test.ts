@@ -131,6 +131,21 @@ describe('listing', () => {
     expect(recorded.wheres.some(w => w[0] === 'ownerId')).toBe(true)
   })
 
+  it('only lists posts whose createdAt is a real Timestamp', async () => {
+    // Posts with a non-Timestamp `createdAt` sort ahead
+    // of every real one (Firestore orders by type first), so a new post was
+    // missing from page 1 and a cursor ending on one of them emptied page 2.
+    // A range filter matches only its own type, which is the whole fix.
+    await get()
+    expect(recorded.wheres).toContainEqual(['createdAt', '>', { __millis: 0 }])
+  })
+
+  it('keeps the Timestamp filter when a status filter is added', async () => {
+    await get('?status=draft')
+    expect(recorded.wheres).toContainEqual(['createdAt', '>', { __millis: 0 }])
+    expect(recorded.wheres).toContainEqual(['status', '==', 'draft'])
+  })
+
   it('hides soft-deleted posts', async () => {
     rows = [postRow('p1'), postRow('p2', { deletedAt: ts('2026-09-22T11:00:00Z') })]
 
