@@ -4314,7 +4314,13 @@
         "orPaste": "o pega {shortcut}",
         "scheduledReadOnly": "Este post está programado, así que es de solo lectura.",
         "unscheduleToEdit": "Desprogramar para editar",
-        "unscheduling": "Desprogramando…"
+        "unscheduling": "Desprogramando…",
+        "uploading": "Subiendo {count, plural, one {# archivo} other {# archivos}}…",
+        "uploaded": "{count, plural, one {# archivo subido} other {# archivos subidos}}",
+        "uploadFailed": "{count, plural, one {Un archivo no se pudo subir y no se adjuntó.} other {# archivos no se pudieron subir y no se adjuntaron.}}",
+        "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se adjuntó.} other {# subidas dejaron de responder y esos archivos no se adjuntaron.}}",
+        "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
+        "retryUpload": "Reintentar"
       },
       "aiHint": {
         "notConnected": {

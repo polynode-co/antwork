@@ -12,6 +12,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
+import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
@@ -1658,8 +1659,13 @@ export default function ComposePage() {
       return
     }
 
-    // Validate that text is not empty (required for all platforms)
-    if (!content.trim()) {
+    // Text is required per platform, and TikTok is not one of them.
+    if (accountsMissingRequiredText({
+      selectedAccountIds: selectedPlatforms || [],
+      accounts: socialAccounts,
+      sharedText: content,
+      forkedTexts,
+    }).length > 0) {
       toast.error(tToasts('postTextRequired'))
       return
     }
@@ -1809,7 +1815,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -1818,8 +1824,13 @@ export default function ComposePage() {
       return
     }
 
-    // Validate that text is not empty (required for all platforms)
-    if (!content.trim()) {
+    // Text is required per platform, and TikTok is not one of them.
+    if (accountsMissingRequiredText({
+      selectedAccountIds: selectedPlatforms || [],
+      accounts: socialAccounts,
+      sharedText: content,
+      forkedTexts,
+    }).length > 0) {
       toast.error(tToasts('postTextRequired'))
       return
     }
@@ -1968,7 +1979,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts])
 
   // Only runs once a save exists: with nothing to age this would be a timer
   // re-rendering the editor every half minute for no visible change.

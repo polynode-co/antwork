@@ -85,6 +85,10 @@ VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
 # video's title.
 DERIVED_TITLE_LIMITS: dict[str, int] = dict(_RULES["derivedTitleLimits"])
 
+# Platforms that publish a post with no text. TikTok only: its Content Posting
+# API marks `post_info.title` optional, and a captionless video is a normal post.
+CAPTION_OPTIONAL: frozenset[str] = frozenset(_RULES.get("captionOptional", []))
+
 # Mirrors detectMediaTypeFromPath. Order matters: .gif is classified as gif,
 # not image, and PDFs as document.
 _VIDEO_EXTS = (".mp4", ".mov", ".avi", ".wmv", ".flv", ".webm", ".mkv", ".m4v", ".3gp")
@@ -444,13 +448,15 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
 def check_text_for_publish(platform: str, text: str | None) -> dict | None:
     """Refuse to dispatch a post with no copy. None means OK.
 
-    Every web-app surface treats empty text as invalid: the compose bar
-    (validation-bar.tsx:183), `posts/create` (route.ts:226) and the publish
-    route itself, which 400s and stamps `platformStatus.<platform>` with a
-    failure (publish/[platform]/route.ts:223). Via MCP that last one arrives
-    as a Cloud Task failure rather than an answer, so catch it here.
+    Mirrors the web app's `isTextRequired`: the compose bar, `createPosts` and
+    the publish route all refuse empty text on every platform except the
+    caption-optional ones (TikTok). The publish route 400s and stamps
+    `platformStatus.<platform>` with a failure, which via MCP arrives as a Cloud
+    Task failure rather than an answer, so catch it here.
     """
     if (text or "").strip():
+        return None
+    if (platform or "").lower() in CAPTION_OPTIONAL:
         return None
     rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
     display = rule["displayName"] if rule else (platform or "The platform")

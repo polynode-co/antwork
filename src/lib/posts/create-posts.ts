@@ -3,7 +3,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
-import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
+import { isMediaRequired, isTextRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
@@ -389,7 +389,10 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       const displayName = target.label || platform;
       const postText = textFor(target.ref).trim();
 
+      // A caption-optional platform (TikTok) takes an empty body as-is; there
+      // is no length to check either.
       if (!postText) {
+        if (!isTextRequired(platform)) continue;
         diagnostics.emptyTextTargets.push(displayName);
         reject(target, 'text_empty', 'Post text is required for all social platforms');
         continue;

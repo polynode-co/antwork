@@ -12,6 +12,7 @@ import {
   getPlatformSpecs,
   isMediaRequired,
   getRequiredMediaTypes,
+  isTextRequired,
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
@@ -222,14 +223,14 @@ export function ValidationBar({
       // shared 1,500-character version still passes on LinkedIn.
       const platformText = forkedTexts[platformId] ?? textToValidate
 
-      // Check if text is empty (required for all platforms)
+      // Empty text blocks every platform except the caption-optional ones
+      // (TikTok), which publish a video with no caption.
       const textIsEmpty = !platformText || platformText.trim().length === 0
 
       // Validate text
       const textValidation = validateTextForPlatform(platformName, platformText)
 
-      // Override validation if text is empty - all platforms require text
-      if (textIsEmpty) {
+      if (textIsEmpty && isTextRequired(platformName)) {
         textValidation.valid = false
         textValidation.error = t('postTextRequired')
       } else if (!textValidation.valid && textValidation.error) {

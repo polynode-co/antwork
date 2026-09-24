@@ -3,6 +3,7 @@
 import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { reportHandledError } from '@/lib/error-reporting';
+import { reportClientFailure } from '@/lib/client-failure'
 import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
@@ -35,6 +36,8 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
+import { uploadAndRegisterComposeMedia, composeMediaTypeFor } from '@/lib/media/compose-upload'
+import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 
@@ -519,7 +522,136 @@ export function ComposeCanvas({
   // a second one, and both ran for a single paste (React delegates to the app
   // root, which is inside document), so every pasted screenshot was uploaded
   // and attached twice.
-  const handleDocumentPaste = React.useCallback(async (e: ClipboardEvent) => {
+  // Always-current, for uploads that land — or are retried from a toast — long
+  // after the callback that started them was created. Reading `draftPost` from
+  // that closure would write back a copy of the draft from before the user kept
+  // typing.
+  const draftPostRef = React.useRef(draftPost)
+  draftPostRef.current = draftPost
+  const onDraftUpdateRef = React.useRef(onDraftUpdate)
+  onDraftUpdateRef.current = onDraftUpdate
+
+  /**
+   * Add already-hosted media to the post, skipping anything it already has.
+   *
+   * Computed and persisted OUTSIDE a state updater. React may run an updater
+   * during render, so a side effect inside one calls setState on ComposePage
+   * mid-render — the same defect the platform handlers had.
+   */
+  const attachMediaUrls = React.useCallback((urls: string[]) => {
+    const fresh = urls.filter((url) => !keptMediaUrlsRef.current.includes(url))
+    if (fresh.length === 0) return
+    const updated = [...keptMediaUrlsRef.current, ...fresh]
+    // Two uploads finishing back to back must not each append to the same
+    // stale list, so the ref moves now rather than on the next render.
+    keptMediaUrlsRef.current = updated
+    setKeptMediaUrls(updated)
+    const current = draftPostRef.current
+    if (mode === 'compose' && onDraftUpdateRef.current && current) {
+      onDraftUpdateRef.current({
+        content: {
+          ...current.content,
+          mediaUrls: updated.filter((url) => !url.startsWith('blob:') && url.startsWith('http')),
+        },
+      })
+    }
+  }, [mode])
+
+  // What the post carries, for the picker's per-post limits (TikTok: one video).
+  const attachedTypesForPicker = React.useMemo(
+    () => attachedMediaTypes(keptMediaUrls),
+    [keptMediaUrls]
+  )
+
+  const uploadAndAttachRef = React.useRef<(files: MediaFile[]) => Promise<void>>(async () => {})
+
+  /**
+   * Upload local files, attach whatever landed, and offer a retry for the rest.
+   *
+   * The one upload path for both the picker and a paste. It used to be two
+   * copies of a `Promise.all` with no deadline and an unchecked register POST:
+   * one failed file discarded every file that worked, a stalled request left
+   * "Uploading…" as the last thing on screen, and a library write our API
+   * refused attached the file anyway.
+   *
+   * The loading toast stays until the last file settles, then becomes the
+   * outcome, so there is always something on screen saying where it stands.
+   */
+  const uploadAndAttach = React.useCallback(async (files: MediaFile[]) => {
+    const uid = user?.uid
+    if (!uid || !workspaceId || files.length === 0) return
+
+    const toastId = toast.loading(tMedia('uploading', { count: files.length }))
+    const { getAuth: getAuthForUpload } = await import('firebase/auth')
+
+    const results = await Promise.allSettled(
+      files.map(async (mediaFile) => {
+        const authToken = await getAuthForUpload().currentUser?.getIdToken()
+        // The picker measured video length when the file was chosen, so the
+        // platform duration cap is enforceable from the doc alone afterwards —
+        // no download, no Cloud Task.
+        const durationSeconds = await resolveVideoDurationForUpload(
+          mediaFile.file,
+          mediaFile.durationSeconds
+        )
+        return uploadAndRegisterComposeMedia({
+          workspaceId,
+          file: mediaFile.file,
+          userId: uid,
+          authToken,
+          durationSeconds,
+          upload: (id, file, signal) => StorageService.uploadWorkspaceMedia(id, file, { signal }),
+        })
+      })
+    )
+
+    const uploaded: string[] = []
+    const failed: MediaFile[] = []
+    let timedOut = false
+    results.forEach((result, index) => {
+      const mediaFile = files[index]
+      if (result.status === 'fulfilled') {
+        uploaded.push(result.value)
+        URL.revokeObjectURL(mediaFile.preview)
+        return
+      }
+      failed.push(mediaFile)
+      if ((result.reason as { name?: unknown } | null)?.name === 'TimeoutError') timedOut = true
+      // Tiered by `reportClientFailure`: a deadline or a refusal from our own
+      // route is counted as `client_flow_failed`; only a failure nothing else
+      // explains — the storage PUT, our own code — files an `$exception`.
+      reportClientFailure(result.reason, 'compose_canvas.media_upload', {
+        mediaType: composeMediaTypeFor(mediaFile.file),
+        sizeBytes: mediaFile.file.size,
+      })
+    })
+
+    attachMediaUrls(uploaded)
+
+    if (failed.length === 0) {
+      toast.success(tMedia('uploaded', { count: uploaded.length }), { id: toastId })
+      return
+    }
+    toast.error(
+      timedOut
+        ? tMedia('uploadTimedOut', { count: failed.length })
+        : tMedia('uploadFailed', { count: failed.length }),
+      {
+        id: toastId,
+        // Stays until dismissed or retried: an error that fades on its own is
+        // the silent failure this replaces, just slower.
+        duration: Infinity,
+        description: uploaded.length > 0 ? tMedia('uploadPartial', { count: uploaded.length }) : undefined,
+        action: {
+          label: tMedia('retryUpload'),
+          onClick: () => { void uploadAndAttachRef.current(failed) },
+        },
+      }
+    )
+  }, [user?.uid, workspaceId, attachMediaUrls, tMedia])
+  uploadAndAttachRef.current = uploadAndAttach
+
+  const handleDocumentPaste = React.useCallback((e: ClipboardEvent) => {
     if (isReadOnly || !user?.uid || !workspaceId) return
     // Somebody nearer the target already claimed this paste. Nothing does today;
     // this is what stops the duplicate coming back if something does.
@@ -545,46 +677,8 @@ export function ComposeCanvas({
     }
     if (imageFiles.length === 0) return
     e.preventDefault()
-    try {
-      toast.info(`Uploading ${imageFiles.length} pasted image(s)...`)
-      const { getAuth: getAuthForUpload } = await import('firebase/auth')
-      const authForUpload = getAuthForUpload()
-      const uploadToken = await authForUpload.currentUser?.getIdToken()
-      const uploadPromises = imageFiles.map(async (mediaFile) => {
-        const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
-        await fetch(`/api/workspace/${workspaceId}/media`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${uploadToken}`,
-          },
-          body: JSON.stringify({
-            url: firebaseUrl,
-            name: mediaFile.file.name,
-            type: 'image',
-            size: mediaFile.file.size,
-            userId: user.uid,
-            tags: ['compose'],
-          })
-        })
-        URL.revokeObjectURL(mediaFile.preview)
-        return firebaseUrl
-      })
-      const uploadedUrls = await Promise.all(uploadPromises)
-      // Computed and persisted OUTSIDE the updater. React may run an updater
-      // during render, so a side effect inside one calls setState on ComposePage
-      // mid-render — the same defect the platform handlers had.
-      const updatedMediaUrls = [...keptMediaUrlsRef.current, ...uploadedUrls]
-      setKeptMediaUrls(updatedMediaUrls)
-      if (mode === 'compose' && onDraftUpdate && draftPost) {
-        onDraftUpdate({ content: { ...draftPost.content, mediaUrls: updatedMediaUrls } })
-      }
-      toast.success(`Uploaded ${uploadedUrls.length} pasted image(s)`)
-    } catch (error) {
-      reportHandledError(error, 'compose_canvas.paste_upload')
-      toast.error(tToasts('failedUploadMedia'))
-    }
-  }, [isReadOnly, user?.uid, workspaceId, mode, onDraftUpdate, draftPost, tToasts])
+    void uploadAndAttach(imageFiles)
+  }, [isReadOnly, user?.uid, workspaceId, uploadAndAttach])
 
   React.useEffect(() => {
     document.addEventListener('paste', handleDocumentPaste)
@@ -1499,118 +1593,22 @@ export function ComposeCanvas({
         open={mediaSelectionDialogOpen}
         onOpenChange={setMediaSelectionDialogOpen}
         onSelectMedia={async (newFiles) => {
-          const firebaseUrlsToAdd: string[] = []
-          const blobFilesToUpload: MediaFile[] = []
-          
-          // Separate workspace media (already have Firebase URLs) from local uploads (blob URLs)
-          newFiles.forEach(file => {
-            if (file.firebaseUrl) {
-              // Existing workspace media - add Firebase URL to keptMediaUrls
-              // Check if URL is already in keptMediaUrls
-              const isInKeptUrls = keptMediaUrls.includes(file.firebaseUrl)
-              
-              if (!isInKeptUrls) {
-                firebaseUrlsToAdd.push(file.firebaseUrl)
-              }
-            } else if (file.preview && file.preview.startsWith('blob:') && file.file) {
-              // New file from local computer (blob URL) - upload immediately to Firebase Storage
-              blobFilesToUpload.push(file)
-            }
-          })
-          
-          // Upload locally uploaded files immediately to Firebase Storage
-          // This ensures they behave exactly like workspace media
-          if (blobFilesToUpload.length > 0 && user?.uid && workspaceId) {
-            try {
-              toast.info(`Uploading ${blobFilesToUpload.length} media file(s)...`)
-
-              // Get auth token for media API calls
-              const { getAuth: getAuthForUpload } = await import('firebase/auth')
-              const authForUpload = getAuthForUpload()
-              const uploadToken = await authForUpload.currentUser?.getIdToken()
-
-              const uploadPromises = blobFilesToUpload.map(async (mediaFile) => {
-                // Upload to workspace media storage
-                const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
-
-                // Determine file type (matches workspace media schema: document, not pdf)
-                let fileType: 'image' | 'video' | 'document' | 'other' = 'other'
-                if (mediaFile.file.type.startsWith('image/')) {
-                  fileType = 'image'
-                } else if (mediaFile.file.type.startsWith('video/')) {
-                  fileType = 'video'
-                } else if (mediaFile.file.type === 'application/pdf' || mediaFile.file.name.toLowerCase().endsWith('.pdf')) {
-                  fileType = 'document'
-                }
-
-                // Save metadata to Firestore media collection. The picker
-                // measured video length when the file was chosen, so the
-                // platform duration cap is enforceable from the doc alone
-                // afterwards — no download, no Cloud Task.
-                const durationSeconds = await resolveVideoDurationForUpload(
-                  mediaFile.file,
-                  mediaFile.durationSeconds
-                )
-                await fetch(`/api/workspace/${workspaceId}/media`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${uploadToken}`,
-                  },
-                  body: JSON.stringify({
-                    url: firebaseUrl,
-                    name: mediaFile.file.name,
-                    type: fileType,
-                    size: mediaFile.file.size,
-                    userId: user.uid,
-                    tags: ['compose'], // Tag media from compose page
-                    durationSeconds,
-                  })
-                })
-
-                // Revoke blob URL to free memory
-                URL.revokeObjectURL(mediaFile.preview)
-
-                return firebaseUrl
-              })
-              
-              const uploadedUrls = await Promise.all(uploadPromises)
-              
-              // Add uploaded Firebase URLs to keptMediaUrls (same as workspace media)
-              firebaseUrlsToAdd.push(...uploadedUrls)
-              
-              toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
-            } catch (error) {
-              reportHandledError(error, 'compose_canvas.media_file_upload');
-              toast.error(tToasts('failedUploadMedia'))
-              // Don't add files if upload failed
-              return
-            }
-          }
-          
-          // Add Firebase URLs to keptMediaUrls (for drag-and-drop)
-          // Now all media (workspace + locally uploaded) are Firebase URLs
-          if (firebaseUrlsToAdd.length > 0) {
-            setKeptMediaUrls(prev => [...prev, ...firebaseUrlsToAdd])
-            
-            // Update draft with Firebase URLs
-            if (mode === 'compose' && onDraftUpdate && draftPost) {
-              const updatedMediaUrls = [...keptMediaUrls, ...firebaseUrlsToAdd].filter(url => 
-                !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
-              )
-              onDraftUpdate({ 
-                content: { 
-                  ...draftPost.content, 
-                  mediaUrls: updatedMediaUrls
-                } 
-              })
-            }
-          }
+          // Library picks are already hosted and attach straight away; local
+          // files attach as each upload lands. They used to wait on each other,
+          // so one failed upload dropped every library pick with it.
+          attachMediaUrls(
+            newFiles.flatMap((file) => (file.firebaseUrl ? [file.firebaseUrl] : []))
+          )
+          await uploadAndAttach(
+            newFiles.filter(
+              (file) => !file.firebaseUrl && file.preview?.startsWith('blob:') && file.file
+            )
+          )
         }}
         workspaceId={workspaceId}
         selectedPlatforms={editPlatforms}
         socialAccounts={socialAccounts}
-        existingMediaFiles={[]}
+        attachedMediaTypes={attachedTypesForPicker}
         acceptTypes={COMPOSE_ACCEPT_TYPES}
       />
 

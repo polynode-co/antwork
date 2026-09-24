@@ -112,6 +112,23 @@ export function shortsMaxDurationSeconds(platform: string): number | undefined {
 }
 
 /**
+ * Whether a post for this platform must carry text.
+ *
+ * True everywhere except the platforms listed in `captionOptional`. TikTok is
+ * there because its Content Posting API marks `post_info.title` as optional —
+ * "If not specified, the ticket post will not have any captions"
+ * (developers.tiktok.com/doc/content-posting-api-reference-direct-post). We
+ * required text anyway, and on 2026-09-17 a user with a video attached and an
+ * audience chosen could not publish because the one thing left was a caption
+ * TikTok never asked for.
+ *
+ * Unknown platforms stay required: refusing an empty post is the safe default.
+ */
+export function isTextRequired(platform: string): boolean {
+  return !(rules.captionOptional as string[]).includes(platform.toLowerCase());
+}
+
+/**
  * Still images `adaptImageForPlatform` can actually transcode — that is, the
  * formats sharp can DECODE, intersected with what we let people upload.
  *

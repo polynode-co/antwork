@@ -45,7 +45,12 @@ interface UploadMediaModalProps {
   workspaceId: string
   selectedPlatforms: string[]
   socialAccounts: Array<{ id: string; platform: string }>
-  existingMediaFiles: MediaFile[]
+  /**
+   * What the post already carries, so a platform's per-post limits count it.
+   * Compose passed `[]` here, which let a second video through the picker on a
+   * TikTok post that already had its one.
+   */
+  attachedMediaTypes: MediaType[]
   acceptTypes?: string
 }
 
@@ -124,7 +129,7 @@ export function UploadMediaModal({
   workspaceId,
   selectedPlatforms,
   socialAccounts,
-  existingMediaFiles,
+  attachedMediaTypes,
   acceptTypes,
 }: UploadMediaModalProps) {
   const t = useTranslations('mediaSelection')
@@ -295,11 +300,8 @@ export function UploadMediaModal({
   }, [selectedPlatforms, socialAccounts])
 
   const existingForValidation = useMemo<Array<{ type: MediaType }>>(
-    () =>
-      existingMediaFiles.map((f) => ({
-        type: (f.type === 'pdf' ? 'document' : f.type) as MediaType,
-      })),
-    [existingMediaFiles]
+    () => attachedMediaTypes.map((type) => ({ type })),
+    [attachedMediaTypes]
   )
 
   /**

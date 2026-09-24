@@ -4298,7 +4298,13 @@
         "orPaste": "or paste {shortcut}",
         "scheduledReadOnly": "This post is scheduled, so it's read-only.",
         "unscheduleToEdit": "Unschedule to edit",
-        "unscheduling": "Unscheduling…"
+        "unscheduling": "Unscheduling…",
+        "uploading": "Uploading {count, plural, one {# file} other {# files}}…",
+        "uploaded": "Uploaded {count, plural, one {# file} other {# files}}",
+        "uploadFailed": "{count, plural, one {A file couldn't be uploaded, so it wasn't attached.} other {# files couldn't be uploaded, so they weren't attached.}}",
+        "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't attached.} other {# uploads stopped responding, so those files weren't attached.}}",
+        "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
+        "retryUpload": "Retry"
       },
       "aiHint": {
         "notConnected": {

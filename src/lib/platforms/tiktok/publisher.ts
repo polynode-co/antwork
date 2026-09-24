@@ -250,7 +250,10 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
           total_chunk_count: 1, // Single upload, not chunked
         },
         post_info: {
-          title: postText, // capped at 2200 by assertTextValidForPlatform above
+          // Capped at 2200 by assertTextValidForPlatform above. Optional in
+          // TikTok's API, so an empty caption is omitted rather than sent as
+          // "" — "if not specified, the post will not have any captions".
+          ...(postText ? { title: postText } : {}),
           privacy_level: privacyLevel,
           disable_duet: disableDuet,
           disable_comment: disableComment,

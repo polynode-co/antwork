@@ -1,5 +1,6 @@
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage, auth } from '@/lib/firebase';
+import { apiResponseError } from '@/lib/client-failure';
 
 /**
  * Client-side storage access.
@@ -46,12 +47,14 @@ export class StorageService {
   private static async uploadViaSignedUrl(
     workspaceId: string,
     file: File,
-    kind: 'media' | 'logo'
+    kind: 'media' | 'logo',
+    signal?: AbortSignal
   ): Promise<string> {
     const contentType = file.type || 'application/octet-stream';
 
     const res = await fetch('/api/media/upload-url', {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json', ...(await this.authHeader()) },
       body: JSON.stringify({
         workspaceId,
@@ -63,10 +66,10 @@ export class StorageService {
     });
 
     if (!res.ok) {
-      // error-reporting: log-only — the body of a non-OK response may not be JSON;
-      // the empty object feeds the message fallback below
-      const detail = await res.json().catch(() => ({}));
-      throw new Error(detail.error || `Failed to authorize upload (${res.status})`);
+      // Our own route's verdict (too large, wrong type, not a member): typed so
+      // `reportClientFailure` counts it instead of re-filing what the route
+      // already decided.
+      throw await apiResponseError(res, `Failed to authorize upload (${res.status})`);
     }
 
     const authorization = await res.json();
@@ -79,6 +82,7 @@ export class StorageService {
     if (authorization.mode === 'proxy') {
       const posted = await fetch(authorization.uploadPath, {
         method: 'POST',
+        signal,
         headers: {
           'Content-Type': contentType,
           'x-workspace-id': workspaceId,
@@ -90,10 +94,7 @@ export class StorageService {
       });
 
       if (!posted.ok) {
-        // error-reporting: log-only — the body of a non-OK response may not be
-        // JSON; the empty object feeds the message fallback below
-        const detail = await posted.json().catch(() => ({}));
-        throw new Error(detail.error || `Upload failed (${posted.status})`);
+        throw await apiResponseError(posted, `Upload failed (${posted.status})`);
       }
 
       const { publicUrl } = await posted.json();
@@ -103,6 +104,7 @@ export class StorageService {
     // Content-Type is bound into the v4 signature — it must match exactly.
     const put = await fetch(authorization.uploadUrl, {
       method: 'PUT',
+      signal,
       headers: { 'Content-Type': contentType },
       body: file,
     });
@@ -189,9 +191,15 @@ export class StorageService {
    * Upload workspace media file
    * @param workspaceId The workspace ID
    * @param file The media file
+   * @param options.signal Aborts the upload — compose passes a size-scaled
+   *   timeout, because a fetch with no deadline can hang with no error at all
    * @returns The download URL of the uploaded file
    */
-  static async uploadWorkspaceMedia(workspaceId: string, file: File): Promise<string> {
-    return this.uploadViaSignedUrl(workspaceId, file, 'media');
+  static async uploadWorkspaceMedia(
+    workspaceId: string,
+    file: File,
+    options?: { signal?: AbortSignal }
+  ): Promise<string> {
+    return this.uploadViaSignedUrl(workspaceId, file, 'media', options?.signal);
   }
 }

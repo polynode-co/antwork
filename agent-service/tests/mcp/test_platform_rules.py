@@ -257,6 +257,11 @@ class TestTextRequired:
     def test_text_passes(self):
         assert rules.check_text_for_publish("linkedin", "hello") is None
 
+    @pytest.mark.parametrize("text", [None, "", "   "])
+    def test_tiktok_publishes_without_a_caption(self, text):
+        assert rules.check_text_for_publish("tiktok", text) is None
+        assert rules.check_text_for_publish("TikTok", text) is None
+
 
 class TestDerivedTitle:
     def test_youtube_long_post_warns_and_quotes_the_title(self):

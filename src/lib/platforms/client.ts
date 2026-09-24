@@ -14,6 +14,7 @@ export {
   PLATFORM_SPECS,
   getPlatformSpecs,
   shortsMaxDurationSeconds,
+  isTextRequired,
   isMediaTypeSupported,
   isFileSizeValid,
   isMediaCountValid,

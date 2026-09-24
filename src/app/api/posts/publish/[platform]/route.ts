@@ -19,6 +19,7 @@ import {
   isPreflightRejection,
   googleQuotaKind,
 } from '@/lib/platforms';
+import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -351,9 +352,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       );
     }
 
-    // Empty-text guard — every platform requires text.
+    // Empty-text guard, for the platforms that need a body. TikTok's caption
+    // is optional (see `isTextRequired`), so an empty one goes through.
     const postText = post.content?.text?.trim() || '';
-    if (!postText) {
+    if (!postText && isTextRequired(platform)) {
       const platformError: PlatformError = {
         status: 'failed',
         errorMessage: 'Post text is required',

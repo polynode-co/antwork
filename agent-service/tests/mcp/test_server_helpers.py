@@ -98,9 +98,17 @@ class TestPublishBlockers:
 
     def test_empty_text_blocks_before_media(self):
         blocker = server._publish_blockers(
-            {"platform": "tiktok", "text": "  ", "mediaUrls": []}
+            {"platform": "instagram", "text": "  ", "mediaUrls": []}
         )
         assert blocker["error"] == "text_required"
+
+    def test_tiktok_without_a_caption_is_blocked_only_by_its_video(self):
+        # The caption is optional on TikTok; the missing video is what's wrong.
+        blocker = server._publish_blockers(
+            {"platform": "tiktok", "text": "  ", "mediaUrls": []}
+        )
+        assert blocker is not None
+        assert blocker["error"] != "text_required"
 
 
 class TestPostAccountId:
