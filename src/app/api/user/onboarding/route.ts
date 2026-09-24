@@ -5,23 +5,26 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
+import { parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire';
 
 const adminDb = getAdminDb();
-
-type Outcome = 'completed' | 'skipped';
-const OUTCOMES: readonly Outcome[] = ['completed', 'skipped'];
 
 /**
  * POST /api/user/onboarding
  *
- * Closes out the post-signup setup sequence. Body: { outcome, stepsDone,
- * stepsSkipped }.
+ * Closes out the onboarding questionnaire. Body: `{ outcome: 'skipped' }`, or
+ * `{ outcome: 'completed', answers }` with the three answers — see
+ * `src/lib/onboarding-questionnaire.ts` for the shape and the allowed values.
  *
- * Stamps `onboardingCompletedAt` so the sequence never shows again, and emits
- * the analytics event from here rather than the browser: this is the step that
- * decides whether a signup ever becomes a user, and the browser is the least
- * reliable place to measure it — the project already lost `social_account_
- * connected` and `sign_up` to that exact mistake.
+ * Stamps `onboardingCompletedAt` so the questionnaire never shows again, and
+ * emits `onboarding_finished` from here rather than the browser: the project
+ * already lost `social_account_connected` and `sign_up` to browser-side
+ * capture, and these answers are the only self-reported acquisition data we
+ * have. They are set on the PostHog person too, which is where they live —
+ * nothing is written to Firestore but the stamp.
+ *
+ * `onboarding_finished` meant "connected an AI and an account" until
+ * 2026-09-24. From then it means "answered or skipped the questionnaire".
  */
 export async function POST(request: NextRequest) {
   try {
@@ -32,23 +35,22 @@ export async function POST(request: NextRequest) {
     const userId = authResult.userId;
 
     const body = await request.json().catch(() => {
-      // error-reporting: log-only — a missing or malformed body is not worth
-      // failing the call over. Every field below has a safe default, and the
-      // point of the request is the durable stamp, not its payload.
+      // error-reporting: log-only — a malformed body is answered with the 400
+      // below, and there is nothing further to learn from it.
       return {};
     });
-    const outcome: Outcome = OUTCOMES.includes(body?.outcome) ? body.outcome : 'skipped';
-    const stepsDone: string[] = Array.isArray(body?.stepsDone) ? body.stepsDone.slice(0, 8) : [];
-    const stepsSkipped: string[] = Array.isArray(body?.stepsSkipped)
-      ? body.stepsSkipped.slice(0, 8)
-      : [];
+
+    const skipped = body?.outcome === 'skipped';
+    const answers = skipped ? null : parseQuestionnaireAnswers(body?.answers);
+    if (!skipped && !answers) {
+      return NextResponse.json({ error: 'Invalid answers' }, { status: 400 });
+    }
 
     const userRef = adminDb.collection('users').doc(userId);
     const existing = (await userRef.get()).data();
 
-    // Idempotent: the sequence can be closed from more than one place (finish,
-    // skip, or navigating away), so only the first one counts. Re-stamping
-    // would move the date and emit a second event for the same signup.
+    // Idempotent: a double submit, or a second tab, must not move the date or
+    // emit a second event for the same account.
     if (existing?.onboardingCompletedAt) {
       return NextResponse.json({ success: true, alreadyRecorded: true });
     }
@@ -62,14 +64,34 @@ export async function POST(request: NextRequest) {
       { merge: true }
     );
 
-    await captureServer(userId, EVENTS.ONBOARDING_FINISHED, {
-      outcome,
-      steps_done: stepsDone,
-      steps_skipped: stepsSkipped,
-      steps_done_count: stepsDone.length,
-    });
+    const properties = answers
+      ? {
+          found_via: answers.foundVia,
+          found_via_other: answers.foundViaOther ?? null,
+          ai_tools: answers.aiTools,
+          active_socials: answers.activeSocials,
+        }
+      : {};
 
-    return NextResponse.json({ success: true, outcome });
+    await captureServer(
+      userId,
+      EVENTS.ONBOARDING_FINISHED,
+      { outcome: skipped ? 'skipped' : 'completed', ...properties },
+      // `setOnce` for the source: how someone found us does not change, and a
+      // later answer (from a second account on the same person) must not
+      // overwrite the first. The other two do change, so they are `set`.
+      answers
+        ? {
+            setOnce: {
+              found_via: answers.foundVia,
+              ...(answers.foundViaOther ? { found_via_other: answers.foundViaOther } : {}),
+            },
+            set: { ai_tools: answers.aiTools, active_socials: answers.activeSocials },
+          }
+        : undefined
+    );
+
+    return NextResponse.json({ success: true, outcome: skipped ? 'skipped' : 'completed' });
   } catch (error) {
     return serverErrorResponse(error, 'api.user.onboarding', {
       body: { error: 'Failed to record onboarding' },
