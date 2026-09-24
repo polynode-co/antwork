@@ -93,7 +93,7 @@ describe('the happy path', () => {
         id: 'post-1',
         accountId: 'acc-li',
         platform: 'linkedin',
-        status: 'queued',
+        status: 'accepted',
         reason: null,
         message: null,
       },
@@ -475,7 +475,7 @@ describe('unresolved accounts', () => {
     expect(res.status).toBe(202)
     expect(create.mock.calls[0][0].targets).toEqual(['acc-li'])
     // Caller order preserved, refusal included.
-    expect(json.posts.map((p: { status: string }) => p.status)).toEqual(['rejected', 'queued'])
+    expect(json.posts.map((p: { status: string }) => p.status)).toEqual(['rejected', 'accepted'])
     expect(json.posts[0].reason).toBe('account_unresolved')
   })
 })

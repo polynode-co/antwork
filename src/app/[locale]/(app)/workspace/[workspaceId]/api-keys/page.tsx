@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Check, Copy, KeyRound, Loader, Plus, Trash2 } from 'lucide-react'
+import { BookOpen, Check, Copy, KeyRound, Loader, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell, PageHeader, SectionHeading } from '@/components/ui/app-page'
+import { PageShell, SectionHeading } from '@/components/ui/app-page'
 import {
   Panel,
   PanelHeader,
@@ -39,6 +39,11 @@ import { cn } from '@/lib/utils'
  * for the mark, `AppEmptyState` for nothing-yet, `inputClass` / `labelClass`
  * for the form. The first version of this page reinvented all of them and read
  * as a different product.
+ *
+ * The frame is the one Media and Posts use: a full-width topbar (title, mono
+ * count chip, actions on the right) over a scrolling body, both on the same
+ * `px-4 sm:px-8` gutter. A centred `PageHeader` column made this the only
+ * setup page whose title did not sit where the others' do.
  *
  * **The secret is shown once and is not recoverable.** Only its hash is stored,
  * so there is no endpoint that could return it again and no amount of UI can
@@ -143,114 +148,139 @@ export default function ApiKeysPage() {
   const revoked = keys.filter(k => k.revokedAt)
 
   return (
-    <PageShell>
-      <PageHeader title={t('title')} description={t('subtitle')} />
-
-      <div className="flex flex-col gap-6 max-w-3xl pt-6">
-        {/* The one-time reveal. Ink-edged with the flame strip, which is the
-            app's loudest surface, because this is the only moment the secret
-            exists anywhere outside the reader's clipboard. */}
-        {revealed && (
-          <div className={firmPanelClass('shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden')}>
-            <div className={dialogAccentStrip} />
-            <div className="flex flex-col gap-3 p-5">
-              <SectionHeading
-                eyebrow={t('reveal.eyebrow')}
-                title={t('reveal.title', { name: revealed.name })}
-                description={t('reveal.body')}
-              />
-              <div className="flex items-center gap-2">
-                <code className={readoutClass('flex-1 font-mono text-[12.5px] break-all')}>
-                  {revealed.token}
-                </code>
-                <RaisedButton onClick={copy} variant="neutral" className="shrink-0">
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  {copied ? t('reveal.copied') : t('reveal.copy')}
-                </RaisedButton>
-              </div>
-              <button
-                onClick={() => setRevealed(null)}
-                className="self-start font-sans text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
-              >
-                {t('reveal.dismiss')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <Panel>
-          <PanelHeader title={t('create.title')} />
-          <div className="flex flex-col gap-3 p-4">
-            <p className="font-sans text-[12.5px] leading-[1.55] text-ink-muted">
-              {t('create.body')}{' '}
-              <Link href="/docs/api" className="text-ink underline underline-offset-2">
-                {t('create.docsLink')}
-              </Link>
-            </p>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="api-key-name" className={labelClass}>
-                {t('create.label')}
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="api-key-name"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && void create()}
-                  placeholder={t('create.placeholder')}
-                  maxLength={60}
-                  className={inputClass}
-                />
-                <RaisedButton
-                  onClick={() => void create()}
-                  disabled={creating || !name.trim()}
-                  className="shrink-0"
-                >
-                  {creating ? (
-                    <Loader className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Plus className="w-4 h-4" />
-                  )}
-                  {t('create.button')}
-                </RaisedButton>
-              </div>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel>
-          <PanelHeader title={t('list.active')} count={active.length || undefined} />
-          {active.length === 0 ? (
-            <AppEmptyState
-              icon={KeyRound}
-              title={t('list.emptyTitle')}
-              description={t('list.emptyBody')}
-            />
-          ) : (
-            <ul>
-              {active.map(key => (
-                <KeyRow
-                  key={key.keyId}
-                  row={key}
-                  busy={busyKeyId === key.keyId}
-                  onRevoke={() => revoke(key)}
-                  t={t}
-                />
-              ))}
-            </ul>
+    <PageShell bleed>
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[18px] border-b border-[#D8D3C9]">
+        <div className="flex items-center gap-3">
+          <h1 className="font-sans font-semibold text-[22px] leading-[1.15] tracking-[-0.015em] text-ink">
+            {t('title')}
+          </h1>
+          {keys.length > 0 && (
+            <span className="px-2 py-[5px] bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[10px] font-semibold tracking-[0.09em] text-ink-muted">
+              {revoked.length > 0
+                ? t('countChipWithRevoked', { active: active.length, revoked: revoked.length })
+                : t('countChip', { active: active.length })}
+            </span>
           )}
-        </Panel>
+        </div>
 
-        {revoked.length > 0 && (
+        <Link
+          href="/docs/api"
+          className="inline-flex items-center gap-2 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
+        >
+          <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
+          {t('docs')}
+        </Link>
+      </header>
+
+      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8">
+        <div className="flex flex-col gap-6 max-w-3xl pt-6">
+          <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
+            {t('subtitle')}
+          </p>
+
+          {/* The one-time reveal. Ink-edged with the flame strip, which is the
+              app's loudest surface, because this is the only moment the secret
+              exists anywhere outside the reader's clipboard. */}
+          {revealed && (
+            <div className={firmPanelClass('shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden')}>
+              <div className={dialogAccentStrip} />
+              <div className="flex flex-col gap-3 p-5">
+                <SectionHeading
+                  eyebrow={t('reveal.eyebrow')}
+                  title={t('reveal.title', { name: revealed.name })}
+                  description={t('reveal.body')}
+                />
+                <div className="flex items-center gap-2">
+                  <code className={readoutClass('flex-1 font-mono text-[12.5px] break-all')}>
+                    {revealed.token}
+                  </code>
+                  <RaisedButton onClick={copy} variant="neutral" className="shrink-0">
+                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    {copied ? t('reveal.copied') : t('reveal.copy')}
+                  </RaisedButton>
+                </div>
+                <button
+                  onClick={() => setRevealed(null)}
+                  className="self-start font-sans text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
+                >
+                  {t('reveal.dismiss')}
+                </button>
+              </div>
+            </div>
+          )}
+
           <Panel>
-            <PanelHeader title={t('list.revoked')} count={revoked.length} />
-            <ul>
-              {revoked.map(key => (
-                <KeyRow key={key.keyId} row={key} busy={false} t={t} />
-              ))}
-            </ul>
+            <PanelHeader title={t('create.title')} />
+            <div className="flex flex-col gap-3 p-4">
+              <p className="font-sans text-[12.5px] leading-[1.55] text-ink-muted">
+                {t('create.body')}
+              </p>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="api-key-name" className={labelClass}>
+                  {t('create.label')}
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="api-key-name"
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && void create()}
+                    placeholder={t('create.placeholder')}
+                    maxLength={60}
+                    className={inputClass}
+                  />
+                  <RaisedButton
+                    variant="primary"
+                    onClick={() => void create()}
+                    disabled={creating || !name.trim()}
+                    className="shrink-0 gap-2 px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold"
+                  >
+                    {creating ? (
+                      <Loader className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5" />
+                    )}
+                    {t('create.button')}
+                  </RaisedButton>
+                </div>
+              </div>
+            </div>
           </Panel>
-        )}
+
+          <Panel>
+            <PanelHeader title={t('list.active')} count={active.length || undefined} />
+            {active.length === 0 ? (
+              <AppEmptyState
+                icon={KeyRound}
+                title={t('list.emptyTitle')}
+                description={t('list.emptyBody')}
+              />
+            ) : (
+              <ul>
+                {active.map(key => (
+                  <KeyRow
+                    key={key.keyId}
+                    row={key}
+                    busy={busyKeyId === key.keyId}
+                    onRevoke={() => revoke(key)}
+                    t={t}
+                  />
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          {revoked.length > 0 && (
+            <Panel>
+              <PanelHeader title={t('list.revoked')} count={revoked.length} />
+              <ul>
+                {revoked.map(key => (
+                  <KeyRow key={key.keyId} row={key} busy={false} t={t} />
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
       </div>
     </PageShell>
   )

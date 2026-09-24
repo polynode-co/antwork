@@ -155,7 +155,7 @@ export default async function ApiDocsPage({
       "id": "pQ7x...",
       "accountId": "acc_linkedin",
       "platform": "linkedin",
-      "status": "queued",
+      "status": "accepted",
       "reason": null,
       "message": null
     },
@@ -174,7 +174,7 @@ export default async function ApiDocsPage({
           <List
             marker="chevron"
             items={[
-              renderInlineCode(t('create.statuses.queued')),
+              renderInlineCode(t('create.statuses.accepted')),
               renderInlineCode(t('create.statuses.rejected')),
               renderInlineCode(t('create.statuses.failed')),
             ]}

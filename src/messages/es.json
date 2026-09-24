@@ -8561,7 +8561,7 @@
       "responseBody": "La respuesta es `202 Accepted`, nunca `200`. Nada se publica dentro de la petición: la publicación se encola y un worker la envía, así que la respuesta dice qué se ha aceptado, no qué se ha publicado.",
       "statusTitle": "Qué significa cada estado",
       "statuses": {
-        "queued": "`queued` — aceptada y programada. Consulta el id para ver qué pasa.",
+        "accepted": "`accepted` — creada y programada (o guardada, si es un borrador). Consulta el id para ver qué pasa.",
         "rejected": "`rejected` — rechazada antes de escribir nada. No existe; corrige `reason` y vuelve a enviar.",
         "failed": "`failed` — se creó pero no se pudo programar. Existe y no va a salir."
       },
@@ -8654,6 +8654,9 @@
   "apiKeys": {
     "title": "Claves de API",
     "subtitle": "Claves para llamar a la API REST de Antwork desde tu propio servidor. Pertenecen a tu cuenta, no a un espacio de trabajo, y alcanzan todo lo que alcanza tu cuenta.",
+    "docs": "Referencia de la API",
+    "countChip": "{active, plural, one {# ACTIVA} other {# ACTIVAS}}",
+    "countChipWithRevoked": "{active, plural, one {# ACTIVA} other {# ACTIVAS}} · {revoked, plural, one {# REVOCADA} other {# REVOCADAS}}",
     "loadFailed": "No se han podido cargar tus claves de API.",
     "createFailed": "No se ha podido crear la clave.",
     "revokeFailed": "No se ha podido revocar la clave.",
@@ -8669,7 +8672,6 @@
     "create": {
       "title": "Crear una clave",
       "body": "Ponle el nombre de lo que la va a usar, para que después sea obvio cuál revocar.",
-      "docsLink": "Ver la referencia de la API",
       "label": "Nombre",
       "placeholder": "Servidor de producción",
       "button": "Crear clave"

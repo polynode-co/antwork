@@ -360,10 +360,13 @@ export async function POST(request: NextRequest) {
       id: p.postId ?? null,
       accountId: p.accountId,
       platform: p.platform,
-      // `queued` — accepted, and a Cloud Task exists (or it is a draft).
+      // `accepted` — written, and a Cloud Task exists (or it is a draft).
       // `rejected` — refused before anything was written.
       // `failed` — written, but could not be dispatched.
-      status: p.status,
+      //
+      // Internally the first is `queued`, but a draft is queued for nothing,
+      // and an integrator reading `queued` on one assumes it will publish.
+      status: p.status === 'queued' ? ('accepted' as const) : p.status,
       reason: p.reason ?? null,
       message: p.error ?? null,
     }));

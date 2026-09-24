@@ -8561,7 +8561,7 @@
       "responseBody": "The answer is `202 Accepted`, never `200`. Nothing publishes inside the request: a post is queued and a worker sends it, so the response tells you what was accepted rather than what was published.",
       "statusTitle": "What each target status means",
       "statuses": {
-        "queued": "`queued` — accepted, and scheduled. Poll the id to see what happened.",
+        "accepted": "`accepted` — written, and scheduled (or saved, for a draft). Poll the id to see what happened.",
         "rejected": "`rejected` — refused before anything was written. Nothing exists; fix `reason` and send again.",
         "failed": "`failed` — the post was created but could not be scheduled. It exists and will not go out."
       },
@@ -8654,6 +8654,9 @@
   "apiKeys": {
     "title": "API keys",
     "subtitle": "Keys for calling the Antwork REST API from your own server. They belong to your account, not to one workspace, and reach everything your account reaches.",
+    "docs": "API reference",
+    "countChip": "{active} ACTIVE",
+    "countChipWithRevoked": "{active} ACTIVE · {revoked} REVOKED",
     "loadFailed": "Could not load your API keys.",
     "createFailed": "Could not create the key.",
     "revokeFailed": "Could not revoke the key.",
@@ -8669,7 +8672,6 @@
     "create": {
       "title": "Create a key",
       "body": "Name it after the thing that will use it, so revoking the right one later is obvious.",
-      "docsLink": "Read the API reference",
       "label": "Name",
       "placeholder": "Production server",
       "button": "Create key"
