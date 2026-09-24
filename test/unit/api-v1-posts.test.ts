@@ -479,3 +479,33 @@ describe('unresolved accounts', () => {
     expect(json.posts[0].reason).toBe('account_unresolved')
   })
 })
+
+describe('platforms the API does not publish to', () => {
+  const tiktok = { ref: 'acc-tt', accountId: 'acc-tt', platform: 'tiktok', label: 'Iker' }
+  const linkedin = { ref: 'acc-li', accountId: 'acc-li', platform: 'linkedin', label: 'Iker' }
+
+  it('refuses a TikTok account instead of accepting a post that cannot publish', async () => {
+    // TikTok needs a privacy level the API has no field for, so a `202` here
+    // was a promise the publisher was certain to break.
+    resolve.mockResolvedValue(new Map([['acc-tt', tiktok]]))
+
+    const res = await post({ accounts: ['acc-tt'], text: 'hi' })
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.error.code).toBe('platform_not_available')
+    expect(json.posts[0]).toMatchObject({ accountId: 'acc-tt', platform: 'tiktok', reason: 'platform_not_available' })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('lets the LinkedIn target through beside it', async () => {
+    resolve.mockResolvedValue(new Map([['acc-tt', tiktok], ['acc-li', linkedin]]))
+
+    const res = await post({ accounts: ['acc-tt', 'acc-li'], text: 'hi', draft: true })
+    const json = await res.json()
+
+    expect(res.status).toBe(202)
+    expect(create.mock.calls[0][0].targets).toEqual(['acc-li'])
+    expect(json.posts.map((p: { reason: string | null }) => p.reason)).toEqual(['platform_not_available', null])
+  })
+})

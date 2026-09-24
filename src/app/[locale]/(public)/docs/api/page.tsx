@@ -18,9 +18,16 @@ import {
 } from '@/components/docs/docs-page-layout'
 import { API_KEY_SCOPES } from '@/lib/api-keys/types'
 import { BURST_PER_MINUTE, DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit'
-import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants'
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  MAX_TARGETS_PER_REQUEST,
+  POST_STATUSES,
+} from '@/lib/api-v1/constants'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
 import { PLATFORM_OPTIONS } from '@/lib/platforms/common/platform-options'
+import { getPlatformDisplayName } from '@/lib/platform-utils'
+import { DOCUMENTED_ERROR_CODES, DOCUMENTED_REJECTION_REASONS } from '@/lib/api-v1/documented-codes'
 
 /**
  * The REST API reference.
@@ -38,6 +45,12 @@ import { PLATFORM_OPTIONS } from '@/lib/platforms/common/platform-options'
  *
  * Request and response bodies are `Pre` blocks of literal JSON rather than
  * translated strings. They are code, and a translated `curl` is a broken one.
+ *
+ * The platforms the API publishes to are named from `PLATFORM_OPTIONS` too,
+ * which is the list the create route gates on. The error-code and rejection-
+ * reason tables are written out, but `api-docs-sync.test.ts` reads the route
+ * sources and fails when the code emits a code this page does not describe, or
+ * the page describes one the code no longer emits.
  */
 
 export const revalidate = 3600
@@ -80,6 +93,37 @@ export default async function ApiDocsPage({
 
   const daily = DAILY_CALL_LIMIT.toLocaleString(nf)
   const burst = String(BURST_PER_MINUTE)
+  const platformNames = Object.keys(PLATFORM_OPTIONS).map(getPlatformDisplayName)
+  const platforms =
+    platformNames.length > 1
+      ? `${platformNames.slice(0, -1).join(', ')} ${t('platformsAnd')} ${platformNames.at(-1)}`
+      : platformNames.join('')
+
+  const fieldRows = (
+    [
+      'accounts',
+      'text',
+      'texts',
+      'media',
+      'scheduledFor',
+      'draft',
+      'options',
+      'workspaceId',
+      'campaignId',
+    ] as const
+  ).map(field => ({
+    name: field,
+    desc: t(`create.fields.${field}`, {
+      count: String(MAX_TARGETS_PER_REQUEST),
+      days: String(MAX_SCHEDULE_DAYS),
+    }),
+  }))
+
+  const codeRows = DOCUMENTED_ERROR_CODES.map(code => ({ name: code, desc: t(`errors.codes.${code}`) }))
+  const reasonRows = DOCUMENTED_REJECTION_REASONS.map(reason => ({
+    name: reason,
+    desc: t(`errors.reasons.${reason}`),
+  }))
 
   const scopeRows = API_KEY_SCOPES.map(scope => ({
     name: scope,
@@ -145,6 +189,12 @@ export default async function ApiDocsPage({
     "text": "Shipped the API today.",
     "scheduledFor": "2026-10-01T09:00:00Z"
   }'`}</Pre>
+          <Sub>{t('create.fieldsTitle')}</Sub>
+          <ToolTable
+            rows={fieldRows}
+            headers={{ name: t('create.fieldHeaders.name'), desc: t('create.fieldHeaders.desc') }}
+          />
+          <Callout>{renderInlineCode(t('create.platformCallout', { platforms }))}</Callout>
           <P>{renderInlineCode(t('create.responseBody'))}</P>
           <Pre label="202 Accepted">{`{
   "object": "post_batch",
@@ -182,17 +232,6 @@ export default async function ApiDocsPage({
           <Callout>{renderInlineCode(t('create.partialCallout'))}</Callout>
           <Sub>{t('create.scheduleTitle')}</Sub>
           <P>{renderInlineCode(t('create.scheduleBody', { days: String(MAX_SCHEDULE_DAYS) }))}</P>
-          <List
-            marker="chevron"
-            items={[
-              renderInlineCode(t('create.draftNote')),
-              renderInlineCode(
-                t('create.targetsNote', { count: String(MAX_TARGETS_PER_REQUEST) }),
-              ),
-              renderInlineCode(t('create.textsNote')),
-              renderInlineCode(t('create.mediaNote')),
-            ]}
-          />
         </>
       ),
     },
@@ -222,8 +261,18 @@ export default async function ApiDocsPage({
   "updatedAt": "2026-10-01T09:00:04.000Z"
 }`}</Pre>
           <P>{renderInlineCode(t('poll.errorBody'))}</P>
+          <P>{renderInlineCode(t('poll.notFoundBody'))}</P>
+          <Sub>{t('poll.statusTitle')}</Sub>
+          <List
+            marker="chevron"
+            items={POST_STATUSES.map(status => renderInlineCode(t(`poll.statuses.${status}`)))}
+          />
           <Sub>{t('poll.listTitle')}</Sub>
-          <P>{renderInlineCode(t('poll.listBody'))}</P>
+          <P>
+            {renderInlineCode(
+              t('poll.listBody', { max: String(MAX_PAGE_SIZE), default: String(DEFAULT_PAGE_SIZE) }),
+            )}
+          </P>
           <Pre label="GET /v1/posts">{`curl "${BASE_URL}/posts?status=scheduled&limit=25" \\
   -H "Authorization: Bearer $ANTWORK_API_KEY"
 
@@ -256,6 +305,7 @@ export default async function ApiDocsPage({
   ]
 }`}</Pre>
           <P>{renderInlineCode(t('accounts.filterBody'))}</P>
+          <P>{renderInlineCode(t('accounts.platformNote', { platforms }))}</P>
           <Callout>{renderInlineCode(t('accounts.healthCallout'))}</Callout>
         </>
       ),
@@ -354,6 +404,18 @@ Retry-After: 37`}</Pre>
             headers={{ name: t('errors.headers.name'), desc: t('errors.headers.desc') }}
           />
           <P>{renderInlineCode(t('errors.codeBody'))}</P>
+          <Sub>{t('errors.codesTitle')}</Sub>
+          <ToolTable
+            rows={codeRows}
+            headers={{ name: t('errors.codeHeaders.name'), desc: t('errors.codeHeaders.desc') }}
+          />
+          <P>{renderInlineCode(t('errors.codesBody'))}</P>
+          <Sub>{t('errors.reasonsTitle')}</Sub>
+          <P>{renderInlineCode(t('errors.reasonsBody'))}</P>
+          <ToolTable
+            rows={reasonRows}
+            headers={{ name: t('errors.codeHeaders.name'), desc: t('errors.codeHeaders.desc') }}
+          />
         </>
       ),
     },

@@ -8528,11 +8528,11 @@
   "docsApi": {
     "meta": {
       "title": "REST API",
-      "description": "Post to your connected social accounts from your own server. API keys, one endpoint to create, one to poll. LinkedIn and X."
+      "description": "Post to your LinkedIn and X accounts from your own server with an API key. Create, schedule, check, list and delete posts, and list connected accounts."
     },
     "hero": {
       "title": "REST API",
-      "subtitle": "Create posts on your connected accounts from a server, with an API key. One endpoint creates, one endpoint tells you what happened.",
+      "subtitle": "Create, schedule and track posts on your connected LinkedIn and X accounts from a server, with an API key. Five endpoints: create, check, list and delete posts, and list accounts.",
       "docsCrumb": "Docs",
       "copy": "Copy",
       "copied": "Copied"
@@ -8553,16 +8553,16 @@
       "formatBody": "Keys look like `ak_<id>_<secret>`. The `<id>` half is public and identifies the key in your settings; the secret half is the part that must never reach a repository, a log or a browser.",
       "callout": "A revoked key stops working immediately on every server except one that used it in the last minute, which keeps a short cache. Revoke and rotate rather than waiting.",
       "scopesTitle": "Scopes",
-      "scopesBody": "A key carries scopes. `write`, `publish` and `media` each imply `read`. `write` and `publish` are separate rather than nested: creating a draft needs `write`, and creating a post that will actually go out needs `publish`. A key granted only `publish` can send but not draft, which is a deliberate shape for a key that exists to deliver content authored elsewhere.",
+      "scopesBody": "A key carries scopes. `write`, `publish` and `media` each imply `read`. `write` and `publish` are separate rather than nested: creating a draft needs `write`, and creating a post that will actually go out needs `publish`. Keys created from settings carry all four scopes; there is no way to narrow a key there yet.",
       "scopeHeaders": {
         "name": "Scope",
         "desc": "Allows"
       },
       "scopes": {
         "read": "Read posts and connected accounts.",
-        "write": "Create drafts, and change posts.",
+        "write": "Create drafts, and delete or cancel posts.",
         "publish": "Create a post that will actually go out, now or on a schedule. Sufficient on its own.",
-        "media": "Attach and manage media."
+        "media": "Reserved for media endpoints. No endpoint checks it yet, so granting it changes nothing today."
       }
     },
     "create": {
@@ -8577,24 +8577,46 @@
       },
       "partialCallout": "A target fails alone. One account over its character limit does not cancel the others, so a `202` can contain rejections. Read every entry in `posts`, not just the status code. Only when nothing at all was accepted is the answer a `400`, and the array still ships with it.",
       "scheduleTitle": "Scheduling",
-      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule, at most {days} days ahead — the queue behind this will not accept a task further out, and the error names the latest time it will take.",
-      "draftNote": "`draft: true` creates a draft and sends nothing. It needs only the `write` scope.",
-      "targetsNote": "At most {count} accounts in one request.",
-      "textsNote": "`texts` overrides the shared `text` per account, keyed by account id. Use it when one platform needs a shorter version.",
-      "mediaNote": "`media` takes Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached; an external URL is refused with `media_not_hosted` rather than accepted and then failed at publish time. Uploading through the API is not available yet."
+      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule, at most {days} days ahead. The queue behind this will not accept a task further out, and the error names the latest time it will take. A time in the past is refused with `scheduled_for_in_past`.",
+      "fieldsTitle": "Request body",
+      "fieldHeaders": {
+        "name": "Field",
+        "desc": "Meaning"
+      },
+      "fields": {
+        "accounts": "Required. Account ids from `GET /api/v1/accounts`, at most {count}. One post is created per account.",
+        "text": "The post text, used for every account that has no entry in `texts`.",
+        "texts": "Per-account text, keyed by account id. Overrides `text` for that account. Use it when one platform needs a shorter version.",
+        "media": "Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached; an external URL is refused with `media_not_hosted` rather than accepted and then failed at publish time. Uploading through the API is not available yet.",
+        "scheduledFor": "ISO 8601 time to publish at, at most {days} days ahead. Omit it to publish immediately.",
+        "draft": "`true` creates a draft and sends nothing, and needs only the `write` scope. Anything else creates a post that will go out, which needs `publish`.",
+        "options": "Platform-specific settings, keyed by platform. See Platform options.",
+        "workspaceId": "The workspace to post from. Required only when you own more than one workspace: without it the request is refused with `workspace_required`. Every account must belong to it.",
+        "campaignId": "Groups the posts under one id. Set for you when more than one account is accepted; pass an existing id to add these posts to that group."
+      },
+      "platformCallout": "The API publishes to {platforms} accounts. An account on any other platform is refused on its own with `platform_not_available`, and the rest of the request goes ahead. `GET /api/v1/accounts` lists every connected account, so check `platform` before sending."
     },
     "poll": {
       "title": "Checking a post",
       "intro": "The create call returns ids; this is where you learn what became of them. Poll rather than waiting on the create request, which returns long before the platform has answered.",
       "errorBody": "Once it has gone out, `publishedUrl` and `platformPostId` are filled in. If it failed, `error.message` says what the platform said and `error.advice` says what to do about it.",
       "listTitle": "Listing posts",
-      "listBody": "`GET /api/v1/posts` is the recovery path: the only other way to reach a post is an id the create call returned once. Newest first, scoped to your key. Optional `status` filter, `limit` up to 100, and `cursor` from the previous page's `nextCursor`. A null `nextCursor` means there are no more."
+      "listBody": "`GET /api/v1/posts` is the recovery path: the only other way to reach a post is an id the create call returned once. Newest first, across every workspace you own. Optional `status` filter (one of the four above), `limit` from 1 to {max} (default {default}), and `cursor` from the previous page's `nextCursor`. A null `nextCursor` means there are no more.",
+      "statusTitle": "Post statuses",
+      "statuses": {
+        "draft": "`draft` — saved, not scheduled. It will not go out.",
+        "scheduled": "`scheduled` — waiting for its time, or being sent right now.",
+        "published": "`published` — live on the platform. `publishedUrl` and `platformPostId` are set.",
+        "failed": "`failed` — did not go out. `error` says why."
+      },
+      "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope."
     },
     "accounts": {
       "title": "Listing accounts",
       "intro": "The first call any integration makes, because creating a post takes account ids and there is no other way to learn them.",
       "filterBody": "Narrow with `?workspaceId=` or `?platform=`.",
-      "healthCallout": "`tokenHealth` is worth reading before you post. A connection that needs reauthorising fails at publish time, which may be days after the request that scheduled it."
+      "healthCallout": "`tokenHealth` is worth reading before you post. A connection that needs reauthorising fails at publish time, which may be days after the request that scheduled it.",
+      "platformNote": "The list includes every connected account, including platforms the API cannot post to yet. Only {platforms} accounts can be used in `accounts` when creating a post."
     },
     "options": {
       "title": "Platform options",
@@ -8632,13 +8654,65 @@
         "desc": "Means"
       },
       "types": {
-        "authentication_error": "The key is missing, malformed, unknown or revoked. Always `401`, and deliberately never says which.",
+        "authentication_error": "The key is missing, malformed, unknown or revoked. Always `401`; `code` says which.",
         "permission_error": "The key is valid but lacks the scope, or the account behind it has no active subscription. `403`.",
         "invalid_request_error": "Something about the request is wrong. `400`, or `404` for a post that does not exist on your account.",
         "rate_limit_error": "A ceiling was reached. `429`, with `Retry-After`.",
         "api_error": "Something broke on our side. `500`. Safe to retry with the same idempotency key."
       },
-      "codeBody": "Branch on `code`, never on `message`. The codes are part of the contract; the sentences are not."
+      "codeBody": "Branch on `code`, never on `message`. The codes are part of the contract; the sentences are not.",
+      "codesTitle": "Error codes",
+      "codeHeaders": {
+        "name": "Code",
+        "desc": "Status and meaning"
+      },
+      "codesBody": "When no account in a create request is accepted, the answer is a `400` whose `code` is the first account's rejection reason (see the next table), with the full `posts` array beside it.",
+      "codes": {
+        "api_key_missing": "`401` — no `Authorization: Bearer` header.",
+        "api_key_malformed": "`401` — the value is not shaped like an Antwork key.",
+        "api_key_unknown": "`401` — no key with this id and secret exists.",
+        "api_key_revoked": "`401` — the key was revoked in settings.",
+        "insufficient_scope": "`403` — the key lacks the scope this call needs.",
+        "subscription_inactive": "`403` — the account behind the key has no active subscription.",
+        "invalid_body": "`400` — the body is not a JSON object.",
+        "accounts_required": "`400` — `accounts` is missing or empty.",
+        "too_many_accounts": "`400` — more accounts than one request allows.",
+        "invalid_text": "`400` — `text` is not a string.",
+        "invalid_texts": "`400` — `texts` is not an object of strings keyed by account id.",
+        "invalid_media": "`400` — `media` is not an array of strings.",
+        "media_not_hosted": "`400` — a `media` URL is not in your Antwork library.",
+        "invalid_scheduled_for": "`400` — `scheduledFor` is not a valid ISO 8601 time.",
+        "scheduled_for_in_past": "`400` — `scheduledFor` is in the past.",
+        "scheduled_for_too_far": "`400` — `scheduledFor` is beyond the scheduling horizon.",
+        "workspace_required": "`400` — you own several workspaces and sent no `workspaceId`.",
+        "workspace_not_found": "`400` — `workspaceId` is not a workspace you own.",
+        "invalid_option": "`400` — an `options` key is unknown, mistyped or for a platform not in the request.",
+        "no_targets_accepted": "`400` — no account was accepted and none gave a more specific reason.",
+        "invalid_status": "`400` — the `status` filter is not one of the four post statuses.",
+        "invalid_limit": "`400` — `limit` is not a whole number in range.",
+        "invalid_cursor": "`400` — `cursor` did not come from this API.",
+        "post_not_found": "`404` — no such post on your account.",
+        "idempotency_in_flight": "`409` — a request with this `Idempotency-Key` is still running.",
+        "idempotency_key_reused": "`422` — this `Idempotency-Key` was used for a different body.",
+        "rate_limit_burst": "`429` — over the per-minute limit.",
+        "rate_limit_daily": "`429` — over the daily limit.",
+        "internal_error": "`500` — something broke on our side."
+      },
+      "reasonsTitle": "Why an account was rejected",
+      "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
+      "reasons": {
+        "account_unresolved": "The id is not a connected account in this workspace.",
+        "platform_not_available": "The account is on a platform the API does not publish to yet.",
+        "text_empty": "No text for this account, and the platform needs some.",
+        "text_too_long": "The text is over this platform's character limit.",
+        "media_required": "The platform needs an image or video and none was attached.",
+        "unsupported_media": "The platform does not accept one of the attached file types.",
+        "video_too_long": "The video is longer than the platform allows.",
+        "token_invalid": "The account's connection has expired. Reconnect it in Antwork.",
+        "token_refresh_failed": "The connection could not be refreshed. Reconnect it in Antwork.",
+        "quota_exceeded": "Your plan's post allowance for this cycle is used up.",
+        "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out."
+      }
     },
     "toc": {
       "header": "On this page",
@@ -8659,7 +8733,8 @@
       "intro": "`DELETE /api/v1/posts/{id}` cancels a scheduled post or removes a draft. A published post is soft-deleted so its engagement history survives, and disappears from every read on this API either way. Needs the `write` scope.",
       "platformBody": "The post on the platform is left alone unless you ask. `?deleteFromPlatform=true` also queues deletion of the live post, which is irreversible and visible to other people. Removing a post from Antwork and deleting it from LinkedIn are different intentions, so the API does not guess.",
       "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does."
-    }
+    },
+    "platformsAnd": "and"
   },
   "apiKeys": {
     "title": "API keys",

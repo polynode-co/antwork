@@ -9,3 +9,10 @@
 
 /** Accounts one `POST /api/v1/posts` may target. */
 export const MAX_TARGETS_PER_REQUEST = 25;
+
+/** Page size of `GET /api/v1/posts` when `limit` is omitted, and its ceiling. */
+export const DEFAULT_PAGE_SIZE = 25;
+export const MAX_PAGE_SIZE = 100;
+
+/** Every status a post can be in, and so every value the list filter takes. */
+export const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed'] as const;

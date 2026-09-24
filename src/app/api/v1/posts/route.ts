@@ -10,11 +10,16 @@ import {
   MAX_SCHEDULE_DAYS,
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
-import { mapPlatformOptions } from '@/lib/platforms/common/platform-options';
+import { isPublicApiPlatform, mapPlatformOptions } from '@/lib/platforms/common/platform-options';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { serializePost } from '@/lib/api-v1/serialize';
-import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants';
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  MAX_TARGETS_PER_REQUEST,
+  POST_STATUSES,
+} from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import {
   beginIdempotent,
@@ -257,30 +262,59 @@ export async function POST(request: NextRequest) {
     // no entry for at all is dropped when building that list, so checking it
     // there would let exactly the unknown ids through.
     const unresolved = accounts.filter(ref => !resolved.get(ref)?.platform);
-    const bound = accounts.filter(ref => !unresolved.includes(ref));
 
-    const unresolvedResults = unresolved.map(ref => ({
-      object: 'post_result' as const,
-      id: null,
-      accountId: null,
-      platform: null,
-      status: 'rejected' as const,
-      reason: 'account_unresolved' as const,
-      message: 'This account is not connected to this workspace',
-    }));
+    // A connected account on a platform the API does not publish to yet is
+    // refused per target, like an unresolved one. `PLATFORM_OPTIONS` is the
+    // list: a platform is on the API when it is there, because that is where
+    // its settings are accepted. TikTok cannot publish without a privacy
+    // level, which the API has no way to take, so letting it through meant a
+    // `202` for a post that was certain to fail hours later.
+    const unavailable = accounts.filter(ref => {
+      const platform = resolved.get(ref)?.platform;
+      return !!platform && !isPublicApiPlatform(platform);
+    });
+    const bound = accounts.filter(ref => !unresolved.includes(ref) && !unavailable.includes(ref));
+
+    const refused = [
+      ...unresolved.map(ref => [ref, {
+        object: 'post_result' as const,
+        id: null,
+        accountId: null,
+        platform: null,
+        status: 'rejected' as const,
+        reason: 'account_unresolved' as const,
+        message: 'This account is not connected to this workspace',
+      }] as const),
+      ...unavailable.map(ref => {
+        const target = resolved.get(ref)!;
+        return [ref, {
+          object: 'post_result' as const,
+          id: null,
+          accountId: target.accountId,
+          platform: target.platform,
+          status: 'rejected' as const,
+          reason: 'platform_not_available' as const,
+          message: `${target.platform} is not available through the API yet`,
+        }] as const;
+      }),
+    ];
+    const refusedByRef = new Map<string, (typeof refused)[number][1]>(refused);
 
     if (bound.length === 0) {
+      const onlyUnavailable = unresolved.length === 0;
       return NextResponse.json(
         {
           error: {
             type: 'invalid_request_error',
-            code: 'account_unresolved',
-            message: 'None of these accounts are connected to this workspace.',
+            code: onlyUnavailable ? 'platform_not_available' : 'account_unresolved',
+            message: onlyUnavailable
+              ? 'None of these accounts are on a platform the API publishes to yet.'
+              : 'None of these accounts can be posted to through the API.',
             param: 'accounts',
           },
           object: 'post_batch',
           campaignId: null,
-          posts: unresolvedResults,
+          posts: accounts.map(ref => refusedByRef.get(ref)),
         },
         { status: 400, headers },
       );
@@ -354,7 +388,6 @@ export async function POST(request: NextRequest) {
       resolved,
     });
 
-    const byRef = new Map(unresolved.map((ref, i) => [ref, unresolvedResults[i]]));
     const posts = result.posts.map(p => ({
       object: 'post_result' as const,
       id: p.postId ?? null,
@@ -372,7 +405,7 @@ export async function POST(request: NextRequest) {
     }));
 
     // Caller order, refusals included, so the array lines up with `accounts`.
-    const ordered = accounts.map(ref => byRef.get(ref) ?? posts.shift()).filter(Boolean);
+    const ordered = accounts.map(ref => refusedByRef.get(ref) ?? posts.shift()).filter(Boolean);
 
     const body202 = {
       object: 'post_batch' as const,
@@ -439,7 +472,7 @@ export async function GET(request: NextRequest) {
     const rawLimit = url.searchParams.get('limit');
     const cursor = url.searchParams.get('cursor');
 
-    if (status && !POST_STATUSES.includes(status)) {
+    if (status && !(POST_STATUSES as readonly string[]).includes(status)) {
       return apiError(
         400,
         'invalid_request_error',
@@ -517,9 +550,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-const POST_STATUSES = ['draft', 'scheduled', 'published', 'failed'];
-const DEFAULT_PAGE_SIZE = 25;
-const MAX_PAGE_SIZE = 100;
 
 /**
  * Opaque, and it has to carry the document id as well as the timestamp.
