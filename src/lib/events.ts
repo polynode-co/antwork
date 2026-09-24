@@ -38,6 +38,10 @@ export const EVENTS = {
   MAGIC_LINK_SENT: 'magic_link_sent',
   SIGN_IN_COMPLETED: 'sign_in_completed',
   SIGN_IN_FAILED: 'sign_in_failed',
+  // The login page inside a social app's WebView, where Google sign-in cannot
+  // run: `method` says whether we could hand off to the system browser by URL
+  // scheme or had to fall back to telling the user where the menu item is.
+  IN_APP_BROWSER_HANDOFF: 'in_app_browser_handoff',
 
   // Activation.
   //

@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, ExternalLink, ArrowRight, CheckCircle2, Calendar, Check, Sparkles, TrendingUp } from 'lucide-react';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { useAuth } from '@/components/auth/auth-context';
-import { getInAppBrowser, getDefaultBrowser } from '@/lib/in-app-browser';
+import { getInAppBrowser, getDefaultBrowser, externalBrowserUrl } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -181,6 +181,10 @@ function AuthForm() {
   const [oauthLoading, setOauthLoading] = useState(false);
 
   const [inAppBrowser, setInAppBrowser] = useState<string | null>(null);
+  // Set once the handoff to the system browser has had its chance and we are
+  // still here: the host refused the URL scheme, or there was none to try.
+  const [showManualSteps, setShowManualSteps] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [lastProvider, setLastProvider] = useState<string | null>(null);
   useEffect(() => {
     setInAppBrowser(getInAppBrowser());
@@ -317,14 +321,42 @@ function AuthForm() {
                     type="button"
                     onClick={() => {
                       const url = window.location.href;
-                      const opened = window.open(url, '_system');
-                      if (!opened) window.open(url, '_blank');
+                      const handoff = externalBrowserUrl(url);
+                      const fallBack = async () => {
+                        // The page is still in front of the user, so nothing
+                        // opened. Say where the menu item is, and put the link
+                        // on the clipboard for the apps that have no such item.
+                        if (document.visibilityState !== 'visible') return;
+                        setShowManualSteps(true);
+                        authAnalytics.inAppHandoff(inAppBrowser, 'manual');
+                        try {
+                          await navigator.clipboard.writeText(url);
+                          setLinkCopied(true);
+                        } catch {
+                          // error-reporting: log-only — some WebViews deny the
+                          // clipboard; the steps above still work without it.
+                          setLinkCopied(false);
+                        }
+                      };
+                      if (!handoff) {
+                        void fallBack();
+                        return;
+                      }
+                      authAnalytics.inAppHandoff(inAppBrowser, 'scheme');
+                      window.location.href = handoff;
+                      window.setTimeout(() => { void fallBack(); }, 1500);
                     }}
                     className="w-full inline-flex items-center justify-center gap-2 h-11 bg-[#1A1A1A] text-[#FDFCF9] hover:bg-[#FF6D1F] font-sans text-[14px] font-semibold transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     {t('openInBrowser', { browser: getDefaultBrowser() })}
                   </button>
+                  {showManualSteps && (
+                    <p role="status" className="font-sans text-[12.5px] text-[#1A1A1A] leading-[1.55]">
+                      {t('inAppBrowserManual', { browser: getDefaultBrowser() })}
+                      {linkCopied && <> {t('inAppBrowserLinkCopied', { browser: getDefaultBrowser() })}</>}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">

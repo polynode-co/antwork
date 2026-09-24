@@ -102,6 +102,10 @@ export const authAnalytics = {
   failed: (method: string, reason: string) => {
     trackEvent(EVENTS.SIGN_IN_FAILED, { method, reason })
   },
+
+  inAppHandoff: (hostApp: string, method: 'scheme' | 'manual') => {
+    trackEvent(EVENTS.IN_APP_BROWSER_HANDOFF, { host_app: hostApp, method })
+  },
 }
 
 /**

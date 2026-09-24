@@ -2181,6 +2181,8 @@
     "inAppBrowserTitle": "Abrir en tu navegador",
     "inAppBrowserDescription": "El inicio de sesión con Google no está disponible en este navegador. Toca abajo para abrir esta página en {browser}.",
     "openInBrowser": "Abrir en {browser}",
+    "inAppBrowserManual": "Si no se abrió {browser}, toca el menú ⋯ o el de compartir, arriba o abajo de esta pantalla, y elige \"Abrir en {browser}\" (o \"Abrir en el navegador\").",
+    "inAppBrowserLinkCopied": "También hemos copiado el enlace para que puedas pegarlo en {browser}.",
     "alreadyHaveAccount": "¿Ya tienes una cuenta?",
     "dontHaveAccount": "¿No tienes una cuenta?",
     "signInLink": "Iniciar sesión",

@@ -33,3 +33,46 @@ export function getDefaultBrowser(): string {
   if (/iPhone|iPad|iPod/i.test(ua)) return 'Safari';
   return 'Chrome';
 }
+
+/**
+ * A URL that hands `url` to the system browser, or null when the platform has
+ * no such handoff and the user has to do it from the app's own menu.
+ *
+ * There is no web API for "leave this WebView". The button used to call
+ * `window.open(url, '_system')` — a Cordova convention, meaningless to a real
+ * WebView, which either reopened the page inside itself or did nothing; and
+ * because `window.open` still returned a window, the `_blank` fallback never
+ * ran. What does work is a URL scheme the OS routes out of the app:
+ *
+ *  - iOS: `x-safari-https://…`, which iOS routes to Safari (iOS 17+). Some
+ *    hosts refuse custom schemes, so the caller still needs a fallback.
+ *  - Android: an `intent://` URL with no package, so Android offers the user's
+ *    default browser rather than forcing Chrome. `S.browser_fallback_url` keeps
+ *    the page loading if no app claims the intent.
+ */
+export function externalBrowserUrl(url: string, userAgent?: string): string | null {
+  const ua = userAgent ?? (typeof navigator === 'undefined' ? '' : navigator.userAgent || '');
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    // error-reporting: log-only — a malformed URL has no handoff; the caller
+    // falls back to copying the link.
+    return null;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return `x-safari-${parsed.href}`;
+  }
+  if (/Android/i.test(ua)) {
+    const scheme = parsed.protocol.replace(':', '');
+    const target = `${parsed.host}${parsed.pathname}${parsed.search}`;
+    return (
+      `intent://${target}#Intent;scheme=${scheme};` +
+      `action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;` +
+      `S.browser_fallback_url=${encodeURIComponent(parsed.href)};end`
+    );
+  }
+  return null;
+}

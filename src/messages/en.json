@@ -2181,6 +2181,8 @@
     "inAppBrowserTitle": "Open in your browser",
     "inAppBrowserDescription": "Google sign-in is not available in this browser. Tap below to open this page in {browser}.",
     "openInBrowser": "Open in {browser}",
+    "inAppBrowserManual": "If {browser} didn't open, tap the ⋯ or share menu at the top or bottom of this screen and choose \"Open in {browser}\" (or \"Open in browser\").",
+    "inAppBrowserLinkCopied": "We've also copied the link, so you can paste it into {browser} yourself.",
     "alreadyHaveAccount": "Already have an account?",
     "dontHaveAccount": "Don't have an account?",
     "signInLink": "Sign in",
