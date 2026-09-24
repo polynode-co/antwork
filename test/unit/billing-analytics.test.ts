@@ -31,6 +31,16 @@ jest.mock('@/lib/server-analytics', () => ({
   ),
 }))
 
+// The only collaborator that reaches Firestore. Unmocked, it made a real read:
+// on a laptop that fails at once and falls back to the default, but inside
+// Cloud Build the metadata server supplies credentials, so firebase-admin 14
+// retried a live read until the test timed out (128s, 1 failed). These tests
+// are about event shapes; the allowance is the free default, which is what
+// the fallback returned everywhere it passed.
+jest.mock('@/lib/billing/account-allowance-server', () => ({
+  getAccountAllowance: jest.fn(async () => jest.requireActual('@/lib/plan-limits').FREE_ACCOUNT_ALLOWANCE),
+}))
+
 import {
   captureSubscriptionStarted,
   captureSubscriptionChanged,
