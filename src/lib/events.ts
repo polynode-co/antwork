@@ -243,6 +243,12 @@ export const EVENTS = {
   ONBOARDING_STEP: 'onboarding_step',
   ONBOARDING_FINISHED: 'onboarding_finished',
 
+  // The setup sequence's last step handed the first prompt to the user's AI:
+  // `method` is `deeplink` (opened claude.ai / chatgpt.com with it typed) or
+  // `copy`. Browser-side and only an intent — whether a draft followed is
+  // `onboarding_step {step: 'post'}`, which reads the post itself.
+  FIRST_PROMPT_OPENED: 'first_prompt_opened',
+
   // Plan limits.
   //
   // Emitted from exactly one function (`recordQuotaOutcome` in quota-helpers) and

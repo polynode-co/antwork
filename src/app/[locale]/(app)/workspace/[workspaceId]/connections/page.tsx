@@ -12,6 +12,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
 import { StepCard, StepPill } from '@/components/connections/step-card'
 import { SetupStatus } from '@/components/connections/setup-status'
+import { SetupFlow } from '@/components/connections/setup-flow'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
@@ -35,8 +36,9 @@ import { BookOpen, Check, Loader, Plus } from 'lucide-react'
  * Connections — the two things a workspace has to wire up before content
  * flows: the AI that drafts posts, and the accounts they publish to. This is
  * where a brand-new account lands after signup, and where `/home` opens every
- * workspace afterwards, so it has to answer "what do I do first" without a
- * wizard on top of it.
+ * workspace afterwards. A new account sees it as `SetupFlow`, one step at a
+ * time through to a first draft; once that is done (or skipped) it is the
+ * two-card overview below.
  *
  * Both halves are the existing surfaces, not new ones: `InstallPanel` is the
  * same MCP client grid the public `/connect` page renders, and `SocialsTab` is
@@ -48,8 +50,8 @@ export default function ConnectionsPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const { currentWorkspace, workspaces, loading } = useWorkspace()
-  const { user, userProfile } = useAuth()
-  const { socialAccounts } = useSocialAccounts()
+  const { userProfile } = useAuth()
+  const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
   const t = useTranslations('connections')
   const router = useRouter()
   const pathname = usePathname()
@@ -281,66 +283,27 @@ export default function ConnectionsPage() {
     // deps are what flips that early return.
   }, [loading, currentWorkspace])
 
-  // The funnel stamp: when this account finished setting up, and on what.
+  // Setup mode: until the account has a stamp, this page is the step-by-step
+  // `SetupFlow` instead of the two-card overview. The stamp is written by the
+  // flow itself, once a post exists (or the user skips), so "finished setup"
+  // now means "has drafted something" rather than "has connected two things".
+  // Until 2026-09-24 it was the latter, and a user could finish setup without ever having
+  // drafted: the old finish line sat one step short of the product.
   //
-  // Purely analytics now. `/home` and `workspace/new` both land on this page
-  // for every account rather than only unfinished ones, so nothing routes on
-  // the stamp and writing it later cannot strand anyone.
-  //
-  // Both steps, not just the social account. A connected account was the only
-  // condition until 2026-08-30, which meant the page declared `completed` with
-  // `steps_done: ["social"]` the instant the first account landed and never
-  // mentioned the AI again. The newest signup that day connected two accounts,
-  // was marked finished, and only found the AI grid 22 minutes later by
-  // wandering back here; a setup could finish without the user having
-  // connected a client at all. Antwork drafts from the AI, so a setup marked
-  // complete without one describes a workspace that cannot do the thing it was
-  // bought for.
-  //
-  // The opt-out is the other half: a user who genuinely will not connect an AI
-  // answers the step in one click, and the stamp records that they answered it
-  // rather than waiting on a client that is never coming.
-  //
-  // The endpoint is idempotent (it returns `alreadyRecorded` and refuses to
-  // re-stamp), so the ref here is only to avoid firing the same request twice
-  // within one mount while the profile refreshes.
-  const stampedRef = useRef(false)
-  const alreadyStamped = Boolean(userProfile?.onboardingCompletedAt)
-  const hasSocial = socialAccounts.length > 0
-  const canGraduate = hasSocial && aiSettled
+  // Accounts stamped under the old rule keep the overview; they are not sent
+  // back through a sequence for a step they may have done elsewhere.
+  const inSetup = Boolean(userProfile) && !userProfile?.onboardingCompletedAt
 
+  // ...but not forever. The client poller stays null when its endpoint fails,
+  // and a setup page stuck on a spinner is worse than one that briefly shows
+  // the AI step to someone who has already connected one.
+  const [setupWaitOver, setSetupWaitOver] = useState(false)
   useEffect(() => {
-    if (stampedRef.current || alreadyStamped || !canGraduate || !user) return
-    stampedRef.current = true
+    const timer = window.setTimeout(() => setSetupWaitOver(true), 4_000)
+    return () => window.clearTimeout(timer)
+  }, [])
 
-    void (async () => {
-      try {
-        const token = await user.getIdToken()
-        await fetch('/api/user/onboarding', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          // `ai` lands in `steps_done` when a client is connected and in
-          // `steps_skipped` when the user opted out. Both graduate, and the
-          // outcome stays `completed` either way — the split is what makes
-          // "finished setup without an AI" countable instead of inferable.
-          body: JSON.stringify({
-            outcome: 'completed',
-            stepsDone: aiConnected ? ['ai', 'social'] : ['social'],
-            stepsSkipped: aiConnected ? [] : ['ai'],
-          }),
-        })
-      } catch {
-        // error-reporting: log-only — the stamp is a routing convenience. If it
-        // fails the user simply keeps landing on this page, which is harmless
-        // and self-corrects on the next visit.
-      }
-    })()
-  }, [alreadyStamped, canGraduate, aiConnected, user])
-
-  if (loading || !currentWorkspace) {
+  if (loading || !currentWorkspace || !userProfile) {
     return (
       <div className="flex items-center justify-center h-full w-full bg-paper">
         <BrandedLoading />
@@ -348,7 +311,80 @@ export default function ConnectionsPage() {
     )
   }
 
+  const hasSocial = socialAccounts.length > 0
   const stepsDone = (aiSettled ? 1 : 0) + (hasSocial ? 1 : 0)
+
+  const accountsStatus = (
+    <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
+      {/* The badge quotes a price. A comped account has none, so it states
+          what is true instead of a number that will never be charged. */}
+      {allowance === null ? t('socials.pricingIncluded') : t('socials.pricing')}
+    </span>
+  )
+
+  const pickerModal = picker && (
+    <AccountPickerModal
+      platform={picker.platform}
+      sessionId={picker.sessionId}
+      onClose={closePicker}
+      onConnected={handlePickerConnected}
+    />
+  )
+
+  if (inSetup) {
+    // The step is derived from what is connected, so it cannot be shown until
+    // both answers are in. Rendering early walks an OAuth return through step
+    // one, then two, then three in the space of a second.
+    if (!setupWaitOver && (accountsLoading || (!aiOptedOut && connectedClients === null))) {
+      return (
+        <div className="flex items-center justify-center h-full w-full bg-paper">
+          <BrandedLoading />
+        </div>
+      )
+    }
+    const current = !hasSocial ? 1 : !aiSettled ? 2 : 3
+    return (
+      <PageShell bleed>
+        <div className="shrink-0 border-b border-[#D8D3C9]">
+          <div className="mx-auto w-full max-w-[860px] px-4 sm:px-6 md:px-8 py-4 flex items-center gap-3.5">
+            <h1 className="font-ibm-plex text-[22px] font-bold text-ink">{t('flow.title')}</h1>
+            <span className="flex items-center gap-1.5 px-[9px] py-[5px] rounded-[3px] bg-band">
+              <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" />
+              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] uppercase text-ink-muted whitespace-nowrap">
+                {t('flow.chip', { current, total: 3 })}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div ref={scrollerRef} className="flex-1 min-h-0 overflow-auto">
+          <SetupFlow
+            workspaceId={workspaceId}
+            socialAccounts={socialAccounts}
+            connectedClients={connectedClients}
+            aiConnected={aiConnected}
+            aiOptedOut={aiOptedOut}
+            accountsStatus={accountsStatus}
+            accountsFooter={
+              billing && (
+                <AccountBillingBar
+                  connectedCount={billing.connectedCount}
+                  usageBilled={billing.usageBilled}
+                  maxAccounts={billing.maxAccounts}
+                  allowance={allowance}
+                  workspaceCount={workspaces.length}
+                />
+              )
+            }
+            accountsStep={<SocialsTab workspaceId={workspaceId} onAccountsChange={handleAccountsChange} />}
+            aiStep={<InstallPanel mode="authenticated" hideHeader hideIdleStatus />}
+          />
+        </div>
+
+        {pickerModal}
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell bleed>
@@ -439,14 +475,7 @@ export default function ConnectionsPage() {
             step={2}
             title={t('socials.title')}
             description={t('socials.body')}
-            status={
-              <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C857D] whitespace-nowrap">
-                {/* The badge quotes a price. A comped account has none, so it
-                    states what is true instead of a number that will never be
-                    charged. */}
-                {allowance === null ? t('socials.pricingIncluded') : t('socials.pricing')}
-              </span>
-            }
+            status={accountsStatus}
             footer={
               billing && (
                 <AccountBillingBar
@@ -465,14 +494,7 @@ export default function ConnectionsPage() {
         </div>
       </div>
 
-      {picker && (
-        <AccountPickerModal
-          platform={picker.platform}
-          sessionId={picker.sessionId}
-          onClose={closePicker}
-          onConnected={handlePickerConnected}
-        />
-      )}
+      {pickerModal}
     </PageShell>
   )
 }

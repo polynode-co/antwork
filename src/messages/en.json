@@ -8234,6 +8234,51 @@
       "acrossWorkspaces": "Counted across all {count} of your workspaces.",
       "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
       "add": "Add another account"
+    },
+    "flow": {
+      "title": "Set up Antwork",
+      "chip": "Step {current} of {total}",
+      "intro": "Three steps and you'll have your first post drafted, in your own voice, from the AI you already use.",
+      "railLabel": "Setup steps",
+      "rail": {
+        "accounts": "Connect an account",
+        "ai": "Connect your AI",
+        "post": "Draft your first post"
+      },
+      "continue": "Continue",
+      "skip": "Skip setup for now",
+      "accounts": {
+        "title": "Connect an account you post to",
+        "body": "Start with the one you post on most. Antwork reads its recent posts so drafts sound like you."
+      },
+      "ai": {
+        "title": "Connect your AI",
+        "body": "Add Antwork to Claude, ChatGPT or the assistant you already use. That's where you'll ask for posts.",
+        "listening": "Listening",
+        "connected": "Connected",
+        "notUsing": "Not using one"
+      },
+      "post": {
+        "title": "Ask {client} for your first post",
+        "body": "Your prompt is ready. Open it, and the draft appears here as soon as your AI saves it.",
+        "prompt": "Use Antwork to draft a {platform} post about what I'm working on right now. Read my recent posts first so it sounds like me.",
+        "socialFallback": "social media",
+        "yourAi": "your AI",
+        "open": "Open in {client}",
+        "copy": "Copy prompt for {client}",
+        "copyInstead": "Copy prompt",
+        "copied": "Copied",
+        "waiting": "Waiting for a draft",
+        "manualLink": "Rather write it yourself? <link>Open Compose</link>.",
+        "manualTitle": "Write your first post",
+        "manualBody": "Draft it in Compose. You can schedule it from there too.",
+        "compose": "Open Compose",
+        "doneTitle": "Your first draft is in",
+        "doneBody": "It's saved as a draft. Nothing goes out until you schedule or publish it.",
+        "doneTag": "Drafted",
+        "review": "Review and schedule it",
+        "scheduleHint": "Scheduled posts go out on their own, even with this tab closed."
+      }
     }
   },
   "workspace": {
