@@ -8186,9 +8186,9 @@
     "expired": {
       "eyebrow": "Solicitud caducada",
       "title": "Esta solicitud ha caducado.",
-      "body": "Una solicitud de conexión es válida durante 10 minutos. Tu inicio de sesión tardó más, así que la solicitud caducó antes de que pudieras aprobarla. Ahora ya has iniciado sesión, así que una nueva solicitud será rápida.",
+      "body": "Una solicitud de conexión es válida durante 10 minutos y esta caducó antes de aprobarse. No se ha conectado nada ni ha cambiado nada en tu cuenta.",
       "causeLabel": "Qué hacer",
-      "cause": "Vuelve a iniciar la conexión desde {client}. Antwork mostrará esta pantalla una vez más y, como ya has iniciado sesión, podrás aprobarla al instante."
+      "cause": "Vuelve a iniciar la conexión desde {client}. Antwork mostrará esta pantalla una vez más y podrás aprobarla al instante."
     }
   },
   "connections": {

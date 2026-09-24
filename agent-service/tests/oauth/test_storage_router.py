@@ -466,3 +466,32 @@ class TestCallbackExpiredCode:
         assert excinfo.value.status_code == 400
         assert excinfo.value.detail["error"] == "authorization_expired"
         assert excinfo.value.detail["error_description"]
+
+
+class TestAuthorizeCarriesExpiry:
+    """The consent page can only warn before the click if it knows the deadline.
+
+    `/authorize` hands it the same `expires_at` the request was stored with. If
+    the param goes missing the page falls back to learning on click, which is
+    the error a user saw after leaving the tab open for fifteen minutes.
+    """
+
+    async def test_redirect_includes_the_stored_deadline(self, monkeypatch):
+        from urllib.parse import parse_qs, urlparse
+
+        deadline = datetime(2026, 9, 24, 12, 10, tzinfo=timezone.utc)
+        monkeypatch.setattr(
+            router,
+            "get_client",
+            lambda cid: {"redirect_uris": ["https://client.example/cb"], "client_name": "example-client"},
+        )
+        monkeypatch.setattr(router, "create_auth_request", lambda **kwargs: deadline)
+
+        response = await router.oauth_authorize(
+            client_id="c1",
+            redirect_uri="https://client.example/cb",
+            code_challenge="x" * 43,
+        )
+
+        params = parse_qs(urlparse(response.headers["location"]).query)
+        assert params["expires_at"] == [str(int(deadline.timestamp()))]

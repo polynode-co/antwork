@@ -192,7 +192,7 @@ async def oauth_authorize(
     code = secrets.token_urlsafe(32)
 
     # Store auth request
-    create_auth_request(
+    expires_at = create_auth_request(
         code=code,
         client_id=client_id,
         scope=scope,
@@ -210,6 +210,11 @@ async def oauth_authorize(
         "client_name": client.get("client_name", "Unknown App"),
         "scope": scope,
         "state": state,
+        # Epoch seconds. The code dies after AUTH_CODE_TTL whether or not the
+        # page is still open, and a user who leaves the tab for a quarter of an
+        # hour then clicks Authorize used to learn that from an error. With the
+        # deadline in hand the page swaps to the restart screen when it passes.
+        "expires_at": str(int(expires_at.timestamp())),
     }
     # Re-validate the stored logo_uri at redirect time — protects against a
     # legacy doc written before _sanitize_logo_uri existed.

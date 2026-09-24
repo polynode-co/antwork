@@ -229,9 +229,15 @@ def create_auth_request(
     code_challenge_method: str,
     redirect_uri: str,
     state: str,
-) -> None:
-    """Store an authorization request (pending user consent)."""
+) -> datetime:
+    """Store an authorization request (pending user consent).
+
+    Returns the moment the request stops being redeemable, so `/authorize` can
+    hand it to the consent page — which is the only party that can tell the user
+    before they click Authorize on a request that is already dead.
+    """
     now = datetime.now(timezone.utc)
+    expires_at = now + AUTH_CODE_TTL
     get_db().collection(AUTH_REQUESTS_COLLECTION).document(code).set({
         "client_id": client_id,
         "user_id": None,  # Set after consent
@@ -241,8 +247,9 @@ def create_auth_request(
         "redirect_uri": redirect_uri,
         "state": state,
         "created_at": now,
-        "expires_at": now + AUTH_CODE_TTL,
+        "expires_at": expires_at,
     })
+    return expires_at
 
 
 def get_auth_request(code: str) -> dict[str, Any] | None:

@@ -8186,9 +8186,9 @@
     "expired": {
       "eyebrow": "Request expired",
       "title": "This request timed out.",
-      "body": "A connection request stays valid for 10 minutes. Your sign-in took longer, so the request expired before you could approve it. You are signed in now, so a new request will be fast.",
+      "body": "A connection request stays valid for 10 minutes, and this one ran out before it was approved. Nothing was connected, and nothing on your account changed.",
       "causeLabel": "What to do",
-      "cause": "Start the connection again from {client}. Antwork will show this screen once more, and because you are already signed in you can approve it right away."
+      "cause": "Start the connection again from {client}. Antwork will show this screen once more, and you can approve it right away."
     }
   },
   "connections": {

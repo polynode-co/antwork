@@ -12,6 +12,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { matchMcpClient } from '@/lib/mcp-install'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
+import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, ShieldCheck, Mail, Loader2, Copy, Unlink } from 'lucide-react'
 
 interface ScopeInfo {
@@ -145,6 +146,7 @@ export default function OAuthConsentPage() {
   const clientName = rawClientName || 'Unknown App'
   const scope = searchParams.get('scope') || 'read write'
   const clientLogoParam = searchParams.get('client_logo') || ''
+  const expiresAtParam = searchParams.get('expires_at')
 
   // Both are required to render a real request; see the invalid-link screen
   // below and the `had_params` property on `mcp_consent_viewed`.
@@ -197,6 +199,28 @@ export default function OAuthConsentPage() {
     })
   }, [authLoading, isAuthenticated, clientName, hasRequestParams])
 
+  // Swap to the restart screen the moment the request dies, instead of letting
+  // the user click Authorize on it. Refs, not state, so a click does not reset
+  // the timer: a decision already in flight owns the outcome (the callback's
+  // `authorization_expired` answer lands on the same screen), and one that
+  // succeeded must never be overwritten by a stale deadline.
+  const decisionInFlight = useRef(false)
+  const redirected = useRef(false)
+  const expiryTracked = useRef(false)
+  useEffect(() => {
+    const remaining = msUntilConsentExpiry(expiresAtParam, Date.now())
+    if (remaining === null) return
+    const timer = setTimeout(() => {
+      if (decisionInFlight.current || redirected.current) return
+      if (!expiryTracked.current) {
+        expiryTracked.current = true
+        trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: clientName, detected_by: 'timer' })
+      }
+      setCodeExpired(true)
+    }, remaining)
+    return () => clearTimeout(timer)
+  }, [expiresAtParam, clientName])
+
   // Validate URL params first — no point making the user wait on auth state
   // for a malformed link.
   //
@@ -222,6 +246,7 @@ export default function OAuthConsentPage() {
 
   const handleAction = async (action: 'approve' | 'deny') => {
     if (!user) return
+    decisionInFlight.current = true
     setSubmitting(true)
     setError(null)
 
@@ -280,7 +305,11 @@ export default function OAuthConsentPage() {
         // slow sign-in is not a line of our code, so it does not file an
         // $exception. Every other refusal still flows to the catch below.
         if (response.status === 400 && detail?.error === 'authorization_expired') {
-          trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: clientName })
+          decisionInFlight.current = false
+          if (!expiryTracked.current) {
+            expiryTracked.current = true
+            trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: clientName, detected_by: 'callback' })
+          }
           setCodeExpired(true)
           setSubmitting(false)
           return
@@ -291,6 +320,7 @@ export default function OAuthConsentPage() {
 
       const data = await response.json()
       if (data.redirect_uri) {
+        redirected.current = true
         window.location.href = data.redirect_uri
         // For non-http redirects (custom protocols, localhost callbacks),
         // the browser stays on this page after opening the external app.
@@ -303,6 +333,7 @@ export default function OAuthConsentPage() {
         throw new Error(t('errorNoRedirect'))
       }
     } catch (err) {
+      decisionInFlight.current = false
       reportHandledError(err, 'oauth_consent_page.authorize');
       setError(err instanceof Error ? err.message : t('errorGeneric'))
       setSubmitting(false)
