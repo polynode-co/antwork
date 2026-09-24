@@ -42,9 +42,15 @@ export async function authenticateApiV1(
   const verification = await verifyApiKey(bearer(request));
 
   if (!verification.ok) {
-    // Every failure answers 401 with the same shape. A caller learns that the
-    // key did not work, never whether the ID existed or whether the secret was
-    // close.
+    // Every failure answers 401 with the same envelope, and a bad secret is
+    // reported as `unknown` so a near-miss cannot be told from a wrong ID.
+    //
+    // Revocation is the one deliberate exception: it answers `api_key_revoked`
+    // and says so. It therefore confirms the ID existed — acceptable because
+    // the ID half is public by design (it is what names the key in settings),
+    // and because the alternative is an integrator staring at "Invalid API
+    // key." for a key they are holding and can see. Stripe draws the line in
+    // the same place.
     const message =
       verification.reason === 'missing'
         ? 'No API key provided. Send it as `Authorization: Bearer ak_...`.'

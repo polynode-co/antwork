@@ -66,7 +66,7 @@ describe('a good key', () => {
   })
 })
 
-describe('authentication failures all look the same', () => {
+describe('authentication failures share one envelope', () => {
   it.each([
     ['missing', 'api_key_missing'],
     ['malformed', 'api_key_malformed'],
@@ -81,8 +81,22 @@ describe('authentication failures all look the same', () => {
     expect(json.error.type).toBe('authentication_error')
     expect(json.error.code).toBe(code)
     expect(typeof json.error.message).toBe('string')
-    // Nothing beyond the envelope. No hint about which part was wrong.
+    // Nothing beyond the envelope.
     expect(Object.keys(json)).toEqual(['error'])
+  })
+
+  it('tells the caller a revoked key was revoked, on purpose', async () => {
+    // The one failure that does confirm the ID existed. The ID half is
+    // public, and the alternative is an integrator debugging "Invalid API
+    // key." against a key they can see in their settings.
+    keyCheck.mockResolvedValue({ ok: false, reason: 'revoked' })
+    const revoked = (await bodyOf(await authenticateApiV1(req('Bearer whatever')))).json
+
+    keyCheck.mockResolvedValue({ ok: false, reason: 'unknown' })
+    const unknown = (await bodyOf(await authenticateApiV1(req('Bearer whatever')))).json
+
+    expect(revoked.error.message).not.toBe(unknown.error.message)
+    expect(revoked.error.message).toMatch(/revoked/i)
   })
 
   it('does not consult the subscription when the key is bad', async () => {
