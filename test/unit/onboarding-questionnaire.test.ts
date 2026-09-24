@@ -28,6 +28,18 @@ describe('parseQuestionnaireAnswers', () => {
     expect(other?.foundViaOther).toHaveLength(120)
   })
 
+  it('keeps "other" text on the AI and socials questions only when "other" is picked', () => {
+    const parsed = parseQuestionnaireAnswers({
+      ...valid,
+      aiTools: ['other'],
+      aiToolsOther: ' Perplexity ',
+      activeSocials: ['linkedin'],
+      activeSocialsOther: 'Mastodon',
+    })
+    expect(parsed?.aiToolsOther).toBe('Perplexity')
+    expect(parsed?.activeSocialsOther).toBeUndefined()
+  })
+
   it('dedupes repeated picks', () => {
     expect(parseQuestionnaireAnswers({ ...valid, aiTools: ['claude', 'claude'] })?.aiTools).toEqual(['claude'])
   })

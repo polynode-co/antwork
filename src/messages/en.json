@@ -4980,7 +4980,8 @@
           "copilot": "Copilot",
           "other": "Another one",
           "none": "None yet"
-        }
+        },
+        "otherPlaceholder": "Which one?"
       },
       "activeSocials": {
         "title": "Which socials are you active on?",
@@ -4996,7 +4997,8 @@
           "bluesky": "Bluesky",
           "reddit": "Reddit",
           "other": "Another one"
-        }
+        },
+        "otherPlaceholder": "Which one?"
       },
       "skip": "Skip for now",
       "failed": "That didn't save. Try again, or skip for now.",

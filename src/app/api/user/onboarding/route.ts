@@ -69,7 +69,9 @@ export async function POST(request: NextRequest) {
           found_via: answers.foundVia,
           found_via_other: answers.foundViaOther ?? null,
           ai_tools: answers.aiTools,
+          ai_tools_other: answers.aiToolsOther ?? null,
           active_socials: answers.activeSocials,
+          active_socials_other: answers.activeSocialsOther ?? null,
         }
       : {};
 
@@ -86,7 +88,14 @@ export async function POST(request: NextRequest) {
               found_via: answers.foundVia,
               ...(answers.foundViaOther ? { found_via_other: answers.foundViaOther } : {}),
             },
-            set: { ai_tools: answers.aiTools, active_socials: answers.activeSocials },
+            set: {
+              ai_tools: answers.aiTools,
+              active_socials: answers.activeSocials,
+              ...(answers.aiToolsOther ? { ai_tools_other: answers.aiToolsOther } : {}),
+              ...(answers.activeSocialsOther
+                ? { active_socials_other: answers.activeSocialsOther }
+                : {}),
+            },
           }
         : undefined
     );

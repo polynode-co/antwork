@@ -64,9 +64,14 @@ export interface QuestionnaireAnswers {
   /** Free text, only when `foundVia` is `other`. */
   foundViaOther?: string
   aiTools: AiTool[]
+  /** Free text, only when `aiTools` includes `other`. */
+  aiToolsOther?: string
   activeSocials: ActiveSocial[]
+  /** Free text, only when `activeSocials` includes `other`. */
+  activeSocialsOther?: string
 }
 
+/** Cap for every "other" free-text answer. */
 export const FOUND_VIA_OTHER_MAX = 120
 
 /**
@@ -94,15 +99,20 @@ export function parseQuestionnaireAnswers(input: unknown): QuestionnaireAnswers 
   // "None" next to a tool is a contradiction, not an answer.
   if (aiTools.includes('none') && aiTools.length > 1) return null
 
-  const other =
-    foundVia === 'other' && typeof raw.foundViaOther === 'string'
-      ? raw.foundViaOther.trim().slice(0, FOUND_VIA_OTHER_MAX)
-      : ''
+  // Kept only when "other" was actually picked for that question, so a value
+  // typed and then un-picked does not survive into PostHog.
+  const otherText = (picked: boolean, value: unknown) =>
+    picked && typeof value === 'string' ? value.trim().slice(0, FOUND_VIA_OTHER_MAX) : ''
+  const foundViaOther = otherText(foundVia === 'other', raw.foundViaOther)
+  const aiToolsOther = otherText(aiTools.includes('other'), raw.aiToolsOther)
+  const activeSocialsOther = otherText(activeSocials.includes('other'), raw.activeSocialsOther)
 
   return {
     foundVia: foundVia as FoundVia,
-    ...(other ? { foundViaOther: other } : {}),
+    ...(foundViaOther ? { foundViaOther } : {}),
     aiTools,
+    ...(aiToolsOther ? { aiToolsOther } : {}),
     activeSocials,
+    ...(activeSocialsOther ? { activeSocialsOther } : {}),
   }
 }

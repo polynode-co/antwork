@@ -43,7 +43,12 @@ export function OnboardingQuestionnaire() {
 
   const [step, setStep] = useState(0)
   const [foundVia, setFoundVia] = useState<FoundVia | null>(null)
-  const [foundViaOther, setFoundViaOther] = useState('')
+  // Free text for each question's "other" option, keyed by question.
+  const [otherText, setOtherText] = useState<Record<StepKey, string>>({
+    foundVia: '',
+    aiTools: '',
+    activeSocials: '',
+  })
   const [aiTools, setAiTools] = useState<AiTool[]>([])
   const [activeSocials, setActiveSocials] = useState<ActiveSocial[]>([])
   const [busy, setBusy] = useState(false)
@@ -98,7 +103,17 @@ export function OnboardingQuestionnaire() {
           body: JSON.stringify(
             outcome === 'skipped'
               ? { outcome }
-              : { outcome, answers: { foundVia, foundViaOther, aiTools, activeSocials } }
+              : {
+                  outcome,
+                  answers: {
+                    foundVia,
+                    foundViaOther: otherText.foundVia,
+                    aiTools,
+                    aiToolsOther: otherText.aiTools,
+                    activeSocials,
+                    activeSocialsOther: otherText.activeSocials,
+                  },
+                }
           ),
         })
         if (!res.ok) throw new Error(`onboarding ${res.status}`)
@@ -112,7 +127,7 @@ export function OnboardingQuestionnaire() {
         setBusy(false)
       }
     },
-    [user, busy, foundVia, foundViaOther, aiTools, activeSocials, refreshUserProfile]
+    [user, busy, foundVia, otherText, aiTools, activeSocials, refreshUserProfile]
   )
 
   const next = useCallback(() => {
@@ -123,7 +138,7 @@ export function OnboardingQuestionnaire() {
 
   const previous = useCallback(() => setStep((s) => Math.max(0, s - 1)), [])
 
-  // Keyboard, Typeform-style. Ignored while typing in the "somewhere else" box,
+  // Keyboard, Typeform-style. Ignored while typing in an "other" box,
   // except Enter, so a letter typed there does not also toggle an option.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -147,7 +162,12 @@ export function OnboardingQuestionnaire() {
         next()
       } else if (e.key.length === 1) {
         const index = LETTERS.indexOf(e.key.toUpperCase())
-        if (index >= 0 && index < options.length) toggle(options[index])
+        if (index >= 0 && index < options.length) {
+          // Swallow the keystroke: picking "other" mounts and focuses its text
+          // box within this same event, and the letter would land in it.
+          e.preventDefault()
+          toggle(options[index])
+        }
       }
     }
     window.addEventListener('keydown', onKey)
@@ -184,8 +204,8 @@ export function OnboardingQuestionnaire() {
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-12 lg:px-[200px]">
-        <div className="my-auto flex w-full flex-col gap-7 py-8">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-8">
+        <div className="mx-auto my-auto flex w-full max-w-[640px] flex-col gap-7 py-8">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-1.5 text-flame" aria-hidden>
               <span className="font-mono text-[14px]">{step + 1}</span>
@@ -205,7 +225,7 @@ export function OnboardingQuestionnaire() {
           <div
             role={multi ? 'group' : 'radiogroup'}
             aria-labelledby={titleId}
-            className="flex w-full max-w-[560px] flex-col gap-[9px]"
+            className="flex w-full flex-col gap-[9px]"
           >
             {options.map((value, i) => (
               <Option
@@ -219,16 +239,17 @@ export function OnboardingQuestionnaire() {
             ))}
           </div>
 
-          {key === 'foundVia' && foundVia === 'other' && (
+          {isSelected('other') && (
             <input
+              key={key}
               type="text"
               autoFocus
-              value={foundViaOther}
+              value={otherText[key]}
               maxLength={FOUND_VIA_OTHER_MAX}
-              onChange={(e) => setFoundViaOther(e.target.value)}
-              placeholder={t('foundVia.otherPlaceholder')}
-              aria-label={t('foundVia.otherPlaceholder')}
-              className="w-full max-w-[560px] rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none"
+              onChange={(e) => setOtherText((prev) => ({ ...prev, [key]: e.target.value }))}
+              placeholder={t(`${key}.otherPlaceholder`)}
+              aria-label={t(`${key}.otherPlaceholder`)}
+              className="w-full rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none"
             />
           )}
 

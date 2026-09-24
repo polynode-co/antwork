@@ -5360,7 +5360,8 @@
           "copilot": "Copilot",
           "other": "Otra",
           "none": "Ninguna todavía"
-        }
+        },
+        "otherPlaceholder": "¿Cuál?"
       },
       "activeSocials": {
         "title": "¿En qué redes sociales estás activo?",
@@ -5376,7 +5377,8 @@
           "bluesky": "Bluesky",
           "reddit": "Reddit",
           "other": "Otra"
-        }
+        },
+        "otherPlaceholder": "¿Cuál?"
       },
       "skip": "Saltar por ahora",
       "failed": "No se ha guardado. Inténtalo de nuevo o sáltalo por ahora.",
