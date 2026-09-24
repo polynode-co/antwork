@@ -8543,31 +8543,38 @@
     }
   },
   "testimonialForm": {
-    "eyebrow": "TESTIMONIAL",
-    "title": "What changed for you?",
-    "intro": "If Antwork made something easier, a couple of sentences in your own words is worth more to us than anything we could write about ourselves. We read every one.",
+    "eyebrow": "Testimonial",
+    "title": "Write a testimonial for Antwork",
+    "intro": "Tell us in a few sentences how Antwork has helped you. We may feature it on antwork.io with your name and workspace, and we'll check with you before it goes live.",
     "fields": {
-      "text": "Your words",
-      "rating": "How is it going?",
+      "email": "Email",
+      "company": "Company",
       "name": "Name",
-      "role": "Role",
-      "company": "Company"
+      "rating": "How would you rate Antwork?",
+      "text": "Your testimonial"
     },
+    "optional": "Optional",
     "placeholders": {
-      "text": "What were you doing before, and what does it look like now?",
-      "role": "Founder"
+      "text": "What were you doing before, and what does it look like now?"
     },
     "hints": {
-      "text": "At least {min} characters. Specific beats glowing."
+      "email": "Only used to reach you about this testimonial. Never shown publicly.",
+      "company": "Shown under your name if we feature it.",
+      "text": "At least {min} characters. A concrete example works best."
     },
     "ratingOf": "{value} out of 5",
-    "consent": "We may show this on antwork.io with your name, role and company. Nothing goes up until we have reviewed it, and your email is never published.",
-    "submit": "Send it",
-    "success": "Thank you. Genuinely.",
-    "thanksTitle": "Thank you.",
-    "thanksBody": "That is more useful than you might think. If we want to put it on the site we will check with you first. Coming back here lets you rewrite it.",
-    "rateLimited": "That is a few submissions in a short time. Try again a little later.",
-    "error": "That did not send. Try again in a moment.",
+    "ratingValue": "{value} of 5",
+    "submit": "Submit testimonial",
+    "preview": {
+      "label": "Preview on antwork.io",
+      "sent": "Preview · not published yet",
+      "empty": "Your words will appear here as you type.",
+      "anonymous": "Your name"
+    },
+    "sentEyebrow": "Testimonial sent",
+    "thanksTitle": "Thanks for your testimonial.",
+    "thanksBody": "We'll read it, and if we'd like to feature it on antwork.io, we'll email you before it goes live. You can come back to this page any time to edit it.",
+    "goToApp": "Go to app",
     "errors": {
       "name": "A name, up to {max} characters.",
       "role": "Role can be up to {max} characters.",
@@ -8576,10 +8583,8 @@
       "text": "A little more, please: at least {min} characters.",
       "rating": "Pick a rating from 1 to 5."
     },
-    "attribution": {
-      "intro": "How you will be credited if we publish it. Both are prefilled from your account, and both can be changed."
-    },
-    "goToApp": "Go to app"
+    "rateLimited": "That is a few submissions in a short time. Try again a little later.",
+    "error": "That did not send. Try again in a moment."
   },
   "reviewerAccess": {
     "signingIn": "Signing you in",
