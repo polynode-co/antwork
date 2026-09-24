@@ -182,6 +182,7 @@ export function OnboardingQuestionnaire() {
 
   const titleId = `onboarding-q-${key}`
   const multi = key !== 'foundVia'
+  const twoColumns = key !== 'aiTools'
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-paper">
@@ -205,7 +206,7 @@ export function OnboardingQuestionnaire() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-8">
-        <div className="mx-auto my-auto flex w-full max-w-[640px] flex-col gap-7 py-8">
+        <div className="mx-auto my-auto flex w-full max-w-[720px] flex-col gap-7 py-8">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-1.5 text-flame" aria-hidden>
               <span className="font-mono text-[14px]">{step + 1}</span>
@@ -225,7 +226,16 @@ export function OnboardingQuestionnaire() {
           <div
             role={multi ? 'group' : 'radiogroup'}
             aria-labelledby={titleId}
-            className="flex w-full flex-col gap-[9px]"
+            // Questions 1 and 3 have 10–11 options, which ran past the fold on a
+            // laptop. Two columns from `sm` up, filled top-to-bottom so the
+            // letters still read A, B, C down the left column first.
+            style={twoColumns ? ({ '--rows': Math.ceil(options.length / 2) } as React.CSSProperties) : undefined}
+            className={cn(
+              'grid w-full gap-[9px]',
+              twoColumns
+                ? 'sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]'
+                : 'max-w-[560px]'
+            )}
           >
             {options.map((value, i) => (
               <Option
@@ -249,7 +259,10 @@ export function OnboardingQuestionnaire() {
               onChange={(e) => setOtherText((prev) => ({ ...prev, [key]: e.target.value }))}
               placeholder={t(`${key}.otherPlaceholder`)}
               aria-label={t(`${key}.otherPlaceholder`)}
-              className="w-full rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none"
+              className={cn(
+                'w-full rounded-[4px] border-[1.5px] border-rule-strong bg-white px-3 py-2.5 font-sans text-[16px] text-ink placeholder:text-ink-warm focus:border-ink focus:outline-none',
+                !twoColumns && 'max-w-[560px]'
+              )}
             />
           )}
 
