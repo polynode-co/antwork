@@ -47,6 +47,11 @@ import {
   markConnectStarted,
   takeAbandonedConnect,
 } from '@/lib/connections/pending-connect';
+import {
+  canForceLogin,
+  recentlyDisconnected,
+  rememberDisconnect,
+} from '@/lib/socials/switch-account';
 
 /**
  * The name to put in a sign-in message. `getPlatformDisplayName` says "YouTube
@@ -87,6 +92,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tConfigToasts = useTranslations('socials.toasts.configMissing');
   const tErrorToasts = useTranslations('socials.toasts.errors');
   const tPending = useTranslations('socials.pendingPayment');
+  const tSwitch = useTranslations('socials.switchAccount');
   const tPlatforms = useTranslations('socials.platforms');
   const tRequirements = useTranslations('socials.requirements');
 
@@ -208,8 +214,35 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   }, [user?.uid, currentWorkspace?.id, tToasts, refreshOwnerAccountCount]);
 
+  // Set below, once `handleUseDifferentAccount` exists. The success toast is
+  // built inside the OAuth-callback effect, and its button is clicked long
+  // after that effect ran, so it goes through the ref rather than a stale copy.
+  const useDifferentAccountRef = useRef<(platform: string) => void>(() => {});
+
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
+    /**
+     * The provider picked the account, not the user: Instagram and Facebook hand
+     * back whoever the browser is logged into. Saying so at the moment of
+     * connecting, with the way out attached, is what the 2026-09-25 user needed —
+     * they found "wrong account" by opening the detail page, and "disconnect" was
+     * the only move on offer, which reconnected the same account again.
+     */
+    const wrongAccountToastOptions = (platform: string) => ({
+      duration: 10000,
+      description: canForceLogin(platform)
+        ? tSwitch('toastDescription')
+        : tSwitch('threadsHint'),
+      ...(canForceLogin(platform)
+        ? {
+            action: {
+              label: tSwitch('action'),
+              onClick: () => useDifferentAccountRef.current(platform),
+            },
+          }
+        : {}),
+    });
+
     const success = searchParams.get('success');
     const error = searchParams.get('error');
     const notice = searchParams.get('notice');
@@ -285,16 +318,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           toast.success(tConnectedToasts('linkedin'));
           break;
         case 'facebook_connected':
-          toast.success(tConnectedToasts('facebook'));
+          toast.success(tConnectedToasts('facebook'), wrongAccountToastOptions('facebook'));
           break;
         case 'threads_connected':
-          toast.success(tConnectedToasts('threads'));
+          toast.success(tConnectedToasts('threads'), wrongAccountToastOptions('threads'));
           break;
         case 'youtube_connected':
           toast.success(tConnectedToasts('youtube'));
           break;
         case 'instagram_connected':
-          toast.success(tConnectedToasts('instagram'));
+          toast.success(tConnectedToasts('instagram'), wrongAccountToastOptions('instagram'));
           break;
         case 'tiktok_connected':
           toast.success(tConnectedToasts('tiktok'));
@@ -508,7 +541,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       const cleanSearch = cleanParams.toString();
       window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
     }
-  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts]);
+  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid, tConnectedToasts, tFailedToasts, tConfigToasts, tErrorToasts, tSwitch]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
@@ -524,7 +557,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const confirmDisconnect = async () => {
     if (!pendingDisconnect) return;
 
-    const { accountId } = pendingDisconnect;
+    const { accountId, platform: disconnectedPlatform } = pendingDisconnect;
 
     try {
       // Server-side, not a client `updateDoc`. Disconnecting releases a billing
@@ -545,6 +578,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       }
 
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
+      // A reconnect of this platform in the next few minutes most likely means
+      // "that was the wrong account" — see handleConnect.
+      rememberDisconnect(disconnectedPlatform);
       // Recount rather than decrement locally. The disconnect has already
       // committed server-side by here, and the number is owner-wide, so
       // guessing at it is how the sidebar and this page drift apart again.
@@ -648,7 +684,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     // puts a portfolio wizard in front of every user. This is the escalation
     // for the ones whose page turns out to be owned by a portfolio, offered
     // only after a first attempt came back with no pages.
-    options?: { businessAccess?: boolean }
+    options?: { businessAccess?: boolean; switchAccount?: boolean }
   ) => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
@@ -661,6 +697,12 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     if (options?.businessAccess) {
       url.searchParams.set('businessAccess', 'true');
     }
+    // A fresh provider login only when the user has said "not this account":
+    // explicitly, or by reconnecting a platform they disconnected minutes ago.
+    // Every other connect keeps the passwordless path.
+    if (canForceLogin(platform) && (options?.switchAccount || recentlyDisconnected(platform))) {
+      url.searchParams.set('switchAccount', 'true');
+    }
 
     if (platform === 'threads') {
       const token = await user.getIdToken();
@@ -670,6 +712,24 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     markConnectStarted(platform);
     window.location.href = url.toString();
   };
+
+  /**
+   * Connect another account on a platform whose login is session-bound.
+   *
+   * Threads has no forced-login parameter, so the honest answer there is how
+   * to switch on Threads' side; everything else goes back through the provider
+   * with its login screen shown.
+   */
+  const handleUseDifferentAccount = (platform: string) => {
+    if (!canForceLogin(platform)) {
+      toast.info(tSwitch('threadsHint'), { duration: 10000 });
+      return;
+    }
+    void handleConnect(platform as 'instagram' | 'facebook', { switchAccount: true });
+  };
+  useEffect(() => {
+    useDifferentAccountRef.current = handleUseDifferentAccount;
+  });
 
   const resumeCheckout = async (accountId: string) => {
     if (!user) return;
@@ -949,6 +1009,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             onDisconnect={handleDisconnectAccount}
             onRefresh={handleRefreshAccount}
             onReauthenticate={handleReauthenticateAccount}
+            onUseDifferentAccount={handleUseDifferentAccount}
             onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
           />
         </>

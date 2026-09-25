@@ -10,7 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
+import { MoreVertical, RefreshCw, KeyRound, Unlink, UserRoundPlus } from 'lucide-react';
+import { offersAccountSwitch } from '@/lib/socials/switch-account';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
@@ -40,6 +41,12 @@ interface ConnectedAccountsListProps {
   onDisconnect?: (accountId: string, accountName: string, platform: string) => void;
   onRefresh?: (accountId: string, accountName: string, platform: string) => void;
   onReauthenticate?: (accountId: string, accountName: string, platform: string) => void;
+  /**
+   * Connect a different account on this platform. Only offered where the
+   * provider decides the account from its own login session (Instagram,
+   * Facebook, Threads) — elsewhere the consent screen already lets you choose.
+   */
+  onUseDifferentAccount?: (platform: string) => void;
   onRowClick?: (accountId: string) => void;
 }
 
@@ -59,11 +66,13 @@ export function ConnectedAccountsList({
   onDisconnect,
   onRefresh,
   onReauthenticate,
+  onUseDifferentAccount,
   onRowClick,
 }: ConnectedAccountsListProps) {
   const locale = useLocale();
   const t = useTranslations('socials.table');
   const tActions = useTranslations('socials.actions');
+  const tSwitch = useTranslations('socials.switchAccount');
 
   // Newest first. Not adjustable any more, which is the point — see the note
   // above; this is the order someone setting accounts up expects to see.
@@ -85,7 +94,8 @@ export function ConnectedAccountsList({
           Boolean(account.refreshToken) &&
           account.platform !== 'facebook' &&
           account.platform !== 'threads';
-        const hasActions = canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect);
+        const canSwitch = Boolean(onUseDifferentAccount) && offersAccountSwitch(account.platform);
+        const hasActions = canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch;
 
         return (
           <div
@@ -183,9 +193,20 @@ export function ConnectedAccountsList({
                         {tActions('reauthenticate')}
                       </DropdownMenuItem>
                     )}
+                    {canSwitch && (
+                      <DropdownMenuItem
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onUseDifferentAccount?.(account.platform);
+                        }}
+                      >
+                        <UserRoundPlus />
+                        {tSwitch('menuItem')}
+                      </DropdownMenuItem>
+                    )}
                     {onDisconnect && (
                       <>
-                        {(canRefresh || onReauthenticate) && (
+                        {(canRefresh || onReauthenticate || canSwitch) && (
                           <DropdownMenuSeparator />
                         )}
                         <DropdownMenuItem

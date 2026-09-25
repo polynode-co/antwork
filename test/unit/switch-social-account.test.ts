@@ -1,0 +1,113 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import {
+  canForceLogin,
+  forceLoginParams,
+  offersAccountSwitch,
+  recentlyDisconnected,
+  rememberDisconnect,
+  RECENT_DISCONNECT_WINDOW_MS,
+} from '@/lib/socials/switch-account'
+
+/**
+ * Picking a different Instagram/Facebook account than the one the browser is
+ * logged into.
+ *
+ * On 2026-09-25 a new user connected the same wrong Instagram account twice,
+ * disconnected it twice, and could not reach another one: since #1271 the Meta
+ * connects send no forced login (it cost mobile users the whole flow), so
+ * Instagram silently hands back whoever is logged in. The fast path stays the
+ * default; the login screen is asked for only when the user says "not this
+ * one".
+ */
+
+function memoryStore() {
+  const data = new Map<string, string>()
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+  }
+}
+
+describe('forced-login parameters', () => {
+  it('uses the documented parameter per provider', () => {
+    expect(forceLoginParams('instagram')).toEqual({ force_reauth: 'true' })
+    expect(forceLoginParams('facebook')).toEqual({ auth_type: 'reauthenticate' })
+  })
+
+  it('does not pretend Threads can force a login', () => {
+    expect(canForceLogin('threads')).toBe(false)
+    expect(forceLoginParams('threads')).toEqual({})
+    // …but still offers the switch, which explains how to do it on threads.net.
+    expect(offersAccountSwitch('threads')).toBe(true)
+  })
+
+  it.each(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest'])(
+    'offers nothing on %s, whose consent screen already lets you choose',
+    (platform) => {
+      expect(offersAccountSwitch(platform)).toBe(false)
+      expect(canForceLogin(platform)).toBe(false)
+    }
+  )
+})
+
+describe('reconnecting right after a disconnect', () => {
+  const t0 = 1_800_000_000_000
+
+  it('counts as "that was the wrong account" inside the window', () => {
+    const store = memoryStore()
+    rememberDisconnect('instagram', store, t0)
+    expect(recentlyDisconnected('instagram', store, t0 + 60_000)).toBe(true)
+    expect(recentlyDisconnected('Instagram', store, t0 + 60_000)).toBe(true)
+  })
+
+  it('gives the passwordless path back once the window has passed', () => {
+    const store = memoryStore()
+    rememberDisconnect('instagram', store, t0)
+    expect(recentlyDisconnected('instagram', store, t0 + RECENT_DISCONNECT_WINDOW_MS)).toBe(false)
+  })
+
+  it('is per platform', () => {
+    const store = memoryStore()
+    rememberDisconnect('instagram', store, t0)
+    expect(recentlyDisconnected('facebook', store, t0 + 1_000)).toBe(false)
+  })
+
+  it('survives storage that throws or is missing', () => {
+    const broken = {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('blocked') },
+    }
+    expect(() => rememberDisconnect('instagram', broken, t0)).not.toThrow()
+    expect(recentlyDisconnected('instagram', broken, t0)).toBe(false)
+    expect(recentlyDisconnected('instagram', null, t0)).toBe(false)
+  })
+})
+
+/**
+ * The routes only force a login when asked. Source-text, because running them
+ * needs Firestore and the provider credentials.
+ */
+describe('connect routes', () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+
+  it('instagram adds force_reauth only for an explicit switch', () => {
+    const route = read('src/app/api/socials/instagram/connect/route.ts')
+    expect(route).toContain("searchParams.get('switchAccount') === 'true'")
+    expect(route).toContain("switchAccount ? forceLoginParams('instagram') : {}")
+    expect(route).not.toMatch(/`force_reauth=true/)
+  })
+
+  it('facebook reauthenticates only for an explicit switch, rerequests on reconnect', () => {
+    const route = read('src/app/api/socials/facebook/connect/route.ts')
+    expect(route).toContain("forceLoginParams('facebook').auth_type")
+    expect(route).toContain("reauthenticate ? 'rerequest' : null")
+  })
+
+  it('the connections page asks for a switch after a recent disconnect', () => {
+    const tab = read('src/components/workspace/socials-tab.tsx')
+    expect(tab).toContain('rememberDisconnect(disconnectedPlatform)')
+    expect(tab).toContain('recentlyDisconnected(platform)')
+    expect(tab).toContain("url.searchParams.set('switchAccount', 'true')")
+  })
+})

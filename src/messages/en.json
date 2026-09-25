@@ -4870,6 +4870,12 @@
     },
     "requirements": {
       "heading": "Before you connect"
+    },
+    "switchAccount": {
+      "menuItem": "Use a different account",
+      "action": "Use a different account",
+      "toastDescription": "We connected the account you're logged into. Not the right one? Use a different account and log in with it.",
+      "threadsHint": "Threads connects whichever account is logged in at threads.net. To connect a different one, switch accounts on threads.net first, then connect again."
     }
   },
   "calendarPage": {

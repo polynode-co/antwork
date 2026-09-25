@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
+import { forceLoginParams } from '@/lib/socials/switch-account';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -12,6 +13,9 @@ export async function GET(request: NextRequest) {
   // Reauth context — see linkedin/connect/route.ts for the rationale.
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+  // "Use a different account": the one case that asks Facebook for a fresh
+  // login. See src/lib/socials/switch-account.ts.
+  const switchAccount = searchParams.get('switchAccount') === 'true';
 
   if (!workspaceId || !userId) {
     return NextResponse.json(
@@ -98,7 +102,12 @@ export async function GET(request: NextRequest) {
   // in-app browser cannot reach. `rerequest` on the reconnect path is the
   // documented way to re-ask for permissions the user previously declined, and
   // costs no password prompt.
-  const authType = reauthenticate ? 'rerequest' : null;
+  //
+  // The exception is an explicit account switch, where showing the login screen
+  // is the point: without it Facebook hands back whoever is logged in.
+  const authType = switchAccount
+    ? forceLoginParams('facebook').auth_type
+    : reauthenticate ? 'rerequest' : null;
   const authUrl = `https://www.facebook.com/v22.0/dialog/oauth?` +
     `response_type=code&` +
     `client_id=${clientId}&` +
@@ -116,6 +125,7 @@ export async function GET(request: NextRequest) {
     platform: 'facebook',
     isReconnect: reauthenticate,
     surface: mcpClaims ? 'mcp' : 'web',
+    switchAccount,
   });
 
   return NextResponse.redirect(authUrl);

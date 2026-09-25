@@ -4870,6 +4870,12 @@
     },
     "requirements": {
       "heading": "Antes de conectar"
+    },
+    "switchAccount": {
+      "menuItem": "Usar otra cuenta",
+      "action": "Usar otra cuenta",
+      "toastDescription": "Hemos conectado la cuenta con la que tienes la sesión iniciada. ¿No es la correcta? Usa otra cuenta e inicia sesión con ella.",
+      "threadsHint": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar."
     }
   },
   "publicSocials": {

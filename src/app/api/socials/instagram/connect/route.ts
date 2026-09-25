@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
+import { forceLoginParams } from '@/lib/socials/switch-account';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -11,6 +12,9 @@ export async function GET(request: NextRequest) {
   const onboarding = searchParams.get('onboarding') === 'true';
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+  // "Use a different account": the one case that asks Instagram for a fresh
+  // login. See src/lib/socials/switch-account.ts.
+  const switchAccount = searchParams.get('switchAccount') === 'true';
 
   if (!workspaceId || !userId) {
     return NextResponse.json(
@@ -79,12 +83,18 @@ export async function GET(request: NextRequest) {
   // someone pick a different account, but the cost is the whole flow on mobile,
   // where the password lives in a manager the in-app browser cannot reach.
   // LinkedIn's connect sends no auth_type either.
+  //
+  // The exception is an explicit account switch, where the login screen is the
+  // point: without `force_reauth` Instagram hands back whoever is logged in,
+  // and there is no other way to reach a second account.
+  const forceLogin = switchAccount ? forceLoginParams('instagram') : {};
   const authUrl = `https://www.instagram.com/oauth/authorize?` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
     `response_type=code&` +
     `scope=${encodeURIComponent(scope)}&` +
-    `state=${encodeURIComponent(state)}`;
+    `state=${encodeURIComponent(state)}` +
+    Object.entries(forceLogin).map(([key, value]) => `&${key}=${value}`).join('');
 
   // Intent, recorded before we hand off to instagram. Without this the
   // consent-screen drop-off is invisible: a user who never clicked and a
@@ -95,6 +105,7 @@ export async function GET(request: NextRequest) {
     platform: 'instagram',
     isReconnect: reauthenticate,
     surface: mcpClaims ? 'mcp' : 'web',
+    switchAccount,
   });
 
   return NextResponse.redirect(authUrl);

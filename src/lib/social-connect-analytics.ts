@@ -133,6 +133,12 @@ export async function captureSocialConnectStarted(args: {
    * so every event this ever sent carried the wrong value and nothing said so.
    */
   surface: 'web' | 'mcp'
+  /**
+   * The user asked for a different account than the one they are logged into,
+   * so the provider was told to show its login screen. Lets the funnel tell a
+   * switch that completes from one that dies on the password prompt.
+   */
+  switchAccount?: boolean
 }): Promise<void> {
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
@@ -140,6 +146,7 @@ export async function captureSocialConnectStarted(args: {
       workspace_id: args.workspaceId,
       is_reconnect: args.isReconnect,
       connect_surface: args.surface,
+      ...(args.switchAccount ? { switch_account: true } : {}),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
