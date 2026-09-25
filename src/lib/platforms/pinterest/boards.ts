@@ -1,0 +1,129 @@
+import { getPinterestApiBaseUrl } from './token';
+
+/**
+ * Pinterest boards: the one place that talks to `/v5/boards`.
+ *
+ * A pin cannot exist outside a board, so every publish needs a `board_id`. The
+ * composer asks the user to pick one; anything that never showed a picker (an
+ * MCP draft, a post edited elsewhere) relies on `resolvePinterestBoard` below
+ * falling back to the account's first board.
+ *
+ * That fallback used to live inline in the publisher and fetched
+ * `https://api.pinterest.com/boards` — no `/v5`. The request could never
+ * succeed, the failure was swallowed, and the publisher then threw "no boards
+ * found on this account" for accounts that had boards. Sharing one helper with the boards
+ * route means the URL the picker proves works is the URL the publisher uses.
+ */
+
+export interface PinterestBoard {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** The Pinterest API refused or failed the boards call. Not "no boards". */
+export class PinterestBoardsLookupError extends Error {
+  readonly status: number;
+  /** 401/403, or Pinterest's own auth codes: the user must reconnect. */
+  readonly isAuthFailure: boolean;
+
+  constructor(status: number, body: string) {
+    let isAuthFailure = status === 401 || status === 403;
+    try {
+      const parsed = JSON.parse(body || '{}') as { code?: number };
+      if (parsed.code === 2 || parsed.code === 3) isAuthFailure = true;
+    } catch {
+      // error-reporting: log-only — probes a body that may not be JSON; the
+      // status code alone already decided the common case
+    }
+    super(
+      isAuthFailure
+        ? 'Pinterest authentication failed. Please reconnect your Pinterest account.'
+        : `Failed to fetch Pinterest boards (${status}): ${body.slice(0, 200)}`,
+    );
+    this.name = 'PinterestBoardsLookupError';
+    this.status = status;
+    this.isAuthFailure = isAuthFailure;
+  }
+}
+
+type RawBoard = { id: string; name?: string; description?: string };
+
+function formatBoard(board: RawBoard): PinterestBoard {
+  return { id: board.id, name: board.name || 'Unnamed Board', description: board.description || '' };
+}
+
+/**
+ * Every board on the account, following Pinterest's bookmark pagination.
+ * Throws `PinterestBoardsLookupError` when Pinterest refuses the first page.
+ */
+export async function listPinterestBoards(accessToken: string | undefined): Promise<PinterestBoard[]> {
+  // No token is the same answer Pinterest would give: reconnect.
+  if (!accessToken) throw new PinterestBoardsLookupError(401, '');
+  const base = `${getPinterestApiBaseUrl()}/v5/boards`;
+  const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+
+  const first = await fetch(`${base}?privacy=ALL&page_size=100`, { method: 'GET', headers });
+  if (!first.ok) {
+    throw new PinterestBoardsLookupError(first.status, await first.text());
+  }
+
+  const firstData = (await first.json()) as { items?: RawBoard[]; bookmark?: string };
+  const boards: RawBoard[] = Array.isArray(firstData.items) ? [...firstData.items] : [];
+  let bookmark = firstData.bookmark;
+
+  // A later page failing costs the boards on it, not the whole list: the
+  // caller only needs to know whether any board exists and which one is first.
+  while (bookmark) {
+    const next = await fetch(
+      `${base}?privacy=ALL&page_size=100&bookmark=${encodeURIComponent(bookmark)}`,
+      { method: 'GET', headers },
+    );
+    if (!next.ok) break;
+    const nextData = (await next.json()) as { items?: RawBoard[]; bookmark?: string };
+    const items = Array.isArray(nextData.items) ? nextData.items : [];
+    if (items.length === 0) break;
+    boards.push(...items);
+    bookmark = nextData.bookmark;
+  }
+
+  return boards.map(formatBoard);
+}
+
+/** The board a post chose for this account, if any. */
+export function chosenPinterestBoardId(platformMetadata: unknown, accountId: string): string | null {
+  if (!platformMetadata || typeof platformMetadata !== 'object') return null;
+  const own = (platformMetadata as Record<string, unknown>)[accountId];
+  if (!own || typeof own !== 'object') return null;
+  const boardId = (own as { boardId?: unknown }).boardId;
+  return typeof boardId === 'string' && boardId.trim() ? boardId.trim() : null;
+}
+
+/** What the user is told when a Pinterest account has no board to pin to. */
+export const NO_PINTEREST_BOARD_MESSAGE =
+  'Your Pinterest account has no boards yet, and Pinterest needs one to publish a pin. ' +
+  'Open this post in Antwork and use "Create board" in the Pinterest settings next to the composer ' +
+  '(or create a board on pinterest.com), then schedule it again.';
+
+export type BoardResolution =
+  | { kind: 'chosen'; boardId: string }
+  | { kind: 'fallback'; boardId: string; boardName: string }
+  | { kind: 'no_boards' };
+
+/**
+ * The board this post will publish to: the one chosen in the composer, or the
+ * account's first board. `no_boards` is deterministic and user-fixable.
+ * Lookup failures propagate as `PinterestBoardsLookupError`.
+ */
+export async function resolvePinterestBoard(
+  accessToken: string | undefined,
+  platformMetadata: unknown,
+  accountId: string,
+): Promise<BoardResolution> {
+  const chosen = chosenPinterestBoardId(platformMetadata, accountId);
+  if (chosen) return { kind: 'chosen', boardId: chosen };
+
+  const boards = await listPinterestBoards(accessToken);
+  if (boards.length === 0) return { kind: 'no_boards' };
+  return { kind: 'fallback', boardId: boards[0].id, boardName: boards[0].name };
+}

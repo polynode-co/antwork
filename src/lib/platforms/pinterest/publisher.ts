@@ -6,6 +6,8 @@ import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
+import { PreflightRejectionError } from '../common/error-parser';
+import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 
 const adminDb = getAdminDb();
 
@@ -353,53 +355,28 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   // Pinterest API v5 - Create Pin
   // Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
-  // Extract board_id from post metadata (platformMetadata)
-  // Pinterest requires numeric board_id, not username
-  let boardId: string | undefined;
-  
-  // First, try to get board ID and pin title from post metadata (set by user in compose sidebar)
+  // board_id comes from the composer's picker, else the account's first board.
   let pinTitle: string | undefined;
   if (post.platformMetadata && typeof post.platformMetadata === 'object') {
-    const metadata = post.platformMetadata as Record<string, { boardId?: string; pinTitle?: string }>;
+    const metadata = post.platformMetadata as Record<string, { pinTitle?: string }>;
     const accountMetadata = metadata[account.id];
-    if (accountMetadata?.boardId) {
-      boardId = accountMetadata.boardId;
-      console.log('Using board ID from post platformMetadata:', boardId);
-    }
     if (accountMetadata?.pinTitle) {
       pinTitle = accountMetadata.pinTitle;
       console.log('Using pin title from post platformMetadata:', pinTitle);
     }
   }
 
-  // If still no boardId, try to fetch user's boards and use the first one
-  if (!boardId) {
-    console.log('No board ID in post metadata, fetching user boards as fallback...');
-    try {
-      const boardsResponse = await fetch(`${apiBaseUrl}/boards`, {
-        headers: { 'Authorization': `Bearer ${account.accessToken}` },
-      });
-      if (boardsResponse.ok) {
-        const boardsData = await boardsResponse.json();
-        const boards = boardsData.items || [];
-        if (boards.length > 0) {
-          boardId = boards[0].id;
-          console.log(`Using first available board as fallback: ${boards[0].name} (${boardId})`);
-        }
-      }
-    } catch (boardError) {
-      // error-reporting: log-only — but note what this is, because the previous
-      // comment claimed the opposite. This block only runs when NO board was
-      // chosen, and it is the last attempt to find one: if it fails, the throw
-      // ten lines below aborts the publish. It stays log-only because the
-      // failure is a Pinterest API call on the user's behalf and the throw
-      // already surfaces a precise, actionable message to them.
-      console.warn('Failed to fetch Pinterest boards for fallback:', boardError instanceof Error ? boardError.message : boardError);
-    }
+  // A lookup failure propagates as an ordinary error: that is Pinterest or our
+  // token failing, retryable, and worth the unclassified tier if it persists.
+  // An account with genuinely zero boards is not — no retry can create one —
+  // so it is a pre-flight refusal with the fix in the message.
+  const board = await resolvePinterestBoard(account.accessToken, post.platformMetadata, account.id);
+  if (board.kind === 'no_boards') {
+    throw new PreflightRejectionError(NO_PINTEREST_BOARD_MESSAGE);
   }
-
-  if (!boardId) {
-    throw new Error('Pinterest board ID is required and no boards found on this account. Please create a board on Pinterest or select one in the compose sidebar.');
+  const boardId = board.boardId;
+  if (board.kind === 'fallback') {
+    console.log(`No board chosen; using first board: ${board.boardName} (${boardId})`);
   }
 
   const pinData: Record<string, unknown> = {
