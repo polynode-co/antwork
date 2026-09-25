@@ -7,6 +7,7 @@ import { isMediaRequired, isTextRequired, findUnsupportedMediaForPlatform } from
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
+import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { captureServer } from '@/lib/server-analytics';
@@ -59,7 +60,8 @@ export type RejectionReason =
   | 'token_refresh_failed'
   | 'quota_exceeded'
   | 'not_bound'
-  | 'schedule_failed';
+  | 'schedule_failed'
+  | 'pinterest_board_required';
 
 export interface ResolvedTarget {
   /** The value the caller sent: a social_account doc ID, or a bare platform name on the legacy path. */
@@ -91,7 +93,7 @@ export interface TargetResult {
  * Reading the diagnostics arrays in order would answer with the media error
  * instead. This records the stage that actually emptied it.
  */
-export type EmptiedStage = 'media' | 'text' | 'token' | 'token_refresh' | null;
+export type EmptiedStage = 'media' | 'text' | 'token' | 'token_refresh' | 'pinterest_board' | null;
 
 /** Everything a surface needs to rebuild its own error body. */
 export interface CreatePostsDiagnostics {
@@ -103,6 +105,8 @@ export interface CreatePostsDiagnostics {
   tokenErrors: string[];
   failedAccounts: Array<{ accountId: string; accountName?: string; platform?: string; error: string }>;
   refreshFailedAccounts: string[];
+  /** Pinterest targets refused because the account has no board to pin to. */
+  pinterestBoardErrors: string[];
   /** Set on the first target refused by the plan limit. */
   quota?: PostQuotaExceededError['quota'];
   /** Set on the first target whose post was written but could not be enqueued. */
@@ -247,6 +251,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     tokenErrors: [],
     failedAccounts: [],
     refreshFailedAccounts: [],
+    pinterestBoardErrors: [],
   };
   let emptiedAt: EmptiedStage = null;
 
@@ -464,6 +469,27 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         console.log('✓ All tokens are valid for scheduled date');
       }
     }
+  }
+
+  // Pinterest cannot publish a pin without a board. Checked after tokens so a
+  // dead account is reported as that, not as "no boards". Drafts are exempt:
+  // the user can still pick or create a board before scheduling.
+  if (!isDraft) {
+    for (const target of [...viable]) {
+      if (target.platform !== 'pinterest' || !target.accountId) continue;
+      // Same keying the write below uses: this target's own entry when the
+      // caller keyed by ref, else the metadata as sent.
+      const ownEntry = platformMetadata && typeof platformMetadata === 'object'
+        ? (platformMetadata as Record<string, unknown>)[target.ref]
+        : undefined;
+      const metadataForTarget = ownEntry !== undefined ? { [target.accountId]: ownEntry } : platformMetadata;
+      const blocker = await pinterestBoardBlocker(target.accountId, metadataForTarget);
+      if (blocker) {
+        diagnostics.pinterestBoardErrors.push(blocker);
+        reject(target, 'pinterest_board_required', blocker);
+      }
+    }
+    if (viable.length === 0 && !emptiedAt) emptiedAt = 'pinterest_board';
   }
 
   // Group the fan-out. A single-target call gets no campaign — there is

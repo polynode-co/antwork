@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import {
@@ -267,6 +268,17 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
           error: 'Failed to refresh tokens for some accounts',
           details: `Unable to refresh tokens for ${d.refreshFailedAccounts.length} account(s). Please reconnect these accounts.`,
           failedAccounts: d.refreshFailedAccounts,
+        },
+        { status: 400 }
+      );
+    }
+
+    case 'pinterest_board': {
+      return NextResponse.json(
+        {
+          error: d.pinterestBoardErrors[0],
+          code: PINTEREST_BOARD_REQUIRED,
+          details: 'Pick or create a Pinterest board for this post, then schedule it again.',
         },
         { status: 400 }
       );

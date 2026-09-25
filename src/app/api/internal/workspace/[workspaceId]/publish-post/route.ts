@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
@@ -47,6 +48,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const platform = postData.platform as string | undefined;
     if (!platform) {
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
+    }
+
+    // Refused here, before quota or Cloud Tasks, for the same reason as
+    // /api/posts/update: an MCP draft never passed the composer's board picker.
+    if (platform === 'pinterest' && typeof postData.accountId === 'string') {
+      const boardBlocker = await pinterestBoardBlocker(postData.accountId, postData.platformMetadata);
+      if (boardBlocker) {
+        return NextResponse.json({ error: boardBlocker, code: PINTEREST_BOARD_REQUIRED, postId }, { status: 400 });
+      }
     }
 
     // Commit before minting the task, so a refused post never gets a live

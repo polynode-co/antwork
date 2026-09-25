@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
@@ -229,6 +230,28 @@ export async function PUT(request: NextRequest) {
     } else {
       // Clear validation warnings if there are none
       updateData.validationWarnings = FieldValue.delete();
+    }
+
+    // A Pinterest post with no board cannot publish, and this route is a way
+    // into `scheduled` that never passes the composer's validation bar — the
+    // Posts list schedules through it (2026-09-25: an MCP draft scheduled from
+    // /posts failed three times a minute later). Refuse before anything is
+    // written or queued. Other warnings above stay advisory; this one is the
+    // only one the publisher can never recover from on its own.
+    const committing =
+      status === 'scheduled' ||
+      status === 'published' ||
+      (status === undefined && scheduledFor !== undefined && postData?.status === 'scheduled');
+    const boundPlatform = (((updateData.platform ?? postData?.platform) as string | undefined) ?? '').toLowerCase();
+    if (committing && boundPlatform === 'pinterest' && targetAccountId) {
+      const effectiveMetadata = platformMetadata !== undefined ? platformMetadata : postData?.platformMetadata;
+      const boardBlocker = await pinterestBoardBlocker(targetAccountId, effectiveMetadata);
+      if (boardBlocker) {
+        return NextResponse.json(
+          { error: boardBlocker, code: PINTEREST_BOARD_REQUIRED },
+          { status: 400 },
+        );
+      }
     }
 
     // Handle schedule time update
