@@ -394,6 +394,7 @@ def create_draft_post(
     media_urls: list[str] | None = None,
     user_tags: list[dict] | None = None,
     campaign_id: str | None = None,
+    platform_metadata: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """Create a single-account draft post in Firestore. Returns the new document ID.
 
@@ -436,6 +437,9 @@ def create_draft_post(
         doc_data["voice"] = voice
     if post_focus:
         doc_data["postFocus"] = post_focus
+    if platform_metadata:
+        # Keyed by account ID, the shape every Next.js publisher reads.
+        doc_data["platformMetadata"] = platform_metadata
 
     _, doc_ref = db.collection("posts").add(doc_data)
     return doc_ref.id
@@ -453,6 +457,7 @@ def update_post(
     account_id: str | None = None,
     platform: str | None = None,
     campaign_id: str | None = None,
+    platform_metadata_patch: dict[str, dict[str, Any]] | None = None,
 ) -> None:
     """Update an existing post. Single-account model — `account_id` rebinds
     the post to a different social account; `platform` re-derives the bound
@@ -470,6 +475,12 @@ def update_post(
         update_data["platform"] = platform
     if campaign_id is not None:
         update_data["campaignId"] = campaign_id
+    # Field-level merge, so setting a Pinterest board leaves the composer's
+    # other settings for that account (pin title, etc.) in place. Account IDs
+    # are Firestore doc IDs and never contain a dot.
+    for acc, fields in (platform_metadata_patch or {}).items():
+        for key, value in fields.items():
+            update_data[f"platformMetadata.{acc}.{key}"] = value
 
     if text is not None:
         update_data["content.text"] = text

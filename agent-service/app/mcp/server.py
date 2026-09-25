@@ -56,7 +56,7 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import nextjs_client, platform_rules, ui_errors
+from app.mcp import nextjs_client, pinterest_boards, platform_rules, ui_errors
 from app.mcp.auth import require_scope
 from app.mcp.context import (
     cache_social_accounts,
@@ -768,7 +768,14 @@ mcp = MCPServer(
         "block when the draft can't publish as-is; publish_post, "
         "schedule_post and retry_failed_post REFUSE with `error: "
         "\"media_required\"` until media is attached. Retrying without "
-        "attaching something first fails identically every time.\n\n"
+        "attaching something first fails identically every time.\n"
+        "- PINTEREST PINS GO TO A BOARD. get_post_context returns the "
+        "account's `boards` and a `boardInstruction`; follow it. With several "
+        "boards, ask which one and pass it as `pinterest_board_id` "
+        "(create_post, update_post, or per variant in create_campaign). With "
+        "`boards: []` the account cannot publish until the user creates a "
+        "board: say so before drafting. A draft with no board chosen returns a "
+        "`pinterestBoard` block — relay its `message`.\n\n"
         "Rendering — DO NOT build custom UIs for posts (IMPORTANT):\n"
         "- `create_post` returns an interactive post-card iframe that is the "
         "canonical preview for any Antwork draft. The card lets the user "
@@ -2082,6 +2089,26 @@ async def _context_posts_for_accounts(
     return out
 
 
+async def _pinterest_board_context(wid: str, account: dict) -> dict[str, Any]:
+    """`boards` + `boardInstruction` for a Pinterest account, nothing otherwise.
+
+    Loaded with the drafting context because the board is a decision the user
+    makes before the pin exists, like the copy. `boards: null` means Pinterest
+    could not be asked; `[]` means the account genuinely has none.
+    """
+    if (account.get("platform") or "") != "pinterest":
+        return {}
+    info = await pinterest_boards.fetch_boards(wid, account["id"])
+    boards = info.get("boards")
+    context: dict[str, Any] = {
+        "boards": boards,
+        "boardInstruction": pinterest_boards.board_instruction(boards),
+    }
+    if info.get("boardsError"):
+        context["boardsError"] = info["boardsError"]
+    return context
+
+
 async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, Any]:
     """`get_post_context` for several accounts at once.
 
@@ -2130,6 +2157,9 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
 
     per_account = _CONTEXT_POST_COUNT if len(accounts) == 1 else _CONTEXT_POST_COUNT_MULTI
     posts_by_account = await _context_posts_for_accounts(wid, accounts, per_account)
+    board_context = await asyncio.gather(
+        *[_pinterest_board_context(wid, account) for account in accounts]
+    )
 
     payload: dict[str, Any] = {
         "workspace": {
@@ -2146,9 +2176,10 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
                 "accountName": account.get("accountName", ""),
                 "accountHandle": account.get("accountHandle", ""),
                 "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
+                **boards,
                 "recentPosts": posts_by_account.get(account["id"], []),
             }
-            for account in accounts
+            for account, boards in zip(accounts, board_context)
         ],
         "voiceReminder": (
             "Each account's recentPosts are ITS voice. Write a separate variant "
@@ -2275,6 +2306,7 @@ async def get_post_context(
             # account it'll fail to publish to. publish_post/schedule_post
             # hard-block on this; surfacing it here lets the LLM catch it earlier.
             "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
+            **(await _pinterest_board_context(wid, account)),
         },
         "recentPosts": recent_posts,
         # True when the host renders MCP-App iframes (claude.ai etc). Lets the
@@ -2884,6 +2916,7 @@ async def _draft_one_post(
     campaign_id: str | None,
     user_tags: list[dict] | None,
     media_urls: list[str] | None = None,
+    pinterest_board_id: str | None = None,
 ) -> dict[str, Any]:
     """One draft, bound to one account.
 
@@ -2911,6 +2944,16 @@ async def _draft_one_post(
     if platform not in VALID_PLATFORMS:
         return {"error": f"Account is bound to an unknown platform: {platform!r}"}
 
+    board_id = (pinterest_board_id or "").strip() or None
+    platform_metadata: dict[str, dict[str, Any]] | None = None
+    if board_id:
+        if platform != "pinterest":
+            return {"error": "pinterest_board_id only applies to a Pinterest account."}
+        board_problem = await pinterest_boards.validate_board_choice(wid, account_id, board_id)
+        if board_problem:
+            return board_problem
+        platform_metadata = {account_id: {"boardId": board_id}}
+
     # Soft-warn (don't block) when the target account is unhealthy. Drafting
     # itself is safe — the user can still edit the copy — but the model should
     # surface the reconnect prompt now so we don't waste a turn drafting only
@@ -2932,6 +2975,7 @@ async def _draft_one_post(
             scheduled_for=parsed_schedule,
             user_tags=user_tags,
             media_urls=media_urls,
+            platform_metadata=platform_metadata,
         )
 
         await analytics.capture_async(
@@ -2985,6 +3029,12 @@ async def _draft_one_post(
         media_notice = platform_rules.draft_media_notice(platform, media_urls or [])
         if media_notice:
             result["mediaRequired"] = media_notice
+        if platform == "pinterest":
+            if board_id:
+                result["pinterestBoardId"] = board_id
+            board_notice = await pinterest_boards.draft_board_notice(wid, account_id, board_id)
+            if board_notice:
+                result["pinterestBoard"] = board_notice
         rules = platform_rules.media_rules_for(platform)
         if rules:
             result["platformMediaRules"] = rules
@@ -3018,6 +3068,7 @@ async def create_post(
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
     user_tags: list[dict] | None = None,
+    pinterest_board_id: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Create a draft post bound to ONE social account. The post is saved as a DRAFT only — to actually schedule or publish, call schedule_post or publish_post with the returned postId.
@@ -3064,6 +3115,10 @@ async def create_post(
         user to open the post at antwork.io to set the audience and publish.
         `publish_post` and `schedule_post` refuse with
         `error: "tiktok_privacy_required"` until they have.
+      - PINTEREST PINS GO TO A BOARD. `get_post_context` lists the account's
+        `boards`; pass the chosen one as `pinterest_board_id`. A draft without
+        one comes back with a `pinterestBoard` block: follow its `message`
+        (ask which board, or tell the user the account has none yet).
 
     Brainstorming one post → make at least 3 versions: when the user wants a
     post for this account but hasn't pinned the exact copy, call this tool 3+
@@ -3082,6 +3137,7 @@ async def create_post(
         scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — call schedule_post separately.
         campaign_id: Optional opaque ID grouping related drafts. Prefer create_campaign for cross-account variants — this is for adding a post to a campaign that already exists, or grouping several alternative drafts for one account.
         user_tags: Structured tags for platform-specific tagging. Each tag: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" or "photo_tag"), x and y (0.0–1.0 for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
+        pinterest_board_id: Pinterest accounts only. The board the pin publishes to, an id from `boards` in get_post_context. Omit to use the account's first board.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -3112,6 +3168,7 @@ async def create_post(
         scheduled_for=scheduled_for,
         campaign_id=campaign_id,
         user_tags=user_tags,
+        pinterest_board_id=pinterest_board_id,
     )
     if result.get("error"):
         return result
@@ -3146,6 +3203,7 @@ async def update_post_tool(
     status: str | None = None,
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
+    pinterest_board_id: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Update an existing post.
@@ -3167,6 +3225,7 @@ async def update_post_tool(
         status: "draft" or "scheduled".
         scheduled_for: ISO 8601 datetime for scheduling.
         campaign_id: Optional grouping ID; reuse across related drafts.
+        pinterest_board_id: Pinterest posts only. Set the board the pin publishes to, an id from `boards` in get_post_context.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
@@ -3201,6 +3260,21 @@ async def update_post_tool(
     # Same coercion as create_post: a flattened list must not cost the edit.
     # `None` survives as `None`, which is this tool's "leave it alone".
     hashtags = _normalize_hashtags(hashtags)
+
+    # The board belongs to the account the post will be bound to after this
+    # call, so validate against that one. Written as a field-level merge so the
+    # composer's other Pinterest settings for the account survive.
+    target_account = account_id or post.get("accountId") or ""
+    target_platform = new_platform or post.get("platform") or ""
+    board_id = (pinterest_board_id or "").strip() or None
+    metadata_patch: dict[str, dict[str, Any]] | None = None
+    if board_id:
+        if target_platform != "pinterest":
+            return {"error": "pinterest_board_id only applies to a Pinterest post."}
+        board_problem = await pinterest_boards.validate_board_choice(wid, target_account, board_id)
+        if board_problem:
+            return {**board_problem, "postId": post_id}
+        metadata_patch = {target_account: {"boardId": board_id}}
 
     # Determine whether the scheduled time actually changed. Without this,
     # every edit to a scheduled post's text/hashtags re-mints Cloud Tasks
@@ -3295,6 +3369,7 @@ async def update_post_tool(
             goal=goal,
             status=None if (commits_post or reschedule_needed or unschedules_post) else status,
             scheduled_for=None,
+            platform_metadata_patch=metadata_patch,
         )
 
         if unschedules_post:
@@ -3343,6 +3418,7 @@ async def update_post_tool(
                 "goal": goal, "status": status,
                 "scheduled_for": scheduled_for if reschedule_needed else None,
                 "campaign_id": campaign_id,
+                "pinterest_board_id": board_id,
             }.items() if v is not None
         ]
         # Return the freshly persisted post so the post-card UI doesn't have
@@ -3371,6 +3447,14 @@ async def update_post_tool(
         )
         if title_notice:
             response["derivedTitle"] = title_notice
+        # Only when this edit moved the post onto a Pinterest account: ordinary
+        # edits from the post card should not cost a Pinterest round trip each.
+        if account_id is not None and new_platform == "pinterest":
+            board_notice = await pinterest_boards.draft_board_notice(
+                wid, account_id, pinterest_boards.chosen_board_id(fresh)
+            )
+            if board_notice:
+                response["pinterestBoard"] = board_notice
         return await _stamp_connections(response, wid, with_avatars=True)
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
@@ -3869,8 +3953,9 @@ async def create_campaign(
 
     Args:
         variants: One entry per target account: `{"account_id": str, "text": str}`
-            plus optional `hashtags`, `goal`, `user_tags` — the same fields
-            create_post takes. Account IDs come from list_social_accounts.
+            plus optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id` —
+            the same fields create_post takes. Account IDs come from
+            list_social_accounts.
         campaign_id: Reuse an existing campaign to add accounts to it. Omit to
             mint a new one.
         media_urls: Attached to EVERY post in the campaign. Use it for the one
@@ -3932,9 +4017,13 @@ async def create_campaign(
             campaign_id=effective_campaign,
             user_tags=variant.get("user_tags") or variant.get("userTags"),
             media_urls=media_urls,
+            pinterest_board_id=variant.get("pinterest_board_id") or variant.get("pinterestBoardId"),
         )
         if drafted.get("error"):
-            results.append({"accountId": account_id, "status": "rejected", "error": drafted["error"]})
+            rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
+            if drafted.get("boards") is not None:
+                rejected["boards"] = drafted["boards"]
+            results.append(rejected)
             continue
 
         created.append(drafted)
@@ -3944,7 +4033,7 @@ async def create_campaign(
             "platform": drafted.get("platform"),
             "accountName": drafted.get("accountName"),
             "status": "draft",
-            **{k: drafted[k] for k in ("mediaRequired", "derivedTitle") if k in drafted},
+            **{k: drafted[k] for k in ("mediaRequired", "derivedTitle", "pinterestBoard") if k in drafted},
             **{k: drafted[k] for k in ("characterCount", "characterLimit", "overLimit") if k in drafted},
         })
 

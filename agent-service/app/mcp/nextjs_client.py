@@ -144,6 +144,17 @@ def unschedule_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     return _call(url, {"postId": post_id})
 
 
+def list_pinterest_boards(workspace_id: str, account_id: str) -> dict[str, Any]:
+    """Read a Pinterest account's boards from Next.js.
+
+    Served by the app because the lookup, pagination and token refresh live
+    next to the publisher that uses the same helper. Raises `InternalRefusal`
+    with `error: "pinterest_boards_unavailable"` when Pinterest refuses.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/pinterest-boards"
+    return _call(url, {"accountId": account_id})
+
+
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
