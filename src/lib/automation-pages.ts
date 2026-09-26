@@ -387,6 +387,12 @@ export interface PlatformAngle {
    * decomposes the query into.
    */
   faq?: { question: string; answer: string }[]
+  /**
+   * The roundup that compares this platform's MCP servers, linked under the
+   * boundary. Someone asking whether Claude can post here is often choosing
+   * between connectors, and the boundary just told them what this one won't do.
+   */
+  compareLink?: { label: string; href: string }
 }
 
 export interface ClientAngle {
@@ -738,6 +744,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         `Antwork is a publishing connector, not a prospecting one. It drafts, schedules and publishes posts, ` +
         `reads the engagement on posts you own, and replies to comments underneath them. It does not search ` +
         `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
+      compareLink: {
+        label: 'LinkedIn MCP servers compared: which post through the official API, and which drive your browser',
+        href: '/compare/linkedin-mcp-servers',
+      },
       faq: [
         {
           question: 'Why does LinkedIn block Claude?',
@@ -805,6 +815,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
         `engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ` +
         `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
+      compareLink: {
+        label: 'Servidores MCP de LinkedIn comparados: cuáles publican con la API oficial y cuáles controlan tu navegador',
+        href: '/compare/linkedin-mcp-servers',
+      },
       faq: [
         {
           question: '¿Por qué LinkedIn bloquea a Claude?',

@@ -23,6 +23,7 @@ import {
   SectionHead,
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
+import { Link } from '@/i18n/routing'
 import { Check, Info } from 'lucide-react'
 import {
   AUTOMATION_LEAF_PAGES,
@@ -220,6 +221,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               <p className="font-sans text-[14px] leading-[24px] text-ink-soft mt-1 pt-3.5 border-t border-rule">
                 {platformAngle.boundary}
               </p>
+            ) : null}
+            {platformAngle.compareLink ? (
+              <Link
+                href={platformAngle.compareLink.href}
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {platformAngle.compareLink.label}
+              </Link>
             ) : null}
           </div>
         </section>

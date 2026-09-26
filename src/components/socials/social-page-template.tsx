@@ -53,6 +53,8 @@ interface SocialPageProps {
    * client bundle.
    */
   automations?: AutomationLink[]
+  /** A longer guide for choosing how to automate this platform, linked under the buttons. */
+  guide?: { href: string; label: string }
   /**
    * Everything the server actually enforces for this platform, read from
    * `platform-rules.json`.
@@ -76,6 +78,7 @@ export function SocialPageTemplate({
   useCases,
   otherPlatforms,
   automations = [],
+  guide,
   facts,
 }: SocialPageProps) {
   const router = useRouter()
@@ -327,6 +330,14 @@ export function SocialPageTemplate({
                   </Link>
                 ))}
               </div>
+              {guide && (
+                <Link
+                  href={guide.href as never}
+                  className="font-sans text-[14.5px] text-[#1A1A1A] underline decoration-[#FF6D1F] underline-offset-4 hover:text-[#FF6D1F] transition-colors self-start"
+                >
+                  {guide.label}
+                </Link>
+              )}
             </section>
           )}
 

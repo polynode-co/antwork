@@ -69,7 +69,7 @@ Tres consecuencias prácticas:
 
 | Servidor | Se conecta a LinkedIn con | ¿Pegas una clave o token? | Publica en | Contenido | Programación | Precio, según el proveedor |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](https://antwork.io/es/docs/mcp) | API oficial, app aprobada de Antwork (OAuth) | No | Perfil y páginas de empresa | Imágenes, vídeo, carruseles PDF | Sí | 2 cuentas gratis, luego 5 $ por cuenta al mes ([precios](https://antwork.io/es/pricing)) |
+| [Antwork](/es/docs/mcp) | API oficial, app aprobada de Antwork (OAuth) | No | Perfil y páginas de empresa | Imágenes, vídeo, carruseles PDF | Sí | 2 cuentas gratis, luego 5 $ por cuenta al mes ([precios](/es/pricing)) |
 | [Kalovio](https://kalovio.com/linkedin-mcp-server/) | API oficial, app de Kalovio (OAuth) | No | Perfil. Página de empresa: no lo indica | Imágenes, carruseles de 2 a 9 imágenes, documentos | Sí | "Free public beta" (beta gratuita) |
 | [2pr.io](https://2pr.io/docs/mcp) | API oficial (OAuth) | No (token opcional para clientes sin OAuth) | Perfil. Página de empresa: no lo indica | Imágenes, carruseles, vídeo | Sí | Desde 24 $/mes con pago anual ([precios](https://2pr.io/pricing)) |
 | [Taplio](https://taplio.com/taplio-linkedin-mcp) | Tu cuenta de Taplio; "no scraping and no browser automation" | No | Perfil. Página de empresa: no lo indica | Imagen o vídeo en borradores | Sí | Desde 39 $/mes; no indica qué plan incluye el MCP ([precios](https://taplio.com/pricing)) |
@@ -119,7 +119,7 @@ Si tu objetivo es publicar, ninguno de estos tres es la herramienta adecuada, te
 
 Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
 
-- **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp` e inicia sesión con LinkedIn cuando te lo pida.
+- **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp` e inicia sesión con LinkedIn cuando te lo pida. La guía completa, con lo que Claude te enseña antes de publicar nada, está en [cómo conectar Claude a LinkedIn](/es/automate/claude-desktop/linkedin).
 - **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí.
 - **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
 - **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.

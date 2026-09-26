@@ -19,10 +19,12 @@ function resolveLocale<T extends { en: string; es: string }>(obj: T, locale: str
 export function SocialPlatformPage({
   slug,
   automations,
+  guide,
   facts,
 }: {
   slug: string
   automations?: { client: string; name: string; href: string }[]
+  guide?: { href: string; label: string }
   facts: PlatformFacts
 }) {
   const locale = useLocale()
@@ -47,6 +49,7 @@ export function SocialPlatformPage({
       }))}
       otherPlatforms={otherPlatforms}
       automations={automations}
+      guide={guide}
       facts={facts}
     />
   )

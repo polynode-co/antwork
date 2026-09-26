@@ -69,7 +69,7 @@ Three practical consequences:
 
 | Server | Connects to LinkedIn via | Paste a key or token? | Publishes to | Media | Scheduling | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](https://antwork.io/docs/mcp) | Official API, Antwork's approved app (OAuth) | No | Profile and company pages | Images, video, PDF carousels | Yes | 2 accounts free, then $5 per account/month ([pricing](https://antwork.io/pricing)) |
+| [Antwork](/docs/mcp) | Official API, Antwork's approved app (OAuth) | No | Profile and company pages | Images, video, PDF carousels | Yes | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
 | [Kalovio](https://kalovio.com/linkedin-mcp-server/) | Official API, Kalovio's app (OAuth) | No | Profile. Company page not stated | Images, 2-9 image carousels, documents | Yes | "Free public beta" |
 | [2pr.io](https://2pr.io/docs/mcp) | Official API (OAuth) | No (optional token for clients without OAuth) | Profile. Company page not stated | Images, carousels, video | Yes | From $24/mo billed yearly ([pricing](https://2pr.io/pricing)) |
 | [Taplio](https://taplio.com/taplio-linkedin-mcp) | Your Taplio account; "no scraping and no browser automation" | No | Profile. Company page not stated | Image or video on drafts | Yes | From $39/mo; which plan includes MCP not stated ([pricing](https://taplio.com/pricing)) |
@@ -119,7 +119,7 @@ If your goal is posting, none of these three is the right tool, however many sta
 
 The steps are the same for any hosted server. Here they are with Antwork's URL; swap in your vendor's.
 
-- **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, paste `https://api.antwork.io/mcp`, then sign in with LinkedIn when asked.
+- **Claude (claude.ai and Claude Desktop):** Settings → Connectors → Add custom connector, paste `https://api.antwork.io/mcp`, then sign in with LinkedIn when asked. The full walkthrough, with what Claude shows you before anything posts, is in [how to connect Claude to LinkedIn](/automate/claude-desktop/linkedin).
 - **ChatGPT:** turn on Developer mode in Settings → Security and login, open Plugins in the sidebar, click +, and paste the URL. ChatGPT only accepts remote servers, so local GitHub servers will not work here.
 - **Claude Code:** run `claude mcp add antwork --transport http https://api.antwork.io/mcp`, then `/mcp` to sign in.
 - **Cursor:** add the URL as a remote MCP server in Cursor's MCP settings.

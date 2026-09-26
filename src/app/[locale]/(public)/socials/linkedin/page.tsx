@@ -42,6 +42,13 @@ export default async function LinkedInSocialPage({
     <SocialPlatformPage
       slug="linkedin"
       automations={automationClientsForPlatform('linkedin')}
+      guide={{
+        href: '/compare/linkedin-mcp-servers',
+        label:
+          locale === 'es'
+            ? 'Comparar servidores MCP de LinkedIn'
+            : 'Compare LinkedIn MCP servers',
+      }}
       facts={getPlatformFacts('linkedin', locale === 'es' ? 'es' : 'en')}
     />
   );
