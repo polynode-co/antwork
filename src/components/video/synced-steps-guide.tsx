@@ -70,14 +70,14 @@ export function SyncedStepsGuide({
     })
   }
 
-  // Keep the current step visible on desktop, where the list sits beside the
+  // Keep the current step visible from lg up, where the list sits beside the
   // player. Only while following and playing, and only if the player itself is
   // on screen, so reading elsewhere on the page is never interrupted.
   useEffect(() => {
     if (!follow || !playing) return
     const el = stepRefs.current[active]
     const player = videoRef.current
-    if (!el || !player || !window.matchMedia('(min-width: 768px)').matches) return
+    if (!el || !player || !window.matchMedia('(min-width: 1024px)').matches) return
     const p = player.getBoundingClientRect()
     if (p.bottom < 0 || p.top > window.innerHeight) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -134,8 +134,8 @@ export function SyncedStepsGuide({
     .join(' / ')
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-8 md:gap-12 items-start">
-      <div className="md:order-2 md:sticky md:top-24 flex flex-col gap-3">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-8 lg:gap-12 items-start">
+      <div className="lg:order-2 lg:sticky lg:top-24 flex flex-col gap-3">
         <video
           ref={videoRef}
           controls
@@ -213,7 +213,7 @@ export function SyncedStepsGuide({
         <p className="font-sans text-[13px] leading-[1.6] text-ink-muted">{video.note}</p>
       </div>
 
-      <ol className="md:order-1 flex flex-col gap-2">
+      <ol className="lg:order-1 flex flex-col gap-1.5">
         {steps.map((step, i) => {
           const state = i < active ? 'past' : i === active ? 'active' : 'upcoming'
           const time = formatTimestamp(video.chapters[i])
@@ -225,7 +225,7 @@ export function SyncedStepsGuide({
               }}
               aria-current={state === 'active' ? 'step' : undefined}
               className={cn(
-                'flex gap-3.5 px-4 py-3.5 rounded-[4px] transition-colors motion-reduce:transition-none',
+                'flex gap-3.5 px-4 py-3 rounded-[4px] transition-colors motion-reduce:transition-none',
                 state === 'active'
                   ? 'bg-white border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)]'
                   : 'border border-rule'
@@ -245,14 +245,20 @@ export function SyncedStepsGuide({
 
               <div className="flex-1 min-w-0 flex flex-col gap-[5px]">
                 <div className="flex items-center justify-between gap-3">
-                  <span
+                  {/* Opens the step without touching playback, for reading ahead.
+                      While following a playing video the next timeupdate moves
+                      the highlight back, which is the point of following. */}
+                  <button
+                    type="button"
+                    onClick={() => setActive(i)}
+                    aria-expanded={state === 'active'}
                     className={cn(
-                      'font-sans text-[14.5px] font-semibold',
+                      'text-left font-sans text-[14.5px] font-semibold rounded-[3px] focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
                       state === 'past' ? 'text-ink-muted' : 'text-ink'
                     )}
                   >
                     {step.title}
-                  </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => seek(i)}
@@ -268,11 +274,13 @@ export function SyncedStepsGuide({
                   </button>
                 </div>
 
-                {state !== 'past' ? (
+                {/* Only the current step is open, so the list never outgrows the
+                    player beside it; the rest are a title and a timestamp. */}
+                {state === 'active' ? (
                   <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{step.body}</p>
                 ) : null}
 
-                {step.copyUrl && state !== 'past' ? (
+                {step.copyUrl && state === 'active' ? (
                   <div className="mt-1 flex items-center gap-2.5 pl-3 pr-1 py-1 bg-band border-[1.5px] border-rule-strong rounded-[4px]">
                     <code className="flex-1 min-w-0 truncate font-mono text-[13px] text-ink">{copyValue}</code>
                     <CopyButton

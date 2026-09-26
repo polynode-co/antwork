@@ -15,7 +15,9 @@ export async function resolveClientAngle(client: string, locale: AutomationLocal
   // prerequisite in front and the first request after: same keys, one source.
   const guideSteps = angle.video?.chapters
     ? [
-        { title: t('prereqLabel'), body: t('prereqDetail') },
+        // The short form: the full detail (plans, work accounts) is in the FAQ
+        // below, and at full length step 1 alone was taller than the player.
+        { title: t('prereqLabel'), body: t('prereqShort') },
         steps[0],
         { ...steps[1], copyUrl: true },
         steps[2],
