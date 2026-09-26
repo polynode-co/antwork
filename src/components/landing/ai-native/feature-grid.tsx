@@ -5,53 +5,49 @@ import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import {
   ArrowRight,
-  AtSign,
-  Calendar,
   CalendarClock,
-  ChartColumn,
+  Globe,
   Image as ImageIcon,
   Layers,
-  LayoutGrid,
-  AudioLines,
-  SquarePen,
+  Pencil,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { raisedCardClass } from '@/components/ui/raised-button'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 
 /**
- * What Antwork does, ranked.
+ * What Antwork does, shown rather than listed.
  *
- * This was six identical cards in a 3x2 grid, which said all six mattered
- * equally and left the reader to work out which one to read. The design ranks
- * them instead: the two things nobody else does get a panel each, and the four
- * everyone expects a scheduler to do become a list you can skim.
+ * The previous version ranked six features but still described them in prose,
+ * and four of the six (drafting, scheduling, analytics, workspaces) are what any
+ * scheduler claims. This one leads with the four things that only work because
+ * Antwork lives inside the reader's AI, each with a small picture of it
+ * happening, and demotes the expected ones to a single "also included" line.
  *
- * Interactive panels lead, and lead in flame tint, because "a calendar renders
- * inside the chat" is the claim the rest of the page is arguing for — the chips
- * name all five panels so the claim is countable rather than adjectival.
+ * Design source: `antwork.pen`, node `aglbt` ("Section - What it does (v2)").
  *
- * Every card and row still links to its feature page, as before. The whole
- * surface is the target rather than just the "Learn more" text; that link is an
- * affordance, not the hit area.
+ * The pictures are decorative mock UI, so they are `aria-hidden`; the kicker,
+ * title and body carry the meaning for screen readers. Each card still links to
+ * its feature page, as the old cards did.
+ *
+ * Copy constraints this keeps: the AI helps and the person stays the author
+ * (never "writes it for you"), no stored "voice profile" (voice comes from each
+ * account's recent posts, read fresh every time), and no figure that is not
+ * derived from code: the platform count is `PLATFORM_TEXT_LIMITS`.
  */
 
-/** The five MCP-App iframes, named. Chips rather than prose so they count. */
-const PANELS: Array<{ key: string; Icon: LucideIcon }> = [
-  { key: 'calendar', Icon: Calendar },
-  { key: 'postCard', Icon: SquarePen },
-  { key: 'media', Icon: ImageIcon },
-  { key: 'accounts', Icon: AtSign },
-  { key: 'analytics', Icon: ChartColumn },
-]
+const PLATFORM_COUNT = Object.keys(PLATFORM_TEXT_LIMITS).length
 
-/** The four a reader already expects. */
-const ROWS: Array<{ key: string; slug: string; Icon: LucideIcon }> = [
-  { key: 'aiContent', slug: 'ai-content', Icon: SquarePen },
-  { key: 'scheduling', slug: 'scheduling', Icon: CalendarClock },
-  { key: 'analytics', slug: 'analytics', Icon: ChartColumn },
-  { key: 'workspaces', slug: 'workspaces', Icon: Layers },
-]
+/** Platform accent bars in the mocks. Brand colours, not theme tokens. */
+const BAR = {
+  linkedin: 'bg-[#0A66C2]',
+  x: 'bg-ink',
+  threads: 'bg-[#8C857D]',
+  instagram: 'bg-[#D6249F]',
+} as const
+
+type Bar = keyof typeof BAR
 
 export function FeatureGrid() {
   const t = useTranslations('aiNative.featureGrid')
@@ -59,120 +55,345 @@ export function FeatureGrid() {
   return (
     <section
       id="features"
-      className="scroll-mt-24 px-6 md:px-12 lg:px-[120px] py-20 md:py-[92px] bg-paper"
+      className="scroll-mt-24 px-6 md:px-12 lg:px-[120px] py-20 md:py-24 bg-paper"
     >
-      <div className="max-w-[1200px] mx-auto flex flex-col items-center gap-10 md:gap-[52px]">
-        <div className="flex flex-col items-center gap-3 md:gap-3.5">
-          <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-            {t('eyebrow')}
-          </span>
-          <h2 className="font-ibm-plex text-[32px] md:text-[44px] font-bold leading-[1.09] text-ink text-center text-balance">
-            {t('title')}
-          </h2>
-        </div>
-
-        <div className="w-full flex flex-col lg:flex-row gap-5 md:gap-7 items-stretch">
-          {/* Lead. Flame tint is the only one on the page, so it reads as the
-              headline claim rather than one of six. */}
-          <Link
-            href="/features/mcp-apps"
-            className={raisedCardClass(
-              'group flex-1 flex flex-col gap-5 p-7 md:p-9 !bg-flame-tint',
-            )}
-          >
-            <div className="flex items-center gap-3.5">
-              <span className="inline-flex items-center justify-center w-[38px] h-[38px] shrink-0 bg-paper border-[1.5px] border-ink rounded-[4px]">
-                <LayoutGrid className="w-[18px] h-[18px] text-flame" strokeWidth={2} />
-              </span>
-              <h3 className="font-ibm-plex text-[22px] md:text-[25px] font-bold text-ink">
-                {t('items.mcpApps.title')}
-              </h3>
-            </div>
-
-            <p className="font-sans text-[15px] leading-[25px] text-ink-soft">
-              {t('items.mcpApps.description')}
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {PANELS.map(({ key, Icon }) => (
-                <span
-                  key={key}
-                  className="inline-flex items-center gap-1.5 px-[11px] py-[7px] bg-paper border border-[#D8D3C9] rounded-[3px]"
-                >
-                  <Icon className="w-3 h-3 shrink-0 text-[#8C857D]" strokeWidth={2} />
-                  <span className="font-mono text-[10px] text-ink-muted whitespace-nowrap">
-                    {t(`panels.${key}`)}
-                  </span>
-                </span>
-              ))}
-            </div>
-
-            <LearnMore label={t('learnMore')} className="mt-auto" />
-          </Link>
-
-          <Link
-            href="/features/voice-profiles"
-            className={raisedCardClass(
-              'group lg:w-[404px] shrink-0 flex flex-col gap-[18px] p-7 md:p-8',
-            )}
-          >
-            <span className="inline-flex items-center justify-center w-[34px] h-[34px] shrink-0 bg-flame-tint border-[1.5px] border-ink rounded-[4px]">
-              <AudioLines className="w-4 h-4 text-flame" strokeWidth={2} />
+      <div className="max-w-[1200px] mx-auto flex flex-col gap-10 md:gap-12">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="flex flex-col gap-3">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-flame">
+              {t('eyebrow')}
             </span>
-            <h3 className="font-ibm-plex text-[19px] md:text-[21px] font-bold text-ink">
-              {t('items.voiceProfiles.title')}
-            </h3>
-            <p className="font-sans text-[15px] leading-[25px] text-ink-soft">
-              {t('items.voiceProfiles.description')}
-            </p>
-            <LearnMore label={t('learnMore')} className="mt-auto" />
-          </Link>
+            <h2 className="font-ibm-plex text-[32px] md:text-[44px] font-bold leading-[1.09] tracking-[-0.01em] text-ink">
+              {t('titleLine1')}
+              <br />
+              {t('titleLine2')}
+            </h2>
+          </div>
+          <p className="lg:w-[300px] shrink-0 font-sans text-[15px] leading-[23px] text-ink-muted">
+            {t('aside')}
+          </p>
         </div>
 
-        {/* The expected four. One card with hairlines between rows rather than
-            four more panels: they are a list of capabilities, and four more
-            raised objects would say each weighs what the two above do. */}
-        <div className="w-full flex flex-col bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
-          {ROWS.map(({ key, slug, Icon }) => (
-            <Link
-              key={key}
-              href={`/features/${slug}` as never}
-              className="group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-[22px] px-5 sm:px-7 py-5 sm:py-6 border-b border-rule last:border-b-0 transition-colors hover:bg-band"
-            >
-              <span className="inline-flex items-center justify-center w-8 h-8 shrink-0 bg-flame-tint border-[1.5px] border-ink rounded-[4px]">
-                <Icon className="w-[15px] h-[15px] text-flame" strokeWidth={2} />
-              </span>
-              <h3 className="sm:w-[230px] sm:shrink-0 font-sans text-[16px] font-semibold text-ink">
-                {t(`items.${key}.title`)}
-              </h3>
-              <p className="flex-1 font-sans text-[14px] leading-[22px] text-ink-soft">
-                {t(`items.${key}.description`)}
-              </p>
-              <ArrowRight
-                className="hidden sm:block w-4 h-4 shrink-0 text-flame transition-transform group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </Link>
-          ))}
+        <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+          <FeatureCard
+            href="/features/mcp-apps"
+            className="lg:w-[688px] lg:shrink-0"
+            kicker={t('cards.panels.kicker')}
+            title={t('cards.panels.title')}
+            body={t('cards.panels.body')}
+          >
+            <CalendarMock />
+          </FeatureCard>
+          <FeatureCard
+            href="/features/voice-profiles"
+            className="flex-1"
+            kicker={t('cards.voice.kicker')}
+            title={t('cards.voice.title')}
+            body={t('cards.voice.body')}
+          >
+            <ReadThenDraftMock />
+          </FeatureCard>
         </div>
+
+        <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+          <FeatureCard
+            href="/features/ai-content"
+            className="lg:w-[492px] lg:shrink-0"
+            kicker={t('cards.fanout.kicker')}
+            title={t('cards.fanout.title')}
+            body={t('cards.fanout.body')}
+          >
+            <FanOutMock />
+          </FeatureCard>
+          <FeatureCard
+            href="/features/analytics"
+            className="flex-1"
+            kicker={t('cards.analytics.kicker')}
+            title={t('cards.analytics.title')}
+            body={t('cards.analytics.body')}
+          >
+            <AnalyticsMock />
+          </FeatureCard>
+        </div>
+
+        <AlsoIncluded />
       </div>
     </section>
   )
 }
 
-function LearnMore({ label, className }: { label: string; className?: string }) {
+function FeatureCard({
+  href,
+  className,
+  kicker,
+  title,
+  body,
+  children,
+}: {
+  href: '/features/mcp-apps' | '/features/voice-profiles' | '/features/ai-content' | '/features/analytics'
+  className?: string
+  kicker: string
+  title: string
+  body: string
+  children: React.ReactNode
+}) {
   return (
-    <span
+    <Link
+      href={href}
+      className={raisedCardClass(cn('group flex flex-col overflow-hidden !bg-white', className))}
+    >
+      <div
+        aria-hidden
+        className="flex items-center justify-center min-h-[240px] lg:h-[328px] p-5 md:p-6 bg-band border-b border-rule-strong overflow-hidden"
+      >
+        {children}
+      </div>
+      <div className="flex flex-col gap-2 px-6 md:px-7 pt-6 pb-7">
+        <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-flame">
+          {kicker}
+        </span>
+        <h3 className="flex items-center gap-2 font-ibm-plex text-[20px] md:text-[22px] font-bold text-ink">
+          {title}
+          <ArrowRight
+            className="w-4 h-4 shrink-0 text-flame opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0"
+            aria-hidden
+          />
+        </h3>
+        <p className="font-sans text-[15px] leading-[23px] text-ink-soft">{body}</p>
+      </div>
+    </Link>
+  )
+}
+
+/* ─── Mocks ───────────────────────────────────────────────────────────────── */
+
+function AskBubble({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex justify-end">
+      <span className="px-3 py-2 bg-[#EEEBE2] rounded-[9px] font-sans text-[13px] font-semibold text-ink">
+        {children}
+      </span>
+    </div>
+  )
+}
+
+const monoMeta = 'font-mono text-[9px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]'
+
+function Chip({ bar, platform, detail, compact }: { bar: Bar; platform: string; detail: string; compact?: boolean }) {
+  return (
+    <div
       className={cn(
-        'inline-flex items-center gap-[7px] font-sans text-[13px] font-semibold text-flame',
-        className,
+        'flex items-center bg-white border border-rule-strong rounded-[3px] min-w-0',
+        compact ? 'gap-[5px] px-1.5 py-[5px]' : 'gap-2.5 px-3 py-2.5',
       )}
     >
-      {label}
-      <ArrowRight
-        className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
-        aria-hidden
-      />
-    </span>
+      <span className={cn('w-[3px] shrink-0 rounded-[1px]', compact ? 'h-[22px]' : 'h-[26px]', BAR[bar])} />
+      <span className="flex flex-col gap-px min-w-0">
+        <span className={cn('font-sans font-semibold text-ink truncate', compact ? 'text-[10.5px]' : 'text-[12.5px]')}>
+          {platform}
+        </span>
+        <span
+          className={cn(
+            'text-ink-muted truncate',
+            compact ? 'font-mono text-[9.5px]' : 'font-sans text-[11px]',
+          )}
+        >
+          {detail}
+        </span>
+      </span>
+    </div>
+  )
+}
+
+function CalendarMock() {
+  const t = useTranslations('aiNative.featureGrid.cards.panels')
+  const days: Array<[string, Array<[Bar, string, string]>]> = [
+    ['mon', [['linkedin', 'LinkedIn', '9:00']]],
+    ['tue', [['x', 'X', '12:30'], ['threads', 'Threads', '17:00']]],
+    ['wed', []],
+    ['thu', [['linkedin', 'LinkedIn', '9:00'], ['instagram', 'Instagram', '18:00']]],
+    ['fri', [['x', 'X', '11:00']]],
+  ]
+  return (
+    <div className="w-full flex flex-col gap-3">
+      <AskBubble>{t('ask')}</AskBubble>
+      <div className="flex flex-col gap-2.5 p-3 bg-white border-[1.5px] border-ink rounded-[4px]">
+        <div className="flex items-center justify-between">
+          <span className="font-sans text-[12px] font-semibold text-ink">{t('week')}</span>
+          <span className={monoMeta}>Antwork</span>
+        </div>
+        <div className="flex gap-1.5">
+          {days.map(([day, posts]) => (
+            <div
+              key={day}
+              className={cn(
+                'flex-1 min-w-0 h-[128px] flex-col gap-[5px] p-1.5 bg-paper rounded-[3px]',
+                // Five columns at phone width truncate every chip to "Li…".
+                // Three days read; the other two join from `sm` up.
+                day === 'wed' || day === 'fri' ? 'hidden sm:flex' : 'flex',
+              )}
+            >
+              <span className={monoMeta}>{t(`days.${day}`)}</span>
+              {posts.map(([bar, platform, time]) => (
+                <Chip key={platform + time} compact bar={bar} platform={platform} detail={time} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Lines({ widths, color }: { widths: string[]; color: string }) {
+  return (
+    <>
+      {widths.map((w, i) => (
+        <span key={i} className={cn('block h-[5px] rounded-[2px]', color, w)} />
+      ))}
+    </>
+  )
+}
+
+function ReadThenDraftMock() {
+  const t = useTranslations('aiNative.featureGrid.cards.voice')
+  const recent = [
+    ['w-full', 'w-[90px]', 'w-[60px]'],
+    ['w-full', 'w-[110px]', 'w-[40px]'],
+    ['w-full', 'w-[70px]', 'w-[80px]'],
+  ]
+  return (
+    <div className="w-full flex items-center gap-3.5">
+      <div className="flex-1 flex flex-col gap-1.5">
+        <span className={monoMeta}>{t('recent')}</span>
+        {recent.map((widths, i) => (
+          <div
+            key={i}
+            className="flex flex-col gap-[5px] p-2 bg-white border border-rule-strong rounded-[3px]"
+            style={{ opacity: 1 - i * 0.2 }}
+          >
+            <Lines widths={widths} color="bg-rule-strong" />
+          </div>
+        ))}
+      </div>
+      <ArrowRight className="w-[18px] h-[18px] shrink-0 text-flame" strokeWidth={2} />
+      <div className="flex-1 flex flex-col gap-1.5">
+        <span className={cn(monoMeta, 'text-flame')}>{t('draft')}</span>
+        <div className="flex flex-col gap-1.5 p-2.5 bg-white border-[1.5px] border-flame rounded-[3px]">
+          <Lines
+            widths={['w-full', 'w-[100px]', 'w-full', 'w-[70px]', 'w-full', 'w-[50px]']}
+            color="bg-[#FFD9C2]"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FanOutMock() {
+  const t = useTranslations('aiNative.featureGrid.cards.fanout')
+  const targets: Array<[Bar, string, boolean]> = [
+    ['linkedin', 'LinkedIn', true],
+    ['x', 'X', true],
+    ['instagram', 'Instagram', false],
+  ]
+  return (
+    <div className="w-full flex flex-col gap-3">
+      <AskBubble>{t('ask')}</AskBubble>
+      <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[4px]">
+        {targets.map(([bar, platform, ok]) => (
+          <div
+            key={platform}
+            className="flex items-center gap-2.5 px-3 py-2.5 border-b border-rule last:border-b-0"
+          >
+            <span className={cn('w-[3px] h-[26px] shrink-0 rounded-[1px]', BAR[bar])} />
+            <span className="flex-1 min-w-0 flex flex-col gap-px">
+              <span className="font-sans text-[12.5px] font-semibold text-ink">{platform}</span>
+              <span className="font-sans text-[11px] text-ink-muted">{t('ownDraft')}</span>
+            </span>
+            <span
+              className={cn(
+                'inline-flex items-center gap-[5px] px-[7px] py-[3px] rounded-[3px] shrink-0',
+                ok ? 'bg-flame-tint' : 'bg-[#FBE9E7]',
+              )}
+            >
+              <span className={cn('w-1.5 h-1.5 rounded-full', ok ? 'bg-flame' : 'bg-[#B3261E]')} />
+              <span
+                className={cn(
+                  'font-sans text-[11px] font-semibold whitespace-nowrap',
+                  ok ? 'text-ink' : 'text-[#B3261E]',
+                )}
+              >
+                {ok ? t('scheduled') : t('reconnect')}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AnalyticsMock() {
+  const t = useTranslations('aiNative.featureGrid.cards.analytics')
+  /** Illustrative only: bar lengths are relative, and no figure is shown. */
+  const rows: Array<[string, string, number]> = [
+    ['p1', 'LinkedIn', 100],
+    ['p2', 'LinkedIn', 78],
+    ['p3', 'X', 55],
+    ['p4', 'Threads', 38],
+  ]
+  return (
+    <div className="w-full flex flex-col gap-3">
+      <AskBubble>{t('ask')}</AskBubble>
+      <div className="flex flex-col gap-[9px] p-3.5 bg-white border-[1.5px] border-ink rounded-[4px]">
+        <div className="flex items-start justify-between gap-3">
+          <span className="font-sans text-[12px] font-semibold text-ink">{t('head')}</span>
+          <span className={monoMeta}>{t('by')}</span>
+        </div>
+        {rows.map(([key, platform, pct], i) => (
+          <div key={key} className="flex items-center gap-3">
+            <span className="w-[46%] sm:w-[230px] shrink-0 flex flex-col gap-px min-w-0">
+              <span className={cn('font-sans text-[12px] text-ink truncate', i === 0 && 'font-semibold')}>
+                {t(`posts.${key}`)}
+              </span>
+              <span className="font-sans text-[10.5px] text-ink-muted">{platform}</span>
+            </span>
+            <span className="flex-1 h-2.5">
+              <span
+                className={cn('block h-2.5 rounded-[2px]', i === 0 ? 'bg-flame' : 'bg-rule-strong')}
+                style={{ width: `${pct}%` }}
+              />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ─── Also included ───────────────────────────────────────────────────────── */
+
+function AlsoIncluded() {
+  const t = useTranslations('aiNative.featureGrid.also')
+  const items: Array<[LucideIcon, string]> = [
+    [CalendarClock, 'scheduling'],
+    [Globe, 'platforms'],
+    [Layers, 'workspaces'],
+    [ImageIcon, 'media'],
+    [Pencil, 'edit'],
+  ]
+  return (
+    <div className="flex flex-col md:flex-row md:flex-wrap md:items-center gap-3 md:gap-x-7 md:gap-y-3 pt-5 border-t border-rule-strong">
+      <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+        {t('label')}
+      </span>
+      {items.map(([Icon, key]) => (
+        <span key={key} className="inline-flex items-center gap-[7px] font-sans text-[14px] text-ink-soft">
+          <Icon className="w-[15px] h-[15px] shrink-0" strokeWidth={2} />
+          {t(key, { count: PLATFORM_COUNT })}
+        </span>
+      ))}
+    </div>
   )
 }

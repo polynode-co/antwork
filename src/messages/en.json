@@ -7595,41 +7595,63 @@
     },
     "featureGrid": {
       "eyebrow": "What it does",
-      "panels": {
-        "calendar": "Calendar",
-        "postCard": "Post card",
-        "media": "Media",
-        "accounts": "Accounts",
-        "analytics": "Analytics"
-      },
-      "title": "More than a posting button.",
-      "items": {
-        "workspaces": {
-          "title": "Workspaces",
-          "description": "One account, many brands. Each workspace keeps its own connected accounts, voice, and calendar. Switch from any panel header."
+      "titleLine1": "Your AI already helps you write.",
+      "titleLine2": "Now it can post.",
+      "aside": "Four things you can't do by pasting into a scheduler.",
+      "cards": {
+        "panels": {
+          "kicker": "Panels in the chat",
+          "title": "The app opens inside your conversation",
+          "body": "Ask for your week and a calendar you can click appears right in Claude or ChatGPT. Post cards, media, accounts and analytics work the same way.",
+          "ask": "Show me next week",
+          "week": "Week of 29 Sep",
+          "days": {
+            "mon": "Mon",
+            "tue": "Tue",
+            "wed": "Wed",
+            "thu": "Thu",
+            "fri": "Fri"
+          }
         },
-        "voiceProfiles": {
-          "title": "Voice profiles",
-          "description": "Antwork studies each account's posting history and drafts in that exact voice, so nothing reads like generic AI."
+        "voice": {
+          "kicker": "Your voice, every time",
+          "title": "Sounds like you, because it reads you",
+          "body": "Before drafting, it reads that account's recent posts. Nothing to set up, and it keeps up as your writing changes.",
+          "recent": "Your last posts",
+          "draft": "New draft"
         },
-        "scheduling": {
-          "title": "Scheduling",
-          "description": "Queue posts per account and Antwork publishes them at the right time, automatically."
+        "fanout": {
+          "kicker": "One message, many accounts",
+          "title": "Every account gets its own draft",
+          "body": "Name the accounts and each gets a draft in its own voice, sized for its platform. If one connection has expired, the others still go out.",
+          "ask": "Post this on LinkedIn, X and Instagram",
+          "ownDraft": "Its own draft",
+          "scheduled": "Scheduled",
+          "reconnect": "Reconnect needed"
         },
         "analytics": {
-          "title": "Analytics",
-          "description": "Impressions, likes, and reach across platforms, summarized the moment you ask."
-        },
-        "mcpApps": {
-          "title": "Interactive panels",
-          "description": "Ask for your calendar and a calendar renders inside the chat. Five panels you can click, not screenshots."
-        },
-        "aiContent": {
-          "title": "Drafting",
-          "description": "Say what you want to post. Antwork writes it in your voice, sized for the platform, and you refine it in the same chat."
+          "kicker": "Analytics you can ask",
+          "title": "Ask what worked, in plain words",
+          "body": "Impressions, likes and reach from every connected account, answered in the chat. So the next draft can start from what already performed.",
+          "ask": "Which posts did best last month?",
+          "head": "Top posts · last 30 days",
+          "by": "By impressions",
+          "posts": {
+            "p1": "Custom date ranges are live",
+            "p2": "What I learned shipping solo",
+            "p3": "Three tools I cut this year",
+            "p4": "Behind the new calendar"
+          }
         }
       },
-      "learnMore": "Learn more"
+      "also": {
+        "label": "Also included",
+        "scheduling": "Scheduling with retries",
+        "platforms": "{count} platforms",
+        "workspaces": "A workspace per brand or client",
+        "media": "Media library",
+        "edit": "Edit anything on antwork.io"
+      }
     },
     "solutionsGrid": {
       "eyebrow": "Who it is for",

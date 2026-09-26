@@ -7595,41 +7595,63 @@
     },
     "featureGrid": {
       "eyebrow": "Qué hace",
-      "panels": {
-        "calendar": "Calendario",
-        "postCard": "Tarjeta de post",
-        "media": "Medios",
-        "accounts": "Cuentas",
-        "analytics": "Analítica"
-      },
-      "title": "Mucho más que un botón de publicar.",
-      "items": {
-        "workspaces": {
-          "title": "Espacios de trabajo",
-          "description": "Una cuenta, muchas marcas. Cada espacio mantiene sus propias cuentas conectadas, voz y calendario. Cambia desde el encabezado de cualquier panel."
+      "titleLine1": "Tu IA ya te ayuda a escribir.",
+      "titleLine2": "Ahora también publica.",
+      "aside": "Cuatro cosas que no consigues pegando texto en un programador de posts.",
+      "cards": {
+        "panels": {
+          "kicker": "Paneles en el chat",
+          "title": "La app se abre dentro de tu conversación",
+          "body": "Pide tu semana y aparece un calendario en el que puedes hacer clic, dentro de Claude o ChatGPT. Las publicaciones, los medios, las cuentas y las analíticas funcionan igual.",
+          "ask": "Enséñame la semana que viene",
+          "week": "Semana del 29 sep",
+          "days": {
+            "mon": "Lun",
+            "tue": "Mar",
+            "wed": "Mié",
+            "thu": "Jue",
+            "fri": "Vie"
+          }
         },
-        "voiceProfiles": {
-          "title": "Perfiles de voz",
-          "description": "Antwork estudia el historial de cada cuenta y redacta con esa voz exacta, para que nada suene a IA genérica."
+        "voice": {
+          "kicker": "Tu voz, siempre",
+          "title": "Suena a ti, porque te lee",
+          "body": "Antes de redactar, lee las publicaciones recientes de esa cuenta. No hay nada que configurar, y se adapta a medida que cambia tu forma de escribir.",
+          "recent": "Tus últimos posts",
+          "draft": "Nuevo borrador"
         },
-        "scheduling": {
-          "title": "Programación",
-          "description": "Pon publicaciones en cola por cuenta y Antwork las publica en el momento justo, automáticamente."
+        "fanout": {
+          "kicker": "Un mensaje, varias cuentas",
+          "title": "Cada cuenta recibe su propio borrador",
+          "body": "Nombra las cuentas y cada una recibe un borrador con su propia voz, adaptado a su plataforma. Si una conexión ha caducado, las demás se publican igual.",
+          "ask": "Publica esto en LinkedIn, X e Instagram",
+          "ownDraft": "Su propio borrador",
+          "scheduled": "Programado",
+          "reconnect": "Reconexión necesaria"
         },
         "analytics": {
-          "title": "Analíticas",
-          "description": "Impresiones, me gusta y alcance en todas las plataformas, resumidos en cuanto lo pides."
-        },
-        "mcpApps": {
-          "title": "Paneles interactivos",
-          "description": "Pide tu calendario y aparece un calendario dentro del chat. Cinco paneles que puedes usar, no capturas."
-        },
-        "aiContent": {
-          "title": "Redacción",
-          "description": "Di qué quieres publicar. Antwork lo escribe con tu voz, con el formato de la plataforma, y lo ajustas en el mismo chat."
+          "kicker": "Analíticas en lenguaje natural",
+          "title": "Pregunta qué funcionó, con tus palabras",
+          "body": "Impresiones, me gusta y alcance de todas tus cuentas conectadas, respondidos en el chat. Así el siguiente borrador parte de lo que ya funcionó.",
+          "ask": "¿Qué posts funcionaron mejor el mes pasado?",
+          "head": "Top posts · últimos 30 días",
+          "by": "Por impresiones",
+          "posts": {
+            "p1": "Ya hay rangos de fechas personalizados",
+            "p2": "Lo que aprendí lanzando en solitario",
+            "p3": "Tres herramientas que dejé este año",
+            "p4": "Así hicimos el nuevo calendario"
+          }
         }
       },
-      "learnMore": "Ver más"
+      "also": {
+        "label": "También incluye",
+        "scheduling": "Programación con reintentos",
+        "platforms": "{count} plataformas",
+        "workspaces": "Un espacio de trabajo por marca o cliente",
+        "media": "Biblioteca de medios",
+        "edit": "Edita todo en antwork.io"
+      }
     },
     "solutionsGrid": {
       "eyebrow": "Para quién es",
