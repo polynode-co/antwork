@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { CompareVisual } from '@/components/compare/compare-visual';
 import { Link } from '@/i18n/routing';
 import { ComparePost } from '@/lib/compare';
 
@@ -31,7 +31,6 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
             locale === 'es' ? 'es-ES' : 'en-US',
             { month: 'short', day: 'numeric' }
           );
-          const competitorName = post.competitor || 'Competitor';
 
           return (
             <Link
@@ -41,29 +40,7 @@ export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePos
             >
               {/* Mini VS header — cream pillarbox */}
               <div className="flex items-center justify-center gap-4 h-[120px] bg-[#FAF7F1] border-b border-[#E5E2DC]">
-                <Image
-                  src="/logo.svg"
-                  alt="Antwork"
-                  width={40}
-                  height={40}
-                  className="w-10 h-10"
-                />
-                <span className="font-semibold text-[15px] text-[#777777]">vs</span>
-                <div className="w-10 h-10 bg-[#FDFCF9] border border-[#E5E2DC] flex items-center justify-center">
-                  {post.competitorLogo ? (
-                    <Image
-                      src={post.competitorLogo}
-                      alt={competitorName}
-                      width={22}
-                      height={22}
-                      className="object-contain"
-                    />
-                  ) : (
-                    <span className="font-semibold text-[15px] text-[#777777]">
-                      {competitorName.charAt(0)}
-                    </span>
-                  )}
-                </div>
+                <CompareVisual post={post} size="sm" />
               </div>
 
               <div className="flex flex-col flex-1 px-5 py-5 gap-2.5">

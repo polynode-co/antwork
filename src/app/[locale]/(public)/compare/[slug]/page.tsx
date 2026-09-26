@@ -16,6 +16,7 @@ import { Link } from '@/i18n/routing';
 import { BlogTldr } from '@/components/blog/blog-tldr';
 import { RelatedComparisons } from '@/components/compare/related-comparisons';
 import { CompareFaq } from '@/components/compare/compare-faq';
+import { CompareVisual } from '@/components/compare/compare-visual';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { ArrowLeft } from 'lucide-react';
@@ -127,6 +128,13 @@ export default async function ComparePostPage({
     { year: 'numeric', month: 'long', day: 'numeric' }
   );
   const competitorName = post.competitor || 'Competitor';
+  const updatedLabel = post.updated && post.updated !== post.date
+    ? new Date(post.updated).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : null;
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/compare/${slug}`;
@@ -136,6 +144,7 @@ export default async function ComparePostPage({
       description: post.description,
       url: canonicalUrl,
       datePublished: post.date,
+      dateModified: post.updated,
       authorName: post.author,
       image: post.image,
       locale,
@@ -196,45 +205,61 @@ export default async function ComparePostPage({
               </Link>
               <span className="text-[#CCCCCC]">·</span>
               <time dateTime={post.date} className="text-[#777777]">{dateLabel}</time>
+              {updatedLabel && (
+                <>
+                  <span className="text-[#CCCCCC]">·</span>
+                  <span className="text-[#777777]">
+                    {locale === 'es' ? 'Actualizado ' : 'Updated '}
+                    <time dateTime={post.updated}>{updatedLabel}</time>
+                  </span>
+                </>
+              )}
             </div>
           </header>
 
-          {/* VS Banner — cream pillarbox, mirrors compare-card visual */}
-          <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
-            <div className="flex items-center gap-3 md:gap-4">
-              <Image
-                src="/logo.svg"
-                alt="Antwork"
-                width={64}
-                height={64}
-                className="w-14 h-14 md:w-16 md:h-16"
-              />
-              <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
-                Antwork
-              </span>
-            </div>
-            <span className="font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
-            <div className="flex items-center gap-3 md:gap-4">
-              <div className="w-14 h-14 md:w-16 md:h-16 flex items-center justify-center">
-                {post.competitorLogo ? (
-                  <Image
-                    src={post.competitorLogo}
-                    alt={competitorName}
-                    width={36}
-                    height={36}
-                    className="object-contain"
-                  />
-                ) : (
-                  <span className="font-semibold text-[24px] md:text-[26px] text-[#777777]">
-                    {competitorName.charAt(0)}
-                  </span>
-                )}
+          {/* VS Banner — cream pillarbox, mirrors compare-card visual. A roundup
+              has no single competitor, so it gets its label instead. */}
+          {post.competitor ? (
+            <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+              <div className="flex items-center gap-3 md:gap-4">
+                <Image
+                  src="/logo.svg"
+                  alt="Antwork"
+                  width={64}
+                  height={64}
+                  className="w-14 h-14 md:w-16 md:h-16"
+                />
+                <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+                  Antwork
+                </span>
               </div>
-              <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
-                {competitorName}
-              </span>
+              <span className="font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
+              <div className="flex items-center gap-3 md:gap-4">
+                <div className="w-14 h-14 md:w-16 md:h-16 flex items-center justify-center">
+                  {post.competitorLogo ? (
+                    <Image
+                      src={post.competitorLogo}
+                      alt={competitorName}
+                      width={36}
+                      height={36}
+                      className="object-contain"
+                    />
+                  ) : (
+                    <span className="font-semibold text-[24px] md:text-[26px] text-[#777777]">
+                      {competitorName.charAt(0)}
+                    </span>
+                  )}
+                </div>
+                <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
+                  {competitorName}
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
+              <CompareVisual post={post} size="lg" />
+            </div>
+          )}
 
           {/* Two-column layout */}
           <div className="flex gap-12 lg:gap-16">

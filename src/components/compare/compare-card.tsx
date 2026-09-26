@@ -1,5 +1,5 @@
 import { Link } from '@/i18n/routing';
-import Image from 'next/image';
+import { CompareVisual } from '@/components/compare/compare-visual';
 import { ComparePost } from '@/lib/compare';
 
 export function CompareCard({ post }: { post: ComparePost }) {
@@ -12,29 +12,7 @@ export function CompareCard({ post }: { post: ComparePost }) {
     >
       {/* VS header — cream pillarbox */}
       <div className="flex items-center justify-center gap-5 h-40 bg-[#FAF7F1] border-b border-[#E5E2DC]">
-        <Image
-          src="/logo.svg"
-          alt="Antwork"
-          width={48}
-          height={48}
-          className="w-12 h-12"
-        />
-        <span className="font-semibold text-[18px] text-[#777777]">vs</span>
-        <div className="w-12 h-12 flex items-center justify-center">
-          {post.competitorLogo ? (
-            <Image
-              src={post.competitorLogo}
-              alt={post.competitor || 'Competitor'}
-              width={28}
-              height={28}
-              className="object-contain"
-            />
-          ) : (
-            <span className="font-semibold text-[18px] text-[#777777]">
-              {post.competitor?.charAt(0) || '?'}
-            </span>
-          )}
-        </div>
+        <CompareVisual post={post} size="md" />
       </div>
 
       {/* Body */}

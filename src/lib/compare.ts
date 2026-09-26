@@ -78,6 +78,8 @@ export interface ComparePost {
   seoTitle?: string;
   description: string;
   date: string;
+  /** Last substantive revision, for roundups whose facts are re-verified. */
+  updated?: string;
   author: string;
   tags: string[];
   image?: string;
@@ -142,6 +144,7 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     seoTitle: data.seoTitle,
     description: data.description,
     date: data.date,
+    updated: data.updated,
     author: data.author,
     tags: data.tags || [],
     image: data.image,
