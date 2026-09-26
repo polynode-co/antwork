@@ -1838,36 +1838,153 @@
     },
     "troubleshooting": {
       "title": "Troubleshooting",
-      "items": [
+      "sections": [
         {
-          "title": "\"Bearer token required\" / 401 on every call",
-          "body": "The MCP client hasn't completed OAuth or its refresh token has been revoked. In claude.ai: Settings → Connectors → Antwork → Disconnect, then reconnect. In Claude Code: `/mcp` → pick `antwork` → Re-authenticate."
+          "id": "connecting-your-ai",
+          "title": "Connecting your AI",
+          "items": [
+            {
+              "id": "chatgpt-no-plus-button",
+              "title": "ChatGPT: there's no + on the Plugins page",
+              "body": "The + only appears once Developer mode is on. In ChatGPT open Settings → Security and login and switch on Developer mode. OpenAI offers it on the web, not in the ChatGPT phone apps, so do this on chatgpt.com from a computer; on a work account your admin may have to allow it. Then open Plugins, click +, choose Create app, then Create MCP App."
+            },
+            {
+              "id": "mcp-url-in-browser",
+              "title": "I opened the MCP URL and landed on these docs",
+              "body": "`{url}` is an address for your AI client, not a web page, so opening it in a browser tab sends you here. Paste it into your client instead: the Connection field of the new app in ChatGPT, or MCP server URL in Claude's Add custom connector dialog."
+            },
+            {
+              "id": "codex-not-signing-in",
+              "title": "Codex: \"malformed response\", or it keeps retrying without asking you to sign in",
+              "body": "Some Codex builds don't start the sign-in on their own, so the server stays unauthorized. Run the login yourself and approve it in your browser; until you do, `codex mcp list` shows Antwork as Not logged in. If Antwork isn't added to Codex yet, the add command below adds it and signs you in in one go.",
+              "command": "codex"
+            },
+            {
+              "id": "gemini-cli-not-loading",
+              "title": "Gemini CLI: \"added to project settings\", or Antwork shows as Disabled",
+              "body": "Without `--scope user` the server is saved only for the folder you ran the command in, and from your home folder it isn't saved at all. Gemini also disables MCP servers in folders you haven't trusted. Run the command below, start `gemini`, trust the folder when asked, then run `/mcp auth antwork` and approve the sign-in.",
+              "command": "gemini"
+            },
+            {
+              "id": "connection-request-expired",
+              "title": "\"This request timed out.\"",
+              "body": "A connection request stays valid for {ttl} minutes, and this one ran out before it was approved. Nothing was connected and nothing on your account changed. Start the connection again from your AI client and approve it right away."
+            },
+            {
+              "id": "ai-never-uses-antwork",
+              "title": "Connected, but the AI never uses Antwork",
+              "body": "Connecting only makes Antwork's tools available. Coding tools such as Cursor, Codex, VS Code and Gemini CLI load them quietly and won't use them until you ask, so ask directly, for example: \"{prompt}\". Claude sets Antwork's tools to ask before each use, so approve the first call."
+            },
+            {
+              "id": "claude-custom-connector-plan",
+              "title": "Claude: I can't add a custom connector",
+              "body": "Custom connectors need Claude Pro, Max, Team or Enterprise; they are not available on the free Claude plan. On a paid plan, in claude.ai open Customize, then Connectors, then Add, then Add custom connector."
+            }
+          ]
         },
         {
-          "title": "Publish failed on one platform but succeeded on others",
-          "body": "`publish_post` returns per-platform status. The most common cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `retry_failed_post`."
+          "id": "signing-in",
+          "title": "Signing in",
+          "items": [
+            {
+              "id": "google-signin-in-app-browser",
+              "title": "\"Google sign-in is not available in this browser\"",
+              "body": "Links opened inside Instagram, Facebook, LinkedIn, X, TikTok and similar apps load in the app's own browser, where Google sign-in doesn't work. Tap the button to open the page in Safari or Chrome. If nothing happens, use the app's ⋯ or share menu and choose Open in browser, or sign in with an email link instead."
+            },
+            {
+              "id": "cant-reach-antwork",
+              "title": "\"Can't reach Antwork right now\"",
+              "body": "You're signed in, but the app couldn't load your account. It's usually a brief connection hiccup, often a network, VPN or browser extension blocking the connection. Press Try again; if it keeps happening, try another network or allow antwork.io in your blocker."
+            }
+          ]
         },
         {
-          "title": "\"Post stays as DRAFT after I asked to schedule it\"",
-          "body": "`create_post` only creates a draft. Your assistant must follow up with `schedule_post(post_id, scheduled_for)` or `publish_post(post_id)`. The companion Antwork Poster Skill (github.com/iker-gonzalez/antwork-skills) codifies this two-step so Claude doesn't skip it."
+          "id": "social-accounts",
+          "title": "Social accounts",
+          "items": [
+            {
+              "id": "wrong-instagram-or-facebook-account",
+              "title": "Instagram or Facebook connected the wrong account",
+              "body": "Instagram and Facebook connect whichever account is logged in in that browser. Open the account's menu on Connections and choose Use a different account; the platform then asks you to log in. Reconnecting within {switchMinutes} minutes of disconnecting does the same automatically. Threads can't be switched this way: change account on threads.net first, then connect again."
+            },
+            {
+              "id": "facebook-no-pages",
+              "title": "\"No Facebook pages found\"",
+              "body": "Antwork posts to Facebook Pages, not personal profiles, and you need to be an admin of the Page, not an editor or moderator. Check your role in the Page's settings. If the Page belongs to a Meta Business portfolio, choose Try with business access so Antwork can see it."
+            },
+            {
+              "id": "linkedin-profile-and-pages",
+              "title": "LinkedIn added my profile and my company page",
+              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Your first {allowance} accounts are free, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
+            },
+            {
+              "id": "platform-did-not-accept-sign-in",
+              "title": "\"YouTube didn't accept that sign-in\" (or another platform)",
+              "body": "The sign-in the platform hands back can only be used once, so it's refused if it expired or was already used, for example after going back or reloading. Connect again from Connections and finish the platform's screens in one go."
+            }
+          ]
         },
         {
-          "title": "The wrong account got the post (multiple accounts per platform)",
-          "body": "A post is bound to one account: `create_post` takes an `account_id`, and passing it is how you choose between two LinkedIn pages. Omit it and Antwork resolves the first healthy account on that platform. `list_social_accounts` returns the ids, and every workspace-scoped tool result already carries them in `workspaceAccounts`."
+          "id": "publishing",
+          "title": "Publishing",
+          "items": [
+            {
+              "id": "pinterest-needs-a-board",
+              "title": "\"Pinterest requires a board\"",
+              "body": "Every pin goes to a board, so the Pinterest account needs at least one. Create one with Create Board in the Compose sidebar, or on Pinterest, and pick it before scheduling. If you don't pick one, Antwork uses the account's first board."
+            },
+            {
+              "id": "post-needs-media",
+              "title": "Instagram, Pinterest, TikTok or YouTube won't publish without media",
+              "body": "These platforms need media: an image or video for Instagram and Pinterest, a video for TikTok and YouTube. If your AI can't upload a file you attached in the chat, ask it to show the post, then use Add media on the post card, which uploads the file from your device and attaches it."
+            }
+          ]
         },
         {
-          "title": "Media upload silently drops the file",
-          "body": "`attach_media` requires a Firebase Storage URL — pass external URLs through `upload_media` first so they get staged into your workspace storage. The publisher refuses non-storage URLs."
-        },
-        {
-          "title": "Rate limits",
-          "body": "Antwork does not rate-limit tool calls. The limits you can hit are the platforms' own — LinkedIn allows roughly 150 posts a day and X roughly 300 per 3 hours, and both refuse the request rather than queue it, so the post lands as `failed` with the platform's reason on it."
-        },
-        {
-          "title": "Origin blocked / CORS error in browser-based clients",
-          "body": "The server validates the `Origin` header on Streamable HTTP per the MCP spec. Allowed origins are first-party Antwork hosts, claude.ai, claude.com, console.anthropic.com, and localhost. If you're hosting a custom client on a different origin, contact us to whitelist it."
+          "id": "for-developers",
+          "title": "For developers",
+          "items": [
+            {
+              "id": "bearer-token-required-401-on-every-call",
+              "title": "\"Bearer token required\" / 401 on every call",
+              "body": "The MCP client hasn't completed OAuth or its refresh token has been revoked. In claude.ai: Settings → Connectors → Antwork → Disconnect, then reconnect. In Claude Code: `/mcp` → pick `antwork` → Re-authenticate."
+            },
+            {
+              "id": "publish-failed-on-one-platform-but-succeeded-on-",
+              "title": "Publish failed on one platform but succeeded on others",
+              "body": "`publish_post` returns per-platform status. The most common cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `retry_failed_post`."
+            },
+            {
+              "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
+              "title": "\"Post stays as DRAFT after I asked to schedule it\"",
+              "body": "`create_post` only creates a draft. Your assistant must follow up with `schedule_post(post_id, scheduled_for)` or `publish_post(post_id)`. The companion Antwork Poster Skill (github.com/iker-gonzalez/antwork-skills) codifies this two-step so Claude doesn't skip it."
+            },
+            {
+              "id": "the-wrong-account-got-the-post-multiple-accounts",
+              "title": "The wrong account got the post (multiple accounts per platform)",
+              "body": "A post is bound to one account: `create_post` takes an `account_id`, and passing it is how you choose between two LinkedIn pages. Omit it and Antwork resolves the first healthy account on that platform. `list_social_accounts` returns the ids, and every workspace-scoped tool result already carries them in `workspaceAccounts`."
+            },
+            {
+              "id": "media-upload-silently-drops-the-file",
+              "title": "Media upload silently drops the file",
+              "body": "`attach_media` requires a Firebase Storage URL — pass external URLs through `upload_media` first so they get staged into your workspace storage. The publisher refuses non-storage URLs."
+            },
+            {
+              "id": "rate-limits",
+              "title": "Rate limits",
+              "body": "Antwork does not rate-limit tool calls. The limits you can hit are the platforms' own — LinkedIn allows roughly 150 posts a day and X roughly 300 per 3 hours, and both refuse the request rather than queue it, so the post lands as `failed` with the platform's reason on it."
+            },
+            {
+              "id": "origin-blocked-cors-error-in-browser-based-clien",
+              "title": "Origin blocked / CORS error in browser-based clients",
+              "body": "The server validates the `Origin` header on Streamable HTTP per the MCP spec. Allowed origins are first-party Antwork hosts, claude.ai, claude.com, console.anthropic.com, and localhost. If you're hosting a custom client on a different origin, contact us to whitelist it."
+            }
+          ]
         }
-      ]
+      ],
+      "commandLabel": "Run in your terminal",
+      "copy": "Copy",
+      "copied": "Copied"
     },
     "limits": {
       "title": "Limits & quotas",
@@ -1939,9 +2056,9 @@
       },
       "troubleshooting": {
         "metaTitle": "MCP troubleshooting — Antwork docs",
-        "metaDescription": "The connection and publishing failures that come up most, and what each one actually means.",
+        "metaDescription": "Fixes for connecting ChatGPT, Claude, Codex and Gemini CLI to Antwork, signing in, connecting social accounts and publishing.",
         "title": "Troubleshooting",
-        "subtitle": "What the common failures mean, and which of them you can fix from your side.",
+        "subtitle": "What you see when connecting your AI, signing in, connecting accounts or publishing goes wrong, and how to fix it.",
         "breadcrumbCurrent": "Troubleshooting"
       }
     }
