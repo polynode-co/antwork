@@ -74,11 +74,12 @@ export interface WalkthroughMedia {
   aspect?: number
 }
 
-/** The recording's browser window, cropped out of its 1920x1080 stage. */
-const WINDOW_ASPECT = 1750 / 950
+/** The recording's screen, cropped out of its 1920x1080 stage below the drawn
+ *  URL bar (it hid the top of the page, and the viewer has a real one). */
+const WINDOW_ASPECT = 1750 / 906
 
 export const CLAUDE_WALKTHROUGH: WalkthroughMedia = {
-  file: 'claude-setup-2026-09-w.mp4',
+  file: 'claude-setup-2026-09-c.mp4',
   poster: '/automate/claude-setup-poster.jpg',
   captions: { en: '/automate/claude-setup.en.vtt', es: '/automate/claude-setup.es.vtt' },
   duration: 59,
@@ -86,7 +87,7 @@ export const CLAUDE_WALKTHROUGH: WalkthroughMedia = {
 }
 
 export const CHATGPT_WALKTHROUGH: WalkthroughMedia = {
-  file: 'chatgpt-setup-2026-09-w.mp4',
+  file: 'chatgpt-setup-2026-09-c.mp4',
   poster: '/automate/chatgpt-setup-poster.jpg',
   captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
   duration: 66,
