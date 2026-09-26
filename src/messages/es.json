@@ -8132,7 +8132,8 @@
       "copied": "Copiado",
       "learnMore": "Saber más",
       "urlCopied": "URL copiada — pégala en el campo Remote MCP server URL.",
-      "requirementTag": "Requisito"
+      "requirementTag": "Requisito",
+      "walkthroughTitle": "Míralo hecho primero"
     },
     "mcpInstall": {
       "cursor": {
@@ -8315,6 +8316,13 @@
       "name": "Iker González",
       "role": "Fundador",
       "link": "Más sobre mí"
+    },
+    "firstPrompt": {
+      "eyebrow": "Prueba esto primero",
+      "title": "Pega esto en {name}",
+      "prompt": "Conecta mi LinkedIn a Antwork si aún no está conectado. Después lee mis últimas publicaciones de LinkedIn y redacta una nueva con el mismo estilo sobre algo en lo que esté trabajando esta semana. Pregúntame primero qué es y déjala como borrador.",
+      "copy": "Copiar prompt",
+      "copied": "Copiado"
     }
   },
   "oauthConsent": {

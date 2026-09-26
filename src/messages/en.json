@@ -8132,7 +8132,8 @@
       "copied": "Copied",
       "learnMore": "Learn more",
       "urlCopied": "URL copied — paste it into the Remote MCP server URL field.",
-      "requirementTag": "Requirement"
+      "requirementTag": "Requirement",
+      "walkthroughTitle": "Watch it done first"
     },
     "mcpInstall": {
       "cursor": {
@@ -8315,6 +8316,13 @@
       "name": "Iker González",
       "role": "Founder",
       "link": "More about me"
+    },
+    "firstPrompt": {
+      "eyebrow": "Try this first",
+      "title": "Paste this into {name}",
+      "prompt": "Connect my LinkedIn to Antwork if it isn't connected yet. Then read my recent LinkedIn posts and draft one new post in the same style about something I'm working on this week. Ask me what that is first, and keep it as a draft.",
+      "copy": "Copy prompt",
+      "copied": "Copied"
     }
   },
   "oauthConsent": {

@@ -1,11 +1,13 @@
 'use client'
 
 import React, { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Copy, Check, ExternalLink, AlertTriangle, PlayCircle } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import type { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
+import { activation } from '@/lib/analytics'
+import { walkthroughVideoSrc } from '@/components/video/walkthrough-video'
+import type { McpClientMeta, InstallMethod, WalkthroughMedia } from '@/lib/mcp-install'
 
 /** Called when the user takes the action that hands them to the AI client.
  *  The install methods differ in what "taking it" means — opening a deeplink,
@@ -236,6 +238,58 @@ function DeeplinkCopyAction({
   )
 }
 
+/**
+ * The recorded setup, inline. ChatGPT needs Developer mode,
+ * and the link to the hub page asked
+ * them to leave the modal to find out how. The narration is English, so a
+ * non-English UI turns its subtitles on.
+ */
+function WalkthroughPlayer({
+  media,
+  title,
+  clientId,
+}: {
+  media: WalkthroughMedia
+  title: string
+  clientId: string
+}) {
+  const locale = useLocale()
+  const [played, setPlayed] = useState(false)
+  return (
+    <figure className="flex flex-col gap-2">
+      <span className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+        <PlayCircle className="w-3 h-3 text-flame" />
+        {title} · {Math.round(media.duration)}s
+      </span>
+      <video
+        controls
+        playsInline
+        preload="none"
+        poster={media.poster}
+        aria-label={title}
+        onPlay={() => {
+          if (played) return
+          setPlayed(true)
+          activation.aiWalkthroughPlayed(clientId)
+        }}
+        className="w-full aspect-video rounded-[3px] bg-band border-[1.5px] border-ink"
+      >
+        <source src={walkthroughVideoSrc(media.file)} type="video/mp4" />
+        {Object.entries(media.captions).map(([lang, src]) => (
+          <track
+            key={lang}
+            kind="subtitles"
+            src={src}
+            srcLang={lang}
+            label={lang === 'es' ? 'Español' : 'English'}
+            default={lang === locale && locale !== 'en'}
+          />
+        ))}
+      </video>
+    </figure>
+  )
+}
+
 export function InstallInstructions({
   client,
   onAttempt,
@@ -250,6 +304,10 @@ export function InstallInstructions({
 
   return (
     <div className="flex flex-col gap-[18px]">
+      {walkthrough?.media && (
+        <WalkthroughPlayer media={walkthrough.media} title={t('walkthroughTitle')} clientId={client.id} />
+      )}
+
       {prerequisite && (
         <div className="flex gap-[11px] pl-3.5 pr-[15px] pt-3.5 pb-[15px] rounded-[3px] bg-flame-tint border-l-2 border-flame">
           <AlertTriangle className="w-[15px] h-[15px] text-flame shrink-0 mt-0.5" />
@@ -301,7 +359,7 @@ export function InstallInstructions({
         ))}
       </ol>
 
-      {walkthrough && (
+      {walkthrough && !walkthrough.media && (
         <Link
           href={walkthrough.href as never}
           target="_blank"

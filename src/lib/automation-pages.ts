@@ -46,7 +46,7 @@ import {
   DERIVED_TITLE_LIMITS,
   type Platform,
 } from '@/lib/platforms/common/text-validations'
-import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { CHATGPT_WALKTHROUGH, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
 
 export type AutomationLocale = 'en' | 'es'
@@ -440,10 +440,7 @@ export interface ClientAngle {
 }
 
 const CLAUDE_VIDEO_BASE = {
-  file: 'claude-setup-2026-09.mp4',
-  poster: '/automate/claude-setup-poster.jpg',
-  captions: { en: '/automate/claude-setup.en.vtt', es: '/automate/claude-setup.es.vtt' },
-  duration: 59,
+  ...CLAUDE_WALKTHROUGH,
   uploadDate: '2026-09-26',
   // Each step starts where the narration says it, taken from the English cues
   // in claude-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them).
@@ -461,10 +458,7 @@ const CLAUDE_VIDEO_BASE = {
 }
 
 const CHATGPT_VIDEO_BASE = {
-  file: 'chatgpt-setup-2026-09.mp4',
-  poster: '/automate/chatgpt-setup-poster.jpg',
-  captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
-  duration: 66,
+  ...CHATGPT_WALKTHROUGH,
   uploadDate: '2026-09-26',
   // Each step starts where the narration says it, taken from the English cues
   // in chatgpt-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them):

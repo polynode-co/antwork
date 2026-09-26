@@ -79,6 +79,11 @@ export const EVENTS = {
   // the actual drop-off this funnel was missing.
   AI_CONNECT_ATTEMPTED: 'ai_connect_attempted',
   AI_CONNECT_STALLED: 'ai_connect_stalled',
+  // The two aids in the install modal: the recorded walkthrough (started, not
+  // finished — the start is the decision) and the first prompt offered once a
+  // client connects.
+  AI_WALKTHROUGH_PLAYED: 'ai_walkthrough_played',
+  AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //

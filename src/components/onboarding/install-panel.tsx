@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
@@ -8,6 +9,7 @@ import { ArrowRight, ArrowDown, ArrowUpRight, ChevronRight, CheckCircle2, Loader
 import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions, type OnInstallAttempt } from './install-instructions'
 import { SetupPromptCard } from './setup-prompt-card'
+import { FirstPromptCard } from './first-prompt-card'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
 import { Link } from '@/i18n/routing'
@@ -541,9 +543,12 @@ export function InstallModal({
     }
   }, [onClose])
 
-  return (
+  // Portalled to <body>: rendered in place it shared z-50 with the sticky site
+  // header from inside the hero's stacking context, and lost, so a dialog tall
+  // enough to hold the walkthrough slid its title under the navigation.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-8 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -587,7 +592,12 @@ export function InstallModal({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto pt-[22px] px-[26px] pb-6">
-          <InstallInstructions client={client} onAttempt={onAttempt} />
+          {/* Once it has landed the setup is history; what to say next is not. */}
+          {isConnected ? (
+            <FirstPromptCard clientId={client.id} clientName={client.name} />
+          ) : (
+            <InstallInstructions client={client} onAttempt={onAttempt} />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 shrink-0 pt-[15px] px-[26px] pb-4 bg-band border-t-[1.5px] border-rule-strong rounded-b-[3px]">
@@ -619,7 +629,8 @@ export function InstallModal({
           </Link>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -736,31 +747,38 @@ function ConnectionStatus({
   }
 
   const first = fresh[0]
+  const firstMeta = matchMcpClient(first.clientName)
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 bg-[#F1F8F4] border border-[#BBE3C9]">
-      <div className="flex items-center gap-3">
-        <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
-        <div className="flex flex-col">
-          <span className="font-sans text-[14px] font-semibold text-[#1A1A1A]">
-            {t('connectedFrom', { name: first.clientName })}
-          </span>
-          <span className="font-sans text-[12px] text-[#555555]">
-            {fresh.length > 1
-              ? t('moreReady', { count: fresh.length - 1 })
-              : t('next')}
-          </span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 bg-[#F1F8F4] border border-[#BBE3C9]">
+        <div className="flex items-center gap-3">
+          <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
+          <div className="flex flex-col">
+            <span className="font-sans text-[14px] font-semibold text-[#1A1A1A]">
+              {t('connectedFrom', { name: first.clientName })}
+            </span>
+            <span className="font-sans text-[12px] text-[#555555]">
+              {fresh.length > 1
+                ? t('moreReady', { count: fresh.length - 1 })
+                : t('next')}
+            </span>
+          </div>
         </div>
+        {onContinue && (
+          <button
+            type="button"
+            onClick={onContinue}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[13px] font-semibold hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
+          >
+            {t('continue')}
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
-      {onContinue && (
-        <button
-          type="button"
-          onClick={onContinue}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#1A1A1A] text-[#FDFCF9] font-sans text-[13px] font-semibold hover:bg-[#FF6D1F] hover:text-[#1A1A1A] transition-colors"
-        >
-          {t('continue')}
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      )}
+      <FirstPromptCard
+        clientId={firstMeta?.id ?? 'other'}
+        clientName={firstMeta?.name ?? first.clientName}
+      />
     </div>
   )
 }

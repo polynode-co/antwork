@@ -56,8 +56,34 @@ export interface McpClientMeta {
   /** Plan / feature gate the user must already have. Translation keys for label/detail
    *  (under `aiNative.mcpInstall.<id>.prereqLabel/prereqDetail`). */
   prerequisite?: { labelKey: string; detailKey: string; learnMoreUrl?: string }
-  /** A public page with the full setup for this client, recorded on video. */
-  walkthrough?: { href: string; labelKey: string }
+  /** A public page with the full setup for this client, recorded on video.
+   *  `media` is the same recording, played inline in the install modal. */
+  walkthrough?: { href: string; labelKey: string; media?: WalkthroughMedia }
+}
+
+/** The file, poster and subtitle tracks of a recorded walkthrough. The hub page
+ *  builds its full `WalkthroughVideo` on top of these, so both surfaces play
+ *  the same upload. */
+export interface WalkthroughMedia {
+  file: string
+  poster: string
+  captions: Record<string, string>
+  /** Seconds. */
+  duration: number
+}
+
+export const CLAUDE_WALKTHROUGH: WalkthroughMedia = {
+  file: 'claude-setup-2026-09.mp4',
+  poster: '/automate/claude-setup-poster.jpg',
+  captions: { en: '/automate/claude-setup.en.vtt', es: '/automate/claude-setup.es.vtt' },
+  duration: 59,
+}
+
+export const CHATGPT_WALKTHROUGH: WalkthroughMedia = {
+  file: 'chatgpt-setup-2026-09.mp4',
+  poster: '/automate/chatgpt-setup-poster.jpg',
+  captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
+  duration: 66,
 }
 
 const cursorConfig = JSON.stringify({ url: ANTWORK_MCP_URL })
@@ -117,7 +143,11 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       detailKey: 'aiNative.mcpInstall.claudeDesktop.prereqDetail',
       learnMoreUrl: 'https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp',
     },
-    walkthrough: { href: '/automate/claude-desktop', labelKey: 'aiNative.mcpInstall.claudeDesktop.walkthrough' },
+    walkthrough: {
+      href: '/automate/claude-desktop',
+      labelKey: 'aiNative.mcpInstall.claudeDesktop.walkthrough',
+      media: CLAUDE_WALKTHROUGH,
+    },
   },
   {
     id: 'chatgpt',
@@ -151,7 +181,11 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
       learnMoreUrl: 'https://developers.openai.com/api/docs/guides/developer-mode',
     },
-    walkthrough: { href: '/automate/chatgpt', labelKey: 'aiNative.mcpInstall.chatgpt.walkthrough' },
+    walkthrough: {
+      href: '/automate/chatgpt',
+      labelKey: 'aiNative.mcpInstall.chatgpt.walkthrough',
+      media: CHATGPT_WALKTHROUGH,
+    },
   },
   {
     id: 'claude-code',
