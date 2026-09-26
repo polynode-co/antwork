@@ -1,5 +1,3 @@
-'use client'
-
 // Who the product is for, on the landing page.
 //
 // The feature grid answers "what does it do"; this answers "is it for me",
@@ -15,7 +13,8 @@
 // 01/02/03: the numbers implied an order the audiences don't have, and a
 // picture of "someone like me" does the recognising faster than a label. The
 // artwork is generated on the antwork.pen canvas ("Who it is for — hand-drawn
-// illustrations") and exported to public/landing/who/.
+// illustrations") and inlined by WhoIllustration, so it can sketch itself in on
+// first view and react when a column is hovered or focused.
 //
 // id="use-cases" is deliberate: Google still surfaces antwork.io/#use-cases as
 // a sitelink and the section that
@@ -23,15 +22,16 @@
 // a real destination again.
 
 import React from 'react'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { ArrowRight } from 'lucide-react'
+import { WhoIllustration } from './who-illustration'
+import { WhoDrawIn } from './who-draw-in'
 
 const AUDIENCES = [
-  { key: 'agencies', slug: 'agencies', art: '/landing/who/agencies.svg' },
-  { key: 'businesses', slug: 'businesses', art: '/landing/who/businesses.svg' },
-  { key: 'creators', slug: 'content-creators', art: '/landing/who/creators.svg' },
+  { key: 'agencies', slug: 'agencies' },
+  { key: 'businesses', slug: 'businesses' },
+  { key: 'creators', slug: 'content-creators' },
 ] as const
 
 export function SolutionsGrid() {
@@ -62,8 +62,8 @@ export function SolutionsGrid() {
           </p>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-stretch">
-          {AUDIENCES.map(({ key, slug, art }, i) => (
+        <WhoDrawIn className="flex flex-col md:flex-row md:items-stretch">
+          {AUDIENCES.map(({ key, slug }, i) => (
             <React.Fragment key={key}>
               {i > 0 && (
                 <div
@@ -81,13 +81,9 @@ export function SolutionsGrid() {
                 }`}
               >
                 {/* Decorative: the heading below names the audience. */}
-                <Image
-                  src={art}
-                  alt=""
-                  aria-hidden
-                  width={128}
-                  height={128}
-                  className="h-[88px] w-[88px] md:h-[128px] md:w-[128px] -ml-1"
+                <WhoIllustration
+                  name={key}
+                  className="block shrink-0 h-[88px] w-[88px] md:h-[128px] md:w-[128px] -ml-1"
                 />
                 <h3 className="font-ibm-plex font-bold text-ink text-[21px] leading-[26px]">
                   {t(`items.${key}.title`)}
@@ -102,7 +98,7 @@ export function SolutionsGrid() {
               </Link>
             </React.Fragment>
           ))}
-        </div>
+        </WhoDrawIn>
       </div>
       </div>
     </section>
