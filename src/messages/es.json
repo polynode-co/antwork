@@ -8036,13 +8036,18 @@
         "prereqDetail": "Claude Code se autentica contra una suscripción de Anthropic o una clave de API."
       },
       "claudeDesktop": {
-        "step1": "Haz clic en Conectar — abriremos el diálogo Añadir conector personalizado de Claude y copiaremos la URL del MCP a tu portapapeles. El mismo conector funciona en Claude Desktop una vez que inicies sesión.",
-        "step2": "Introduce el Name, pega la URL en Remote MCP server URL y haz clic en Continue.",
+        "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con la URL MCP copiada en tu portapapeles. En claude.ai también puedes llegar tú: Customize, luego Connectors, luego Add y Add custom connector.",
+        "step2": "Escribe el nombre, pega la URL en MCP server URL y pulsa Continue. En la siguiente pantalla deja las opciones que Claude detecta, Sign in now y Register automatically, y pulsa Add.",
         "buttonLabel": "Conectar con Claude",
         "nameLabel": "Name",
         "urlLabel": "Remote MCP server URL",
         "prereqLabel": "Se requiere Claude Pro, Max, Team o Enterprise",
-        "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
+        "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude.",
+        "step1Title": "Abre el diálogo del conector",
+        "step2Title": "Ponle nombre y pega la URL",
+        "step3Title": "Autoriza en Antwork",
+        "step3": "Inicia sesión en Antwork y aprueba los permisos. Claude muestra entonces las herramientas de Antwork, configuradas para pedir permiso antes de cada uso. El mismo conector funciona en Claude Desktop una vez has iniciado sesión.",
+        "walkthrough": "Ver el vídeo de 1 minuto"
       },
       "chatgpt": {
         "step1": "En chatgpt.com desde el navegador, abre Plugins en la barra lateral izquierda, pulsa el + de la esquina superior derecha, elige Create app y luego Create MCP App. Si no hay +, el Modo Desarrollador sigue desactivado.",

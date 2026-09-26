@@ -12,7 +12,7 @@ export async function resolveClientAngle(client: string, locale: AutomationLocal
   const t = await getTranslations({ locale, namespace: angle.setupMessages });
   return {
     ...angle,
-    prerequisite: t('prereqDetail'),
+    prerequisite: `${t('prereqLabel')}. ${t('prereqDetail')}`,
     steps: [1, 2, 3].map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}`) })),
   };
 }

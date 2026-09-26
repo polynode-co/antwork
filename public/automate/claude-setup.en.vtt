@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.436
+Here is how to connect Antwork to Claude. These are the real screens,
+
+00:00:05.436 --> 00:00:06.580
+start to finish.
+
+00:00:07.180 --> 00:00:10.618
+In claude.ai, open Customize, then Connectors,
+
+00:00:10.618 --> 00:00:14.580
+and add a custom connector with Antwork's server URL.
+
+00:00:20.560 --> 00:00:25.061
+Claude sends you to Antwork. Check the permissions and authorize.
+
+00:00:25.061 --> 00:00:27.000
+There is no API key to copy.
+
+00:00:28.100 --> 00:00:31.460
+That's it. Antwork's tools are now in Claude.
+
+00:00:33.710 --> 00:00:37.719
+Now just ask. Claude reads your recent LinkedIn posts first,
+
+00:00:37.719 --> 00:00:39.990
+then writes a draft in your voice.
+
+00:00:41.960 --> 00:00:42.934
+Ask it to save,
+
+00:00:42.934 --> 00:00:47.092
+and Claude shows you exactly what it will create before it does.
+
+00:00:47.092 --> 00:00:51.120
+The draft lands in Antwork. Nothing is scheduled or published.
+
+00:00:52.720 --> 00:00:56.720
+antwork.io. Your first two accounts are free.

@@ -433,6 +433,14 @@ export interface ClientAngle {
   faq?: { question: string; answer: string }[]
 }
 
+const CLAUDE_VIDEO_BASE = {
+  file: 'claude-setup-2026-09.mp4',
+  poster: '/automate/claude-setup-poster.jpg',
+  captions: { en: '/automate/claude-setup.en.vtt', es: '/automate/claude-setup.es.vtt' },
+  duration: 59,
+  uploadDate: '2026-09-26',
+}
+
 const CHATGPT_VIDEO_BASE = {
   file: 'chatgpt-setup-2026-09.mp4',
   poster: '/automate/chatgpt-setup-poster.jpg',
@@ -482,40 +490,70 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
   'claude-desktop': {
     en: {
-      lede: 'Claude connects to Antwork as a custom connector: one URL pasted into the Add custom connector dialog, then a browser authorization. The same connector works in Claude Desktop once you are signed in.',
+      lede: 'Claude connects to Antwork as a custom connector: one URL in the Add custom connector dialog, then a sign-in on Antwork\'s own consent page. The same connector works in Claude Desktop once you are signed in.',
       rendersPanels: true,
-      prerequisite: 'Custom connectors need Claude Pro, Max, Team or Enterprise.',
-      steps: [
+      setupMessages: 'aiNative.mcpInstall.claudeDesktop',
+      steps: [],
+      video: {
+        ...CLAUDE_VIDEO_BASE,
+        title: 'Connect Antwork to Claude, then draft a post',
+        description: 'Add Antwork as a custom connector in claude.ai, authorize in Antwork, then ask Claude for a LinkedIn post: it reads your recent posts, drafts in chat, and saves the draft to Antwork after you approve it.',
+        note: 'Every screen is a real recording of claude.ai and Antwork, made on 26 September 2026. The chat list in the sidebar is blurred for privacy; only the cursor, zooms and captions are added.',
+      },
+      faq: [
         {
-          title: 'Open the connector dialog',
-          body: 'Claude opens its Add custom connector dialog with the MCP URL already on your clipboard, so there is nothing to retype.',
+          question: 'Where are connectors in claude.ai now?',
+          answer: 'Under Customize, then Connectors. Settings still has a Connectors entry, but it only points you to Customize. Add a custom connector from the Add button there.',
         },
         {
-          title: 'Name it and paste the URL',
-          body: 'Set the name to antwork, paste the URL into Remote MCP server URL, leave Advanced settings empty, and click Add.',
+          question: 'What should I pick for Authentication and OAuth client?',
+          answer: 'Keep what Claude detects: Sign in now, and Register automatically. Antwork signs you in with OAuth on its own consent page, so there are no credentials or headers to enter.',
         },
         {
-          title: 'Authorize, then connect the social account',
-          body: 'Approving the OAuth screen makes the connection live. Ask Claude to connect your account and it renders a panel with a button per platform.',
+          question: 'Will Claude post anything without asking me?',
+          answer: 'No. Antwork\'s tools are set to ask for approval, and Claude shows you exactly what it will create before it does, with Allow once, Always allow or Decline. Drafts are saved as drafts; scheduling or publishing is a separate step you ask for.',
+        },
+        {
+          question: 'Does it work in Claude Desktop too?',
+          answer: 'Yes. A connector you add in claude.ai is available in Claude Desktop when you are signed in with the same account.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. You sign in to Antwork and approve the permissions Claude asks for. You can revoke the connection any time from Settings, then Connected apps, in Antwork.',
         },
       ],
     },
     es: {
-      lede: 'Claude se conecta a Antwork como conector personalizado: pegas una URL en el diálogo de conector personalizado y autorizas en el navegador. El mismo conector funciona en Claude Desktop una vez has iniciado sesión.',
+      lede: 'Claude se conecta a Antwork como conector personalizado: una URL en el diálogo Add custom connector y un inicio de sesión en la página de consentimiento de Antwork. El mismo conector funciona en Claude Desktop una vez has iniciado sesión.',
       rendersPanels: true,
-      prerequisite: 'Los conectores personalizados requieren Claude Pro, Max, Team o Enterprise.',
-      steps: [
+      setupMessages: 'aiNative.mcpInstall.claudeDesktop',
+      steps: [],
+      video: {
+        ...CLAUDE_VIDEO_BASE,
+        title: 'Conecta Antwork a Claude y redacta un post',
+        description: 'Añade Antwork como conector personalizado en claude.ai, autoriza en Antwork y pide a Claude un post de LinkedIn: lee tus posts recientes, redacta en el chat y guarda el borrador en Antwork cuando lo apruebas.',
+        note: 'Todas las pantallas son una grabación real de claude.ai y Antwork, hecha el 26 de septiembre de 2026. La lista de chats de la barra lateral está difuminada por privacidad; solo se añaden el cursor, los zooms y los rótulos. La narración es en inglés, con subtítulos en español.',
+      },
+      faq: [
         {
-          title: 'Abre el diálogo de conector',
-          body: 'Claude abre su diálogo de conector personalizado con la URL del MCP ya en el portapapeles, así que no hay nada que reescribir.',
+          question: '¿Dónde están ahora los conectores en claude.ai?',
+          answer: 'En Customize, luego Connectors. Ajustes todavía tiene una entrada de Connectors, pero solo te envía a Customize. Añade un conector personalizado desde el botón Add.',
         },
         {
-          title: 'Ponle nombre y pega la URL',
-          body: 'Pon antwork como nombre, pega la URL en Remote MCP server URL, deja Advanced settings vacío y pulsa Add.',
+          question: '¿Qué elijo en Authentication y OAuth client?',
+          answer: 'Deja lo que Claude detecta: Sign in now y Register automatically. Antwork te hace iniciar sesión con OAuth en su propia página de consentimiento, así que no hay credenciales ni cabeceras que introducir.',
         },
         {
-          title: 'Autoriza y conecta la cuenta social',
-          body: 'Al aprobar la pantalla de OAuth la conexión queda activa. Pide a Claude que conecte tu cuenta y renderiza un panel con un botón por plataforma.',
+          question: '¿Publicará Claude algo sin preguntarme?',
+          answer: 'No. Las herramientas de Antwork están configuradas para pedir aprobación, y Claude te enseña exactamente lo que va a crear antes de hacerlo, con Allow once, Always allow o Decline. Los borradores se guardan como borradores; programar o publicar es un paso aparte que tú pides.',
+        },
+        {
+          question: '¿Funciona también en Claude Desktop?',
+          answer: 'Sí. Un conector que añades en claude.ai está disponible en Claude Desktop cuando inicias sesión con la misma cuenta.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Inicias sesión en Antwork y apruebas los permisos que pide Claude. Puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
         },
       ],
     },

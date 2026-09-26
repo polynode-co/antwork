@@ -97,6 +97,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     stepKeys: [
       'aiNative.mcpInstall.claudeDesktop.step1',
       'aiNative.mcpInstall.claudeDesktop.step2',
+      'aiNative.mcpInstall.claudeDesktop.step3',
     ],
     install: {
       kind: 'deeplink-copy',
@@ -116,6 +117,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       detailKey: 'aiNative.mcpInstall.claudeDesktop.prereqDetail',
       learnMoreUrl: 'https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp',
     },
+    walkthrough: { href: '/automate/claude-desktop', labelKey: 'aiNative.mcpInstall.claudeDesktop.walkthrough' },
   },
   {
     id: 'chatgpt',
