@@ -346,6 +346,33 @@ def _safe_parse_json(raw: bytes) -> object:
         return None
 
 
+def _unauthorized_response(error: str | None) -> StarletteJSONResponse:
+    """The 401 every unauthenticated /mcp request gets, whatever its method.
+
+    `error=None` is a missing token; `"invalid_token"` an expired or unknown one.
+    """
+    base_url = _get_base_url()
+    challenge = (
+        # `resource_metadata` is the parameter RFC 9728 §5.1 defines and
+        # the one MCP clients are required to parse. Without it a strict
+        # client sees an unusable challenge and gives up instead of
+        # starting the OAuth flow. The other two params are non-standard
+        # and kept only so older clients that read them keep working.
+        f'resource_metadata="{base_url}/.well-known/oauth-protected-resource/mcp", '
+        f'resource="{base_url}/mcp", '
+        f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
+    )
+    if error:
+        body = {"error": error, "error_description": "Token is invalid or expired"}
+        header = f'Bearer error="{error}", {challenge}'
+    else:
+        body = {"error": "unauthorized", "error_description": "Bearer token required"}
+        header = f"Bearer {challenge}"
+    return StarletteJSONResponse(
+        body, status_code=401, headers={"WWW-Authenticate": header}
+    )
+
+
 class MCPRoutingMiddleware:
     """ASGI middleware that routes /mcp requests to the MCP session manager.
 
@@ -370,19 +397,14 @@ class MCPRoutingMiddleware:
             content_length = int(cl)
         logger.info("[MCP middleware] %s /mcp content-length=%s", method, content_length)
 
-        # MCP StreamableHTTP defines an OPTIONAL listening channel (GET /mcp) that
-        # streams server-initiated SSE notifications. We're stateless (no server-
-        # initiated messages), so the channel is dead weight: Cloud Run holds the
-        # connection open until the 5-minute hard timeout and bills full CPU.
-        # Reject it immediately; clients fall back to POST-only round-trips.
         if method == "GET":
             # A person, not a client: someone pasted the server URL into their
             # browser's address bar instead of their AI app's connector form
             # (seen 2026-09-25, straight after two failed ChatGPT attempts).
             # Raw JSON reads as "Antwork is broken"; the setup page tells them
             # where the URL actually goes. MCP clients never ask for text/html,
-            # and an SSE listener asks for text/event-stream, so both still get
-            # the 405 below.
+            # and an SSE listener asks for text/event-stream, so both fall
+            # through to the auth check below.
             accept = headers_raw.get(b"accept", b"").decode().lower()
             if "text/html" in accept and "text/event-stream" not in accept:
                 response = RedirectResponse(
@@ -390,14 +412,6 @@ class MCPRoutingMiddleware:
                 )
                 await response(scope, receive, send)
                 return
-            response = StarletteJSONResponse(
-                {"error": "method_not_allowed",
-                 "error_description": "This MCP server is stateless; use POST."},
-                status_code=405,
-                headers={"Allow": "POST"},
-            )
-            await response(scope, receive, send)
-            return
 
         # MCP spec: validate Origin on Streamable HTTP to prevent DNS rebinding
         # attacks. Native clients (Claude Desktop, Cursor, Claude Code) don't send
@@ -416,43 +430,33 @@ class MCPRoutingMiddleware:
         # Extract Authorization: Bearer token
         auth_header = headers.get(b"authorization", b"").decode().strip()
 
+        # Auth is checked BEFORE the method, GET included. A GET without a token
+        # used to get 405 here, and on 2026-09-26 a Codex build
+        # (codex-mcp-client/0.158.0-alpha.2) looped POST 401 → GET 405 for
+        # forty minutes without ever fetching .well-known: the 405 carried no
+        # challenge, so the fallback GET gave it nothing to start OAuth from.
+        # The MCP auth spec wants a 401 for any request without a valid token.
         if not auth_header.startswith("Bearer "):
-            # Return 401 with WWW-Authenticate header (triggers OAuth flow in MCP clients)
-            base_url = _get_base_url()
-            response = StarletteJSONResponse(
-                {"error": "unauthorized", "error_description": "Bearer token required"},
-                status_code=401,
-                headers={
-                    "WWW-Authenticate": (
-                        # `resource_metadata` is the parameter RFC 9728 §5.1 defines and
-                        # the one MCP clients are required to parse. Without it a strict
-                        # client sees an unusable challenge and gives up instead of
-                        # starting the OAuth flow. The other two params are non-standard
-                        # and kept only so older clients that read them keep working.
-                        f'Bearer resource_metadata="{base_url}/.well-known/oauth-protected-resource/mcp", '
-                        f'resource="{base_url}/mcp", '
-                        f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
-                    ),
-                },
-            )
-            await response(scope, receive, send)
+            await _unauthorized_response(error=None)(scope, receive, send)
             return
 
         token = auth_header.removeprefix("Bearer ").strip()
         token_data = verify_oauth_token(token)
         if not token_data:
-            base_url = _get_base_url()
+            await _unauthorized_response(error="invalid_token")(scope, receive, send)
+            return
+
+        # MCP StreamableHTTP defines an OPTIONAL listening channel (GET /mcp) that
+        # streams server-initiated SSE notifications. We're stateless (no server-
+        # initiated messages), so the channel is dead weight: Cloud Run holds the
+        # connection open until the 5-minute hard timeout and bills full CPU.
+        # An authenticated client gets 405 and falls back to POST-only round-trips.
+        if method == "GET":
             response = StarletteJSONResponse(
-                {"error": "invalid_token", "error_description": "Token is invalid or expired"},
-                status_code=401,
-                headers={
-                    "WWW-Authenticate": (
-                        f'Bearer error="invalid_token", '
-                        f'resource_metadata="{base_url}/.well-known/oauth-protected-resource/mcp", '
-                        f'resource="{base_url}/mcp", '
-                        f'authorization_server_metadata_uri="{base_url}/.well-known/oauth-authorization-server"'
-                    ),
-                },
+                {"error": "method_not_allowed",
+                 "error_description": "This MCP server is stateless; use POST."},
+                status_code=405,
+                headers={"Allow": "POST"},
             )
             await response(scope, receive, send)
             return
