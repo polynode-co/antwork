@@ -256,11 +256,10 @@ function WalkthroughPlayer({
   const locale = useLocale()
   const [played, setPlayed] = useState(false)
   return (
-    <figure className="flex flex-col gap-2">
-      <span className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
-        <PlayCircle className="w-3 h-3 text-flame" />
-        {title} · {Math.round(media.duration)}s
-      </span>
+    // Bleeds to the dialog's edges (the modal body's 26px/22px padding): framed
+    // inside the padding the recording read as a box within a box, and it is
+    // the one thing in the dialog that wants every pixel of width.
+    <figure className="flex flex-col gap-2.5 -mx-[26px] -mt-[22px]">
       <video
         controls
         playsInline
@@ -272,7 +271,8 @@ function WalkthroughPlayer({
           setPlayed(true)
           activation.aiWalkthroughPlayed(clientId)
         }}
-        className="w-full aspect-video rounded-[3px] bg-band border-[1.5px] border-ink"
+        className="w-full bg-band border-b-[1.5px] border-rule-strong"
+        style={{ aspectRatio: media.aspect ?? 16 / 9 }}
       >
         <source src={walkthroughVideoSrc(media.file)} type="video/mp4" />
         {Object.entries(media.captions).map(([lang, src]) => (
@@ -286,6 +286,10 @@ function WalkthroughPlayer({
           />
         ))}
       </video>
+      <figcaption className="flex items-center gap-1.5 px-[26px] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-warm">
+        <PlayCircle className="w-3 h-3 text-flame" />
+        {title} · {Math.round(media.duration)}s
+      </figcaption>
     </figure>
   )
 }

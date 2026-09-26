@@ -16,6 +16,8 @@ export interface WalkthroughVideo {
   note: string;
   /** Seconds. */
   duration: number;
+  /** Width / height, when the file is not 16:9. */
+  aspect?: number;
   /**
    * The written setup steps the video narrates, in order, when the page renders
    * the steps beside it. `start` is read off the English captions (the narration
@@ -74,7 +76,8 @@ export function WalkthroughVideoPlayer({ video, locale }: { video: WalkthroughVi
         playsInline
         preload="metadata"
         poster={video.poster}
-        className="w-full aspect-video bg-[#FAF7F1] border-[1.5px] border-[#1A1A1A]"
+        className="w-full bg-[#FAF7F1] border-[1.5px] border-[#1A1A1A]"
+        style={{ aspectRatio: video.aspect ?? 16 / 9 }}
         aria-label={video.title}
       >
         <source src={walkthroughVideoSrc(video.file)} type="video/mp4" />

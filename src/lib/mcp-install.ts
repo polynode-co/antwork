@@ -70,20 +70,27 @@ export interface WalkthroughMedia {
   captions: Record<string, string>
   /** Seconds. */
   duration: number
+  /** Width / height. Cropped to the recorded window, so wider than 16:9. */
+  aspect?: number
 }
 
+/** The recording's browser window, cropped out of its 1920x1080 stage. */
+const WINDOW_ASPECT = 1750 / 950
+
 export const CLAUDE_WALKTHROUGH: WalkthroughMedia = {
-  file: 'claude-setup-2026-09.mp4',
+  file: 'claude-setup-2026-09-w.mp4',
   poster: '/automate/claude-setup-poster.jpg',
   captions: { en: '/automate/claude-setup.en.vtt', es: '/automate/claude-setup.es.vtt' },
   duration: 59,
+  aspect: WINDOW_ASPECT,
 }
 
 export const CHATGPT_WALKTHROUGH: WalkthroughMedia = {
-  file: 'chatgpt-setup-2026-09.mp4',
+  file: 'chatgpt-setup-2026-09-w.mp4',
   poster: '/automate/chatgpt-setup-poster.jpg',
   captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
   duration: 66,
+  aspect: WINDOW_ASPECT,
 }
 
 const cursorConfig = JSON.stringify({ url: ANTWORK_MCP_URL })

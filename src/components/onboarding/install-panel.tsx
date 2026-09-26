@@ -559,7 +559,7 @@ export function InstallModal({
           viewport, which are the two things that stay useful while you are in
           another app pasting the URL. */}
       <div
-        className="relative flex flex-col w-full max-w-[600px] max-h-[calc(100svh-4rem)] rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)]"
+        className={`relative flex flex-col w-full ${client.walkthrough?.media ? 'max-w-[760px]' : 'max-w-[600px]'} max-h-[calc(100svh-4rem)] rounded-[4px] bg-paper border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3.5 shrink-0 pt-6 px-[26px] pb-5 border-b border-rule">

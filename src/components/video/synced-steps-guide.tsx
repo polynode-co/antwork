@@ -146,7 +146,8 @@ export function SyncedStepsGuide({
           onTimeUpdate={onTimeUpdate}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          className="w-full aspect-video bg-band border-[1.5px] border-ink rounded-[4px]"
+          className="w-full bg-band border-[1.5px] border-ink rounded-[4px]"
+          style={{ aspectRatio: video.aspect ?? 16 / 9 }}
           aria-label={video.title}
         >
           <source src={src} type="video/mp4" />
