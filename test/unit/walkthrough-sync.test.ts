@@ -4,7 +4,7 @@ import { activeStepIndex, formatTimestamp, vttCueStarts } from '@/lib/walkthroug
 import { CLIENT_ANGLE } from '@/lib/automation-pages'
 
 const chatgpt = CLIENT_ANGLE.chatgpt.en.video!
-const chapters = chatgpt.chapters!
+const chapters = chatgpt.chapters!.map((c) => c.start)
 
 describe('activeStepIndex', () => {
   it('holds the first step through the intro', () => {
@@ -38,35 +38,62 @@ describe('formatTimestamp', () => {
   })
 })
 
-describe('ChatGPT walkthrough chapters', () => {
-  const vtt = readFileSync(path.join(process.cwd(), 'public/automate/chatgpt-setup.en.vtt'), 'utf8')
-  const cues = vttCueStarts(vtt)
+// The narration each step starts on. A re-recorded video that moves a line
+// fails here instead of silently seeking to the wrong moment.
+const WALKTHROUGHS = [
+  {
+    client: 'chatgpt',
+    vtt: 'chatgpt-setup.en.vtt',
+    expected: [
+      'turn on Developer mode',
+      'open Plugins',
+      "create an app with Antwork's server URL",
+      'Check the permissions and authorize',
+      'Now just ask',
+    ],
+  },
+  {
+    client: 'claude-desktop',
+    vtt: 'claude-setup.en.vtt',
+    expected: [
+      'open Customize, then Connectors',
+      "add a custom connector with Antwork's server URL",
+      'Check the permissions and authorize',
+      'Now just ask',
+    ],
+  },
+] as const
 
-  // The narration each step starts on. A re-recorded video that moves a line
-  // fails here instead of silently seeking to the wrong moment.
-  const expected = [
-    'turn on Developer mode',
-    'open Plugins',
-    "create an app with Antwork's server URL",
-    'Check the permissions and authorize',
-    'Now just ask',
-  ]
+describe.each(WALKTHROUGHS)('$client walkthrough chapters', ({ client, vtt, expected }) => {
+  const video = CLIENT_ANGLE[client].en.video!
+  const starts = video.chapters!.map((c) => c.start)
+  const cues = vttCueStarts(readFileSync(path.join(process.cwd(), 'public/automate', vtt), 'utf8'))
 
   it('has one chapter per written step, in order', () => {
-    expect(chapters).toHaveLength(expected.length)
-    expect([...chapters].sort((a, b) => a - b)).toEqual(chapters)
+    expect(starts).toHaveLength(expected.length)
+    expect([...starts].sort((a, b) => a - b)).toEqual(starts)
   })
 
   it.each(expected.map((phrase, i) => [i, phrase] as const))(
     'step %i starts on the cue that says "%s"',
     (i, phrase) => {
-      const cue = cues.find((c) => c.start === chapters[i])
+      const cue = cues.find((c) => c.start === starts[i])
       expect(cue).toBeDefined()
       expect(cue!.text).toContain(phrase)
     }
   )
 
+  it('marks exactly one step as the one that asks for the URL, on the URL cue', () => {
+    const urlSteps = video.chapters!.filter((c) => c.copyUrl)
+    expect(urlSteps).toHaveLength(1)
+    expect(cues.find((c) => c.start === urlSteps[0].start)!.text).toContain('server URL')
+  })
+
+  it('uses the same chapters in every locale', () => {
+    expect(CLIENT_ANGLE[client].es.video!.chapters).toEqual(video.chapters)
+  })
+
   it('ends before the video does', () => {
-    expect(chapters[chapters.length - 1]).toBeLessThan(chatgpt.duration)
+    expect(starts[starts.length - 1]).toBeLessThan(video.duration)
   })
 })

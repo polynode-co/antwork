@@ -192,7 +192,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {clientAngle.video?.chapters && clientAngle.guideSteps ? (
         <Section id="connect" title={t.quickStart}>
           <SyncedStepsGuide
-            video={{ ...clientAngle.video, chapters: clientAngle.video.chapters }}
+            video={{ ...clientAngle.video, chapters: clientAngle.video.chapters.map((c) => c.start) }}
             src={walkthroughVideoSrc(clientAngle.video.file)}
             steps={clientAngle.guideSteps}
             locale={l}

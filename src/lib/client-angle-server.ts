@@ -11,23 +11,19 @@ export async function resolveClientAngle(client: string, locale: AutomationLocal
   if (!angle.setupMessages) return angle;
   const t = await getTranslations({ locale, namespace: angle.setupMessages });
   const steps = [1, 2, 3].map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}`) }));
-  // The walkthrough covers the whole path, so the guide beside it adds the
-  // prerequisite in front and the first request after: same keys, one source.
-  const guideSteps = angle.video?.chapters
-    ? [
-        // The short form: the full detail (plans, work accounts) is in the FAQ
-        // below, and at full length step 1 alone was taller than the player.
-        { title: t('prereqLabel'), body: t('prereqShort') },
-        steps[0],
-        { ...steps[1], copyUrl: true },
-        steps[2],
-        { title: t('step4Title'), body: t('step4') },
-      ]
-    : undefined;
+  // The guide beside a walkthrough shows exactly the steps the video narrates,
+  // each chapter naming its setup message: same keys as the modal, one source.
+  // The prerequisite uses its short form: the full detail (plans, work
+  // accounts) is in the FAQ, and at full length it was taller than the player.
+  const guideSteps = angle.video?.chapters?.map(({ step, copyUrl }) =>
+    step === 'prereq'
+      ? { title: t('prereqLabel'), body: t('prereqShort') }
+      : { title: t(`step${step}Title`), body: t(`step${step}`), ...(copyUrl ? { copyUrl } : {}) }
+  );
   return {
     ...angle,
     prerequisite: `${t('prereqLabel')}. ${t('prereqDetail')}`,
     steps,
-    ...(guideSteps && guideSteps.length === angle.video?.chapters?.length ? { guideSteps } : {}),
+    ...(guideSteps ? { guideSteps } : {}),
   };
 }

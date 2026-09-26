@@ -17,12 +17,21 @@ export interface WalkthroughVideo {
   /** Seconds. */
   duration: number;
   /**
-   * Where each written setup step begins, in seconds, when the page renders the
-   * steps beside the video. Read off the English captions: the narration is
-   * English on every locale, so one list serves both.
+   * The written setup steps the video narrates, in order, when the page renders
+   * the steps beside it. `start` is read off the English captions (the narration
+   * is English on every locale, so one list serves both); `step` names the setup
+   * message it narrates ('prereq' or step N of the client's `setupMessages`);
+   * `copyUrl` marks the step that asks for the MCP server URL.
    */
-  chapters?: number[];
+  chapters?: WalkthroughChapter[];
   uploadDate: string;
+}
+
+export interface WalkthroughChapter {
+  /** Seconds. */
+  start: number;
+  step: 'prereq' | 1 | 2 | 3 | 4;
+  copyUrl?: boolean;
 }
 
 export function walkthroughVideoSrc(file: string) {

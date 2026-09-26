@@ -40,7 +40,7 @@
  */
 
 import { getPlatformSpecs, type MediaSpec, type MediaType } from '@/lib/platforms/common/media-specs'
-import type { WalkthroughVideo } from '@/components/video/walkthrough-video'
+import type { WalkthroughChapter, WalkthroughVideo } from '@/components/video/walkthrough-video'
 import {
   PLATFORM_TEXT_LIMITS,
   DERIVED_TITLE_LIMITS,
@@ -445,6 +445,19 @@ const CLAUDE_VIDEO_BASE = {
   captions: { en: '/automate/claude-setup.en.vtt', es: '/automate/claude-setup.es.vtt' },
   duration: 59,
   uploadDate: '2026-09-26',
+  // Each step starts where the narration says it, taken from the English cues
+  // in claude-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them).
+  // The plan requirement is not narrated, so it stays out of the guide.
+  //   7.18   "In claude.ai, open Customize, then Connectors,"
+  //   10.618 "and add a custom connector with Antwork's server URL."
+  //   20.56  "Claude sends you to Antwork. Check the permissions and authorize."
+  //   33.71  "Now just ask. Claude reads your recent LinkedIn posts first,"
+  chapters: [
+    { start: 7.18, step: 1 },
+    { start: 10.618, step: 2, copyUrl: true },
+    { start: 20.56, step: 3 },
+    { start: 33.71, step: 4 },
+  ] satisfies WalkthroughChapter[],
 }
 
 const CHATGPT_VIDEO_BASE = {
@@ -460,7 +473,13 @@ const CHATGPT_VIDEO_BASE = {
   //   17.954 "and create an app with Antwork's server URL."
   //   30.48  "ChatGPT sends you to Antwork. Check the permissions and authorize."
   //   42.88  "Now just ask."
-  chapters: [7.7, 15.7, 17.954, 30.48, 42.88],
+  chapters: [
+    { start: 7.7, step: 'prereq' },
+    { start: 15.7, step: 1 },
+    { start: 17.954, step: 2, copyUrl: true },
+    { start: 30.48, step: 3 },
+    { start: 42.88, step: 4 },
+  ] satisfies WalkthroughChapter[],
 }
 
 export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>> = {

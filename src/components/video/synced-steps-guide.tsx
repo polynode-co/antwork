@@ -35,7 +35,8 @@ export function SyncedStepsGuide({
   copyValue,
   labels,
 }: {
-  video: WalkthroughVideo & { chapters: number[] }
+  /** `chapters` here is only the start times: which step each is lives in `steps`. */
+  video: Omit<WalkthroughVideo, 'chapters'> & { chapters: number[] }
   /** Resolved on the server, so the storage config never ships to the client. */
   src: string
   steps: { title: string; body: string; copyUrl?: boolean }[]

@@ -8047,7 +8047,9 @@
         "step2Title": "Name it and paste the URL",
         "step3Title": "Authorize in Antwork",
         "step3": "Sign in to Antwork and approve the permissions. Claude then lists Antwork's tools, set to ask before each use. The same connector works in Claude Desktop once you're signed in. Then ask Claude to connect your LinkedIn.",
-        "walkthrough": "Watch the 1-minute walkthrough"
+        "walkthrough": "Watch the 1-minute walkthrough",
+        "step4Title": "Ask for a post",
+        "step4": "Tell Claude what you want to post. It reads your recent posts first, drafts in your voice, and shows you exactly what it will save before it does. Drafts land in Antwork; nothing is scheduled or published until you say so."
       },
       "chatgpt": {
         "step1": "On chatgpt.com in a browser, open Plugins in the left sidebar, click the + in the top-right corner, choose Create app, then Create MCP App. No + means Developer mode is still off.",
