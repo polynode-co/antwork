@@ -10,6 +10,8 @@ export interface BlogPost {
   seoTitle?: string; // Optional shorter title for SEO (used in <title> tag if present)
   description: string;
   date: string;
+  /** When the content was last materially revised (new data, rewritten sections). Feeds `dateModified`. */
+  updated?: string;
   dateLabel: string; // Server-formatted short date; pre-computed so client trees stay hydration-safe.
   author: string;
   tags: string[];

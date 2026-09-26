@@ -98,6 +98,7 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     seoTitle: data.seoTitle,
     description: data.description,
     date: data.date,
+    updated: data.updated,
     dateLabel: formatPostDateShort(data.date, locale),
     author: data.author,
     tags: data.tags || [],

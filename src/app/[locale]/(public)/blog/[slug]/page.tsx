@@ -96,6 +96,7 @@ export async function generateMetadata({
       description: post.description,
       siteName: siteConfig.name,
       publishedTime: post.date,
+      ...(post.updated ? { modifiedTime: post.updated } : {}),
       authors: [post.author],
       images: [
         {
@@ -135,6 +136,13 @@ export default async function BlogPostPage({
     locale === 'es' ? 'es-ES' : 'en-US',
     { year: 'numeric', month: 'long', day: 'numeric' }
   );
+  const updatedLabel = post.updated
+    ? new Date(post.updated).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : null;
   const primaryTag = post.tags[0];
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
@@ -145,6 +153,7 @@ export default async function BlogPostPage({
       description: post.description,
       url: canonicalUrl,
       datePublished: post.date,
+      dateModified: post.updated,
       authorName: post.author,
       image: post.image,
       locale,
@@ -208,6 +217,17 @@ export default async function BlogPostPage({
               </Link>
               <span className="w-3 h-px bg-rule" aria-hidden />
               <time dateTime={post.date} className="text-ink-muted">{dateLabel}</time>
+              {/* Visible, not only in JSON-LD: a reader (or an answer engine
+                  quoting the page) should see how current the figures are. */}
+              {updatedLabel && (
+                <>
+                  <span className="w-3 h-px bg-rule" aria-hidden />
+                  <span className="text-ink-muted">
+                    {locale === 'es' ? 'Actualizado' : 'Updated'}{' '}
+                    <time dateTime={post.updated}>{updatedLabel}</time>
+                  </span>
+                </>
+              )}
             </div>
           </header>
 
