@@ -163,7 +163,9 @@ export default async function ComparePostPage({
       <LandingHeader />
 
       <article className="pb-20">
-        <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10">
+        {/* Wider than the blog: comparisons are table-first, and a seven-column
+            table in a 760px column was cut off with the scrollbar hidden. */}
+        <div className="mx-auto w-full max-w-[calc(1440px+5rem)] px-[18px] md:px-10">
           {/* Back link */}
           <div className="pt-10">
             <Link
@@ -270,10 +272,14 @@ export default async function ComparePostPage({
               </div>
             </aside>
 
-            <div className="flex-1 min-w-0 max-w-[760px]">
-              {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
+            <div className="flex-1 min-w-0">
+              {post.tldr && post.tldr.length > 0 && (
+                <div className="max-w-[760px]">
+                  <BlogTldr items={post.tldr} />
+                </div>
+              )}
 
-              <div className="max-w-none">
+              <div className="max-w-none [&>p]:max-w-[760px] [&>ul]:max-w-[760px] [&>ol]:max-w-[760px] [&>h2]:max-w-[760px] [&>h3]:max-w-[760px]">
                 <MDXRemote
                   source={post.content}
                   components={mdxComponents}
@@ -281,7 +287,9 @@ export default async function ComparePostPage({
                 />
               </div>
 
-              <CompareFaq faqs={post.faqs || []} locale={locale} />
+              <div className="max-w-[760px]">
+                <CompareFaq faqs={post.faqs || []} locale={locale} />
+              </div>
             </div>
           </div>
 
