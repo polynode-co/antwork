@@ -40,6 +40,7 @@
  */
 
 import { getPlatformSpecs, type MediaSpec, type MediaType } from '@/lib/platforms/common/media-specs'
+import type { WalkthroughVideo } from '@/components/video/walkthrough-video'
 import {
   PLATFORM_TEXT_LIMITS,
   DERIVED_TITLE_LIMITS,
@@ -412,6 +413,32 @@ export interface ClientAngle {
   rendersPanels: boolean
   /** The client-side gate, where one exists — a plan or an extension. */
   prerequisite?: string
+  /**
+   * When set, `steps` and `prerequisite` are NOT written here: they are read
+   * from this messages namespace (`step1Title`/`step1` … `step3`, `prereqDetail`)
+   * by `resolveClientAngle`, the same keys the in-app install modal renders.
+   *
+   * ChatGPT's steps used to be two copies, and they drifted: this hub kept
+   * sending people to "Apps & Connectors → Advanced settings", calling custom
+   * connectors a paid feature and asking for memory to be switched on, long
+   * after the modal had moved to Plugins and a Free account had completed the
+   * flow. Resolved on the server rather than imported here, because a client
+   * component (the compose sidebar) imports this module and would otherwise
+   * ship both message files.
+   */
+  setupMessages?: string
+  /** A narrated walkthrough recorded in the client itself, shown on the hub. */
+  video?: WalkthroughVideo
+  /** Client-specific questions, rendered on the hub with FAQPage markup. */
+  faq?: { question: string; answer: string }[]
+}
+
+const CHATGPT_VIDEO_BASE = {
+  file: 'chatgpt-setup-2026-09.mp4',
+  poster: '/automate/chatgpt-setup-poster.jpg',
+  captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
+  duration: 66,
+  uploadDate: '2026-09-26',
 }
 
 export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>> = {
@@ -495,40 +522,72 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
   chatgpt: {
     en: {
-      lede: 'ChatGPT reaches Antwork through a custom app in Developer mode. It is the longest setup of any client here, and the only one where you build the connector yourself rather than pasting a single line.',
-      rendersPanels: false,
-      prerequisite: 'Custom connectors are a paid ChatGPT feature, and Developer mode has to be switched on first.',
-      steps: [
+      lede: 'ChatGPT reaches Antwork through an app you create in Developer mode. It takes about a minute: switch the mode on, add Antwork\'s server URL, and sign in. There is no API key at any point.',
+      // Observed 2026-09-26: ChatGPT rendered Antwork's posts table and post
+      // card as live panels in the conversation.
+      rendersPanels: true,
+      setupMessages: 'aiNative.mcpInstall.chatgpt',
+      steps: [],
+      video: {
+        ...CHATGPT_VIDEO_BASE,
+        title: 'Connect Antwork to ChatGPT, then draft a post',
+        description: 'Turn on Developer mode, create an MCP app with Antwork\'s URL, authorize in Antwork, then ask ChatGPT for a LinkedIn post: it reads your recent posts and saves drafts in Antwork.',
+        note: 'Every screen is a real recording of ChatGPT and Antwork, made on 26 September 2026. Only the cursor, zooms and captions are added.',
+      },
+      faq: [
         {
-          title: 'Turn on Developer mode',
-          body: 'Settings, then Apps & Connectors, then Advanced settings. Custom connectors do not appear at all until this is on, which is the usual reason the option seems to be missing.',
+          question: 'Why is there no + on ChatGPT\'s Plugins page?',
+          answer: 'Developer mode is off. Open Settings, then Security and login, and switch on Developer mode. The + appears on the Plugins page straight away.',
         },
         {
-          title: 'Create the app',
-          body: 'Back in Apps & Connectors, click Create app. Name it antwork, paste the MCP server URL, set the connection to OAuth, confirm and create.',
+          question: 'Which ChatGPT plans can connect Antwork?',
+          answer: 'OpenAI lists Developer mode for Plus, Pro, Business, Enterprise and Edu, on the web rather than the mobile apps. A Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it.',
         },
         {
-          title: 'Turn on memory, then authorize',
-          body: 'Switch on "Reference memories and chats" so ChatGPT keeps your brand voice across conversations, then sign in to authorize Antwork.',
+          question: 'ChatGPT says the connector name already exists. What now?',
+          answer: 'Give it another name, such as antwork-io. The name only labels the app inside ChatGPT; it connects to the same Antwork account either way.',
+        },
+        {
+          question: 'Will ChatGPT post anything without asking me?',
+          answer: 'No. Antwork\'s tools create drafts, and scheduling or publishing is a separate step you ask for. ChatGPT also asks for your permission before an app writes anything, with Allow once or Always allow.',
+        },
+        {
+          question: 'Do I need an API key?',
+          answer: 'No. You sign in to Antwork on its own consent page and approve the permissions ChatGPT asks for. You can revoke the connection any time from Settings, then Connected apps, in Antwork.',
         },
       ],
     },
     es: {
-      lede: 'ChatGPT llega a Antwork mediante una app personalizada en modo desarrollador. Es la configuración más larga de todos los clientes de aquí, y el único donde construyes el conector tú en vez de pegar una sola línea.',
-      rendersPanels: false,
-      prerequisite: 'Los conectores personalizados son una función de pago de ChatGPT, y hay que activar antes el modo desarrollador.',
-      steps: [
+      lede: 'ChatGPT llega a Antwork mediante una app que creas en el Modo Desarrollador. Se tarda un minuto: activas el modo, añades la URL del servidor de Antwork e inicias sesión. En ningún momento hay una clave de API.',
+      rendersPanels: true,
+      setupMessages: 'aiNative.mcpInstall.chatgpt',
+      steps: [],
+      video: {
+        ...CHATGPT_VIDEO_BASE,
+        title: 'Conecta Antwork a ChatGPT y redacta un post',
+        description: 'Activa el Modo Desarrollador, crea una app MCP con la URL de Antwork, autoriza en Antwork y pide a ChatGPT un post de LinkedIn: lee tus posts recientes y guarda borradores en Antwork.',
+        note: 'Todas las pantallas son una grabación real de ChatGPT y Antwork, hecha el 26 de septiembre de 2026. Solo se añaden el cursor, los zooms y los rótulos. La narración es en inglés, con subtítulos en español.',
+      },
+      faq: [
         {
-          title: 'Activa el modo desarrollador',
-          body: 'Ajustes, luego Apps y conectores, luego Ajustes avanzados. Los conectores personalizados no aparecen hasta que esto está activo, que es la razón habitual de que la opción parezca no existir.',
+          question: '¿Por qué no hay + en la página de Plugins de ChatGPT?',
+          answer: 'El Modo Desarrollador está desactivado. Abre Ajustes, luego Seguridad e inicio de sesión, y activa el Modo Desarrollador. El + aparece enseguida en la página de Plugins.',
         },
         {
-          title: 'Crea la app',
-          body: 'De vuelta en Apps y conectores, pulsa Crear app. Ponle antwork, pega la URL del servidor MCP, elige OAuth como conexión, confirma y créala.',
+          question: '¿Qué planes de ChatGPT pueden conectar Antwork?',
+          answer: 'OpenAI ofrece el Modo Desarrollador en Plus, Pro, Business, Enterprise y Edu, en la web y no en las apps móviles. Una cuenta Free completó esta configuración cuando la probamos el 26 de septiembre de 2026. En una cuenta de empresa puede que tu administrador tenga que permitirlo.',
         },
         {
-          title: 'Activa la memoria y autoriza',
-          body: 'Activa "Referenciar memorias y chats" para que ChatGPT mantenga tu voz de marca entre conversaciones, y después inicia sesión para autorizar Antwork.',
+          question: 'ChatGPT dice que el nombre del conector ya existe. ¿Qué hago?',
+          answer: 'Ponle otro nombre, como antwork-io. El nombre solo identifica la app dentro de ChatGPT; se conecta a la misma cuenta de Antwork igualmente.',
+        },
+        {
+          question: '¿Publicará ChatGPT algo sin preguntarme?',
+          answer: 'No. Las herramientas de Antwork crean borradores, y programar o publicar es un paso aparte que tú pides. Además, ChatGPT te pide permiso antes de que una app escriba nada, con Allow once o Always allow.',
+        },
+        {
+          question: '¿Necesito una clave de API?',
+          answer: 'No. Inicias sesión en Antwork en su propia página de consentimiento y apruebas los permisos que pide ChatGPT. Puedes revocar la conexión cuando quieras desde Ajustes, luego Apps conectadas, en Antwork.',
         },
       ],
     },

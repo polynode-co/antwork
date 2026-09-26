@@ -8045,12 +8045,16 @@
         "prereqDetail": "Custom connectors are not available on the free Claude plan."
       },
       "chatgpt": {
-        "step1": "On chatgpt.com in a browser, open Plugins in the left sidebar, then click the + in the top-right corner. No + means Developer mode is still off.",
-        "step2": "Set the name to \"antwork\" and paste the MCP server URL below into the connection URL field. Paste it into ChatGPT, not your browser's address bar. The logo is optional.",
-        "step3": "Tick the \"I understand\" confirmation, create the connection, then sign in to authorize Antwork.",
+        "step1": "On chatgpt.com in a browser, open Plugins in the left sidebar, click the + in the top-right corner, choose Create app, then Create MCP App. No + means Developer mode is still off.",
+        "step2": "Name it \"antwork\" and paste the MCP server URL into the Connection field, leaving Authentication on OAuth. Paste it into ChatGPT, not your browser's address bar. If ChatGPT says the name already exists, pick another one, such as \"antwork-io\". The logo is optional.",
+        "step3": "Tick \"I understand and want to continue\", click Create, then sign in with Antwork and approve the permissions. There is no API key to copy.",
         "description": "MCP server URL",
         "prereqLabel": "Turn on Developer mode first",
-        "prereqDetail": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no + and there is nothing to paste the URL into. OpenAI lists it for Plus, Pro, Business, Enterprise and Edu on the web (not the mobile apps); on a work account your admin may have to allow it. If you can't find the switch, Claude connects in one click instead."
+        "prereqDetail": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no + and there is nothing to paste the URL into. OpenAI lists it for Plus, Pro, Business, Enterprise and Edu on the web (not the mobile apps), though a Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it. If you can't find the switch, Claude connects in one click instead.",
+        "step1Title": "Open Plugins and add an app",
+        "step2Title": "Name it and paste the URL",
+        "step3Title": "Confirm, then authorize",
+        "walkthrough": "Watch the 1-minute walkthrough"
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

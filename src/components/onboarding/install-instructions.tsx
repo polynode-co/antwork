@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Copy, Check, ExternalLink, AlertTriangle } from 'lucide-react'
+import { Copy, Check, ExternalLink, AlertTriangle, PlayCircle } from 'lucide-react'
+import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import type { McpClientMeta, InstallMethod } from '@/lib/mcp-install'
 
@@ -244,7 +245,7 @@ export function InstallInstructions({
 }) {
   const t = useTranslations('aiNative.installInstructions')
   const tMessages = useTranslations()
-  const { install, prerequisite, stepKeys } = client
+  const { install, prerequisite, stepKeys, walkthrough } = client
   const attachAfter = client.attachInstallAfterStep ?? 1
 
   return (
@@ -299,6 +300,17 @@ export function InstallInstructions({
           </li>
         ))}
       </ol>
+
+      {walkthrough && (
+        <Link
+          href={walkthrough.href as never}
+          target="_blank"
+          className="inline-flex items-center gap-1.5 self-start font-sans text-[13px] font-semibold text-flame underline-offset-2 hover:underline"
+        >
+          <PlayCircle className="w-3.5 h-3.5" />
+          {tMessages(walkthrough.labelKey)}
+        </Link>
+      )}
     </div>
   )
 }

@@ -21,7 +21,6 @@ import {
 } from '@/components/automate/automate-chrome'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
-  CLIENT_ANGLE,
   PLATFORM_ANGLE,
   automationClients,
   automationPlatformsForClient,
@@ -32,6 +31,9 @@ import {
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { resolveClientAngle } from '@/lib/client-angle-server'
+import { WalkthroughVideoPlayer, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
+import { faqStructuredData } from '@/lib/seo'
 
 export const revalidate = 3600
 
@@ -114,7 +116,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const localePath = isEs ? '/es' : ''
 
   const c = getClientFacts(client as McpClientId)
-  const clientAngle = CLIENT_ANGLE[client][l]
+  const clientAngle = await resolveClientAngle(client, l)
   const t = LABELS[l]
   const clientMark = getClientMark(client)
 
@@ -205,6 +207,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </ol>
       </Section>
 
+      {/* The same setup, recorded in the client itself. */}
+      {clientAngle.video ? (
+        <Section title={t.videoTitle(c.name)}>
+          <div className="max-w-[960px]">
+            <WalkthroughVideoPlayer video={clientAngle.video} locale={l} />
+          </div>
+        </Section>
+      ) : null}
+
       {/* Spoke grid. Each card links to the pair's own page where one exists
           (claude-desktop x linkedin, x instagram) and to /socials/<platform>
           otherwise — the platform half of the answer, on a page that survived
@@ -276,6 +287,19 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </ul>
       </Section>
 
+      {clientAngle.faq && clientAngle.faq.length > 0 ? (
+        <Section title={t.faqTitle}>
+          <dl className="flex flex-col gap-5 max-w-[760px]">
+            {clientAngle.faq.map((item) => (
+              <div key={item.question} className="flex flex-col gap-1.5">
+                <dt className="font-sans text-[15.5px] font-semibold text-ink">{item.question}</dt>
+                <dd className="font-sans text-[14.5px] leading-[24px] text-ink-soft">{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      ) : null}
+
       <OnwardLinks
         label={t.keepGoing}
         links={[
@@ -290,6 +314,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       <LandingFooter />
 
+      {clientAngle.video ? (
+        <StructuredData data={walkthroughVideoStructuredData(clientAngle.video, siteConfig.url, l)} />
+      ) : null}
+      {clientAngle.faq && clientAngle.faq.length > 0 ? (
+        <StructuredData data={faqStructuredData(clientAngle.faq)} />
+      ) : null}
       <StructuredData
         data={breadcrumbStructuredData([
           { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
@@ -348,6 +378,8 @@ const LABELS = {
     troubleNoAccounts:
       'The tools answer but report no accounts — the workspace exists, but no social account is connected to it yet. Connect one in the Antwork web app first.',
     keepGoing: 'Keep going',
+    videoTitle: (c: string) => `Watch it in ${c}`,
+    faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkClientDocs: 'MCP server reference',
     linkSocials: 'All platforms',
@@ -388,6 +420,8 @@ const LABELS = {
     troubleNoAccounts:
       'Las tools responden pero dicen que no hay cuentas — el espacio de trabajo existe, pero todavía no tiene ninguna cuenta social conectada. Conecta una en la aplicación web de Antwork.',
     keepGoing: 'Sigue',
+    videoTitle: (c: string) => `Míralo en ${c}`,
+    faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkClientDocs: 'Referencia del servidor MCP',
     linkSocials: 'Todas las plataformas',

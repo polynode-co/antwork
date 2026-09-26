@@ -56,6 +56,8 @@ export interface McpClientMeta {
   /** Plan / feature gate the user must already have. Translation keys for label/detail
    *  (under `aiNative.mcpInstall.<id>.prereqLabel/prereqDetail`). */
   prerequisite?: { labelKey: string; detailKey: string; learnMoreUrl?: string }
+  /** A public page with the full setup for this client, recorded on video. */
+  walkthrough?: { href: string; labelKey: string }
 }
 
 const cursorConfig = JSON.stringify({ url: ANTWORK_MCP_URL })
@@ -147,6 +149,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       detailKey: 'aiNative.mcpInstall.chatgpt.prereqDetail',
       learnMoreUrl: 'https://developers.openai.com/api/docs/guides/developer-mode',
     },
+    walkthrough: { href: '/automate/chatgpt', labelKey: 'aiNative.mcpInstall.chatgpt.walkthrough' },
   },
   {
     id: 'claude-code',

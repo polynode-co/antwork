@@ -17,7 +17,7 @@ import { BlogTldr } from '@/components/blog/blog-tldr';
 import { RelatedComparisons } from '@/components/compare/related-comparisons';
 import { CompareFaq } from '@/components/compare/compare-faq';
 import { CompareVisual } from '@/components/compare/compare-visual';
-import { CompareVideo, compareVideoSrc } from '@/components/compare/compare-video';
+import { WalkthroughVideoPlayer, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { ArrowLeft } from 'lucide-react';
@@ -156,19 +156,7 @@ export default async function ComparePostPage({
       { name: post.title, url: canonicalUrl },
     ]),
     ...(post.faqs && post.faqs.length > 0 ? [faqStructuredData(post.faqs)] : []),
-    ...(post.video
-      ? [{
-          '@context': 'https://schema.org',
-          '@type': 'VideoObject',
-          name: post.video.title,
-          description: post.video.description,
-          thumbnailUrl: `${siteConfig.url}${post.video.poster}`,
-          uploadDate: post.video.uploadDate,
-          duration: `PT${Math.round(post.video.duration)}S`,
-          contentUrl: compareVideoSrc(post.video.file),
-          inLanguage: 'en',
-        }]
-      : []),
+    ...(post.video ? [walkthroughVideoStructuredData(post.video, siteConfig.url, locale)] : []),
   ];
 
   return (
@@ -290,7 +278,7 @@ export default async function ComparePostPage({
 
             <div className="flex-1 min-w-0 max-w-[960px]">
               {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
-              {post.video && <CompareVideo video={post.video} locale={locale} />}
+              {post.video && <WalkthroughVideoPlayer video={post.video} locale={locale} />}
 
               <div className="max-w-none">
                 <MDXRemote

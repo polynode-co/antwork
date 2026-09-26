@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.500 --> 00:00:05.872
+Here is how to connect Antwork to ChatGPT. These are the real screens,
+
+00:00:05.872 --> 00:00:07.100
+start to finish.
+
+00:00:07.700 --> 00:00:11.408
+First, turn on Developer mode. It is in Settings,
+
+00:00:11.408 --> 00:00:13.300
+under Security and login.
+
+00:00:15.700 --> 00:00:17.954
+Then open Plugins, press plus,
+
+00:00:17.954 --> 00:00:21.260
+and create an app with Antwork's server URL.
+
+00:00:30.480 --> 00:00:35.142
+ChatGPT sends you to Antwork. Check the permissions and authorize.
+
+00:00:35.142 --> 00:00:37.120
+There is no API key to copy.
+
+00:00:38.580 --> 00:00:41.220
+That's it. Antwork is connected.
+
+00:00:42.880 --> 00:00:46.603
+Now just ask. Pick antwork-io in the composer,
+
+00:00:46.603 --> 00:00:49.760
+and tell ChatGPT what you want to post.
+
+00:00:50.260 --> 00:00:54.517
+It reads your recent LinkedIn posts first, then saves drafts in Antwork,
+
+00:00:54.517 --> 00:00:58.420
+in your voice. Nothing is scheduled or published until you say so.
+
+00:01:00.460 --> 00:01:04.460
+Antwork dot I O. Your first two accounts are free.

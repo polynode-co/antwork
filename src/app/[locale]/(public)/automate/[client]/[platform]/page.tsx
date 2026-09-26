@@ -23,11 +23,11 @@ import {
   SectionHead,
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
+import { resolveClientAngle } from '@/lib/client-angle-server'
 import { Link } from '@/i18n/routing'
 import { Check, Info } from 'lucide-react'
 import {
   AUTOMATION_LEAF_PAGES,
-  CLIENT_ANGLE,
   PLATFORM_ANGLE,
   getClientFacts,
   getClientMark,
@@ -121,7 +121,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const c = getClientFacts(client as McpClientId)
   const p = getPlatformFacts(platform as Platform, l)
-  const clientAngle = CLIENT_ANGLE[client][l]
+  const clientAngle = await resolveClientAngle(client, l)
   const platformAngle = PLATFORM_ANGLE[platform][l]
   const t = LABELS[l]
 
