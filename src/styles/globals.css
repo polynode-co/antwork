@@ -1109,3 +1109,12 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
   50% { transform: translateY(-3px); opacity: 0.4; }
   100% { transform: translateY(0); opacity: 1; }
 }
+
+/* Landing mock UI (`mock-motion.tsx`): the "reconnect needed" badge settles
+   past its mark once after it lands. Only ever applied from a playing scope,
+   which reduced-motion visitors never reach. */
+@keyframes mock-nudge {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-3px); }
+  60% { transform: translateX(2px); }
+}

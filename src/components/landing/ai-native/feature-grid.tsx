@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { MotionScope, Reveal } from './mock-motion'
 
 /**
  * What Antwork does, shown rather than listed.
@@ -26,6 +27,11 @@ import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
  * happening, and demotes the expected ones to a single "also included" line.
  *
  * Design source: `antwork.pen`, node `aglbt` ("Section - What it does (v2)").
+ *
+ * Each picture plays once as its card scrolls into view (`mock-motion.tsx`):
+ * the question arrives first, then the panel, then the details in the order a
+ * reader's eye would take them. Reduced motion, no JavaScript, or a card that
+ * is already on screen all get the static picture.
  *
  * The pictures are decorative mock UI, so they are `aria-hidden`; the kicker,
  * title and body carry the meaning for screen readers. Each card still links to
@@ -146,7 +152,7 @@ function FeatureCard({
         aria-hidden
         className="flex items-center justify-center min-h-[240px] lg:h-[328px] p-5 md:p-6 bg-band border-b border-rule-strong overflow-hidden"
       >
-        {children}
+        <MotionScope className="w-full">{children}</MotionScope>
       </div>
       <div className="flex flex-col gap-2 px-6 md:px-7 pt-6 pb-7">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-flame">
@@ -170,9 +176,13 @@ function FeatureCard({
 function AskBubble({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex justify-end">
-      <span className="px-3 py-2 bg-[#EEEBE2] rounded-[9px] font-sans text-[13px] font-semibold text-ink">
+      <Reveal
+        as="span"
+        variant="pop"
+        className="px-3 py-2 bg-[#EEEBE2] rounded-[9px] font-sans text-[13px] font-semibold text-ink"
+      >
         {children}
-      </span>
+      </Reveal>
     </div>
   )
 }
@@ -214,10 +224,12 @@ function CalendarMock() {
     ['thu', [['linkedin', 'LinkedIn', '9:00'], ['instagram', 'Instagram', '18:00']]],
     ['fri', [['x', 'X', '11:00']]],
   ]
+  // Chips land in reading order, left to right, one beat apart.
+  let beat = 0
   return (
     <div className="w-full flex flex-col gap-3">
       <AskBubble>{t('ask')}</AskBubble>
-      <div className="flex flex-col gap-2.5 p-3 bg-white border-[1.5px] border-ink rounded-[4px]">
+      <Reveal delay={180} className="flex flex-col gap-2.5 p-3 bg-white border-[1.5px] border-ink rounded-[4px]">
         <div className="flex items-center justify-between">
           <span className="font-sans text-[12px] font-semibold text-ink">{t('week')}</span>
           <span className={monoMeta}>Antwork</span>
@@ -235,22 +247,36 @@ function CalendarMock() {
             >
               <span className={monoMeta}>{t(`days.${day}`)}</span>
               {posts.map(([bar, platform, time]) => (
-                <Chip key={platform + time} compact bar={bar} platform={platform} detail={time} />
+                <Reveal key={platform + time} variant="pop" delay={480 + beat++ * 110}>
+                  <Chip compact bar={bar} platform={platform} detail={time} />
+                </Reveal>
               ))}
             </div>
           ))}
         </div>
-      </div>
+      </Reveal>
     </div>
   )
 }
 
-function Lines({ widths, color }: { widths: string[]; color: string }) {
+function Lines({ widths, color, drawFrom }: { widths: string[]; color: string; drawFrom?: number }) {
   return (
     <>
-      {widths.map((w, i) => (
-        <span key={i} className={cn('block h-[5px] rounded-[2px]', color, w)} />
-      ))}
+      {widths.map((w, i) =>
+        drawFrom === undefined ? (
+          <span key={i} className={cn('block h-[5px] rounded-[2px]', color, w)} />
+        ) : (
+          // Drawn left to right, a line at a time: the draft being written.
+          <Reveal
+            key={i}
+            as="span"
+            variant="grow"
+            duration={380}
+            delay={drawFrom + i * 120}
+            className={cn('block h-[5px] rounded-[2px]', color, w)}
+          />
+        ),
+      )}
     </>
   )
 }
@@ -267,25 +293,31 @@ function ReadThenDraftMock() {
       <div className="flex-1 flex flex-col gap-1.5">
         <span className={monoMeta}>{t('recent')}</span>
         {recent.map((widths, i) => (
-          <div
-            key={i}
-            className="flex flex-col gap-[5px] p-2 bg-white border border-rule-strong rounded-[3px]"
-            style={{ opacity: 1 - i * 0.2 }}
-          >
-            <Lines widths={widths} color="bg-rule-strong" />
-          </div>
+          // The fade that says "older" sits on an inner element: Reveal owns
+          // the outer opacity while it plays.
+          <Reveal key={i} variant="slide" delay={i * 130}>
+            <div
+              className="flex flex-col gap-[5px] p-2 bg-white border border-rule-strong rounded-[3px]"
+              style={{ opacity: 1 - i * 0.2 }}
+            >
+              <Lines widths={widths} color="bg-rule-strong" />
+            </div>
+          </Reveal>
         ))}
       </div>
-      <ArrowRight className="w-[18px] h-[18px] shrink-0 text-flame" strokeWidth={2} />
-      <div className="flex-1 flex flex-col gap-1.5">
+      <Reveal as="span" variant="slide" delay={480} className="shrink-0">
+        <ArrowRight className="w-[18px] h-[18px] text-flame" strokeWidth={2} />
+      </Reveal>
+      <Reveal variant="pop" delay={620} className="flex-1 flex flex-col gap-1.5">
         <span className={cn(monoMeta, 'text-flame')}>{t('draft')}</span>
         <div className="flex flex-col gap-1.5 p-2.5 bg-white border-[1.5px] border-flame rounded-[3px]">
           <Lines
             widths={['w-full', 'w-[100px]', 'w-full', 'w-[70px]', 'w-full', 'w-[50px]']}
             color="bg-[#FFD9C2]"
+            drawFrom={800}
           />
         </div>
-      </div>
+      </Reveal>
     </div>
   )
 }
@@ -301,9 +333,11 @@ function FanOutMock() {
     <div className="w-full flex flex-col gap-3">
       <AskBubble>{t('ask')}</AskBubble>
       <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[4px]">
-        {targets.map(([bar, platform, ok]) => (
-          <div
+        {targets.map(([bar, platform, ok], i) => (
+          <Reveal
             key={platform}
+            variant="slide"
+            delay={260 + i * 140}
             className="flex items-center gap-2.5 px-3 py-2.5 border-b border-rule last:border-b-0"
           >
             <span className={cn('w-[3px] h-[26px] shrink-0 rounded-[1px]', BAR[bar])} />
@@ -311,7 +345,13 @@ function FanOutMock() {
               <span className="font-sans text-[12.5px] font-semibold text-ink">{platform}</span>
               <span className="font-sans text-[11px] text-ink-muted">{t('ownDraft')}</span>
             </span>
-            <span
+            {/* Statuses land after all three rows: the answer comes after the
+                question. The failure lands last and nudges, and the two
+                scheduled ones next to it are the point. */}
+            <Reveal
+              as="span"
+              variant={ok ? 'pop' : 'shake'}
+              delay={820 + i * 170}
               className={cn(
                 'inline-flex items-center gap-[5px] px-[7px] py-[3px] rounded-[3px] shrink-0',
                 ok ? 'bg-flame-tint' : 'bg-[#FBE9E7]',
@@ -326,8 +366,8 @@ function FanOutMock() {
               >
                 {ok ? t('scheduled') : t('reconnect')}
               </span>
-            </span>
-          </div>
+            </Reveal>
+          </Reveal>
         ))}
       </div>
     </div>
@@ -346,7 +386,7 @@ function AnalyticsMock() {
   return (
     <div className="w-full flex flex-col gap-3">
       <AskBubble>{t('ask')}</AskBubble>
-      <div className="flex flex-col gap-[9px] p-3.5 bg-white border-[1.5px] border-ink rounded-[4px]">
+      <Reveal delay={200} className="flex flex-col gap-[9px] p-3.5 bg-white border-[1.5px] border-ink rounded-[4px]">
         <div className="flex items-start justify-between gap-3">
           <span className="font-sans text-[12px] font-semibold text-ink">{t('head')}</span>
           <span className={monoMeta}>{t('by')}</span>
@@ -360,14 +400,18 @@ function AnalyticsMock() {
               <span className="font-sans text-[10.5px] text-ink-muted">{platform}</span>
             </span>
             <span className="flex-1 h-2.5">
-              <span
+              <Reveal
+                as="span"
+                variant="grow"
+                duration={760}
+                delay={480 + i * 130}
                 className={cn('block h-2.5 rounded-[2px]', i === 0 ? 'bg-flame' : 'bg-rule-strong')}
                 style={{ width: `${pct}%` }}
               />
             </span>
           </div>
         ))}
-      </div>
+      </Reveal>
     </div>
   )
 }
