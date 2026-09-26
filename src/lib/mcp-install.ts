@@ -224,10 +224,16 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     stepKeys: [
       'aiNative.mcpInstall.geminiCli.step1',
       'aiNative.mcpInstall.geminiCli.step2',
+      'aiNative.mcpInstall.geminiCli.step3',
     ],
     install: {
       kind: 'command',
-      command: `gemini mcp add --transport http ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}`,
+      // `--scope user` is not optional. Without it `gemini mcp add` writes to
+      // PROJECT settings, and run from the home directory — where a fresh
+      // terminal opens — it prints "added to project settings", exits 0, and
+      // persists nothing (0.61.0; older versions exit 1 instead). The server
+      // then never loads and never calls us.
+      command: `gemini mcp add --scope user --transport http ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}`,
       descriptionKey: 'aiNative.mcpInstall.geminiCli.description',
     },
   },

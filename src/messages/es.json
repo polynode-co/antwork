@@ -7994,7 +7994,8 @@
       },
       "transport": "Streamable HTTP · OAuth 2.1 · Sin API key",
       "listeningFor": "Esperando a que {name} se conecte…",
-      "troubleshoot": "Solucionar problemas"
+      "troubleshoot": "Solucionar problemas",
+      "stalledBodyGeminiCli": "Gemini CLI suele quedarse parado por uno de dos motivos. El servidor se añadió sin --scope user y no se guardó en ningún sitio (vuelve a ejecutar el comando de abajo, no pasa nada por repetirlo). O la carpeta no es de confianza y Gemini desactiva ahí los servidores MCP. Después inicia gemini, confía en la carpeta y ejecuta /mcp auth antwork. Antwork sigue escuchando y este panel se actualiza en cuanto conecte."
     },
     "setupPrompt": {
       "eyebrow": "CUALQUIER OTRA IA",
@@ -8054,9 +8055,10 @@
         "description": "Configuración de mcpServers"
       },
       "geminiCli": {
-        "step1": "Ejecuta este comando en tu terminal.",
-        "step2": "Luego ejecuta /mcp auth antwork dentro de la CLI de Gemini.",
-        "description": "Añade Antwork como servidor MCP HTTP"
+        "step1": "Ejecuta este comando en tu terminal. --scope user hace que Antwork esté disponible en todas las carpetas.",
+        "step2": "Inicia gemini. Si te pregunta si confías en la carpeta, elige confiar: Gemini desactiva los servidores MCP en carpetas no confiables.",
+        "description": "Añade Antwork como servidor MCP HTTP",
+        "step3": "Ejecuta /mcp auth antwork dentro de Gemini y aprueba el inicio de sesión en el navegador."
       },
       "openclaw": {
         "step1": "Ejecuta este comando en tu terminal.",

@@ -35,3 +35,17 @@ describe('matchMcpClient', () => {
     }
   });
 });
+
+describe('Gemini CLI install command', () => {
+  // Without `--scope user`, `gemini mcp add` run from the home directory
+  // reports success and persists nothing, so the server never loads and never
+  // calls us. That is how a 2026-09-25 signup stalled with zero requests.
+  it('adds the server at user scope', () => {
+    const gemini = MCP_CLIENTS.find((c) => c.id === 'gemini-cli');
+    expect(gemini?.install.kind).toBe('command');
+    const command = gemini?.install.kind === 'command' ? gemini.install.command : '';
+    expect(command).toMatch(/^gemini mcp add /);
+    expect(command).toMatch(/(--scope|-s) user\b/);
+    expect(command).toContain('--transport http');
+  });
+});

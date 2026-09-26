@@ -776,6 +776,12 @@ function ConnectionStatus({
  */
 function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
   const t = useTranslations('aiNative.installPanel')
+  // Gemini CLI fails silently in two ways the generic advice does not cover
+  // (settings written nowhere without `--scope user`; MCP servers disabled in
+  // an untrusted folder), so it gets its own hint and the command to re-run.
+  const install = MCP_CLIENTS.find((c) => c.id === attempt.clientId)?.install
+  const isGeminiCli = attempt.clientId === 'gemini-cli' && install?.kind === 'command'
+  const snippet = isGeminiCli && install?.kind === 'command' ? install.command : ANTWORK_MCP_URL
 
   return (
     <div className="flex flex-col gap-3 px-5 py-4 bg-[#FFF6E5] border border-[#F5D38B]">
@@ -792,14 +798,16 @@ function StalledStatus({ attempt }: { attempt: InstallAttempt }) {
                 the agent logs, then the URL opened in a browser tab). */}
             {attempt.clientId === 'chatgpt'
               ? t('stalledBodyChatgpt')
-              : t('stalledBody', { name: attempt.clientName })}
+              : isGeminiCli
+                ? t('stalledBodyGeminiCli')
+                : t('stalledBody', { name: attempt.clientName })}
           </span>
         </div>
       </div>
 
       <div className="flex items-stretch border border-[#F5D38B] bg-[#FDFCF9] ml-7">
         <code className="flex-1 px-3 py-2 font-mono text-[12.5px] text-[#1A1A1A] overflow-x-auto">
-          {ANTWORK_MCP_URL}
+          {snippet}
         </code>
       </div>
 

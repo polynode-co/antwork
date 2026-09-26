@@ -689,8 +689,8 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       rendersPanels: false,
       steps: [
         {
-          title: 'Authorize with /mcp auth',
-          body: 'Run /mcp auth antwork inside the Gemini CLI. It opens an OAuth consent screen in your browser; there is no key to paste into a config file.',
+          title: 'Trust the folder, then /mcp auth',
+          body: 'Start gemini and trust the folder when it asks: Gemini disables MCP servers in untrusted folders. Then run /mcp auth antwork. It opens an OAuth consent screen in your browser; there is no key to paste into a config file.',
         },
         {
           title: 'Connect the social account',
@@ -707,8 +707,8 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       rendersPanels: false,
       steps: [
         {
-          title: 'Autoriza con /mcp auth',
-          body: 'Ejecuta /mcp auth antwork dentro de Gemini CLI. Abre una pantalla de consentimiento OAuth en el navegador; no hay ninguna clave que pegar en un archivo de configuración.',
+          title: 'Confía en la carpeta y usa /mcp auth',
+          body: 'Inicia gemini y confía en la carpeta cuando te lo pregunte: Gemini desactiva los servidores MCP en carpetas no confiables. Luego ejecuta /mcp auth antwork. Abre una pantalla de consentimiento OAuth en el navegador; no hay ninguna clave que pegar en un archivo de configuración.',
         },
         {
           title: 'Conecta la cuenta social',
