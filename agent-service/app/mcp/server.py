@@ -798,11 +798,12 @@ mcp = MCPServer(
         "create_post call. One card. Do not helpfully add alternatives.\n"
         "    * PLURAL or a request for choice — 'posts', 'options', "
         "'ideas', 'variations', 'a few', 'brainstorm', 'show me some' — "
-        "means 3+ create_post calls to the SAME account_id, each a "
-        "genuinely different angle / hook / structure, not minor "
-        "rewordings. The user picks the winner from the cards and deletes "
-        "the rest. Share one `campaign_id` across the alternatives so they "
-        "group as a set.\n"
+        "means ONE create_post call with `variants`: the first version "
+        "in `text`, 2-3 more in `variants`, each a genuinely different "
+        "angle / hook / structure, not minor rewordings. They render as "
+        "ONE card with a version switcher and the user keeps one from it. "
+        "Never call create_post in a loop for alternatives: each call "
+        "paints another full card.\n"
         "    * AMBIGUOUS and you think options would help: draft ONE, then "
         "OFFER more in plain text ('want a couple of other angles?'). "
         "Offering costs a sentence; guessing wrong costs the user three "
@@ -3070,6 +3071,7 @@ async def create_post(
     campaign_id: str | None = None,
     user_tags: list[dict] | None = None,
     pinterest_board_id: str | None = None,
+    variants: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Create a draft post bound to ONE social account. The post is saved as a DRAFT only — to actually schedule or publish, call schedule_post or publish_post with the returned postId.
@@ -3121,12 +3123,15 @@ async def create_post(
         one comes back with a `pinterestBoard` block: follow its `message`
         (ask which board, or tell the user the account has none yet).
 
-    Brainstorming one post → make at least 3 versions: when the user wants a
-    post for this account but hasn't pinned the exact copy, call this tool 3+
-    times for the SAME account_id, each a genuinely different angle / hook /
-    structure (not minor rewordings). Share one `campaign_id` so they group as
-    a set; the user picks the winner from the cards and deletes the rest. Make
-    a single draft only when the user gave you the copy or asked for just one.
+    Several versions of one post → ONE call with `variants`: when the user
+    asks for options for this account, put the first version in `text` and the
+    others (up to 3) in `variants`, each a genuinely different angle / hook /
+    structure, not a minor rewording. Each version is saved as its own draft
+    under one shared campaign, and they render as ONE card with a version
+    switcher; the user keeps one from the card and the rest are deleted. Never
+    loop this tool to make alternatives: every call paints another full card.
+    Make a single draft (no `variants`) when the user gave you the copy or
+    asked for just one.
 
     THIS IS THE ONLY WAY TO SHOW A POST DRAFT TO THE USER. The response renders an interactive post-card iframe where the user can edit copy, attach media, and schedule / publish — all wired to the matching tools. Do NOT render drafts as inline markdown, a custom card, an artifact, or via any frontend-generation skill — those skip Antwork's edit and publish flow. This applies to vague creative prompts too ("show me what you'd write", "show me your magic", "demo what you can do") — those mean draft, not mockup.
 
@@ -3139,6 +3144,7 @@ async def create_post(
         campaign_id: Optional opaque ID grouping related drafts. Prefer create_campaign for cross-account variants — this is for adding a post to a campaign that already exists, or grouping several alternative drafts for one account.
         user_tags: Structured tags for platform-specific tagging. Each tag: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" or "photo_tag"), x and y (0.0–1.0 for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
         pinterest_board_id: Pinterest accounts only. The board the pin publishes to, an id from `boards` in get_post_context. Omit to use the account's first board.
+        variants: Alternative versions of the same post for the same account, up to 3. `text` is version A; these become B, C, D. Each is saved as its own draft, all sharing one campaign_id (minted when you pass none), and the response lists them under `variants`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -3147,6 +3153,12 @@ async def create_post(
 
     if not account_id or not isinstance(account_id, str):
         return {"error": "account_id is required. Call list_social_accounts to find the right one."}
+
+    alt_texts = _normalize_variant_texts(text, variants)
+    if isinstance(alt_texts, dict):
+        return alt_texts
+    if alt_texts and not campaign_id:
+        campaign_id = f"camp-{uuid.uuid4().hex[:12]}"
 
     hashtags = _normalize_hashtags(hashtags)
 
@@ -3189,7 +3201,95 @@ async def create_post(
         "that account, delete it (delete_post) and redraft. Voice is "
         "per-account — never reuse one account's voice for another."
     )
+    if alt_texts:
+        result["variants"] = await _draft_variants(
+            wid,
+            primary=result,
+            alt_texts=alt_texts,
+            account_id=account_id,
+            hashtags=hashtags,
+            goal=goal,
+            parsed_schedule=parsed_schedule,
+            scheduled_for=scheduled_for,
+            campaign_id=campaign_id,
+            user_tags=user_tags,
+            pinterest_board_id=pinterest_board_id,
+        )
     return await _stamp_connections(result, wid, with_avatars=True)
+
+
+_MAX_POST_VARIANTS = 3
+_VARIANT_LABELS = "ABCD"
+
+
+def _normalize_variant_texts(text: str, variants: Any) -> list[str] | dict[str, Any]:
+    """The alternative versions worth drafting, or a refusal the model can fix.
+
+    Blank entries and exact repeats of another version are dropped rather than
+    refused: a repeat would be a second draft nobody can tell apart from the
+    first, and the model sending one is not worth failing the whole call over.
+    """
+    if variants is None:
+        return []
+    if isinstance(variants, str):
+        variants = [variants]
+    if not isinstance(variants, list):
+        return {"error": "variants must be a list of alternative post texts."}
+    seen = {(text or "").strip()}
+    out: list[str] = []
+    for v in variants:
+        if not isinstance(v, str):
+            continue
+        key = v.strip()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(v)
+    if len(out) > _MAX_POST_VARIANTS:
+        return {
+            "error": "too_many_variants",
+            "message": (
+                f"Pass at most {_MAX_POST_VARIANTS} variants (four versions "
+                "counting `text`). More than that is a list to read, not a "
+                "choice to make."
+            ),
+        }
+    return out
+
+
+async def _draft_variants(
+    wid: str,
+    *,
+    primary: dict[str, Any],
+    alt_texts: list[str],
+    **draft_kwargs: Any,
+) -> list[dict[str, Any]]:
+    """Draft the alternative versions of a post, and list every version.
+
+    Each alternative is its own draft through `_draft_one_post`, the same path
+    as version A. One failing does not unwind the others: A already exists, and
+    a version that could not be saved is reported in its own slot.
+    """
+    entries: list[dict[str, Any]] = [{**_variant_entry(primary), "label": "A"}]
+    for i, alt in enumerate(alt_texts, start=1):
+        label = _VARIANT_LABELS[i]
+        drafted = await _draft_one_post(wid, text=alt, **draft_kwargs)
+        if drafted.get("error"):
+            entries.append({"label": label, "text": alt, "error": drafted["error"]})
+            continue
+        entries.append({**_variant_entry(drafted), "label": label})
+    return entries
+
+
+def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
+    """The fields the post card needs to show one version, nothing account-wide."""
+    keep = (
+        "postId", "id", "workspaceId", "text", "accountId", "platform",
+        "accountName", "accountHandle", "hashtags", "status", "campaignId",
+        "goal", "scheduledFor", "userTags", "characterCount", "characterLimit",
+        "charactersRemaining",
+    )
+    return {k: draft[k] for k in keep if k in draft}
 
 
 
@@ -3214,6 +3314,11 @@ async def update_post_tool(
     There is no per-platform text variant — if the user wants the same idea
     on a different account with different copy, call `create_post` for a new
     draft (optionally sharing `campaign_id` to link them).
+
+    The post's card is already on screen from create_post / get_post, so this
+    call renders a one-line "updated" note instead of a second card, and the
+    card above refreshes to the new version where the client allows it. Batch
+    your changes into one call rather than several small ones.
 
     Args:
         post_id: The post ID to update.
@@ -3433,6 +3538,14 @@ async def update_post_tool(
             "post": fresh,
             **fresh,
             **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
+            # Every update_post call the model makes paints a new post-preview
+            # iframe (the UI is attached at registration, not per response), so
+            # three edits in a row used to stack three full cards of the same
+            # post. The card that matters is already above: the iframe reads
+            # this flag, renders a one-line revision stub instead, and hands the
+            # fresh post to that earlier card. The card's own Save goes through
+            # callServerTool, which paints nothing and ignores the flag.
+            "display": "revision",
         }
         # Warn, don't block — the same call as posts/update, which collects
         # these into `validationWarnings` and saves the post anyway. Matters
