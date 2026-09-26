@@ -167,11 +167,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           { label: t.statKeys, value: '0' },
           { label: t.statFree, value: t.statFreeValue, accent: true },
         ]}
-        cta={{
-          href: '/login',
-          label: t.ctaButton,
-          secondary: { href: '#connect', label: t.heroSecondary },
-        }}
+        cta={{ href: '/login', label: t.connectClient(c.name) }}
         aside={
           <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
@@ -339,7 +335,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         ]}
       />
 
-      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.ctaButton} />
+      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.connectClient(c.name)} />
 
       <LandingFooter />
 
@@ -378,7 +374,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 const LABELS = {
   en: {
     eyebrow: 'Automate',
-    heroSecondary: 'Connect it',
+    connectClient: (c: string) => `Connect ${c} to Antwork`,
     h1Lead: 'Automate your socials with',
     oneCommand: 'One command',
     onePaste: 'One value to paste',
@@ -422,11 +418,10 @@ const LABELS = {
     ctaTitle: 'Your agent already writes. Let it post.',
     ctaBody:
       'One command, one consent screen, and every connected account is something you can just ask for.',
-    ctaButton: 'Connect your AI',
   },
   es: {
     eyebrow: 'Automatiza',
-    heroSecondary: 'Cómo conectarlo',
+    connectClient: (c: string) => `Conecta ${c} a Antwork`,
     h1Lead: 'Automatiza tus redes con',
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',
@@ -470,6 +465,5 @@ const LABELS = {
     ctaTitle: 'Tu agente ya escribe. Deja que publique.',
     ctaBody:
       'Un comando, una pantalla de consentimiento, y cada cuenta conectada pasa a ser algo que simplemente pides.',
-    ctaButton: 'Conecta tu IA',
   },
 } as const
