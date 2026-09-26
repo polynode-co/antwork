@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import logging
 import math
 import os
@@ -44,6 +45,51 @@ def _strip_data_uri(data: str) -> tuple[str, str | None]:
     if match:
         return data[match.end():], match.group(1)
     return data, None
+
+
+class InvalidMediaPayload(ValueError):
+    """The base64 a caller sent is not a complete, decodable file.
+
+    Raised instead of letting `binascii.Error` ("Incorrect padding") escape:
+    a truncated or malformed payload is the caller's input, not a defect of
+    ours, and the tool that receives it has to tell the model what to do next
+    rather than report a bare "Failed to upload media".
+    """
+
+
+def decode_media_base64(raw_b64: str, mime_type: str) -> bytes:
+    """Decode a base64 file payload, tolerating the harmless variations.
+
+    Hosts and models hand us base64 with line breaks, URL-safe characters, or
+    the trailing `=` dropped — all of which carry the full file and decode
+    fine once normalised. What cannot be repaired is a payload that was cut
+    off: a length of 1 mod 4 is never valid base64, and an image whose bytes
+    stop early fails Pillow's `verify()`. Those raise `InvalidMediaPayload`,
+    because uploading them would store a broken file the platforms reject at
+    publish time, hours later and far from the cause.
+    """
+    cleaned = re.sub(r"\s+", "", raw_b64).replace("-", "+").replace("_", "/").rstrip("=")
+    if not cleaned or len(cleaned) % 4 == 1:
+        raise InvalidMediaPayload("The base64 payload is truncated or malformed.")
+    cleaned += "=" * (-len(cleaned) % 4)
+    try:
+        data = base64.b64decode(cleaned, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise InvalidMediaPayload("The base64 payload is not valid base64.") from exc
+
+    if mime_type.startswith("image/") and mime_type != "image/svg+xml":
+        from io import BytesIO
+
+        from PIL import Image
+
+        try:
+            with Image.open(BytesIO(data)) as img:
+                img.verify()
+        except Exception as exc:
+            raise InvalidMediaPayload(
+                "The decoded bytes are not a complete image (the payload was likely cut off)."
+            ) from exc
+    return data
 
 
 def _attach_download_token(blob) -> str | None:
@@ -818,7 +864,7 @@ def upload_image_to_storage(
     bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
     blob = bucket.blob(storage_path)
 
-    image_bytes = base64.b64decode(raw_b64)
+    image_bytes = decode_media_base64(raw_b64, mime_type)
     logger.info("Uploading %d bytes to %s", len(image_bytes), storage_path)
     blob.upload_from_string(image_bytes, content_type=mime_type)
     token = _attach_download_token(blob)

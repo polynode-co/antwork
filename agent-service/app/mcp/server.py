@@ -72,6 +72,7 @@ from app.mcp.context import (
 )
 from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
+    InvalidMediaPayload,
     finalize_signed_upload,
     mint_signed_upload_url,
     probe_video_duration_seconds,
@@ -4997,6 +4998,24 @@ async def upload_media_inline(
             # error-reporting: log-only — see `upload_media` above.
             logger.error("[MCP upload_media_inline] upload timed out after 60s")
             return {"error": "Upload timed out after 60 seconds."}
+        except InvalidMediaPayload as e:
+            # error-reporting: log-only — the caller's payload was cut off or
+            # malformed ("Incorrect padding" on 2026-09-26). No line of ours
+            # to change; the model needs a next step, not an $exception.
+            logger.warning(
+                "[MCP upload_media_inline] invalid payload (base64_len=%d, ui_bridge=%s): %s",
+                len(image_base64), from_ui_bridge, e,
+            )
+            return {
+                "error": (
+                    f"{e} Nothing was uploaded. Do not retry by re-typing the "
+                    "base64 — a model cannot reproduce a chat-attached file byte "
+                    "for byte. Call `get_post(post_id)` to render the post card "
+                    "and ask the user to use its Add media button, which uploads "
+                    "and attaches the file directly."
+                ),
+                "code": "invalid_media_payload",
+            }
         logger.info("[MCP upload_media_inline] Uploaded to: %s", url)
 
         duration_seconds = await _measure_video_duration(url, mime_type)
