@@ -28,10 +28,10 @@ import { MotionScope, Reveal } from './mock-motion'
  *
  * Design source: `antwork.pen`, node `aglbt` ("Section - What it does (v2)").
  *
- * Each picture loops while it is on screen (`mock-motion.tsx`): the question
- * arrives first, then the panel, then the details in the order a reader's eye
- * would take them; it holds, fades, and plays again. Reduced motion and no
- * JavaScript get the static picture.
+ * Each picture plays once as its card scrolls into view (`mock-motion.tsx`):
+ * the question arrives first, then the panel, then the details in the order a
+ * reader's eye would take them. Reduced motion, no JavaScript, or a card that
+ * is already on screen all get the static picture.
  *
  * The pictures are decorative mock UI, so they are `aria-hidden`; the kicker,
  * title and body carry the meaning for screen readers. Each card still links to
@@ -87,7 +87,6 @@ export function FeatureGrid() {
             kicker={t('cards.panels.kicker')}
             title={t('cards.panels.title')}
             body={t('cards.panels.body')}
-            cycleMs={CALENDAR_CYCLE}
           >
             <CalendarMock />
           </FeatureCard>
@@ -97,7 +96,6 @@ export function FeatureGrid() {
             kicker={t('cards.voice.kicker')}
             title={t('cards.voice.title')}
             body={t('cards.voice.body')}
-            cycleMs={VOICE_CYCLE}
           >
             <ReadThenDraftMock />
           </FeatureCard>
@@ -110,7 +108,6 @@ export function FeatureGrid() {
             kicker={t('cards.fanout.kicker')}
             title={t('cards.fanout.title')}
             body={t('cards.fanout.body')}
-            cycleMs={FANOUT_CYCLE}
           >
             <FanOutMock />
           </FeatureCard>
@@ -120,7 +117,6 @@ export function FeatureGrid() {
             kicker={t('cards.analytics.kicker')}
             title={t('cards.analytics.title')}
             body={t('cards.analytics.body')}
-            cycleMs={ANALYTICS_CYCLE}
           >
             <AnalyticsMock />
           </FeatureCard>
@@ -138,7 +134,6 @@ function FeatureCard({
   kicker,
   title,
   body,
-  cycleMs,
   children,
 }: {
   href: '/features/mcp-apps' | '/features/voice-profiles' | '/features/ai-content' | '/features/analytics'
@@ -146,8 +141,6 @@ function FeatureCard({
   kicker: string
   title: string
   body: string
-  /** When the picture's last element settles; see the *_CYCLE constants. */
-  cycleMs: number
   children: React.ReactNode
 }) {
   return (
@@ -159,9 +152,7 @@ function FeatureCard({
         aria-hidden
         className="flex items-center justify-center min-h-[240px] lg:h-[328px] p-5 md:p-6 bg-band border-b border-rule-strong overflow-hidden"
       >
-        <MotionScope className="w-full" cycleMs={cycleMs}>
-          {children}
-        </MotionScope>
+        <MotionScope className="w-full">{children}</MotionScope>
       </div>
       <div className="flex flex-col gap-2 px-6 md:px-7 pt-6 pb-7">
         <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-flame">
@@ -181,21 +172,6 @@ function FeatureCard({
 }
 
 /* ─── Mocks ───────────────────────────────────────────────────────────────── */
-
-/*
- * Each mock's timeline, and the moment its last element settles. The loop in
- * `mock-motion.tsx` holds the finished picture from that moment, so these are
- * computed from the same numbers the Reveals use rather than typed twice.
- */
-const REVEAL_MS = 480
-const CAL = { panel: 180, chips: 480, step: 110, count: 6 }
-const CALENDAR_CYCLE = CAL.chips + (CAL.count - 1) * CAL.step + REVEAL_MS
-const VOICE = { arrow: 480, draft: 620, lines: 800, step: 120, count: 6, line: 380 }
-const VOICE_CYCLE = VOICE.lines + (VOICE.count - 1) * VOICE.step + VOICE.line
-const FAN = { rows: 260, rowStep: 140, status: 820, statusStep: 170, nudge: 420 }
-const FANOUT_CYCLE = FAN.status + 2 * FAN.statusStep + REVEAL_MS + FAN.nudge
-const BARS = { panel: 200, first: 480, step: 130, grow: 760 }
-const ANALYTICS_CYCLE = BARS.first + 3 * BARS.step + BARS.grow
 
 function AskBubble({ children }: { children: React.ReactNode }) {
   return (
@@ -253,7 +229,7 @@ function CalendarMock() {
   return (
     <div className="w-full flex flex-col gap-3">
       <AskBubble>{t('ask')}</AskBubble>
-      <Reveal delay={CAL.panel} className="flex flex-col gap-2.5 p-3 bg-white border-[1.5px] border-ink rounded-[4px]">
+      <Reveal delay={180} className="flex flex-col gap-2.5 p-3 bg-white border-[1.5px] border-ink rounded-[4px]">
         <div className="flex items-center justify-between">
           <span className="font-sans text-[12px] font-semibold text-ink">{t('week')}</span>
           <span className={monoMeta}>Antwork</span>
@@ -271,7 +247,7 @@ function CalendarMock() {
             >
               <span className={monoMeta}>{t(`days.${day}`)}</span>
               {posts.map(([bar, platform, time]) => (
-                <Reveal key={platform + time} variant="pop" delay={CAL.chips + beat++ * CAL.step}>
+                <Reveal key={platform + time} variant="pop" delay={480 + beat++ * 110}>
                   <Chip compact bar={bar} platform={platform} detail={time} />
                 </Reveal>
               ))}
@@ -295,8 +271,8 @@ function Lines({ widths, color, drawFrom }: { widths: string[]; color: string; d
             key={i}
             as="span"
             variant="grow"
-            duration={VOICE.line}
-            delay={drawFrom + i * VOICE.step}
+            duration={380}
+            delay={drawFrom + i * 120}
             className={cn('block h-[5px] rounded-[2px]', color, w)}
           />
         ),
@@ -329,16 +305,16 @@ function ReadThenDraftMock() {
           </Reveal>
         ))}
       </div>
-      <Reveal as="span" variant="slide" delay={VOICE.arrow} className="shrink-0">
+      <Reveal as="span" variant="slide" delay={480} className="shrink-0">
         <ArrowRight className="w-[18px] h-[18px] text-flame" strokeWidth={2} />
       </Reveal>
-      <Reveal variant="pop" delay={VOICE.draft} className="flex-1 flex flex-col gap-1.5">
+      <Reveal variant="pop" delay={620} className="flex-1 flex flex-col gap-1.5">
         <span className={cn(monoMeta, 'text-flame')}>{t('draft')}</span>
         <div className="flex flex-col gap-1.5 p-2.5 bg-white border-[1.5px] border-flame rounded-[3px]">
           <Lines
             widths={['w-full', 'w-[100px]', 'w-full', 'w-[70px]', 'w-full', 'w-[50px]']}
             color="bg-[#FFD9C2]"
-            drawFrom={VOICE.lines}
+            drawFrom={800}
           />
         </div>
       </Reveal>
@@ -361,7 +337,7 @@ function FanOutMock() {
           <Reveal
             key={platform}
             variant="slide"
-            delay={FAN.rows + i * FAN.rowStep}
+            delay={260 + i * 140}
             className="flex items-center gap-2.5 px-3 py-2.5 border-b border-rule last:border-b-0"
           >
             <span className={cn('w-[3px] h-[26px] shrink-0 rounded-[1px]', BAR[bar])} />
@@ -375,7 +351,7 @@ function FanOutMock() {
             <Reveal
               as="span"
               variant={ok ? 'pop' : 'shake'}
-              delay={FAN.status + i * FAN.statusStep}
+              delay={820 + i * 170}
               className={cn(
                 'inline-flex items-center gap-[5px] px-[7px] py-[3px] rounded-[3px] shrink-0',
                 ok ? 'bg-flame-tint' : 'bg-[#FBE9E7]',
@@ -410,7 +386,7 @@ function AnalyticsMock() {
   return (
     <div className="w-full flex flex-col gap-3">
       <AskBubble>{t('ask')}</AskBubble>
-      <Reveal delay={BARS.panel} className="flex flex-col gap-[9px] p-3.5 bg-white border-[1.5px] border-ink rounded-[4px]">
+      <Reveal delay={200} className="flex flex-col gap-[9px] p-3.5 bg-white border-[1.5px] border-ink rounded-[4px]">
         <div className="flex items-start justify-between gap-3">
           <span className="font-sans text-[12px] font-semibold text-ink">{t('head')}</span>
           <span className={monoMeta}>{t('by')}</span>
@@ -427,8 +403,8 @@ function AnalyticsMock() {
               <Reveal
                 as="span"
                 variant="grow"
-                duration={BARS.grow}
-                delay={BARS.first + i * BARS.step}
+                duration={760}
+                delay={480 + i * 130}
                 className={cn('block h-2.5 rounded-[2px]', i === 0 ? 'bg-flame' : 'bg-rule-strong')}
                 style={{ width: `${pct}%` }}
               />
