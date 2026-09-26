@@ -50,7 +50,10 @@
       "post": "publicación",
       "posts": "publicaciones"
     },
-    "remove": "Quitar"
+    "remove": "Quitar",
+    "profileUnavailableTitle": "No podemos conectar con Antwork ahora mismo",
+    "profileUnavailableBody": "Has iniciado sesión, pero no hemos podido cargar tu cuenta. Suele ser un corte breve de conexión, a menudo por la red, una VPN o una extensión del navegador que bloquea la conexión.",
+    "profileUnavailableRetry": "Reintentar"
   },
   "errors": {
     "missing_fields": "Faltan campos requeridos",

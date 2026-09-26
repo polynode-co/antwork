@@ -50,7 +50,10 @@
       "post": "post",
       "posts": "posts"
     },
-    "remove": "Remove"
+    "remove": "Remove",
+    "profileUnavailableTitle": "Can't reach Antwork right now",
+    "profileUnavailableBody": "You're signed in, but we couldn't load your account. This is usually a brief connection hiccup, often from a network, VPN or browser extension blocking the connection.",
+    "profileUnavailableRetry": "Try again"
   },
   "errors": {
     "missing_fields": "Missing required fields",

@@ -80,11 +80,36 @@ export function reportHandledError(
   properties?: Record<string, unknown>
 ): void {
   console.error(`[${scope}]`, error)
+  const fingerprint = firebaseFingerprint(error, scope)
   posthogAnalytics.captureException(error, {
     scope,
     handled: true,
+    ...(fingerprint ? { $exception_fingerprint: fingerprint } : {}),
     ...properties,
   })
+}
+
+/**
+ * A stable grouping key for a Firebase SDK error: `<scope>:<code>`.
+ *
+ * Firebase errors reach us from minified SDK code with no frames of ours, and
+ * PostHog's default grouping then has little but the class name to go on. On
+ * 2026-09-25 that filed "Failed to get document because the client is
+ * offline" (`auth.state_handler`, code `unavailable`) under the same issue as a
+ * 2026-09-02 "Missing or insufficient permissions" from
+ * `workspace_account_counts.load` — two unrelated failures, one of them not a
+ * defect at all, sharing one issue and one occurrence count.
+ *
+ * Only Firebase errors, which always carry a `code`: other handled errors keep
+ * PostHog's frame-based grouping, which works when there are frames. Never an
+ * id or a message in the key (see CLAUDE.md), so occurrences accumulate.
+ */
+export function firebaseFingerprint(error: unknown, scope: string): string | null {
+  if (typeof error !== 'object' || error === null) return null
+  if ((error as { name?: unknown }).name !== 'FirebaseError') return null
+  const code = (error as { code?: unknown }).code
+  if (typeof code !== 'string' || code === '') return null
+  return `${scope}:${code}`
 }
 
 /**

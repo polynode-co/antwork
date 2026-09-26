@@ -15,6 +15,9 @@ export type AuthStatus =
   | 'subscription_expired'
   | 'subscription_past_due'
   | 'subscription_error'
+  // Signed in, profile unreadable because Firestore is unreachable. Never a
+  // redirect: sending this user to /login is the bug it exists to prevent.
+  | 'profile_unavailable'
   | 'authorized';
 
 export const REDIRECT_MAP: Partial<Record<AuthStatus, string>> = {

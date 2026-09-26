@@ -4,6 +4,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from '@/i18n/routing';
 import { useEffect, useMemo, useRef } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { Button } from '@/components/ui/button';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
 import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
@@ -33,6 +34,7 @@ type AuthState =
   | { status: 'subscription_expired' }
   | { status: 'subscription_past_due' }
   | { status: 'subscription_error' }
+  | { status: 'profile_unavailable' }
   | { status: 'authorized' };
 
 /**
@@ -51,7 +53,13 @@ type AuthState =
  * - Subscription past due → /billing
  */
 export function AuthGuard({ children }: AuthGuardProps) {
-  const { user, userProfile, loading: authLoading } = useAuth();
+  const {
+    user,
+    userProfile,
+    loading: authLoading,
+    profileUnavailable,
+    retryProfileLoad,
+  } = useAuth();
   const {
     subscription,
     loading: subscriptionLoading,
@@ -108,6 +116,12 @@ export function AuthGuard({ children }: AuthGuardProps) {
       return { status: 'not_authenticated' };
     }
 
+    // Signed in, but Firestore could not be reached to read the profile. Ask
+    // for a retry; never treat it as signed out.
+    if (profileUnavailable) {
+      return { status: 'profile_unavailable' };
+    }
+
     // Email not verified — skip for OAuth providers (Google, GitHub) since
     // they authenticate through a trusted third party
     const isOAuthUser = user.providerData.some(
@@ -162,6 +176,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     subscriptionLoading,
     user,
     userProfile,
+    profileUnavailable,
     subscription,
     subscriptionError,
     subscriptionStatus.isExpired,
@@ -207,6 +222,17 @@ export function AuthGuard({ children }: AuthGuardProps) {
       case 'subscription_past_due':
         return <BrandedLoading message={t('paymentIssueDetected')} size="sm" />;
 
+      case 'profile_unavailable':
+        return (
+          <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
+            <h2 className="text-lg font-semibold">{t('profileUnavailableTitle')}</h2>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {t('profileUnavailableBody')}
+            </p>
+            <Button onClick={() => void retryProfileLoad()}>{t('profileUnavailableRetry')}</Button>
+          </div>
+        );
+
       case 'subscription_error':
         // Graceful degradation: allow access but log the error
         debugLog('⚠️ AuthGuard: Subscription fetch failed, allowing access');
@@ -215,7 +241,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
       default:
         return <>{children}</>;
     }
-  }, [authState.status, children, t]);
+  }, [authState.status, children, t, retryProfileLoad]);
 
   return renderContent;
 }

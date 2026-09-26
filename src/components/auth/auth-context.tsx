@@ -14,11 +14,13 @@ import {
   isSignInWithEmailLink,
   signInWithEmailLink,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, disableNetwork, enableNetwork } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { signupSurfaceFromUrl } from '@/lib/auth-method';
-import { analytics, posthogAnalytics } from '@/lib/analytics';
+import { analytics, posthogAnalytics, trackEvent } from '@/lib/analytics';
+import { EVENTS } from '@/lib/events';
+import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read';
 import { reportHandledError } from '@/lib/error-reporting';
 import { isPermissionDenied } from '@/lib/firestore-errors';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
@@ -50,6 +52,12 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
+  /** Signed in, but the profile could not be read because Firestore was not
+   *  reachable. AuthGuard shows a retry screen instead of sending the user to
+   *  /login — the account is fine, only the connection is not. */
+  profileUnavailable: boolean;
+  /** Reconnect Firestore and try loading the profile again. */
+  retryProfileLoad: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -70,6 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileUnavailable, setProfileUnavailable] = useState(false);
 
   // Fetch user profile from Firestore
   const fetchUserProfile = React.useCallback(async (uid: string): Promise<UserProfile | null> => {
@@ -88,7 +97,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Create or update user profile in Firestore
   const createUserProfile = React.useCallback(async (user: User, additionalData?: Partial<UserProfile>) => {
     const userRef = doc(db, 'users', user.uid);
-    const userSnap = await getDoc(userRef);
+    const userSnap = await readWithRetry(() => getDoc(userRef));
 
     const docExists = userSnap.exists();
 
@@ -266,6 +275,44 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     return fetchUserProfile(user.uid);
   }, [fetchUserProfile]);
+
+  // Read the signed-in user's profile, creating or backfilling it when needed.
+  //
+  // Not `fetchUserProfile`: that returns null on ANY failure, which made "could
+  // not reach Firestore" indistinguishable from "no profile yet" and sent a
+  // healthy account down the create path, where the next read failed outright
+  // and the handler signed the user out. This throws instead, after retrying
+  // the transient failures, so the caller can tell the two apart.
+  const loadProfileFor = React.useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
+    const snap = await readWithRetry(() => getDoc(doc(db, 'users', firebaseUser.uid)));
+    let profile = snap.exists() ? (snap.data() as UserProfile) : null;
+    // Create OR backfill: a skeleton doc (e.g. minted by an agent-service
+    // MCP write) returns a truthy-but-emailless profile — still needs the
+    // profile write to recover email/displayName/createdAt.
+    if (!profile || !profile.email) {
+      console.log('✅ Creating/backfilling user profile for', firebaseUser.email);
+      profile = await createUserProfile(firebaseUser);
+    }
+    return profile;
+  }, [createUserProfile]);
+
+  // Count a profile load that failed only because Firestore was unreachable.
+  //
+  // error-reporting: log-only tier as a product event — the network or the
+  // backend was briefly unavailable and there is no line of our code to change
+  // (see ENVIRONMENT_FIREBASE_CODES in client-failure.ts). Filed as an
+  // $exception under `auth.state_handler`, PostHog's default grouping merged
+  // it with an unrelated permission error.
+  const markProfileUnavailable = React.useCallback((firebaseUser: User) => {
+    setUserProfile(null);
+    setProfileUnavailable(true);
+    trackEvent(EVENTS.CLIENT_FLOW_FAILED, {
+      flow: 'auth.load_profile',
+      reason: 'unavailable',
+      is_brand_new_profile: isNewlyCreatedAuthUser(firebaseUser.metadata),
+      online: typeof navigator === 'undefined' ? null : navigator.onLine,
+    });
+  }, []);
 
   // Helper function to check if user email is allowed
   // Production: allows all users (empty allowedUsers array)
@@ -486,15 +533,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser(firebaseUser);
 
         if (firebaseUser) {
-          let profile = await fetchUserProfile(firebaseUser.uid);
-          // Create OR backfill: a skeleton doc (e.g. minted by an agent-service
-          // MCP write) returns a truthy-but-emailless profile — still needs the
-          // profile write to recover email/displayName/createdAt.
-          if (!profile || !profile.email) {
-            console.log('✅ Creating/backfilling user profile for', firebaseUser.email);
-            profile = await createUserProfile(firebaseUser);
-          }
+          const profile = await loadProfileFor(firebaseUser);
 
+          setProfileUnavailable(false);
           setUserProfile(profile);
 
           // Helper to safely convert Firestore Timestamp or Date to ISO string
@@ -539,17 +580,56 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
         }
       } catch (error) {
-        reportHandledError(error, 'auth.state_handler');
-        // Ensure we don't leave the app in a loading state
-        setUser(null);
-        setUserProfile(null);
+        if (firebaseUser && isTransientFirestoreError(error)) {
+          // Keep the user signed in. Clearing `user` here is what bounced a
+          // brand-new Google signup to /login twice on 2026-09-25 while their
+          // account was healthy — Firestore simply had not connected yet.
+          hasIdentifiedUser.current = true;
+          posthogAnalytics.identify(firebaseUser.uid, { email: firebaseUser.email });
+          markProfileUnavailable(firebaseUser);
+        } else {
+          reportHandledError(error, 'auth.state_handler');
+          // Ensure we don't leave the app in a loading state
+          setUser(null);
+          setUserProfile(null);
+        }
       } finally {
         setLoading(false);
       }
     });
 
     return unsubscribe;
-  }, [fetchUserProfile, createUserProfile]);
+  }, [loadProfileFor, markProfileUnavailable]);
+
+  const retryProfileLoad = React.useCallback(async (): Promise<void> => {
+    const current = auth.currentUser;
+    if (!current) return;
+    setProfileUnavailable(false);
+    setLoading(true);
+    try {
+      // A Firestore instance that has declared itself offline waits out its
+      // own reconnect backoff. Cycling the network makes it try again now.
+      await disableNetwork(db);
+      await enableNetwork(db);
+    } catch (error) {
+      // error-reporting: log-only — best effort; the read below still runs and
+      // decides the outcome.
+      console.warn('[auth] could not cycle the Firestore network', error);
+    }
+    try {
+      const profile = await loadProfileFor(current);
+      setUserProfile(profile);
+    } catch (error) {
+      if (isTransientFirestoreError(error)) {
+        markProfileUnavailable(current);
+      } else {
+        reportHandledError(error, 'auth.retry_profile_load');
+        setProfileUnavailable(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [loadProfileFor, markProfileUnavailable]);
 
   const value: AuthContextType = {
     user,
@@ -563,6 +643,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     logout,
     updateUserProfile,
     refreshUserProfile,
+    profileUnavailable,
+    retryProfileLoad,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
