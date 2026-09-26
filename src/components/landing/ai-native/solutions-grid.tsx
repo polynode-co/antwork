@@ -5,11 +5,17 @@
 // The feature grid answers "what does it do"; this answers "is it for me",
 // which is the question that actually decides whether someone keeps reading.
 //
-// Numbered columns rather than cards. Three raised cards read as three products
-// to choose between; this is one audience split three ways, and a reader is
-// meant to find themselves in it and move on. The rules between columns do the
+// Columns rather than cards. Three raised cards read as three products to
+// choose between; this is one audience split three ways, and a reader is meant
+// to find themselves in it and move on. The rules between columns do the
 // separating that the card borders were doing, without implying the columns are
 // alternatives.
+//
+// Each column opens with a hand-drawn sketch of that reader rather than an
+// 01/02/03: the numbers implied an order the audiences don't have, and a
+// picture of "someone like me" does the recognising faster than a label. The
+// artwork is generated on the antwork.pen canvas ("Who it is for — hand-drawn
+// illustrations") and exported to public/landing/who/.
 //
 // id="use-cases" is deliberate: Google still surfaces antwork.io/#use-cases as
 // a sitelink and the section that
@@ -17,14 +23,15 @@
 // a real destination again.
 
 import React from 'react'
+import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { ArrowRight } from 'lucide-react'
 
 const AUDIENCES = [
-  { key: 'agencies', slug: 'agencies' },
-  { key: 'businesses', slug: 'businesses' },
-  { key: 'creators', slug: 'content-creators' },
+  { key: 'agencies', slug: 'agencies', art: '/landing/who/agencies.svg' },
+  { key: 'businesses', slug: 'businesses', art: '/landing/who/businesses.svg' },
+  { key: 'creators', slug: 'content-creators', art: '/landing/who/creators.svg' },
 ] as const
 
 export function SolutionsGrid() {
@@ -56,7 +63,7 @@ export function SolutionsGrid() {
         </div>
 
         <div className="flex flex-col md:flex-row md:items-stretch">
-          {AUDIENCES.map(({ key, slug }, i) => (
+          {AUDIENCES.map(({ key, slug, art }, i) => (
             <React.Fragment key={key}>
               {i > 0 && (
                 <div
@@ -73,9 +80,15 @@ export function SolutionsGrid() {
                   i === 0 ? 'md:pr-11' : i === AUDIENCES.length - 1 ? 'md:pl-11' : 'md:px-11'
                 }`}
               >
-                <span className="font-ibm-plex font-bold text-[38px] leading-[38px] text-flame tabular-nums">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
+                {/* Decorative: the heading below names the audience. */}
+                <Image
+                  src={art}
+                  alt=""
+                  aria-hidden
+                  width={128}
+                  height={128}
+                  className="h-[88px] w-[88px] md:h-[128px] md:w-[128px] -ml-1"
+                />
                 <h3 className="font-ibm-plex font-bold text-ink text-[21px] leading-[26px]">
                   {t(`items.${key}.title`)}
                 </h3>
