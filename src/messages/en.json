@@ -7984,6 +7984,7 @@
       "waitingFor": "Waiting for {name} to finish connecting…",
       "stalledTitle": "Still nothing from {name}",
       "stalledBody": "Two things usually cause this: the connector was added but not authorized (finish the sign-in step in {name}), or the server URL was pasted with a character missing. Antwork keeps listening — this panel updates the moment it connects.",
+      "stalledBodyChatgpt": "ChatGPT hasn't reached Antwork yet, so the connector was never created. Check that Developer mode is on (Settings → Security and login), that you pressed + on the Plugins page at chatgpt.com, and that the URL went into ChatGPT's connection URL field, not a browser tab. If Developer mode isn't available on your plan, Claude connects in one click.",
       "stalledHelpLink": "Connection troubleshooting",
       "closeLabel": "Close",
       "optOut": {
@@ -8040,12 +8041,12 @@
         "prereqDetail": "Custom connectors are not available on the free Claude plan."
       },
       "chatgpt": {
-        "step1": "In the main left sidebar, open Plugins, then click the + in the top-right corner.",
-        "step2": "Set the name to \"antwork\" and paste the MCP server URL below as the connection URL. The logo is optional.",
+        "step1": "On chatgpt.com in a browser, open Plugins in the left sidebar, then click the + in the top-right corner. No + means Developer mode is still off.",
+        "step2": "Set the name to \"antwork\" and paste the MCP server URL below into the connection URL field. Paste it into ChatGPT, not your browser's address bar. The logo is optional.",
         "step3": "Tick the \"I understand\" confirmation, create the connection, then sign in to authorize Antwork.",
         "description": "MCP server URL",
-        "prereqLabel": "Developer mode must be on first",
-        "prereqDetail": "Custom connectors live behind ChatGPT's Developer mode, so turn it on in ChatGPT's settings before you start — without it there is no connector to add. OpenAI documents it for Plus, Pro, Business, Enterprise and Edu, but availability moves around by plan and region — it is worth trying on any plan, and if the setting is missing, that is why."
+        "prereqLabel": "Turn on Developer mode first",
+        "prereqDetail": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no + and there is nothing to paste the URL into. OpenAI lists it for Plus, Pro, Business, Enterprise and Edu on the web (not the mobile apps); on a work account your admin may have to allow it. If you can't find the switch, Claude connects in one click instead."
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

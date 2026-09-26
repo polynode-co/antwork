@@ -14,13 +14,13 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse as StarletteJSONResponse
-from starlette.responses import PlainTextResponse
+from starlette.responses import PlainTextResponse, RedirectResponse
 from starlette.responses import Response as StarletteResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
 from app.analytics import errors, events, mcp_results
-from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT
+from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.logging_config import configure_logging
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
@@ -376,6 +376,20 @@ class MCPRoutingMiddleware:
         # connection open until the 5-minute hard timeout and bills full CPU.
         # Reject it immediately; clients fall back to POST-only round-trips.
         if method == "GET":
+            # A person, not a client: someone pasted the server URL into their
+            # browser's address bar instead of their AI app's connector form
+            # (seen 2026-09-25, straight after two failed ChatGPT attempts).
+            # Raw JSON reads as "Antwork is broken"; the setup page tells them
+            # where the URL actually goes. MCP clients never ask for text/html,
+            # and an SSE listener asks for text/event-stream, so both still get
+            # the 405 below.
+            accept = headers_raw.get(b"accept", b"").decode().lower()
+            if "text/html" in accept and "text/event-stream" not in accept:
+                response = RedirectResponse(
+                    f"{NEXTJS_PUBLIC_URL}/docs/mcp?from=server-url", status_code=302
+                )
+                await response(scope, receive, send)
+                return
             response = StarletteJSONResponse(
                 {"error": "method_not_allowed",
                  "error_description": "This MCP server is stateless; use POST."},

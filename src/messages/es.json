@@ -7984,6 +7984,7 @@
       "waitingFor": "Esperando a que {name} termine de conectarse…",
       "stalledTitle": "Seguimos sin recibir nada de {name}",
       "stalledBody": "Suele deberse a dos cosas: el conector se añadió pero no se autorizó (completa el inicio de sesión en {name}), o la URL del servidor se pegó con algún carácter de menos. Antwork sigue escuchando — este panel se actualiza en cuanto conecte.",
+      "stalledBodyChatgpt": "ChatGPT todavía no ha contactado con Antwork, así que el conector no llegó a crearse. Comprueba que el Modo Desarrollador está activado (Ajustes → Seguridad e inicio de sesión), que pulsaste + en la página de Plugins de chatgpt.com y que la URL fue al campo de URL de conexión de ChatGPT, no a una pestaña del navegador. Si tu plan no tiene Modo Desarrollador, Claude se conecta con un clic.",
       "stalledHelpLink": "Resolver problemas de conexión",
       "closeLabel": "Cerrar",
       "optOut": {
@@ -8040,12 +8041,12 @@
         "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude."
       },
       "chatgpt": {
-        "step1": "En la barra lateral izquierda, abre Plugins y pulsa el + de la esquina superior derecha.",
-        "step2": "Pon el nombre \"antwork\" y pega abajo la URL del servidor MCP como URL de conexión. El logo es opcional.",
+        "step1": "En chatgpt.com desde el navegador, abre Plugins en la barra lateral izquierda y pulsa el + de la esquina superior derecha. Si no hay +, el Modo Desarrollador sigue desactivado.",
+        "step2": "Pon el nombre \"antwork\" y pega abajo la URL del servidor MCP en el campo de URL de conexión. Pégala en ChatGPT, no en la barra de direcciones del navegador. El logo es opcional.",
         "step3": "Marca la confirmación \"I understand\", crea la conexión e inicia sesión para autorizar Antwork.",
         "description": "URL del servidor MCP",
-        "prereqLabel": "Primero hay que activar el Modo Desarrollador",
-        "prereqDetail": "Los conectores personalizados están detrás del Modo Desarrollador de ChatGPT, así que actívalo en los ajustes de ChatGPT antes de empezar — sin él no hay conector que añadir. OpenAI lo documenta para Plus, Pro, Business, Enterprise y Edu, pero la disponibilidad cambia según plan y región — merece la pena intentarlo en cualquier plan, y si no ves el ajuste, esa es la razón."
+        "prereqLabel": "Activa primero el Modo Desarrollador",
+        "prereqDetail": "En ChatGPT abre Ajustes → Seguridad e inicio de sesión y activa el Modo Desarrollador. Sin él, la página de Plugins no tiene + y no hay dónde pegar la URL. OpenAI lo ofrece en Plus, Pro, Business, Enterprise y Edu en la web (no en las apps móviles); en una cuenta de empresa puede que tu administrador tenga que permitirlo. Si no encuentras el ajuste, Claude se conecta con un clic."
       },
       "windsurf": {
         "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",
