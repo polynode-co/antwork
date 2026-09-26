@@ -1023,9 +1023,12 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
     animation: who-ink-in 260ms ease-out both;
     animation-delay: calc(var(--d, 0ms) + var(--i) * 950ms);
   }
+  /* Dashing only lasts as long as the trace (fill-mode backwards, not both):
+     the eyes and other dots are zero-length strokes drawn by their round caps,
+     and Chrome paints nothing for a dashed zero-length stroke, so a dasharray
+     left on after the animation erased every eye on the page. */
   .who-motion[data-who='play'] .who-art .ws path[stroke] {
-    stroke-dasharray: 1 1;
-    animation: who-stroke 460ms ease-out both;
+    animation: who-stroke 460ms ease-out backwards;
     animation-delay: calc(var(--d, 0ms) + var(--i) * 950ms);
   }
 
@@ -1080,8 +1083,8 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
   to { opacity: 1; transform: scale(1); }
 }
 @keyframes who-stroke {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
 }
 @keyframes who-wobble {
   0% { transform: rotate(0deg); }
