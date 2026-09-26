@@ -164,7 +164,9 @@ export default async function ComparePostPage({
 
       <article className="pb-20">
         {/* Wider than the blog: comparisons are table-first, and a seven-column
-            table in a 760px column was cut off with the scrollbar hidden. */}
+            table in a 760px column was cut off with the scrollbar hidden. The
+            content column is one width for everything in it (960px, enough for
+            the widest table), since mixed widths read as a layout bug. */}
         <div className="mx-auto w-full max-w-[calc(1440px+5rem)] px-[18px] md:px-10">
           {/* Back link */}
           <div className="pt-10">
@@ -272,14 +274,10 @@ export default async function ComparePostPage({
               </div>
             </aside>
 
-            <div className="flex-1 min-w-0">
-              {post.tldr && post.tldr.length > 0 && (
-                <div className="max-w-[760px]">
-                  <BlogTldr items={post.tldr} />
-                </div>
-              )}
+            <div className="flex-1 min-w-0 max-w-[960px]">
+              {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
 
-              <div className="max-w-none [&>p]:max-w-[760px] [&>ul]:max-w-[760px] [&>ol]:max-w-[760px] [&>h2]:max-w-[760px] [&>h3]:max-w-[760px]">
+              <div className="max-w-none">
                 <MDXRemote
                   source={post.content}
                   components={mdxComponents}
@@ -287,9 +285,7 @@ export default async function ComparePostPage({
                 />
               </div>
 
-              <div className="max-w-[760px]">
-                <CompareFaq faqs={post.faqs || []} locale={locale} />
-              </div>
+              <CompareFaq faqs={post.faqs || []} locale={locale} />
             </div>
           </div>
 
