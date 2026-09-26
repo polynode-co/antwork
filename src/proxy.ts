@@ -44,7 +44,7 @@ async function handleRequest(request: NextRequest) {
   
   if (isLikelyStatic) {
     const lowerPath = pathname.toLowerCase();
-    const staticExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt', '.mp4', '.webm'];
+    const staticExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.xml', '.txt', '.mp4', '.webm', '.vtt'];
     const isStaticFile = staticExtensions.some(ext => lowerPath.endsWith(ext));
     
     if (isStaticFile) {

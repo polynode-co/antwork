@@ -72,6 +72,23 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
   },
 ] as const;
 
+/**
+ * A narrated walkthrough shown under the TL;DR. The file lives in the
+ * public-read `landing/` path of the env's Firebase Storage bucket, versioned
+ * by name like the landing video, so only its name is stored here.
+ */
+export interface CompareVideo {
+  file: string;
+  poster: string;
+  /** Subtitle tracks by locale, served from public/. */
+  captions: Record<string, string>;
+  title: string;
+  description: string;
+  /** Seconds. */
+  duration: number;
+  uploadDate: string;
+}
+
 export interface ComparePost {
   slug: string;
   title: string;
@@ -87,6 +104,7 @@ export interface ComparePost {
   competitorLogo?: string;
   tldr?: string[];
   faqs?: { question: string; answer: string }[];
+  video?: CompareVideo;
   published: boolean;
   readingTime: string;
   content: string;
@@ -152,6 +170,7 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     competitorLogo: data.competitorLogo,
     tldr: data.tldr || [],
     faqs: data.faqs || [],
+    video: data.video,
     published: data.published ?? true,
     readingTime: stats.text,
     content,
