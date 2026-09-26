@@ -592,12 +592,14 @@ export function InstallModal({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto pt-[22px] px-[26px] pb-6">
-          {/* Once it has landed the setup is history; what to say next is not. */}
-          {isConnected ? (
-            <FirstPromptCard clientId={client.id} clientName={client.name} />
-          ) : (
-            <InstallInstructions client={client} onAttempt={onAttempt} />
-          )}
+          {/* The same body as the landing hero's modal, connected or not: the
+              walkthrough is how someone reconnects, adds a second workspace or
+              shows a colleague, and swapping it for the first-prompt card once
+              the client connected meant the dashboard's Claude and ChatGPT
+              tiles opened a different dialog from the hero's. Connection is
+              still said in the footer, and the first prompt still greets the
+              moment a connection lands, in the panel's celebration. */}
+          <InstallInstructions client={client} onAttempt={onAttempt} />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 shrink-0 pt-[15px] px-[26px] pb-4 bg-band border-t-[1.5px] border-rule-strong rounded-b-[3px]">
