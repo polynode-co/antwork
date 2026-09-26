@@ -233,7 +233,15 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       // terminal opens — it prints "added to project settings", exits 0, and
       // persists nothing (0.61.0; older versions exit 1 instead). The server
       // then never loads and never calls us.
-      command: `gemini mcp add --scope user --transport http ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL}`,
+      //
+      // `--skip-trust` is not optional either, and it must come LAST. In an
+      // untrusted folder (a fresh terminal's home directory, for anyone who has
+      // never trusted it) 0.61.0 refuses the whole command before saving
+      // anything. Placed before `--scope` it breaks positional parsing and the
+      // server is saved with an empty name. It only lets this one command run;
+      // the folder the user launches `gemini` in still has to be trusted (step
+      // 2), or the server loads as Disabled. Verified 2026-09-26 against 0.61.0.
+      command: `gemini mcp add --scope user --transport http ${ANTWORK_MCP_NAME} ${ANTWORK_MCP_URL} --skip-trust`,
       descriptionKey: 'aiNative.mcpInstall.geminiCli.description',
     },
   },

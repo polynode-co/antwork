@@ -48,4 +48,13 @@ describe('Gemini CLI install command', () => {
     expect(command).toMatch(/(--scope|-s) user\b/);
     expect(command).toContain('--transport http');
   });
+
+  // In an untrusted folder 0.61.0 refuses `mcp add` outright, and a
+  // `--skip-trust` placed before the positionals saves the server with an
+  // empty name. Last position is the only one that works.
+  it('skips the folder-trust gate, as the final argument', () => {
+    const gemini = MCP_CLIENTS.find((c) => c.id === 'gemini-cli');
+    const command = gemini?.install.kind === 'command' ? gemini.install.command : '';
+    expect(command).toMatch(/ https:\/\/\S+ --skip-trust$/);
+  });
 });
