@@ -18,7 +18,7 @@ import {
 } from '@/components/docs/docs-page-layout'
 import { McpClientGrid } from '@/components/docs/mcp-client-grid'
 import { SetupPromptCard } from '@/components/onboarding/setup-prompt-card'
-import { MCP_CLIENTS } from '@/lib/mcp-install'
+import { automationClients } from '@/lib/automation-pages'
 
 // Cache for an hour — docs change slowly.
 /**
@@ -161,7 +161,7 @@ export default async function McpDocsPage({
     {
       id: 'quick-start',
       title: t('quickStart.title'),
-      tocMeta: t('toc.clients', { count: String(MCP_CLIENTS.length) }),
+      tocMeta: t('toc.clients', { count: String(automationClients().length) }),
       content: (
         <>
           <P>{t('quickStart.intro')}</P>

@@ -8221,6 +8221,11 @@
         "step1": "Run this command in your terminal.",
         "step2": "Then run mcporter auth antwork to authorize.",
         "description": "Adds Antwork via mcporter"
+      },
+      "codex": {
+        "step1": "Run this in your terminal. It adds Antwork to Codex, then opens your browser to sign in to Antwork and approve the connection. There is no API key to copy.",
+        "step2": "Start codex and ask it to connect your LinkedIn. The Codex app and IDE extension read the same config, so they have Antwork too.",
+        "description": "Adds Antwork to Codex and signs you in"
       }
     },
     "pricingPage": {

@@ -23,6 +23,7 @@ export type McpClientId =
   | 'chatgpt'
   | 'vscode'
   | 'windsurf'
+  | 'codex'
   | 'gemini-cli'
   | 'openclaw'
 
@@ -59,6 +60,9 @@ export interface McpClientMeta {
   /** A public page with the full setup for this client, recorded on video.
    *  `media` is the same recording, played inline in the install modal. */
   walkthrough?: { href: string; labelKey: string; media?: WalkthroughMedia }
+  /** Still supported, and still has its `/automate` page, but not offered as a
+   *  card. Windsurf left the grid on 2026-09-26, when Codex took its place. */
+  hideFromInstallGrid?: boolean
 }
 
 /** The file, poster and subtitle tracks of a recorded walkthrough. The hub page
@@ -215,6 +219,24 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     },
   },
   {
+    id: 'codex',
+    name: 'Codex',
+    logo: '/mcp-clients/codex-logo.svg',
+    stepKeys: [
+      'aiNative.mcpInstall.codex.step1',
+      'aiNative.mcpInstall.codex.step2',
+    ],
+    install: {
+      kind: 'command',
+      // `add` only records the server; `login` runs the OAuth flow, and without
+      // it the first tool call fails unauthenticated. The CLI, the IDE extension
+      // and the desktop app all read ~/.codex/config.toml, so this one line
+      // covers the three (developers.openai.com/codex/mcp, 2026-09-26).
+      command: `codex mcp add ${ANTWORK_MCP_NAME} --url ${ANTWORK_MCP_URL} && codex mcp login ${ANTWORK_MCP_NAME}`,
+      descriptionKey: 'aiNative.mcpInstall.codex.description',
+    },
+  },
+  {
     id: 'openclaw',
     name: 'OpenClaw',
     logo: '/openclaw-logo.png',
@@ -263,6 +285,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       settingsPath: 'Settings → MCP',
     },
     attachInstallAfterStep: 2,
+    hideFromInstallGrid: true,
   },
   {
     id: 'gemini-cli',
@@ -293,6 +316,11 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     },
   },
 ]
+
+/** The clients offered as cards: the install grid and the logo strips that
+ *  stand for it. `matchMcpClient` still knows the hidden ones, so a Windsurf
+ *  connection is still named correctly. */
+export const INSTALL_GRID_CLIENTS = MCP_CLIENTS.filter((c) => !c.hideFromInstallGrid)
 
 /** Best-effort mapping from `client_name` returned by the API to our client meta. */
 export function matchMcpClient(rawName: string): McpClientMeta | undefined {

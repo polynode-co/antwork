@@ -8,7 +8,7 @@ import { Link } from '@/i18n/routing';
 import { PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
-import { MCP_CLIENTS } from '@/lib/mcp-install';
+import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { raisedClass } from '@/components/ui/raised-button';
@@ -105,7 +105,7 @@ export default function PricingPage() {
             <div className="flex flex-col gap-3.5 items-start">
               <span className={STRIP_EYEBROW}>{t('strip.drivenFrom')}</span>
               <div className="flex items-center gap-6 flex-wrap">
-                {MCP_CLIENTS.map((client) => (
+                {INSTALL_GRID_CLIENTS.map((client) => (
                   <LogoMark key={client.id} src={client.logo} name={client.name} size={26} invert={client.invert} />
                 ))}
               </div>

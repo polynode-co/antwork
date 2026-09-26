@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { Link } from '@/i18n/routing'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
+import { hasAutomationClient } from '@/lib/automation-pages'
 
 /**
  * Client chooser on `/docs/mcp`, linking into `/automate/<client>`.
@@ -21,7 +22,9 @@ import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
  * because the surrounding copy differs per surface.
  */
 export function McpClientGrid({ exclude }: { exclude?: McpClientId }) {
-  const clients = exclude ? MCP_CLIENTS.filter((c) => c.id !== exclude) : MCP_CLIENTS
+  // Every card links to its `/automate` page, so a client without one (Codex)
+  // stays out rather than linking to a 404.
+  const clients = MCP_CLIENTS.filter((c) => hasAutomationClient(c.id) && c.id !== exclude)
 
   return (
     <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 mt-4 list-none p-0">

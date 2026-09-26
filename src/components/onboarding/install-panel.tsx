@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth/auth-context'
 import { ArrowRight, ArrowDown, ArrowUpRight, ChevronRight, CheckCircle2, Loader2, X, AlertTriangle, ExternalLink } from 'lucide-react'
-import { MCP_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
+import { MCP_CLIENTS, INSTALL_GRID_CLIENTS, matchMcpClient, McpClientMeta, McpClientId, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import { InstallInstructions, type OnInstallAttempt } from './install-instructions'
 import { SetupPromptCard } from './setup-prompt-card'
 import { FirstPromptCard } from './first-prompt-card'
@@ -155,13 +155,13 @@ export function InstallPanel({
   // Connected clients rise to the top so the user immediately sees their
   // state. Stable within each group (preserves MCP_CLIENTS order otherwise).
   const sortedClients = useMemo(() => {
-    if (!connected || connected.length === 0) return MCP_CLIENTS
+    if (!connected || connected.length === 0) return INSTALL_GRID_CLIENTS
     const connectedIds = new Set(
       connected
         .map((c) => matchMcpClient(c.clientName)?.id)
         .filter((id): id is McpClientId => Boolean(id))
     )
-    return [...MCP_CLIENTS].sort((a, b) => {
+    return [...INSTALL_GRID_CLIENTS].sort((a, b) => {
       const aConn = connectedIds.has(a.id) ? 0 : 1
       const bConn = connectedIds.has(b.id) ? 0 : 1
       return aConn - bConn

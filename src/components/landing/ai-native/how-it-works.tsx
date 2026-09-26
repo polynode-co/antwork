@@ -4,7 +4,7 @@ import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { POST_PLATFORMS } from './posts-to-grid'
-import { MCP_CLIENTS } from '@/lib/mcp-install'
+import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { Play } from 'lucide-react'
 import { DEMO_CHAPTERS, formatTime, requestDemo, type DemoChapterKey } from './demo-video'
@@ -327,7 +327,7 @@ export function HowItWorks() {
   const widgets: Record<StepKey, React.ReactNode> = {
     connectAi: (
       <LogoRow note={t('steps.connectAi.widget.more')}>
-        {MCP_CLIENTS.map((c) => (
+        {INSTALL_GRID_CLIENTS.map((c) => (
           <LogoTile key={c.id} src={c.logo} name={c.name} invert={c.invert} />
         ))}
       </LogoRow>
