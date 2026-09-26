@@ -8046,13 +8046,13 @@
         "step1Title": "Open the connector dialog",
         "step2Title": "Name it and paste the URL",
         "step3Title": "Authorize in Antwork",
-        "step3": "Sign in to Antwork and approve the permissions. Claude then lists Antwork's tools, set to ask before each use. The same connector works in Claude Desktop once you're signed in.",
+        "step3": "Sign in to Antwork and approve the permissions. Claude then lists Antwork's tools, set to ask before each use. The same connector works in Claude Desktop once you're signed in. Then ask Claude to connect your LinkedIn.",
         "walkthrough": "Watch the 1-minute walkthrough"
       },
       "chatgpt": {
         "step1": "On chatgpt.com in a browser, open Plugins in the left sidebar, click the + in the top-right corner, choose Create app, then Create MCP App. No + means Developer mode is still off.",
         "step2": "Name it \"antwork\", paste the MCP server URL into the Connection field (in ChatGPT, not your address bar) and leave Authentication on OAuth. If the name is taken, use another, such as \"antwork-io\".",
-        "step3": "Tick \"I understand and want to continue\", click Create, then sign in with Antwork and approve the permissions. There is no API key to copy.",
+        "step3": "Tick \"I understand and want to continue\", click Create, then sign in with Antwork and approve the permissions. There is no API key to copy. Then ask ChatGPT to connect your LinkedIn.",
         "description": "MCP server URL",
         "prereqLabel": "Turn on Developer mode first",
         "prereqDetail": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no + and there is nothing to paste the URL into. OpenAI lists it for Plus, Pro, Business, Enterprise and Edu on the web (not the mobile apps), though a Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it. If you can't find the switch, Claude connects in one click instead.",

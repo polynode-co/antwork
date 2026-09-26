@@ -183,10 +183,10 @@ export function AutomateHero({
           {chips && chips.length > 0 && <ChipRow chips={chips} />}
           {cta && (
             <div className="flex flex-wrap items-center gap-3">
-              <Link href={cta.href as never} className={raisedButtonClass('primary', 'md')}>
+              <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
                 {cta.label}
                 <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
-              </Link>
+              </CtaLink>
               {cta.secondary && (
                 <a href={cta.secondary.href} className={raisedButtonClass('neutral', 'md')}>
                   {cta.secondary.label}
@@ -509,6 +509,26 @@ export function OnwardLinks({
   )
 }
 
+/**
+ * A CTA that can point at the page itself. next-intl's Link localises every
+ * href, and an in-page anchor like `#connect` must stay a plain same-page jump,
+ * so those render as an <a>.
+ */
+function CtaLink({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
+  if (href.startsWith('#')) {
+    return (
+      <a href={href} className={className}>
+        {children}
+      </a>
+    )
+  }
+  return (
+    <Link href={href as never} className={className}>
+      {children}
+    </Link>
+  )
+}
+
 export function ClosingCta({
   title,
   body,
@@ -538,13 +558,13 @@ export function ClosingCta({
           </h2>
           <p className="font-sans text-[15px] leading-[24px] text-paper/70">{body}</p>
         </div>
-        <Link
-          href={href as never}
+        <CtaLink
+          href={href}
           className={raisedButtonClass('primary', 'lg', 'shrink-0 border-paper')}
         >
           {button}
           <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-        </Link>
+        </CtaLink>
       </div>
     </Band>
   )

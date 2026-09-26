@@ -8046,13 +8046,13 @@
         "step1Title": "Abre el diálogo del conector",
         "step2Title": "Ponle nombre y pega la URL",
         "step3Title": "Autoriza en Antwork",
-        "step3": "Inicia sesión en Antwork y aprueba los permisos. Claude muestra entonces las herramientas de Antwork, configuradas para pedir permiso antes de cada uso. El mismo conector funciona en Claude Desktop una vez has iniciado sesión.",
+        "step3": "Inicia sesión en Antwork y aprueba los permisos. Claude muestra entonces las herramientas de Antwork, configuradas para pedir permiso antes de cada uso. El mismo conector funciona en Claude Desktop una vez has iniciado sesión. Luego pide a Claude que conecte tu LinkedIn.",
         "walkthrough": "Ver el vídeo de 1 minuto"
       },
       "chatgpt": {
         "step1": "En chatgpt.com desde el navegador, abre Plugins en la barra lateral izquierda, pulsa el + de la esquina superior derecha, elige Create app y luego Create MCP App. Si no hay +, el Modo Desarrollador sigue desactivado.",
         "step2": "Ponle \"antwork\", pega la URL del servidor MCP en el campo Connection (en ChatGPT, no en la barra de direcciones) y deja Authentication en OAuth. Si el nombre ya existe, usa otro, como \"antwork-io\".",
-        "step3": "Marca \"I understand and want to continue\", pulsa Create, inicia sesión con Antwork y aprueba los permisos. No hay ninguna clave de API que copiar.",
+        "step3": "Marca \"I understand and want to continue\", pulsa Create, inicia sesión con Antwork y aprueba los permisos. No hay ninguna clave de API que copiar. Luego pide a ChatGPT que conecte tu LinkedIn.",
         "description": "URL del servidor MCP",
         "prereqLabel": "Activa primero el Modo Desarrollador",
         "prereqDetail": "En ChatGPT abre Ajustes → Seguridad e inicio de sesión y activa el Modo Desarrollador. Sin él, la página de Plugins no tiene + y no hay dónde pegar la URL. OpenAI lo ofrece en Plus, Pro, Business, Enterprise y Edu en la web (no en las apps móviles), aunque una cuenta Free completó esta configuración cuando la probamos el 26 de septiembre de 2026. En una cuenta de empresa puede que tu administrador tenga que permitirlo. Si no encuentras el ajuste, Claude se conecta con un clic.",

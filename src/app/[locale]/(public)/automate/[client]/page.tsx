@@ -167,7 +167,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           { label: t.statKeys, value: '0' },
           { label: t.statFree, value: t.statFreeValue, accent: true },
         ]}
-        cta={{ href: '/login', label: t.connectClient(c.name) }}
+        cta={{ href: '#connect', label: t.connectClient(c.name) }}
         aside={
           <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
@@ -335,7 +335,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         ]}
       />
 
-      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.connectClient(c.name)} />
+      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.connectClient(c.name)} href="#connect" />
 
       <LandingFooter />
 
