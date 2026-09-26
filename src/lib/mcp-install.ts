@@ -221,7 +221,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   {
     id: 'codex',
     name: 'Codex',
-    logo: '/mcp-clients/codex-logo.svg',
+    logo: '/mcp-clients/codex-logo.png',
     stepKeys: [
       'aiNative.mcpInstall.codex.step1',
       'aiNative.mcpInstall.codex.step2',
