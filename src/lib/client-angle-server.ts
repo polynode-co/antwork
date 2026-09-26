@@ -10,9 +10,22 @@ export async function resolveClientAngle(client: string, locale: AutomationLocal
   const angle = CLIENT_ANGLE[client][locale];
   if (!angle.setupMessages) return angle;
   const t = await getTranslations({ locale, namespace: angle.setupMessages });
+  const steps = [1, 2, 3].map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}`) }));
+  // The walkthrough covers the whole path, so the guide beside it adds the
+  // prerequisite in front and the first request after: same keys, one source.
+  const guideSteps = angle.video?.chapters
+    ? [
+        { title: t('prereqLabel'), body: t('prereqDetail') },
+        steps[0],
+        { ...steps[1], copyUrl: true },
+        steps[2],
+        { title: t('step4Title'), body: t('step4') },
+      ]
+    : undefined;
   return {
     ...angle,
     prerequisite: `${t('prereqLabel')}. ${t('prereqDetail')}`,
-    steps: [1, 2, 3].map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}`) })),
+    steps,
+    ...(guideSteps && guideSteps.length === angle.video?.chapters?.length ? { guideSteps } : {}),
   };
 }

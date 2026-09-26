@@ -16,6 +16,12 @@ export interface WalkthroughVideo {
   note: string;
   /** Seconds. */
   duration: number;
+  /**
+   * Where each written setup step begins, in seconds, when the page renders the
+   * steps beside the video. Read off the English captions: the narration is
+   * English on every locale, so one list serves both.
+   */
+  chapters?: number[];
   uploadDate: string;
 }
 

@@ -8059,7 +8059,9 @@
         "step1Title": "Open Plugins and add an app",
         "step2Title": "Name it and paste the URL",
         "step3Title": "Confirm, then authorize",
-        "walkthrough": "Watch the 1-minute walkthrough"
+        "walkthrough": "Watch the 1-minute walkthrough",
+        "step4Title": "Ask for a post",
+        "step4": "Pick the app you created (antwork) in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. Nothing is scheduled or published until you say so."
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

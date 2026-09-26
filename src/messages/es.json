@@ -8059,7 +8059,9 @@
         "step1Title": "Abre Plugins y añade una app",
         "step2Title": "Ponle nombre y pega la URL",
         "step3Title": "Confirma y autoriza",
-        "walkthrough": "Ver el vídeo de 1 minuto"
+        "walkthrough": "Ver el vídeo de 1 minuto",
+        "step4Title": "Pide un post",
+        "step4": "Elige la app que creaste (antwork) en el cuadro de texto y dile a ChatGPT qué quieres publicar. Lee tus posts recientes y guarda borradores en Antwork. Nada se programa ni se publica hasta que tú lo digas."
       },
       "windsurf": {
         "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",

@@ -429,6 +429,12 @@ export interface ClientAngle {
   setupMessages?: string
   /** A narrated walkthrough recorded in the client itself, shown on the hub. */
   video?: WalkthroughVideo
+  /**
+   * The full setup, one entry per `video.chapters` start, for a hub that shows
+   * the steps beside the video. Resolved from `setupMessages`, never written
+   * here. `copyUrl` marks the step that asks for the MCP server URL.
+   */
+  guideSteps?: { title: string; body: string; copyUrl?: boolean }[]
   /** Client-specific questions, rendered on the hub with FAQPage markup. */
   faq?: { question: string; answer: string }[]
 }
@@ -447,6 +453,14 @@ const CHATGPT_VIDEO_BASE = {
   captions: { en: '/automate/chatgpt-setup.en.vtt', es: '/automate/chatgpt-setup.es.vtt' },
   duration: 66,
   uploadDate: '2026-09-26',
+  // Each step starts where the narration says it, taken from the English cues
+  // in chatgpt-setup.en.vtt (test/unit/walkthrough-sync.test.ts checks them):
+  //   7.7    "First, turn on Developer mode."
+  //   15.7   "Then open Plugins, press plus,"
+  //   17.954 "and create an app with Antwork's server URL."
+  //   30.48  "ChatGPT sends you to Antwork. Check the permissions and authorize."
+  //   42.88  "Now just ask."
+  chapters: [7.7, 15.7, 17.954, 30.48, 42.88],
 }
 
 export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>> = {

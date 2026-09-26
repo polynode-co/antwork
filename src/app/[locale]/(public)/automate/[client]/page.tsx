@@ -32,7 +32,12 @@ import {
 } from '@/lib/automation-pages'
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
-import { WalkthroughVideoPlayer, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
+import {
+  WalkthroughVideoPlayer,
+  walkthroughVideoSrc,
+  walkthroughVideoStructuredData,
+} from '@/components/video/walkthrough-video'
+import { SyncedStepsGuide } from '@/components/video/synced-steps-guide'
 import { faqStructuredData } from '@/lib/seo'
 
 export const revalidate = 3600
@@ -186,35 +191,59 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }
       />
 
-      {/* Quick start — the same three steps the leaves carry, so the hub is a
-          real starting point rather than a directory. */}
-      <Section id="connect" title={t.quickStart}>
-        <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {clientAngle.steps.map((step, i) => (
-            <li
-              key={step.title}
-              className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
-            >
-              <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
-              <span className="font-sans text-[14px] leading-[23px] text-ink-soft">
-                {step.body}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      {/* The same setup, recorded in the client itself. */}
-      {clientAngle.video ? (
-        <Section title={t.videoTitle(c.name)}>
-          <div className="max-w-[960px]">
-            <WalkthroughVideoPlayer video={clientAngle.video} locale={l} />
-          </div>
+      {/* A client with a recorded walkthrough gets the steps and the video as
+          one guide: the list follows playback and the player stays pinned. */}
+      {clientAngle.video?.chapters && clientAngle.guideSteps ? (
+        <Section id="connect" title={t.quickStart}>
+          <SyncedStepsGuide
+            video={{ ...clientAngle.video, chapters: clientAngle.video.chapters }}
+            src={walkthroughVideoSrc(clientAngle.video.file)}
+            steps={clientAngle.guideSteps}
+            locale={l}
+            copyValue={ANTWORK_MCP_URL}
+            labels={{
+              follow: t.guideFollow,
+              pictureInPicture: t.guidePip,
+              captions: t.guideCaptions,
+              copy: t.guideCopy,
+              copied: t.guideCopied,
+              seekTo: t.guideSeekTo,
+            }}
+          />
         </Section>
-      ) : null}
+      ) : (
+        <>
+          {/* Quick start — the same three steps the leaves carry, so the hub is a
+              real starting point rather than a directory. */}
+          <Section id="connect" title={t.quickStart}>
+            <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {clientAngle.steps.map((step, i) => (
+                <li
+                  key={step.title}
+                  className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
+                >
+                  <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
+                  <span className="font-sans text-[14px] leading-[23px] text-ink-soft">
+                    {step.body}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Section>
+
+          {/* The same setup, recorded in the client itself. */}
+          {clientAngle.video ? (
+            <Section title={t.videoTitle(c.name)}>
+              <div className="max-w-[960px]">
+                <WalkthroughVideoPlayer video={clientAngle.video} locale={l} />
+              </div>
+            </Section>
+          ) : null}
+        </>
+      )}
 
       {/* Spoke grid. Each card links to the pair's own page where one exists
           (claude-desktop x linkedin, x instagram) and to /socials/<platform>
@@ -379,6 +408,12 @@ const LABELS = {
       'The tools answer but report no accounts — the workspace exists, but no social account is connected to it yet. Connect one in the Antwork web app first.',
     keepGoing: 'Keep going',
     videoTitle: (c: string) => `Watch it in ${c}`,
+    guideFollow: 'Steps follow the video',
+    guidePip: 'Keep playing in a floating window',
+    guideCaptions: 'Captions',
+    guideCopy: 'Copy',
+    guideCopied: 'Copied',
+    guideSeekTo: 'Play "{step}" from {time}',
     faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkClientDocs: 'MCP server reference',
@@ -421,6 +456,12 @@ const LABELS = {
       'Las tools responden pero dicen que no hay cuentas — el espacio de trabajo existe, pero todavía no tiene ninguna cuenta social conectada. Conecta una en la aplicación web de Antwork.',
     keepGoing: 'Sigue',
     videoTitle: (c: string) => `Míralo en ${c}`,
+    guideFollow: 'Los pasos siguen al vídeo',
+    guidePip: 'Seguir viéndolo en una ventana flotante',
+    guideCaptions: 'Subtítulos',
+    guideCopy: 'Copiar',
+    guideCopied: 'Copiado',
+    guideSeekTo: 'Reproducir «{step}» desde {time}',
     faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkClientDocs: 'Referencia del servidor MCP',
