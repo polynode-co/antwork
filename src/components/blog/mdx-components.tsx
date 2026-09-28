@@ -68,6 +68,7 @@ export const mdxComponents = {
       const NOFOLLOW_DOMAINS = [
         'hootsuite.com', 'buffer.com', 'sproutsocial.com', 'later.com',
         'socialbee.com', 'sendible.com', 'agorapulse.com', 'iconosquare.com',
+        'metricool.com', 'publer.com', 'socialpilot.co', 'postiz.com', 'blotato.com',
       ];
       const isCompetitor = NOFOLLOW_DOMAINS.some((d) => href.includes(d));
       const rel = isCompetitor ? 'nofollow noopener' : 'noopener';
