@@ -323,48 +323,58 @@ const nextConfig = {
         destination: '/:locale/automate/:client',
         permanent: true,
       },
-      // `/automate/<client>/<platform>` cut from 64 pairs to 2, 2026-09-08.
+      // `/automate/<client>/<platform>` cut from the full cross product to the pairs with
+      // search demand, 2026-09-08, and grown since (`AUTOMATION_LEAF_PAGES`
+      // grown back on search demand, 2026-09-28 (`AUTOMATION_LEAF_PAGES`
+      // in src/lib/automation-pages.ts carries the numbers).
       //
       // The cross product split real, commercial demand for queries like "connect claude to
       // linkedin" across pages too thin to win any of it. The pairs a keyword actually names
       // keep a page; the rest fold
-      // growing, commercial demand (`claude linkedin connector` is 170/mo, up
-      // from 10/mo in December) split across 64 pages too thin to win any of
-      // it. claude-desktop keeps linkedin and instagram, the two pairs a
-      // keyword actually names; the rest fold into the client hub, which
-      // answers the same question and carries that client's install steps.
+      // into the client hub, which answers the same question and carries that
+      // client's install steps.
       //
       // Both segments enumerated, same lesson as the block above: an open
       // `:platform` would swallow every future child of `/automate/<client>/`
-      // and 301 it to the parent the moment someone adds one. These 64 pairs
-      // are the only ones that ever existed.
+      // and redirect it to the parent the moment someone adds one. Redirects
+      // run before routing, so a pair that gains a leaf MUST leave its group
+      // here or its page is unreachable.
       //
-      // 308 not 301 for one deploy cycle. A permanent redirect is the single
-      // thing in this change that browsers cache past a revert, so it stays
-      // temporary until the hubs are seen holding their traffic, then flips.
+      // Permanent (308): a temporary redirect passes no consolidation signal,
+      // which was the point of the cut.
       {
         source:
-          '/automate/:client(chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/automate/:client(claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
         destination: '/automate/:client',
-        permanent: false,
+        permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
         destination: '/:locale/automate/:client',
-        permanent: false,
+        permanent: true,
       },
-      // claude-desktop's own group excludes the two pairs that keep a page.
+      // claude-desktop and chatgpt each exclude the pairs that keep a page.
       {
         source: '/automate/claude-desktop/:platform(x|threads|tiktok|youtube|facebook|pinterest)',
         destination: '/automate/claude-desktop',
-        permanent: false,
+        permanent: true,
       },
       {
         source:
           '/:locale(en|es)/automate/claude-desktop/:platform(x|threads|tiktok|youtube|facebook|pinterest)',
         destination: '/:locale/automate/claude-desktop',
-        permanent: false,
+        permanent: true,
+      },
+      {
+        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|facebook|pinterest)',
+        destination: '/automate/chatgpt',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|facebook|pinterest)',
+        destination: '/:locale/automate/chatgpt',
+        permanent: true,
       },
       // Retired 2026-08-13. Connecting an AI is the setup step, not a feature.
       // Media folded into drafting. The /features index is gone; the landing

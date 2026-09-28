@@ -34,28 +34,38 @@ import {
   getPlatformFacts,
   getPlatformMark,
   hasAutomationLeafPage,
+  leafAngle,
   type AutomationLocale,
+  type LeafAngle,
 } from '@/lib/automation-pages'
-import type { McpClientId } from '@/lib/mcp-install'
+import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import {
+  walkthroughVideoSrc,
+  walkthroughVideoStructuredData,
+} from '@/components/video/walkthrough-video'
+import { SyncedStepsGuide } from '@/components/video/synced-steps-guide'
+import { GUIDE_LABELS } from '@/components/automate/guide-labels'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 
 export const revalidate = 3600
 
 /**
  * Nothing outside `AUTOMATION_LEAF_PAGES` renders. There were 64 pairs here and
- * there are now 2; without this, a delisted pair would still build on demand
+ * there are now 5; without this, a delisted pair would still build on demand
  * and quietly undo the consolidation.
  */
 export const dynamicParams = false
 
 /**
  * `/automate/<client>/<platform>` — the intent these pages catch is
- * "connect Claude to LinkedIn", which neither `/docs/mcp/<client>` nor
- * `/socials/<platform>` answers.
+ * "connect Claude to LinkedIn" or "post to Instagram from ChatGPT", which
+ * neither `/docs/mcp/<client>` nor `/socials/<platform>` answers.
  *
- * Two pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
- * search volume that justifies each one and the reason the other 62 became
- * redirects to their client hub.
+ * Five pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
+ * search volume that justifies each one and the reason the rest became
+ * redirects to their client hub; `LEAF_ANGLE` carries what each page says,
+ * because the answer to "can ChatGPT post to LinkedIn" is not the answer to
+ * "can Claude".
  *
  * Every number on the page is read from `platform-rules.json` at build time
  * through the same accessors the publishers use, so the page cannot claim a
@@ -81,16 +91,13 @@ export async function generateMetadata({
   setRequestLocale(locale)
   if (!hasAutomationLeafPage(client, platform)) return {}
 
-  const isEs = locale === 'es'
-  const c = getClientFacts(client as McpClientId)
-  const p = getPlatformFacts(platform as Platform)
+  const leaf = leafAngle(client, platform, locale === 'es' ? 'es' : 'en')
+  if (!leaf) return {}
 
-  const title = isEs
-    ? `Conecta ${c.name} con ${p.displayName} | Antwork`
-    : `Connect ${c.name} to ${p.displayName} | Antwork`
-  const description = isEs
-    ? `Sí, ${c.name} puede publicar en ${p.displayName}. Antwork es el conector MCP: una URL, un OAuth, y ${c.name} redacta, programa y publica contra la API oficial de ${p.displayName}. Sin clave de API ni extensión.`
-    : `Yes, ${c.name} can post to ${p.displayName}. Antwork is the MCP connector: one URL, one OAuth approval, and ${c.name} drafts, schedules and publishes through ${p.displayName}'s official API. No API key, no browser extension.`
+  // Titled for the question people actually type, per pair. The old shared
+  // title led with "Automate", which is not how the question is asked; then
+  // "Connect <client> to <platform>", which fit one client's phrasing only.
+  const { title, description } = leaf
 
   const isDev =
     process.env.NEXT_PUBLIC_ENV === 'dev' ||
@@ -123,13 +130,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const p = getPlatformFacts(platform as Platform, l)
   const clientAngle = await resolveClientAngle(client, l)
   const platformAngle = PLATFORM_ANGLE[platform][l]
+  // `hasAutomationLeafPage` passed, and a test pins a LEAF_ANGLE entry to every
+  // leaf, so this is present; the guard only narrows the type.
+  const leaf = leafAngle(client, platform, l) as LeafAngle
   const t = LABELS[l]
 
-  const title = isEs
-    ? `Conecta ${c.name} con ${p.displayName}`
-    : `Connect ${c.name} to ${p.displayName}`
+  const title = leaf.h1.filter(Boolean).join(' ')
 
-  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, platformAngle.faq)
+  const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf)
+  const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
   const sampleDraft = t.sampleDraft(p.displayName)
   const sectionIds = sectionIdsFor(clientAngle.rendersPanels)
@@ -159,7 +168,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.eyebrow}
         title={
           <>
-            {t.h1Before} <span className="text-flame">{c.name}</span> {t.h1After(p.displayName)}
+            {leaf.h1[0]} <span className="text-flame">{leaf.h1[1]}</span>
+            {leaf.h1[2] ? ` ${leaf.h1[2]}` : null}
           </>
         }
         lede={platformAngle.lede}
@@ -210,29 +220,30 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           it is not hedging — the sources currently cited for this query are
           outreach and analytics products, and being summarised as one of those
           would win a citation this product then fails. */}
-      {platformAngle.answer ? (
-        <section className={cn(GUTTER, 'pt-9 md:pt-11')}>
-          <div className="max-w-[760px] flex flex-col gap-3.5 p-6 md:p-7 bg-band border border-rule border-l-[3px] border-l-flame rounded-[4px]">
-            <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-              {t.shortAnswer}
-            </span>
-            <p className="font-sans text-[16.5px] leading-[28px] text-ink">{platformAngle.answer}</p>
-            {platformAngle.boundary ? (
-              <p className="font-sans text-[14px] leading-[24px] text-ink-soft mt-1 pt-3.5 border-t border-rule">
-                {platformAngle.boundary}
-              </p>
-            ) : null}
-            {platformAngle.compareLink ? (
-              <Link
-                href={platformAngle.compareLink.href}
-                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
-              >
-                {platformAngle.compareLink.label}
-              </Link>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+      <section className={cn(GUTTER, 'pt-9 md:pt-11')}>
+        <div className="max-w-[760px] flex flex-col gap-3.5 p-6 md:p-7 bg-band border border-rule border-l-[3px] border-l-flame rounded-[4px]">
+          <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+            {t.shortAnswer}
+          </span>
+          <p className="font-sans text-[16.5px] leading-[28px] text-ink">{leaf.answer}</p>
+          <p className="font-sans text-[14px] leading-[24px] text-ink-soft mt-1 pt-3.5 border-t border-rule">
+            {leaf.boundary}
+          </p>
+          {platformAngle.compareLink ? (
+            <Link
+              href={platformAngle.compareLink.href}
+              className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+            >
+              {platformAngle.compareLink.label}
+            </Link>
+          ) : null}
+          {/* Visible, not only in the JSON-LD: a setup guide is only worth
+              following if it is current, and the reader cannot see a meta tag. */}
+          <span className="font-mono text-[10.5px] text-ink-muted">
+            {t.updated(formatUpdated(leaf.updated, l))}
+          </span>
+        </div>
+      </section>
 
       {/* Body. The rail is the device that holds the long page together; it is
           desktop-only because on a phone it would cost a screenful before any
@@ -267,25 +278,38 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </aside>
 
         <div className="flex flex-col gap-12 md:gap-14">
-          {/* Quick start */}
+          {/* Setup. A client with a recorded walkthrough gets the steps and
+              the video as one guide, the same one its hub carries: the list
+              follows playback and the player stays pinned. */}
           <section id="connect" className="flex flex-col gap-5 scroll-mt-24">
             <SectionHead title={t.quickStart} />
-            <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-              {clientAngle.steps.map((step, i) => (
-                <li
-                  key={step.title}
-                  className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
-                >
-                  <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
-                  <span className="font-sans text-[14px] leading-[23px] text-ink-soft">
-                    {step.body}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {guide?.chapters && clientAngle.guideSteps ? (
+              <SyncedStepsGuide
+                video={{ ...guide, chapters: guide.chapters.map((ch) => ch.start) }}
+                src={walkthroughVideoSrc(guide.file)}
+                steps={clientAngle.guideSteps}
+                locale={l}
+                copyValue={ANTWORK_MCP_URL}
+                labels={GUIDE_LABELS[l]}
+              />
+            ) : (
+              <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                {clientAngle.steps.map((step, i) => (
+                  <li
+                    key={step.title}
+                    className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
+                  >
+                    <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
+                    <span className="font-sans text-[14px] leading-[23px] text-ink-soft">
+                      {step.body}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
 
           {/* Is it native? Placed second on purpose: it is the objection the
@@ -295,7 +319,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <section id="native" className="flex flex-col gap-5 scroll-mt-24">
             <SectionHead title={t.nativeTitle(c.name, p.displayName)} />
             <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[680px]">
-              {t.nativeLede(c.name, p.displayName)}
+              {leaf.native} {t.nativeTail}
             </p>
             <ul className="flex flex-col">
               {t.nativeRows(c.name, p.displayName).map((row) => (
@@ -484,7 +508,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             '@context': 'https://schema.org',
             '@type': 'HowTo',
             name: title,
-            description: platformAngle.answer ?? platformAngle.lede,
+            description: leaf.answer,
             step: clientAngle.steps.map((step, i) => ({
               '@type': 'HowToStep',
               position: i + 1,
@@ -499,6 +523,17 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             { name: title, url: `${siteConfig.url}${localePath}/automate/${client}/${platform}` },
           ]),
           faqStructuredData(faq),
+          /* The date the copy was last checked against the product, which is
+             the freshness claim a setup guide actually makes. */
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: leaf.title,
+            url: `${siteConfig.url}${localePath}/automate/${client}/${platform}`,
+            dateModified: leaf.updated,
+            inLanguage: l,
+          },
+          ...(guide ? [walkthroughVideoStructuredData(guide, siteConfig.url, l)] : []),
         ]}
       />
     </div>
@@ -534,8 +569,6 @@ function sectionIdsFor(rendersPanels: boolean): SectionId[] {
 const LABELS = {
   en: {
     eyebrow: 'Automate',
-    h1Before: 'Connect',
-    h1After: (p: string) => `to ${p}`,
     oneCommand: 'One command',
     onePaste: 'One value to paste',
     oneClick: 'One click',
@@ -589,8 +622,9 @@ const LABELS = {
        you holding rather than making claims about any named competitor's
        product, which we cannot keep accurate. */
     nativeTitle: (c: string, p: string) => `Is there a native ${c} connector for ${p}?`,
-    nativeLede: (c: string, p: string) =>
-      `Anthropic does not publish a first-party ${p} connector, which is why most answers to this question stop at "not natively". What ${c} does ship is support for custom connectors over MCP, and Antwork is one of them, so the practical answer is yes: you add it in ${c}'s own connector settings and it appears as ${c}'s own tools, not as a browser extension or a pasted API key. These are the approaches you are actually choosing between, and they differ in what each one leaves you holding.`,
+    nativeTail:
+      'These are the approaches you are actually choosing between, and they differ in what each one leaves you holding.',
+    updated: (d: string) => `Checked against the product on ${d}`,
     nativeRows: (c: string, p: string) => [
       {
         approach: 'An analytics connector',
@@ -627,8 +661,6 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
-    h1Before: 'Conecta',
-    h1After: (p: string) => `con ${p}`,
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',
     oneClick: 'Un clic',
@@ -672,8 +704,9 @@ const LABELS = {
     ],
     onlyTitle: (p: string) => `Qué tiene ${p} de distinto`,
     nativeTitle: (c: string, p: string) => `¿Existe un conector nativo de ${c} para ${p}?`,
-    nativeLede: (c: string, p: string) =>
-      `Anthropic no publica un conector propio de ${p}, y por eso casi todas las respuestas a esta pregunta se quedan en "de forma nativa, no". Lo que ${c} sí trae es soporte para conectores personalizados sobre MCP, y Antwork es uno de ellos, así que en la práctica la respuesta es sí: lo añades desde los ajustes de conectores de ${c} y aparece como herramientas del propio ${c}, no como una extensión del navegador ni una clave de API pegada. Estas son las opciones entre las que de verdad eliges, y se diferencian en lo que cada una te deja en las manos.`,
+    nativeTail:
+      'Estas son las opciones entre las que de verdad eliges, y se diferencian en lo que cada una te deja en las manos.',
+    updated: (d: string) => `Comprobado con el producto el ${d}`,
     nativeRows: (c: string, p: string) => [
       {
         approach: 'Un conector de analítica',
@@ -712,33 +745,42 @@ const LABELS = {
 
 type FaqItem = { question: string; answer: string }
 
+/** "28 September 2026" / "28 de septiembre de 2026", from an ISO date. */
+function formatUpdated(iso: string, l: AutomationLocale): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(l === 'es' ? 'es-ES' : 'en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
 /**
- * The shared questions, with the platform's own spliced in after the two
- * openers.
+ * The shared questions, with the pair's own spliced in after the two openers.
  *
- * Position is the whole point. The first two answer the query itself and the
- * objection that comes with it, and those hold for every pair. What follows
- * them is taken from the `people_also_ask` block on the SERP this page
- * targets — real sub-questions, not invented ones — and those are per platform,
- * so they cannot live in this shared table.
+ * Position is the whole point. The first answers the query itself and the
+ * second the objection that comes with it ("is there a native one?"), whose
+ * honest answer differs by client, so it comes from `LEAF_ANGLE`. What follows
+ * is the pair's own questions, taken from the `people_also_ask` block on the
+ * SERP the page targets: real sub-questions, not invented ones.
  */
 function buildFaq(
   l: AutomationLocale,
   clientName: string,
   platformName: string,
   textLimit: number,
-  platformFaq?: readonly FaqItem[]
+  leaf: LeafAngle
 ): FaqItem[] {
-  const base = baseFaq(l, clientName, platformName, textLimit)
-  if (!platformFaq?.length) return base
-  return [...base.slice(0, 2), ...platformFaq, ...base.slice(2)]
+  const base = baseFaq(l, clientName, platformName, textLimit, leaf.native)
+  return [...base.slice(0, 2), ...leaf.faq, ...base.slice(2)]
 }
 
 function baseFaq(
   l: AutomationLocale,
   clientName: string,
   platformName: string,
-  textLimit: number
+  textLimit: number,
+  native: string
 ): FaqItem[] {
   if (l === 'es') {
     return [
@@ -754,7 +796,7 @@ function baseFaq(
       // nativo; conviene responder eso literalmente y en una frase.
       {
         question: `¿Existe un conector nativo de ${clientName} para ${platformName}?`,
-        answer: `Anthropic no publica un conector propio de ${platformName}, pero ${clientName} admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de ${clientName} y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.`,
+        answer: native,
       },
       {
         question: `¿En qué se diferencia de Zapier, n8n o un kit de integraciones?`,
@@ -792,7 +834,7 @@ function baseFaq(
     // that no native one exists; answer that literally, in one sentence.
     {
       question: `Is there a native ${clientName} connector for ${platformName}?`,
-      answer: `Anthropic does not publish a first-party ${platformName} connector, but ${clientName} supports custom connectors over MCP and Antwork is one. You add it from ${clientName}'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.`,
+      answer: native,
     },
     {
       question: 'How is this different from Zapier, n8n or an integration toolkit?',

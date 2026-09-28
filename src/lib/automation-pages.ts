@@ -20,7 +20,7 @@
  *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
  *   sitemap's hub list all derive from it, and it stays at the full 8x8.
  * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
- *   Two, both of them Claude, both chosen on measured search volume.
+ *   Five, all Claude or ChatGPT, every one chosen on measured search volume.
  *
  * Two rules keep what remains from turning into a thin-content farm:
  *
@@ -155,26 +155,37 @@ export function isAutomationPair(client: string, platform: string): boolean {
 /**
  * The pairs that get a URL of their own, at `/automate/<client>/<platform>`.
  *
- * Two, where the 8x8 matrix used to put 64. Both survive on measured demand
- * rather than symmetry:
+ * Five, where the 8x8 matrix used to put 64. Each survives on measured demand
+ * rather than symmetry (DataForSEO, US, measured 2026-09-28; the trend is the
+ * last five months where it moved):
  *
- * - claude-desktop x linkedin — `claude linkedin connector` at 170/mo, up from
- *   10/mo in December, competition low. The single best commercial
- *   query this product has.
- * - claude-desktop x instagram — `connect claude to instagram` at 40/mo and
- *   `claude instagram connector` at 20/mo, both rising.
+ * - claude-desktop x linkedin — `claude linkedin` 260/mo (KD 16), `claude
+ *   linkedin connector` 210/mo (390/mo since April, 10/mo last December),
+ *   `connect linkedin to claude` 70/mo (170/mo now). The best commercial
+ *   cluster this product has.
+ * - claude-desktop x instagram — `claude instagram` 170/mo (210-260/mo since
+ *   March), KD 0.
+ * - chatgpt x linkedin — `chatgpt linkedin` 110/mo, KD 16.
+ * - chatgpt x instagram — `chatgpt instagram` 170/mo (210/mo in August), KD 0.
+ * - chatgpt x x — `chatgpt twitter` 170/mo (KD 19) and `twitter mcp`
+ *   170-320/mo. The weakest of the five on intent: the `chatgpt twitter` SERP
+ *   is mostly OpenAI's own X account, so this page targets "post to X from
+ *   ChatGPT" and has to earn it.
  *
- * Everything else measured at 10/mo or returned no data at all, and no pair
- * belonging to any client other than Claude measured anything. The other 62
- * pairs 301 to their client hub (`next.config.mjs`), which answers the same
- * question one hop away and carries that client's install steps.
+ * Everything else measured at 10/mo or returned no data. The other 59 pairs 301
+ * to their client hub (`next.config.mjs`), which answers the same question one
+ * hop away and carries that client's install steps.
  *
  * Adding to this list is a claim that a keyword naming the pair has volume.
- * Bring the number.
+ * Bring the number, and a `LEAF_ANGLE` entry: a leaf without its own answer is
+ * the thin page the 128 were.
  */
 export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platform: Platform }> = [
   { client: 'claude-desktop', platform: 'linkedin' },
   { client: 'claude-desktop', platform: 'instagram' },
+  { client: 'chatgpt', platform: 'linkedin' },
+  { client: 'chatgpt', platform: 'instagram' },
+  { client: 'chatgpt', platform: 'x' },
 ]
 
 export function hasAutomationLeafPage(client: string, platform: string): boolean {
@@ -356,6 +367,31 @@ export interface PlatformAngle {
   /** Prompts a reader can paste, shaped by this platform's real constraints. */
   prompts: string[]
   /**
+   * The roundup that compares this platform's MCP servers, linked under the
+   * boundary. Someone asking whether Claude can post here is often choosing
+   * between connectors, and the boundary just told them what this one won't do.
+   */
+  compareLink?: { label: string; href: string }
+}
+
+/**
+ * Everything a leaf page says that depends on BOTH halves of the pair.
+ *
+ * `PLATFORM_ANGLE` holds what is true of a platform whoever drives it (the
+ * facts, the prompts). What a leaf answers is narrower: "can ChatGPT post to
+ * LinkedIn" is a different query from "can Claude", with a different SERP, a
+ * different vendor story and different People-Also-Ask questions. When the
+ * LinkedIn answer lived on the platform it named Claude, which was fine while
+ * Claude was the only client with a leaf and wrong the moment ChatGPT got one.
+ */
+export interface LeafAngle {
+  /** `<title>`, written as the query is typed. */
+  title: string
+  /** Meta description. Opens with the yes/no answer. */
+  description: string
+  /** H1 in three parts; the middle one is set in the accent colour. */
+  h1: [string, string, string]
+  /**
    * The extractable answer: one self-contained paragraph that answers the query
    * this page is for, stated so it survives being lifted out of the page.
    *
@@ -364,36 +400,35 @@ export interface PlatformAngle {
    * LinkedIn integration and then enumerates three ways round it, and every
    * source it cites describes reading LinkedIn rather than posting to it. An
    * answer that only makes sense with the rest of the page around it cannot
-   * compete with that, so this one names every entity it depends on — Antwork,
-   * the client, the platform — and uses no pronoun that points off-paragraph.
-   *
-   * Optional because only a leaf page renders it, and a leaf page is only
-   * created where there is a query worth answering this way.
+   * compete with that, so this one names every entity it depends on (Antwork,
+   * the client, the platform) and uses no pronoun that points off-paragraph.
    */
-  answer?: string
+  answer: string
   /**
    * What the connector does NOT do, in the reader's own terms.
    *
-   * This is here for accuracy first and citability second. The cited sources on
-   * this SERP are outreach and analytics products; a page that lets a summariser
-   * infer Antwork does profile scraping or lead enrichment earns a citation it
-   * then fails, which is worse than no citation. Saying the boundary plainly is
-   * also the thing a summariser can quote to distinguish us from the others.
+   * Accuracy first and citability second. The sources cited on these SERPs are
+   * outreach and analytics products; a page that lets a summariser infer
+   * Antwork does profile scraping or lead enrichment earns a citation it then
+   * fails, which is worse than no citation.
    */
-  boundary?: string
+  boundary: string
   /**
-   * Platform-specific questions, spliced into the shared FAQ after the two
-   * openers. These are taken verbatim from the `people_also_ask` block on the
-   * SERP this page targets, because those are the sub-questions the overview
-   * decomposes the query into.
+   * "Is there a native <client> connector for <platform>?" answered for this
+   * pair. It is the objection every one of these SERPs raises, and the honest
+   * answer differs by client: OpenAI ships a LinkedIn app for ChatGPT that
+   * looks people up and does not post; Anthropic ships none.
    */
-  faq?: { question: string; answer: string }[]
+  native: string
   /**
-   * The roundup that compares this platform's MCP servers, linked under the
-   * boundary. Someone asking whether Claude can post here is often choosing
-   * between connectors, and the boundary just told them what this one won't do.
+   * Questions spliced into the shared FAQ after its opener. Taken from the
+   * `people_also_ask` block on the SERP this page targets (DataForSEO,
+   * 2026-09-28) where Google shows one; `chatgpt twitter` shows none, so that
+   * leaf asks the questions its related searches imply.
    */
-  compareLink?: { label: string; href: string }
+  faq: { question: string; answer: string }[]
+  /** ISO date the copy was last checked against the product. */
+  updated: string
 }
 
 export interface ClientAngle {
@@ -857,50 +892,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   linkedin: {
     en: {
       lede: 'LinkedIn is the one platform where the agent can also read and answer the comments, and the only one that takes a PDF as a post.',
-      answer:
-        `Yes. Claude can post to LinkedIn through Antwork, a Model Context Protocol (MCP) connector. ` +
-        `You paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
-        `OAuth screen, and from then on Claude drafts, schedules and publishes posts to your LinkedIn account ` +
-        `from inside the conversation. Antwork calls LinkedIn's official API with the scopes you granted, so ` +
-        `there is no API key to generate, no browser extension to install, and no logged-in browser session ` +
-        `being driven on your behalf.`,
-      boundary:
-        `Antwork is a publishing connector, not a prospecting one. It drafts, schedules and publishes posts, ` +
-        `reads the engagement on posts you own, and replies to comments underneath them. It does not search ` +
-        `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
       compareLink: {
         label: 'LinkedIn MCP servers compared: which post through the official API, and which drive your browser',
         href: '/compare/linkedin-mcp-servers',
       },
-      faq: [
-        {
-          question: 'Why does LinkedIn block Claude?',
-          answer:
-            `LinkedIn does not block Claude specifically. What it restricts is automated access to the site ` +
-            `itself: the LinkedIn User Agreement prohibits scraping and driving linkedin.com with bots, ` +
-            `extensions or browser automation, and that is what most Claude-to-LinkedIn setups are built on. ` +
-            `Antwork never touches the website. It calls LinkedIn's official API with a token you granted on ` +
-            `LinkedIn's own consent screen, so what LinkedIn sees is an authorized application using the ` +
-            `scopes you approved.`,
-        },
-        {
-          question: 'Why is the connector not found in Claude?',
-          answer:
-            `Almost always the plan. Custom connectors are a paid Claude feature, so on the free plan the Add ` +
-            `custom connector option is absent rather than broken. On Pro, Max, Team or Enterprise it sits ` +
-            `under Settings, then Connectors, then Add custom connector. If the dialog is there but Antwork's ` +
-            `tools never appear after you add it, the OAuth approval did not finish: open the connector again ` +
-            `and complete the browser consent screen.`,
-        },
-        {
-          question: 'Can Claude read my LinkedIn messages or other people\'s profiles?',
-          answer:
-            `No. Antwork requests only the scopes it needs to publish on your behalf and to read engagement on ` +
-            `your own posts. It never receives your LinkedIn password, it has no messaging scope so it cannot ` +
-            `open your inbox or your direct messages, and it cannot look up anyone else's profile. You can ` +
-            `revoke the connection from LinkedIn at any time and the token stops working immediately.`,
-        },
-      ],
       only: [
         {
           title: 'It can reply to comments',
@@ -928,51 +923,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'LinkedIn es la única plataforma donde el agente además puede leer y responder los comentarios, y la única que acepta un PDF como publicación.',
-      answer:
-        `Sí. Claude puede publicar en LinkedIn a través de Antwork, un conector sobre Model Context Protocol ` +
-        `(MCP). Pegas una URL en el diálogo Add custom connector de Claude, apruebas LinkedIn una vez en la ` +
-        `propia pantalla de OAuth de LinkedIn, y a partir de ahí Claude redacta, programa y publica en tu ` +
-        `cuenta de LinkedIn desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos ` +
-        `que concediste, así que no hay clave de API que generar, ni extensión de navegador que instalar, ni ` +
-        `una sesión abierta del navegador que alguien maneje por ti.`,
-      boundary:
-        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
-        `engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ` +
-        `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
       compareLink: {
         label: 'Servidores MCP de LinkedIn comparados: cuáles publican con la API oficial y cuáles controlan tu navegador',
         href: '/compare/linkedin-mcp-servers',
       },
-      faq: [
-        {
-          question: '¿Por qué LinkedIn bloquea a Claude?',
-          answer:
-            `LinkedIn no bloquea a Claude en particular. Lo que restringe es el acceso automatizado al propio ` +
-            `sitio: el Acuerdo de Usuario de LinkedIn prohíbe el scraping y manejar linkedin.com con bots, ` +
-            `extensiones o automatización del navegador, que es justo sobre lo que están construidos la ` +
-            `mayoría de montajes de Claude con LinkedIn. Antwork no toca la web. Llama a la API oficial de ` +
-            `LinkedIn con un token que concediste en la pantalla de consentimiento de LinkedIn, así que lo que ` +
-            `LinkedIn ve es una aplicación autorizada usando los permisos que aprobaste.`,
-        },
-        {
-          question: '¿Por qué no aparece el conector en Claude?',
-          answer:
-            `Casi siempre es el plan. Los conectores personalizados son una función de pago de Claude, así que ` +
-            `en el plan gratuito la opción Add custom connector no está, más que estar rota. En Pro, Max, Team ` +
-            `o Enterprise se encuentra en Settings, luego Connectors, luego Add custom connector. Si el diálogo ` +
-            `sí está pero las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
-            `llegó a completarse: abre el conector otra vez y termina la pantalla de consentimiento.`,
-        },
-        {
-          question: '¿Puede Claude leer mis mensajes de LinkedIn o los perfiles de otras personas?',
-          answer:
-            `No. Antwork pide solo los permisos que necesita para publicar en tu nombre y leer el engagement de ` +
-            `tus propias publicaciones. Nunca recibe tu contraseña de LinkedIn, no tiene permiso de mensajería ` +
-            `así que no puede abrir tu bandeja ni tus mensajes directos, y no puede consultar el perfil de ` +
-            `nadie más. Puedes revocar la conexión desde LinkedIn cuando quieras y el token deja de funcionar ` +
-            `al instante.`,
-        },
-      ],
       only: [
         {
           title: 'Puede responder comentarios',
@@ -1391,6 +1345,396 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
   },
+}
+
+/* -------------------------------------------------------------------------- */
+/* Leaf copy — what depends on both halves of a pair                          */
+/* -------------------------------------------------------------------------- */
+
+const LEAF_UPDATED = '2026-09-28'
+
+/**
+ * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
+ * `automation-pages.test.ts` fails if a leaf has no entry here, because a leaf
+ * without its own answer is exactly the thin page the 128 were.
+ */
+export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
+  'claude-desktop/linkedin': {
+    en: {
+      title: 'How to Connect LinkedIn to Claude (and Post From It) | Antwork',
+      description:
+        'Yes, Claude can post to LinkedIn. Antwork is a Claude connector for LinkedIn: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes from the chat. No API key, no browser extension.',
+      h1: ['Connect LinkedIn to', 'Claude', 'and post from the chat'],
+      answer:
+        `Yes. Claude can post to LinkedIn through Antwork, a Model Context Protocol (MCP) connector. ` +
+        `You paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
+        `OAuth screen, and from then on Claude drafts, schedules and publishes posts to your LinkedIn account ` +
+        `from inside the conversation. Antwork calls LinkedIn's official API with the scopes you granted, so ` +
+        `there is no API key to generate, no browser extension to install, and no logged-in browser session ` +
+        `being driven on your behalf.`,
+      boundary:
+        `Antwork is a publishing connector, not a prospecting one. It drafts, schedules and publishes posts, ` +
+        `reads the engagement on posts you own, and replies to comments underneath them. It does not search ` +
+        `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
+      native:
+        'Anthropic does not publish a first-party LinkedIn connector, but Claude supports custom connectors over MCP and Antwork is one. You add it from Claude\'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.',
+      faq: [
+        {
+          question: 'How do I give Claude access to my LinkedIn profile?',
+          answer:
+            'Through a connector, never a password. Add Antwork as a custom connector in Claude (Settings, then Connectors, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
+        },
+        {
+          question: 'Why does LinkedIn block Claude?',
+          answer:
+            `LinkedIn does not block Claude specifically. What it restricts is automated access to the site ` +
+            `itself: the LinkedIn User Agreement prohibits scraping and driving linkedin.com with bots, ` +
+            `extensions or browser automation, and that is what most Claude-to-LinkedIn setups are built on. ` +
+            `Antwork never touches the website. It calls LinkedIn's official API with a token you granted on ` +
+            `LinkedIn's own consent screen, so what LinkedIn sees is an authorized application using the ` +
+            `scopes you approved.`,
+        },
+        {
+          question: 'Why is the connector not found in Claude?',
+          answer:
+            `Almost always the plan. Custom connectors are a paid Claude feature, so on the free plan the Add ` +
+            `custom connector option is absent rather than broken. On Pro, Max, Team or Enterprise it sits ` +
+            `under Settings, then Connectors, then Add custom connector. If the dialog is there but Antwork's ` +
+            `tools never appear after you add it, the OAuth approval did not finish: open the connector again ` +
+            `and complete the browser consent screen.`,
+        },
+        {
+          question: 'Can Claude read my LinkedIn messages or other people\'s profiles?',
+          answer:
+            `No. Antwork requests only the scopes it needs to publish on your behalf and to read engagement on ` +
+            `your own posts. It never receives your LinkedIn password, it has no messaging scope so it cannot ` +
+            `open your inbox or your direct messages, and it cannot look up anyone else's profile. You can ` +
+            `revoke the connection from LinkedIn at any time and the token stops working immediately.`,
+        },
+    
+      ],
+      updated: LEAF_UPDATED,
+    },
+    es: {
+      title: 'Cómo conectar LinkedIn con Claude (y publicar desde el chat) | Antwork',
+      description:
+        'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de Claude para LinkedIn: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
+      h1: ['Conecta LinkedIn con', 'Claude', 'y publica desde el chat'],
+      answer:
+        `Sí. Claude puede publicar en LinkedIn a través de Antwork, un conector sobre Model Context Protocol ` +
+        `(MCP). Pegas una URL en el diálogo Add custom connector de Claude, apruebas LinkedIn una vez en la ` +
+        `propia pantalla de OAuth de LinkedIn, y a partir de ahí Claude redacta, programa y publica en tu ` +
+        `cuenta de LinkedIn desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos ` +
+        `que concediste, así que no hay clave de API que generar, ni extensión de navegador que instalar, ni ` +
+        `una sesión abierta del navegador que alguien maneje por ti.`,
+      boundary:
+        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
+        `engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ` +
+        `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
+      native:
+        'Anthropic no publica un conector propio de LinkedIn, pero Claude admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de Claude y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.',
+      faq: [
+        {
+          question: '¿Cómo le doy a Claude acceso a mi perfil de LinkedIn?',
+          answer:
+            'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Settings, luego Connectors, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
+        },
+        {
+          question: '¿Por qué LinkedIn bloquea a Claude?',
+          answer:
+            `LinkedIn no bloquea a Claude en particular. Lo que restringe es el acceso automatizado al propio ` +
+            `sitio: el Acuerdo de Usuario de LinkedIn prohíbe el scraping y manejar linkedin.com con bots, ` +
+            `extensiones o automatización del navegador, que es justo sobre lo que están construidos la ` +
+            `mayoría de montajes de Claude con LinkedIn. Antwork no toca la web. Llama a la API oficial de ` +
+            `LinkedIn con un token que concediste en la pantalla de consentimiento de LinkedIn, así que lo que ` +
+            `LinkedIn ve es una aplicación autorizada usando los permisos que aprobaste.`,
+        },
+        {
+          question: '¿Por qué no aparece el conector en Claude?',
+          answer:
+            `Casi siempre es el plan. Los conectores personalizados son una función de pago de Claude, así que ` +
+            `en el plan gratuito la opción Add custom connector no está, más que estar rota. En Pro, Max, Team ` +
+            `o Enterprise se encuentra en Settings, luego Connectors, luego Add custom connector. Si el diálogo ` +
+            `sí está pero las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
+            `llegó a completarse: abre el conector otra vez y termina la pantalla de consentimiento.`,
+        },
+        {
+          question: '¿Puede Claude leer mis mensajes de LinkedIn o los perfiles de otras personas?',
+          answer:
+            `No. Antwork pide solo los permisos que necesita para publicar en tu nombre y leer el engagement de ` +
+            `tus propias publicaciones. Nunca recibe tu contraseña de LinkedIn, no tiene permiso de mensajería ` +
+            `así que no puede abrir tu bandeja ni tus mensajes directos, y no puede consultar el perfil de ` +
+            `nadie más. Puedes revocar la conexión desde LinkedIn cuando quieras y el token deja de funcionar ` +
+            `al instante.`,
+        },
+    
+      ],
+      updated: LEAF_UPDATED,
+    },
+  },
+  'claude-desktop/instagram': {
+    en: {
+      title: 'Claude Instagram Connector: Post to Instagram From Claude | Antwork',
+      description:
+        'Yes, Claude can post to Instagram. Antwork connects Claude to your Instagram professional account over OAuth, so Claude writes captions, schedules and publishes from the chat. No API key, no browser extension.',
+      h1: ['Post to Instagram from', 'Claude', ''],
+      answer:
+        'Yes. Claude can post to Instagram through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen, and from then on Claude writes captions, schedules and publishes posts, carousels and Reels from inside the conversation. Antwork uses Instagram\'s official publishing API with the permissions you granted, so there is no password to share, no API key to paste and no browser extension driving your logged-in Instagram.',
+      boundary:
+        'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
+      native:
+        'Claude does not post to Instagram on its own, and Anthropic does not ship an Instagram connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no browser extension and no API key.',
+      faq: [
+        {
+          question: 'Can Claude AI access Instagram?',
+          answer:
+            'Not on its own. Claude has no built-in Instagram access; it reaches Instagram through a connector you add. With Antwork connected, Claude can publish to your Instagram professional account and read how your own posts performed. It cannot browse Instagram, see other accounts or open your direct messages.',
+        },
+        {
+          question: 'How do I set up Claude for Instagram?',
+          answer:
+            'Add Antwork as a custom connector in Claude (Settings, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on. Custom connectors are a paid Claude feature.',
+        },
+        {
+          question: 'Can Claude post to social media?',
+          answer:
+            'Yes, through a connector. With Antwork, Claude publishes to Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook and Pinterest from the same conversation, each account connected once over that platform\'s own OAuth. Drafting and publishing are separate steps, so nothing goes out until you say so.',
+        },
+        {
+          question: 'Can I connect a personal Instagram account?',
+          answer:
+            'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+    es: {
+      title: 'Conector de Instagram para Claude: publica en Instagram desde Claude | Antwork',
+      description:
+        'Sí, Claude puede publicar en Instagram. Antwork conecta Claude con tu cuenta profesional de Instagram por OAuth, así que Claude escribe pies de foto, programa y publica desde el chat. Sin clave de API ni extensión.',
+      h1: ['Publica en Instagram desde', 'Claude', ''],
+      answer:
+        'Sí. Claude puede publicar en Instagram a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram, y a partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles y Reels desde la conversación. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Instagram.',
+      boundary:
+        'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
+      native:
+        'Claude no publica en Instagram por sí solo, y Anthropic no ofrece un conector de Instagram. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin extensión de navegador ni clave de API.',
+      faq: [
+        {
+          question: '¿Puede Claude acceder a Instagram?',
+          answer:
+            'Por sí solo, no. Claude no trae acceso a Instagram; llega a través de un conector que añades tú. Con Antwork conectado, Claude puede publicar en tu cuenta profesional de Instagram y leer cómo rindieron tus propias publicaciones. No puede navegar por Instagram, ver otras cuentas ni abrir tus mensajes directos.',
+        },
+        {
+          question: '¿Cómo configuro Claude para Instagram?',
+          answer:
+            'Añade Antwork como conector personalizado en Claude (Settings, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. Los conectores personalizados son una función de pago de Claude.',
+        },
+        {
+          question: '¿Puede Claude publicar en redes sociales?',
+          answer:
+            'Sí, mediante un conector. Con Antwork, Claude publica en Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook y Pinterest desde la misma conversación, con cada cuenta conectada una vez por el OAuth de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.',
+        },
+        {
+          question: '¿Puedo conectar una cuenta personal de Instagram?',
+          answer:
+            'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+  },
+  'chatgpt/linkedin': {
+    en: {
+      title: 'ChatGPT LinkedIn Integration: Post to LinkedIn From ChatGPT | Antwork',
+      description:
+        'Yes, ChatGPT can post to LinkedIn. Add Antwork as an app in ChatGPT\'s Developer mode, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
+      h1: ['Post to LinkedIn from', 'ChatGPT', ''],
+      answer:
+        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
+      boundary:
+        'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, reads the engagement on posts you own, and replies to comments underneath them. It does not look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
+      native:
+        'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT can add other apps over MCP in Developer mode, and Antwork is one built for posting: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+      faq: [
+        {
+          question: 'Can I use ChatGPT for LinkedIn?',
+          answer:
+            'Yes, for writing and, with an app connected, for posting. On its own ChatGPT drafts a post you then copy into LinkedIn yourself. With Antwork connected it reads your recent LinkedIn posts, writes in that voice, and schedules or publishes the result to your account, so nothing is pasted by hand.',
+        },
+        {
+          question: 'Does ChatGPT have access to LinkedIn profiles?',
+          answer:
+            'Not by default. OpenAI\'s LinkedIn app looks up professional details when you ask it to. Antwork does something different: it acts only on the LinkedIn account you connect, publishing posts and reading the engagement on them. It cannot look up other people\'s profiles or read your messages.',
+        },
+        {
+          question: 'How do I give my LinkedIn profile to ChatGPT?',
+          answer:
+            'Connect it rather than paste it. Turn on Developer mode (Settings, then Security and login), create an app in Plugins with Antwork\'s server URL, sign in to Antwork, then ask ChatGPT to connect LinkedIn. LinkedIn\'s own consent screen opens, and once you approve it ChatGPT can post to that profile. You can revoke the connection from LinkedIn at any time.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+    es: {
+      title: 'ChatGPT y LinkedIn: publica en LinkedIn desde ChatGPT | Antwork',
+      description:
+        'Sí, ChatGPT puede publicar en LinkedIn. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
+      h1: ['Publica en LinkedIn desde', 'ChatGPT', ''],
+      answer:
+        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
+      boundary:
+        'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, lee el engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
+      native:
+        'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. ChatGPT puede añadir otras apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+      faq: [
+        {
+          question: '¿Puedo usar ChatGPT para LinkedIn?',
+          answer:
+            'Sí, para escribir y, con una app conectada, para publicar. Por sí solo ChatGPT redacta un post que luego copias tú en LinkedIn. Con Antwork conectado lee tus publicaciones recientes de LinkedIn, escribe con esa voz y programa o publica el resultado en tu cuenta, sin pegar nada a mano.',
+        },
+        {
+          question: '¿Tiene ChatGPT acceso a los perfiles de LinkedIn?',
+          answer:
+            'No por defecto. La app de LinkedIn de OpenAI consulta datos profesionales cuando se lo pides. Antwork hace algo distinto: actúa solo sobre la cuenta de LinkedIn que conectas, publicando y leyendo el engagement de esas publicaciones. No puede consultar perfiles de otras personas ni leer tus mensajes.',
+        },
+        {
+          question: '¿Cómo le doy mi perfil de LinkedIn a ChatGPT?',
+          answer:
+            'Conéctalo en vez de pegarlo. Activa el Modo Desarrollador (Ajustes, luego Seguridad e inicio de sesión), crea una app en Plugins con la URL del servidor de Antwork, inicia sesión en Antwork y pídele a ChatGPT que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn y, al aprobarla, ChatGPT puede publicar en ese perfil. Puedes revocar la conexión desde LinkedIn cuando quieras.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+  },
+  'chatgpt/instagram': {
+    en: {
+      title: 'Connect ChatGPT to Instagram and Post From the Chat | Antwork',
+      description:
+        'Yes, ChatGPT can post to Instagram. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Instagram professional account over OAuth, and ChatGPT writes captions, schedules and publishes. No API key.',
+      h1: ['Connect', 'ChatGPT', 'to Instagram and post from the chat'],
+      answer:
+        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension.',
+      boundary:
+        'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
+      native:
+        'ChatGPT does not post to Instagram on its own. It can add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+      faq: [
+        {
+          question: 'How do I connect ChatGPT with Instagram?',
+          answer:
+            'Turn on Developer mode in ChatGPT (Settings, then Security and login), open Plugins, press + and create an app with Antwork\'s server URL, then sign in to Antwork. Ask ChatGPT to connect Instagram and approve Instagram\'s login screen with your Business or Creator account. There is no API key at any point.',
+        },
+        {
+          question: 'Can ChatGPT post on Instagram for me?',
+          answer:
+            'Yes, when you ask it to. ChatGPT saves each post as a draft in Antwork first, shows it to you, and only schedules or publishes when you say so. ChatGPT also asks for your permission before an app writes anything.',
+        },
+        {
+          question: 'Can I connect a personal Instagram account?',
+          answer:
+            'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+    es: {
+      title: 'Conecta ChatGPT con Instagram y publica desde el chat | Antwork',
+      description:
+        'Sí, ChatGPT puede publicar en Instagram. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tu cuenta profesional de Instagram por OAuth y ChatGPT escribe, programa y publica. Sin clave de API.',
+      h1: ['Conecta', 'ChatGPT', 'con Instagram y publica desde el chat'],
+      answer:
+        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador.',
+      boundary:
+        'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
+      native:
+        'ChatGPT no publica en Instagram por sí solo. Puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+      faq: [
+        {
+          question: '¿Cómo conecto ChatGPT con Instagram?',
+          answer:
+            'Activa el Modo Desarrollador en ChatGPT (Ajustes, luego Seguridad e inicio de sesión), abre Plugins, pulsa + y crea una app con la URL del servidor de Antwork; después inicia sesión en Antwork. Pídele a ChatGPT que conecte Instagram y aprueba la pantalla de inicio de sesión de Instagram con tu cuenta de Empresa o Creador. En ningún momento hay una clave de API.',
+        },
+        {
+          question: '¿Puede ChatGPT publicar en Instagram por mí?',
+          answer:
+            'Sí, cuando se lo pides. ChatGPT guarda antes cada publicación como borrador en Antwork, te la enseña y solo la programa o publica cuando lo dices. Además, ChatGPT te pide permiso antes de que una app escriba nada.',
+        },
+        {
+          question: '¿Puedo conectar una cuenta personal de Instagram?',
+          answer:
+            'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+  },
+  'chatgpt/x': {
+    en: {
+      title: 'Post to X (Twitter) From ChatGPT | Antwork',
+      description:
+        'Yes, ChatGPT can post to X. Add Antwork as an app in ChatGPT\'s Developer mode, approve X once over OAuth, and ChatGPT drafts, schedules and publishes posts from the chat, counted the way X counts them. No API key.',
+      h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
+      answer:
+        'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
+      boundary:
+        'Antwork publishes and schedules to your own X account and reads the engagement on your own posts. It does not follow, like, repost or reply on your behalf, read your direct messages, or search and scrape other accounts.',
+      native:
+        'ChatGPT does not post to X on its own. It can add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+      faq: [
+        {
+          question: 'Can ChatGPT post to X (Twitter) automatically?',
+          answer:
+            'It publishes when you ask it to, and it can schedule posts for later. Each post is saved as a draft first and nothing goes out until you confirm, so it is automatic in the sense of no copying and pasting, not in the sense of posting unsupervised.',
+        },
+        {
+          question: 'Is there a ChatGPT app for X?',
+          answer:
+            'ChatGPT has no built-in way to post to X. Antwork adds one as an MCP app in Developer mode, using X\'s official API and a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
+        },
+        {
+          question: 'Will ChatGPT get the X character count right?',
+          answer:
+            'Yes, because Antwork checks it rather than ChatGPT guessing. X weighs characters instead of counting them: links count as a fixed length however long they are, and characters outside the Latin range count double. Antwork counts the way X\'s server does, so a draft that fits is a draft that posts.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+    es: {
+      title: 'Publica en X (Twitter) desde ChatGPT | Antwork',
+      description:
+        'Sí, ChatGPT puede publicar en X. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba X una vez por OAuth y ChatGPT redacta, programa y publica desde el chat, contando como cuenta X. Sin clave de API.',
+      h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
+      answer:
+        'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
+      boundary:
+        'Antwork publica y programa en tu propia cuenta de X y lee el engagement de tus propias publicaciones. No sigue, no da me gusta, no republica ni responde en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
+      native:
+        'ChatGPT no publica en X por sí solo. Puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+      faq: [
+        {
+          question: '¿Puede ChatGPT publicar en X (Twitter) automáticamente?',
+          answer:
+            'Publica cuando se lo pides y puede programar publicaciones para más tarde. Cada publicación se guarda antes como borrador y nada sale hasta que lo confirmas, así que es automático en el sentido de no copiar y pegar, no en el de publicar sin supervisión.',
+        },
+        {
+          question: '¿Hay una app de ChatGPT para X?',
+          answer:
+            'ChatGPT no trae una forma de publicar en X. Antwork la añade como app MCP en el Modo Desarrollador, usando la API oficial de X y un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
+        },
+        {
+          question: '¿Contará bien ChatGPT los caracteres de X?',
+          answer:
+            'Sí, porque lo comprueba Antwork en vez de que ChatGPT lo adivine. X pondera los caracteres en lugar de contarlos: los enlaces cuentan una longitud fija sea cual sea su tamaño y los caracteres fuera del alfabeto latino cuentan doble. Antwork cuenta como el servidor de X, así que un borrador que cabe es un borrador que se publica.',
+        },
+      ],
+      updated: LEAF_UPDATED,
+    },
+  },
+}
+
+/** The leaf copy for a pair, or undefined when the pair has no page. */
+export function leafAngle(client: string, platform: string, locale: AutomationLocale): LeafAngle | undefined {
+  return LEAF_ANGLE[`${client}/${platform}`]?.[locale]
 }
 
 /* -------------------------------------------------------------------------- */

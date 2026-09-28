@@ -7479,7 +7479,8 @@
         "solutions": "Para quién es",
         "platforms": "Plataformas",
         "agents": "Agentes",
-        "company": "Empresa"
+        "company": "Empresa",
+        "guides": "Guías"
       },
       "links": {
         "about": "Sobre mí",
@@ -7521,7 +7522,14 @@
           "fontGenerator": "Generador de fuentes",
           "imageSizeGuide": "Guía de tamaños de imagen"
         },
-        "freeTools": "Herramientas gratis"
+        "freeTools": "Herramientas gratis",
+        "guides": {
+          "claudeLinkedin": "Conecta LinkedIn con Claude",
+          "claudeInstagram": "Conector de Instagram para Claude",
+          "chatgptLinkedin": "Publica en LinkedIn desde ChatGPT",
+          "chatgptInstagram": "Publica en Instagram desde ChatGPT",
+          "chatgptX": "Publica en X desde ChatGPT"
+        }
       },
       "tagline": "Redes sociales, dentro de tu IA.",
       "copyright": "© 2026 Antwork by Polynode Technologies",

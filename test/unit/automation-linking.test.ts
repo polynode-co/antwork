@@ -3,6 +3,7 @@ import { join } from 'path'
 import {
   AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
+  LEAF_ANGLE,
   automationClients,
   automationClientsForPlatform,
   automationPlatformsForClient,
@@ -30,6 +31,7 @@ const INDEX_ROUTE = join(root, 'src/app/[locale]/(public)/automate/page.tsx')
 const HUB_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/page.tsx')
 const LEAF_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/[platform]/page.tsx')
 const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
+const NEXT_CONFIG = join(root, 'next.config.mjs')
 const SOCIALS_TEMPLATE = join(root, 'src/components/socials/social-page-template.tsx')
 const SITEMAP_CONFIG = join(root, 'next-sitemap.config.js')
 const SOCIALS_HUB = join(root, 'src/components/socials/socials-hub-page.tsx')
@@ -263,6 +265,80 @@ describe('/automate link graph', () => {
         const src = read(route)
         expect(src).toContain("href: '/automate'")
         expect(src).toContain("href: '/socials'")
+      }
+    })
+  })
+
+  /**
+   * The leaves are the pages with copy of their own, so three things
+   * must hold for every one of them, and each has already gone wrong once in
+   * this cluster's history:
+   *
+   * - it says something of its own (a leaf without copy is one of the 128),
+   * - it is linked sitewide by the query it answers, and
+   * - no retired-pair redirect catches it. Redirects run before routing, so a
+   *   pair that gains a page but stays in its redirect group is unreachable
+   *   while every test that renders the page still passes. That is exactly
+   *   what adding the three ChatGPT leaves would have done.
+   */
+  describe('every leaf', () => {
+    it('has its own copy in both locales', () => {
+      for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
+        const entry = LEAF_ANGLE[`${client}/${platform}`]
+        expect(entry).toBeDefined()
+        for (const l of ['en', 'es'] as const) {
+          expect(entry[l].answer.length).toBeGreaterThan(200)
+          expect(entry[l].faq.length).toBeGreaterThan(0)
+          expect(entry[l].title).toContain('Antwork')
+        }
+      }
+    })
+
+    it('has no copy entry without a page', () => {
+      for (const key of Object.keys(LEAF_ANGLE)) {
+        const [client, platform] = key.split('/')
+        expect(hasAutomationLeafPage(client, platform)).toBe(true)
+      }
+    })
+
+    it('is linked from the footer', () => {
+      const footer = read(FOOTER)
+      for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
+        expect(footer).toContain(`href: '/automate/${client}/${platform}'`)
+      }
+    })
+
+    // Evaluates the literal `source` patterns in next.config.mjs rather than
+    // importing it, in the same spirit as the sitemap parse below: the config
+    // is ESM with build-time side effects, and what matters is the patterns.
+    const pairRedirects = () => {
+      const cfg = read(NEXT_CONFIG)
+      return [...cfg.matchAll(/source:\s*'(\/automate\/[^']*:platform\([^']*)',\s*destination:\s*'[^']*',\s*permanent:\s*(true|false)/g)].map(
+        (m) => ({
+          pattern: new RegExp(
+            '^' + m[1].replace(/:[a-z]+\(([^)]*)\)/g, '($1)').replace(/\//g, '\\/') + '$'
+          ),
+          permanent: m[2] === 'true',
+        })
+      )
+    }
+
+    it('is not caught by a retired-pair redirect', () => {
+      const redirects = pairRedirects()
+      expect(redirects.length).toBeGreaterThan(0)
+      for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
+        const url = `/automate/${client}/${platform}`
+        expect(redirects.filter((r) => r.pattern.test(url))).toEqual([])
+      }
+    })
+
+    it('leaves every other pair redirected, permanently', () => {
+      const redirects = pairRedirects()
+      for (const { client, platform } of AUTOMATION_MATRIX) {
+        if (hasAutomationLeafPage(client, platform)) continue
+        const hits = redirects.filter((r) => r.pattern.test(`/automate/${client}/${platform}`))
+        expect(hits.length).toBe(1)
+        expect(hits[0].permanent).toBe(true)
       }
     })
   })

@@ -118,6 +118,22 @@ export function LandingFooter() {
         { label: t('links.solutions.contentCreators'), href: '/solutions/content-creators' },
       ],
     },
+    // The five `/automate` leaves, by the query each one answers. Sitewide on
+    // purpose: these are the pages with measured search demand behind them
+    // (AUTOMATION_LEAF_PAGES), and a footer link with the query as its anchor
+    // is the strongest internal signal this site can give them. Hardcoded for
+    // the same bundle reason as the agent chips; automation-linking.test.ts
+    // fails if this list and the leaf list drift apart.
+    {
+      title: t('sections.guides'),
+      links: [
+        { label: t('links.guides.claudeLinkedin'), href: '/automate/claude-desktop/linkedin' },
+        { label: t('links.guides.claudeInstagram'), href: '/automate/claude-desktop/instagram' },
+        { label: t('links.guides.chatgptLinkedin'), href: '/automate/chatgpt/linkedin' },
+        { label: t('links.guides.chatgptInstagram'), href: '/automate/chatgpt/instagram' },
+        { label: t('links.guides.chatgptX'), href: '/automate/chatgpt/x' },
+      ],
+    },
     {
       title: t('sections.company'),
       links: [
@@ -187,7 +203,7 @@ export function LandingFooter() {
             </span>
           </div>
 
-          <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-10">
+          <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
             {navCols.map((col) => (
               <div key={col.title} className="flex flex-col gap-[13px] items-start">
                 <span className={SECTION_HEAD}>{col.title}</span>

@@ -38,6 +38,7 @@ import {
   walkthroughVideoStructuredData,
 } from '@/components/video/walkthrough-video'
 import { SyncedStepsGuide } from '@/components/video/synced-steps-guide'
+import { GUIDE_LABELS } from '@/components/automate/guide-labels'
 import { faqStructuredData } from '@/lib/seo'
 
 export const revalidate = 3600
@@ -197,14 +198,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             steps={clientAngle.guideSteps}
             locale={l}
             copyValue={ANTWORK_MCP_URL}
-            labels={{
-              follow: t.guideFollow,
-              pictureInPicture: t.guidePip,
-              captions: t.guideCaptions,
-              copy: t.guideCopy,
-              copied: t.guideCopied,
-              seekTo: t.guideSeekTo,
-            }}
+            labels={GUIDE_LABELS[l]}
           />
         </Section>
       ) : (
@@ -404,12 +398,6 @@ const LABELS = {
       'The tools answer but report no accounts — the workspace exists, but no social account is connected to it yet. Connect one in the Antwork web app first.',
     keepGoing: 'Keep going',
     videoTitle: (c: string) => `Watch it in ${c}`,
-    guideFollow: 'Steps follow the video',
-    guidePip: 'Keep playing in a floating window',
-    guideCaptions: 'Captions',
-    guideCopy: 'Copy',
-    guideCopied: 'Copied',
-    guideSeekTo: 'Play "{step}" from {time}',
     faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkClientDocs: 'MCP server reference',
@@ -451,12 +439,6 @@ const LABELS = {
       'Las tools responden pero dicen que no hay cuentas — el espacio de trabajo existe, pero todavía no tiene ninguna cuenta social conectada. Conecta una en la aplicación web de Antwork.',
     keepGoing: 'Sigue',
     videoTitle: (c: string) => `Míralo en ${c}`,
-    guideFollow: 'Los pasos siguen al vídeo',
-    guidePip: 'Seguir viéndolo en una ventana flotante',
-    guideCaptions: 'Subtítulos',
-    guideCopy: 'Copiar',
-    guideCopied: 'Copiado',
-    guideSeekTo: 'Reproducir «{step}» desde {time}',
     faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkClientDocs: 'Referencia del servidor MCP',

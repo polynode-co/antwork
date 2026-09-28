@@ -7479,7 +7479,8 @@
         "solutions": "Who it's for",
         "platforms": "Platforms",
         "agents": "Agents",
-        "company": "Company"
+        "company": "Company",
+        "guides": "Guides"
       },
       "links": {
         "about": "About",
@@ -7521,7 +7522,14 @@
           "fontGenerator": "Font generator",
           "imageSizeGuide": "Image size guide"
         },
-        "freeTools": "Free tools"
+        "freeTools": "Free tools",
+        "guides": {
+          "claudeLinkedin": "Connect LinkedIn to Claude",
+          "claudeInstagram": "Claude Instagram connector",
+          "chatgptLinkedin": "Post to LinkedIn from ChatGPT",
+          "chatgptInstagram": "Post to Instagram from ChatGPT",
+          "chatgptX": "Post to X from ChatGPT"
+        }
       },
       "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
