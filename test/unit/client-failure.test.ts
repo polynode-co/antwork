@@ -123,6 +123,17 @@ describe('classifyClientFailure', () => {
         expect(classifyClientFailure({ code }).report).toBe(false)
       }
     )
+
+    it.each(['auth/network-request-failed', 'auth/timeout'])(
+      'does not report %s — the ID-token refresh never reached the network',
+      (code) => {
+        // A sleeping laptop raises these on every refresh it misses.
+        const failure = classifyClientFailure({ code, message: `Firebase: Error (${code}).` })
+
+        expect(failure.report).toBe(false)
+        expect(['network', 'offline', 'network_hidden']).toContain(failure.reason)
+      }
+    )
   })
 
   it('reports an unexplained throw from our own client code', () => {

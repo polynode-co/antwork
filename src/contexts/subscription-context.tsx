@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { reportClientFailure } from '@/lib/client-failure';
+import { startBackgroundPoller, type PollOutcome } from '@/lib/background-poller';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
@@ -166,17 +167,20 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
   // Ref mirror of lastFetched for the interval to read without causing effect re-runs
   const lastFetchedRef = useRef(lastFetched);
   lastFetchedRef.current = lastFetched;
+  // Consecutive failed fetches. Only the first of a streak is reported: a tab
+  // left open on a sleeping laptop used to file one failure a minute for an hour.
+  const failureStreakRef = useRef(0);
 
   // Fetch subscription from API — stable callback (no deps on user)
-  const fetchSubscription = useCallback(async (showLoading = true): Promise<void> => {
+  const fetchSubscription = useCallback(async (showLoading = true): Promise<PollOutcome> => {
     const currentUser = userRef.current;
-    if (!currentUser) return;
+    if (!currentUser) return 'skipped';
     // Allow OAuth users (Google, GitHub) even if emailVerified is false
     const isOAuthUser = currentUser.providerData.some(
       (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
     );
-    if (!currentUser.emailVerified && !isOAuthUser) return;
-    if (fetchingRef.current) return; // Prevent concurrent fetches
+    if (!currentUser.emailVerified && !isOAuthUser) return 'skipped';
+    if (fetchingRef.current) return 'skipped'; // Prevent concurrent fetches
 
     fetchingRef.current = true;
 
@@ -208,12 +212,18 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       if (parsedSubscription && currentUser.uid) {
         setSessionCache(currentUser.uid, parsedSubscription);
       }
+      failureStreakRef.current = 0;
+      return 'ok';
     } catch (err) {
       // The UI shows "Failed to load subscription data", which tells the user
       // something broke but tells us nothing about what — and this gates every
       // paid feature in the app.
-      reportClientFailure(err, 'subscription_context.load');
+      if (failureStreakRef.current === 0) {
+        reportClientFailure(err, 'subscription_context.load');
+      }
+      failureStreakRef.current += 1;
       setError('Failed to load subscription data');
+      return 'failed';
     } finally {
       setLoading(false);
       fetchingRef.current = false;
@@ -270,20 +280,24 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
     }
   }, [userId, fetchSubscription]);
 
-  // Effect: Background refresh when cache is stale (every 60s check, 5 min staleness)
+  // Effect: Background refresh when cache is stale (60s check, 5 min staleness).
+  // Paused while the tab is hidden or offline, backs off on failure, and runs
+  // once straight away when the user comes back.
   useEffect(() => {
     if (!userId || !initialFetchDone.current) return;
 
-    const interval = setInterval(() => {
-      if (fetchingRef.current) return;
-      const lf = lastFetchedRef.current;
-      const isStale = !lf || Date.now() - lf > CACHE_DURATION_MS;
-      if (isStale) {
-        fetchSubscription(false);
-      }
-    }, 60000); // Check every minute
+    const poller = startBackgroundPoller({
+      intervalMs: 60_000,
+      maxIntervalMs: 15 * 60_000,
+      run: async () => {
+        if (fetchingRef.current) return 'skipped';
+        const lf = lastFetchedRef.current;
+        const isStale = !lf || Date.now() - lf > CACHE_DURATION_MS;
+        return isStale ? fetchSubscription(false) : 'skipped';
+      },
+    });
 
-    return () => clearInterval(interval);
+    return () => poller.stop();
   }, [userId, fetchSubscription]);
 
   const value: SubscriptionContextType = {

@@ -125,6 +125,16 @@ function firebaseCode(error: unknown): string | undefined {
   return code.includes('/') ? code.slice(code.indexOf('/') + 1) : code
 }
 
+/**
+ * Firebase codes that are the network itself failing, not a verdict.
+ *
+ * `auth/network-request-failed` is what `getIdToken()` throws when the cached
+ * ID token has expired and the refresh cannot reach Google — a sleeping laptop
+ * an hour after the lid closed. Falling through to `report: true` filed one
+ * `$exception` a minute from an idle tab. Same class as a failed fetch.
+ */
+const NETWORK_FIREBASE_CODES = new Set(['network-request-failed', 'timeout'])
+
 /** True for the browser's "the request never happened" shapes. */
 function isNetworkFailure(error: unknown): boolean {
   if (error instanceof TypeError && /fetch|network/i.test(error.message)) return true
@@ -178,6 +188,9 @@ export function classifyClientFailure(error: unknown): ClientFailure {
 
   const code = firebaseCode(error)
   if (code) {
+    if (NETWORK_FIREBASE_CODES.has(code)) {
+      return { reason: unattendedReason() ?? 'network', report: false }
+    }
     if (ENVIRONMENT_FIREBASE_CODES.has(code)) {
       return { reason: code, report: false }
     }
