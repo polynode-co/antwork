@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   MAX_WARNING_SWEEPS,
+  deadConnectionFacts,
   shouldWarnAboutDeadConnection,
   isTerminallyQuiet,
 } from '@/lib/socials/reconnect-warning';
@@ -113,3 +114,33 @@ describe('the health-check cron gates both user-must-reconnect emits', () => {
     expect(CODE).not.toMatch(/isActive:\s*false/);
   });
 });
+
+describe('deadConnectionFacts', () => {
+  // 2026-09-28: a 2.5-day-old Pinterest account whose grant Pinterest had
+  // revoked was emailed "expires in 28 days". The workflow branches on
+  // `days_left > 0`, so a rejected token must never carry a positive count.
+  it('reports a rejected token as already dead', () => {
+    expect(deadConnectionFacts(28, 'expiring_soon', true)).toEqual({
+      days_left: 0,
+      health: 'needs_reconnection',
+    })
+  })
+
+  it('keeps a negative count for a token that died long ago', () => {
+    expect(deadConnectionFacts(-162, 'expired', true)).toEqual({
+      days_left: -162,
+      health: 'needs_reconnection',
+    })
+  })
+
+  it('treats an unknown expiry on a rejected token as dead', () => {
+    expect(deadConnectionFacts(null, 'needs_reconnection', true).days_left).toBe(0)
+  })
+
+  it('leaves a still-valid token that cannot be renewed with its real countdown', () => {
+    expect(deadConnectionFacts(7, 'expiring_soon', false)).toEqual({
+      days_left: 7,
+      health: 'expiring_soon',
+    })
+  })
+})

@@ -157,7 +157,9 @@ describe('an account only the user can fix produces a signal', () => {
 
   it('carries the owner and the runway', () => {
     expect(CRON).toContain('account.ownerId');
-    expect(CRON).toContain('days_left: daysLeft');
+    // The dead-connection sites route the runway through `deadConnectionFacts`,
+    // which zeroes it once the platform has rejected the token.
+    expect(CRON).toMatch(/deadConnectionFacts\(daysLeft,/);
   });
 
   it('no longer claims to notify users itself', () => {

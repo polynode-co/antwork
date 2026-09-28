@@ -71,3 +71,31 @@ export function shouldWarnAboutDeadConnection(sweeps: number): boolean {
 export function isTerminallyQuiet(sweeps: number | undefined): boolean {
   return (sweeps ?? 0) > MAX_WARNING_SWEEPS;
 }
+
+/**
+ * What the reconnect warning says about a connection the platform has refused.
+ *
+ * `daysLeft` is read from `expiresAt`, which is when the token WOULD have
+ * expired. Once the platform rejects it — a revoked grant, a changed password —
+ * that date is fiction. On 2026-09-28 a Pinterest account two and a half days
+ * old failed validation, had its refresh refused with `code: 283`, and the
+ * email still told its owner the connection "expires in 28 days" while every
+ * post to it was already failing. The workflow picks "expires in N days" over
+ * "has expired" on `days_left > 0`, so the emit has to say 0.
+ *
+ * `rejected` is true when the platform itself turned the token down: the
+ * validation call failed, or a refresh was attempted and refused. A token that
+ * still validates but cannot be renewed (Facebook, the last month of a
+ * LinkedIn year) keeps its real countdown — that is the warning working.
+ */
+export function deadConnectionFacts(
+  daysLeft: number | null,
+  health: string,
+  rejected: boolean
+): { days_left: number | null; health: string } {
+  if (!rejected) return { days_left: daysLeft, health }
+  return {
+    days_left: daysLeft === null ? 0 : Math.min(daysLeft, 0),
+    health: 'needs_reconnection',
+  }
+}

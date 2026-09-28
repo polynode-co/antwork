@@ -8,7 +8,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { captureServer } from '@/lib/server-analytics';
 import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
-import { shouldWarnAboutDeadConnection } from '@/lib/socials/reconnect-warning';
+import { deadConnectionFacts, shouldWarnAboutDeadConnection } from '@/lib/socials/reconnect-warning';
 import { EVENTS } from '@/lib/events';
 
 export const dynamic = 'force-dynamic';
@@ -406,8 +406,9 @@ export async function GET() {
                 account_id: account.id,
                 account_name: account.accountName ?? null,
                 workspace_id: account.workspaceId ?? null,
-                days_left: daysLeft,
-                health: healthResult.tokenHealthStatus,
+                // The platform refused the refresh, so the connection is dead
+                // now whatever `expiresAt` says. See `deadConnectionFacts`.
+                ...deadConnectionFacts(daysLeft, healthResult.tokenHealthStatus, true),
                 // Whether a refresh was even possible. False means reconnecting is the
                 // only remedy — Instagram past its 60 days is the canonical case.
                 //
@@ -444,8 +445,9 @@ export async function GET() {
               account_id: account.id,
               account_name: account.accountName ?? null,
               workspace_id: account.workspaceId ?? null,
-              days_left: daysLeft,
-              health: healthResult.tokenHealthStatus,
+              // Dead only if the platform rejected the token. A token that still
+              // validates but cannot be renewed keeps its real countdown.
+              ...deadConnectionFacts(daysLeft, healthResult.tokenHealthStatus, !!healthResult.error),
               // Whether a refresh was even possible. False means reconnecting is the
               // only remedy — Instagram past its 60 days is the canonical case.
               refresh_possible: false,
