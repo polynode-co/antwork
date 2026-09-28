@@ -3,6 +3,7 @@ import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
 import { BlogPost, formatPostDateShort } from './blog-shared';
+import { isRetiredPost } from './blog-retired';
 
 // Re-exported so server callers keep a single import site. Client components must
 // import these from './blog-shared' directly — reaching them through here drags
@@ -27,6 +28,9 @@ export async function getAllPosts(locale: string = 'en'): Promise<BlogPost[]> {
       return getPostBySlug(slug, locale);
     })
     .filter(post => post.published)
+    // Noindexed and merged posts stay out of the index, related posts and the
+    // sitemap; see content/blog/retired.json.
+    .filter(post => !isRetiredPost(post.slug, locale))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   
   return posts;

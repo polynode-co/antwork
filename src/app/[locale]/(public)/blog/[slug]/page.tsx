@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
+import { isNoindexPost } from '@/lib/blog-retired';
 import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { mdxComponents } from '@/components/blog/mdx-components';
@@ -65,6 +66,8 @@ export async function generateMetadata({
   }
 
   const post = getPostBySlug(slug, locale);
+  // Retired from search (content/blog/retired.json): still readable, not indexed.
+  const noIndex = isNoindexPost(slug, locale);
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
@@ -85,6 +88,7 @@ export async function generateMetadata({
     keywords: post.tags.join(', '),
     authors: [{ name: post.author }],
     metadataBase: new URL(siteConfig.url),
+    ...(noIndex ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical: canonicalUrl,
     },

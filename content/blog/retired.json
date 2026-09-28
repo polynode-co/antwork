@@ -1,0 +1,57 @@
+{
+  "$comment": "Blog posts taken out of search. `noindex`: still served, hidden from /blog, related posts and the sitemap, robots noindex. `merged`: 301 to the stronger post on the same topic (next.config.mjs builds the redirects from this map). Read by src/lib/blog-retired.ts, next.config.mjs and next-sitemap.config.js, so there is one list.",
+  "en": {
+    "noindex": [
+      "consistent-brand-messaging-multi-platform",
+      "beyond-generic-how-to-generate-on-brand-social-media-content",
+      "brand-voice-examples-templates-ai-strategy-guide",
+      "developing-brand-voice-to-fix-ai-social-media-content",
+      "ai-brand-dna-authentic-content-creation-tools-for-social-media",
+      "ai-social-media-content-generator-for-your-brand",
+      "scaling-e-commerce-with-an-ai-brand-voice-generator",
+      "how-to-measure-social-media-roi-a-complete-guide",
+      "content-clusters-maximize-your-content-repurposing-strategy",
+      "ai-content-repurposing-for-solopreneurs-multi-platform-guide",
+      "content-pillars-social-media-the-essential-strategy-guide",
+      "b2b-social-media-best-practices-ai-tools-for-engagement",
+      "instagram-caption-ideas-generator-guide",
+      "how-to-add-music-to-instagram-posts-boost-engagement",
+      "instagram-campaign-ideas-for-small-businesses",
+      "ai-competitive-analysis-generator-for-social-media-research",
+      "ai-in-social-media-analytics-moving-beyond-vanity-metrics"
+    ],
+    "merged": {
+      "ai-agents-vs-assistants-social-media-autonomy-in-2026": "autonomous-ai-agents-for-social-media-management",
+      "future-of-social-media-specialists-why-ai-agents-lead": "autonomous-ai-agents-for-social-media-management",
+      "ultimate-guide-to-ai-marketing-agents-agentic-marketing": "autonomous-ai-agents-for-social-media-management",
+      "ai-digital-marketing-agency-scaling-blueprint": "autonomous-ai-agents-for-social-media-management",
+      "conversational-interfaces-in-martech-ai-social-strategy": "autonomous-ai-agents-for-social-media-management",
+      "ai-in-graphic-design-automated-brand-aligned-visuals": "impact-of-ai-visuals-on-social-media-engagement",
+      "custom-ai-images-for-marketing-generate-unique-brand-assets": "impact-of-ai-visuals-on-social-media-engagement",
+      "ai-social-media-marketing-videos-scale-content-fast": "impact-of-ai-visuals-on-social-media-engagement",
+      "what-is-an-mcp-server-guide-to-ai-model-context-protocol": "model-context-protocol-for-social-media-claude-cursor",
+      "ai-build-in-public-playbook-mcp-social-media-agents": "model-context-protocol-for-social-media-claude-cursor",
+      "developer-marketing-ide-first-guide": "model-context-protocol-for-social-media-claude-cursor"
+    }
+  },
+  "es": {
+    "noindex": [
+      "gestion-de-redes-sociales-para-empresas-con-ia",
+      "gestion-redes-sociales-pequenas-empresas-2025",
+      "gestor-redes-sociales-ia-2026",
+      "software-de-gestion-de-redes-sociales-e-ia-multiplataforma",
+      "crecimiento-y-manejo-de-redes-sociales",
+      "gestion-de-redes-sociales-para-agencias-con-ia-y-multi-workspace",
+      "tendencias-redes-sociales-2025-agentes-de-ia-y-protocolo-mcp",
+      "agentic-work-units-nuevo-modelo-de-precios-en-ia-para-marketing",
+      "agentes-de-ia-vs-asistentes-de-ia-autonomia-en-redes-sociales",
+      "tipos-de-agentes-de-ia-en-marketing-guia-y-automatizacion"
+    ],
+    "merged": {
+      "como-crear-un-calendario-de-contenidos-para-redes-sociales": "calendario-de-contenido-para-redes-sociales-con-ia",
+      "definir-el-tono-de-voz-de-marca-para-ia-guia-y-ejemplos": "ia-para-crear-contenido-de-redes-sociales-on-brand-guia",
+      "generacion-de-contenido-on-brand-con-ia-guia-definitiva": "ia-para-crear-contenido-de-redes-sociales-on-brand-guia",
+      "como-crear-una-marca-personal-con-ia-para-fundadores": "identidad-de-marca-y-adn-digital-guia-de-branding-con-ia"
+    }
+  }
+}

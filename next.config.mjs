@@ -1,9 +1,27 @@
 import path from 'path';
+import fs from 'fs';
 import createNextIntlPlugin from 'next-intl/plugin';
 import createMDX from '@next/mdx';
 import { withPostHogConfig } from '@posthog/nextjs-config';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+// Blog posts retired from search (2026-09-28). One list, also read by
+// src/lib/blog-retired.ts and next-sitemap.config.js. `merged` becomes 301s here;
+// `noindex` posts stay served and are handled in page metadata and the sitemap.
+const retiredBlog = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), 'content', 'blog', 'retired.json'), 'utf8')
+);
+const blogMergeRedirects = ['en', 'es'].flatMap((locale) =>
+  Object.entries(retiredBlog[locale]?.merged ?? {}).flatMap(([from, to]) =>
+    locale === 'en'
+      ? [
+          { source: `/blog/${from}`, destination: `/blog/${to}`, permanent: true },
+          { source: `/en/blog/${from}`, destination: `/blog/${to}`, permanent: true },
+        ]
+      : [{ source: `/${locale}/blog/${from}`, destination: `/${locale}/blog/${to}`, permanent: true }]
+  )
+);
 
 // Plugins are named as strings, not imported functions. Turbopack requires the loader's
 // options to be serializable, and a function reference is not — passing imports here makes
@@ -460,12 +478,12 @@ const nextConfig = {
       },
       {
         source: '/blog/free-ai-social-media-post-generators-the-hidden-costs-of',
-        destination: '/blog/beyond-generic-how-to-generate-on-brand-social-media-content',
+        destination: '/blog',
         permanent: true,
       },
       {
         source: '/:locale(en|es)/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con',
-        destination: '/:locale/blog/software-de-gestion-de-redes-sociales-e-ia-multiplataforma',
+        destination: '/:locale/blog/las-mejores-alternativas-a-hootsuite-con-ia-para-contenido',
         permanent: true,
       },
       {
@@ -482,12 +500,12 @@ const nextConfig = {
       // Spanish merges
       {
         source: '/:locale(en|es)/blog/gestion-redes-sociales-ia-empresas-automatizacion',
-        destination: '/:locale/blog/gestion-de-redes-sociales-para-empresas-con-ia',
+        destination: '/:locale/blog',
         permanent: true,
       },
       {
         source: '/:locale(en|es)/blog/las-mejores-herramientas-de-gestion-de-redes-sociales-con-ia',
-        destination: '/:locale/blog/software-de-gestion-de-redes-sociales-e-ia-multiplataforma',
+        destination: '/:locale/blog/las-mejores-alternativas-a-hootsuite-con-ia-para-contenido',
         permanent: true,
       },
       {
@@ -498,7 +516,7 @@ const nextConfig = {
       // English merges
       {
         source: '/blog/ai-social-media-content-generators-for-on-brand-posts',
-        destination: '/blog/ai-social-media-content-generator-for-your-brand',
+        destination: '/blog',
         permanent: true,
       },
       {
@@ -508,12 +526,23 @@ const nextConfig = {
       },
       {
         source: '/blog/free-ai-social-media-post-generators-the-hidden-costs',
-        destination: '/blog/beyond-generic-how-to-generate-on-brand-social-media-content',
+        destination: '/blog',
         permanent: true,
       },
       {
         source: '/blog/ai-social-media-content-editor-on-brand',
         destination: '/blog/best-ai-social-media-content-management-tools-2026',
+        permanent: true,
+      },
+      // Blog retirement (2026-09-28): merges generated from content/blog/retired.json.
+      // Kept apart from the redirects above so edits to the automate/other blocks
+      // cannot collide with it. Destinations above that pointed at a now-retired
+      // post were retargeted in the same change (see blog-retired.test.ts).
+      ...blogMergeRedirects,
+      // Was a 404; the post was removed without a redirect.
+      {
+        source: '/es/blog/mcp-vs-apis-tradicionales-nuevo-protocolo-ia-redes-sociales',
+        destination: '/es/blog',
         permanent: true,
       },
       // Old blog posts and external backlinks still point at the pre-pivot URLs.

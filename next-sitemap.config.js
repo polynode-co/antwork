@@ -309,13 +309,22 @@ module.exports = {
         // from AUTOMATION_MATRIX and the retired URLs 301 onto them
         // (next.config.mjs).
 
-        // Add blog posts dynamically
+        // Add blog posts dynamically, minus the ones retired from search
+        // (content/blog/retired.json — noindexed or merged into another post).
+        const retiredBlog = JSON.parse(
+          fs.readFileSync(path.join(process.cwd(), 'content', 'blog', 'retired.json'), 'utf8')
+        );
         for (const locale of locales) {
           const blogDir = path.join(process.cwd(), 'content', 'blog', locale);
+          const retiredHere = new Set([
+            ...(retiredBlog[locale]?.noindex ?? []),
+            ...Object.keys(retiredBlog[locale]?.merged ?? {}),
+          ]);
           if (fs.existsSync(blogDir)) {
             const files = fs.readdirSync(blogDir).filter(file => file.endsWith('.mdx'));
             for (const file of files) {
               const slug = file.replace(/\.mdx$/, '');
+              if (retiredHere.has(slug)) continue;
               const urlPath = locale === 'en' ? `/blog/${slug}` : `/${locale}/blog/${slug}`;
               paths.push({
                 loc: urlPath,

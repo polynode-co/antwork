@@ -1,0 +1,82 @@
+import fs from 'fs';
+import path from 'path';
+import { AUTOMATION_LEAF_PAGES } from '@/lib/automation-pages';
+
+/**
+ * What next-sitemap would emit in production.
+ *
+ * Nothing asserted on the sitemap's output before: the config walks the
+ * filesystem and text-parses automation-pages.ts, so a rename or a guard
+ * regression could drop whole sections with every other test green. This runs
+ * the real `additionalPaths` (it only exists under NEXT_PUBLIC_ENV=prd) and
+ * checks the pages the SEO plan depends on are in, and retired posts are out.
+ */
+
+type RetiredLocale = { noindex: string[]; merged: Record<string, string> };
+
+async function sitemapLocs(): Promise<string[]> {
+  const previous = process.env.NEXT_PUBLIC_ENV;
+  process.env.NEXT_PUBLIC_ENV = 'prd';
+  try {
+    let config: { additionalPaths?: (c: { siteUrl: string }) => Promise<{ loc: string }[]> } = {};
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      config = require('../../next-sitemap.config.js');
+    });
+    expect(typeof config.additionalPaths).toBe('function');
+    const paths = await config.additionalPaths!({ siteUrl: 'https://antwork.io' });
+    return paths.map((p) => p.loc);
+  } finally {
+    process.env.NEXT_PUBLIC_ENV = previous;
+  }
+}
+
+describe('sitemap output (prd)', () => {
+  let locs: Set<string>;
+
+  beforeAll(async () => {
+    locs = new Set(await sitemapLocs());
+  });
+
+  it('includes the automate index, hubs and every indexable leaf in both locales', () => {
+    expect(locs.has('/automate')).toBe(true);
+    expect(locs.has('/automate/claude-desktop')).toBe(true);
+    expect(locs.has('/automate/chatgpt')).toBe(true);
+    for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
+      expect(locs.has(`/automate/${client}/${platform}`)).toBe(true);
+      expect(locs.has(`/es/automate/${client}/${platform}`)).toBe(true);
+    }
+  });
+
+  it('includes every compare page', () => {
+    expect(locs.has('/compare')).toBe(true);
+    for (const locale of ['en', 'es']) {
+      const dir = path.join(process.cwd(), 'content', 'compare', locale);
+      for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.mdx'))) {
+        const slug = file.replace(/\.mdx$/, '');
+        const loc = locale === 'en' ? `/compare/${slug}` : `/${locale}/compare/${slug}`;
+        expect({ loc, present: locs.has(loc) }).toEqual({ loc, present: true });
+      }
+    }
+  });
+
+  it('includes the free tools', () => {
+    for (const loc of ['/tools/character-counter', '/tools/best-time-to-post', '/tools/image-size-guide']) {
+      expect({ loc, present: locs.has(loc) }).toEqual({ loc, present: true });
+    }
+  });
+
+  it('includes kept blog posts and excludes retired ones', () => {
+    const retired = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'content', 'blog', 'retired.json'), 'utf8')
+    ) as Record<string, RetiredLocale>;
+    expect(locs.has('/blog/autonomous-ai-agents-for-social-media-management')).toBe(true);
+    for (const locale of ['en', 'es'] as const) {
+      const prefix = locale === 'en' ? '' : `/${locale}`;
+      for (const slug of [...retired[locale].noindex, ...Object.keys(retired[locale].merged)]) {
+        const loc = `${prefix}/blog/${slug}`;
+        expect({ loc, present: locs.has(loc) }).toEqual({ loc, present: false });
+      }
+    }
+  });
+});
