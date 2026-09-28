@@ -74,14 +74,12 @@ export function DocsToc({
 
 
   return (
-    <aside className="hidden xl:flex w-[212px] shrink-0 h-fit sticky top-24 flex-col gap-3.5 order-last">
-      <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+    <aside className="hidden xl:flex w-[208px] shrink-0 h-fit sticky top-[92px] flex-col gap-2.5 order-last pt-1">
+      <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] pb-1">
         {headerLabel}
       </span>
-      <span className="h-px bg-rule" />
-
-      <nav className="flex flex-col gap-px">
-        {allItems.map((item, i) => {
+      <nav className="flex flex-col">
+        {allItems.map((item) => {
           const active = activeId === item.id
           const childActive = item.subItems?.some((s) => s.id === activeId)
           const on = active || childActive
@@ -91,43 +89,26 @@ export function DocsToc({
                 href={`#${item.id}`}
                 aria-current={on ? 'true' : undefined}
                 className={cn(
-                  'flex items-center gap-[11px] px-2.5 py-2 rounded-[3px] transition-colors',
-                  on ? 'bg-flame-tint border-l-2 border-flame' : 'hover:bg-band'
+                  'flex items-baseline gap-2 py-[5px] pl-2.5 font-sans text-[13px] leading-[18px] transition-colors',
+                  on
+                    ? 'border-l-2 border-flame -ml-px font-semibold text-ink'
+                    : 'border-l border-[#D8D3C9] text-ink-muted hover:text-ink'
                 )}
               >
-                <span
-                  className={cn(
-                    'shrink-0 font-mono text-[10px] font-semibold tabular-nums',
-                    on ? 'text-flame' : 'text-[#D8D3C9]'
-                  )}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={cn(
-                    'flex-1 min-w-0 font-sans text-[13px] leading-[18px]',
-                    on ? 'font-semibold text-ink' : 'text-ink-soft'
-                  )}
-                >
-                  {item.title}
-                </span>
+                <span className="flex-1 min-w-0">{item.title}</span>
                 {item.meta && (
-                  <span className="shrink-0 font-mono text-[9px] text-[#8C857D] whitespace-nowrap">
-                    {item.meta}
-                  </span>
+                  <span className="shrink-0 font-mono text-[9px] text-[#8C857D] whitespace-nowrap">{item.meta}</span>
                 )}
               </a>
               {item.subItems && item.subItems.length > 0 ? (
-                <div className="flex flex-col gap-1.5 py-1.5 pl-[34px]">
+                <div className="flex flex-col border-l border-[#D8D3C9]">
                   {item.subItems.map((sub) => (
                     <a
                       key={sub.id}
                       href={`#${sub.id}`}
                       className={cn(
-                        'font-sans text-[12px] leading-[1.4] transition-colors',
-                        activeId === sub.id
-                          ? 'text-flame font-semibold'
-                          : 'text-ink-muted hover:text-ink'
+                        'py-1 pl-5 font-sans text-[12px] leading-[1.4] transition-colors',
+                        activeId === sub.id ? 'text-flame font-semibold' : 'text-ink-muted hover:text-ink'
                       )}
                     >
                       {sub.title}
@@ -141,7 +122,7 @@ export function DocsToc({
       </nav>
 
       {help && (
-        <div className="flex flex-col gap-2 p-3.5 bg-band border border-[#D8D3C9] rounded-[4px]">
+        <div className="mt-3 flex flex-col gap-1.5 p-3.5 bg-white border border-[#D8D3C9] rounded-[4px]">
           <span className="font-sans text-[12.5px] font-semibold text-ink">{help.title}</span>
           <span className="font-sans text-[11.5px] leading-[17px] text-ink-muted">{help.body}</span>
         </div>

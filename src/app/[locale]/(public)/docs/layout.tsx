@@ -1,22 +1,19 @@
 import React from 'react'
 import { setRequestLocale } from 'next-intl/server'
-import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { DocsSidebarDrawer, DocsSidebarRail } from '@/components/docs/docs-sidebar'
+import { DocsTopBar } from '@/components/docs/docs-topbar'
 import { docsNavTree, docsPageNames } from '@/lib/docs-surfaces'
+import { getMessages, createTranslator } from '@/lib/translations'
 
 /**
- * The docs section's chrome.
+ * The docs section's chrome: its own top bar, the sidebar, and the article
+ * column that each page fills with its content and "On this page" rail.
  *
- * There was no layout here at all: every page rendered its own header, footer
- * and navigation rail, so the rail unmounted on each transition and `/docs` —
- * which deliberately does not use `DocsPageLayout` — had none of it. The
- * section's own home page was the one page that could not show you the section.
- *
- * Hoisting the sidebar here is what lets the index keep its card grid and still
- * sit inside the section, which is the argument its own docblock makes: a rail
- * listing the four cards a second time would be chrome pretending to be
- * navigation, but a rail that persists across every page is not that.
+ * The sidebar is a full-height band down the left edge rather than a rail
+ * inside a centred column, so the section reads as a reference tool and not as
+ * another marketing page. The footer stays: it is the site's link graph, and
+ * docs pages are where search engines land.
  */
 export default async function DocsLayout({
   children,
@@ -28,29 +25,24 @@ export default async function DocsLayout({
   const { locale } = await params
   setRequestLocale(locale)
 
-  const isEs = locale === 'es'
-  const nav = {
-    groups: docsNavTree(locale),
-    pageNames: docsPageNames(locale),
-    label: isEs ? 'Documentación' : 'Documentation',
-    menuLabel: 'Docs',
-  }
+  const sections = docsNavTree(locale)
+  const pageNames = docsPageNames(locale)
+  const lede = createTranslator(getMessages(locale), 'docsIndex.surfaces')
+  const searchEntries = sections.flatMap((s) => s.pages.map((p) => ({ ...p, lede: lede(`${p.key}.lede`) })))
 
   return (
     <div className="bg-paper text-ink min-h-screen">
-      <LandingHeader />
-      {/* Full-bleed under the header on small screens: the drawer is the only
-          navigation there, so it should not sit inside the article's gutter. */}
+      <DocsTopBar searchEntries={searchEntries} />
       <div className="lg:hidden">
-        <DocsSidebarDrawer {...nav} />
+        <DocsSidebarDrawer sections={sections} pageNames={pageNames} />
       </div>
-      <div className="mx-auto w-full max-w-[1240px] px-5 md:px-8 flex gap-10 lg:gap-14">
-        {/* The rail's containing block: a flex item, so it stretches to the
-            row and the sticky child can travel the whole article. */}
-        <div className="hidden lg:block w-[232px] shrink-0 pt-12">
-          <DocsSidebarRail {...nav} />
-        </div>
-        <div className="flex-1 min-w-0">{children}</div>
+      <div className="flex">
+        {/* The rail's containing block: a full-height flex item, so the sticky
+            child travels the whole article. */}
+        <aside className="hidden lg:block w-[304px] shrink-0 bg-band border-r border-[#D8D3C9]">
+          <DocsSidebarRail sections={sections} pageNames={pageNames} />
+        </aside>
+        <div className="flex-1 min-w-0 px-5 md:px-10 xl:px-16">{children}</div>
       </div>
       <LandingFooter />
     </div>

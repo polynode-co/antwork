@@ -8597,12 +8597,12 @@
   "docsIndex": {
     "meta": {
       "title": "Antwork documentation",
-      "description": "Developer documentation for Antwork: the MCP server with its tool catalogue and OAuth, the CLI for posting from a terminal, and what every platform accepts."
+      "description": "Developer documentation for Antwork: the MCP server with its tool catalogue and OAuth, the CLI, the REST API with API keys, and what every platform accepts."
     },
     "eyebrow": "Docs",
-    "titleLead": "Two ways in,",
+    "titleLead": "Three ways in,",
     "titleAccent": "one server",
-    "lede": "Connect the assistant you already use, or install the CLI. Both talk to the same server, see the same data, and hit the same platform limits.",
+    "lede": "Connect the assistant you already use, run the CLI, or call the REST API from your own server. All three reach the same accounts, see the same data and hit the same platform limits.",
     "readCta": "Read the docs",
     "surfaces": {
       "mcp": {
@@ -8611,34 +8611,42 @@
         "meta": "Claude · ChatGPT · Cursor · VS Code · and more"
       },
       "cli": {
-        "name": "Antwork CLI",
+        "name": "Command line (CLI)",
         "lede": "Draft, schedule and publish from a terminal, without opening an assistant. Browser sign-in, no API keys.",
         "meta": "npm install -g antwork"
       },
       "platforms": {
-        "name": "Platform specifications",
+        "name": "Platforms",
         "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
         "meta": "Eight platforms · derived, never typed"
       },
       "limits": {
-        "name": "Limits and allowances",
+        "name": "Limits",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, post quotas, upload sizes and post statuses.",
         "meta": "2 accounts free · derived from the code"
       },
       "index": {
-        "name": "Overview"
+        "name": "Overview",
+        "lede": "Every page in the docs, grouped by what you are trying to do.",
+        "meta": "Start here"
       },
       "mcpConnect": {
         "name": "Connect"
       },
       "mcpAuth": {
-        "name": "Authentication"
+        "name": "Authentication",
+        "lede": "OAuth 2.1 with PKCE. The MCP server issues no API keys and needs none.",
+        "meta": "OAuth 2.1 · PKCE"
       },
       "mcpTools": {
-        "name": "Tool reference"
+        "name": "Tools reference",
+        "lede": "What your assistant can call, and which of those calls change something.",
+        "meta": "Read · write · destructive"
       },
       "mcpTroubleshooting": {
-        "name": "Troubleshooting"
+        "name": "Troubleshooting",
+        "lede": "What you see when connecting your AI, signing in, connecting accounts or publishing goes wrong, and how to fix it.",
+        "meta": "Symptom → fix"
       },
       "skills": {
         "name": "Agent skills",
@@ -8646,15 +8654,67 @@
         "meta": "MIT · install in one command"
       },
       "api": {
-        "name": "REST API",
-        "lede": "Create posts on your connected accounts from your own server, with an API key. One endpoint creates, one tells you what happened.",
-        "meta": "API key · LinkedIn and X"
+        "name": "Introduction",
+        "lede": "The base URL, how requests are authenticated, the five endpoints and the rate limits.",
+        "meta": "v1 · API key"
+      },
+      "quickstart": {
+        "name": "Quickstart",
+        "lede": "From an API key to a saved draft on one of your accounts, in four requests.",
+        "meta": "REST API · four requests"
+      },
+      "apiKeys": {
+        "name": "API keys & scopes",
+        "lede": "Create a key, send it as a bearer token, and grant it only the scopes it needs.",
+        "meta": "Bearer token"
+      },
+      "apiCreate": {
+        "name": "Creating posts",
+        "lede": "One request creates one post per target account, now or scheduled.",
+        "meta": "POST /v1/posts"
+      },
+      "apiGet": {
+        "name": "Checking a post",
+        "lede": "Look a post up by id to learn whether it went out, and where it landed.",
+        "meta": "GET /v1/posts/{id}"
+      },
+      "apiList": {
+        "name": "Listing posts",
+        "lede": "Every post you own, newest first, filtered by status and paged with a cursor.",
+        "meta": "GET /v1/posts"
+      },
+      "apiDelete": {
+        "name": "Deleting a post",
+        "lede": "Cancel a scheduled post or remove a draft, and delete the live post only if you ask.",
+        "meta": "DELETE /v1/posts/{id}"
+      },
+      "apiAccounts": {
+        "name": "Listing accounts",
+        "lede": "Your connected accounts and their ids, which creating a post needs.",
+        "meta": "GET /v1/accounts"
+      },
+      "apiIdempotency": {
+        "name": "Idempotency",
+        "lede": "Send an Idempotency-Key so a retried request never creates a second post.",
+        "meta": "Idempotency-Key"
+      },
+      "apiErrors": {
+        "name": "Errors",
+        "lede": "One error shape across every endpoint, the codes it carries, and why an account was rejected.",
+        "meta": "type · code · param"
       }
     },
     "groups": {
       "ways": "Connect it",
       "rules": "What they are all held to",
       "more": "Going further"
+    },
+    "sections": {
+      "start": "Get started",
+      "connect": "Connect an AI",
+      "rest": "REST API",
+      "tools": "Tools",
+      "reference": "Reference"
     }
   },
   "docsLimits": {
@@ -8992,7 +9052,61 @@
       "platformBody": "The post on the platform is left alone unless you ask. `?deleteFromPlatform=true` also queues deletion of the live post, which is irreversible and visible to other people. Removing a post from Antwork and deleting it from LinkedIn are different intentions, so the API does not guess.",
       "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does."
     },
-    "platformsAnd": "and"
+    "platformsAnd": "and",
+    "sections": {
+      "request": "Request",
+      "response": "Response",
+      "base": "Base URL and authentication",
+      "endpoints": "Endpoints",
+      "howItWorks": "How it works",
+      "outcomes": "What a repeat gets back",
+      "shape": "Error shape"
+    },
+    "intro": {
+      "baseBody": "Every endpoint lives under this URL and takes an API key in the `Authorization` header. Creating one is covered on API keys & scopes.",
+      "endpointsBody": "Five endpoints. Each has its own page, with the request in cURL, Node.js and Python.",
+      "headers": {
+        "endpoint": "Endpoint",
+        "desc": "What it does"
+      },
+      "endpoints": {
+        "create": "Create one post per account, now or scheduled.",
+        "get": "One post, and what became of it.",
+        "list": "Every post you own, newest first.",
+        "delete": "Cancel or remove a post, and optionally the live one.",
+        "accounts": "Your connected accounts and their ids."
+      }
+    },
+    "idempotencyPointer": "Send an `Idempotency-Key` header with every create, so a retry cannot post twice. How the key behaves is on the Idempotency page.",
+    "pages": {
+      "keys": {
+        "description": "Create an Antwork API key, send it as a bearer token, and choose its scopes: read, write, publish and media."
+      },
+      "create": {
+        "description": "POST /api/v1/posts: create one post per connected account, publish now or schedule, and read what was accepted or rejected."
+      },
+      "get": {
+        "description": "GET /api/v1/posts/{id}: check whether a post created through the Antwork API was published, and where."
+      },
+      "list": {
+        "subtitle": "Every post you own, newest first, one page at a time.",
+        "description": "GET /api/v1/posts: list your Antwork posts newest first, filter by status and page with a cursor."
+      },
+      "delete": {
+        "subtitle": "Cancel a scheduled post or remove a draft. The live post stays up unless you ask for it to go too.",
+        "description": "DELETE /api/v1/posts/{id}: cancel a scheduled post, remove a draft, or also delete the published post from the platform."
+      },
+      "accounts": {
+        "description": "GET /api/v1/accounts: list the social accounts connected to Antwork, with the ids creating a post needs."
+      },
+      "idempotency": {
+        "description": "How the Idempotency-Key header keeps a retried Antwork API request from creating a second post."
+      },
+      "errors": {
+        "subtitle": "Every failure has the same shape, so one handler covers every endpoint.",
+        "description": "The Antwork API error shape, every error code it returns, and every reason a target account can be rejected."
+      }
+    }
   },
   "apiKeys": {
     "title": "API keys",
@@ -9051,5 +9165,58 @@
       "accounts": "Connect an account",
       "write": "Write a post"
     }
+  },
+  "docsChrome": {
+    "brandTag": "DOCS",
+    "docsCrumb": "Docs",
+    "breadcrumbLabel": "Breadcrumb",
+    "copyPage": "Copy page as Markdown",
+    "copiedPage": "Copied",
+    "copy": "Copy",
+    "copied": "Copied",
+    "onThisPage": "On this page",
+    "prev": "Previous",
+    "next": "Next",
+    "scope": "Scope",
+    "required": "required",
+    "menu": "Docs",
+    "apiKeyCta": "Get an API key",
+    "help": {
+      "title": "Something look wrong?",
+      "body": "If the product does not behave the way these docs say, that is a bug in one of the two.",
+      "cta": "Tell us which."
+    },
+    "search": {
+      "label": "Search the docs",
+      "placeholder": "Search pages, endpoints…",
+      "empty": "No page matches “{query}”.",
+      "hint": "↑↓ move · ↵ open · esc close"
+    }
+  },
+  "docsQuickstart": {
+    "meta": {
+      "title": "Quickstart",
+      "description": "Make your first Antwork API call: create a key, find an account id, save a draft post and check it."
+    },
+    "title": "Quickstart",
+    "subtitle": "Four requests take you from nothing to a saved draft on one of your accounts. The draft sends nothing, so it is safe to run against a real account.",
+    "key": {
+      "title": "1. Create an API key",
+      "body": "Open API keys in your workspace and create a key with the `read` and `write` scopes. It is shown once, so store it before you close the dialog. The examples read it from an environment variable.",
+      "cta": "Get an API key"
+    },
+    "accounts": {
+      "title": "2. Find an account id",
+      "body": "Creating a post takes account ids, and this is where they come from. Copy the `id` of the account you want to post to."
+    },
+    "draft": {
+      "title": "3. Save a draft",
+      "body": "`\"draft\": true` saves the post and sends nothing, which is why a `write` key is enough. Leave it out, with a key that has `publish`, when you want the post to go out."
+    },
+    "check": {
+      "title": "4. Check the post",
+      "body": "Use the `id` from the response. A draft stays `draft`. A post that goes out moves to `published`, with `publishedUrl` saying where it landed, or to `failed`, with `error` saying why."
+    },
+    "mcpCallout": "Would rather drive Antwork from Claude or ChatGPT? That needs no key: add `https://api.antwork.io/mcp` as a connector. The MCP server page has the steps for each client."
   }
 }

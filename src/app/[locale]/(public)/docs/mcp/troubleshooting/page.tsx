@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -107,19 +106,13 @@ export default async function McpTroubleshootingPage({
 
   return (
     <DocsPageLayout
-      eyebrow={t('header.eyebrow')}
+      href="/docs/mcp/troubleshooting"
+      locale={locale}
       title={p('title')}
       subtitle={p('subtitle')}
-      breadcrumb={[
-        { label: t('header.breadcrumbRoot'), href: '/docs' },
-        { label: t('header.breadcrumbCurrent'), href: '/docs/mcp' },
-        p('breadcrumbCurrent'),
-      ]}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
       sections={sections}
       showContact
-      neighbours={docsNeighbours(locale, '/docs/mcp/troubleshooting')}
-      neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
       contactEmail="iker.gonzalez@antwork.io"
       contactFormLabel={t('contact.formCta')}
       contactTitle={t('contact.title')}

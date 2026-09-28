@@ -1,7 +1,8 @@
 import React from 'react'
 import { Check, Info } from 'lucide-react'
-import { CopyButton } from '@/components/docs/copy-button'
+import { DocsCopy } from '@/components/docs/docs-copy'
 import { cn } from '@/lib/utils'
+import type { DocsMethod } from '@/lib/docs-surfaces'
 
 /**
  * The docs cluster's content primitives.
@@ -14,13 +15,15 @@ import { cn } from '@/lib/utils'
 
 /** Body paragraph */
 export function P({ children }: { children: React.ReactNode }) {
-  return <p className="font-sans text-[15px] leading-[26px] text-ink-soft">{children}</p>
+  return <p className="font-sans text-[15.5px] leading-[26px] text-[#333333]">{children}</p>
 }
 
-/** Subsection heading */
-export function Sub({ children }: { children: React.ReactNode }) {
+/** Subsection heading, under a section's H2. */
+export function Sub({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <h3 className="pt-2 font-sans text-[16px] font-semibold text-ink">{children}</h3>
+    <h3 id={id} className="scroll-mt-24 pt-2 font-ibm-plex text-[18px] font-semibold text-ink">
+      {children}
+    </h3>
   )
 }
 
@@ -69,11 +72,12 @@ export function List({
 /** Heads-up callout. */
 export function Callout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]">
-      <Info aria-hidden="true" className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame" strokeWidth={2} />
-      <span className="flex-1 min-w-0 font-sans text-[13.5px] leading-[22px] text-ink-soft">
-        {children}
-      </span>
+    <div
+      data-md="callout"
+      className="flex items-start gap-3 px-4 py-3.5 bg-[#FFF1E8] border-l-[3px] border-flame rounded-[4px]"
+    >
+      <Info aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-flame" strokeWidth={2} />
+      <span className="flex-1 min-w-0 font-sans text-[14.5px] leading-[22px] text-ink">{children}</span>
     </div>
   )
 }
@@ -88,51 +92,134 @@ export function Code({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Block-level code (config snippets, URLs).
+ * Block-level code: the dark slab, with a label and a copy control in its
+ * header strip.
  *
- * `label` turns on the band header strip; passing it with `copyLabel` adds the
- * copy control. Without either it is just the ink slab, which is what the
- * per-client install blocks want.
+ * `label` is the strip's text — `202 Accepted`, `Headers` — and is code, not
+ * copy. A string child is copied as-is; `copyValue` overrides that for a block
+ * whose children are not a plain string.
  */
 export function Pre({
   children,
   label,
   copyValue,
-  copyLabel,
-  copiedLabel,
 }: {
   children: React.ReactNode
   label?: string
   copyValue?: string
+  /** @deprecated Labels come from `docsChrome` now; kept so old call sites compile. */
   copyLabel?: string
+  /** @deprecated As above. */
   copiedLabel?: string
 }) {
-  const body = (
-    <pre className="px-4 py-3.5 bg-ink font-mono text-[12.5px] leading-[21px] text-paper whitespace-pre-wrap break-words">
-      {children}
-    </pre>
-  )
-
-  if (!label) {
-    return <div className="border-[1.5px] border-ink rounded-[4px] overflow-hidden">{body}</div>
-  }
-
+  const value = copyValue ?? (typeof children === 'string' ? children : undefined)
   return (
-    <div className="border-[1.5px] border-ink rounded-[4px] overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-band border-b border-[#D8D3C9]">
-        <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
-          {label}
+    <div className="w-full rounded-[6px] overflow-hidden bg-[#171614]">
+      {(label || value) && (
+        <div className="flex items-center gap-3 px-3.5 border-b border-white/[0.12]">
+          <span className="py-[11px] font-mono text-[12px] text-white">{label}</span>
+          <span className="flex-1" />
+          {value && <DocsCopy value={value} />}
+        </div>
+      )}
+      <pre className="px-[18px] py-4 overflow-x-auto font-mono text-[13px] leading-[21px] text-[#E8E4DC]">
+        <code>{children}</code>
+      </pre>
+    </div>
+  )
+}
+
+const METHOD_TONE: Record<DocsMethod, { solid: string; soft: string }> = {
+  POST: { solid: 'bg-flame text-white', soft: 'bg-[#FFF1E8] text-flame' },
+  GET: { solid: 'bg-[#2E7D4F] text-white', soft: 'bg-[#E8F0E9] text-[#2E7D4F]' },
+  DEL: { solid: 'bg-[#B3261E] text-white', soft: 'bg-[#FBE9E7] text-[#B3261E]' },
+}
+
+/** The small method tag. `solid` on the endpoint bar, `soft` in the sidebar. */
+export function MethodBadge({ method, variant = 'soft' }: { method: DocsMethod; variant?: 'solid' | 'soft' }) {
+  return (
+    <span
+      className={cn(
+        'shrink-0 font-mono font-bold whitespace-nowrap',
+        variant === 'solid'
+          ? 'px-2 py-[3px] rounded-[3px] text-[12px]'
+          : 'px-[5px] py-px rounded-[2px] text-[9px]',
+        METHOD_TONE[method][variant]
+      )}
+    >
+      {variant === 'solid' && method === 'DEL' ? 'DELETE' : method}
+    </span>
+  )
+}
+
+/**
+ * The endpoint a page documents: method, full URL, and the scope a key needs.
+ *
+ * `scopeLabel` is translated; the scope values are code.
+ */
+export function EndpointBar({
+  method,
+  url,
+  scopes,
+  scopeLabel,
+}: {
+  method?: DocsMethod
+  url: string
+  scopes?: string
+  scopeLabel?: string
+}) {
+  return (
+    <div
+      data-md-text={`\`${method ? `${method === 'DEL' ? 'DELETE' : method} ` : ''}${url}\``}
+      className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 bg-white border-[1.5px] border-ink rounded-[4px]"
+    >
+      {method && <MethodBadge method={method} variant="solid" />}
+      <code className="flex-1 min-w-[12rem] font-mono text-[14px] text-ink break-all">{url}</code>
+      {scopes && (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+            {scopeLabel}
+          </span>
+          <span className="px-1.5 py-0.5 bg-band border border-[#D8D3C9] rounded-[3px] font-mono text-[11.5px] text-ink whitespace-nowrap">
+            {scopes}
+          </span>
         </span>
-        {copyValue && copyLabel && copiedLabel && (
-          <CopyButton
-            value={copyValue}
-            label={copyLabel}
-            copiedLabel={copiedLabel}
-            className="text-ink-soft hover:text-ink"
-          />
-        )}
-      </div>
-      {body}
+      )}
+      {!method && <DocsCopy value={url} className="text-ink-muted hover:text-ink" />}
+    </div>
+  )
+}
+
+export interface FieldRow {
+  name: string
+  /** Code: `string[]`, `ISO 8601`. Never translated. */
+  type?: string
+  required?: boolean
+  desc: React.ReactNode
+}
+
+/** A request's fields: name, type and whether it is required, then what it does. */
+export function FieldTable({ rows, requiredLabel }: { rows: FieldRow[]; requiredLabel: string }) {
+  return (
+    <div data-md="fields" className="w-full bg-white border border-[#D8D3C9] rounded-[4px] overflow-hidden">
+      {rows.map((row) => (
+        <div
+          key={row.name}
+          data-md-field={row.name}
+          className="flex flex-col sm:flex-row gap-2 sm:gap-5 px-4 py-[13px] border-b border-rule last:border-b-0"
+        >
+          <div className="sm:w-[190px] shrink-0 flex flex-col gap-1">
+            <code className="font-mono text-[13.5px] font-semibold text-ink">{row.name}</code>
+            {(row.type || row.required) && (
+              <span className="flex gap-1.5 font-mono text-[11px]">
+                {row.type && <span className="text-ink-muted">{row.type}</span>}
+                {row.required && <span className="text-flame">{requiredLabel}</span>}
+              </span>
+            )}
+          </div>
+          <div className="flex-1 min-w-0 font-sans text-[14px] leading-[22px] text-ink-soft">{row.desc}</div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -213,11 +300,11 @@ export function ToolTable({
     ? [head.name, head.kind ?? 'Access', head.desc]
     : [head.name, head.desc]
   return (
-    <div className="border-[1.5px] border-ink rounded-[4px] overflow-hidden">
+    <div className="w-full bg-white border border-[#D8D3C9] rounded-[4px] overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left border-collapse">
           <thead>
-            <tr className="bg-band border-b-[1.5px] border-ink">
+            <tr className="bg-band border-b border-[#D8D3C9]">
               {columns.map((label, i) => (
                 <th
                   key={label}

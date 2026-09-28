@@ -1,13 +1,12 @@
 import React from 'react'
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
-import { ArrowRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { generatePageMetadata, breadcrumbStructuredData, siteConfig } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { raisedCardClass } from '@/components/ui/raised-button'
-import { DOCS_GROUPS, DOCS_SURFACES } from '@/lib/docs-surfaces'
+import { MethodBadge } from '@/components/docs/docs-primitives'
+import { DOCS_SECTIONS } from '@/lib/docs-surfaces'
 
 export const revalidate = 3600
 
@@ -80,73 +79,47 @@ export default async function DocsIndexPage({
   const t = createTranslator(messages, 'docsIndex')
 
   return (
-    <>
-      <section className="pt-10 md:pt-12 pb-9 md:pb-11 border-b border-rule flex flex-col gap-5">
-        <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-          {t('eyebrow')}
-        </span>
-        <h1 className="font-ibm-plex text-[34px] md:text-[46px] font-bold leading-[1.05] tracking-[-0.01em] text-ink">
-          {t('titleLead')} <span className="text-flame">{t('titleAccent')}</span>
-        </h1>
-        <p className="font-sans text-[16px] md:text-[17px] leading-[27px] text-ink-soft max-w-[640px]">
-          {t('lede')}
-        </p>
-      </section>
+    <div className="max-w-[1040px] flex flex-col gap-[26px] pt-9 md:pt-11 pb-16 md:pb-[72px]">
+      <h1 className="font-ibm-plex text-[32px] md:text-[40px] font-bold leading-[1.1] tracking-[-0.6px] text-ink text-balance">
+        {t('titleLead')} <span className="text-flame">{t('titleAccent')}</span>
+      </h1>
+      <p className="max-w-[720px] font-sans text-[16px] md:text-[17px] leading-[28px] text-ink-soft">{t('lede')}</p>
 
-      <div className="flex flex-col gap-12 md:gap-14 pt-10 md:pt-11 pb-16 md:pb-[72px]">
-        {DOCS_GROUPS.map((group) => {
-          const surfaces = DOCS_SURFACES.filter((s) => s.group === group)
-          if (surfaces.length === 0) return null
-          return (
-            <section key={group} className="flex flex-col gap-5">
-              {/* Same head motif as every page beneath this one: mono ordinal,
-                  title, ink rule. */}
-              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pb-1 border-b-[1.5px] border-ink">
-                <span className="font-mono text-[12px] font-semibold text-flame">
-                  {String(DOCS_GROUPS.indexOf(group) + 1).padStart(2, '0')}
-                </span>
-                <h2 className="flex-1 min-w-0 font-ibm-plex text-[22px] md:text-[27px] font-bold leading-tight text-ink">
-                  {t(`groups.${group}`)}
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {surfaces.map((s) => {
-                  const Icon = s.icon
-                  return (
-                    <Link
-                      key={s.href}
-                      href={s.href as never}
-                      className={raisedCardClass('group bg-paper p-6 flex flex-col gap-3.5')}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Icon
-                          aria-hidden
-                          strokeWidth={1.75}
-                          className="w-[18px] h-[18px] shrink-0 text-flame"
-                        />
-                        <h3 className="font-sans font-semibold text-[17px] tracking-[-0.01em]">
-                          {t(`surfaces.${s.key}.name`)}
-                        </h3>
-                      </div>
-                      <p className="font-sans text-[14px] leading-[23px] text-ink-soft">
-                        {t(`surfaces.${s.key}.lede`)}
-                      </p>
-                      <span className="font-mono text-[10px] tracking-[0.08em] text-ink-muted">
-                        {t(`surfaces.${s.key}.meta`)}
+      {DOCS_SECTIONS.map((section) => {
+        const pages = section.pages.filter((p) => p.href !== '/docs')
+        if (pages.length === 0) return null
+        return (
+          <section key={section.key} className="flex flex-col gap-4 pt-4">
+            <h2 className="font-ibm-plex text-[22px] md:text-[24px] font-bold leading-tight text-ink">
+              {t(`sections.${section.key}`)}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {pages.map((page) => {
+                const Icon = page.icon
+                return (
+                  <Link
+                    key={page.href}
+                    href={page.href as never}
+                    className="group flex flex-col gap-2 p-4 bg-white border-[1.5px] border-[#D8D3C9] rounded-[4px] hover:border-ink hover:shadow-[0_2px_0_#525252] transition-[border-color,box-shadow]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon aria-hidden className="w-4 h-4 shrink-0 text-flame" strokeWidth={1.75} />
+                      <span className="flex-1 min-w-0 font-sans text-[15px] font-semibold text-ink">
+                        {t(`surfaces.${page.key}.name`)}
                       </span>
-                      <span className="mt-auto pt-1 inline-flex items-center gap-2 font-sans text-[12.5px] font-semibold text-ink">
-                        {t('readCta')}
-                        <ArrowRight className="w-3.5 h-3.5 text-flame transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </Link>
-                  )
-                })}
-              </div>
-            </section>
-          )
-        })}
-      </div>
+                      {page.method && <MethodBadge method={page.method} />}
+                    </span>
+                    <span className="font-sans text-[13.5px] leading-[21px] text-ink-soft">
+                      {t(`surfaces.${page.key}.lede`)}
+                    </span>
+                    <span className="font-mono text-[10.5px] text-ink-muted">{t(`surfaces.${page.key}.meta`)}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
 
       <StructuredData
         data={breadcrumbStructuredData([
@@ -154,6 +127,6 @@ export default async function DocsIndexPage({
           { name: t('eyebrow'), url: `${siteConfig.url}/docs` },
         ])}
       />
-    </>
+    </div>
   )
 }

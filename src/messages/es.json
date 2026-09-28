@@ -8597,12 +8597,12 @@
   "docsIndex": {
     "meta": {
       "title": "Documentación de Antwork",
-      "description": "Documentación para desarrolladores de Antwork: el servidor MCP con su catálogo de herramientas y OAuth, la CLI para publicar desde la terminal, y lo que acepta cada plataforma."
+      "description": "Documentación para desarrolladores de Antwork: el servidor MCP con su catálogo de tools y OAuth, la CLI, la API REST con claves de API y lo que acepta cada plataforma."
     },
     "eyebrow": "Documentación",
-    "titleLead": "Dos formas de entrar,",
+    "titleLead": "Tres formas de entrar,",
     "titleAccent": "un solo servidor",
-    "lede": "Conecta el asistente que ya usas, o instala el CLI. Ambos hablan con el mismo servidor, ven los mismos datos y topan con los mismos límites de cada plataforma.",
+    "lede": "Conecta el asistente que ya usas, usa la CLI o llama a la API REST desde tu propio servidor. Las tres llegan a las mismas cuentas, ven los mismos datos y respetan los mismos límites de cada plataforma.",
     "readCta": "Leer la documentación",
     "surfaces": {
       "mcp": {
@@ -8611,34 +8611,42 @@
         "meta": "Claude · ChatGPT · Cursor · VS Code · y más"
       },
       "cli": {
-        "name": "CLI de Antwork",
+        "name": "Línea de comandos (CLI)",
         "lede": "Redacta, programa y publica desde la terminal, sin abrir un asistente. Inicio de sesión en el navegador, sin claves de API.",
         "meta": "npm install -g antwork"
       },
       "platforms": {
-        "name": "Especificaciones por plataforma",
+        "name": "Plataformas",
         "lede": "Lo que acepta cada plataforma: límites de caracteres, formatos, tamaños de archivo y duraciones máximas. Leído de las reglas que aplica el publicador.",
         "meta": "Ocho plataformas · derivado, nunca escrito a mano"
       },
       "limits": {
-        "name": "Límites y cuotas",
+        "name": "Límites",
         "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, cuotas, tamaños de subida y estados.",
         "meta": "2 cuentas gratis · derivado del código"
       },
       "index": {
-        "name": "Resumen"
+        "name": "Resumen",
+        "lede": "Todas las páginas de la documentación, agrupadas según lo que quieras hacer.",
+        "meta": "Empieza aquí"
       },
       "mcpConnect": {
         "name": "Conectar"
       },
       "mcpAuth": {
-        "name": "Autenticación"
+        "name": "Autenticación",
+        "lede": "OAuth 2.1 con PKCE. El servidor MCP no emite claves de API ni las necesita.",
+        "meta": "OAuth 2.1 · PKCE"
       },
       "mcpTools": {
-        "name": "Referencia de tools"
+        "name": "Referencia de tools",
+        "lede": "Lo que tu asistente puede llamar, y cuáles de esas llamadas cambian algo.",
+        "meta": "Lectura · escritura · destructiva"
       },
       "mcpTroubleshooting": {
-        "name": "Solución de problemas"
+        "name": "Solución de problemas",
+        "lede": "Lo que ves cuando falla conectar tu IA, iniciar sesión, conectar cuentas o publicar, y cómo solucionarlo.",
+        "meta": "Síntoma → solución"
       },
       "skills": {
         "name": "Skills de agente",
@@ -8646,15 +8654,67 @@
         "meta": "MIT · se instala con un comando"
       },
       "api": {
-        "name": "API REST",
-        "lede": "Crea publicaciones en tus cuentas conectadas desde tu propio servidor, con una clave de API. Un endpoint crea y otro te dice qué ha pasado.",
-        "meta": "Clave de API · LinkedIn y X"
+        "name": "Introducción",
+        "lede": "La URL base, cómo se autentican las peticiones, los cinco endpoints y los límites de uso.",
+        "meta": "v1 · clave de API"
+      },
+      "quickstart": {
+        "name": "Inicio rápido",
+        "lede": "De una clave de API a un borrador guardado en una de tus cuentas, en cuatro peticiones.",
+        "meta": "API REST · cuatro peticiones"
+      },
+      "apiKeys": {
+        "name": "Claves de API y permisos",
+        "lede": "Crea una clave, envíala como bearer token y dale solo los permisos que necesita.",
+        "meta": "Bearer token"
+      },
+      "apiCreate": {
+        "name": "Crear publicaciones",
+        "lede": "Una petición crea una publicación por cuenta de destino, ahora o programada.",
+        "meta": "POST /v1/posts"
+      },
+      "apiGet": {
+        "name": "Consultar una publicación",
+        "lede": "Busca una publicación por id para saber si salió y dónde quedó.",
+        "meta": "GET /v1/posts/{id}"
+      },
+      "apiList": {
+        "name": "Listar publicaciones",
+        "lede": "Todas tus publicaciones, de la más reciente a la más antigua, filtradas por estado y paginadas con un cursor.",
+        "meta": "GET /v1/posts"
+      },
+      "apiDelete": {
+        "name": "Eliminar una publicación",
+        "lede": "Cancela una publicación programada o elimina un borrador, y borra la publicada solo si lo pides.",
+        "meta": "DELETE /v1/posts/{id}"
+      },
+      "apiAccounts": {
+        "name": "Listar cuentas",
+        "lede": "Tus cuentas conectadas y sus ids, que hacen falta para crear una publicación.",
+        "meta": "GET /v1/accounts"
+      },
+      "apiIdempotency": {
+        "name": "Idempotencia",
+        "lede": "Envía un Idempotency-Key para que una petición reintentada nunca cree una segunda publicación.",
+        "meta": "Idempotency-Key"
+      },
+      "apiErrors": {
+        "name": "Errores",
+        "lede": "Una única forma de error en todos los endpoints, los códigos que lleva y por qué se rechazó una cuenta.",
+        "meta": "type · code · param"
       }
     },
     "groups": {
       "ways": "Conéctalo",
       "rules": "A qué están sujetos los tres",
       "more": "Ir más lejos"
+    },
+    "sections": {
+      "start": "Primeros pasos",
+      "connect": "Conecta una IA",
+      "rest": "API REST",
+      "tools": "Herramientas",
+      "reference": "Referencia"
     }
   },
   "docsLimits": {
@@ -8992,7 +9052,61 @@
       "platformBody": "La publicación en la plataforma se queda como está salvo que lo pidas. `?deleteFromPlatform=true` encola además el borrado de la publicación en vivo, que es irreversible y visible para otras personas. Quitar una publicación de Antwork y borrarla de LinkedIn son intenciones distintas, así que la API no lo adivina.",
       "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación."
     },
-    "platformsAnd": "y"
+    "platformsAnd": "y",
+    "sections": {
+      "request": "Petición",
+      "response": "Respuesta",
+      "base": "URL base y autenticación",
+      "endpoints": "Endpoints",
+      "howItWorks": "Cómo funciona",
+      "outcomes": "Qué devuelve una repetición",
+      "shape": "Forma del error"
+    },
+    "intro": {
+      "baseBody": "Todos los endpoints cuelgan de esta URL y reciben una clave de API en la cabecera `Authorization`. Cómo crearla se explica en Claves de API y permisos.",
+      "endpointsBody": "Cinco endpoints. Cada uno tiene su propia página, con la petición en cURL, Node.js y Python.",
+      "headers": {
+        "endpoint": "Endpoint",
+        "desc": "Qué hace"
+      },
+      "endpoints": {
+        "create": "Crea una publicación por cuenta, ahora o programada.",
+        "get": "Una publicación y qué fue de ella.",
+        "list": "Todas tus publicaciones, de la más reciente a la más antigua.",
+        "delete": "Cancela o elimina una publicación y, si quieres, también la publicada.",
+        "accounts": "Tus cuentas conectadas y sus ids."
+      }
+    },
+    "idempotencyPointer": "Envía una cabecera `Idempotency-Key` en cada creación, para que un reintento no publique dos veces. Cómo se comporta la clave está en la página de Idempotencia.",
+    "pages": {
+      "keys": {
+        "description": "Crea una clave de API de Antwork, envíala como bearer token y elige sus permisos: read, write, publish y media."
+      },
+      "create": {
+        "description": "POST /api/v1/posts: crea una publicación por cuenta conectada, publica ahora o programa, y consulta qué se aceptó o se rechazó."
+      },
+      "get": {
+        "description": "GET /api/v1/posts/{id}: comprueba si una publicación creada con la API de Antwork se publicó y dónde."
+      },
+      "list": {
+        "subtitle": "Todas tus publicaciones, de la más reciente a la más antigua, página a página.",
+        "description": "GET /api/v1/posts: lista tus publicaciones de Antwork de la más reciente a la más antigua, filtra por estado y pagina con un cursor."
+      },
+      "delete": {
+        "subtitle": "Cancela una publicación programada o elimina un borrador. La publicación en la red sigue ahí salvo que pidas borrarla también.",
+        "description": "DELETE /api/v1/posts/{id}: cancela una publicación programada, elimina un borrador o borra también la publicación de la plataforma."
+      },
+      "accounts": {
+        "description": "GET /api/v1/accounts: lista las cuentas sociales conectadas a Antwork, con los ids que necesitas para crear una publicación."
+      },
+      "idempotency": {
+        "description": "Cómo la cabecera Idempotency-Key evita que una petición reintentada a la API de Antwork cree una segunda publicación."
+      },
+      "errors": {
+        "subtitle": "Todos los fallos tienen la misma forma, así que un solo manejador cubre todos los endpoints.",
+        "description": "La forma de los errores de la API de Antwork, todos los códigos que devuelve y todos los motivos por los que se puede rechazar una cuenta."
+      }
+    }
   },
   "apiKeys": {
     "title": "Claves de API",
@@ -9051,5 +9165,58 @@
       "accounts": "Conectar una cuenta",
       "write": "Escribir una publicación"
     }
+  },
+  "docsChrome": {
+    "brandTag": "DOCS",
+    "docsCrumb": "Docs",
+    "breadcrumbLabel": "Ruta de navegación",
+    "copyPage": "Copiar página como Markdown",
+    "copiedPage": "Copiada",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "onThisPage": "En esta página",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "scope": "Permiso",
+    "required": "obligatorio",
+    "menu": "Docs",
+    "apiKeyCta": "Obtener una clave de API",
+    "help": {
+      "title": "¿Algo no cuadra?",
+      "body": "Si el producto no se comporta como dicen estos docs, hay un error en uno de los dos.",
+      "cta": "Dinos cuál."
+    },
+    "search": {
+      "label": "Buscar en los docs",
+      "placeholder": "Buscar páginas, endpoints…",
+      "empty": "Ninguna página coincide con «{query}».",
+      "hint": "↑↓ moverse · ↵ abrir · esc cerrar"
+    }
+  },
+  "docsQuickstart": {
+    "meta": {
+      "title": "Inicio rápido",
+      "description": "Haz tu primera llamada a la API de Antwork: crea una clave, encuentra el id de una cuenta, guarda un borrador y compruébalo."
+    },
+    "title": "Inicio rápido",
+    "subtitle": "Cuatro peticiones te llevan de cero a un borrador guardado en una de tus cuentas. El borrador no envía nada, así que puedes probarlo con una cuenta real.",
+    "key": {
+      "title": "1. Crea una clave de API",
+      "body": "Abre Claves de API en tu espacio de trabajo y crea una clave con los permisos `read` y `write`. Solo se muestra una vez, así que guárdala antes de cerrar el diálogo. Los ejemplos la leen de una variable de entorno.",
+      "cta": "Obtener una clave de API"
+    },
+    "accounts": {
+      "title": "2. Encuentra el id de una cuenta",
+      "body": "Crear una publicación requiere ids de cuenta, y es aquí donde se obtienen. Copia el `id` de la cuenta en la que quieres publicar."
+    },
+    "draft": {
+      "title": "3. Guarda un borrador",
+      "body": "`\"draft\": true` guarda la publicación y no envía nada; por eso basta con una clave `write`. Quítalo, con una clave que tenga `publish`, cuando quieras que la publicación salga."
+    },
+    "check": {
+      "title": "4. Comprueba la publicación",
+      "body": "Usa el `id` de la respuesta. Un borrador se queda en `draft`. Una publicación que sale pasa a `published`, con `publishedUrl` indicando dónde quedó, o a `failed`, con `error` explicando por qué."
+    },
+    "mcpCallout": "¿Prefieres manejar Antwork desde Claude o ChatGPT? Eso no necesita clave: añade `https://api.antwork.io/mcp` como conector. La página del servidor MCP tiene los pasos para cada cliente."
   }
 }

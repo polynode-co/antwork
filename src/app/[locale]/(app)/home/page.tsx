@@ -14,6 +14,9 @@ import { useTranslations } from 'next-intl';
  * /home is a redirect-only route that always navigates users to their workspace.
  * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
  */
+/** Workspace pages `/home?to=` may forward to. */
+const HOME_TARGETS = ['api-keys'] as const;
+
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
   const [hasRedirected, setHasRedirected] = useState(false);
@@ -186,6 +189,14 @@ function HomeRedirectContent() {
           if (platform) forward.set('platform', platform);
         }
         const query = forward.toString();
+        // `?to=` lets a page outside the app link to a workspace page without
+        // knowing the workspace id — the docs' "Get an API key" is the reason.
+        // An allowlist, not a path: this must never become an open redirect.
+        const to = searchParams.get('to');
+        if (to && (HOME_TARGETS as readonly string[]).includes(to)) {
+          router.replace(`/workspace/${targetWorkspace.id}/${to}`);
+          return;
+        }
         router.replace(`/workspace/${targetWorkspace.id}/connections${query ? `?${query}` : ''}`);
       } else {
         // Recovery: workspaces.length > 0 was true above, so this branch should

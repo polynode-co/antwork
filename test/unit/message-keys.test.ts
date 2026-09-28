@@ -38,6 +38,9 @@ const PAGES = [
 const SMALL_SURFACES = new Set([
   'src/components/contact/contact-form.tsx',
   'src/app/[locale]/(public)/docs/mcp/troubleshooting/page.tsx',
+  // The docs layout builds the breadcrumb and previous/next itself now, so the
+  // tool reference reads only its own title, lede and catalogue strings.
+  'src/app/[locale]/(public)/docs/mcp/tools/page.tsx',
 ]);
 
 /**

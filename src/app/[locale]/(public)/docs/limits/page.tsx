@@ -5,7 +5,6 @@ import { Link } from '@/i18n/routing'
 import { generatePageMetadata, siteConfig, breadcrumbStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -197,12 +196,10 @@ export default async function LimitsDocsPage({
         ])}
       />
       <DocsPageLayout
-        eyebrow={t('header.eyebrow')}
+        href="/docs/limits"
+        locale={locale}
         title={t('header.title')}
         subtitle={t('header.subtitle')}
-        lastUpdated={t('header.lastUpdated')}
-        lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
-        breadcrumb={[{ label: t('header.breadcrumbRoot'), href: '/docs' }, t('header.breadcrumbCurrent')]}
         metaChips={[
           { label: t('header.chips.allowanceLabel'), value: allowance },
           ...(postsMetered
@@ -211,11 +208,8 @@ export default async function LimitsDocsPage({
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
-        tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
         sections={sections}
         showContact
-        neighbours={docsNeighbours(locale, '/docs/limits')}
-        neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
         contactEmail="iker.gonzalez@antwork.io"
         contactFormLabel={t('contact.formCta')}
         contactTitle={t('contact.title')}

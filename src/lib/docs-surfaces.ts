@@ -1,124 +1,152 @@
-import { BookOpen, Code2, Gauge, Layers, Puzzle, Terminal, type LucideIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { getMessages, createTranslator } from '@/lib/translations'
+import { DOCS_ICON } from '@/components/docs/docs-icons'
 
 /**
- * The pages under `/docs`, in reading order.
+ * Every page under `/docs`, grouped the way the sidebar shows them, in reading
+ * order.
  *
- * One list, three readers now: the cards on `/docs`, the sidebar in
- * `docs/layout.tsx`, and the prev/next pair at the foot of each page. It used
- * to live inside `docs/page.tsx`, which made the index the only surface that
- * knew the section had four pages — so a reader who landed on `/docs/limits`
- * from a search result could see its own headings and nothing else, and
- * `/docs/limits` had exactly one inbound link in the whole site.
+ * One list, four readers: the sidebar, the overview cards on `/docs`, the
+ * search palette, and the previous/next pair at the foot of each page. The
+ * REST API used to be one page carrying nine topics; it is nine pages now, and
+ * the endpoint pages carry their HTTP method so the sidebar can badge them.
  *
- * `children` exists because `/docs/mcp` was one page carrying seven topics and
- * a 37-tool catalogue. Splitting it is what gives the sidebar something to
- * hold, and a flat list of seven siblings would have hidden that four of them
- * are one subject.
+ * Icons live in `docs-icons.ts` rather than here because the sidebar is a
+ * client component and this module pulls in the message catalogue: the server
+ * hands the client the page `key`, and the client looks the icon up.
  *
- * `docs-index-coverage.test.ts` reads this file, at both levels: a directory
- * added under `docs/` with no entry here fails, and an entry pointing at a
- * directory that no longer exists fails too.
+ * `docs-index-coverage.test.ts` reads this file's source: a directory added
+ * under `docs/` with no entry here fails, an entry pointing at a directory that
+ * no longer exists fails, and every `key: …, icon:` entry must have a name,
+ * lede and meta in both locales under `docsIndex.surfaces`.
  */
-export type DocsGroup = 'ways' | 'rules' | 'more'
+export type DocsSectionKey = 'start' | 'connect' | 'rest' | 'tools' | 'reference'
 
-export interface DocsSurface {
+/** `DEL` rather than `DELETE`: the badge is four characters wide at most. */
+export type DocsMethod = 'GET' | 'POST' | 'DEL'
+
+export interface DocsPage {
   href: string
   /** Key under `docsIndex.surfaces` for the name, lede and card meta. */
   key: string
   icon: LucideIcon
-  /**
-   * Which heading this sits under on `/docs`.
-   *
-   * The index used to be one flat grid of cards under a headline that said
-   * "Three ways to drive Antwork" while listing five — and only two of the five
-   * are a way to drive anything. Grouping is what makes the count true and
-   * stops the fifth card reading as a hole in a two-column grid.
-   */
-  group: DocsGroup
-  children?: ReadonlyArray<{ href: string; key: string }>
+  method?: DocsMethod
 }
 
-/** Group order on the index. */
-export const DOCS_GROUPS: ReadonlyArray<DocsGroup> = ['ways', 'rules', 'more']
+export interface DocsSectionDef {
+  key: DocsSectionKey
+  pages: ReadonlyArray<DocsPage>
+}
 
-export const DOCS_SURFACES: ReadonlyArray<DocsSurface> = [
+export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
   {
-    href: '/docs/mcp',
-    key: 'mcp',
-    icon: BookOpen,
-    group: 'ways',
-    children: [
-      { href: '/docs/mcp', key: 'mcpConnect' },
-      { href: '/docs/mcp/auth', key: 'mcpAuth' },
-      { href: '/docs/mcp/tools', key: 'mcpTools' },
-      { href: '/docs/mcp/troubleshooting', key: 'mcpTroubleshooting' },
+    key: 'start',
+    pages: [
+      { href: '/docs', key: 'index', icon: DOCS_ICON.index },
+      { href: '/docs/quickstart', key: 'quickstart', icon: DOCS_ICON.quickstart },
     ],
   },
-  { href: '/docs/cli', key: 'cli', icon: Terminal, group: 'ways' },
-  { href: '/docs/api', key: 'api', icon: Code2, group: 'ways' },
-  { href: '/docs/platforms', key: 'platforms', icon: Layers, group: 'rules' },
-  { href: '/docs/limits', key: 'limits', icon: Gauge, group: 'rules' },
-  { href: '/docs/skills', key: 'skills', icon: Puzzle, group: 'more' },
+  {
+    key: 'connect',
+    pages: [
+      { href: '/docs/mcp', key: 'mcp', icon: DOCS_ICON.mcp },
+      { href: '/docs/mcp/auth', key: 'mcpAuth', icon: DOCS_ICON.mcpAuth },
+      { href: '/docs/mcp/tools', key: 'mcpTools', icon: DOCS_ICON.mcpTools },
+      { href: '/docs/mcp/troubleshooting', key: 'mcpTroubleshooting', icon: DOCS_ICON.mcpTroubleshooting },
+    ],
+  },
+  {
+    key: 'rest',
+    pages: [
+      { href: '/docs/api', key: 'api', icon: DOCS_ICON.api },
+      { href: '/docs/api/keys', key: 'apiKeys', icon: DOCS_ICON.apiKeys },
+      { href: '/docs/api/create-post', key: 'apiCreate', icon: DOCS_ICON.apiCreate, method: 'POST' },
+      { href: '/docs/api/get-post', key: 'apiGet', icon: DOCS_ICON.apiGet, method: 'GET' },
+      { href: '/docs/api/list-posts', key: 'apiList', icon: DOCS_ICON.apiList, method: 'GET' },
+      { href: '/docs/api/delete-post', key: 'apiDelete', icon: DOCS_ICON.apiDelete, method: 'DEL' },
+      { href: '/docs/api/list-accounts', key: 'apiAccounts', icon: DOCS_ICON.apiAccounts, method: 'GET' },
+      { href: '/docs/api/idempotency', key: 'apiIdempotency', icon: DOCS_ICON.apiIdempotency },
+      { href: '/docs/api/errors', key: 'apiErrors', icon: DOCS_ICON.apiErrors },
+    ],
+  },
+  {
+    key: 'tools',
+    pages: [
+      { href: '/docs/cli', key: 'cli', icon: DOCS_ICON.cli },
+      { href: '/docs/skills', key: 'skills', icon: DOCS_ICON.skills },
+    ],
+  },
+  {
+    key: 'reference',
+    pages: [
+      { href: '/docs/platforms', key: 'platforms', icon: DOCS_ICON.platforms },
+      { href: '/docs/limits', key: 'limits', icon: DOCS_ICON.limits },
+    ],
+  },
 ]
 
 /** Every docs URL, flat, in reading order. Drives prev/next. */
-export const DOCS_READING_ORDER: ReadonlyArray<{ href: string; key: string }> = [
-  { href: '/docs', key: 'index' },
-  ...DOCS_SURFACES.flatMap((s) =>
-    s.children ? s.children.map((c) => ({ href: c.href, key: c.key })) : [{ href: s.href, key: s.key }]
-  ),
-]
+export const DOCS_READING_ORDER: ReadonlyArray<DocsPage> = DOCS_SECTIONS.flatMap((s) => s.pages)
 
-export interface DocsNavGroup {
+/** A page as the client sees it: serialisable, named, no component in it. */
+export interface DocsNavPage {
   href: string
+  key: string
   label: string
-  children?: { href: string; label: string }[]
+  method?: DocsMethod
+  /** The section's name, for the search palette's grouping. */
+  section: string
 }
 
-function surfaceName(locale: string) {
-  const t = createTranslator(getMessages(locale), 'docsIndex.surfaces')
-  return (key: string) => t(`${key}.name`)
+export interface DocsNavSection {
+  key: DocsSectionKey
+  label: string
+  pages: DocsNavPage[]
 }
 
-/**
- * The sidebar's tree, labelled but not yet resolved against a page.
- *
- * Names come from `docsIndex.surfaces.<key>.name`, the same strings the index
- * cards use, so the two can never disagree about what a page is called.
- *
- * Which entry is current is decided in the component from `usePathname`, not
- * here: a server layout is not handed the pathname, and the alternatives are a
- * header set in the proxy or making this whole module client-side. The labels
- * need the message catalogue, so the split falls here.
- */
-export function docsNavTree(locale: string): DocsNavGroup[] {
-  const name = surfaceName(locale)
-  // `/docs` leads the sidebar but is not in DOCS_SURFACES: that list is also
-  // the index's own card grid, and a card linking to the page it is on would
-  // be the one broken row on it.
-  const index: DocsNavGroup = { href: '/docs', label: name('index') }
-  return [index, ...DOCS_SURFACES.map((s) => ({
-    href: s.href,
-    label: name(s.key),
-    children: s.children?.map((c) => ({ href: c.href, label: name(c.key) })),
-  }))]
+function translators(locale: string) {
+  const messages = getMessages(locale)
+  const surfaces = createTranslator(messages, 'docsIndex.surfaces')
+  const sections = createTranslator(messages, 'docsIndex.sections')
+  return { name: (key: string) => surfaces(`${key}.name`), section: (key: string) => sections(key) }
+}
+
+/** The sidebar's tree, labelled. Which entry is current is decided client-side. */
+export function docsNavTree(locale: string): DocsNavSection[] {
+  const t = translators(locale)
+  return DOCS_SECTIONS.map((s) => ({
+    key: s.key,
+    label: t.section(s.key),
+    pages: s.pages.map((p) => ({
+      href: p.href,
+      key: p.key,
+      label: t.name(p.key),
+      method: p.method,
+      section: t.section(s.key),
+    })),
+  }))
 }
 
 /** Every page's name, keyed by href. The mobile bar names the current page. */
 export function docsPageNames(locale: string): Record<string, string> {
-  const name = surfaceName(locale)
-  return Object.fromEntries(DOCS_READING_ORDER.map((p) => [p.href, name(p.key)]))
+  const t = translators(locale)
+  return Object.fromEntries(DOCS_READING_ORDER.map((p) => [p.href, t.name(p.key)]))
+}
+
+/** The section a page sits in, named. The breadcrumb's middle crumb. */
+export function docsSectionOf(locale: string, href: string): string | null {
+  const section = DOCS_SECTIONS.find((s) => s.pages.some((p) => p.href === href))
+  return section ? translators(locale).section(section.key) : null
 }
 
 /** The pages either side of `currentHref`, for the foot of the page. */
 export function docsNeighbours(locale: string, currentHref: string) {
-  const name = surfaceName(locale)
+  const t = translators(locale)
   const i = DOCS_READING_ORDER.findIndex((p) => p.href === currentHref)
   if (i === -1) return { prev: null, next: null }
   const at = (n: number) => {
     const p = DOCS_READING_ORDER[n]
-    return p ? { href: p.href, label: name(p.key) } : null
+    return p ? { href: p.href, label: t.name(p.key) } : null
   }
   return { prev: at(i - 1), next: at(i + 1) }
 }

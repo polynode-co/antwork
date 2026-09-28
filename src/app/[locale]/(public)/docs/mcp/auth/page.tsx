@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -134,18 +133,12 @@ export default async function McpAuthPage({
 
   return (
     <DocsPageLayout
-      eyebrow={t('header.eyebrow')}
+      href="/docs/mcp/auth"
+      locale={locale}
       title={p('title')}
       subtitle={p('subtitle')}
-      breadcrumb={[
-        { label: t('header.breadcrumbRoot'), href: '/docs' },
-        { label: t('header.breadcrumbCurrent'), href: '/docs/mcp' },
-        p('breadcrumbCurrent'),
-      ]}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
       sections={sections}
-      neighbours={docsNeighbours(locale, '/docs/mcp/auth')}
-      neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
       contactEmail="iker.gonzalez@antwork.io"
     />
   )

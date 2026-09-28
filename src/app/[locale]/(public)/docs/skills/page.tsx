@@ -8,7 +8,6 @@ import {
   siteConfig,
 } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
-import { docsNeighbours } from '@/lib/docs-surfaces'
 import {
   DocsPageLayout,
   type DocsSection,
@@ -155,14 +154,12 @@ export default async function SkillsDocsPage({
       />
       <StructuredData data={faqStructuredData(c.faq.items)} />
       <DocsPageLayout
-        eyebrow={c.eyebrow}
+        href="/docs/skills"
+        locale={locale}
         title={c.title}
         subtitle={c.ctaBody}
-        breadcrumb={[{ label: 'Docs', href: '/docs' }, c.title]}
         tocHeaderLabel={isEs ? 'En esta página' : 'On this page'}
         sections={sections}
-        neighbours={docsNeighbours(locale, '/docs/skills')}
-        neighbourLabels={{ prev: isEs ? 'Anterior' : 'Previous', next: isEs ? 'Siguiente' : 'Next' }}
         contactEmail="iker.gonzalez@antwork.io"
       />
     </>

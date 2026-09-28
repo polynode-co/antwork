@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
 import { getMessages, createTranslator } from '@/lib/translations'
-import { docsNeighbours } from '@/lib/docs-surfaces'
 import { Link } from '@/i18n/routing'
 import { MCP_TOOL_COUNT } from '@/lib/mcp-tool-count'
 import {
@@ -265,12 +264,10 @@ export default async function McpDocsPage({
 
   return (
     <DocsPageLayout
-      eyebrow={t('header.eyebrow')}
+      href="/docs/mcp"
+      locale={locale}
       title={t('header.title')}
       subtitle={t('header.subtitle')}
-      lastUpdated={t('header.lastUpdated')}
-      lastUpdatedLabel={locale === 'es' ? 'Actualizado' : 'Updated'}
-      breadcrumb={[{ label: t('header.breadcrumbRoot'), href: '/docs' }, t('header.breadcrumbCurrent')]}
       metaChips={[
         { label: t('header.chips.versionLabel'), value: t('header.chips.versionValue') },
         { label: t('header.chips.toolsLabel'), value: toolCount },
@@ -284,10 +281,7 @@ export default async function McpDocsPage({
       }}
       heroCta={{ href: '#quick-start', label: t('header.quickStartCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
-      tocHelp={{ title: t('header.tocHelp.title'), body: t('header.tocHelp.body') }}
       sections={sections}
-      neighbours={docsNeighbours(locale, '/docs/mcp')}
-      neighbourLabels={{ prev: locale === 'es' ? 'Anterior' : 'Previous', next: locale === 'es' ? 'Siguiente' : 'Next' }}
       contactEmail="iker.gonzalez@antwork.io"
       contactFormLabel={t('contact.formCta')}
       contactTitle={t('contact.title')}
