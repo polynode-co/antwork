@@ -204,7 +204,7 @@ const CONTENT = {
         {
           title: 'One voice, on the record',
           description:
-            'Posts are drafted against the account\'s own voice profile, which is a much easier thing to hand to a new hire than a tone-of-voice PDF.',
+            'Posts are drafted against the account\'s own recent posts, which are a much easier thing to hand to a new hire than a tone-of-voice PDF.',
         },
       ],
     },
@@ -391,7 +391,7 @@ const CONTENT = {
         {
           title: 'Una sola voz, por escrito',
           description:
-            'Los posts se redactan contra el perfil de voz de la propia cuenta, que es mucho más fácil de pasarle a alguien nuevo que un PDF de tono de marca.',
+            'Los posts se redactan contra las publicaciones recientes de la propia cuenta, algo mucho más fácil de pasarle a alguien nuevo que un PDF de tono de marca.',
         },
       ],
     },

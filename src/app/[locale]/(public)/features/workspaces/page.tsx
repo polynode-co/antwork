@@ -121,7 +121,7 @@ const CONTENT = {
         {
           "slug": "voice-profiles",
           "title": "Voice profiles",
-          "description": "Learned per account, per workspace."
+          "description": "Read per account from its own recent posts."
         },
         {
           "slug": "mcp-apps",

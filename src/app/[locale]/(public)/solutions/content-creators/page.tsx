@@ -165,7 +165,7 @@ const CONTENT = {
         {
           question: 'Will my audience be able to tell it is AI?',
           answer:
-            'That depends entirely on whether it writes from your voice or from the average of the internet. Antwork builds the voice profile from posts you have actually published, so the reference is you rather than a generic creator. You still read them before they go out, and you should.',
+            'That depends entirely on whether it writes from your voice or from the average of the internet. Before drafting, your AI reads posts you have actually published through Antwork, so the reference is you rather than a generic creator. You still read them before they go out, and you should.',
         },
         {
           question: 'Do I have to describe my voice in a prompt every time?',
@@ -304,7 +304,7 @@ const CONTENT = {
         {
           question: '¿Se va a notar que lo ha escrito una IA?',
           answer:
-            'Depende por completo de si escribe desde tu voz o desde la media de internet. Antwork construye el perfil de voz con posts que has publicado de verdad, así que la referencia eres tú y no un creador genérico. Aun así los lees antes de que salgan, y deberías hacerlo.',
+            'Depende por completo de si escribe desde tu voz o desde la media de internet. Antes de redactar, tu IA lee a través de Antwork posts que has publicado de verdad, así que la referencia eres tú y no un creador genérico. Aun así los lees antes de que salgan, y deberías hacerlo.',
         },
         {
           question: '¿Tengo que describir mi voz en un prompt cada vez?',

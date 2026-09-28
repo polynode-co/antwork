@@ -81,7 +81,8 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **Authentication**: https://antwork.io/docs/mcp/auth — OAuth 2.1 with PKCE, scopes, token lifetimes, the discovery endpoints and dynamic client registration
 - **Tool reference**: https://antwork.io/docs/mcp/tools — every tool the server exposes, by category
 - **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
-- **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in, no API keys
+- **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in
+- **REST API**: https://antwork.io/docs/api — create, schedule, check, list and delete posts on LinkedIn and X from a server, with an API key
 - **Platform specifications**: https://antwork.io/docs/platforms
 - **Limits and allowances**: https://antwork.io/docs/limits
 
@@ -89,7 +90,9 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 
 The MCP server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE. Registration is open (RFC 7591), so a third-party client can register and connect on behalf of a consenting user.
 
-There are no API keys and no way to obtain one. The authorization server offers `authorization_code` and `refresh_token` and nothing else — no `client_credentials`, no device code — so every token belongs to a user who approved it in a browser. That is also why the CLI cannot run in CI.
+The MCP server takes no API keys. Its authorization server offers `authorization_code` and `refresh_token` and nothing else — no `client_credentials`, no device code — so every MCP token belongs to a user who approved it in a browser, which is also why the CLI cannot run in CI.
+
+For server-to-server use there is a separate REST API (https://antwork.io/docs/api) authenticated with an API key: keys are created in account settings, shown once, and stored only as a hash. It covers LinkedIn and X posts and the list of connected accounts.
 
 ---
 
@@ -143,6 +146,9 @@ All free tools: https://antwork.io/tools
 
 - **Blog**: https://antwork.io/blog — social media marketing tips, AI content strategy guides, and product updates
 - **Comparisons**: https://antwork.io/compare — how Antwork compares to other social media tools
+- **Best Buffer alternatives**: https://antwork.io/compare/buffer-alternatives — each price checked on the vendor's own pricing page
+- **Best Hootsuite alternatives**: https://antwork.io/compare/hootsuite-alternatives — each price checked on the vendor's own pricing page
+- **Step-by-step guides**: connect LinkedIn to Claude (https://antwork.io/automate/claude-desktop/linkedin), post to Instagram from Claude (https://antwork.io/automate/claude-desktop/instagram), post to LinkedIn from ChatGPT (https://antwork.io/automate/chatgpt/linkedin), connect ChatGPT to Instagram (https://antwork.io/automate/chatgpt/instagram), post to X from ChatGPT (https://antwork.io/automate/chatgpt/x)
 - **Contact**: https://antwork.io/contact
 - **Privacy Policy**: https://antwork.io/privacy
 - **Terms of Service**: https://antwork.io/terms

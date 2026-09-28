@@ -28,6 +28,14 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings
 - [Automate with Gemini CLI](https://antwork.io/automate/gemini-cli): One command plus /mcp auth, terminal only
 
+Step-by-step guides for the most asked-for pairs:
+
+- [Connect LinkedIn to Claude](https://antwork.io/automate/claude-desktop/linkedin): Post to LinkedIn profiles and company pages from Claude, via OAuth, no API key
+- [Post to Instagram from Claude](https://antwork.io/automate/claude-desktop/instagram): Connect an Instagram account to Claude and publish from the chat
+- [Post to LinkedIn from ChatGPT](https://antwork.io/automate/chatgpt/linkedin): What ChatGPT's own LinkedIn app does and doesn't do, and how to publish instead
+- [Connect ChatGPT to Instagram](https://antwork.io/automate/chatgpt/instagram): Draft and publish Instagram posts from ChatGPT
+- [Post to X (Twitter) from ChatGPT](https://antwork.io/automate/chatgpt/x): Draft, schedule and publish X posts from ChatGPT
+
 Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads, TikTok, YouTube Shorts, Facebook and Pinterest — covering what that platform enforces and what only it can do.
 
 ## Who it's for
@@ -64,7 +72,8 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 
 ## For developers
 
-- [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE — there are no API keys.
+- [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE; the MCP server takes no API keys.
+- [REST API](https://antwork.io/docs/api): Create, schedule, check, list and delete posts on connected LinkedIn and X accounts from your own server, authenticated with an API key created in account settings.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
 - [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.
 - [Agent skills](https://antwork.io/docs/skills): Open-source Claude Code plugin wrapping the MCP tools in higher-level workflows.
@@ -73,6 +82,8 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 
 - [Blog](https://antwork.io/blog): Social media marketing tips, guides, and product updates
 - [Comparisons](https://antwork.io/compare): How Antwork compares to other social media tools
+- [Best Buffer alternatives](https://antwork.io/compare/buffer-alternatives): Buffer alternatives with each price checked on the vendor's own pricing page
+- [Best Hootsuite alternatives](https://antwork.io/compare/hootsuite-alternatives): Hootsuite alternatives with each price checked on the vendor's own pricing page
 - [Contact](https://antwork.io/contact): Get in touch with the Antwork team
 - [Privacy Policy](https://antwork.io/privacy): Privacy policy
 - [Terms of Service](https://antwork.io/terms): Terms of service

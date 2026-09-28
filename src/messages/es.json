@@ -7944,7 +7944,7 @@
         "learnVoice": {
           "label": "Paso 03",
           "title": "Antwork aprende cómo escribes",
-          "body": "Lee lo que ya has publicado — <i>tu tono, tus frases, tus temas</i> — y crea un perfil de voz para cada cuenta.",
+          "body": "Lee lo que ya has publicado — <i>tu tono, tus frases, tus temas</i> — antes de cada borrador, por separado para cada cuenta.",
           "widget": {
             "label": "Perfil de voz",
             "value": "primera persona · frases cortas · sin hashtags"

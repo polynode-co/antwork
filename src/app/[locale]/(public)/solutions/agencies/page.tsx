@@ -106,7 +106,7 @@ const CONTENT = {
         {
           title: 'Let it learn their voice',
           description:
-            'Antwork reads what that account has already published and builds a voice profile from it, so you are not re-describing the brand in a prompt every Monday.',
+            'Before every draft, your AI reads what that account has already published through Antwork, so you are not re-describing the brand in a prompt every Monday.',
         },
         {
           title: 'Draft from your assistant',
@@ -185,7 +185,7 @@ const CONTENT = {
         {
           question: 'Will every client end up sounding the same?',
           answer:
-            'That is the failure mode we built against. The voice profile is derived per account from what that account has actually published, so a law firm and a coffee roaster do not converge on the same cheerful middle.',
+            'That is the failure mode we built against. The voice is read per account, fresh, from what that account has actually published, so a law firm and a coffee roaster do not converge on the same cheerful middle.',
         },
       ],
     },
@@ -245,7 +245,7 @@ const CONTENT = {
         {
           title: 'Deja que aprenda su voz',
           description:
-            'Antwork lee lo que esa cuenta ya ha publicado y construye un perfil de voz a partir de ahí, así no tienes que volver a describir la marca en un prompt cada lunes.',
+            'Antes de cada borrador, tu IA lee a través de Antwork lo que esa cuenta ya ha publicado, así no tienes que volver a describir la marca en un prompt cada lunes.',
         },
         {
           title: 'Redacta desde tu asistente',
@@ -324,7 +324,7 @@ const CONTENT = {
         {
           question: '¿No van a acabar sonando todos igual?',
           answer:
-            'Ese es justo el fallo contra el que está construido. El perfil de voz sale de lo que cada cuenta ha publicado de verdad, así que un despacho de abogados y una tostadora de café no convergen en el mismo tono alegre de siempre.',
+            'Ese es justo el fallo contra el que está construido. La voz se lee, al momento y por cuenta, de lo que cada cuenta ha publicado de verdad, así que un despacho de abogados y una tostadora de café no convergen en el mismo tono alegre de siempre.',
         },
       ],
     },

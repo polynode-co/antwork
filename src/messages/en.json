@@ -7944,7 +7944,7 @@
         "learnVoice": {
           "label": "Step 03",
           "title": "Antwork learns how you write",
-          "body": "It reads what you already published — <i>your tone, your sentence length, your topics</i> — and builds a voice profile per account.",
+          "body": "It reads what you already published — <i>your tone, your sentence length, your topics</i> — before every draft, separately for each account.",
           "widget": {
             "label": "Voice profile",
             "value": "first person · short lines · no hashtags"
