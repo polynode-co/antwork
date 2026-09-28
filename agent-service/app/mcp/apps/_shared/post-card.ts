@@ -229,6 +229,29 @@ function formatWhen(iso: string | undefined, prefix: string): string {
   }
 }
 
+/**
+ * The schedule line for a post, honest about what the date means.
+ *
+ * A draft can carry `scheduledFor` without being scheduled: `create_post`
+ * pre-fills it as a proposal, and nothing is queued until `schedule_post`.
+ * This used to read "Scheduled Sep 26 · 01:00" on such a draft, so on
+ * 2026-09-25 a user left a LinkedIn draft believing it was booked, and the
+ * time passed with nothing sent. Only `status: scheduled` earns "Scheduled".
+ *
+ * "Proposed", not "Not scheduled": the card never re-reads the post after
+ * `schedule_post` (that tool renders nothing), so a card painted by
+ * `create_post` stays up after the model arms it. "Proposed for" stays true
+ * either way; the status chip beside it still says draft.
+ */
+export function scheduleWhen(post: { status?: string; scheduledFor?: string }): string {
+  const status = (post.status || "draft").toLowerCase();
+  if (status === "scheduled") return formatWhen(post.scheduledFor, "Scheduled");
+  const proposed = formatWhen(post.scheduledFor, "Proposed for");
+  if (!proposed) return "";
+  const t = new Date(post.scheduledFor as string).getTime();
+  return t < Date.now() ? `${proposed} (time passed)` : proposed;
+}
+
 function toLocalDatetime(iso: string): string {
   try {
     const d = new Date(iso);
@@ -656,7 +679,7 @@ export function mountPostCard(
     // action bar is carrying the character meter instead.
     whenEl.textContent = isEditing
       ? (formatWhen(post.publishedAt, "Published") ||
-         formatWhen(post.scheduledFor, "Scheduled") || "")
+         scheduleWhen(post) || "")
       : "";
     const id = postId();
     idEl.textContent = id ? "#" + id.slice(0, 8) : "";
@@ -1411,7 +1434,7 @@ export function mountPostCard(
     }
     const when =
       formatWhen(post.publishedAt, "Published") ||
-      formatWhen(post.scheduledFor, "Scheduled");
+      scheduleWhen(post);
     const metrics = renderMetrics();
     if (!when && !metrics) return null;
     const readout = el("div", { class: "action-readout" });

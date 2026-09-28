@@ -204,6 +204,11 @@ function fmtAbs(iso: string | undefined): string {
  *  the meta line, and — for a failure — right beside a button that says Retry.
  *  A row with no date says so with a dash. */
 function fmtRel(p: PostRow): string {
+  // A draft's `scheduledFor` is a proposal, not a booking — nothing is queued
+  // until schedule_post. Showing "in 3h" beside it read as scheduled.
+  if ((p.status || "draft").toLowerCase() === "draft" && p.scheduledFor && !p.publishedAt) {
+    return "not scheduled";
+  }
   const iso = p.publishedAt || p.scheduledFor;
   if (!iso) return "—";
   const d = new Date(iso);

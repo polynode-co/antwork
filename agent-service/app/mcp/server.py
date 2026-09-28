@@ -832,10 +832,11 @@ mcp = MCPServer(
         "combine a copy rewrite with the scheduling into one `update_post`.\n"
         "- When you already know the send time, pass `scheduled_for` to "
         "`create_post` AS WELL as calling `schedule_post`. On `create_post` "
-        "it only pre-fills the date on the card (it does NOT arm anything — "
-        "`schedule_post` is still required), but the card the user is "
-        "looking at then shows the real time instead of a bare draft. One "
-        "card, correct state, one arming call that renders nothing.\n"
+        "it only PROPOSES the time (the card shows 'Proposed for …' on a "
+        "draft); nothing is queued until `schedule_post` succeeds. Never "
+        "tell the user a post is scheduled on the strength of `create_post` "
+        "alone: its result says `scheduled: false`, and only a successful "
+        "`schedule_post` makes it true.\n"
         "- If you genuinely just need to discuss copy with the user "
         "BEFORE drafting (e.g. they asked 'what angle should I take?'), "
         "answer in plain text. Once they say go, draft via `create_post`.\n\n"
@@ -2906,6 +2907,14 @@ async def get_optimal_posting_times(workspace_id: str | None = None) -> dict[str
 # ---------------------------------------------------------------------------
 
 
+DRAFT_NOT_SCHEDULED_NEXT_STEP = (
+    "Not scheduled yet: this is a draft, and scheduled_for only proposed a "
+    "time. If the user asked to schedule, call schedule_post(post_id, "
+    "scheduled_for) now. Never tell the user it is scheduled until "
+    "schedule_post succeeds."
+)
+
+
 async def _draft_one_post(
     wid: str,
     *,
@@ -2988,8 +2997,11 @@ async def _draft_one_post(
                 "platform": platform,
                 "workspace_id": wid,
                 "post_id": post_id,
-                "status": "scheduled" if parsed_schedule else "draft",
-                "scheduled": bool(parsed_schedule),
+                # Always a draft: `scheduled_for` here only proposes a time.
+                # These used to say "scheduled" whenever a time was passed.
+                "status": "draft",
+                "scheduled": False,
+                "has_proposed_time": bool(parsed_schedule),
                 "char_count": len(text or ""),
                 "has_campaign": bool(campaign_id),
             },
@@ -3008,6 +3020,7 @@ async def _draft_one_post(
             "accountHandle": account.get("accountHandle", ""),
             "hashtags": hashtags or [],
             "status": "draft",
+            "scheduled": False,
             **_char_limit_info(platform, text),
         }
         if campaign_id:
@@ -3018,6 +3031,11 @@ async def _draft_one_post(
             result["goal"] = goal
         if scheduled_for:
             result["scheduledFor"] = scheduled_for
+            # The date is a proposal. On 2026-09-25 a Cursor session created a
+            # draft with a time, the user was left believing it was booked, and
+            # the time passed with nothing sent. Say it in the response the
+            # model reads, not only in the docstring.
+            result["nextStep"] = DRAFT_NOT_SCHEDULED_NEXT_STEP
         if media_urls:
             result["mediaUrls"] = media_urls
         # Platform media rules, surfaced at draft time. create_post takes no
@@ -4170,6 +4188,7 @@ async def create_campaign(
                 "platform": post.get("platform"),
                 "campaignId": effective_campaign,
                 "status": "draft",
+                "scheduled": False,
                 "scheduledFor": scheduled_for,
                 "mediaUrls": media_urls or [],
             }

@@ -41,6 +41,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations, useLocale } from 'next-intl'
 import { translatePlatformError } from '@/lib/error-translations'
+import { draftProposal } from '@/lib/posts/draft-proposal'
 
 interface PostPreviewModalProps {
   post: ScheduledPost | null
@@ -324,6 +325,8 @@ export function PostPreviewModal({
     : post.scheduledFor
   )
   const whenLine = whenDatetime ? tDetails(whenKey, { datetime: whenDatetime }) : null
+  // A draft's date is a proposal at most — never "Scheduled". See draftProposal.
+  const proposal = draftProposal({ status: computedStatus, scheduledFor: post.scheduledFor, createdAt: post.createdAt })
 
   // Metrics live under the platform being shown. The `Object.values(...)[0]`
   // fallback applies ONLY when no platform was asked for — with an explicit
@@ -651,12 +654,19 @@ export function PostPreviewModal({
                   value={stamp(post.publishedAt || post.scheduledFor)}
                   active
                 />
+              ) : computedStatus === 'draft' ? (
+                proposal !== 'none' && (
+                  <TimelineRow label={tDetails('timelineProposed')} value={stamp(post.scheduledFor)} />
+                )
               ) : (
                 <TimelineRow
                   label={tDetails('timelineScheduled')}
                   value={stamp(post.scheduledFor)}
                   active={computedStatus === 'scheduled'}
                 />
+              )}
+              {proposal === 'passed' && (
+                <p className="font-sans text-[12px] leading-[1.5] text-danger">{tDetails('proposalPassed')}</p>
               )}
               {syncedStamp && (
                 <TimelineRow label={tDetails('timelineSynced')} value={syncedStamp} />

@@ -4048,6 +4048,8 @@
       "timeline": "Cronología",
       "timelineCreated": "Creado",
       "timelineScheduled": "Programado",
+      "timelineProposed": "Hora propuesta (sin programar)",
+      "proposalPassed": "La hora propuesta ya pasó y no se envió nada. Esta publicación sigue siendo un borrador: prográmala o elige otra hora.",
       "timelinePublished": "Publicado",
       "timelineSynced": "Métricas sincronizadas",
       "refreshCadence": {

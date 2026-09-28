@@ -4048,6 +4048,8 @@
       "timeline": "Timeline",
       "timelineCreated": "Created",
       "timelineScheduled": "Scheduled",
+      "timelineProposed": "Proposed time (not scheduled)",
+      "proposalPassed": "The proposed time has passed and nothing was sent. This post is still a draft: schedule it or pick a new time.",
       "timelinePublished": "Published",
       "timelineSynced": "Metrics synced",
       "refreshCadence": {
