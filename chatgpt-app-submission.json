@@ -479,43 +479,45 @@
   },
   "test_cases": [
     {
-      "description": "Draft a post in the account's own voice and publish it immediately.",
-      "user_prompt": "Draft a LinkedIn post about launching our new scheduling feature and publish it.",
+      "description": "Draft a LinkedIn post in the voice of the account's recent posts, saved as a draft only.",
+      "user_prompt": "Draft a LinkedIn post about launching our new scheduling feature. Just save it as a draft for now.",
       "file_attachment_urls": null,
-      "tools_triggered": "get_post_context, create_post, publish_post",
-      "expected_output": "Returns a draft that matches the account's recent writing style, then confirms the post was published with its live platform link.",
+      "tools_triggered": "get_post_context, create_post",
+      "expected_output": "Creates one draft for the workspace's connected LinkedIn account, written in the style of that account's recent posts, and shows it in a post card with status Draft. Nothing is published or scheduled.",
       "expected_output_url": null
     },
     {
-      "description": "Schedule a draft for a specific future time rather than publishing now.",
-      "user_prompt": "Write a post for my X account about our office move and schedule it for Thursday at 9am.",
+      "description": "Schedule a LinkedIn post for a specific future date instead of publishing it now.",
+      "user_prompt": "Write a short LinkedIn post about our office move and schedule it for December 1 at 9:00 am.",
       "file_attachment_urls": null,
       "tools_triggered": "get_post_context, create_post, schedule_post",
-      "expected_output": "Confirms the post was saved as a draft and scheduled for the requested time in the workspace timezone.",
+      "expected_output": "Creates the draft, asks the user to confirm before scheduling, then confirms the post is scheduled for December 1 at 09:00 in the workspace timezone. The post card shows status Scheduled and the post can still be edited or deleted before that time.",
       "expected_output_url": null
     },
     {
-      "description": "Attach a file the user uploaded in the chat to a draft post.",
-      "user_prompt": "Add this image to my draft and update the caption to mention the product name.",
-      "file_attachment_urls": null,
-      "tools_triggered": "list_posts, attach_chatgpt_file, update_post",
-      "expected_output": "Stores the attached file in the media library, attaches it to the selected draft, and shows the updated post preview.",
+      "description": "Attach an image the user uploads in the chat to a new LinkedIn draft.",
+      "user_prompt": "Create a LinkedIn draft announcing our new coffee blend and attach this image.",
+      "file_attachment_urls": [
+        "https://antwork.io/demo-social-image.png"
+      ],
+      "tools_triggered": "get_post_context, create_post, attach_chatgpt_file",
+      "expected_output": "Stores the uploaded image in the workspace media library, attaches it to the new draft, and shows the post card with the caption and the image. Nothing is published.",
       "expected_output_url": null
     },
     {
-      "description": "Review what is already scheduled before adding more content.",
-      "user_prompt": "What do I have scheduled over the next two weeks?",
+      "description": "Review the content calendar for an upcoming date range.",
+      "user_prompt": "Show my content calendar for the next 30 days.",
       "file_attachment_urls": null,
       "tools_triggered": "get_calendar",
-      "expected_output": "Renders the scheduled and published posts for that date range in a calendar view, with per-account detail.",
+      "expected_output": "Renders a calendar view covering today through 30 days from today, listing each scheduled post with its account and time, including any post scheduled earlier in the conversation. If nothing is scheduled in that range, the calendar renders empty for that range.",
       "expected_output_url": null
     },
     {
-      "description": "Report on engagement and identify the best performing content.",
-      "user_prompt": "Which of my posts got the most engagement in the last 30 days?",
+      "description": "Report which published posts performed best.",
+      "user_prompt": "Which of my published posts got the most engagement over the past year?",
       "file_attachment_urls": null,
-      "tools_triggered": "get_performance, get_post",
-      "expected_output": "Ranks published posts by engagement for the period and returns detail on the top performer.",
+      "tools_triggered": "get_performance",
+      "expected_output": "Returns a table of the workspace's published posts from the last 365 days ranked by engagement, with per-platform totals, and names the top performing post.",
       "expected_output_url": null
     }
   ],
