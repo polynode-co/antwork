@@ -2045,49 +2045,63 @@ async def _context_posts_for_accounts(
             })
         return shaped
 
-    try:
-        batchable: list[dict] = []
-        for account in accounts:
-            sid = account.get("id")
-            if not sid:
-                continue
-            if _fetch_unsupported_reason(account):
-                # LinkedIn personal accounts can't be read back from the
-                # platform (r_member_social is closed), so fall back to what
-                # this workspace published THROUGH Antwork. Partial signal, but
-                # it is the only source — and without it the platform this
-                # cluster leads with would get no voice at all.
-                db_posts = await asyncio.to_thread(
-                    get_published_posts_for_account,
-                    wid,
-                    sid,
-                    account.get("platform") or "",
-                    limit=limit,
-                )
-                out[sid] = _shape([
-                    {
-                        "text": p.get("text") or "",
-                        "publishedAt": p.get("publishedAt"),
-                        "engagementMetrics": p.get("metrics") or {},
-                    }
-                    for p in db_posts
-                ])
-            else:
-                batchable.append(account)
+    # Each source fails on its own. This was one try around everything, so
+    # a failing query below (a missing composite index, say) blanked every
+    # account in the call, X included.
+    batchable: list[dict] = []
+    for account in accounts:
+        sid = account.get("id")
+        if not sid:
+            continue
+        if not _fetch_unsupported_reason(account):
+            batchable.append(account)
+            continue
+        # LinkedIn personal accounts can't be read back from the platform
+        # (r_member_social is closed), so fall back to what this workspace
+        # published THROUGH Antwork. Partial signal, but it is the only
+        # source, and without it the platform this cluster leads with would
+        # get no voice at all.
+        try:
+            db_posts = await asyncio.to_thread(
+                get_published_posts_for_account,
+                wid,
+                sid,
+                account.get("platform") or "",
+                limit=limit,
+            )
+        except Exception:
+            # Our own Firestore query failing is a defect in our code (a
+            # missing index is exactly this), not a platform being flaky, so
+            # it is reported with frames rather than logged and forgotten.
+            logger.exception(
+                "[MCP get_post_context] stored posts query failed for %s",
+                account.get("platform"),
+            )
+            continue
+        out[sid] = _shape([
+            {
+                "text": p.get("text") or "",
+                "publishedAt": p.get("publishedAt"),
+                "engagementMetrics": p.get("metrics") or {},
+            }
+            for p in db_posts
+        ])
 
-        if batchable:
+    if batchable:
+        try:
             by_account = await _fetch_recent_posts_for_platforms(
                 wid,
                 batchable,
                 [a.get("platform") or "" for a in batchable],
                 max_posts_per_account=limit,
             )
-            for account in batchable:
-                out[account["id"]] = _shape(by_account.get(account["id"], []))
-    except Exception as e:
-        # error-reporting: log-only — drafting proceeds without the sample
-        # posts, just with less context to imitate.
-        logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
+        except Exception as e:
+            # error-reporting: log-only — a third-party platform read; drafting
+            # proceeds with less context to imitate.
+            logger.warning("[MCP get_post_context] recent posts fetch failed: %s", e)
+            by_account = {}
+        for account in batchable:
+            out[account["id"]] = _shape(by_account.get(account["id"], []))
 
     return out
 
