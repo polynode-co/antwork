@@ -271,7 +271,12 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           tErrorToasts('connectAbandoned', {
             platform: signInName(abandoned.platform) ?? abandoned.platform,
           }),
-          { duration: 8000 }
+          // A personal Instagram account is a known dead end here, and
+          // the 2026-10-01 signup started Instagram three times without being
+          // told the fix. Say it where they land, not only in the list above.
+          abandoned.platform === 'instagram'
+            ? { duration: 15000, description: tErrorToasts('connectAbandonedInstagram') }
+            : { duration: 8000 }
         );
       }
     }

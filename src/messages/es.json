@@ -4755,7 +4755,7 @@
       },
       "instagram": {
         "description": "Conecta tu cuenta de Instagram",
-        "requirement": "Necesitas una cuenta profesional (empresa o creador). Las cuentas personales de Instagram no pueden conectarse."
+        "requirement": "Necesitas una cuenta profesional (empresa o creador). ¿Tu cuenta es personal? Cámbiala gratis en la app de Instagram: Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador."
       },
       "tiktok": {
         "description": "Conecta tu cuenta de TikTok para publicar videos",
@@ -4894,6 +4894,7 @@
         "connectCancelled": "Cerraste la pantalla de permisos de {platform}, así que no se conectó nada. Vuelve a conectar cuando quieras.",
         "connectCancelledGeneric": "Cerraste la pantalla de permisos, así que no se conectó nada. Vuelve a conectar cuando quieras.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
+        "connectAbandonedInstagram": "Instagram solo conecta cuentas profesionales. Si la tuya es personal, cámbiala gratis en la app de Instagram (Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador) y vuelve a conectar.",
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí."
       }
     },
