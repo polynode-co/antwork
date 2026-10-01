@@ -103,6 +103,12 @@ let urls: Record<string, string> = {};
 let accounts: SocialAccount[] = [];
 let workspaceName = "";
 let pollTimer: number | null = null;
+// Poll bookkeeping. The window is wall-clock, not a tick count: while the
+// user is in the OAuth tab the host tab is hidden and the browser throttles
+// timers to once a minute, so 24 "5-second" ticks stretched to ~13 minutes.
+let pollDeadline = 0;
+let pollGiveUp = 0;
+let pollBaseline = "";
 let didFetchAccounts = false;
 let didFetchUrls = false;
 // Flips true the moment we receive a real `accounts` payload from
@@ -693,17 +699,39 @@ async function fetchUrls() {
   }
 }
 
+const POLL_INTERVAL_MS = 5000;
+// How long to keep checking once the user is looking at the panel.
+const POLL_WINDOW_MS = 2 * 60_000;
+// Hard stop for a panel whose tab never comes back into view.
+const POLL_GIVE_UP_MS = 15 * 60_000;
+
+// What the poll is waiting to see change: a new account, or a reconnected
+// one whose token health flipped.
+function accountsSignature(): string {
+  return accounts
+    .map((a) => `${a.id ?? a.platform}:${a.tokenHealthStatus ?? ""}`)
+    .sort()
+    .join("|");
+}
+
 function startPolling() {
+  const now = Date.now();
+  pollBaseline = accountsSignature();
+  pollDeadline = now + POLL_WINDOW_MS;
+  pollGiveUp = now + POLL_GIVE_UP_MS;
   if (pollTimer !== null) return;
-  let ticks = 0;
-  pollTimer = window.setInterval(async () => {
-    ticks++;
-    await refreshAccounts();
-    // Poll every 5s for up to 2 minutes — covers the typical OAuth tab dance.
-    if (ticks >= 24) {
-      stopPolling();
-    }
-  }, 5000);
+  pollTimer = window.setInterval(() => void pollTick(), POLL_INTERVAL_MS);
+}
+
+async function pollTick() {
+  if (pollTimer === null) return;
+  if (Date.now() >= pollGiveUp) return stopPolling();
+  // Hidden means the user is still in the OAuth tab. Nothing can have
+  // changed that they could see; the visibility listener checks on return.
+  if (document.hidden) return;
+  if (Date.now() >= pollDeadline) return stopPolling();
+  await refreshAccounts();
+  if (accountsSignature() !== pollBaseline) stopPolling();
 }
 
 function stopPolling() {
@@ -712,6 +740,14 @@ function stopPolling() {
     pollTimer = null;
   }
 }
+
+// Coming back from the OAuth tab is the moment the connection most likely
+// landed: check straight away, and give the window a fresh start from here.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || pollTimer === null) return;
+  pollDeadline = Math.max(pollDeadline, Date.now() + POLL_WINDOW_MS);
+  void pollTick();
+});
 
 // ── Wire up ──────────────────────────────────────────────────────────
 
