@@ -367,6 +367,12 @@ export interface PlatformAngle {
   /** Prompts a reader can paste, shaped by this platform's real constraints. */
   prompts: string[]
   /**
+   * The platform-side gate, where there is one, shown in the hero beside the
+   * client's. Instagram's sat only in the FAQ, and the 2026-10-01 signup who
+   * landed on the Claude page started Instagram three times without connecting.
+   */
+  prerequisite?: string
+  /**
    * The roundup that compares this platform's MCP servers, linked under the
    * boundary. Someone asking whether Claude can post here is often choosing
    * between connectors, and the boundary just told them what this one won't do.
@@ -1086,6 +1092,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Each video can run fifteen minutes at 300 MB, and ten of them can sit in one post. The limit you will hit first is almost never the length.',
         },
       ],
+      prerequisite:
+        'Instagram needs a professional account (Business or Creator). Personal accounts cannot connect, but switching is free: in the Instagram app, Settings, then Account type and tools, then Switch to professional account, then Creator.',
       prompts: [
         'Draft an Instagram caption for this photo in my voice, with three hashtags at the end.',
         'Turn this carousel of five images into an Instagram post and schedule it for Saturday.',
@@ -1113,6 +1121,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Cada vídeo puede durar quince minutos con 300 MB, y caben diez en una publicación. El límite con el que chocarás primero casi nunca es la duración.',
         },
       ],
+      prerequisite:
+        'Instagram necesita una cuenta profesional (empresa o creador). Las cuentas personales no pueden conectarse, pero cambiar es gratis: en la app de Instagram, Configuración, luego Tipo de cuenta y herramientas, luego Cambiar a cuenta profesional, luego Creador.',
       prompts: [
         'Redacta un pie de foto de Instagram para esta imagen con mi voz y tres hashtags al final.',
         'Convierte este carrusel de cinco imágenes en una publicación de Instagram y prográmala para el sábado.',

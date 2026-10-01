@@ -8,6 +8,7 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { useSubscription } from '@/hooks/use-subscription';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
+import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
 
 /**
@@ -166,6 +167,29 @@ function HomeRedirectContent() {
 
       // User has a workspace — redirect to it regardless of subscription status.
       if (targetWorkspace) {
+        // Every workspace page sits behind AuthGuard, which sends a missing
+        // subscription straight back here (`payment_required` → /home). So a
+        // null one must be settled BEFORE forwarding, or the two bounce off
+        // each other. On 2026-10-01 a signup's first tab picked up the sign-in
+        // made in the magic-link tab, fetched the subscription before that tab
+        // had activated the free plan, cached null, and ping-ponged between
+        // /home and Connections ~40 times a minute until the 5-minute refetch.
+        // Activation is idempotent (a no-op once a plan is active), so this
+        // also covers an account whose workspace exists but whose activation
+        // in /workspace/new failed.
+        if (!subscription && user) {
+          try {
+            const token = await user.getIdToken();
+            await fetch('/api/user/activate-free-plan', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+          } catch (e) {
+            reportHandledError(e, 'home.activate_free_plan');
+          }
+          await refreshSubscription();
+        }
+
         // Clear onboarding redirect flags since we successfully found a workspace
         if (user?.uid) {
           sessionStorage.removeItem(`onboarding_completed_redirect_${user.uid}`);

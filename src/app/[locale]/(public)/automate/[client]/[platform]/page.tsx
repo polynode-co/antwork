@@ -194,20 +194,26 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <div className="flex flex-col gap-4">
             <InstallBlock facts={c} labels={t} />
             <p className="font-sans text-[14px] leading-[23px] text-ink-soft">{clientAngle.lede}</p>
-            {/* The client-side gate, where there is one. Cheaper to read here
-                than to discover after following four setup steps. */}
-            {clientAngle.prerequisite ? (
-              <div className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]">
-                <Info
-                  aria-hidden="true"
-                  className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame"
-                  strokeWidth={2}
-                />
-                <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">
-                  {clientAngle.prerequisite}
-                </p>
-              </div>
-            ) : null}
+            {/* The gates, client side then platform side, where there are
+                any. Cheaper to read here than to discover after following four
+                setup steps. */}
+            {[clientAngle.prerequisite, platformAngle.prerequisite]
+              .filter(Boolean)
+              .map((prerequisite) => (
+                <div
+                  key={prerequisite}
+                  className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]"
+                >
+                  <Info
+                    aria-hidden="true"
+                    className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame"
+                    strokeWidth={2}
+                  />
+                  <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">
+                    {prerequisite}
+                  </p>
+                </div>
+              ))}
           </div>
         }
       />
