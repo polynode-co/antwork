@@ -412,10 +412,10 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
     require the creator to choose it themselves, from an unpreselected list,
     per post.
 
-    An MCP client cannot satisfy that — the model picking on the user's behalf
-    is exactly what the rule forbids — so a TikTok post drafted here has to be
-    finished in the composer. Refusing with that instruction beats dispatching
-    a post TikTok will reject.
+    The model picking on the user's behalf is exactly what the rule forbids, so
+    the choice is made by a person: on the MCP post card
+    (`set_tiktok_post_options`) or in the composer. Refusing with that
+    instruction beats dispatching a post TikTok will reject.
     """
     if (platform or "").lower() != "tiktok":
         return None
@@ -438,9 +438,9 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
         "platform": platform,
         "postId": post.get("id"),
         "howToFix": (
-            "Tell the user to open this post in Antwork (antwork.io) and choose who can "
-            "see it in the TikTok settings beside the composer, then publish from there "
-            "or ask you again. Do not retry until they have — it will fail the same way."
+            "Tell the user to choose who can see it under TikTok settings on the post "
+            "card (or in the composer at antwork.io), then ask you again. Do not "
+            "retry until they have — it will fail the same way."
         ),
     }
 

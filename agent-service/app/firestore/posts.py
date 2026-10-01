@@ -7,7 +7,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any
 
-from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
@@ -478,9 +478,13 @@ def update_post(
     # Field-level merge, so setting a Pinterest board leaves the composer's
     # other settings for that account (pin title, etc.) in place. Account IDs
     # are Firestore doc IDs and never contain a dot.
+    # A None value clears the setting, so the publisher falls back to its
+    # default rather than reading an explicit null.
     for acc, fields in (platform_metadata_patch or {}).items():
         for key, value in fields.items():
-            update_data[f"platformMetadata.{acc}.{key}"] = value
+            update_data[f"platformMetadata.{acc}.{key}"] = (
+                DELETE_FIELD if value is None else value
+            )
 
     if text is not None:
         update_data["content.text"] = text

@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { refreshTikTokToken } from '@/lib/platforms/tiktok/token';
-import {
-  fetchTikTokCreatorInfo,
-  TikTokCreatorInfoError,
-} from '@/lib/platforms/tiktok/creator-info';
-import type { SocialAccount } from '@/types/database';
+import { TikTokCreatorInfoError } from '@/lib/platforms/tiktok/creator-info';
+import { loadTikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info-server';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
 /**
@@ -61,42 +57,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let account: SocialAccount = {
-      id: accountDoc.id,
-      ...accountData,
-      connectedAt: accountData?.connectedAt?.toDate(),
-      lastSyncAt: accountData?.lastSyncAt?.toDate(),
-      expiresAt: accountData?.expiresAt?.toDate(),
-    } as SocialAccount;
-
-    // TikTok access tokens last 24h while the stored `expiresAt` is the
-    // refresh token's year-long expiry (see docs/TIKTOK_EXPIRATION_FIX.md), so
-    // the stored date says nothing about whether this token still works.
-    // Refresh first when we can; `refreshTikTokToken` mutates `account` in
-    // place with the new token.
-    if (account.refreshToken) {
-      try {
-        await refreshTikTokToken(account);
-        const updated = await adminDb.collection('social_accounts').doc(accountId).get();
-        account = {
-          id: updated.id,
-          ...updated.data(),
-          connectedAt: updated.data()?.connectedAt?.toDate(),
-          lastSyncAt: updated.data()?.lastSyncAt?.toDate(),
-          expiresAt: updated.data()?.expiresAt?.toDate(),
-        } as SocialAccount;
-      } catch (refreshError) {
-        // error-reporting: log-only — proceed with the stored token. It may
-        // still be inside its 24h window, and the creator_info call below
-        // reports the real answer either way.
-        console.warn(
-          'Could not refresh the TikTok token before creator_info:',
-          refreshError instanceof Error ? refreshError.message : refreshError
-        );
-      }
-    }
-
-    const info = await fetchTikTokCreatorInfo(account);
+    const info = await loadTikTokCreatorInfo(accountId, accountData);
     return NextResponse.json(info);
   } catch (error) {
     // TikTok's own refusals are answers, not faults: rate limits, a

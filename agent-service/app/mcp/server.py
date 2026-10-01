@@ -57,6 +57,7 @@ from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
 from app.mcp import nextjs_client, pinterest_boards, platform_rules, ui_errors
+from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
 from app.mcp.context import (
     cache_social_accounts,
@@ -2787,6 +2788,9 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     # different capabilities and ChatGPT has only the first.
     post["hostSupportsUi"] = host_supports_ui()
     post["hostSupportsUiActions"] = host_supports_ui_actions()
+    options_block = platform_settings.describe(post)
+    if options_block:
+        post["platformOptions"] = options_block
     # Interpreted engagement, for a post that has any. `platformMetrics` above
     # is the raw Firestore row, where a 0 can mean "measured zero" or "this
     # platform has no such field" — the fetchers write both. Next.js owns the
@@ -2967,6 +2971,7 @@ async def _draft_one_post(
     user_tags: list[dict] | None,
     media_urls: list[str] | None = None,
     pinterest_board_id: str | None = None,
+    platform_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """One draft, bound to one account.
 
@@ -3003,6 +3008,14 @@ async def _draft_one_post(
         if board_problem:
             return board_problem
         platform_metadata = {account_id: {"boardId": board_id}}
+
+    settings = platform_settings.normalize(platform, platform_options)
+    if settings.get("error"):
+        return settings
+    chosen = {k: v for k, v in settings["patch"].items() if v is not None}
+    if chosen:
+        platform_metadata = platform_metadata or {account_id: {}}
+        platform_metadata[account_id].update(chosen)
 
     # Soft-warn (don't block) when the target account is unhealthy. Drafting
     # itself is safe — the user can still edit the copy — but the model should
@@ -3066,6 +3079,13 @@ async def _draft_one_post(
             result["campaignId"] = campaign_id
         if user_tags:
             result["userTags"] = user_tags
+        if platform_metadata:
+            result["platformMetadata"] = platform_metadata
+        options_block = platform_settings.describe(
+            {"platform": platform, "accountId": account_id, "platformMetadata": platform_metadata}
+        )
+        if options_block:
+            result["platformOptions"] = options_block
         if goal:
             result["goal"] = goal
         if scheduled_for:
@@ -3097,7 +3117,9 @@ async def _draft_one_post(
         rules = platform_rules.media_rules_for(platform)
         if rules:
             result["platformMediaRules"] = rules
-        title_notice = platform_rules.derived_title_notice(platform, text)
+        title_notice = platform_rules.derived_title_notice(
+            platform, text, has_explicit_title=bool(chosen.get("title"))
+        )
         if title_notice:
             result["derivedTitle"] = title_notice
 
@@ -3128,6 +3150,7 @@ async def create_post(
     campaign_id: str | None = None,
     user_tags: list[dict] | None = None,
     pinterest_board_id: str | None = None,
+    platform_options: dict[str, Any] | None = None,
     variants: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
@@ -3164,17 +3187,17 @@ async def create_post(
       - So when the target is TikTok / YouTube / Instagram / Pinterest, tell
         the user the post needs media and ask what to use, in the same turn as
         the draft. Don't hand them a draft that cannot publish and say nothing.
-      - YOUTUBE HAS NO TITLE FIELD: it takes the first 100 characters of `text`
-        as the video title. Write the opening so it works as one. The response
-        carries a `derivedTitle` block whenever the post is long enough for
-        this to bite — quote the title back to the user.
-      - TIKTOK POSTS CANNOT BE PUBLISHED FROM HERE. TikTok requires the account
-        owner to choose the audience per post, from the options TikTok returns
-        for that specific account, and requires that it not be preselected —
-        so neither you nor Antwork may pick one. Draft freely, then tell the
-        user to open the post at antwork.io to set the audience and publish.
-        `publish_post` and `schedule_post` refuse with
-        `error: "tiktok_privacy_required"` until they have.
+      - YOUTUBE TITLE: without one, YouTube takes the first 100 characters of
+        `text` as the video title. Pass `platform_options={"title": ...}` when
+        the user gives one; otherwise write the opening so it works as one.
+        The response carries a `derivedTitle` block whenever the post is long
+        enough for this to bite — quote the title back to the user.
+      - TIKTOK AUDIENCE IS THE USER'S CHOICE. TikTok requires the account owner
+        to choose who can see each post, from the options TikTok returns for
+        that account, and forbids preselecting it — so you may not pick one.
+        Draft freely, then tell the user to choose the audience under
+        "TikTok settings" on the post card. `publish_post` and `schedule_post`
+        refuse with `error: "tiktok_privacy_required"` until they have.
       - PINTEREST PINS GO TO A BOARD. `get_post_context` lists the account's
         `boards`; pass the chosen one as `pinterest_board_id`. A draft without
         one comes back with a `pinterestBoard` block: follow its `message`
@@ -3201,6 +3224,7 @@ async def create_post(
         campaign_id: Optional opaque ID grouping related drafts. Prefer create_campaign for cross-account variants — this is for adding a post to a campaign that already exists, or grouping several alternative drafts for one account.
         user_tags: Structured tags for platform-specific tagging. Each tag: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" or "photo_tag"), x and y (0.0–1.0 for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
         pinterest_board_id: Pinterest accounts only. The board the pin publishes to, an id from `boards` in get_post_context. Omit to use the account's first board.
+        platform_options: Per-platform settings, the same ones the web composer offers. Only set what the user asked for; omitted settings keep the platform default. Instagram: `publishType` ("timeline" | "story"), `postToGrid` (bool, Reels). Pinterest: `pinTitle` (≤100 chars). YouTube: `privacyStatus` ("public" | "unlisted" | "private"), `title` (≤100 chars), `categoryId` (YouTube category id, e.g. "22" People & Blogs, "28" Science & Technology), `madeForKids` (bool). TikTok settings are not accepted here — the user sets them on the card. Other platforms have none.
         variants: Alternative versions of the same post for the same account, up to 3. `text` is version A; these become B, C, D. Each is saved as its own draft, all sharing one campaign_id (minted when you pass none), and the response lists them under `variants`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -3239,6 +3263,7 @@ async def create_post(
         campaign_id=campaign_id,
         user_tags=user_tags,
         pinterest_board_id=pinterest_board_id,
+        platform_options=platform_options,
     )
     if result.get("error"):
         return result
@@ -3271,6 +3296,7 @@ async def create_post(
             campaign_id=campaign_id,
             user_tags=user_tags,
             pinterest_board_id=pinterest_board_id,
+            platform_options=platform_options,
         )
     return await _stamp_connections(result, wid, with_avatars=True)
 
@@ -3362,6 +3388,7 @@ async def update_post_tool(
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
     pinterest_board_id: str | None = None,
+    platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Update an existing post.
@@ -3389,6 +3416,7 @@ async def update_post_tool(
         scheduled_for: ISO 8601 datetime for scheduling.
         campaign_id: Optional grouping ID; reuse across related drafts.
         pinterest_board_id: Pinterest posts only. Set the board the pin publishes to, an id from `boards` in get_post_context.
+        platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. TikTok settings are not accepted — the user sets them on the card.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
@@ -3438,6 +3466,13 @@ async def update_post_tool(
         if board_problem:
             return {**board_problem, "postId": post_id}
         metadata_patch = {target_account: {"boardId": board_id}}
+
+    settings = platform_settings.normalize(target_platform, platform_options)
+    if settings.get("error"):
+        return {**settings, "postId": post_id}
+    if settings["patch"]:
+        metadata_patch = metadata_patch or {target_account: {}}
+        metadata_patch[target_account].update(settings["patch"])
 
     # Determine whether the scheduled time actually changed. Without this,
     # every edit to a scheduled post's text/hashtags re-mints Cloud Tasks
@@ -3515,6 +3550,32 @@ async def update_post_tool(
         scheduled_for = stored_dt.isoformat()
         reschedule_needed = True
 
+    # Rescheduling goes straight to the Next.js schedule endpoint, so it has to
+    # pass the same gate schedule_post runs first: a post card's date picker
+    # used to commit a post over the character limit, or with no video for
+    # TikTok, which then failed inside a Cloud Task at a time nobody watched.
+    # Checked against the post as it will be after this edit, before any write.
+    if reschedule_needed:
+        candidate = dict(post)
+        if text is not None:
+            candidate["text"] = text
+            candidate["content"] = {**(post.get("content") or {}), "text": text}
+        if account_id is not None:
+            candidate["accountId"] = account_id
+            candidate["platform"] = new_platform
+        if metadata_patch:
+            merged = dict(post.get("platformMetadata") or {})
+            for acc, fields in metadata_patch.items():
+                merged[acc] = {
+                    k: v
+                    for k, v in {**(merged.get(acc) or {}), **fields}.items()
+                    if v is not None
+                }
+            candidate["platformMetadata"] = merged
+        refusal = await _campaign_dispatch_guards(candidate, wid, verb="schedule")
+        if refusal:
+            return await _stamp_connections({**refusal, "postId": post_id}, wid)
+
     try:
         # First, write all field updates EXCEPT scheduled_for when we're going
         # to reschedule. The Next.js schedule endpoint owns Cloud Tasks state,
@@ -3582,6 +3643,7 @@ async def update_post_tool(
                 "scheduled_for": scheduled_for if reschedule_needed else None,
                 "campaign_id": campaign_id,
                 "pinterest_board_id": board_id,
+                "platform_options": platform_options or None,
             }.items() if v is not None
         ]
         # Return the freshly persisted post so the post-card UI doesn't have
@@ -3611,6 +3673,9 @@ async def update_post_tool(
         blocker = _publish_blockers(fresh)
         if blocker:
             response["publishBlocker"] = blocker
+        options_block = platform_settings.describe(fresh)
+        if options_block:
+            response["platformOptions"] = options_block
         title_notice = platform_rules.derived_title_notice(
             fresh.get("platform", ""),
             fresh.get("text", ""),
@@ -3630,6 +3695,162 @@ async def update_post_tool(
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
         return {"error": "Failed to update post."}
+
+
+async def _card_owned_post(post_id: str, workspace_id: str | None) -> tuple[dict, str] | dict:
+    """The post and its workspace when the caller may edit it, else an error."""
+    post = await asyncio.to_thread(get_post_by_id, post_id)
+    if not post:
+        return {"error": "Post not found."}
+    user_wid = await resolve_workspace_id(workspace_id)
+    if not user_wid or post.get("workspaceId") != user_wid:
+        return {"error": "Post not found."}
+    return post, user_wid
+
+
+@mcp.tool(
+    name="get_post_settings",
+    annotations=_annot("Load post settings (iframe-internal)", read_only=True),
+)
+@requires("read")
+async def get_post_settings(
+    post_id: str,
+    workspace_id: str | None = None,
+    from_ui_bridge: bool = False,
+) -> dict[str, Any]:
+    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
+
+    Loads what the post card's settings panel needs that the post itself does
+    not carry: a Pinterest account's boards, or a TikTok creator's current
+    audience options. Both are live lookups against the platform, so they run
+    when the user opens the panel rather than on every card render.
+
+    Args:
+        post_id: The post whose settings panel is open.
+        workspace_id: Workspace ID or name.
+        from_ui_bridge: Set ONLY by the iframe bridge. Never by the LLM.
+    """
+    if not from_ui_bridge:
+        return {"error": "get_post_settings is iframe-internal and cannot be called from chat."}
+    found = await _card_owned_post(post_id, workspace_id)
+    if isinstance(found, dict):
+        return found
+    post, wid = found
+    platform = (post.get("platform") or "").lower()
+    account_id = post.get("accountId") or ""
+    response: dict[str, Any] = {
+        "postId": post_id,
+        "platformOptions": platform_settings.describe(post),
+    }
+    if platform == "pinterest":
+        info = await pinterest_boards.fetch_boards(wid, account_id)
+        response["boards"] = info.get("boards")
+        response["boardId"] = pinterest_boards.chosen_board_id(post)
+        if info.get("boardsError"):
+            response["boardsError"] = info["boardsError"]
+    elif platform == "tiktok":
+        try:
+            response["creatorInfo"] = await asyncio.to_thread(
+                nextjs_client.tiktok_creator_info, wid, account_id
+            )
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — TikTok refusing (rate limit, expired
+            # token, unaudited app) is shown on the card, not a defect.
+            response["creatorInfoError"] = refusal.payload.get("message") or refusal.payload.get("error")
+        except Exception:
+            logger.exception("[MCP get_post_settings] TikTok creator info failed")
+            response["creatorInfoError"] = "TikTok's posting options could not be loaded."
+    return response
+
+
+@mcp.tool(
+    name="set_tiktok_post_options",
+    annotations=_annot("Save TikTok settings (iframe-internal)"),
+)
+@requires("write")
+async def set_tiktok_post_options(
+    post_id: str,
+    privacy_level: str,
+    allow_comments: bool | None = None,
+    branded_content: bool = False,
+    brand_organic: bool = False,
+    ai_generated: bool = False,
+    workspace_id: str | None = None,
+    from_ui_bridge: bool = False,
+) -> dict[str, Any]:
+    """IFRAME-INTERNAL. DO NOT CALL FROM CHAT.
+
+    Saves the TikTok settings a person chose on the post card. TikTok requires
+    the creator to choose the audience themselves, per post, from the options
+    it returns for their account, so this is the one write path for them and
+    it refuses any call that did not come from the card.
+
+    Args:
+        post_id: The TikTok post.
+        privacy_level: One of the creator's `privacyLevelOptions`.
+        allow_comments: Whether viewers may comment.
+        branded_content: The video promotes a third party.
+        brand_organic: The video promotes the creator's own business.
+        ai_generated: The video is AI-generated content.
+        workspace_id: Workspace ID or name.
+        from_ui_bridge: Set ONLY by the iframe bridge. Never by the LLM.
+    """
+    if not from_ui_bridge:
+        return {
+            "error": "tiktok_settings_need_the_creator",
+            "message": (
+                "TikTok settings can only be chosen by the account owner. Ask the "
+                "user to pick them under TikTok settings on the post card."
+            ),
+        }
+    found = await _card_owned_post(post_id, workspace_id)
+    if isinstance(found, dict):
+        return found
+    post, wid = found
+    if (post.get("platform") or "").lower() != "tiktok":
+        return {"error": "This is not a TikTok post.", "postId": post_id}
+    if post.get("status") not in ("draft", "scheduled"):
+        return {"error": "Only drafts and scheduled posts can be changed.", "postId": post_id}
+
+    # Validated against what TikTok offers right now, not what the card was
+    # shown: a creator who went private in between is no longer offered
+    # "Everyone", and TikTok rejects the post if we send it.
+    try:
+        creator_info = await asyncio.to_thread(
+            nextjs_client.tiktok_creator_info, wid, post.get("accountId") or ""
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — TikTok's refusal is the answer.
+        return {**refusal.payload, "postId": post_id}
+
+    checked = platform_settings.normalize_tiktok(
+        creator_info,
+        {
+            "privacyLevel": privacy_level,
+            "allowComments": allow_comments,
+            "brandedContent": branded_content,
+            "brandOrganic": brand_organic,
+            "aiGenerated": ai_generated,
+        },
+    )
+    if checked.get("error"):
+        return {**checked, "postId": post_id}
+
+    await asyncio.to_thread(
+        update_post,
+        post_id=post_id,
+        updated_by=get_user_id(),
+        platform_metadata_patch={post.get("accountId") or "": checked["patch"]},
+    )
+    fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
+    return {
+        "success": True,
+        "postId": post_id,
+        "post": fresh,
+        **fresh,
+        "platformOptions": platform_settings.describe(fresh),
+        "publishBlocker": _publish_blockers(fresh),
+    }
 
 
 @mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
@@ -4124,7 +4345,8 @@ async def create_campaign(
 
     Args:
         variants: One entry per target account: `{"account_id": str, "text": str}`
-            plus optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id` —
+            plus optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id`,
+            `platform_options` —
             the same fields create_post takes. Account IDs come from
             list_social_accounts.
         campaign_id: Reuse an existing campaign to add accounts to it. Omit to
@@ -4189,6 +4411,7 @@ async def create_campaign(
             user_tags=variant.get("user_tags") or variant.get("userTags"),
             media_urls=media_urls,
             pinterest_board_id=variant.get("pinterest_board_id") or variant.get("pinterestBoardId"),
+            platform_options=variant.get("platform_options") or variant.get("platformOptions"),
         )
         if drafted.get("error"):
             rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}

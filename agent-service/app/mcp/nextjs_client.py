@@ -155,6 +155,17 @@ def list_pinterest_boards(workspace_id: str, account_id: str) -> dict[str, Any]:
     return _call(url, {"accountId": account_id})
 
 
+def tiktok_creator_info(workspace_id: str, account_id: str) -> dict[str, Any]:
+    """Read a TikTok creator's current posting options from Next.js.
+
+    The audience options must come from TikTok's creator_info per post, and the
+    lookup and token refresh live next to the publisher. Raises `InternalRefusal`
+    with `error: "tiktok_creator_info_unavailable"` when TikTok refuses.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/tiktok-creator-info"
+    return _call(url, {"accountId": account_id})
+
+
 def retry_post(workspace_id: str, post_id: str) -> dict[str, Any]:
     """Call Next.js to retry a failed post via Cloud Tasks."""
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/retry-post"
