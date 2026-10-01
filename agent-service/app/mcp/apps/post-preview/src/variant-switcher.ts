@@ -89,7 +89,9 @@ export function mountVariantSwitcher(
   }
 
   function select(i: number) {
-    if (i === active || !variants[i].post) return;
+    // A save still running belongs to this version; switching now would let
+    // it land on the card after the next one is showing.
+    if (i === active || !variants[i].post || card.isBusy()) return;
     active = i;
     confirming = false;
     problem = null;
@@ -202,6 +204,7 @@ export function mountVariantSwitcher(
   return {
     update: receive,
     receive,
+    isBusy: () => card.isBusy(),
     destroy() {
       card.destroy();
       container.innerHTML = "";

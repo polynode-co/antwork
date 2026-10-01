@@ -125,6 +125,9 @@ export interface MountPostCardOptions {
 export interface PostCardController {
   /** Replace the rendered post (e.g., after a fetch). */
   update(post: PostPayload): void;
+  /** True while a write for the current post is in flight. A caller that
+   *  swaps in a different post must wait, or the write lands on the wrong one. */
+  isBusy(): boolean;
   /** Tear down listeners and clear the container. */
   destroy(): void;
 }
@@ -3270,6 +3273,22 @@ export function mountPostCard(
   }
 
   function applyData(p: PostPayload) {
+    // A different post (the variant switcher flips one card between drafts)
+    // drops whatever was open on the old one. Otherwise the editor keeps the
+    // old draft's text under the new post's id, and Save writes it there.
+    const prevId = postId();
+    const nextId = p.id || p.postId || null;
+    if (nextId && prevId && nextId !== prevId) {
+      isEditing = false;
+      editDraft = null;
+      isScheduling = false;
+      scheduleDraft = "";
+      saveError = null;
+      awaitingPublishConfirm = false;
+      pendingEditorFocus = false;
+      pendingEditorCaret = null;
+      closeMediaPicker();
+    }
     post = p;
     // Stash any inlined previews from this payload so later commits can
     // restore the thumbnail without a get_post round-trip.
@@ -3474,6 +3493,9 @@ export function mountPostCard(
 
   return {
     update(p) { applyData(p); },
+    isBusy() {
+      return isSaving || isPublishing || isUnscheduling || pickerBusy || mediaCommitPromise !== null;
+    },
     destroy() {
       if (cardPasteHandler) {
         document.removeEventListener("paste", cardPasteHandler);

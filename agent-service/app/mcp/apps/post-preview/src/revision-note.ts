@@ -103,6 +103,9 @@ export function mountRevisionNote(
       card?.update(p);
       render();
     },
+    isBusy() {
+      return card?.isBusy() ?? false;
+    },
     destroy() {
       card?.destroy();
       container.innerHTML = "";
