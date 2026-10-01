@@ -1,0 +1,78 @@
+/**
+ * Changelog types and the inline formatter, without `fs`.
+ *
+ * Split from `changelog.ts` for the same reason `blog-shared.ts` is: anything a
+ * client component or the email renderer imports must not drag `fs` along.
+ */
+
+export const CHANGE_TYPES = ['new', 'improved', 'fixed'] as const
+export type ChangeType = (typeof CHANGE_TYPES)[number]
+
+export interface ChangelogItem {
+  type: ChangeType
+  /** One sentence. Supports `**bold**`, `` `code` `` and `[text](url)`, nothing else. */
+  text: string
+}
+
+export interface ChangelogEntry {
+  /** The file name without `.md`, which is also the entry's date and its anchor. */
+  slug: string
+  /** YYYY-MM-DD, the day the work reached production. */
+  date: string
+  title: string
+  /** One line. The email preheader and the page's lede for the entry. */
+  summary: string
+  items: ChangelogItem[]
+  /** Last commit on `main` this entry covers. `changelog:candidates` starts after it. */
+  through?: string
+}
+
+export type InlineSegment =
+  | { kind: 'text'; value: string }
+  | { kind: 'bold'; value: string }
+  | { kind: 'code'; value: string }
+  | { kind: 'link'; value: string; href: string }
+
+// Order matters only for overlap, and the three never nest: an entry is one
+// sentence, and anything that needs nesting needs a blog post instead.
+const INLINE = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g
+
+/**
+ * Split an item's text into the segments the page and the email both render.
+ *
+ * One parser for both surfaces is the point: if the page and the email each
+ * had their own idea of what a link is, the same entry would read differently
+ * in the two places the changelog exists.
+ */
+export function parseInline(text: string): InlineSegment[] {
+  const out: InlineSegment[] = []
+  let last = 0
+  for (const m of text.matchAll(INLINE)) {
+    const at = m.index ?? 0
+    if (at > last) out.push({ kind: 'text', value: text.slice(last, at) })
+    if (m[1] !== undefined) out.push({ kind: 'bold', value: m[1] })
+    else if (m[2] !== undefined) out.push({ kind: 'code', value: m[2] })
+    else out.push({ kind: 'link', value: m[3], href: m[4] })
+    last = at + m[0].length
+  }
+  if (last < text.length) out.push({ kind: 'text', value: text.slice(last) })
+  return out
+}
+
+/** The text with its formatting removed, for the plain-text email. Links keep their URL. */
+export function plainInline(text: string, absolute: (href: string) => string = (h) => h): string {
+  return parseInline(text)
+    .map((s) => (s.kind === 'link' ? `${s.value} (${absolute(s.href)})` : s.value))
+    .join('')
+}
+
+export function formatChangelogDate(date: string, locale: string): string {
+  // Noon UTC so no timezone turns the 26th into the 25th.
+  const d = new Date(`${date}T12:00:00Z`)
+  return d.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}

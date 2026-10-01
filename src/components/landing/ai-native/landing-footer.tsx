@@ -139,6 +139,7 @@ export function LandingFooter() {
       links: [
         { label: t('links.about'), href: '/about' },
         { label: t('links.blog'), href: '/blog' },
+        { label: t('links.changelog'), href: '/changelog' },
         { label: t('links.compare'), href: '/compare' },
         {
           label: t('links.github'),

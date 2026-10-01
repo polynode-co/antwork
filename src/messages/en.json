@@ -5776,6 +5776,21 @@
       "link": "More about me"
     }
   },
+  "changelog": {
+    "meta": {
+      "title": "Changelog | Antwork",
+      "description": "Everything that changed in Antwork, newest first: new features, improvements and fixes, dated by the day they reached production."
+    },
+    "eyebrow": "Changelog",
+    "title": "What changed in Antwork",
+    "intro": "New features, improvements and fixes, newest first. Each entry is dated by the day it reached production.",
+    "types": {
+      "new": "New",
+      "improved": "Improved",
+      "fixed": "Fixed"
+    },
+    "empty": "Nothing here yet."
+  },
   "about": {
     "meta": {
       "title": "About Iker González | The person behind Antwork",

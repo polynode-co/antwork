@@ -14,8 +14,8 @@ import { DocsSearchTrigger, type DocsSearchEntry } from '@/components/docs/docs-
  * are reading (an API key). The marketing nav — how it works, pricing — is one
  * click away on antwork.io.
  *
- * No changelog link: there is no changelog page, and a link to one would be
- * the one dead row on the bar.
+ * No changelog link: /changelog is product news, not reference, so it lives
+ * in the site footer with the blog.
  */
 const GITHUB_URL = 'https://github.com/iker-gonzalez/antwork-skills'
 

@@ -35,6 +35,8 @@
     "test:e2e:all": "RUN_E2E_TESTS=true jest test/e2e/stripe-real-api.test.ts test/e2e/payment-failures.test.ts test/e2e/tax-calculations.test.ts",
     "platform-rules": "node scripts/generate-platform-rules.mjs",
     "platform-rules:check": "node scripts/generate-platform-rules.mjs --check",
+    "changelog:candidates": "node scripts/changelog-candidates.mjs",
+    "changelog:email": "CHANGELOG_EMAIL_OUT=1 jest test/unit/changelog.test.ts",
     "posthog-emails": "node scripts/sync-posthog-email-templates.mjs",
     "posthog-emails:generate": "UPDATE_POSTHOG_EMAIL_TEMPLATES=1 jest test/unit/posthog-email-templates.test.ts",
     "mcp-apps": "node scripts/build-mcp-apps.js",

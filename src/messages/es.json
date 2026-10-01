@@ -5776,6 +5776,21 @@
       "link": "Más sobre mí"
     }
   },
+  "changelog": {
+    "meta": {
+      "title": "Novedades | Antwork",
+      "description": "Todo lo que ha cambiado en Antwork, de lo más reciente a lo más antiguo: funciones nuevas, mejoras y correcciones, con la fecha en que llegaron a producción."
+    },
+    "eyebrow": "Novedades",
+    "title": "Qué ha cambiado en Antwork",
+    "intro": "Funciones nuevas, mejoras y correcciones, de lo más reciente a lo más antiguo. Cada entrada lleva la fecha en que llegó a producción.",
+    "types": {
+      "new": "Nuevo",
+      "improved": "Mejorado",
+      "fixed": "Corregido"
+    },
+    "empty": "Todavía no hay nada aquí."
+  },
   "about": {
     "meta": {
       "title": "Sobre Iker González | La persona detrás de Antwork",
