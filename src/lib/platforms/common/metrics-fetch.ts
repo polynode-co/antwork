@@ -35,6 +35,15 @@ export interface MetricsFetchResult extends PostMetrics {
   unavailable?: CumulativeMetricField[];
 
   /**
+   * Why `unavailable` is non-empty, as a short bounded code (`not_found`,
+   * `insights_403`). The refresh run tallies it per platform, because a read
+   * that stored nothing new is otherwise counted as a plain success, and an
+   * insights endpoint refusing every call would show a 0% failure rate on the
+   * dashboard. Never an id or a message.
+   */
+  unavailableReason?: string;
+
+  /**
    * What this particular read's numbers actually count.
    *
    * Only needed where one platform's answer varies per read, because everything
@@ -110,4 +119,25 @@ export async function fetchMetricsJson<T>(
   }
 
   return (await res.json()) as T;
+}
+
+/**
+ * The answer for a post the platform no longer returns: deleted, made private,
+ * or not visible to this token.
+ *
+ * The fetchers used to read an empty response as all-zero counters, so a
+ * deleted post was stored as a real post that nobody saw — four of Iker's
+ * LinkedIn posts read 0 on every field for their whole 30 days. Every field
+ * unavailable means `applyMonotonicGuard` keeps whatever was last measured and
+ * the read model shows "unreadable" instead of a zero.
+ */
+export function unreadablePost(reason: string): MetricsFetchResult {
+  return {
+    likes: 0,
+    comments: 0,
+    shares: 0,
+    impressions: 0,
+    unavailable: [...CUMULATIVE_METRIC_FIELDS],
+    unavailableReason: reason,
+  };
 }

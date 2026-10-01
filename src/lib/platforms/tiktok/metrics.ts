@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from '../common/metrics-fetch';
+import { MetricsUnavailableError, unreadablePost, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshTikTokToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
 
@@ -70,6 +70,7 @@ export async function fetchTikTokMetrics(
 }
 
 function mapTikTokMetrics(data: {
+  error?: { code?: string; message?: string };
   data?: {
     videos?: Array<{
       like_count?: number;
@@ -79,7 +80,15 @@ function mapTikTokMetrics(data: {
     }>;
   };
 }): MetricsFetchResult {
+  // TikTok reports API failures in the body of a 200, with `error.code` set to
+  // anything but "ok". It was never checked, so a failed read was all zeros.
+  if (data.error?.code && data.error.code !== 'ok') {
+    throw new MetricsUnavailableError('tiktok', 200, data.error.code);
+  }
+
   const video = data.data?.videos?.[0];
+  // An empty list is a deleted or private video, not one with no views.
+  if (!video) return unreadablePost('not_found');
 
   return {
     likes: video?.like_count ?? 0,

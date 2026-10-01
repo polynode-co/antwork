@@ -3,6 +3,7 @@ import { refreshLinkedInToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
 import {
   MetricsUnavailableError,
+  unreadablePost,
   type CumulativeMetricField,
   type MetricsFetchResult,
 } from '../common/metrics-fetch';
@@ -82,13 +83,21 @@ async function fetchMemberMetrics(
   // query would write "0 impressions" over the post's real count, and the next
   // day's rollup would re-count the whole lifetime as one day. Report the
   // field as unreadable instead and let the caller carry the last known value.
+  //
+  // An empty `elements` on a 200 is how one query says "none of this" — a post
+  // with no reshares yet — so on its own it is a real 0. Empty on ALL FOUR,
+  // including impressions, is a post LinkedIn no longer returns.
+  let emptyQueries = 0;
   const parseCount = async (res: Response): Promise<number | null> => {
     if (!res.ok) {
       console.warn(`LinkedIn member analytics query failed (${res.status}) for ${platformPostId}`);
       return null;
     }
     const data = await res.json() as { elements?: Array<{ count?: number }> };
-    return data.elements?.[0]?.count ?? 0;
+    const count = data.elements?.[0]?.count;
+    if (typeof count === 'number') return count;
+    emptyQueries++;
+    return 0;
   };
 
   const [likes, comments, impressions, shares] = await Promise.all([
@@ -97,6 +106,8 @@ async function fetchMemberMetrics(
     parseCount(impressionRes),
     parseCount(reshareRes),
   ]);
+
+  if (emptyQueries === 4) return unreadablePost('not_found');
 
   const unavailable: CumulativeMetricField[] = [];
   if (likes === null) unavailable.push('likes');
@@ -162,6 +173,9 @@ async function fetchOrgMetrics(
   };
 
   const stats = statsData.elements?.[0]?.totalShareStatistics;
+  // No element: the post was deleted, or belongs to a different organization
+  // than this token's. Either way nothing was measured.
+  if (!stats) return unreadablePost('not_found');
 
   return {
     likes: stats?.likeCount ?? 0,

@@ -1,5 +1,9 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from '../common/metrics-fetch';
+import {
+  unreadablePost,
+  type CumulativeMetricField,
+  type MetricsFetchResult,
+} from '../common/metrics-fetch';
 import { refreshPinterestToken } from './token';
 import { isTokenExpired } from '../common/token-utils';
 
@@ -30,31 +34,48 @@ export async function fetchPinterestMetrics(
     throw new Error(`No Pinterest access token found for account: ${account.accountName}`);
   }
 
-  const headers = { 'Authorization': `Bearer ${account.accessToken}` };
-
-  // Fetch pin details for save count
-  const pinUrl = `https://api.pinterest.com/v5/pins/${platformPostId}`;
-  const pinResponse = await fetch(pinUrl, { method: 'GET', headers });
-
-  if (!pinResponse.ok) {
-    const errorText = await pinResponse.text();
-
-    if (pinResponse.status === 401 && account.refreshToken) {
-      const newToken = await refreshPinterestToken(account);
-      return fetchWithToken(newToken, platformPostId);
+  try {
+    return await fetchWithToken(account.accessToken, platformPostId);
+  } catch (error) {
+    if (error instanceof PinterestUnauthorized && account.refreshToken) {
+      return fetchWithToken(await refreshPinterestToken(account), platformPostId);
     }
+    throw error;
+  }
+}
 
-    throw new Error(`Pinterest API error (${pinResponse.status}): ${errorText}`);
+class PinterestUnauthorized extends Error {}
+
+/**
+ * One path, whichever token it runs with.
+ *
+ * The retry after a 401 used to be a second, shorter function that fetched
+ * only the pin and never the analytics, so every token refresh wrote a read
+ * with impressions and clicks unavailable and saves from a different source.
+ */
+async function fetchWithToken(
+  accessToken: string,
+  platformPostId: string
+): Promise<MetricsFetchResult> {
+  const headers = { 'Authorization': `Bearer ${accessToken}` };
+
+  // The pin itself answers one question: does it still exist. Its body is not
+  // read — `pin_metrics` is only returned when asked for, and mixing its
+  // lifetime save count with the 30-day analytics below put two different
+  // windows in one row.
+  const pinResponse = await fetch(`https://api.pinterest.com/v5/pins/${platformPostId}`, {
+    method: 'GET',
+    headers,
+  });
+
+  if (pinResponse.status === 401) throw new PinterestUnauthorized('Pinterest API error (401)');
+  if (pinResponse.status === 404) return unreadablePost('not_found');
+  if (!pinResponse.ok) {
+    throw new Error(`Pinterest API error (${pinResponse.status}): ${await pinResponse.text()}`);
   }
 
-  const pinData = await pinResponse.json() as {
-    pin_metrics?: { save_count?: number };
-  };
-
-  // Fetch pin analytics for impressions and clicks
-  let impressions = 0;
-  let clicks = 0;
-  let saves = pinData.pin_metrics?.save_count ?? 0;
+  let summary: { IMPRESSION?: number; PIN_CLICK?: number; SAVE?: number } | undefined;
+  let failure: string | undefined;
 
   try {
     const endDate = new Date().toISOString().split('T')[0];
@@ -65,78 +86,44 @@ export async function fetchPinterestMetrics(
 
     if (analyticsResponse.ok) {
       const analyticsData = await analyticsResponse.json() as {
-        all?: {
-          summary_metrics?: {
-            IMPRESSION?: number;
-            PIN_CLICK?: number;
-            SAVE?: number;
-          };
-        };
+        all?: { summary_metrics?: { IMPRESSION?: number; PIN_CLICK?: number; SAVE?: number } };
       };
-
-      const summary = analyticsData.all?.summary_metrics;
-      if (summary) {
-        impressions = summary.IMPRESSION ?? 0;
-        clicks = summary.PIN_CLICK ?? 0;
-        // Use analytics save count if pin_metrics didn't have it
-        if (saves === 0) saves = summary.SAVE ?? 0;
-      }
+      summary = analyticsData.all?.summary_metrics;
+    } else {
+      // A failed analytics call used to leave impressions, clicks and saves at
+      // their initial 0 and count the read as a success.
+      failure = `analytics_${analyticsResponse.status}`;
+      console.warn(`Pinterest analytics returned ${analyticsResponse.status} for pin ${platformPostId}`);
     }
   } catch (error) {
-    // error-reporting: log-only — insights are unavailable for several post types
-    // by design
+    // error-reporting: log-only — recorded as `unavailableReason` below, which
+    // the refresh run tallies per platform
+    failure = 'analytics_error';
     console.warn(`Pinterest analytics not available for pin ${platformPostId}:`, error);
   }
+
+  const unavailable: CumulativeMetricField[] = [];
+  if (typeof summary?.IMPRESSION !== 'number') unavailable.push('impressions');
+  if (typeof summary?.PIN_CLICK !== 'number') unavailable.push('clicks');
+  if (typeof summary?.SAVE !== 'number') unavailable.push('saves');
 
   return {
     // Pinterest API v5 exposes no likes, comments or shares. These stay 0 only
     // because PostMetrics requires them; the capability table marks all three
     // unsupported, applyMonotonicGuard drops them before they reach Firestore,
-    // and the UI renders a dash. Previously they were stored and displayed
-    // beside real counts from other platforms.
+    // and the UI renders a dash.
     likes: 0,
     comments: 0,
     shares: 0,
-    impressions,
-    saves,
-    clicks,
-    // A ROLLING 30-DAY WINDOW, not a lifetime counter — it shrinks as a pin
-    // ages, which the monotonic guard then freezes at the running maximum,
-    // permanently zeroing later daily deltas. Named so nothing sums it with a
-    // lifetime metric and so no engagement rate is computed against it.
+    // All three are a ROLLING 30-DAY WINDOW, not lifetime counters — they
+    // shrink as a pin ages, which the monotonic guard then freezes at the
+    // running maximum. Named so nothing sums them with a lifetime metric.
+    impressions: summary?.IMPRESSION ?? 0,
+    saves: summary?.SAVE ?? 0,
+    clicks: summary?.PIN_CLICK ?? 0,
     basis: { impressions: 'reach_30d' },
-  };
-}
-
-async function fetchWithToken(
-  accessToken: string,
-  platformPostId: string
-): Promise<MetricsFetchResult> {
-  const headers = { 'Authorization': `Bearer ${accessToken}` };
-
-  const pinResponse = await fetch(`https://api.pinterest.com/v5/pins/${platformPostId}`, {
-    method: 'GET',
-    headers,
-  });
-
-  if (!pinResponse.ok) {
-    throw new Error(`Pinterest API error (${pinResponse.status}): ${await pinResponse.text()}`);
-  }
-
-  const pinData = await pinResponse.json() as {
-    pin_metrics?: { save_count?: number };
-  };
-
-  return {
-    likes: 0,
-    comments: 0,
-    shares: 0,
-    impressions: 0,
-    saves: pinData.pin_metrics?.save_count ?? 0,
-    // This path only fetches the pin, never the analytics endpoint, so it knows
-    // nothing about impressions or clicks. It used to return `impressions: 0`
-    // unconditionally — a fabricated zero written on every token refresh, which
-    // the rollup then read as a real day of zero reach.
-    unavailable: ['impressions', 'clicks'],
+    ...(unavailable.length
+      ? { unavailable, unavailableReason: failure ?? 'partial_analytics' }
+      : {}),
   };
 }

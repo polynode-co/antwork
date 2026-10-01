@@ -105,13 +105,23 @@ export async function GET(request: NextRequest) {
     // { "data": [{ "access_token": "...", "user_id": "...", "permissions": "..." }] }
     // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-2---exchange-the-code-for-a-token
     let access_token: string;
+    // What the user actually granted, which can be less than `scope` asked for.
+    // Without it, an insights 403 leaves no record of whether
+    // `instagram_business_manage_insights` was ever granted.
+    let grantedPermissions: string[] | undefined;
     
     if (tokenData.data && Array.isArray(tokenData.data) && tokenData.data.length > 0) {
       // Business Login format - data array
       access_token = tokenData.data[0].access_token;
+      const perms = tokenData.data[0].permissions;
+      if (typeof perms === 'string') grantedPermissions = perms.split(',').map((p: string) => p.trim()).filter(Boolean);
+      else if (Array.isArray(perms)) grantedPermissions = perms.map(String);
     } else if (tokenData.access_token) {
       // Fallback to direct format (shouldn't happen with Business Login, but handle it)
       access_token = tokenData.access_token;
+      const perms = tokenData.permissions;
+      if (typeof perms === 'string') grantedPermissions = perms.split(',').map((p: string) => p.trim()).filter(Boolean);
+      else if (Array.isArray(perms)) grantedPermissions = perms.map(String);
     } else {
       console.error('Unexpected token response format:', JSON.stringify(tokenData, null, 2));
       throw new Error('No access token received in expected format');
@@ -284,6 +294,7 @@ export async function GET(request: NextRequest) {
         // Store app-scoped user ID for data deletion matching
         // Meta sends this ID in deletion requests, not the Instagram account ID
         appScopedUserId: appScopedUserId,
+        ...(grantedPermissions ? { grantedPermissions } : {}),
       };
 
       // Add profile image if available (now stored in Firebase Storage)

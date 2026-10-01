@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from '../common/metrics-fetch';
+import { unreadablePost, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshXToken, isXTokenExpired } from './token';
 
 /**
@@ -74,6 +74,10 @@ function mapXMetrics(data: {
     };
   };
 }): MetricsFetchResult {
+  // A deleted or protected tweet comes back 200 with an `errors` array and no
+  // `data`. Reading that as zeros stored a real-looking post nobody saw.
+  if (!data.data) return unreadablePost('not_found');
+
   const pub = data.data?.public_metrics;
   const nonPub = data.data?.non_public_metrics;
 

@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from '../common/metrics-fetch';
+import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshThreadsToken, isThreadsTokenExpired } from './token';
 
 /**
@@ -26,11 +26,14 @@ export async function fetchThreadsMetrics(
 
   // Fetch all metrics via insights endpoint
   // (like_count etc. were removed as media fields)
-  let likes = 0;
-  let comments = 0;
-  let reposts = 0;
-  let quotes = 0;
-  let impressions = 0;
+  //
+  // Null until the response names it. Initialising these to 0 meant a metric
+  // Threads left out of `data` was stored as a measured zero.
+  let likes: number | null = null;
+  let comments: number | null = null;
+  let reposts: number | null = null;
+  let quotes: number | null = null;
+  let impressions: number | null = null;
 
   // Try core metrics first, then additional ones separately
   const coreMetrics = 'views,likes,replies,reposts,quotes';
@@ -47,7 +50,8 @@ export async function fetchThreadsMetrics(
   };
 
   for (const metric of insightsData.data || []) {
-    const value = metric.values?.[0]?.value ?? 0;
+    const value = metric.values?.[0]?.value;
+    if (typeof value !== 'number') continue;
     switch (metric.name) {
       case 'views': impressions = value; break;
       case 'likes': likes = value; break;
@@ -57,11 +61,23 @@ export async function fetchThreadsMetrics(
     }
   }
 
+  if ([likes, comments, reposts, quotes, impressions].every((v) => v === null)) {
+    return unreadablePost('empty_insights');
+  }
+
+  const unavailable: CumulativeMetricField[] = [];
+  if (likes === null) unavailable.push('likes');
+  if (comments === null) unavailable.push('comments');
+  if (impressions === null) unavailable.push('impressions');
+  // Shares is reposts + quotes; half a sum is not a reading.
+  if (reposts === null || quotes === null) unavailable.push('shares');
+
   return {
-    likes,
-    comments,
-    shares: reposts + quotes,
-    impressions,
+    likes: likes ?? 0,
+    comments: comments ?? 0,
+    shares: (reposts ?? 0) + (quotes ?? 0),
+    impressions: impressions ?? 0,
+    ...(unavailable.length ? { unavailable, unavailableReason: 'partial_insights' } : {}),
     // The insights metric is literally named `views`. Declaring it keeps it out
     // of any sum with a true-impressions platform.
     basis: { impressions: 'views' },

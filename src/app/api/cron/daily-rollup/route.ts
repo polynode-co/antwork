@@ -237,6 +237,11 @@ async function runRollupForDate(targetDate: string): Promise<{
     const postId = data.postId as string | undefined;
     const platform = data.platform as string | undefined;
     if (!workspaceId || !postId || !platform) continue;
+    // Backfilled rows for a platform the post no longer publishes to — kept as
+    // history, never counted. The web engagement series already skips them
+    // (`engagement-series.ts`); the rollup did not, so a post moved from
+    // TikTok to LinkedIn kept adding TikTok numbers to the workspace's days.
+    if (data.isBoundPlatform === false) continue;
 
     let row = rowByPost.get(postId);
     if (!row) {

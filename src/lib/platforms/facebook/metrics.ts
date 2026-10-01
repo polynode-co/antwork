@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from '../common/metrics-fetch';
+import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
 
 const FB_API_VERSION = 'v21.0';
 
@@ -37,9 +37,13 @@ async function fetchPagePostMetrics(
   account: SocialAccount,
   platformPostId: string
 ): Promise<MetricsFetchResult> {
-  let likes = 0;
-  let reach = 0;
-  let clicks = 0;
+  // Null until the insights response names it. These used to start at 0 and a
+  // failed insights call returned them unchanged, so a 403 was stored as a
+  // post with no reach, no clicks and no reactions — and counted as a success.
+  let likes: number | null = null;
+  let reach: number | null = null;
+  let clicks: number | null = null;
+  let failure: string | undefined;
 
   try {
     const metrics = 'post_impressions_unique,post_clicks,post_reactions_by_type_total';
@@ -73,29 +77,40 @@ async function fetchPagePostMetrics(
         }
       }
     } else {
+      failure = `insights_${response.status}`;
       console.warn(`[FB Metrics] Insights failed for ${platformPostId} (${response.status}):`, await response.text());
     }
   } catch {
-    // error-reporting: log-only — insights are unavailable for several post types
-    // by design
-    // Insights not available
+    // error-reporting: log-only — recorded as `unavailableReason` below, which
+    // the refresh run tallies per platform
+    failure = 'insights_error';
   }
 
+  if (likes === null && reach === null && clicks === null) {
+    return unreadablePost(failure ?? 'empty_insights');
+  }
+
+  const unavailable: CumulativeMetricField[] = [];
+  if (likes === null) unavailable.push('likes');
+  if (reach === null) unavailable.push('reach');
+  if (clicks === null) unavailable.push('clicks');
+
   return {
-    likes,
+    likes: likes ?? 0,
     // The page-post insights call requests neither comments nor shares, so
     // these were never measured. Marked unsupported in the capability table;
     // the guard drops them and the UI shows a dash.
     comments: 0,
     shares: 0,
-    // `post_impressions_unique` is REACH — distinct people, not renders. It was
-    // being written into BOTH fields, so one number filled two columns of the
-    // breakdown table and inflated the workspace impression total. It is now
-    // reported once, as what it is.
-    impressions: reach,
-    reach,
-    clicks,
+    // `post_impressions_unique` is REACH — distinct people, not renders — and
+    // is reported once, as `reach`. It used to be copied into `impressions`
+    // as well; the guard drops this 0 because the capability table marks
+    // page-post impressions unsupported.
+    impressions: 0,
+    reach: reach ?? 0,
+    clicks: clicks ?? 0,
     basis: { reach: 'reach' },
+    ...(unavailable.length ? { unavailable, unavailableReason: 'partial_insights' } : {}),
   };
 }
 
@@ -108,8 +123,9 @@ async function fetchPhotoMetrics(
   account: SocialAccount,
   platformPostId: string
 ): Promise<MetricsFetchResult> {
-  let likes = 0;
-  let comments = 0;
+  let likes: number | null = null;
+  let comments: number | null = null;
+  let failure: string | undefined;
 
   try {
     const fieldsUrl = `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}?fields=likes.summary(true),comments.summary(true)&access_token=${account.accessToken}`;
@@ -120,19 +136,30 @@ async function fetchPhotoMetrics(
         likes?: { summary?: { total_count?: number } };
         comments?: { summary?: { total_count?: number } };
       };
-      likes = data.likes?.summary?.total_count ?? 0;
-      comments = data.comments?.summary?.total_count ?? 0;
+      likes = data.likes?.summary?.total_count ?? null;
+      comments = data.comments?.summary?.total_count ?? null;
     } else {
+      failure = `fields_${response.status}`;
       console.warn(`[FB Metrics] Photo fields failed for ${platformPostId} (${response.status}):`, await response.text());
     }
   } catch {
-    // error-reporting: log-only — these fields are absent for several post
-    // types; the metrics object below is returned without them.
+    // error-reporting: log-only — recorded as `unavailableReason` below, which
+    // the refresh run tallies per platform
+    failure = 'fields_error';
   }
 
+  if (likes === null && comments === null) {
+    return unreadablePost(failure ?? 'not_found');
+  }
+
+  const unavailable: CumulativeMetricField[] = [];
+  if (likes === null) unavailable.push('likes');
+  if (comments === null) unavailable.push('comments');
+
   return {
-    likes,
-    comments,
+    ...(unavailable.length ? { unavailable, unavailableReason: 'partial_fields' } : {}),
+    likes: likes ?? 0,
+    comments: comments ?? 0,
     // A plain photo/video object has no insights endpoint at all, so neither
     // of these was ever read. Both are unsupported for this object kind rather
     // than genuinely zero.

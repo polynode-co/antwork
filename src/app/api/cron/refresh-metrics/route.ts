@@ -50,7 +50,11 @@ export async function GET(request: NextRequest) {
     // the first case. No post ids — buckets only, so the shape stays bounded.
     const errorBuckets: Record<string, number> = {};
     for (const e of result.errors) {
-      const status = /unavailable \((\d{3})\)/.exec(e.error)?.[1];
+      // Any "(NNN)" in the message. Only `MetricsUnavailableError` produced the
+      // "unavailable (NNN)" form this used to require; every other fetcher
+      // throws "<Platform> API error (NNN)", so nearly every failure landed in
+      // `:other` and `likely_platform_fault` could never be true.
+      const status = /\((\d{3})\)/.exec(e.error)?.[1];
       const key = `${e.platform}:${status ?? 'other'}`;
       errorBuckets[key] = (errorBuckets[key] ?? 0) + 1;
     }
@@ -84,6 +88,13 @@ export async function GET(request: NextRequest) {
       failed: result.failed,
       skipped: result.skipped,
       truncated: result.truncated,
+      // Why posts were skipped. `no_active_bound_account` freezes a post's
+      // metrics for the rest of its window without any error.
+      skip_reasons: result.skipReasons,
+      // Reads counted as `updated` that could not establish some fields,
+      // keyed platform:reason (`instagram:insights_403`, `x:not_found`).
+      unreadable_reads: Object.values(result.unreadable).reduce((n, c) => n + c, 0),
+      unreadable_buckets: result.unreadable,
       error_count: degraded,
       error_buckets: errorBuckets,
       likely_platform_fault: likelyPlatformFault,

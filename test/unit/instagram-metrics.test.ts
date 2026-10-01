@@ -119,6 +119,32 @@ describe('fetchInstagramMetrics', () => {
     expect(result.comments).toBe(2)
   })
 
+  it('names a refused insights call by status, so the run can count it', async () => {
+    // A refused call must count as a failure in the run's rate, not vanish.
+    mockFetch({ like_count: 13, comments_count: 2, media_type: 'IMAGE' }, 403)
+
+    const result = await fetchInstagramMetrics(account, 'media_1')
+
+    expect(result.unavailableReason).toBe('insights_403')
+    expect(result.likes).toBe(13)
+  })
+
+  it('reads hidden like counts as unreadable, not as zero likes', async () => {
+    mockFetch(
+      { comments_count: 2, media_type: 'IMAGE' },
+      { data: [
+        { name: 'views', values: [{ value: 10 }] },
+        { name: 'reach', values: [{ value: 8 }] },
+        { name: 'saved', values: [{ value: 0 }] },
+        { name: 'shares', values: [{ value: 0 }] },
+      ] },
+    )
+
+    const result = await fetchInstagramMetrics(account, 'media_1')
+
+    expect(result.unavailable).toEqual(['likes'])
+  })
+
   it('asks a story only for the metrics a story has', async () => {
     mockFetch({ like_count: 0, comments_count: 0, media_product_type: 'STORY' }, { data: [] })
     await fetchInstagramMetrics(account, 'story_1')

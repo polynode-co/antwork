@@ -2820,6 +2820,8 @@ _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
     ("dailyComments", "INTEGER"),
     ("dailyShares", "INTEGER"),
     ("dailyImpressions", "INTEGER"),
+    ("spanDays", "INTEGER"),
+    ("unreadableFields", "STRING"),
 ]
 
 
@@ -2841,7 +2843,16 @@ async def get_post_history(
     Schema:
       - date (DATE), platform (STRING)
       - cumulativeLikes / Comments / Shares / Impressions (INTEGER) — totals as of that day
-      - dailyLikes / Comments / Shares / Impressions (INTEGER) — earned on that day
+      - dailyLikes / Comments / Shares / Impressions (INTEGER) — earned since the
+        previous row. NULL when it cannot be known: the post's first row when
+        tracking began after its first two days (that row is its lifetime, not a
+        day), or a field whose meaning changed that day.
+      - spanDays (INTEGER) — how many days the daily columns cover. 1 normally;
+        more for older posts, which are read every few days. Do not chart a
+        multi-day value as a single day's spike.
+      - unreadableFields (STRING) — comma-separated fields the read could not
+        establish; their value is the last one measured and their daily is 0
+        by construction, not because nothing happened.
 
     Use this for: "how did this post grow over time", "which day peaked",
     "did this post stop earning engagement". Snapshots accumulate from
@@ -2907,6 +2918,8 @@ async def get_post_history(
                 "dailyComments": _metric_or_none(d, "comments"),
                 "dailyShares": _metric_or_none(d, "shares"),
                 "dailyImpressions": _metric_or_none(d, "impressions"),
+                "spanDays": (day.get("spanDays") or {}).get(platform_name, 1),
+                "unreadableFields": ",".join((day.get("unreadableFields") or {}).get(platform_name, [])) or None,
             })
 
     payload = _to_tabular(_POST_HISTORY_FIELDS, rows)

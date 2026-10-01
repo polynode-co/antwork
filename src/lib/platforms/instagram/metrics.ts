@@ -116,6 +116,10 @@ export async function fetchInstagramMetrics(
     wanted.map((name) => [INSIGHT_TO_FIELD[name], null] as const).filter(([f]) => f),
   );
 
+  // Why the insights read failed, for the refresh run's tally, so a refused
+  // insights call is not counted as a success.
+  let insightsFailure: string | undefined;
+
   try {
     const insightsUrl = `${apiHost}/${IG_API_VERSION}/${platformPostId}/insights?metric=${wanted.join(',')}&access_token=${account.accessToken}`;
     const insightsResponse = await fetch(insightsUrl);
@@ -138,17 +142,28 @@ export async function fetchInstagramMetrics(
         if (typeof value === 'number') readings.set(field, value);
       }
     } else {
+      insightsFailure = `insights_${insightsResponse.status}`;
+      // The body is the only thing that says WHICH permission is missing —
+      // the status alone does not. Meta error bodies carry
+      // no token.
+      // error-reporting: log-only — best-effort context for the warning below
+      const body = (await insightsResponse.text().catch(() => '')).slice(0, 300);
       console.warn(
-        `Instagram insights returned ${insightsResponse.status} for post ${platformPostId}`,
+        `Instagram insights returned ${insightsResponse.status} for post ${platformPostId}: ${body}`,
       );
     }
   } catch (error) {
-    // error-reporting: log-only — insights are unavailable for several post types
-    // by design
+    // error-reporting: log-only — recorded as `unavailableReason`, which the
+    // refresh run tallies per platform
+    insightsFailure = 'insights_error';
     console.warn(`Instagram insights not available for post ${platformPostId}:`, error);
   }
 
   const unavailable: CumulativeMetricField[] = [];
+  // `like_count` is omitted when the owner hides like counts. That is "not
+  // readable", not zero likes.
+  if (mediaData.like_count == null) unavailable.push('likes');
+  if (mediaData.comments_count == null) unavailable.push('comments');
   const result: MetricsFetchResult = {
     likes: mediaData.like_count ?? 0,
     comments: mediaData.comments_count ?? 0,
@@ -165,5 +180,7 @@ export async function fetchInstagramMetrics(
     else result[field] = value;
   }
 
-  return unavailable.length ? { ...result, unavailable } : result;
+  return unavailable.length
+    ? { ...result, unavailable, unavailableReason: insightsFailure ?? 'partial_insights' }
+    : result;
 }

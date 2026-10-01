@@ -30,6 +30,19 @@ interface MetricsRefreshResult {
   skipped: number;
   truncated: boolean;
   errors: Array<{ postId: string; platform: string; error: string }>;
+  /**
+   * Why posts were skipped, by reason. A post whose account went inactive is
+   * skipped on every tick and its metrics freeze — it was counted with
+   * soft-deleted posts and never surfaced. Bounded keys, no ids.
+   */
+  skipReasons: Record<string, number>;
+  /**
+   * Reads that succeeded but could not establish some or all fields, keyed
+   * `platform:reason`. These count as `updated`, which is right — the post
+   * was read — but they are not measurements, and a run where every Instagram
+   * insights call returned 403 looked identical to a clean one.
+   */
+  unreadable: Record<string, number>;
 }
 
 type PostWithRef = ScheduledPost & { _ref: FirebaseFirestore.DocumentReference };
@@ -39,6 +52,9 @@ interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
+  skipReason?: 'not_published' | 'no_active_bound_account';
+  /** `platform:reason` for each read that left fields unavailable. */
+  unreadable?: string[];
 }
 
 /**
@@ -342,9 +358,22 @@ async function writeFlatSnapshots(
             ...Object.fromEntries(
               Object.entries(metrics).filter(([, v]) => typeof v === 'number'),
             ),
-            reachBasis: basisByPlatform[platform]?.impressions ?? 'impressions',
+            // A platform that reports reach and no impressions (a Facebook
+            // page post) declares only `basis.reach`. Defaulting straight to
+            // 'impressions' tagged those rows as true impressions, so the rollup
+            // and the engagement series would have summed reach into them.
+            reachBasis:
+              basisByPlatform[platform]?.impressions ??
+              basisByPlatform[platform]?.reach ??
+              'impressions',
             degradedFields: degradedByPlatform[platform] ?? null,
-            rebasedFields: rebasedByPlatform[platform] ?? null,
+            // Only when set. The write merges into the day's row, so a second
+            // refresh the same day wrote `null` over the first one's flag, and
+            // the rollup went back to diffing a rebased field — the 0→N spike
+            // the flag exists to prevent.
+            ...(rebasedByPlatform[platform]?.length
+              ? { rebasedFields: rebasedByPlatform[platform] }
+              : {}),
             recordedAt: Timestamp.now(),
           },
           { merge: true },
@@ -384,8 +413,9 @@ async function refreshOnePost(
   const basisByPlatform: Record<string, Record<string, string>> = {};
 
   if (!post.platformStatus) {
-    return { status: 'skipped', platformMetrics, errors };
+    return { status: 'skipped', platformMetrics, errors, skipReason: 'not_published' };
   }
+  const unreadable: string[] = [];
 
   let anyUpdated = false;
 
@@ -402,6 +432,9 @@ async function refreshOnePost(
     try {
       const fetcher = METRICS_FETCHERS[platform];
       const metrics = await fetcher(boundAccount, postId);
+      if (metrics.unavailable?.length) {
+        unreadable.push(`${platform}:${metrics.unavailableReason ?? 'unspecified'}`);
+      }
 
       // Never let a cumulative counter move backwards — see applyMonotonicGuard.
       const stored = post.platformMetrics?.[platform as MetricsPlatformKey];
@@ -471,15 +504,12 @@ async function refreshOnePost(
   }
 
   if (!anyUpdated) {
-    return { status: errors.length ? 'failed' : 'skipped', platformMetrics, errors };
+    return errors.length
+      ? { status: 'failed', platformMetrics, errors }
+      : { status: 'skipped', platformMetrics, errors, skipReason: 'no_active_bound_account' };
   }
 
   try {
-    await post._ref.update({
-      ...metricsUpdate,
-      metricsUpdatedAt: Timestamp.now(),
-    });
-
     // One home for engagement history: the flat, top-level
     // `post_metric_snapshots`. The `posts/{id}/metrics_history` subcollection
     // this replaces could not be reached by the PostHog Firebase warehouse
@@ -487,9 +517,18 @@ async function refreshOnePost(
     // only data nobody could query in SQL.
     const dateKey = new Date().toISOString().split('T')[0];
 
+    // History first, then the post. `metricsUpdatedAt` is what the cadence
+    // tiers read, so stamping it before a snapshot write that then failed
+    // told the next ticks the post was fresh — the day's row was never
+    // retried. A failure here now leaves the post due again.
     await writeFlatSnapshots(post, platformMetrics, basisByPlatform, degradedByPlatform, rebasedByPlatform, dateKey);
 
-    return { status: 'updated', platformMetrics, errors };
+    await post._ref.update({
+      ...metricsUpdate,
+      metricsUpdatedAt: Timestamp.now(),
+    });
+
+    return { status: 'updated', platformMetrics, errors, unreadable };
   } catch (error) {
     // error-reporting: log-only — collected into the errors array the caller
     // returns and surfaces
@@ -587,6 +626,8 @@ export async function fetchAllPostMetrics(
     skipped: 0,
     truncated: false,
     errors: [],
+    skipReasons: {},
+    unreadable: {},
   };
 
   // Query published posts inside the age band. `maxAgeDays` bounds how far
@@ -653,6 +694,7 @@ export async function fetchAllPostMetrics(
      */
     if ((post as ScheduledPost & { deletedAt?: unknown }).deletedAt) {
       result.skipped++;
+      result.skipReasons.deleted = (result.skipReasons.deleted ?? 0) + 1;
       continue;
     }
 
@@ -669,7 +711,14 @@ export async function fetchAllPostMetrics(
     const outcome = await refreshOnePost(post, accountsByWorkspace.get(post.workspaceId) ?? []);
     if (outcome.status === 'updated') result.updated++;
     else if (outcome.status === 'failed') result.failed++;
-    else result.skipped++;
+    else {
+      result.skipped++;
+      const reason = outcome.skipReason ?? 'unspecified';
+      result.skipReasons[reason] = (result.skipReasons[reason] ?? 0) + 1;
+    }
+    for (const key of outcome.unreadable ?? []) {
+      result.unreadable[key] = (result.unreadable[key] ?? 0) + 1;
+    }
     result.errors.push(...outcome.errors);
 
     // Small delay between posts to spread API load

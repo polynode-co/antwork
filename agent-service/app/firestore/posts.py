@@ -161,24 +161,7 @@ def get_workspace_posts(
         content = data.get("content") or {}
         platform_metrics = data.get("platformMetrics") or {}
 
-        # Aggregate metrics across platforms
-        metrics = None
-        if platform_metrics:
-            agg = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
-            has_metrics = False
-            for pm in platform_metrics.values():
-                if not pm or not isinstance(pm, dict):
-                    continue
-                m = pm.get("metrics")
-                if not m:
-                    continue
-                has_metrics = True
-                agg["likes"] += m.get("likes", 0) or 0
-                agg["comments"] += m.get("comments", 0) or 0
-                agg["shares"] += m.get("shares", 0) or 0
-                agg["impressions"] += m.get("impressions", 0) or 0
-            if has_metrics:
-                metrics = agg
+        metrics, _ = summarize_platform_metrics(platform_metrics, data.get("platform"))
 
         raw_media = content.get("mediaUrls") or []
         media_urls = [ensure_firebase_token(u) for u in raw_media]
@@ -253,40 +236,9 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     platform_metrics = data.get("platformMetrics") or {}
     platform_status = data.get("platformStatus") or {}
 
-    # Aggregate metrics + flatten per-platform breakdown
-    metrics = None
-    per_platform_metrics: dict[str, dict[str, Any]] = {}
-    if platform_metrics:
-        agg = {"likes": 0, "comments": 0, "shares": 0, "impressions": 0}
-        has_metrics = False
-        for platform_name, pm in platform_metrics.items():
-            if not pm or not isinstance(pm, dict):
-                continue
-            m = pm.get("metrics")
-            if not m:
-                continue
-            has_metrics = True
-            agg["likes"] += m.get("likes", 0) or 0
-            agg["comments"] += m.get("comments", 0) or 0
-            agg["shares"] += m.get("shares", 0) or 0
-            agg["impressions"] += m.get("impressions", 0) or 0
-            # Flatten the per-platform metrics so the AI can see which
-            # platform a post performed best on, including optional fields.
-            flat = {
-                "likes": m.get("likes", 0) or 0,
-                "comments": m.get("comments", 0) or 0,
-                "shares": m.get("shares", 0) or 0,
-                "impressions": m.get("impressions", 0) or 0,
-            }
-            for opt in ("saves", "clicks", "reach", "bookmarks"):
-                if m.get(opt) is not None:
-                    flat[opt] = m.get(opt) or 0
-            fetched_at = pm.get("fetchedAt")
-            if fetched_at is not None:
-                flat["fetchedAt"] = _timestamp_to_iso(fetched_at)
-            per_platform_metrics[platform_name] = flat
-        if has_metrics:
-            metrics = agg
+    metrics, per_platform_metrics = summarize_platform_metrics(
+        platform_metrics, data.get("platform")
+    )
 
     return {
         "id": doc.id,
@@ -810,16 +762,23 @@ def get_post_metrics_history(
     if not post_ref.get().exists:
         return None
 
+    # The whole history, not just the window. A post has at most ~30 rows per
+    # platform, and the row BEFORE the window is what the window's first day
+    # diffs against — filtering in the query made that day diff against zero,
+    # which booked the post's entire lifetime as one day of engagement.
     history_q = (
         db.collection("post_metric_snapshots")
         .where(filter=FieldFilter("postId", "==", post_id))
         .order_by("date")
     )
+    cutoff: str | None = None
     if days is not None:
-        from datetime import date as _date
         from datetime import timedelta as _timedelta
-        cutoff = (_date.today() - _timedelta(days=max(1, int(days)) - 1)).strftime("%Y-%m-%d")
-        history_q = history_q.where(filter=FieldFilter("date", ">=", cutoff))
+
+        # UTC, like the `date` the refresh service writes. Local `date.today()`
+        # shifted the window by a day for half of every evening.
+        today_utc = datetime.now(timezone.utc).date()
+        cutoff = (today_utc - _timedelta(days=max(1, int(days)) - 1)).strftime("%Y-%m-%d")
 
     _METRIC_KEYS = (
         "likes", "comments", "shares", "impressions",
@@ -834,45 +793,100 @@ def get_post_metrics_history(
         platform = d.get("platform")
         if not date_key or not platform:
             continue
+        # Backfilled readings for a platform the post no longer publishes to.
+        # History, not this post's engagement — the web series skips them too.
+        if d.get("isBoundPlatform") is False:
+            continue
         entry = by_date.setdefault(
             date_key,
-            {"date": date_key, "platforms": {}, "recordedAt": _timestamp_to_iso(d.get("recordedAt"))},
+            {
+                "date": date_key,
+                "platforms": {},
+                "meta": {},
+                "recordedAt": _timestamp_to_iso(d.get("recordedAt")),
+            },
         )
         # Absent rather than zero when the platform does not report a field —
         # the storage layer leaves those keys off on purpose.
         entry["platforms"][platform] = {
             k: d[k] for k in _METRIC_KEYS if isinstance(d.get(k), (int, float)) and not isinstance(d.get(k), bool)
         }
+        entry["meta"][platform] = {
+            "ageDays": d.get("ageDays"),
+            "rebased": [f for f in (d.get("rebasedFields") or []) if isinstance(f, str)],
+            "degraded": [f for f in (d.get("degradedFields") or []) if isinstance(f, str)],
+        }
 
     raw_rows: list[dict[str, Any]] = [by_date[k] for k in sorted(by_date)]
 
-    # Compute per-day deltas vs the previous row, per platform.
-    # Lifetime totals are stored cumulatively, so deltas = engagement on that day.
-    def _diff(today: dict[str, Any], yesterday: dict[str, Any]) -> dict[str, int]:
-        out: dict[str, int] = {}
-        for k in ("likes", "comments", "shares", "impressions", "saves", "clicks", "reach", "bookmarks"):
+    def _days_between(a: str, b: str) -> int | None:
+        try:
+            return (datetime.strptime(b, "%Y-%m-%d") - datetime.strptime(a, "%Y-%m-%d")).days
+        except ValueError:
+            # error-reporting: log-only — a malformed stored date only costs
+            # the `spanDays` hint; the delta itself is still computed.
+            return None
+
+    # Per-day deltas vs the previous row, per platform. Lifetime totals are
+    # stored cumulatively, so a delta is what was earned since that row —
+    # which is more than one day when the cadence tiers skipped some
+    # (`spanDays`). Same rules as the daily rollup:
+    #   - no earlier row: the value counts only for a post under 2 days old;
+    #     an older post's first row is its lifetime, not a day, so `None`.
+    #   - a rebased field changed meaning: no delta (`None`).
+    def _diff(
+        today: dict[str, Any],
+        yesterday: dict[str, Any] | None,
+        meta: dict[str, Any],
+    ) -> dict[str, int | None]:
+        out: dict[str, int | None] = {}
+        rebased = set(meta.get("rebased") or [])
+        age = meta.get("ageDays")
+        for k in _METRIC_KEYS:
             t = today.get(k)
             if t is None:
                 continue
-            y = yesterday.get(k) or 0
-            out[k] = max(0, (t or 0) - y)
+            if k in rebased:
+                out[k] = None
+            elif yesterday is None:
+                out[k] = t if isinstance(age, (int, float)) and age < 2 else None
+            else:
+                out[k] = max(0, t - (yesterday.get(k) or 0))
         return out
 
     rows: list[dict[str, Any]] = []
-    prev_platforms: dict[str, dict[str, Any]] = {}
+    prev_by_platform: dict[str, tuple[str, dict[str, Any]]] = {}
     for row in raw_rows:
         platforms = row["platforms"] or {}
-        deltas: dict[str, dict[str, int]] = {}
+        deltas: dict[str, dict[str, int | None]] = {}
+        span: dict[str, int] = {}
+        unreadable: dict[str, list[str]] = {}
         for platform_name, today_metrics in platforms.items():
-            yesterday_metrics = prev_platforms.get(platform_name, {}) or {}
-            deltas[platform_name] = _diff(today_metrics or {}, yesterday_metrics)
-        rows.append({
+            meta = row["meta"].get(platform_name) or {}
+            prev = prev_by_platform.get(platform_name)
+            deltas[platform_name] = _diff(today_metrics or {}, prev[1] if prev else None, meta)
+            if prev:
+                gap = _days_between(prev[0], row["date"])
+                if gap and gap > 1:
+                    span[platform_name] = gap
+            if meta.get("degraded"):
+                unreadable[platform_name] = meta["degraded"]
+            prev_by_platform[platform_name] = (row["date"], today_metrics or {})
+        if cutoff is not None and row["date"] < cutoff:
+            continue
+        out_row: dict[str, Any] = {
             "date": row["date"],
             "cumulative": platforms,
             "deltas": deltas,
             "recordedAt": row["recordedAt"],
-        })
-        prev_platforms = platforms
+        }
+        if span:
+            out_row["spanDays"] = span
+        if unreadable:
+            # Carried forward from an earlier read; their delta is 0 by
+            # construction, not because nothing happened.
+            out_row["unreadableFields"] = unreadable
+        rows.append(out_row)
 
     return rows
 
@@ -1149,3 +1163,70 @@ def register_media_record(
 
     _, doc_ref = get_db().collection("media").add(doc_payload)
     return doc_ref.id, media_type
+
+
+_CORE_METRIC_FIELDS = ("likes", "comments", "shares", "impressions")
+_OPTIONAL_METRIC_FIELDS = ("saves", "clicks", "reach", "bookmarks")
+
+
+def summarize_platform_metrics(
+    platform_metrics: dict[str, Any] | None, bound_platform: str | None
+) -> tuple[dict[str, Any] | None, dict[str, dict[str, Any]]]:
+    """Total and per-platform metrics for one post, as the tools return them.
+
+    Three things this used to get wrong, all of which put a number in front of
+    the model that nobody measured:
+
+    - **Every stored platform was summed.** A post moved from TikTok to
+      LinkedIn keeps the TikTok entry, which nothing refreshes any more, and
+      it was added into the LinkedIn total. A post with a bound `platform`
+      now reads that platform only; legacy multi-platform docs (no
+      `platform`) still sum, because they really did publish to each.
+    - **An absent field was `or 0`.** Facebook page posts store no
+      impressions and Pinterest stores no likes. Those are now `None`, and a
+      total is `None` when no platform reported the field.
+    - **Carried-forward values looked fresh.** `degradedFields` names
+      counters the last read could not establish; the value shown is an
+      older reading. It is passed through as `unreadableFields` so the model
+      can say so instead of quoting it as current — the web app's metric
+      cells already mark these "unreadable".
+    """
+    per_platform: dict[str, dict[str, Any]] = {}
+    totals: dict[str, Any] = {}
+    unreadable: set[str] = set()
+
+    for platform_name, pm in (platform_metrics or {}).items():
+        if bound_platform and platform_name != bound_platform:
+            continue
+        if not pm or not isinstance(pm, dict):
+            continue
+        m = pm.get("metrics")
+        if not m or not isinstance(m, dict):
+            continue
+
+        flat: dict[str, Any] = {}
+        for field in _CORE_METRIC_FIELDS + _OPTIONAL_METRIC_FIELDS:
+            value = m.get(field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                value = None
+            if field in _CORE_METRIC_FIELDS or value is not None:
+                flat[field] = value
+            if field in _CORE_METRIC_FIELDS and value is not None:
+                totals[field] = (totals.get(field) or 0) + value
+
+        degraded = [f for f in (pm.get("degradedFields") or []) if isinstance(f, str)]
+        if degraded:
+            flat["unreadableFields"] = degraded
+            unreadable.update(degraded)
+        fetched_at = pm.get("fetchedAt")
+        if fetched_at is not None:
+            flat["fetchedAt"] = _timestamp_to_iso(fetched_at)
+        per_platform[platform_name] = flat
+
+    if not per_platform:
+        return None, per_platform
+
+    summary: dict[str, Any] = {f: totals.get(f) for f in _CORE_METRIC_FIELDS}
+    if unreadable:
+        summary["unreadableFields"] = sorted(unreadable)
+    return summary, per_platform

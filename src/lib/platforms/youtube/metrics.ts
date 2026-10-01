@@ -1,5 +1,5 @@
 import type { SocialAccount } from '@/types/database';
-import type { MetricsFetchResult } from '../common/metrics-fetch';
+import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 
 /**
@@ -65,17 +65,27 @@ function mapYouTubeMetrics(data: {
   }>;
 }): MetricsFetchResult {
   const stats = data.items?.[0]?.statistics;
+  // An empty `items` is a deleted or private video, not one with no views.
+  if (!stats) return unreadablePost('not_found');
+
+  // The API omits `likeCount` when the owner hides likes and `commentCount`
+  // when comments are off. Absent is "not readable", never 0.
+  const unavailable: CumulativeMetricField[] = [];
+  if (stats.likeCount == null) unavailable.push('likes');
+  if (stats.commentCount == null) unavailable.push('comments');
+  if (stats.viewCount == null) unavailable.push('impressions');
 
   return {
-    likes: parseInt(stats?.likeCount ?? '0', 10),
-    comments: parseInt(stats?.commentCount ?? '0', 10),
+    ...(unavailable.length ? { unavailable, unavailableReason: 'hidden_by_owner' } : {}),
+    likes: parseInt(stats.likeCount ?? '0', 10),
+    comments: parseInt(stats.commentCount ?? '0', 10),
     // `shares` is deliberately omitted, not 0. The Data API exposes no share
     // count, so a 0 here is an assertion nobody shared it. The capability table
     // marks it unsupported and the UI renders a dash.
     shares: 0,
     // viewCount is views, not impressions. Declared so the tile reads "Views"
     // and so this is never summed with LinkedIn's true impressions.
-    impressions: parseInt(stats?.viewCount ?? '0', 10),
+    impressions: parseInt(stats.viewCount ?? '0', 10),
     basis: { impressions: 'views' },
   };
 }
