@@ -33,11 +33,35 @@ describe('the key file', () => {
   })
 })
 
+/**
+ * A sitemap on disk, shaped like the live one. These tests used to read
+ * antwork.io itself, so they failed wherever the site could not be reached and
+ * would have failed a deploy's verify step while it was down.
+ */
+const FIXTURE_URLS = Array.from({ length: 150 }, (_, i) => `https://antwork.io/page-${i}`)
+
+function writeSitemap(dir: string, urls: string[]) {
+  const file = join(dir, 'sitemap.xml')
+  writeFileSync(
+    file,
+    `<?xml version="1.0" encoding="UTF-8"?><urlset>${urls
+      .map((u) => `<url><loc>${u}</loc></url>`)
+      .join('')}</urlset>`
+  )
+  return file
+}
+
 describe('submission behaviour', () => {
-  const run = (args: string[]) =>
+  let sitemap: string
+  beforeAll(() => {
+    sitemap = writeSitemap(mkdtempSync(join(tmpdir(), 'in-sitemap-')), FIXTURE_URLS)
+  })
+
+  const run = (args: string[], source = sitemap) =>
     execFileSync('node', [join(ROOT, 'scripts/indexnow-submit.js'), ...args], {
       encoding: 'utf8',
       cwd: ROOT,
+      env: { ...process.env, INDEXNOW_SITEMAP: source },
     })
 
   it('sends nothing when the snapshot is missing', () => {
@@ -118,7 +142,25 @@ describe('submission behaviour', () => {
   it('follows a sitemap index if next-sitemap ever splits the file', () => {
     // Flat today, an index past next-sitemap's per-file limit. Handling only
     // the flat case would turn this into a silent no-op the day it splits.
-    expect(SCRIPT).toContain('sitemapindex')
+    const dir = mkdtempSync(join(tmpdir(), 'in-index-'))
+    const halves = [FIXTURE_URLS.slice(0, 75), FIXTURE_URLS.slice(75)].map((urls, i) => {
+      const child = mkdtempSync(join(dir, `part-${i}-`))
+      return writeSitemap(child, urls)
+    })
+    const index = join(dir, 'index.xml')
+    writeFileSync(
+      index,
+      `<sitemapindex>${halves.map((h) => `<sitemap><loc>${h}</loc></sitemap>`).join('')}</sitemapindex>`
+    )
+    const out = run(['--backfill', '--dry-run'], index)
+    expect(out).toContain(`would backfill ${FIXTURE_URLS.length} URL(s)`)
+  })
+
+  it('reads the live sitemap unless told otherwise', () => {
+    // The override exists for these tests. The deploy sets nothing, so it must
+    // still read antwork.io.
+    expect(SCRIPT).toContain('process.env.INDEXNOW_SITEMAP || `${ORIGIN}/sitemap.xml`')
+    expect(BUILD_TF).not.toContain('INDEXNOW_SITEMAP')
   })
 })
 

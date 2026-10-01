@@ -95,7 +95,16 @@ function locs(xml) {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
 }
 
+/**
+ * Where the sitemap is read from. The live site, except in the unit tests,
+ * which point this at a file: they used to fetch antwork.io itself, so they
+ * failed on any machine that could not reach it (a sandbox, a plane) and would
+ * have failed the deploy's verify step the day the site was down.
+ */
+const SITEMAP = process.env.INDEXNOW_SITEMAP || `${ORIGIN}/sitemap.xml`;
+
 async function fetchText(url) {
+  if (!/^https?:\/\//.test(url)) return fs.readFileSync(url, 'utf8');
   const res = await fetch(url, { headers: { 'User-Agent': 'antwork-indexnow' } });
   if (!res.ok) throw new Error(`GET ${url} → ${res.status}`);
   return res.text();
@@ -109,7 +118,7 @@ async function fetchText(url) {
  * into a no-op the day it happens.
  */
 async function liveSitemapUrls() {
-  const root = await fetchText(`${ORIGIN}/sitemap.xml`);
+  const root = await fetchText(SITEMAP);
   if (!/<sitemapindex/i.test(root)) return locs(root);
 
   const children = locs(root);
