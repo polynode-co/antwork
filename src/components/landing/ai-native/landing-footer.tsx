@@ -24,8 +24,11 @@ type Chip = {
 }
 
 function NavLink({ link }: { link: FooterLink }) {
+  // Wraps rather than `whitespace-nowrap`: the guide labels ("Post to
+  // Instagram from ChatGPT") are wider than half a phone, and unwrapped they ran
+  // under the neighbouring column.
   const cls =
-    'font-sans text-[14px] text-ink-soft hover:text-ink transition-colors whitespace-nowrap'
+    'font-sans text-[14px] leading-[20px] text-ink-soft hover:text-ink transition-colors text-pretty'
   if (link.external) {
     return (
       <a href={link.href} target="_blank" rel="noopener noreferrer" className={cls}>
@@ -206,7 +209,7 @@ export function LandingFooter() {
 
           <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
             {navCols.map((col) => (
-              <div key={col.title} className="flex flex-col gap-[13px] items-start">
+              <div key={col.title} className="min-w-0 flex flex-col gap-[13px] items-start">
                 <span className={SECTION_HEAD}>{col.title}</span>
                 {col.links.map((link) => (
                   <NavLink key={link.label} link={link} />
