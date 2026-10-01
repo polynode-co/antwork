@@ -144,6 +144,16 @@ function emojiClusterLength(cps: number[], i: number): number {
 }
 
 /**
+ * Whether `platform` counts by weight rather than by characters (today: X).
+ *
+ * For these a plain character count is not a bound in either direction — a
+ * long URL costs 23 — so nothing should hard-cap their text by `.length`.
+ */
+export function hasWeightedCount(platform: string): boolean {
+  return Object.prototype.hasOwnProperty.call(CONFIG, platform);
+}
+
+/**
  * Weighted length of `text` for `platform`.
  *
  * Platforms without a weighting config count code points, which is what every

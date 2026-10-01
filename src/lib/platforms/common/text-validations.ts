@@ -8,7 +8,7 @@
  */
 
 import rules from './platform-rules.json';
-import { weightedLength } from './weighted-count';
+import { hasWeightedCount, weightedLength } from './weighted-count';
 
 export type Platform =
   | 'x' 
@@ -166,3 +166,26 @@ export function assertTextValidForPlatform(
 }
 
 
+
+/**
+ * A hard cap the compose textarea may enforce by plain length (`maxLength`),
+ * or `undefined` for none.
+ *
+ * Only platforms that count characters contribute. X counts by weight, where a
+ * 120-character link costs 23, so capping its text at 280 characters cut off
+ * posts X would accept; its limit is left to the validation bar, which counts
+ * it properly and blocks an over-limit post. With no targets at all the
+ * fallback applies, as before.
+ */
+export function plainTextHardCap(
+  platforms: readonly string[],
+  fallback: number,
+): number | undefined {
+  if (platforms.length === 0) return fallback;
+  const plain = platforms.filter(p => !hasWeightedCount(p));
+  if (plain.length === 0) return undefined;
+  return plain.reduce(
+    (min, p) => Math.min(min, PLATFORM_TEXT_LIMITS[p as Platform] || fallback),
+    fallback,
+  );
+}

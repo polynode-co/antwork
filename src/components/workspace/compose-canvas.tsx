@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
-import { ScheduledPost, SocialAccount } from '@/types/database'
+import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
@@ -65,6 +65,7 @@ const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
 const COMPOSE_ACCEPT_TYPES =
   'image/jpeg,image/jpg,image/png,image/gif,image/webp,image/avif,video/*,application/pdf'
 const EMPTY_FORKED_TEXTS: Record<string, string> = {}
+const EMPTY_USER_TAGS: UserTag[] = []
 const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
 
 interface ComposeCanvasProps {
@@ -137,6 +138,12 @@ interface ComposeCanvasProps {
   onPlatformTextsChange?: (texts: Record<string, string>) => void
   /** The full account selection, whenever it changes. */
   onAccountsChange?: (accountIds: string[]) => void
+  /**
+   * Mention tags, whenever they change. When given, the parent owns them and
+   * `draftPost.content.userTags` is the value shown: the compose page persists
+   * and reloads them, which local state here never could.
+   */
+  onUserTagsChange?: (tags: UserTag[]) => void
   // Content change callback (used by review page to sync autosave)
   onContentChange?: (content: string) => void
   // Validation change callback (used by review page to track validation state)
@@ -369,6 +376,7 @@ export function ComposeCanvas({
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
+  onUserTagsChange,
   onContentChange,
   onValidationChange,
   onPlatformsChange,
@@ -418,12 +426,21 @@ export function ComposeCanvas({
   const [composeSidebarCollapsed, setComposeSidebarCollapsed] = React.useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false)
   const isMobileDevice = useIsMobile()
-  const [editUserTags, setEditUserTagsState] = React.useState<import('@/types/database').UserTag[]>(displayPost?.content?.userTags || [])
+  const [localUserTags, setLocalUserTags] = React.useState<UserTag[]>(displayPost?.content?.userTags || [])
+  // Controlled by the parent when it handles changes; otherwise local.
+  const userTagsControlled = mode === 'compose' && !!onUserTagsChange
+  const editUserTags = userTagsControlled
+    ? (draftPost?.content?.userTags ?? EMPTY_USER_TAGS)
+    : localUserTags
+  // Moves synchronously on a change: the editor reports a new mention and then
+  // the text containing it in the same tick, and that text change reads this.
   const editUserTagsRef = React.useRef(editUserTags)
-  const setEditUserTags = React.useCallback((tags: import('@/types/database').UserTag[]) => {
+  editUserTagsRef.current = editUserTags
+  const setEditUserTags = React.useCallback((tags: UserTag[]) => {
     editUserTagsRef.current = tags
-    setEditUserTagsState(tags)
-  }, [])
+    if (userTagsControlled) onUserTagsChange?.(tags)
+    else setLocalUserTags(tags)
+  }, [userTagsControlled, onUserTagsChange])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Single-account: the picker holds a 0-or-1-element array. In review mode,

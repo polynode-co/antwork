@@ -310,6 +310,28 @@ describe('fan-out', () => {
     expect(committed[1].platformMetadata).toEqual({ 'acc-x': { bar: 2 } })
   })
 
+  it("gives each post only its own platform's userTags", async () => {
+    const liMention = { username: 'Acme', platform: 'linkedin', platformId: 'urn:li:organization:1', type: 'mention' }
+    const anywhere = { username: 'everyone' }
+    await post(
+      base({
+        accountIds: ['acc-li', 'acc-x'],
+        content: { text: 'Hi @Acme', userTags: [liMention, anywhere] },
+      }),
+    )
+
+    expect((committed[0].content as { userTags?: unknown }).userTags).toEqual([liMention, anywhere])
+    expect((committed[1].content as { userTags?: unknown }).userTags).toEqual([anywhere])
+  })
+
+  it('drops userTags entirely from a target none of them apply to', async () => {
+    const liMention = { username: 'Acme', platform: 'linkedin', platformId: 'urn:li:organization:1', type: 'mention' }
+    await post(base({ accountIds: ['acc-li', 'acc-x'], status: 'draft', content: { text: 'Hi @Acme', userTags: [liMention] } }))
+
+    expect((addedDrafts[0].content as { userTags?: unknown }).userTags).toEqual([liMention])
+    expect(addedDrafts[1].content).not.toHaveProperty('userTags')
+  })
+
   it('emits post_scheduled once per post, each carrying the campaign', async () => {
     const res = await post(base({ accountIds: ['acc-li', 'acc-x'] }))
     const { campaignId } = await res.json()

@@ -8,6 +8,8 @@ import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/com
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
+import { userTagsForPlatform } from '@/lib/posts/user-tags';
+import type { UserTag } from '@/types/database';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { captureServer } from '@/lib/server-analytics';
@@ -516,10 +518,21 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     // Built fresh per target. This was one shared mutable object that got
     // `accountId` / `platform` / `campaignId` assigned onto it, which in a
     // loop would leak the first target's binding into every later post.
+    const targetContent: Record<string, unknown> = { ...(content || {}), text: targetText };
+    // Structured mentions are per platform (a LinkedIn URN means nothing to
+    // X), and this document is bound to one account. Keep only its own
+    // platform's tags; when the platform is unknown (legacy bare-name refs
+    // that did not resolve), leave them as sent rather than guess.
+    if (target.platform && Array.isArray(content?.userTags)) {
+      const own = userTagsForPlatform(content.userTags as UserTag[], target.platform);
+      if (own.length > 0) targetContent.userTags = own;
+      else delete targetContent.userTags;
+    }
+
     const postData: Record<string, unknown> = {
       workspaceId,
       ownerId,
-      content: { ...(content || {}), text: targetText },
+      content: targetContent,
       scheduledFor: Timestamp.fromDate(scheduledDate),
       status: status || 'scheduled',
       createdAt: now,

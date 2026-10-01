@@ -17,19 +17,22 @@ export type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 export type XCommunityConfig = { communityId?: string; communityName?: string; shareWithFollowers?: boolean }
 
+/** Every per-account option the composer holds, as persisted in localStorage. */
+export interface PlatformConfigsSnapshot {
+  pinterestBoardIds?: Record<string, string>
+  pinterestPinTitles?: Record<string, string>
+  tiktokConfigs?: Record<string, TiktokConfig>
+  instagramReelConfigs?: Record<string, InstagramReelConfig>
+  instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
+  youtubeConfigs?: Record<string, YoutubeConfig>
+  xCommunityConfigs?: Record<string, XCommunityConfig>
+}
+
 export interface UsePostEditorOptions {
   userId: string | undefined
   socialAccounts: SocialAccount[]
   initialContent?: string
-  initialPlatformConfigs?: {
-    pinterestBoardIds?: Record<string, string>
-    pinterestPinTitles?: Record<string, string>
-    tiktokConfigs?: Record<string, TiktokConfig>
-    instagramReelConfigs?: Record<string, InstagramReelConfig>
-    instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
-    youtubeConfigs?: Record<string, YoutubeConfig>
-    xCommunityConfigs?: Record<string, XCommunityConfig>
-  }
+  initialPlatformConfigs?: PlatformConfigsSnapshot
 }
 
 export interface UsePostEditorReturn {
@@ -56,6 +59,8 @@ export interface UsePostEditorReturn {
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
   loadPlatformConfigsFromPost: (post: ScheduledPost) => void
+  /** Replace every per-account option with a persisted snapshot (unsaved local edits). */
+  restorePlatformConfigs: (configs: PlatformConfigsSnapshot) => void
   resetAllState: () => void
 }
 
@@ -262,6 +267,17 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     }
   }, [socialAccounts])
 
+  // ── restorePlatformConfigs ───────────────────────────────────────────
+  const restorePlatformConfigs = useCallback((configs: PlatformConfigsSnapshot) => {
+    setPinterestBoardIds(configs.pinterestBoardIds || {})
+    setPinterestPinTitles(configs.pinterestPinTitles || {})
+    setTiktokConfigs(configs.tiktokConfigs || {})
+    setInstagramReelConfigs(configs.instagramReelConfigs || {})
+    setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
+    setYoutubeConfigs(configs.youtubeConfigs || {})
+    setXCommunityConfigs(configs.xCommunityConfigs || {})
+  }, [])
+
   // ── resetAllState ────────────────────────────────────────────────────
   const resetAllState = useCallback(() => {
     setContent('')
@@ -298,6 +314,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     // Utilities
     buildPlatformMetadata,
     loadPlatformConfigsFromPost,
+    restorePlatformConfigs,
     resetAllState,
   }
 }

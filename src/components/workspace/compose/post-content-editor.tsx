@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { SocialAccount, UserTag } from '@/types/database'
-import { PLATFORM_TEXT_LIMITS, Platform } from '@/lib/platforms/common/text-validations'
+import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
 import { MentionAutocomplete } from './mention-autocomplete'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -59,19 +59,17 @@ export function PostContentEditor({
   const t = useTranslations('compose.editor')
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
 
-  // Character limit: the most restrictive limit across the targeted accounts.
+  // Hard cap: the most restrictive limit across the targeted accounts that
+  // count plain characters. X is left out — it counts by weight (a link costs
+  // 23), so a 280-char cap truncated posts X accepts; the validation bar
+  // enforces its limit instead.
   const maxLength = React.useMemo(() => {
     const platforms = selectedPlatforms
       .map(id => socialAccounts.find(acc => acc.id === id))
       .filter((acc): acc is SocialAccount => acc !== undefined)
-      .map(acc => acc.platform.toLowerCase() as Platform)
+      .map(acc => acc.platform.toLowerCase())
 
-    if (platforms.length === 0) return DEFAULT_TEXT_LIMIT
-
-    return platforms.reduce(
-      (min, p) => Math.min(min, PLATFORM_TEXT_LIMITS[p] || DEFAULT_TEXT_LIMIT),
-      DEFAULT_TEXT_LIMIT
-    )
+    return plainTextHardCap(platforms, DEFAULT_TEXT_LIMIT)
   }, [selectedPlatforms, socialAccounts])
 
   // Auto-resize textarea to fit content
