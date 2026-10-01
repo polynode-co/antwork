@@ -103,3 +103,42 @@ async def test_a_failed_account_read_does_not_break_the_result(monkeypatch, stam
     # The stamp is an optimisation; the tool's own answer still ships.
     assert result["ok"] is True
     assert "workspaceAccounts" not in result
+
+
+async def test_a_single_post_carries_its_own_account(monkeypatch, stamped):
+    # The post card draws its author block from this instead of calling
+    # list_social_accounts on every mount.
+    monkeypatch.setattr(server, "_inline_previews_for_host", lambda: True)
+    monkeypatch.setattr(
+        server,
+        "get_workspace_social_accounts",
+        lambda _w, *, inline_avatars=True: [
+            {**ACCOUNTS[0], "accountHandle": "iker", "profileImageDataUrl": "data:image/png;base64,AA"},
+            ACCOUNTS[1],
+        ],
+    )
+
+    result = await server._stamp_connections({"id": "p1", "accountId": "a1"}, "ws1", with_avatars=True)
+
+    assert result["postAccount"] == {
+        "id": "a1",
+        "platform": "x",
+        "accountName": "Iker",
+        "accountHandle": "iker",
+        "profileImageDataUrl": "data:image/png;base64,AA",
+    }
+    # The model-facing list stays lean.
+    assert "profileImageDataUrl" not in result["workspaceAccounts"][0]
+
+
+async def test_post_account_needs_the_avatar_load(stamped):
+    # Results that never paid for avatars do not grow one.
+    result = await server._stamp_connections({"id": "p1", "accountId": "a1"}, "ws1")
+
+    assert "postAccount" not in result
+
+
+async def test_post_account_is_absent_for_an_unknown_account(stamped):
+    result = await server._stamp_connections({"id": "p1", "accountId": "gone"}, "ws1", with_avatars=True)
+
+    assert "postAccount" not in result

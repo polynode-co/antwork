@@ -21,6 +21,9 @@ import { appendMediaThumb } from "./media-thumb";
 
 export interface PostPayload {
   id?: string;
+  /** The account this post is bound to, avatar included. Shipped by the
+   *  single-post tools so the author block needs no `list_social_accounts`. */
+  postAccount?: SocialAccount;
   postId?: string;
   workspaceId?: string;
   text?: string;
@@ -105,8 +108,8 @@ export interface MountPostCardOptions {
   /**
    * Seed the social-accounts cache so the author block renders with the
    * real avatar / name / handle on first paint instead of flashing the
-   * "Your account / @you" placeholder. The post-card still fires its own
-   * list_social_accounts call in the background to stay fresh.
+   * "Your account / @you" placeholder. The full list is only fetched when
+   * the account picker opens.
    */
   seedAccounts?: SocialAccount[];
   /**
@@ -514,9 +517,25 @@ export function mountPostCard(
   /** Local `YYYY-MM-DDTHH:mm` while `isScheduling`. */
   let scheduleDraft = "";
   // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
-  // so the author block renders the real avatar/name/handle on first paint.
-  // The async list_social_accounts call below still runs to keep us fresh.
+  // plus the post's own `postAccount`, so the author block renders the real
+  // avatar/name/handle on first paint. The full list is fetched only when
+  // the account picker needs it — see ensureAccounts().
   let accounts: SocialAccount[] = opts.seedAccounts ? [...opts.seedAccounts] : [];
+  let accountsFetch: Promise<void> | null = null;
+  // True once `accounts` is the workspace's full list, not just the seed and
+  // the post's own account. The picker waits for it: a list of one would
+  // read as "this is the only account you can publish to".
+  let accountsListed = false;
+
+  // The bound account rides on the post itself; prefer it over a seeded copy,
+  // which may be the lean shape with no avatar.
+  function mergePostAccount(p: PostPayload) {
+    const own = p.postAccount;
+    if (!own?.id) return;
+    const i = accounts.findIndex((a) => a.id === own.id);
+    if (i === -1) accounts.push(own);
+    else accounts[i] = { ...accounts[i], ...own };
+  }
 
   // Cache of `previewDataUrl` strings keyed by media URL. Populated from
   // incoming `post.mediaPreviews` (via applyData) and from `list_media`
@@ -2557,7 +2576,7 @@ export function mountPostCard(
   // still see + remove it from the stale-chip row.
   function normalizeEditDraftPlatforms() {
     if (!editDraft) return;
-    if (accounts.length === 0) return; // wait for the accounts fetch
+    if (!accountsListed) return; // wait for the accounts fetch
     if (editDraft.__normalizedFor === accounts.length) return;
     const healthyByPlatform = new Map<string, string[]>();
     for (const a of accounts) {
@@ -2602,7 +2621,7 @@ export function mountPostCard(
       (a) => (a.tokenHealthStatus || "healthy") === "healthy",
     );
 
-    if (accounts.length === 0) {
+    if (!accountsListed) {
       platformPickerEl.appendChild(
         el("div", { class: "platform-picker-empty" }, "Loading connected accounts…"),
       );
@@ -2852,6 +2871,9 @@ export function mountPostCard(
         ? [post.accountId]
         : [...(post.platforms || (post.platform ? [post.platform] : ["linkedin"]))],
     };
+    // The picker and the publish confirmation are the only readers of the
+    // workspace's full account list.
+    if (scope === "full") void ensureAccounts();
     render();
   }
 
@@ -3290,6 +3312,7 @@ export function mountPostCard(
       closeMediaPicker();
     }
     post = p;
+    mergePostAccount(p);
     // Stash any inlined previews from this payload so later commits can
     // restore the thumbnail without a get_post round-trip.
     const urls = p.mediaUrls || p.media || [];
@@ -3431,42 +3454,51 @@ export function mountPostCard(
 
   applyData(initial);
 
-  // Lazily enrich the card with the user's connected social accounts so the
-  // author block shows their real avatar / name / handle instead of the
-  // "Your account" placeholder. Silent: if the call fails or there's no
-  // matching account, the card keeps the placeholder.
-  void (async () => {
-    try {
-      const result = await callServerTool<{
-        structuredContent?: { accounts?: SocialAccount[] };
-        content?: Array<{ type: string; text?: string }>;
-      }>("list_social_accounts", {});
-      let list: SocialAccount[] = [];
-      const sc = result?.structuredContent;
-      if (sc && Array.isArray(sc.accounts)) {
-        list = sc.accounts;
-      } else {
-        const tc = result?.content?.find((c) => c.type === "text");
-        if (tc && typeof tc.text === "string") {
-          try {
-            const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
-            if (Array.isArray(parsed.accounts)) list = parsed.accounts;
-          } catch {
-            // error-reporting: log-only — probes a possibly-non-JSON block.
+  // The whole workspace's accounts, for the account picker and the publish
+  // confirmation. Not fetched on mount: a host re-mounts every card in a
+  // conversation when it is reopened, and one call per card adds up in
+  // `list_social_accounts`' traffic. Once per card, and silent on failure —
+  // the picker keeps its loading state and the author block keeps what the
+  // post shipped.
+  function ensureAccounts(): Promise<void> {
+    if (accountsFetch) return accountsFetch;
+    accountsFetch = (async () => {
+      try {
+        const result = await callServerTool<{
+          structuredContent?: { accounts?: SocialAccount[] };
+          content?: Array<{ type: string; text?: string }>;
+        }>("list_social_accounts", {});
+        let list: SocialAccount[] = [];
+        const sc = result?.structuredContent;
+        if (sc && Array.isArray(sc.accounts)) {
+          list = sc.accounts;
+        } else {
+          const tc = result?.content?.find((c) => c.type === "text");
+          if (tc && typeof tc.text === "string") {
+            try {
+              const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
+              if (Array.isArray(parsed.accounts)) list = parsed.accounts;
+            } catch {
+              // error-reporting: log-only — probes a possibly-non-JSON block.
+            }
           }
         }
+        // An empty list is an answer too: the picker says so instead of
+        // loading forever.
+        accounts = list;
+        accountsListed = true;
+        mergePostAccount(post);
+        // Re-render everything — the platform picker depends on `accounts`
+        // to gate which chips are selectable. render() is cheap.
+        render();
+      } catch {
+        // error-reporting: log-only — best-effort; the picker keeps its
+        // loading state and the card keeps the post's own account.
+        accountsFetch = null;
       }
-      if (list.length === 0) return;
-      accounts = list;
-      // Re-render everything — the platform picker (visible in edit mode)
-      // depends on `accounts` to gate which chips are selectable, so a
-      // narrow renderCard() would leave it stale. render() is cheap.
-      render();
-    } catch {
-      // error-reporting: log-only — best-effort seeding; the card keeps its
-      // placeholder chips and refetches on demand.
-    }
-  })();
+    })();
+    return accountsFetch;
+  }
 
   // Card-level paste: let the user Ctrl/Cmd-V an image straight onto the card
   // without opening the picker first. While the picker IS open its own handler

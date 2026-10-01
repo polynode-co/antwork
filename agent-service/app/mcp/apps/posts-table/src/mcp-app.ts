@@ -659,7 +659,11 @@ async function loadAccounts(workspaceId: string | undefined) {
     // Prefer accounts seeded from the tool result that opened this iframe;
     // only call list_social_accounts when the server didn't ship them.
     const seeded = await awaitSeededAccounts();
-    if (seeded && seeded.length > 0) return seeded as SocialAccount[];
+    if (seeded && seeded.length > 0) {
+      accountsById = new Map((seeded as SocialAccount[]).map((a) => [a.id, a]));
+      if (posts.length > 0) renderRows();
+      return;
+    }
 
     const args: Record<string, unknown> = {};
     if (workspaceId) args.workspace_id = workspaceId;

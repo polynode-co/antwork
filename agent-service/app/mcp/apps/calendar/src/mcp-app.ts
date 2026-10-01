@@ -15,7 +15,10 @@ async function preloadAccounts(workspaceId?: string) {
     // Prefer accounts seeded from the tool result that opened this iframe;
     // only call list_social_accounts when the server didn't ship them.
     const seeded = await awaitSeededAccounts();
-    if (seeded && seeded.length > 0) return seeded as SocialAccount[];
+    if (seeded && seeded.length > 0) {
+      cachedAccounts = seeded as SocialAccount[];
+      return;
+    }
 
     const args: Record<string, unknown> = {};
     if (workspaceId) args.workspace_id = workspaceId;

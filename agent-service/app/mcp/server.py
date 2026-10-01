@@ -456,6 +456,31 @@ async def _stamp_connections(
             for a in cached_accounts
         ]
 
+    # The post card's author block: the one account this post is bound to,
+    # avatar included. The card used to call `list_social_accounts` on every
+    # mount just to draw this, and a host re-mounts every card in a
+    # conversation when it is reopened, so one reload cost one call per card
+    # on screen. The list is already in hand above, so this costs no read.
+    # Single-post results only (top-level `accountId`), and only where the
+    # avatar-bearing list was loaded, so it is one inlined avatar at most.
+    account_id = payload.get("accountId")
+    if with_avatars and cached_accounts is not None and isinstance(account_id, str):
+        bound = next((a for a in cached_accounts if a.get("id") == account_id), None)
+        if bound is not None:
+            payload["postAccount"] = {
+                k: bound[k]
+                for k in (
+                    "id",
+                    "platform",
+                    "accountName",
+                    "accountHandle",
+                    "profileImageUrl",
+                    "profileImageDataUrl",
+                    "tokenHealthStatus",
+                )
+                if bound.get(k)
+            }
+
     active: dict[str, Any] = {"id": wid}
     if workspace_name:
         active["name"] = workspace_name
