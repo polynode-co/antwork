@@ -17,6 +17,7 @@ import { openLightbox, type LightboxItem } from "./lightbox";
 import { mountDateTimePicker } from "./datetime-picker";
 import { buildBackBar, buildBackButton } from "./back-bar";
 import { textLimitFor } from "./platform-text-limits";
+import { publishBlocker } from "./publish-blocker";
 import { appendMediaThumb } from "./media-thumb";
 
 export interface PostPayload {
@@ -56,7 +57,53 @@ export interface PostPayload {
   metricCells?: Record<string, MetricCell>;
   /** When those counters were last read, ISO. */
   metricsFetchedAt?: string | null;
+  /** Per-account platform settings, as stored: `{ [accountId]: {...} }`. */
+  platformMetadata?: Record<string, Record<string, unknown>>;
+  /** The settings this post's platform offers, built by the server's
+   *  `platform_options.describe` so the card and the model read one schema. */
+  platformOptions?: PlatformOptionsBlock | null;
 }
+
+export interface PlatformOptionField {
+  key: string;
+  label: string;
+  type: "enum" | "bool" | "text";
+  options?: { value: string; label: string }[];
+  default?: unknown;
+  maxLength?: number;
+  placeholder?: string;
+}
+
+export interface PlatformOptionsBlock {
+  platform: string;
+  fields: PlatformOptionField[];
+  values: Record<string, unknown>;
+}
+
+interface TikTokCreatorInfo {
+  privacyLevelOptions: string[];
+  commentDisabled: boolean;
+  maxVideoPostDurationSec: number | null;
+  nickname: string | null;
+}
+
+interface PostSettingsLookup {
+  boards?: { id: string; name: string }[] | null;
+  boardsError?: string;
+  creatorInfo?: TikTokCreatorInfo;
+  creatorInfoError?: string;
+}
+
+const TIKTOK_PRIVACY_LABELS: Record<string, string> = {
+  PUBLIC_TO_EVERYONE: "Everyone",
+  MUTUAL_FOLLOW_FRIENDS: "Friends",
+  FOLLOWER_OF_CREATOR: "Followers",
+  SELF_ONLY: "Only me",
+};
+
+/** Platforms whose settings live in the card's settings panel. */
+const PLATFORMS_WITH_SETTINGS = new Set(["instagram", "pinterest", "youtube", "tiktok"]);
+
 
 /**
  * One engagement number, or the reason there isn't one.
@@ -516,6 +563,22 @@ export function mountPostCard(
   let isScheduling = false;
   /** Local `YYYY-MM-DDTHH:mm` while `isScheduling`. */
   let scheduleDraft = "";
+  // Settings panel. The lookup (boards, TikTok creator info) is a live call to
+  // the platform, so it runs when the panel opens, once per post.
+  let settingsOpen = false;
+  let settingsLookup: PostSettingsLookup | null = null;
+  let settingsLookupFor: string | null = null;
+  let settingsLoading = false;
+  let settingsSaving = false;
+  let settingsError: string | null = null;
+  // Typed but not yet committed text fields, so a re-render mid-typing keeps
+  // what was typed and where.
+  const settingsTextDrafts = new Map<string, string>();
+  // TikTok choices are saved together, behind an explicit Save, because the
+  // server re-checks them against TikTok as a set.
+  let tiktokDraft: Record<string, unknown> | null = null;
+  // Media reorder: the index being dragged within the strip.
+  let reorderFrom: number | null = null;
   // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
   // plus the post's own `postAccount`, so the author block renders the real
   // avatar/name/handle on first paint. The full list is fetched only when
@@ -865,6 +928,42 @@ export function mountPostCard(
         void detachMedia(url);
       });
       cell.appendChild(remove);
+
+      // Drag a tile onto another to reorder, as the composer's carousel does.
+      // The first item is the cover on most platforms, so order matters.
+      // Marked with its own data type so a file dropped on the strip is
+      // never mistaken for a reorder, or a reorder for an upload.
+      if (urls.length > 1 && canEdit()) {
+        cell.setAttribute("draggable", "true");
+        cell.title = "Drag to reorder";
+        cell.addEventListener("dragstart", (e) => {
+          reorderFrom = i;
+          e.dataTransfer?.setData("application/x-antwork-media-index", String(i));
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+          cell.classList.add("dragging");
+        });
+        cell.addEventListener("dragend", () => {
+          reorderFrom = null;
+          cell.classList.remove("dragging");
+        });
+        cell.addEventListener("dragover", (e) => {
+          if (reorderFrom === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          cell.classList.add("drop-target");
+        });
+        cell.addEventListener("dragleave", () => cell.classList.remove("drop-target"));
+        cell.addEventListener("drop", (e) => {
+          if (reorderFrom === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          cell.classList.remove("drop-target");
+          const from = reorderFrom;
+          reorderFrom = null;
+          moveMedia(from, i);
+        });
+      }
       strip.appendChild(cell);
     });
 
@@ -904,13 +1003,13 @@ export function mountPostCard(
     // onto the card without opening the picker first. Mirrors the picker's
     // dragenter/over/leave/drop dance (depth counter for a stable highlight).
     strip.addEventListener("dragenter", (e) => {
-      if (!canEdit()) return;
+      if (!canEdit() || reorderFrom !== null) return;
       e.preventDefault();
       stripDragDepth += 1;
       strip.classList.add("drop-active");
     });
     strip.addEventListener("dragover", (e) => {
-      if (!canEdit()) return;
+      if (!canEdit() || reorderFrom !== null) return;
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
     });
@@ -920,6 +1019,7 @@ export function mountPostCard(
     });
     strip.addEventListener("drop", (e) => {
       e.preventDefault();
+      if (reorderFrom !== null) return;
       stripDragDepth = 0;
       strip.classList.remove("drop-active");
       const dropped = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
@@ -1045,6 +1145,369 @@ export function mountPostCard(
     await commitMediaUrls(next);
   }
 
+  // ── Platform settings ───────────────────────────────────────────────
+  // The composer's per-platform options (Instagram publish type, Pinterest
+  // board and title, YouTube visibility/title/category/kids, TikTok audience
+  // and disclosures), so a post drafted in an AI can be finished here rather
+  // than at antwork.io. Everything but TikTok saves as it changes, through
+  // update_post, the way the composer's controls do.
+
+  function postPlatform(): string {
+    return (post.platform || activePlatform || "").toLowerCase();
+  }
+
+  function storedSettings(): Record<string, unknown> {
+    const fromBlock = post.platformOptions?.values;
+    if (fromBlock) return fromBlock;
+    const own = post.accountId ? post.platformMetadata?.[post.accountId] : undefined;
+    return own && typeof own === "object" ? own : {};
+  }
+
+  function hasSettings(): boolean {
+    return PLATFORMS_WITH_SETTINGS.has(postPlatform());
+  }
+
+  function payloadMessage(raw: unknown): string | null {
+    const payload = readResultPayload(raw);
+    const err = payload.error;
+    if (!err) return null;
+    const message = payload.message;
+    return typeof message === "string" && message ? message : String(err);
+  }
+
+  async function loadSettingsLookup() {
+    const id = postId();
+    if (!id || settingsLoading || settingsLookupFor === id) return;
+    settingsLoading = true;
+    settingsError = null;
+    render();
+    try {
+      const result = await callServerTool<unknown>("get_post_settings", {
+        post_id: id,
+        from_ui_bridge: true,
+        ...(postWorkspaceId() ? { workspace_id: postWorkspaceId() } : {}),
+      });
+      const problem = payloadMessage(result);
+      if (problem) throw new ToolResultError(problem);
+      const payload = readResultPayload(result) as PostSettingsLookup & {
+        platformOptions?: PlatformOptionsBlock | null;
+      };
+      settingsLookup = payload;
+      settingsLookupFor = id;
+      if (payload.platformOptions && !post.platformOptions) {
+        post = { ...post, platformOptions: payload.platformOptions };
+      }
+    } catch (e) {
+      // error-reporting: log-only — the tool reports its own failures
+      // server-side; the panel shows the message and the post still saves.
+      settingsError = e instanceof Error ? e.message : String(e);
+    } finally {
+      settingsLoading = false;
+      render();
+    }
+  }
+
+  async function saveSettings(tool: string, args: Record<string, unknown>) {
+    const id = postId();
+    if (!id || settingsSaving) return;
+    settingsSaving = true;
+    settingsError = null;
+    render();
+    try {
+      // Same ordering as saveEdits: a media write still in flight lands first.
+      if (mediaCommitPromise) {
+        try {
+          await mediaCommitPromise;
+        } catch {
+          // error-reporting: log-only — commitMediaUrls already surfaced it.
+        }
+      }
+      const result = await callServerTool<unknown>(tool, { post_id: id, ...args });
+      const problem = payloadMessage(result);
+      if (problem) throw new ToolResultError(problem);
+      const fresh = extractPost(result);
+      if (fresh) {
+        if (tool === "set_tiktok_post_options") tiktokDraft = null;
+        applyData({ ...post, ...fresh });
+        opts.onSaved?.(post);
+      }
+    } catch (e) {
+      // error-reporting: log-only — same reasoning as saveEdits.
+      settingsError = e instanceof Error ? e.message : String(e);
+    } finally {
+      settingsSaving = false;
+      render();
+    }
+  }
+
+  function saveOption(key: string, value: unknown) {
+    void saveSettings("update_post", { platform_options: { [key]: value } });
+  }
+
+  function settingsSummary(): string {
+    const values = storedSettings();
+    const platform = postPlatform();
+    const parts: string[] = [];
+    if (platform === "tiktok") {
+      const level = values.privacyLevel as string | undefined;
+      parts.push(level ? TIKTOK_PRIVACY_LABELS[level] || level : "Audience not chosen");
+    }
+    if (platform === "pinterest") {
+      const boardId = values.boardId as string | undefined;
+      const board = settingsLookup?.boards?.find((b) => b.id === boardId);
+      parts.push(board ? board.name : boardId ? "Board chosen" : "First board");
+    }
+    for (const field of post.platformOptions?.fields || []) {
+      const v = values[field.key];
+      if (v === undefined || v === null || v === "") continue;
+      if (field.type === "enum") {
+        parts.push(field.options?.find((o) => o.value === v)?.label || String(v));
+      } else if (field.type === "bool") {
+        if (v === true) parts.push(field.label);
+      } else {
+        parts.push(`"${String(v)}"`);
+      }
+    }
+    return parts.join(" · ");
+  }
+
+  function settingsRow(label: string, control: HTMLElement): HTMLElement {
+    const row = el("label", { class: "settings-row" });
+    row.appendChild(el("span", { class: "settings-label" }, label));
+    row.appendChild(control);
+    return row;
+  }
+
+  function settingsSelect(
+    options: { value: string; label: string }[],
+    current: string,
+    placeholder: string | null,
+    onPick: (value: string) => void,
+  ): HTMLSelectElement {
+    const select = el("select", { class: "settings-select" }) as HTMLSelectElement;
+    if (placeholder !== null) {
+      const ph = el("option", { value: "" }, placeholder) as HTMLOptionElement;
+      ph.disabled = true;
+      select.appendChild(ph);
+    }
+    for (const o of options) select.appendChild(el("option", { value: o.value }, o.label));
+    select.value = current;
+    select.disabled = settingsSaving;
+    select.addEventListener("change", () => onPick(select.value));
+    return select;
+  }
+
+  function settingsCheckbox(checked: boolean, disabled: boolean, onToggle: (v: boolean) => void) {
+    const box = el("input", { type: "checkbox", class: "settings-check" }) as HTMLInputElement;
+    box.checked = checked;
+    box.disabled = disabled || settingsSaving;
+    box.addEventListener("change", () => onToggle(box.checked));
+    return box;
+  }
+
+  function renderOptionField(host: HTMLElement, field: PlatformOptionField, values: Record<string, unknown>) {
+    const value = values[field.key];
+    if (field.type === "enum") {
+      const current = typeof value === "string" ? value : String(field.default ?? "");
+      host.appendChild(
+        settingsRow(
+          field.label,
+          settingsSelect(field.options || [], current, null, (v) => saveOption(field.key, v)),
+        ),
+      );
+      return;
+    }
+    if (field.type === "bool") {
+      // `madeForKids` is tri-state: unset means the channel default, so the
+      // box reads unticked without claiming the user said no.
+      host.appendChild(
+        settingsRow(
+          field.label,
+          settingsCheckbox(value === true, false, (v) => saveOption(field.key, v)),
+        ),
+      );
+      return;
+    }
+    const draftKey = `${postId()}:${field.key}`;
+    const input = el("input", {
+      type: "text",
+      class: "settings-input",
+      "data-settings-key": field.key,
+      placeholder: field.placeholder || "",
+    }) as HTMLInputElement;
+    if (field.maxLength) input.maxLength = field.maxLength;
+    input.value = settingsTextDrafts.get(draftKey) ?? (typeof value === "string" ? value : "");
+    input.disabled = settingsSaving;
+    const commit = () => {
+      if (!settingsTextDrafts.has(draftKey)) return;
+      const next = input.value.trim();
+      settingsTextDrafts.delete(draftKey);
+      if (next === (typeof value === "string" ? value : "")) return;
+      saveOption(field.key, next || null);
+    };
+    input.addEventListener("input", () => settingsTextDrafts.set(draftKey, input.value));
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        input.blur();
+      }
+    });
+    host.appendChild(settingsRow(field.label, input));
+  }
+
+  function renderPinterestBoard(host: HTMLElement, values: Record<string, unknown>) {
+    const boards = settingsLookup?.boards;
+    if (settingsLookup?.boardsError) {
+      host.appendChild(el("div", { class: "settings-note" }, settingsLookup.boardsError));
+    }
+    if (!boards) return;
+    if (boards.length === 0) {
+      host.appendChild(
+        el("div", { class: "settings-note warn" },
+          "This Pinterest account has no boards yet. Create one on Pinterest or at antwork.io first."),
+      );
+      return;
+    }
+    const current = (values.boardId as string) || "";
+    host.appendChild(
+      settingsRow(
+        "Board",
+        settingsSelect(
+          boards.map((b) => ({ value: b.id, label: b.name })),
+          current,
+          current ? null : "First board (default)",
+          (v) => { void saveSettings("update_post", { pinterest_board_id: v }); },
+        ),
+      ),
+    );
+  }
+
+  function renderTikTokSettings(host: HTMLElement, values: Record<string, unknown>) {
+    const info = settingsLookup?.creatorInfo;
+    if (settingsLookup?.creatorInfoError) {
+      host.appendChild(el("div", { class: "settings-note warn" }, settingsLookup.creatorInfoError));
+      return;
+    }
+    if (!info) return;
+    const draft = tiktokDraft ?? {
+      privacyLevel: values.privacyLevel ?? "",
+      allowComments: values.allowComments ?? false,
+      brandedContent: values.brandedContent === true,
+      brandOrganic: values.brandOrganic === true,
+      aiGenerated: values.aiGenerated === true,
+    };
+    const edit = (patch: Record<string, unknown>) => {
+      tiktokDraft = { ...draft, ...patch };
+      render();
+    };
+    if (info.nickname) {
+      host.appendChild(el("div", { class: "settings-note" }, `Posting as ${info.nickname} on TikTok.`));
+    }
+    // TikTok's rule: offered from creator_info, never preselected.
+    host.appendChild(
+      settingsRow(
+        "Who can see this video",
+        settingsSelect(
+          info.privacyLevelOptions.map((o) => ({ value: o, label: TIKTOK_PRIVACY_LABELS[o] || o })),
+          String(draft.privacyLevel || ""),
+          "Choose…",
+          (v) => edit({ privacyLevel: v }),
+        ),
+      ),
+    );
+    host.appendChild(
+      settingsRow(
+        info.commentDisabled ? "Comments (turned off on this account)" : "Allow comments",
+        settingsCheckbox(
+          draft.allowComments === true && !info.commentDisabled,
+          info.commentDisabled,
+          (v) => edit({ allowComments: v }),
+        ),
+      ),
+    );
+    host.appendChild(
+      settingsRow("Promotes your own brand", settingsCheckbox(draft.brandOrganic === true, false, (v) => edit({ brandOrganic: v }))),
+    );
+    host.appendChild(
+      settingsRow("Branded content (paid partnership)", settingsCheckbox(draft.brandedContent === true, false, (v) => edit({ brandedContent: v }))),
+    );
+    host.appendChild(
+      settingsRow("AI-generated content", settingsCheckbox(draft.aiGenerated === true, false, (v) => edit({ aiGenerated: v }))),
+    );
+    if (draft.brandedContent && draft.privacyLevel === "SELF_ONLY") {
+      host.appendChild(el("div", { class: "settings-note warn" }, "Branded content can't be private."));
+    }
+    // TikTok's required consent copy, the same as the composer's.
+    host.appendChild(
+      el("div", { class: "settings-note" },
+        draft.brandedContent
+          ? "By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation."
+          : "By posting, you agree to TikTok's Music Usage Confirmation."),
+    );
+    if (tiktokDraft) {
+      const save = el("button", { class: "btn btn-primary settings-save", type: "button" },
+        settingsSaving ? "Saving…" : "Save TikTok settings") as HTMLButtonElement;
+      save.disabled = settingsSaving || !draft.privacyLevel;
+      save.addEventListener("click", () => {
+        void saveSettings("set_tiktok_post_options", {
+          privacy_level: draft.privacyLevel,
+          allow_comments: info.commentDisabled ? false : draft.allowComments === true,
+          branded_content: draft.brandedContent === true,
+          brand_organic: draft.brandOrganic === true,
+          ai_generated: draft.aiGenerated === true,
+          from_ui_bridge: true,
+        });
+      });
+      host.appendChild(save);
+    }
+  }
+
+  function renderSettings(host: HTMLElement) {
+    if (!hasSettings() || !canEdit()) return;
+    const platform = postPlatform();
+    const label = `${PLATFORM_LABEL[platform] || platform} settings`;
+    const wrap = el("div", { class: "settings" + (settingsOpen ? " open" : "") });
+    const toggle = el("button", { class: "settings-toggle", type: "button" }) as HTMLButtonElement;
+    toggle.setAttribute("aria-expanded", String(settingsOpen));
+    toggle.appendChild(el("span", { class: "settings-title" }, label));
+    const summary = settingsSummary();
+    if (summary) toggle.appendChild(el("span", { class: "settings-summary" }, summary));
+    toggle.appendChild(el("span", { class: "settings-caret" }, settingsOpen ? "−" : "+"));
+    toggle.addEventListener("click", () => {
+      settingsOpen = !settingsOpen;
+      if (settingsOpen) void loadSettingsLookup();
+      render();
+    });
+    wrap.appendChild(toggle);
+    if (settingsOpen) {
+      const panel = el("div", { class: "settings-panel" });
+      const values = { ...storedSettings() };
+      if (settingsLoading) panel.appendChild(el("div", { class: "settings-note" }, "Loading…"));
+      if (platform === "pinterest") renderPinterestBoard(panel, values);
+      if (platform === "tiktok") renderTikTokSettings(panel, values);
+      for (const field of post.platformOptions?.fields || []) renderOptionField(panel, field, values);
+      if (settingsError) panel.appendChild(el("div", { class: "settings-note warn" }, settingsError));
+      wrap.appendChild(panel);
+    }
+    host.appendChild(wrap);
+  }
+
+  /** Why the post's commit buttons are disabled right now, or null. */
+  function currentBlocker(): string | null {
+    const text = isEditing && editDraft ? editDraft.text : post.text || "";
+    const values = tiktokDraft ? {} : storedSettings();
+    return publishBlocker(postPlatform(), text, attachedMedia(), values);
+  }
+
+  function moveMedia(from: number, to: number) {
+    const urls = [...attachedMedia()];
+    if (from === to || from < 0 || to < 0 || from >= urls.length || to >= urls.length) return;
+    const [moved] = urls.splice(from, 1);
+    urls.splice(to, 0, moved);
+    void commitMediaUrls(urls);
+  }
+
   function renderCard() {
     // Read before the wipe below destroys the node holding it.
     const liveTa = cardHost.querySelector<HTMLTextAreaElement>(".body-text-edit");
@@ -1052,6 +1515,8 @@ export function mountPostCard(
       liveTa && document.activeElement === liveTa
         ? { start: liveTa.selectionStart, end: liveTa.selectionEnd }
         : null;
+    const focusedSetting =
+      (document.activeElement as HTMLElement | null)?.getAttribute?.("data-settings-key") ?? null;
     cardHost.innerHTML = "";
     const platform = activePlatform || "linkedin";
     const card = el("div", {
@@ -1219,6 +1684,7 @@ export function mountPostCard(
     }
 
     renderMedia(body);
+    renderSettings(body);
     card.appendChild(body);
 
     // Foot — the schedule, and only the schedule. The character readout lives
@@ -1299,6 +1765,15 @@ export function mountPostCard(
       card.appendChild(foot);
     }
     cardHost.appendChild(card);
+    if (focusedSetting) {
+      const input = cardHost.querySelector<HTMLInputElement>(
+        `[data-settings-key="${focusedSetting}"]`,
+      );
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
   }
 
   function renderError() {
@@ -1519,6 +1994,9 @@ export function mountPostCard(
     const readout = isScheduling ? null : renderReadout();
     if (readout) actionsEl.appendChild(readout);
 
+    const blocker = canEdit() ? currentBlocker() : null;
+    if (blocker) actionsEl.appendChild(el("span", { class: "action-blocker" }, blocker));
+
     if (isScheduling) {
       // Two buttons, because there are exactly two things to do here. The
       // primary one stays disabled until a time is picked rather than
@@ -1534,7 +2012,7 @@ export function mountPostCard(
         { class: "btn btn-primary", type: "button" },
         isSaving ? "Scheduling…" : "Schedule",
       ) as HTMLButtonElement;
-      confirm.disabled = isSaving || !scheduleDraft;
+      confirm.disabled = isSaving || !scheduleDraft || !!blocker;
       confirm.addEventListener("click", () => { void commitSchedule(); });
       actionsEl.appendChild(confirm);
       return;
@@ -1564,7 +2042,7 @@ export function mountPostCard(
           );
         } else if (status === "draft") {
           controls.appendChild(
-            actionButton("Schedule", ICON_CALENDAR_D, startSchedule, false),
+            actionButton("Schedule", ICON_CALENDAR_D, startSchedule, !!blocker),
           );
           // Straight into the editor's confirm step: it names the account the
           // post is about to land on, which a bare button in this bar cannot.
@@ -1572,7 +2050,7 @@ export function mountPostCard(
             startEdit("full", null);
             awaitingPublishConfirm = true;
             render();
-          }, false);
+          }, !!blocker);
           publish.classList.add("btn-primary");
           controls.appendChild(publish);
         }
@@ -1583,7 +2061,7 @@ export function mountPostCard(
         actionsEl.appendChild(el("span", { class: "foot-spacer" }));
         actionsEl.appendChild(controls);
       }
-      actionsEl.style.display = readout || hasControls ? "" : "none";
+      actionsEl.style.display = readout || hasControls || blocker ? "" : "none";
       return;
     }
     actionsEl.style.display = "";
@@ -1625,7 +2103,7 @@ export function mountPostCard(
         { class: "btn btn-primary", type: "button" },
         isPublishing ? "Publishing…" : "Yes, publish now",
       ) as HTMLButtonElement;
-      confirmPublish.disabled = isPublishing;
+      confirmPublish.disabled = isPublishing || !!blocker;
       confirmPublish.addEventListener("click", () => {
         awaitingPublishConfirm = false;
         void publishNow();
@@ -1670,7 +2148,9 @@ export function mountPostCard(
       { class: hasSchedule ? "btn btn-primary" : "btn", type: "button" },
       scheduleLabel,
     ) as HTMLButtonElement;
-    scheduleBtn.disabled = isSaving || isPublishing;
+    // "Save draft" stays available: a draft that cannot publish yet is still
+    // worth saving. Only the commitment waits on the blocker.
+    scheduleBtn.disabled = isSaving || isPublishing || (hasSchedule && !!blocker);
     scheduleBtn.addEventListener("click", () => { void saveEdits(); });
     actionsEl.appendChild(scheduleBtn);
 
@@ -1683,7 +2163,7 @@ export function mountPostCard(
       { class: "btn btn-secondary", type: "button" },
       isPublishing ? "Publishing…" : "Post now",
     ) as HTMLButtonElement;
-    publishBtn.disabled = isSaving || isPublishing;
+    publishBtn.disabled = isSaving || isPublishing || !!blocker;
     publishBtn.addEventListener("click", () => {
       awaitingPublishConfirm = true;
       renderActions();
@@ -3309,6 +3789,12 @@ export function mountPostCard(
       awaitingPublishConfirm = false;
       pendingEditorFocus = false;
       pendingEditorCaret = null;
+      settingsOpen = false;
+      settingsLookup = null;
+      settingsLookupFor = null;
+      settingsError = null;
+      tiktokDraft = null;
+      settingsTextDrafts.clear();
       closeMediaPicker();
     }
     post = p;

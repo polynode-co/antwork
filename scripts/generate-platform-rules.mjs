@@ -44,6 +44,10 @@ const APPS_LIMITS = join(
   repoRoot,
   'agent-service/app/mcp/apps/_shared/platform-text-limits.ts'
 )
+const APPS_MEDIA = join(
+  repoRoot,
+  'agent-service/app/mcp/apps/_shared/platform-media-rules.ts'
+)
 
 const HEADER_NOTE =
   'GENERATED FILE — do not edit. Source: src/lib/platforms/common/platform-rules.json. ' +
@@ -57,6 +61,26 @@ const canonical = JSON.parse(readFileSync(CANONICAL, 'utf8'))
 const limitEntries = Object.entries(canonical.textLimits || {})
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([platform, limit]) => `  ${platform}: ${limit},`)
+  .join('\n')
+
+// What a post needs attached before it can publish, derived exactly as
+// `_derive_media_rules` in agent-service/app/mcp/platform_rules.py does it: a
+// required image type means an image OR a video will do; a required video type
+// alone means only a video will.
+const mediaEntries = Object.entries(canonical.platforms || {})
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([platform, rule]) => {
+    const types = rule.mediaTypes || {}
+    const requires = types.image?.required
+      ? 'media'
+      : types.video?.required
+        ? 'video'
+        : null
+    return (
+      `  ${platform}: { displayName: ${JSON.stringify(rule.displayName)}, ` +
+      `requires: ${JSON.stringify(requires)}, maxTotalItems: ${rule.maxTotalItems ?? 'null'} },`
+    )
+  })
   .join('\n')
 
 const outputs = [
@@ -79,6 +103,22 @@ const outputs = [
       'export function textLimitFor(platform: string): number | null {\n' +
       '  return PLATFORM_TEXT_LIMITS[platform] ?? null;\n' +
       '}\n',
+  },
+  {
+    path: APPS_MEDIA,
+    contents:
+      `/* ${HEADER_NOTE} */\n\n` +
+      'export interface PlatformMediaRule {\n' +
+      '  displayName: string;\n' +
+      '  /** "media": an image or a video; "video": only a video; null: optional. */\n' +
+      '  requires: "media" | "video" | null;\n' +
+      '  maxTotalItems: number | null;\n' +
+      '}\n\n' +
+      'export const PLATFORM_MEDIA_RULES: Record<string, PlatformMediaRule> = {\n' +
+      `${mediaEntries}\n` +
+      '};\n\n' +
+      '/** Platforms that publish without any text. */\n' +
+      `export const CAPTION_OPTIONAL: readonly string[] = ${JSON.stringify(canonical.captionOptional || [])};\n`,
   },
 ]
 

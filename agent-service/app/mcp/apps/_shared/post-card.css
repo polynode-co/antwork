@@ -1432,3 +1432,94 @@
   .post-card-root .target-card { width: 100%; }
   .post-card-root .target-card-name { max-width: none; }
 }
+
+/* ── Platform settings panel ─────────────────────────────────────────── */
+.post-card-root .settings {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+}
+.post-card-root .settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+}
+.post-card-root .settings-toggle:hover { background: var(--bg-3); }
+.post-card-root .settings-title {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-meta);
+  flex-shrink: 0;
+}
+.post-card-root .settings-summary {
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.post-card-root .settings-caret {
+  margin-left: auto;
+  color: var(--text-mute);
+  font-family: var(--font-mono);
+}
+.post-card-root .settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 10px 10px;
+  border-top: 1px solid var(--border);
+}
+.post-card-root .settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text);
+  padding-top: 6px;
+}
+.post-card-root .settings-label { flex: 1 1 auto; min-width: 0; }
+.post-card-root .settings-select,
+.post-card-root .settings-input {
+  flex: 0 1 220px;
+  min-width: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--app-canvas);
+  border: 1px solid var(--border-2);
+  padding: 5px 8px;
+}
+.post-card-root .settings-check { width: 15px; height: 15px; accent-color: var(--accent); }
+.post-card-root .settings-note {
+  font-size: 11.5px;
+  color: var(--text-quiet);
+  padding-top: 4px;
+}
+.post-card-root .settings-note.warn { color: var(--red); }
+.post-card-root .settings-save { align-self: flex-end; margin-top: 4px; }
+.post-card-root .action-blocker {
+  font-size: 11.5px;
+  color: var(--amber);
+  min-width: 0;
+}
+.post-card-root .media-strip-cell.dragging { opacity: 0.4; }
+.post-card-root .media-strip-cell.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 420px) {
+  .post-card-root .settings-row { flex-wrap: wrap; }
+  .post-card-root .settings-select,
+  .post-card-root .settings-input { flex-basis: 100%; }
+}
