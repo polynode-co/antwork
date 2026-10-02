@@ -23,6 +23,7 @@ export function StepCard({
   status,
   children,
   footer,
+  id,
 }: {
   /** Rendered as `01`, `02`. Zero-padded here so callers pass a number. */
   step: number
@@ -32,9 +33,11 @@ export function StepCard({
   children: React.ReactNode
   /** Full-bleed strip under the body, above the card's bottom edge. */
   footer?: React.ReactNode
+  /** Anchor for in-page links, e.g. the activation checklist's "Connect". */
+  id?: string
 }) {
   return (
-    <div className="w-full flex flex-col bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
+    <div id={id} className="w-full scroll-mt-4 flex flex-col bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5 px-5 sm:px-[22px] py-4 bg-flame-tint border-b-[1.5px] border-ink">
         <div className="flex items-center gap-4">
           <span className="font-ibm-plex text-[22px] leading-[22px] font-bold text-flame shrink-0 tabular-nums">

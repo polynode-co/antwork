@@ -276,6 +276,14 @@ export const activation = {
     trackEvent(EVENTS.AI_FIRST_PROMPT_COPIED, { client_id: clientId })
   },
 
+  activationChecklistOpened: (step: string, stepsDone: number) => {
+    trackEvent(EVENTS.ACTIVATION_CHECKLIST_OPENED, { step, steps_done: stepsDone })
+  },
+
+  activationChecklistDismissed: (stepsDone: number) => {
+    trackEvent(EVENTS.ACTIVATION_CHECKLIST_DISMISSED, { steps_done: stepsDone })
+  },
+
   // Deliberately no `postPublished`. Publishing is asynchronous — even "post
   // now" only queues a Cloud Task — so the browser can assert an intent to
   // publish but never a publish. `post_published` is emitted by the worker in

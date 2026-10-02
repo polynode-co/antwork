@@ -8488,6 +8488,29 @@
       "notUsing": "Sin IA",
       "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
     },
+    "activation": {
+      "label": "Pon Antwork en marcha",
+      "progress": "{done} de {total}",
+      "dismiss": "Ocultar lista",
+      "done": "Hecho",
+      "notDone": "Pendiente",
+      "notUsingAi": "Sin IA",
+      "steps": {
+        "ai": "Conecta tu IA",
+        "account": "Conecta una cuenta social",
+        "draft": "Crea tu primer borrador",
+        "ship": "Prográmalo o publícalo",
+        "results": "Mira cómo funcionó"
+      },
+      "actions": {
+        "ai": "Conectar",
+        "account": "Conectar",
+        "draft": "Redactar",
+        "ship": "Ver posts"
+      },
+      "afterPublish": "Tras publicar",
+      "waitingForMetrics": "En menos de 6 h"
+    },
     "billing": {
       "included": "{count, plural, one {# cuenta conectada} other {# cuentas conectadas}}. Todas incluidas en tu cuenta.",
       "within": "Tus primeras {free} cuentas son gratis. Te quedan {remaining}, después {price} $ al mes cada una.",
