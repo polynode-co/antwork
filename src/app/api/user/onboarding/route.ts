@@ -5,7 +5,11 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
-import { parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire';
+import {
+  parsePartialQuestionnaireAnswers,
+  parseQuestionnaireAnswers,
+  type QuestionnaireAnswers,
+} from '@/lib/onboarding-questionnaire';
 
 const adminDb = getAdminDb();
 
@@ -41,8 +45,13 @@ export async function POST(request: NextRequest) {
     });
 
     const skipped = body?.outcome === 'skipped';
-    const answers = skipped ? null : parseQuestionnaireAnswers(body?.answers);
-    if (!skipped && !answers) {
+    // A skip still carries whatever was answered before it. It used to carry
+    // nothing, so a "Google search" picked on question one was lost the moment
+    // the person skipped question two.
+    const answers: Partial<QuestionnaireAnswers> | null = skipped
+      ? parsePartialQuestionnaireAnswers(body?.answers)
+      : parseQuestionnaireAnswers(body?.answers);
+    if (!answers) {
       return NextResponse.json({ error: 'Invalid answers' }, { status: 400 });
     }
 
@@ -64,40 +73,43 @@ export async function POST(request: NextRequest) {
       { merge: true }
     );
 
-    const properties = answers
-      ? {
-          found_via: answers.foundVia,
-          found_via_other: answers.foundViaOther ?? null,
-          ai_tools: answers.aiTools,
-          ai_tools_other: answers.aiToolsOther ?? null,
-          active_socials: answers.activeSocials,
-          active_socials_other: answers.activeSocialsOther ?? null,
-        }
-      : {};
+    // Only the questions that were answered. A skipped question is absent,
+    // never null, so it cannot overwrite anything on the person.
+    const properties = {
+      ...(answers.foundVia ? { found_via: answers.foundVia } : {}),
+      ...(answers.foundViaOther ? { found_via_other: answers.foundViaOther } : {}),
+      ...(answers.aiTools ? { ai_tools: answers.aiTools } : {}),
+      ...(answers.aiToolsOther ? { ai_tools_other: answers.aiToolsOther } : {}),
+      ...(answers.activeSocials ? { active_socials: answers.activeSocials } : {}),
+      ...(answers.activeSocialsOther ? { active_socials_other: answers.activeSocialsOther } : {}),
+    };
+
+    // `setOnce` for the source: how someone found us does not change, and a
+    // later answer (from a second account on the same person) must not
+    // overwrite the first. The other two do change, so they are `set`.
+    const setOnce = {
+      ...(answers.foundVia ? { found_via: answers.foundVia } : {}),
+      ...(answers.foundViaOther ? { found_via_other: answers.foundViaOther } : {}),
+    };
+    const set = {
+      ...(answers.aiTools ? { ai_tools: answers.aiTools } : {}),
+      ...(answers.activeSocials ? { active_socials: answers.activeSocials } : {}),
+      ...(answers.aiToolsOther ? { ai_tools_other: answers.aiToolsOther } : {}),
+      ...(answers.activeSocialsOther ? { active_socials_other: answers.activeSocialsOther } : {}),
+    };
+    const personProps =
+      Object.keys(setOnce).length || Object.keys(set).length
+        ? {
+            ...(Object.keys(setOnce).length ? { setOnce } : {}),
+            ...(Object.keys(set).length ? { set } : {}),
+          }
+        : undefined;
 
     await captureServer(
       userId,
       EVENTS.ONBOARDING_FINISHED,
       { outcome: skipped ? 'skipped' : 'completed', ...properties },
-      // `setOnce` for the source: how someone found us does not change, and a
-      // later answer (from a second account on the same person) must not
-      // overwrite the first. The other two do change, so they are `set`.
-      answers
-        ? {
-            setOnce: {
-              found_via: answers.foundVia,
-              ...(answers.foundViaOther ? { found_via_other: answers.foundViaOther } : {}),
-            },
-            set: {
-              ai_tools: answers.aiTools,
-              active_socials: answers.activeSocials,
-              ...(answers.aiToolsOther ? { ai_tools_other: answers.aiToolsOther } : {}),
-              ...(answers.activeSocialsOther
-                ? { active_socials_other: answers.activeSocialsOther }
-                : {}),
-            },
-          }
-        : undefined
+      personProps
     );
 
     return NextResponse.json({ success: true, outcome: skipped ? 'skipped' : 'completed' });

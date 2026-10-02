@@ -100,21 +100,21 @@ export function OnboardingQuestionnaire() {
         const res = await fetch('/api/user/onboarding', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(
-            outcome === 'skipped'
-              ? { outcome }
-              : {
-                  outcome,
-                  answers: {
-                    foundVia,
-                    foundViaOther: otherText.foundVia,
-                    aiTools,
-                    aiToolsOther: otherText.aiTools,
-                    activeSocials,
-                    activeSocialsOther: otherText.activeSocials,
-                  },
-                }
-          ),
+          // A skip sends what was answered so far too. It used to send only the
+          // outcome, so "Google search" picked on question one vanished the
+          // moment someone skipped question two; the route records each
+          // answered question and leaves the rest absent.
+          body: JSON.stringify({
+            outcome,
+            answers: {
+              foundVia,
+              foundViaOther: otherText.foundVia,
+              aiTools,
+              aiToolsOther: otherText.aiTools,
+              activeSocials,
+              activeSocialsOther: otherText.activeSocials,
+            },
+          }),
         })
         if (!res.ok) throw new Error(`onboarding ${res.status}`)
         // Connections replaces this once the profile carries the stamp.

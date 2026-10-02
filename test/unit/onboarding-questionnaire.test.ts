@@ -1,4 +1,4 @@
-import { parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire'
+import { parsePartialQuestionnaireAnswers, parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire'
 
 describe('parseQuestionnaireAnswers', () => {
   const valid = { foundVia: 'reddit', aiTools: ['claude'], activeSocials: ['linkedin', 'bluesky'] }
@@ -42,5 +42,33 @@ describe('parseQuestionnaireAnswers', () => {
 
   it('dedupes repeated picks', () => {
     expect(parseQuestionnaireAnswers({ ...valid, aiTools: ['claude', 'claude'] })?.aiTools).toEqual(['claude'])
+  })
+})
+
+/**
+ * A skip keeps what was already answered. In prd, someone picked "Google
+ * search", pressed OK, then "Skip for now" — and was recorded with no source.
+ */
+describe('parsePartialQuestionnaireAnswers', () => {
+  it('keeps the answered question and leaves the rest absent', () => {
+    expect(
+      parsePartialQuestionnaireAnswers({ foundVia: 'google', aiTools: [], activeSocials: [] }),
+    ).toEqual({ foundVia: 'google' })
+  })
+
+  it('treats no answers at all as an empty set, not an error', () => {
+    expect(parsePartialQuestionnaireAnswers(undefined)).toEqual({})
+    expect(parsePartialQuestionnaireAnswers({ foundVia: null, aiTools: [], activeSocials: [] })).toEqual({})
+  })
+
+  it('still rejects a value outside the lists', () => {
+    expect(parsePartialQuestionnaireAnswers({ foundVia: 'tv' })).toBeNull()
+    expect(parsePartialQuestionnaireAnswers({ aiTools: ['hal9000'] })).toBeNull()
+  })
+
+  it('keeps "other" text only for a question answered "other"', () => {
+    expect(
+      parsePartialQuestionnaireAnswers({ foundVia: 'other', foundViaOther: ' a podcast ', aiToolsOther: 'x' }),
+    ).toEqual({ foundVia: 'other', foundViaOther: 'a podcast' })
   })
 })

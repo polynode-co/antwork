@@ -75,6 +75,56 @@ export interface QuestionnaireAnswers {
 export const FOUND_VIA_OTHER_MAX = 120
 
 /**
+ * Whatever was answered before "Skip for now", validated.
+ *
+ * Skipping used to send no answers at all, so someone who picked "Google
+ * search" on the first question and skipped the other two was recorded with no
+ * source — and skips undercount every channel the same way. A question left
+ * unanswered (no pick, or an empty list) is simply absent here. A value outside
+ * the lists still rejects the whole set, for the same reason as below: the
+ * form cannot produce one.
+ */
+export function parsePartialQuestionnaireAnswers(input: unknown): Partial<QuestionnaireAnswers> | null {
+  if (input == null) return {}
+  if (typeof input !== 'object') return null
+  const raw = input as Record<string, unknown>
+  const out: Partial<QuestionnaireAnswers> = {}
+
+  const foundVia = raw.foundVia
+  if (foundVia != null && foundVia !== '') {
+    if (typeof foundVia !== 'string' || !(FOUND_VIA as readonly string[]).includes(foundVia)) return null
+    out.foundVia = foundVia as FoundVia
+  }
+
+  const list = <T extends string>(value: unknown, allowed: readonly T[]): T[] | null | undefined => {
+    if (value == null || (Array.isArray(value) && value.length === 0)) return undefined
+    if (!Array.isArray(value)) return null
+    if (!value.every((v) => typeof v === 'string' && (allowed as readonly string[]).includes(v))) return null
+    return Array.from(new Set(value as T[]))
+  }
+  const aiTools = list(raw.aiTools, AI_TOOLS)
+  const activeSocials = list(raw.activeSocials, ACTIVE_SOCIALS)
+  if (aiTools === null || activeSocials === null) return null
+  // "None" next to a tool is a contradiction, not an answer.
+  if (aiTools?.includes('none') && aiTools.length > 1) return null
+  if (aiTools) out.aiTools = aiTools
+  if (activeSocials) out.activeSocials = activeSocials
+
+  // Kept only when "other" was actually picked for that question, so a value
+  // typed and then un-picked does not survive into PostHog.
+  const otherText = (picked: boolean | undefined, value: unknown) =>
+    picked && typeof value === 'string' ? value.trim().slice(0, FOUND_VIA_OTHER_MAX) : ''
+  const foundViaOther = otherText(out.foundVia === 'other', raw.foundViaOther)
+  const aiToolsOther = otherText(out.aiTools?.includes('other'), raw.aiToolsOther)
+  const activeSocialsOther = otherText(out.activeSocials?.includes('other'), raw.activeSocialsOther)
+  if (foundViaOther) out.foundViaOther = foundViaOther
+  if (aiToolsOther) out.aiToolsOther = aiToolsOther
+  if (activeSocialsOther) out.activeSocialsOther = activeSocialsOther
+
+  return out
+}
+
+/**
  * The answers, validated, or null if anything is off.
  *
  * All three questions are required. Values outside the lists are rejected
@@ -83,36 +133,7 @@ export const FOUND_VIA_OTHER_MAX = 120
  */
 export function parseQuestionnaireAnswers(input: unknown): QuestionnaireAnswers | null {
   if (!input || typeof input !== 'object') return null
-  const raw = input as Record<string, unknown>
-
-  const foundVia = raw.foundVia
-  if (typeof foundVia !== 'string' || !(FOUND_VIA as readonly string[]).includes(foundVia)) return null
-
-  const list = <T extends string>(value: unknown, allowed: readonly T[]): T[] | null => {
-    if (!Array.isArray(value) || value.length === 0) return null
-    if (!value.every((v) => typeof v === 'string' && (allowed as readonly string[]).includes(v))) return null
-    return Array.from(new Set(value as T[]))
-  }
-  const aiTools = list(raw.aiTools, AI_TOOLS)
-  const activeSocials = list(raw.activeSocials, ACTIVE_SOCIALS)
-  if (!aiTools || !activeSocials) return null
-  // "None" next to a tool is a contradiction, not an answer.
-  if (aiTools.includes('none') && aiTools.length > 1) return null
-
-  // Kept only when "other" was actually picked for that question, so a value
-  // typed and then un-picked does not survive into PostHog.
-  const otherText = (picked: boolean, value: unknown) =>
-    picked && typeof value === 'string' ? value.trim().slice(0, FOUND_VIA_OTHER_MAX) : ''
-  const foundViaOther = otherText(foundVia === 'other', raw.foundViaOther)
-  const aiToolsOther = otherText(aiTools.includes('other'), raw.aiToolsOther)
-  const activeSocialsOther = otherText(activeSocials.includes('other'), raw.activeSocialsOther)
-
-  return {
-    foundVia: foundVia as FoundVia,
-    ...(foundViaOther ? { foundViaOther } : {}),
-    aiTools,
-    ...(aiToolsOther ? { aiToolsOther } : {}),
-    activeSocials,
-    ...(activeSocialsOther ? { activeSocialsOther } : {}),
-  }
+  const partial = parsePartialQuestionnaireAnswers(input)
+  if (!partial?.foundVia || !partial.aiTools || !partial.activeSocials) return null
+  return partial as QuestionnaireAnswers
 }
