@@ -381,7 +381,7 @@ export function DateTimePicker({
               maxDate.setDate(maxDate.getDate() + 30)
               return compareDate < today || compareDate > maxDate
             }}
-            initialFocus
+            autoFocus
           />
         </PopoverContent>
       </Popover>
