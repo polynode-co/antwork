@@ -37,7 +37,7 @@ export interface PostPayload {
    *  sync server-side with `accountId`. */
   platform?: string;
   /** Opaque grouping ID linking related drafts (e.g. cross-account variants
-   *  of one announcement). Set via create_post / update_post / duplicate_post. */
+   *  of one announcement). Set via create_post / update_post / create_campaign. */
   campaignId?: string;
   status?: string;
   scheduledFor?: string;

@@ -1,7 +1,5 @@
 // Antwork media-gallery MCP App. Renders the media library as a thumbnail
-// grid with click-through detail panel. Wired to two tools:
-//   - list_media → multi-item gallery
-//   - get_media  → single-item detail
+// grid with click-through detail panel, for list_media results.
 
 import "../../_shared/design-tokens.css";
 import { connect, onToolResult, callServerTool, getHostCapabilities, openLink, reportUiError } from "../../_shared/ui-bridge";

@@ -780,7 +780,7 @@ mcp = MCPServer(
         "- Always complete both steps when the user asks to schedule or publish.\n"
         "- CHARACTER LIMITS are per-platform and HARD: "
         f"{_char_limit_sentence()}. "
-        "create_post / update_post / duplicate_post return "
+        "create_post / update_post return "
         "`characterCount` + `characterLimit`; if a result has `overLimit: true`, "
         "DON'T offer to publish — trim to fit first. Never guess whether the "
         "limit applies (it always does) or rely on 'extended length'.\n"
@@ -953,8 +953,8 @@ mcp = MCPServer(
         "- Use `attach_media` to add existing library URLs (or any "
         "Firebase Storage URL from the workspace) to a post.\n\n"
         "Analytics:\n"
-        "- get_performance, get_engagement_history, and get_post_history "
-        "all return BigQuery-style tabular payloads: "
+        "- get_performance and get_engagement_history "
+        "both return BigQuery-style tabular payloads: "
         "`{schema: {fields: [{name, type, mode}, ...]}, rows: [{...}, ...], "
         "rowCount}`. No prebuilt chart iframe — render visualizations "
         "yourself (bar charts for rankings, line charts for time series, "
@@ -968,19 +968,16 @@ mcp = MCPServer(
         "(date, platform), plus an 'all' aggregate row per date. Use for "
         "'how am I doing this week', 'compare this week vs last', 'show "
         "engagement over the last 30 days'.\n"
-        "- get_post_history: long-format per-post daily series, one row per "
-        "(date, platform) with both cumulative and daily-delta columns. "
-        "Use for a single post's growth curve or daily-earning pattern.\n"
+        "- get_engagement_history(post_id=...): one post's daily series, "
+        "with both cumulative and daily-delta columns. Use for a single "
+        "post's growth curve or daily-earning pattern.\n"
         "- Call get_engagement_history at most ONCE per user request. If "
         "the response includes a `message` field saying no daily data is "
         "available yet, surface that to the user verbatim — do NOT retry "
         "with a different `days` value, the result will be the same.\n"
-        "- refresh_post_metrics hits the platform APIs LIVE and writes "
-        "fresh numbers to the cache. Use it only when freshness matters "
-        "(\"how's my latest post doing?\", a post the user just published, "
-        "or when they explicitly ask for up-to-date numbers). It's slow "
-        "(~1-2 s per post) and burns platform-API quota — prefer "
-        "get_performance / get_post for broad or historical questions."
+        "- Metrics refresh on their own every 6 hours; there is no tool to "
+        "force a refresh. A post published minutes ago shows its first "
+        "numbers after the next refresh."
     ),
 )
 
@@ -1134,7 +1131,7 @@ async def media_gallery_app_ui() -> str:
     meta=_widget_meta("posts-table"),
 )
 async def posts_table_app_ui() -> str:
-    """Compact post-list table for list_posts and search_posts."""
+    """Compact post-list table for list_posts and create_campaign."""
     return _serve_app_html(_POSTS_TABLE_HTML)
 
 
@@ -1152,11 +1149,18 @@ async def connections_panel_app_ui() -> str:
 # `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
 _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
 
-# list_media / get_media share one gallery.
+# list_media renders the gallery.
 _MEDIA_UI_META = {"ui": {"resourceUri": "ui://antwork/media-gallery.html"}}
 
-# list_posts / search_posts share one compact table.
+# list_posts and create_campaign share one compact table.
 _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
+
+# Tools only an iframe calls. `ui.visibility: ["app"]` is the MCP Apps rule
+# (the host MUST leave the tool out of the model's list and still accept the
+# iframe's call); `openai/visibility: "private"` is ChatGPT's spelling of the
+# same thing. A host that knows neither still lists the tool, which is where
+# every one of them was before — so the worst case is no change.
+_APP_ONLY_META = {"ui": {"visibility": ["app"]}, "openai/visibility": "private"}
 
 # get_connection_urls / list_social_accounts share one connections panel.
 _CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
@@ -1499,32 +1503,67 @@ async def create_workspace(
 @requires("read")
 async def list_posts(
     status: str | None = None,
+    query: str | None = None,
+    platform: str | None = None,
+    campaign_id: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
     limit: int = 50,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Retrieve recent posts from a workspace.
+    """List the workspace's posts, optionally filtered.
 
-    Results are pre-sorted scheduled → draft → published → failed. Within
-    scheduled, the closest publish appears first (so the user sees "what's
-    about to go live" at the top); other groups are newest-first.
-
-    The posts-table iframe paginates client-side at 8 rows per page, so the
-    visual footprint is bounded regardless of how many posts come back. Default
-    is 50 (max) so the user can flip through pages without another tool call.
+    Sorted scheduled (soonest first) → draft → published → failed, the rest
+    newest-first. The posts-table iframe pages 8 rows at a time, so the
+    default of 50 lets the user flip pages without another call.
 
     Args:
-        status: Filter by status: "draft", "scheduled", "published", or "failed".
+        status: "draft", "scheduled", "published", or "failed".
+        query: Keyword matched against post text, case-insensitive.
+        platform: e.g. "linkedin", "x".
+        campaign_id: Only the posts of one campaign (from create_campaign).
+        date_from: Scheduled on or after this date (ISO 8601, e.g. "2026-03-01").
+        date_to: Scheduled on or before this date (ISO 8601).
         limit: Max posts to return (default 50, max 50).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    # `search_posts` folded in here: it was this tool plus four filters, and a
+    # second description in every session for a tool chats called four times.
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
     clamped_limit = min(max(1, limit), 50)
-    posts = await asyncio.to_thread(get_workspace_posts, wid, limit=clamped_limit, status=status)
-    return await _stamp_connections(
-        {"posts": posts, "totalCount": len(posts)}, wid, with_avatars=True
-    )
+    filtered = bool(query or platform or campaign_id or date_from or date_to)
+
+    if not filtered:
+        posts = await asyncio.to_thread(get_workspace_posts, wid, limit=clamped_limit, status=status)
+    else:
+        # Firestore has no full-text search, so the filters run in memory over
+        # the most recent 200 — the same window search_posts always used.
+        candidates = await asyncio.to_thread(get_workspace_posts, wid, limit=200, status=status)
+        query_lower = (query or "").lower()
+        posts = []
+        for post in candidates:
+            if query_lower and query_lower not in (post.get("text") or "").lower():
+                continue
+            if platform and post.get("platform") != platform:
+                continue
+            if campaign_id and post.get("campaignId") != campaign_id:
+                continue
+            scheduled = post.get("scheduledFor")
+            if isinstance(scheduled, str):
+                if date_from and scheduled < date_from:
+                    continue
+                if date_to and scheduled > date_to + "T23:59:59":
+                    continue
+            posts.append(post)
+            if len(posts) >= clamped_limit:
+                break
+
+    result: dict[str, Any] = {"posts": posts, "totalCount": len(posts)}
+    if query:
+        result["query"] = query
+    return await _stamp_connections(result, wid, with_avatars=True)
 
 
 @mcp.tool(annotations=_annot("List connected social accounts", read_only=True))
@@ -1796,7 +1835,7 @@ async def fetch_platform_posts(
 
     For Antwork-published LinkedIn posts on personal accounts: metrics
     still work (memberCreatorPostAnalytics), and you can see them via
-    get_performance, get_post, or refresh_post_metrics. It's only the
+    get_performance or get_post. It's only the
     "list the user's posts FROM LinkedIn" path that's blocked.
 
     Args:
@@ -2492,85 +2531,6 @@ async def get_performance(
     )
 
 
-# Hard cap mirrors the internal route (`MAX_POSTS_PER_CALL`). A 25-post batch
-# across 3 platforms with 200 ms throttling between calls already runs ~15 s;
-# letting the LLM ask for more turns a chat turn into a long wait.
-_REFRESH_METRICS_MAX_POSTS = 25
-
-
-@mcp.tool(annotations=_annot("Refresh post metrics (live)", open_world=True))
-@requires("read")
-async def refresh_post_metrics(
-    post_ids: Any = None,
-    workspace_id: str | None = None,
-    force: bool = False,
-) -> dict[str, Any]:
-    """Fetch fresh engagement metrics from each post's platform, RIGHT NOW.
-
-    A post refreshed in the last 15 minutes is returned as
-    `status: "skipped", reason: "refreshed_recently"` rather than refetched.
-    That floor exists because 25 LinkedIn posts is 100 API calls against a
-    ~500/day quota; pass `force=True` only when the user has explicitly asked
-    again, not to retry a skip.
-
-    Unlike get_performance / get_post (which read cached numbers refreshed
-    by a 6-hour cron), this tool hits the platform APIs live and writes
-    the result back to Firestore. Use it when freshness matters:
-      - "How's my latest post doing?"
-      - "Up-to-the-minute numbers on these 5 posts."
-      - The user just published something and wants to see real engagement.
-
-    Trade-offs to know before calling:
-      - Latency: each platform call is throttled 200 ms; a 10-post batch
-        across 2-3 platforms typically runs 5-15 s. Don't reach for this
-        when the user asked a broad question — get_performance is instant.
-      - Rate limits: LinkedIn Insights ~500 req/day per app, X v2 reads
-        ~75/15min, TikTok/Pinterest stingier. One batch of 25 posts can
-        consume meaningful quota.
-      - Capped at 25 posts per call.
-
-    For per-day historical series (last N days) use get_engagement_history /
-    get_post_history — those need accumulated snapshots that platforms
-    don't expose retroactively, so live refresh can't reconstruct them.
-
-    Args:
-        post_ids: A single post ID or a list of post IDs to refresh.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    # `post_ids` is typed `Any` on purpose: the host model sends the argument in
-    # shapes that a stricter annotation rejects at the validation layer, before
-    # the tool body runs. Normalize here so an odd shape returns a readable
-    # error the model can act on, instead of an opaque validation failure.
-    if isinstance(post_ids, str):
-        raw_ids = [post_ids]
-    elif isinstance(post_ids, (list, tuple)):
-        raw_ids = list(post_ids)
-    else:
-        raw_ids = []
-    ids = [pid for pid in raw_ids if isinstance(pid, str) and pid]
-    if not ids:
-        return {"error": "Provide at least one post_id: a post ID string or a list of post ID strings."}
-    if len(ids) > _REFRESH_METRICS_MAX_POSTS:
-        return {
-            "error": (
-                f"Up to {_REFRESH_METRICS_MAX_POSTS} posts per call. "
-                f"Got {len(ids)}. Batch the request or filter first."
-            )
-        }
-
-    try:
-        result = await asyncio.to_thread(
-            functools.partial(nextjs_client.refresh_post_metrics, wid, ids, force=force)
-        )
-    except Exception as e:
-        logger.error("[MCP refresh_post_metrics] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to refresh metrics: {e}"}
-
-    return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
 
 
 _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
@@ -2593,7 +2553,8 @@ _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
 @mcp.tool(annotations=_annot("Get engagement history", read_only=True))
 @requires("read")
 async def get_engagement_history(
-    days: int = 30,
+    days: int | None = None,
+    post_id: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """Get historical per-day engagement, as a tabular result.
@@ -2638,10 +2599,27 @@ async def get_engagement_history(
     week", "show me engagement over the last 30 days", "which day peaked".
     For per-post lifetime totals, use get_performance.
 
+    Pass `post_id` for ONE post's history instead. The rows then carry
+    cumulativeLikes / Comments / Shares / Impressions (totals as of that day)
+    and dailyLikes / Comments / Shares / Impressions (earned since the previous
+    row; NULL when unknowable), plus `spanDays` (how many days a daily value
+    covers; older posts are read every few days, so do not chart a multi-day
+    value as one day's spike) and `unreadableFields`. With `post_id` and no
+    `days`, the post's full history comes back.
+
     Args:
         days: Trailing window in days (1–365, default 30). Includes today.
+        post_id: One post's history instead of the workspace's.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    # `get_post_history` folded in here as `post_id`: no chat ever needed it,
+    # and a second 1.6k-character description for the same question asked of
+    # one post instead of all of them.
+    if post_id:
+        return await _post_engagement_history(post_id, days, workspace_id)
+    if days is None:
+        days = 30
+
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -2769,7 +2747,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
 
     For per-day historical engagement on this specific post (e.g.
     "what did this post earn each day for the last 14 days"),
-    use get_post_history instead.
+    use get_engagement_history(post_id=...) instead.
 
     Args:
         post_id: The post ID.
@@ -2825,45 +2803,12 @@ _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
 ]
 
 
-@mcp.tool(annotations=_annot("Get post metric history", read_only=True))
-@requires("read")
-async def get_post_history(
+async def _post_engagement_history(
     post_id: str,
     days: int | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Get the per-day historical metrics for a single post, as a tabular result.
-
-    Returns a BigQuery-style payload in *long format* — one row per
-    (date, platform) tuple. Both cumulative lifetime totals and the
-    daily delta (engagement earned that day) are included as columns so
-    the host LLM can render either a cumulative growth chart or a daily
-    bar chart from the same payload.
-
-    Schema:
-      - date (DATE), platform (STRING)
-      - cumulativeLikes / Comments / Shares / Impressions (INTEGER) — totals as of that day
-      - dailyLikes / Comments / Shares / Impressions (INTEGER) — earned since the
-        previous row. NULL when it cannot be known: the post's first row when
-        tracking began after its first two days (that row is its lifetime, not a
-        day), or a field whose meaning changed that day.
-      - spanDays (INTEGER) — how many days the daily columns cover. 1 normally;
-        more for older posts, which are read every few days. Do not chart a
-        multi-day value as a single day's spike.
-      - unreadableFields (STRING) — comma-separated fields the read could not
-        establish; their value is the last one measured and their daily is 0
-        by construction, not because nothing happened.
-
-    Use this for: "how did this post grow over time", "which day peaked",
-    "did this post stop earning engagement". Snapshots accumulate from
-    when the metrics_history cron started tracking the post, so older
-    posts may have a shorter history than the requested window.
-
-    Args:
-        post_id: The post ID to fetch history for.
-        days: Optional trailing window (1–365). If omitted, returns the full history.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
+    """`get_engagement_history(post_id=...)`: one post's per-day metrics, long format."""
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
@@ -2875,7 +2820,7 @@ async def get_post_history(
     try:
         history = await asyncio.to_thread(get_post_metrics_history, post_id, days=days)
     except Exception as e:
-        logger.error("[MCP get_post_history] Error: %s", e, exc_info=True)
+        logger.error("[MCP get_engagement_history post_id] Error: %s", e, exc_info=True)
         return {"error": f"Failed to load history for post {post_id}."}
 
     if history is None:
@@ -2932,30 +2877,6 @@ async def get_post_history(
         },
         wid,
     )
-
-
-@mcp.tool(annotations=_annot("Get optimal posting times", read_only=True))
-@requires("read")
-async def get_optimal_posting_times(workspace_id: str | None = None) -> dict[str, Any]:
-    """Get the workspace's preferred posting times, timezone, and selected accounts per platform.
-
-    Returns the schedule the user configured (e.g. ["09:00", "18:00"] in
-    their timezone) plus the per-platform account selections. Use this
-    when scheduling a post to pick a time that aligns with the user's
-    posting cadence rather than guessing.
-
-    Args:
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    settings = await asyncio.to_thread(get_workspace_settings, wid)
-    return {
-        "postingSchedule": settings.get("defaultPostingSchedule"),
-        "connectedPlatforms": settings.get("connectedPlatforms", []),
-        "selectedAccounts": settings.get("selectedAccounts", {}),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -3167,78 +3088,45 @@ async def create_post(
     variants: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Create a draft post bound to ONE social account. The post is saved as a DRAFT only — to actually schedule or publish, call schedule_post or publish_post with the returned postId.
+    """Create ONE draft for ONE social account. Drafts only: schedule_post or publish_post sends it.
 
-    Single-account model (IMPORTANT — read carefully):
-      - Each call creates ONE draft for ONE specific account. A post binds to
-        exactly one account; that has not changed.
-      - ONE IDEA ON SEVERAL ACCOUNTS: use `create_campaign`, not a loop of
-        this tool. It takes one variant per account, each with its own copy,
-        writes them as separate posts under a shared campaign, puts shared
-        media on all of them, and renders the set as a table rather than a
-        card per post. `schedule_campaign` / `publish_campaign` then send the
-        whole set in one call.
-      - `account_id` MUST be a social_account doc ID from `list_social_accounts`
-        — never a platform name like "linkedin". The platform is derived from
-        the account. If you don't know which account the user means and there
-        are multiple on the platform, ASK before drafting.
-      - PRECONDITION: call `get_post_context(platform, account_id)` for THIS
-        account first and write in the voice of the recent posts it returns.
-        Voice is per-account (a LinkedIn org page and a personal profile
-        differ) — load it fresh per target account. If the draft doesn't sound
-        like those posts, delete and redraft. Drafting for several accounts?
-        `get_post_context(account_ids=[...])` loads them all in one call.
+    - The response renders the post card, the user's place to edit, add
+      media, and schedule or publish. A draft shown any other way (markdown,
+      an artifact, a mockup) skips that flow, including for "show me what you'd
+      write" prompts.
+    - `account_id` is a social_account id from `workspaceAccounts` or
+      list_social_accounts, never a platform name. With several accounts on a
+      platform and no clear choice, ask the user first.
+    - Voice comes from get_post_context(platform, account_id) for this account.
+      Per account: a company page and a personal profile differ.
+    - One idea on several accounts is create_campaign, not a loop of this tool.
+    - Several versions for this account is ONE call: `text` is version A and
+      `variants` holds up to 3 more, each a genuinely different angle. They
+      render as one card with a version switcher. Looping paints one card per call.
 
-    Media requirements (check BEFORE you draft):
-      - TikTok and YouTube publish VIDEO ONLY — a text post, or one with just
-        an image, cannot go out. Instagram and Pinterest need an image or a
-        video. X, LinkedIn, Facebook and Threads accept text-only posts.
-      - This tool takes no media (attach it after with `attach_media`), so a
-        draft for one of those platforms comes back with a `mediaRequired`
-        block. That is not a soft warning: `publish_post` and `schedule_post`
-        will refuse the post until media is attached.
-      - So when the target is TikTok / YouTube / Instagram / Pinterest, tell
-        the user the post needs media and ask what to use, in the same turn as
-        the draft. Don't hand them a draft that cannot publish and say nothing.
-      - YOUTUBE TITLE: without one, YouTube takes the first 100 characters of
-        `text` as the video title. Pass `platform_options={"title": ...}` when
-        the user gives one; otherwise write the opening so it works as one.
-        The response carries a `derivedTitle` block whenever the post is long
-        enough for this to bite — quote the title back to the user.
-      - TIKTOK AUDIENCE IS THE USER'S CHOICE. TikTok requires the account owner
-        to choose who can see each post, from the options TikTok returns for
-        that account, and forbids preselecting it — so you may not pick one.
-        Draft freely, then tell the user to choose the audience under
-        "TikTok settings" on the post card. `publish_post` and `schedule_post`
-        refuse with `error: "tiktok_privacy_required"` until they have.
-      - PINTEREST PINS GO TO A BOARD. `get_post_context` lists the account's
-        `boards`; pass the chosen one as `pinterest_board_id`. A draft without
-        one comes back with a `pinterestBoard` block: follow its `message`
-        (ask which board, or tell the user the account has none yet).
-
-    Several versions of one post → ONE call with `variants`: when the user
-    asks for options for this account, put the first version in `text` and the
-    others (up to 3) in `variants`, each a genuinely different angle / hook /
-    structure, not a minor rewording. Each version is saved as its own draft
-    under one shared campaign, and they render as ONE card with a version
-    switcher; the user keeps one from the card and the rest are deleted. Never
-    loop this tool to make alternatives: every call paints another full card.
-    Make a single draft (no `variants`) when the user gave you the copy or
-    asked for just one.
-
-    THIS IS THE ONLY WAY TO SHOW A POST DRAFT TO THE USER. The response renders an interactive post-card iframe where the user can edit copy, attach media, and schedule / publish — all wired to the matching tools. Do NOT render drafts as inline markdown, a custom card, an artifact, or via any frontend-generation skill — those skip Antwork's edit and publish flow. This applies to vague creative prompts too ("show me what you'd write", "show me your magic", "demo what you can do") — those mean draft, not mockup.
+    Platform rules the response enforces (details in the server instructions):
+      - TikTok and YouTube need a video; Instagram and Pinterest need an image
+        or video. Such a draft returns `mediaRequired`, and publish/schedule
+        refuse it until attach_media runs, so ask for media in the same turn.
+      - YouTube uses the first 100 characters as the title unless
+        `platform_options.title` is set; `derivedTitle` says when that applies.
+      - TikTok's audience is the account owner's choice, set on the card; it
+        cannot be preselected, and publishing refuses with
+        `tiktok_privacy_required` until it is.
+      - Pinterest needs `pinterest_board_id` (from `boards` in get_post_context);
+        without one the response carries a `pinterestBoard` message to follow.
 
     Args:
-        text: Post copy. Include @mentions directly in text for X, Threads, TikTok, and Facebook — they auto-link. For LinkedIn rich mentions and Instagram photo tags, use `user_tags`.
-        account_id: Social-account doc ID (from list_social_accounts) the post will publish to. Required.
-        hashtags: Hashtags without the # prefix. A list; a comma- or space-separated string is also accepted.
-        goal: Post goal, e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601 datetime to pre-fill the scheduled date on the draft. Does NOT actually schedule the post — call schedule_post separately.
-        campaign_id: Optional opaque ID grouping related drafts. Prefer create_campaign for cross-account variants — this is for adding a post to a campaign that already exists, or grouping several alternative drafts for one account.
-        user_tags: Structured tags for platform-specific tagging. Each tag: username (required), platform (e.g. "linkedin", "instagram"), platformId (LinkedIn URN like "urn:li:organization:12345"), type ("mention" or "photo_tag"), x and y (0.0–1.0 for Instagram photo tags). Example: [{"username": "Acme Corp", "platform": "linkedin", "platformId": "urn:li:organization:12345", "type": "mention"}, {"username": "johndoe", "platform": "instagram", "type": "photo_tag", "x": 0.5, "y": 0.5}].
-        pinterest_board_id: Pinterest accounts only. The board the pin publishes to, an id from `boards` in get_post_context. Omit to use the account's first board.
-        platform_options: Per-platform settings, the same ones the web composer offers. Only set what the user asked for; omitted settings keep the platform default. Instagram: `publishType` ("timeline" | "story"), `postToGrid` (bool, Reels). Pinterest: `pinTitle` (≤100 chars). YouTube: `privacyStatus` ("public" | "unlisted" | "private"), `title` (≤100 chars), `categoryId` (YouTube category id, e.g. "22" People & Blogs, "28" Science & Technology), `madeForKids` (bool). TikTok settings are not accepted here — the user sets them on the card. Other platforms have none.
-        variants: Alternative versions of the same post for the same account, up to 3. `text` is version A; these become B, C, D. Each is saved as its own draft, all sharing one campaign_id (minted when you pass none), and the response lists them under `variants`.
+        text: Post copy. @mentions in text auto-link on X, Threads, TikTok and Facebook; LinkedIn rich mentions and Instagram photo tags go in `user_tags`.
+        account_id: Social-account id the post publishes to. Required.
+        hashtags: Without the # prefix. A list, or a comma/space-separated string.
+        goal: e.g. "Educate", "Engage", "Promote", "Entertain".
+        scheduled_for: ISO 8601. Pre-fills the date only; schedule_post schedules.
+        campaign_id: Add this draft to an existing campaign.
+        user_tags: [{username, platform, platformId (LinkedIn URN), type ("mention" | "photo_tag"), x, y (0-1, Instagram photo tags)}].
+        pinterest_board_id: Pinterest only. Omitted = the account's first board.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set on the card, not here.
+        variants: Up to 3 alternative versions for the same account (see above).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -3724,6 +3612,7 @@ async def _card_owned_post(post_id: str, workspace_id: str | None) -> tuple[dict
 @mcp.tool(
     name="get_post_settings",
     annotations=_annot("Load post settings (iframe-internal)", read_only=True),
+    meta=_APP_ONLY_META,
 )
 @requires("read")
 async def get_post_settings(
@@ -3779,6 +3668,7 @@ async def get_post_settings(
 @mcp.tool(
     name="set_tiktok_post_options",
     annotations=_annot("Save TikTok settings (iframe-internal)"),
+    meta=_APP_ONLY_META,
 )
 @requires("write")
 async def set_tiktok_post_options(
@@ -4471,9 +4361,14 @@ async def create_campaign(
         ],
         "totalCount": len(created),
         "results": results,
+        # The id is spelled out because an account created
+        # campaigns and never called either follow-up — every post was
+        # scheduled one by one, which is right only when the times differ.
         "nextStep": (
-            "These are DRAFTS. Call schedule_campaign(campaign_id=...) or "
-            "publish_campaign(campaign_id=...) to actually send them."
+            f"These are DRAFTS. Same time for every post: "
+            f"schedule_campaign(campaign_id=\"{effective_campaign}\", scheduled_for=...). "
+            f"Right now: publish_campaign(campaign_id=\"{effective_campaign}\"). "
+            "Different times per account: schedule_post for each post id."
         ),
         "voiceReminder": (
             "Each post must sound like ITS OWN account. If you wrote these from "
@@ -4768,115 +4663,6 @@ async def comment_post(
         return {"error": f"Failed to create comment: {e}"}
 
     return await _stamp_connections(result if isinstance(result, dict) else {"result": result}, wid)
-
-
-@mcp.tool(annotations=_annot("Duplicate post"), meta=_POST_UI_META)
-@requires("write")
-async def duplicate_post(
-    post_id: str,
-    account_id: str | None = None,
-    text: str | None = None,
-    campaign_id: str | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Duplicate an existing post into a new draft, optionally retargeting it to a different social account and / or rewriting the copy.
-
-    Single-account model: the new draft binds to ONE account. If `account_id`
-    is omitted, the new draft keeps the source's account. To produce variants
-    on multiple accounts, use create_campaign — one call, one variant per
-    account, grouped under a campaign.
-
-    The new draft inherits the source's `campaign_id` by default (so related
-    variants stay grouped). Pass `campaign_id` explicitly to override, or pass
-    an empty string to clear it.
-
-    Args:
-        post_id: The source post ID to duplicate.
-        account_id: Optional — retarget the new draft to a different social
-            account (from list_social_accounts). Defaults to the source's account.
-        text: Override base text for the new post. Defaults to the source's text.
-        campaign_id: Optional grouping ID. Defaults to the source's campaignId.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    from app.firestore.social_accounts import get_social_account
-
-    source = await asyncio.to_thread(get_post_by_id, post_id)
-    if not source:
-        return {"error": "Source post not found."}
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or source.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
-    wid = user_wid
-
-    # Resolve the target account: explicit override → source's accountId.
-    target_account_id = account_id or source.get("accountId")
-    if not target_account_id:
-        return {
-            "error": (
-                "Source post has no resolvable target account. Pass account_id "
-                "explicitly to point the duplicate at a connected account."
-            )
-        }
-
-    account = await asyncio.to_thread(get_social_account, target_account_id)
-    if not account or account.get("workspaceId") != wid or not account.get("isActive"):
-        return {
-            "error": (
-                f"Target social account '{target_account_id}' is not connected "
-                "to this workspace. Call list_social_accounts to find a valid one."
-            )
-        }
-    platform = account.get("platform", "")
-    if platform not in VALID_PLATFORMS:
-        return {"error": f"Target account is bound to an unknown platform: {platform!r}"}
-
-    # Campaign inheritance: explicit override wins (including empty string =
-    # clear), otherwise inherit from the source.
-    if campaign_id is None:
-        new_campaign_id = source.get("campaignId")
-    else:
-        new_campaign_id = campaign_id or None
-
-    new_text = text or source.get("text", "")
-    # Carry the source's media over by default — a clone with no caption AND no
-    # media renders as an empty post-card, and "duplicate" implies the media
-    # comes along unless the user retargets to a platform that can't take it.
-    source_media = source.get("mediaUrls") or []
-
-    try:
-        new_id = await asyncio.to_thread(
-            create_draft_post,
-            workspace_id=wid,
-            owner_id=get_user_id(),
-            text=new_text,
-            account_id=target_account_id,
-            platform=platform,
-            campaign_id=new_campaign_id,
-            hashtags=source.get("hashtags"),
-            goal=source.get("goal"),
-            media_urls=source_media,
-        )
-    except Exception as e:
-        logger.error("[MCP duplicate_post] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to duplicate post {post_id}."}
-
-    # Return the fully-populated new post (text, mediaUrls, mediaPreviews, …) so
-    # the post-card iframe renders the cloned content instead of an empty card.
-    new_post = await asyncio.to_thread(get_post_by_id, new_id) or {}
-    result: dict[str, Any] = {
-        **new_post,
-        "success": True,
-        "postId": new_id,
-        "id": new_id,
-        "duplicatedFrom": post_id,
-        "accountId": target_account_id,
-        "platform": platform,
-        "accountName": account.get("accountName", ""),
-        "accountHandle": account.get("accountHandle", ""),
-        "campaignId": new_campaign_id,
-        **_char_limit_info(platform, new_text),
-    }
-    return await _stamp_connections(result, wid, with_avatars=True)
 
 
 # ---------------------------------------------------------------------------
@@ -5444,6 +5230,7 @@ async def upload_media_inline(
 @mcp.tool(
     name="report_ui_error",
     annotations=_annot("Report UI error (iframe-internal)", read_only=True),
+    meta=_APP_ONLY_META,
 )
 @requires("read")
 async def report_ui_error(
@@ -5742,29 +5529,6 @@ async def register_uploaded_media(
     return response
 
 
-@mcp.tool(annotations=_annot("Get media item", read_only=True), meta=_MEDIA_UI_META)
-@requires("read")
-async def get_media(media_id: str, workspace_id: str | None = None) -> dict[str, Any]:
-    """Get a single media item by ID.
-
-    Returns the media URL, name, type, size, and upload date.
-
-    Args:
-        media_id: The media item ID.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    item = await asyncio.to_thread(
-        get_media_by_id, media_id, inline_previews=_inline_previews_for_host()
-    )
-    if not item:
-        return {"error": "Media not found."}
-    # Verify the user has access to the workspace this media belongs to
-    user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or item.get("workspaceId") != user_wid:
-        return {"error": "Media not found."}
-    return item
-
-
 @mcp.tool(annotations=_annot("Delete media item", destructive=True))
 @requires("media")
 async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[str, Any]:
@@ -5879,80 +5643,6 @@ async def _fetch_recent_posts_for_platforms(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(annotations=_annot("Search posts", read_only=True), meta=_POSTS_TABLE_UI_META)
-@requires("read")
-async def search_posts(
-    query: str,
-    status: str | None = None,
-    platform: str | None = None,
-    date_from: str | None = None,
-    date_to: str | None = None,
-    limit: int = 20,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Search posts by keyword, status, platform, or date range.
-
-    Args:
-        query: Search keyword to match against post text (case-insensitive).
-        status: Filter by status: "draft", "scheduled", "published", or "failed".
-        platform: Filter by platform (e.g., "linkedin", "x").
-        date_from: Filter posts from this date (ISO 8601, e.g., "2026-03-01").
-        date_to: Filter posts until this date (ISO 8601, e.g., "2026-03-31").
-        limit: Max posts to return (default 20, max 50).
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    clamped = min(max(1, limit), 50)
-
-    # Fetch posts (Firestore doesn't support full-text search, so we filter in memory)
-    all_posts = await asyncio.to_thread(
-        get_workspace_posts, wid, limit=200, status=status
-    )
-
-    results = []
-    query_lower = query.lower()
-    for post in all_posts:
-        # Text search
-        text = (post.get("text") or "").lower()
-        if query_lower and query_lower not in text:
-            continue
-
-        # Platform filter
-        if platform and post.get("platform") != platform:
-            continue
-
-        # Date range filter
-        scheduled = post.get("scheduledFor")
-        if scheduled and date_from:
-            try:
-                if scheduled < date_from:
-                    continue
-            except (TypeError, ValueError):
-                # error-reporting: log-only — a post with a non-string
-                # scheduledFor just skips this filter rather than 500ing.
-                pass
-        if scheduled and date_to:
-            try:
-                if scheduled > date_to + "T23:59:59":
-                    continue
-            except (TypeError, ValueError):
-                # error-reporting: log-only — a post with a non-string
-                # scheduledFor just skips this filter rather than 500ing.
-                pass
-
-        results.append(post)
-        if len(results) >= clamped:
-            break
-
-    return await _stamp_connections(
-        {"posts": results, "totalCount": len(results), "query": query},
-        wid,
-        with_avatars=True,
-    )
-
-
 @mcp.tool(
     annotations=_annot("View content calendar", read_only=True),
     meta={"ui": {"resourceUri": "ui://antwork/calendar.html"}},
@@ -6031,24 +5721,36 @@ async def get_calendar(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(annotations=_annot("Update workspace identity", destructive=True))
+@mcp.tool(name="update_workspace", annotations=_annot("Update workspace", destructive=True))
 @requires("write")
-async def update_workspace_identity(
+async def update_workspace_tool(
     name: str | None = None,
     website: str | None = None,
     logo_url: str | None = None,
+    timezone: str | None = None,
+    preferred_times: list[str] | None = None,
+    tag_outbound_links: bool | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Update the workspace's identity (name, website, logo).
+    """Update the workspace's identity (name, website, logo) or its settings.
 
-    Only the provided fields are updated; others remain unchanged.
+    Only the fields passed change; everything else is left as it is.
 
     Args:
-        name: The workspace / brand name.
+        name: The workspace / brand name (50 characters max).
         website: Brand website URL.
         logo_url: URL to the brand logo image.
+        timezone: IANA timezone for scheduling, e.g. "Europe/Madrid".
+        preferred_times: Preferred posting times as HH:MM, e.g. ["09:00", "18:00"].
+        tag_outbound_links: Append UTM parameters to links on the workspace's own
+            website when a post publishes, so clicks stop reading as "direct"
+            traffic. Needs `website` set; no other site's links are touched.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    # One tool where there were two (`update_workspace_identity`,
+    # `update_workspace_settings`). Neither was needed from a chat, and both wrote the same
+    # document through the same function, so two
+    # descriptions in every session's tool list bought nothing.
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -6070,61 +5772,16 @@ async def update_workspace_identity(
     if logo_url is not None:
         updates["logoUrl"] = logo_url
         updated_fields.append("logoUrl")
-
-    if not updates:
-        return {"error": "No fields to update. Provide at least one parameter."}
-
-    try:
-        await asyncio.to_thread(_update_workspace, wid, updates)
-        return {"success": True, "updatedFields": updated_fields}
-    except Exception as e:
-        logger.error("[MCP update_workspace_identity] Error: %s", e, exc_info=True)
-        return {"error": "Failed to update workspace identity."}
-
-
-@mcp.tool(annotations=_annot("Update workspace settings", destructive=True))
-@requires("write")
-async def update_workspace_settings(
-    timezone: str | None = None,
-    preferred_times: list[str] | None = None,
-    tag_outbound_links: bool | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Update workspace settings such as the default posting schedule.
-
-    Only the provided fields are updated; others remain unchanged.
-
-    Args:
-        timezone: IANA timezone for scheduling, e.g. "Europe/Madrid", "America/New_York".
-        preferred_times: List of preferred posting times in HH:MM format, e.g. ["09:00", "18:00"].
-        tag_outbound_links: Append UTM parameters to links on the workspace's own
-            website when a post publishes, so clicks stop being reported as
-            "direct" traffic. Off by default. Requires the workspace to have a
-            `website` set — without one there is no way to tell which links are
-            theirs, and no other site's links are ever touched.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-
-    updates: dict[str, Any] = {}
-    updated_fields: list[str] = []
-
     if timezone is not None:
         updates["settings.defaultPostingSchedule.timezone"] = timezone
         updated_fields.append("timezone")
-
     if preferred_times is not None:
-        # Validate time format
-        import re
         time_pattern = re.compile(r"^\d{2}:\d{2}$")
         for t in preferred_times:
             if not time_pattern.match(t):
                 return {"error": f"Invalid time format '{t}'. Use HH:MM (e.g. '09:00')."}
         updates["settings.defaultPostingSchedule.preferredTimes"] = preferred_times
         updated_fields.append("preferredTimes")
-
     if tag_outbound_links is not None:
         updates["settings.tagOutboundLinks"] = tag_outbound_links
         updated_fields.append("tagOutboundLinks")
@@ -6135,12 +5792,9 @@ async def update_workspace_settings(
     try:
         await asyncio.to_thread(_update_workspace, wid, updates)
         return {"success": True, "workspaceId": wid, "updatedFields": updated_fields}
-    except Exception as e:
-        logger.error("[MCP update_workspace_settings] Error: %s", e, exc_info=True)
-        return {"error": "Failed to update workspace settings."}
-
-
-
+    except Exception:
+        logger.exception("[MCP update_workspace] failed for workspace %s", wid)
+        return {"error": "Failed to update the workspace."}
 
 
 # ---------------------------------------------------------------------------

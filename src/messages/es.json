@@ -1563,7 +1563,7 @@
     },
     "tools": {
       "title": "Referencia de tools",
-      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`. Hay dos tools más, internas de los iframes, que no se listan aquí: el modelo nunca debe llamarlas.",
+      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`. Hay tres tools más, solo para los paneles del chat y ocultas al modelo, que no se listan aquí.",
       "categories": {
         "identity": {
           "title": "Identidad y workspaces",
@@ -1591,17 +1591,12 @@
             {
               "name": "get_workspace_settings",
               "kind": "read",
-              "desc": "Identidad de marca, content guidelines, audiencia objetivo y preferencias por plataforma."
+              "desc": "Nombre, web y logo del workspace, zona horaria, horas de publicación preferidas y qué cuentas están seleccionadas por plataforma."
             },
             {
-              "name": "update_workspace_identity",
+              "name": "update_workspace",
               "kind": "destructive",
-              "desc": "Renombra un workspace o actualiza su descripción."
-            },
-            {
-              "name": "update_workspace_settings",
-              "kind": "destructive",
-              "desc": "Muta las content guidelines y settings de marca a nivel de workspace."
+              "desc": "Cambia el nombre, la web o el logo del workspace, su zona horaria y horas preferidas, o el etiquetado de enlaces salientes. Solo cambian los campos que se pasan."
             }
           ],
           "tab": "Identidad"
@@ -1627,7 +1622,7 @@
             {
               "name": "fetch_platform_posts",
               "kind": "read",
-              "desc": "Traer posts recientes de una plataforma conectada. Esos posts SON la voz: el modelo los lee y los imita."
+              "desc": "Lee los posts recientes de una cuenta directamente de la plataforma, con su engagement."
             }
           ],
           "tab": "Sociales"
@@ -1643,22 +1638,12 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "Lista borradores, programados, publicados y fallidos. Filtrable por estado y plataforma."
-            },
-            {
-              "name": "search_posts",
-              "kind": "read",
-              "desc": "Búsqueda full-text en el cuerpo del post, hashtags y copy por plataforma."
+              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas."
             },
             {
               "name": "get_post",
               "kind": "read",
               "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma)."
-            },
-            {
-              "name": "get_post_history",
-              "kind": "read",
-              "desc": "Histórico diario de métricas de un post publicado — likes / comentarios / shares / impressions."
             }
           ],
           "tab": "Posts · lectura"
@@ -1672,14 +1657,14 @@
               "desc": "Crea un borrador. No publica ni programa por sí mismo — encadena con `schedule_post` o `publish_post`."
             },
             {
-              "name": "update_post",
+              "name": "create_campaign",
               "kind": "write",
-              "desc": "Muta cualquier campo de un post — texto, plataformas, hashtags, media, hora programada, copy por plataforma."
+              "desc": "Redacta una idea para varias cuentas en una sola llamada, con un texto distinto por cuenta. Cada una es su propio post dentro de una campaña."
             },
             {
-              "name": "duplicate_post",
+              "name": "update_post",
               "kind": "write",
-              "desc": "Clona un post existente en un borrador nuevo."
+              "desc": "Edita el texto, hashtags, media, hora programada o ajustes por plataforma de un post."
             },
             {
               "name": "delete_post",
@@ -1695,12 +1680,22 @@
             {
               "name": "publish_post",
               "kind": "destructive",
-              "desc": "Publica un borrador al instante en cada plataforma configurada. Espera hasta ~25 segundos para estado terminal y devuelve URLs por plataforma."
+              "desc": "Publica ya un borrador en su cuenta. Espera hasta ~25 segundos la respuesta de la plataforma y devuelve la URL del post."
             },
             {
               "name": "schedule_post",
               "kind": "destructive",
               "desc": "Programa un borrador para un timestamp futuro. El servidor exige que la hora esté en el futuro."
+            },
+            {
+              "name": "schedule_campaign",
+              "kind": "destructive",
+              "desc": "Programa todos los posts de una campaña a la misma hora en una sola llamada."
+            },
+            {
+              "name": "publish_campaign",
+              "kind": "destructive",
+              "desc": "Publica ya todos los posts de una campaña en una sola llamada y espera la respuesta de las plataformas."
             },
             {
               "name": "retry_failed_post",
@@ -1721,22 +1716,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Totales agregados de engagement del workspace en una ventana dada."
+              "desc": "Engagement por post publicado y por plataforma en un periodo. Los totales van por plataforma, nunca sumados entre ellas."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Series temporales diarias de engagement del workspace."
-            },
-            {
-              "name": "get_optimal_posting_times",
-              "kind": "read",
-              "desc": "Ventanas de publicación sugeridas por plataforma inferidas del engagement histórico."
-            },
-            {
-              "name": "refresh_post_metrics",
-              "kind": "write",
-              "desc": "Llama a las APIs de las plataformas en vivo para posts concretos y refresca las métricas cacheadas. Lento pero al minuto — usa `get_performance` para preguntas amplias."
+              "desc": "Engagement diario del workspace, o de un solo post con `post_id` (columnas acumuladas y diarias)."
             },
             {
               "name": "get_calendar",
@@ -1755,14 +1740,14 @@
               "desc": "Biblioteca de medios del workspace — imágenes, vídeo, PDFs."
             },
             {
-              "name": "get_media",
-              "kind": "read",
-              "desc": "Un item de media con URL de descarga y metadatos por mime-type."
-            },
-            {
               "name": "upload_media",
               "kind": "write",
-              "desc": "Ingesta un fichero desde una URL pública (p.ej. imagen generada por IA alojada en otro sitio). Es la ruta visible al LLM; el selector Add media del post-card usa upload_media_inline internamente con base64."
+              "desc": "Añade un archivo a la biblioteca desde una URL pública, p. ej. una imagen generada por IA alojada en otro sitio."
+            },
+            {
+              "name": "upload_media_inline",
+              "kind": "write",
+              "desc": "Sube los bytes de un archivo directamente. Para clientes sin selector de archivos ni shell; cualquier otra vía es más barata."
             },
             {
               "name": "attach_chatgpt_file",
@@ -1810,12 +1795,12 @@
       "intro2": " (claude.ai, Claude Code ≥ 0.5). El iframe llama de vuelta al mismo servidor MCP por el host bridge — sin auth adicional.",
       "apps": [
         {
-          "tools": "`list_posts`, `search_posts`",
+          "tools": "`list_posts`, `create_campaign`",
           "name": "posts-table",
           "desc": "lista filtrable con modal de detalle inline que edita + publica sin salir del chat."
         },
         {
-          "tools": "`get_post`, `create_post`, `update_post`, `duplicate_post`",
+          "tools": "`get_post`, `create_post`, `update_post`",
           "name": "post-preview",
           "desc": "tarjeta completa del post con tabs por plataforma, editor inline, acciones de schedule/publish, selector Add media (subida + reuso desde la biblioteca) y enlaces \"View on X\" por cuenta una vez publicado."
         },
@@ -1830,7 +1815,7 @@
           "desc": "salud por cuenta, reconectar, desconectar; cambiar de workspace desde su header propaga el cambio a los demás iframes."
         },
         {
-          "tools": "`list_media`, `get_media`",
+          "tools": "`list_media`",
           "name": "media-gallery",
           "desc": "grid de miniaturas de la biblioteca del workspace — reutiliza media entre posts sin volver a subirla."
         }

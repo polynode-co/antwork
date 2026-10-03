@@ -98,7 +98,7 @@ _EXPECTED_CODES = frozenset(
 # an iframe-internal tool called from chat
 # (`upload_media_inline`), a signed-in-elsewhere user (`get_connection_urls`),
 # and two tools telling the model which argument to pass next
-# (`get_post_context`, `refresh_post_metrics`). Do NOT add a pattern here
+# (`get_post_context`, and the since-removed `refresh_post_metrics`). Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
@@ -285,10 +285,10 @@ def _reported_error(result: dict) -> ToolOutcome | None:
 
     * **`structuredContent` only**, never the text blocks. A post whose body
       mentions the word "error" is not a failure.
-    * **Top level only**, never recursive. `refresh_post_metrics` answers
-      ``{"results": [{"postId": ..., "error": ...}]}`` for a partial refresh
-      that otherwise succeeded, and `_format_publish_results` does the same —
-      those are per-item outcomes inside a successful call.
+    * **Top level only**, never recursive. `_format_publish_results` answers
+      ``{"results": [{"postId": ..., "error": ...}]}`` for a campaign where
+      some posts went out and some did not — those are per-item outcomes
+      inside a successful call.
     * **A truthy `str` only.** ``{"error": None}`` and ``{"error": ""}`` are not
       failures, and a future nested ``{"error": {...}}`` is left alone rather
       than guessed at.

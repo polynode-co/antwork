@@ -1563,7 +1563,7 @@
     },
     "tools": {
       "title": "Tool reference",
-      "intro": "Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honour the `destructiveHint` annotation. Two further tools are iframe-internal and are not listed here — the model is never meant to call them.",
+      "intro": "Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honour the `destructiveHint` annotation. Three further tools exist only for the in-chat panels and are hidden from the model, so they are not listed here.",
       "categories": {
         "identity": {
           "title": "Identity & workspaces",
@@ -1591,17 +1591,12 @@
             {
               "name": "get_workspace_settings",
               "kind": "read",
-              "desc": "Brand identity, content guidelines, target audience, and per-platform preferences."
+              "desc": "Workspace name, website, logo, timezone, preferred posting times, and which accounts are selected per platform."
             },
             {
-              "name": "update_workspace_identity",
+              "name": "update_workspace",
               "kind": "destructive",
-              "desc": "Rename a workspace or update its description."
-            },
-            {
-              "name": "update_workspace_settings",
-              "kind": "destructive",
-              "desc": "Mutate workspace-level content guidelines and brand settings."
+              "desc": "Change the workspace name, website or logo, its timezone and preferred posting times, or outbound link tagging. Only the fields passed change."
             }
           ],
           "tab": "Identity"
@@ -1627,7 +1622,7 @@
             {
               "name": "fetch_platform_posts",
               "kind": "read",
-              "desc": "Pull recent posts from a connected platform. These posts are the voice — the model reads them and matches them."
+              "desc": "Read an account's recent posts straight from the platform, with their engagement."
             }
           ],
           "tab": "Social"
@@ -1643,22 +1638,12 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "List drafts, scheduled, published, and failed posts. Filterable by status and platform."
-            },
-            {
-              "name": "search_posts",
-              "kind": "read",
-              "desc": "Full-text search across post bodies, hashtags, and per-platform copy."
+              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range."
             },
             {
               "name": "get_post",
               "kind": "read",
               "desc": "Single post with full payload (text, media, status, per-platform URLs)."
-            },
-            {
-              "name": "get_post_history",
-              "kind": "read",
-              "desc": "Per-day metric history for a published post — likes / comments / shares / impressions."
             }
           ],
           "tab": "Posts · read"
@@ -1672,14 +1657,14 @@
               "desc": "Create a DRAFT post. Does not publish or schedule on its own — follow up with `schedule_post` or `publish_post`."
             },
             {
-              "name": "update_post",
+              "name": "create_campaign",
               "kind": "write",
-              "desc": "Mutate any field on a post — text, platforms, hashtags, media, schedule time, per-platform copy."
+              "desc": "Draft one idea across several accounts in one call, with separate copy per account. Each becomes its own post under a shared campaign."
             },
             {
-              "name": "duplicate_post",
+              "name": "update_post",
               "kind": "write",
-              "desc": "Clone an existing post into a fresh draft."
+              "desc": "Edit a post's text, hashtags, media, schedule time or per-platform settings."
             },
             {
               "name": "delete_post",
@@ -1695,12 +1680,22 @@
             {
               "name": "publish_post",
               "kind": "destructive",
-              "desc": "Publish a draft immediately to every configured platform. Waits up to ~25 seconds for terminal status and returns per-platform URLs."
+              "desc": "Publish a draft to its account now. Waits up to ~25 seconds for the platform's answer and returns the live post URL."
             },
             {
               "name": "schedule_post",
               "kind": "destructive",
               "desc": "Schedule a draft for a future timestamp. Server enforces that the time is in the future."
+            },
+            {
+              "name": "schedule_campaign",
+              "kind": "destructive",
+              "desc": "Schedule every post in a campaign for the same time in one call."
+            },
+            {
+              "name": "publish_campaign",
+              "kind": "destructive",
+              "desc": "Publish every post in a campaign now, in one call, and wait for the platforms to answer."
             },
             {
               "name": "retry_failed_post",
@@ -1721,22 +1716,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Aggregate engagement totals across the workspace for a given window."
+              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Per-day engagement timeseries across the workspace."
-            },
-            {
-              "name": "get_optimal_posting_times",
-              "kind": "read",
-              "desc": "Suggested posting windows per platform inferred from historical engagement."
-            },
-            {
-              "name": "refresh_post_metrics",
-              "kind": "write",
-              "desc": "Hit the platform APIs live for specific posts and refresh their cached metrics. Slow but freshest — prefer `get_performance` for broad reads."
+              "desc": "Per-day engagement across the workspace, or for one post with `post_id` (cumulative and daily columns)."
             },
             {
               "name": "get_calendar",
@@ -1755,14 +1740,14 @@
               "desc": "Workspace media library — images, video, PDFs."
             },
             {
-              "name": "get_media",
-              "kind": "read",
-              "desc": "Single media item with download URL and per-mime metadata."
-            },
-            {
               "name": "upload_media",
               "kind": "write",
-              "desc": "Ingest a file from a public URL (e.g. AI-generated image hosted elsewhere). LLM-facing path; the post-card's Add media picker uses upload_media_inline internally with base64."
+              "desc": "Add a file to the media library from a public URL, e.g. an AI-generated image hosted elsewhere."
+            },
+            {
+              "name": "upload_media_inline",
+              "kind": "write",
+              "desc": "Upload file bytes directly. For hosts with no file picker and no shell; every other path is cheaper."
             },
             {
               "name": "attach_chatgpt_file",
@@ -1810,12 +1795,12 @@
       "intro2": " (claude.ai, Claude Code ≥ 0.5). The iframe calls back to the same MCP server over the host bridge — no extra auth needed.",
       "apps": [
         {
-          "tools": "`list_posts`, `search_posts`",
+          "tools": "`list_posts`, `create_campaign`",
           "name": "posts-table",
           "desc": "filterable list with inline detail modal that edits + publishes without leaving chat."
         },
         {
-          "tools": "`get_post`, `create_post`, `update_post`, `duplicate_post`",
+          "tools": "`get_post`, `create_post`, `update_post`",
           "name": "post-preview",
           "desc": "full post card with per-platform tabs, inline editor, schedule/publish actions, an Add media picker (uploads + library reuse), and per-account \"View on X\" links once published."
         },
@@ -1830,7 +1815,7 @@
           "desc": "per-account health, reconnect, disconnect; workspace switching via the header propagates to every other iframe."
         },
         {
-          "tools": "`list_media`, `get_media`",
+          "tools": "`list_media`",
           "name": "media-gallery",
           "desc": "thumbnail grid of the workspace library — reuse media across posts without re-uploading."
         }

@@ -3,7 +3,7 @@
 // in posts-table's detail modal.
 //
 // Three shapes of result arrive here, because the host paints a fresh iframe
-// for every create_post / update_post / get_post / duplicate_post call:
+// for every create_post / update_post / get_post call:
 //
 //   - one post: the card.
 //   - `variants` (create_post with alternatives): ONE card with a version

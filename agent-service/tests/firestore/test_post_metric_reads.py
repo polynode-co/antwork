@@ -5,7 +5,7 @@ Two readers, two sets of fabrications:
 - `summarize_platform_metrics` (get_post, list_posts) summed every stored
   platform — including ones the post is no longer bound to — read absent
   fields as 0, and showed carried-forward values as if they were fresh.
-- `get_post_metrics_history` (get_post_history) diffed an older post's first
+- `get_post_metrics_history` (get_engagement_history with post_id) diffed an older post's first
   snapshot against zero, booking its whole lifetime as one day; it also cut
   the window in the query, so the window's first day diffed against zero too.
 """

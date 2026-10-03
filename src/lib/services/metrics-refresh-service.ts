@@ -242,8 +242,7 @@ export function applyMonotonicGuard(
  * age. Engagement decays fast: most of a post's lifetime engagement lands in its first days.
  * Polling every post every 6 hours for 30 days would spend the API budget on posts that have
  * stopped moving, which matters because
- * LinkedIn personal posts cost 4 requests per fetch against a ~500/day quota
- * that the on-demand MCP refresh tool competes for.
+ * LinkedIn personal posts cost 4 requests per fetch against a daily app quota.
  *
  * Thresholds sit slightly under their nominal cadence so a tick that runs a few
  * minutes late does not skip a whole period.
@@ -277,8 +276,7 @@ export function isRefreshDue(
  * the aggregated numbers + a daily history snapshot back to Firestore, and
  * return what we wrote.
  *
- * Shared between the 6h cron (`fetchAllPostMetrics`) and the on-demand MCP
- * path (`refreshPostsByIds`). Sleeps 200 ms between account fetches to spread
+ * Called by the 6h cron (`fetchAllPostMetrics`). Sleeps 200 ms between account fetches to spread
  * platform API load.
  */
 /**
@@ -736,86 +734,6 @@ export async function fetchAllPostMetrics(
   });
 
   return result;
-}
-
-interface RefreshByIdsResult {
-  workspaceId: string;
-  requested: number;
-  results: Array<{
-    postId: string;
-    status: 'updated' | 'skipped' | 'failed' | 'not_found' | 'unauthorized';
-    /** Why a skip happened, when we can say. Surfaced to the calling agent. */
-    reason?: 'refreshed_recently';
-    platformMetrics?: Record<string, PostMetrics>;
-    errors?: Array<{ platform: string; error: string }>;
-  }>;
-}
-
-/**
- * On-demand refresh for a specific list of posts. Loads the workspace's
- * social accounts once, then runs `refreshOnePost` for each requested ID.
- *
- * Caller is responsible for capping the list size — runtime grows linearly
- * with the number of (post × account × platform) tuples and each platform
- * API call adds 200 ms of throttling latency.
- */
-/**
- * Minimum gap between two on-demand refreshes of the same post.
- *
- * Comfortably inside every platform's own metric update latency, so a caller
- * that waits it out learns nothing it could have learned sooner.
- */
-export const ON_DEMAND_MIN_INTERVAL_MS = 15 * 60 * 1000;
-
-export async function refreshPostsByIds(
-  workspaceId: string,
-  postIds: string[],
-  { force = false }: { force?: boolean } = {},
-): Promise<RefreshByIdsResult> {
-  const accounts = await loadWorkspaceAccounts(workspaceId);
-  const now = Date.now();
-
-  const results: RefreshByIdsResult['results'] = [];
-  for (const postId of postIds) {
-    const doc = await adminDb.collection('posts').doc(postId).get();
-    if (!doc.exists) {
-      results.push({ postId, status: 'not_found' });
-      continue;
-    }
-    if ((doc.data() ?? {}).workspaceId !== workspaceId) {
-      results.push({ postId, status: 'unauthorized' });
-      continue;
-    }
-    const post = hydratePost(doc);
-
-    /**
-     * A flat floor, deliberately NOT `isRefreshDue`.
-     *
-     * This is the agent-facing path, and it had no guard at all: 25 LinkedIn
-     * posts is 100 API calls against a ~500/day quota, in one chat turn, as
-     * often as a model chooses to ask. The cron's tiers are the wrong rule
-     * here — they encode "how fast do the numbers still move", which is a
-     * budgeting question for a background sweep. A human asking to see fresh
-     * numbers wants them; they just must not be able to ask sixty times a
-     * minute. Fifteen minutes is well inside any platform's own update
-     * latency, so nothing true is withheld.
-     */
-    const lastRefresh = post.metricsUpdatedAt?.getTime();
-    if (!force && lastRefresh !== undefined && now - lastRefresh < ON_DEMAND_MIN_INTERVAL_MS) {
-      results.push({ postId, status: 'skipped', reason: 'refreshed_recently' });
-      continue;
-    }
-
-    const outcome = await refreshOnePost(post, accounts);
-    results.push({
-      postId,
-      status: outcome.status,
-      platformMetrics: Object.keys(outcome.platformMetrics).length ? outcome.platformMetrics : undefined,
-      errors: outcome.errors.length ? outcome.errors.map(({ platform, error }) => ({ platform, error })) : undefined,
-    });
-  }
-
-  return { workspaceId, requested: postIds.length, results };
 }
 
 /** Pull the platform-side postId out of a platformStatus entry. */

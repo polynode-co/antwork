@@ -19,8 +19,7 @@
  *
  * Polling every post every 6 hours for 30 days spends most of the reads on
  * posts that have stopped moving, which matters because
- * LinkedIn personal posts cost 4 requests per fetch against a ~500/day quota
- * that the on-demand MCP refresh tool competes for.
+ * LinkedIn personal posts cost 4 requests per fetch against a daily app quota.
  *
  * Thresholds sit slightly under their nominal cadence so a tick that runs a few
  * minutes late does not skip a whole period.

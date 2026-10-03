@@ -1,5 +1,5 @@
 // Antwork posts-table MCP App. Compact list for both list_posts and
-// search_posts. Each row is a title with a meta line under it — platform,
+// create_campaign. Each row is a title with a meta line under it — platform,
 // status, length against the platform limit, campaign — a 3px status bar at
 // the leading edge, and the schedule/publish stamp on the right. Clicking a
 // row fetches the post via `get_post` over the bridge and shows it in a detail
