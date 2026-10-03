@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import { pinterestBoardBlocker, PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 
@@ -37,6 +39,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     if (scheduleDate <= new Date()) {
       return NextResponse.json({ error: 'scheduledFor must be in the future' }, { status: 400 });
+    }
+
+    // Cloud Tasks refuses a scheduleTime more than 720h out. Unchecked, that
+    // refusal arrived after commitPost had already marked the post scheduled,
+    // so the post read "scheduled" with no task behind it and never published
+    // (2026-10-03). Refused here, before anything is written, as
+    // a machine code the agent hands the model verbatim.
+    if (isBeyondScheduleHorizon(scheduleDate)) {
+      // error-reporting: log-only — a request outside the scheduling window,
+      // refused as a product outcome, not a defect
+      return NextResponse.json(
+        {
+          error: 'schedule_too_far',
+          message:
+            `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead. The draft is saved. ` +
+            `Tell the user, and offer to schedule it closer or to schedule it once the date is within ${MAX_SCHEDULE_DAYS} days.`,
+          maxDays: MAX_SCHEDULE_DAYS,
+          postId,
+        },
+        { status: 400 }
+      );
     }
 
     const postDoc = await adminDb.collection('posts').doc(postId).get();
@@ -87,18 +110,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       throw error;
     }
 
-    // Cancel existing Cloud Task if rescheduling
+    // Mint the new task before cancelling the old one, and put the post back if
+    // minting fails. The other order cancelled a reschedule's existing task and
+    // then left the post marked scheduled with no task at all, which publishes
+    // nothing and tells nobody.
+    let cloudTaskName: string;
+    try {
+      cloudTaskName = await CloudTasksService.schedulePost(postId, scheduleDate, platform, false);
+    } catch (error) {
+      await adminDb.collection('posts').doc(postId).update({
+        status: postData.status ?? 'draft',
+        scheduledFor: postData.scheduledFor ?? FieldValue.delete(),
+        updatedAt: new Date(),
+      });
+      throw error;
+    }
+
     const existingTask = postData.cloudTaskName as string | undefined;
     if (existingTask) {
       await CloudTasksService.cancelScheduledPost(existingTask);
     }
-
-    const cloudTaskName = await CloudTasksService.schedulePost(
-      postId,
-      scheduleDate,
-      platform,
-      false,
-    );
 
     await adminDb.collection('posts').doc(postId).update({
       cloudTaskName,

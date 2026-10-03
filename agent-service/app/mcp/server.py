@@ -4113,7 +4113,7 @@ async def schedule_post(
 
     Args:
         post_id: The post ID returned by create_post.
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future and at most 30 days ahead.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
@@ -4502,7 +4502,7 @@ async def schedule_campaign(
     is reported on its own and the rest still go.
 
     Args:
-        scheduled_for: ISO 8601 datetime. Applied to every post in the set.
+        scheduled_for: ISO 8601 datetime, at most 30 days ahead. Applied to every post in the set.
         campaign_id: The campaign to schedule. Returned by create_campaign.
         post_ids: Explicit posts instead of a whole campaign.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
