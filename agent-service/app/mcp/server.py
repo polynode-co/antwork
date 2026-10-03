@@ -803,19 +803,15 @@ mcp = MCPServer(
         "`boards: []` the account cannot publish until the user creates a "
         "board: say so before drafting. A draft with no board chosen returns a "
         "`pinterestBoard` block — relay its `message`.\n\n"
-        "Rendering — DO NOT build custom UIs for posts (IMPORTANT):\n"
-        "- `create_post` returns an interactive post-card iframe that is the "
-        "canonical preview for any Antwork draft. The card lets the user "
-        "edit copy, attach media, schedule, and publish — all wired to the "
-        "right tools.\n"
-        "- When the user asks to draft, preview, mock up, brainstorm, or "
-        "'show' a post — including vague creative prompts like 'show me "
-        "what you'd write', 'show me your magic', 'demo what this can do' "
-        "— ALWAYS call `create_post` (one call per distinct draft). Do NOT "
-        "render the post as inline markdown, a custom card, an artifact, "
-        "or via any frontend-generation skill. Those skip Antwork's edit "
-        "+ publish flow and confuse the user, who expects every draft to "
-        "be persisted and editable in their workspace.\n"
+        "Rendering drafts:\n"
+        "- `create_post` saves the draft to the user's Antwork workspace and "
+        "returns an interactive post card where the user can edit the copy, "
+        "attach media, and schedule or publish. A draft exists in the "
+        "workspace only once `create_post` has saved it.\n"
+        "- When the user asks for a post to be drafted, previewed, or shown "
+        "(including open-ended asks like 'show me what you'd write'), "
+        "`create_post` is the tool that does that, one call per distinct "
+        "draft. Brainstorming ideas or angles needs no tool call.\n"
         "- HOW MANY DRAFTS: FOLLOW THE USER'S OWN NUMBER. Every create_post "
         "call paints a full post card, so the count is a UI decision, not "
         "just a content one. Read the ask literally:\n"
@@ -3090,10 +3086,8 @@ async def create_post(
 ) -> dict[str, Any]:
     """Create ONE draft for ONE social account. Drafts only: schedule_post or publish_post sends it.
 
-    - The response renders the post card, the user's place to edit, add
-      media, and schedule or publish. A draft shown any other way (markdown,
-      an artifact, a mockup) skips that flow, including for "show me what you'd
-      write" prompts.
+    - Saves the draft to the user's workspace and renders it as a post card,
+      where the user can edit it, add media, and schedule or publish.
     - `account_id` is a social_account id from `workspaceAccounts` or
       list_social_accounts, never a platform name. With several accounts on a
       platform and no clear choice, ask the user first.
