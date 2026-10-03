@@ -8348,13 +8348,6 @@
       "footerHint": "Drag to reschedule",
       "confirm": "Scheduled · Thu 15:00 · LinkedIn"
     },
-    "founderNote": {
-      "eyebrow": "From the founder",
-      "line": "Antwork is built and run by one person. If something breaks, or you want a feature that is not here yet, you are writing to the person who can change it.",
-      "name": "Iker González",
-      "role": "Founder",
-      "link": "More about me"
-    },
     "firstPrompt": {
       "eyebrow": "Try this first",
       "title": "Paste this into {name}",
