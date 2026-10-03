@@ -1362,6 +1362,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
 /* -------------------------------------------------------------------------- */
 
 const LEAF_UPDATED = '2026-09-28'
+/** Rewritten 2026-10-03 to match how the query is typed: "LinkedIn connector for Claude". */
+const LINKEDIN_LEAF_UPDATED = '2026-10-03'
 
 /**
  * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
@@ -1371,15 +1373,17 @@ const LEAF_UPDATED = '2026-09-28'
 export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   'claude-desktop/linkedin': {
     en: {
-      title: 'How to Connect LinkedIn to Claude (and Post From It) | Antwork',
+      title: 'LinkedIn Connector for Claude: Post to LinkedIn From Claude | Antwork',
       description:
-        'Yes, Claude can post to LinkedIn. Antwork is a Claude connector for LinkedIn: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes from the chat. No API key, no browser extension.',
-      h1: ['Connect LinkedIn to', 'Claude', 'and post from the chat'],
+        'Yes, Claude can post to LinkedIn. Antwork is a LinkedIn connector for Claude: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes to your profile or Company Page. No API key, no browser extension.',
+      h1: ['A LinkedIn connector for', 'Claude', 'that posts from the chat'],
       answer:
         `Yes. Claude can post to LinkedIn through Antwork, a Model Context Protocol (MCP) connector. ` +
         `You paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
-        `OAuth screen, and from then on Claude drafts, schedules and publishes posts to your LinkedIn account ` +
-        `from inside the conversation. Antwork calls LinkedIn's official API with the scopes you granted, so ` +
+        `OAuth screen, and from then on Claude drafts, schedules and publishes posts to your personal LinkedIn ` +
+        `profile or to a Company Page you manage, from inside the conversation. Antwork calls LinkedIn's ` +
+        `official API with the scopes you granted (w_member_social for your profile, w_organization_social ` +
+        `for Company Pages), so ` +
         `there is no API key to generate, no browser extension to install, and no logged-in browser session ` +
         `being driven on your behalf.`,
       boundary:
@@ -1390,19 +1394,29 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         'Anthropic does not publish a first-party LinkedIn connector, but Claude supports custom connectors over MCP and Antwork is one. You add it from Claude\'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.',
       faq: [
         {
+          question: 'Is there a LinkedIn connector for Claude?',
+          answer:
+            `Not an official one. Neither Anthropic nor LinkedIn ships a LinkedIn connector for Claude. Claude ` +
+            `supports custom connectors over the Model Context Protocol (MCP), and Antwork is a third-party ` +
+            `LinkedIn connector built on it: you add Antwork's server URL in Claude's connector settings, approve ` +
+            `LinkedIn once on LinkedIn's own consent screen, and Claude can then draft, schedule and publish posts ` +
+            `to your profile or Company Page through LinkedIn's official API.`,
+        },
+        {
           question: 'How do I give Claude access to my LinkedIn profile?',
           answer:
             'Through a connector, never a password. Add Antwork as a custom connector in Claude (Settings, then Connectors, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
         },
         {
-          question: 'Why does LinkedIn block Claude?',
+          question: 'Will connecting Claude get my LinkedIn account restricted?',
           answer:
-            `LinkedIn does not block Claude specifically. What it restricts is automated access to the site ` +
+            `Antwork is not the kind of access LinkedIn restricts, and LinkedIn does not block Claude specifically. What it restricts is automated access to the site ` +
             `itself: the LinkedIn User Agreement prohibits scraping and driving linkedin.com with bots, ` +
             `extensions or browser automation, and that is what most Claude-to-LinkedIn setups are built on. ` +
             `Antwork never touches the website. It calls LinkedIn's official API with a token you granted on ` +
             `LinkedIn's own consent screen, so what LinkedIn sees is an authorized application using the ` +
-            `scopes you approved.`,
+            `scopes you approved: w_member_social to post as you, w_organization_social to post as a Page you ` +
+            `manage.`,
         },
         {
           question: 'Why is the connector not found in Claude?',
@@ -1423,19 +1437,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
     
       ],
-      updated: LEAF_UPDATED,
+      updated: LINKEDIN_LEAF_UPDATED,
     },
     es: {
-      title: 'Cómo conectar LinkedIn con Claude (y publicar desde el chat) | Antwork',
+      title: 'Conector de LinkedIn para Claude: publica en LinkedIn desde Claude | Antwork',
       description:
-        'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de Claude para LinkedIn: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
-      h1: ['Conecta LinkedIn con', 'Claude', 'y publica desde el chat'],
+        'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de LinkedIn para Claude: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica en tu perfil o tu Página de empresa. Sin clave de API ni extensión.',
+      h1: ['Un conector de LinkedIn para', 'Claude', 'que publica desde el chat'],
       answer:
         `Sí. Claude puede publicar en LinkedIn a través de Antwork, un conector sobre Model Context Protocol ` +
         `(MCP). Pegas una URL en el diálogo Add custom connector de Claude, apruebas LinkedIn una vez en la ` +
         `propia pantalla de OAuth de LinkedIn, y a partir de ahí Claude redacta, programa y publica en tu ` +
-        `cuenta de LinkedIn desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos ` +
-        `que concediste, así que no hay clave de API que generar, ni extensión de navegador que instalar, ni ` +
+        `perfil personal de LinkedIn o en una Página de empresa que gestiones, desde la conversación. Antwork ` +
+        `llama a la API oficial de LinkedIn con los permisos que concediste (w_member_social para tu perfil, ` +
+        `w_organization_social para Páginas de empresa), así que no hay clave de API que generar, ni extensión ` +
+        `de navegador que instalar, ni ` +
         `una sesión abierta del navegador que alguien maneje por ti.`,
       boundary:
         `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
@@ -1445,19 +1461,30 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         'Anthropic no publica un conector propio de LinkedIn, pero Claude admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de Claude y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.',
       faq: [
         {
+          question: '¿Existe un conector de LinkedIn para Claude?',
+          answer:
+            `No uno oficial. Ni Anthropic ni LinkedIn ofrecen un conector de LinkedIn para Claude. Claude admite ` +
+            `conectores personalizados sobre Model Context Protocol (MCP), y Antwork es un conector de LinkedIn ` +
+            `de terceros construido sobre él: añades la URL del servidor de Antwork en los ajustes de conectores ` +
+            `de Claude, apruebas LinkedIn una vez en su propia pantalla de consentimiento, y Claude ya puede ` +
+            `redactar, programar y publicar en tu perfil o tu Página de empresa a través de la API oficial de ` +
+            `LinkedIn.`,
+        },
+        {
           question: '¿Cómo le doy a Claude acceso a mi perfil de LinkedIn?',
           answer:
             'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Settings, luego Connectors, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
         },
         {
-          question: '¿Por qué LinkedIn bloquea a Claude?',
+          question: '¿Conectar Claude puede hacer que LinkedIn restrinja mi cuenta?',
           answer:
-            `LinkedIn no bloquea a Claude en particular. Lo que restringe es el acceso automatizado al propio ` +
+            `Antwork no es el tipo de acceso que LinkedIn restringe, y LinkedIn no bloquea a Claude en particular. Lo que restringe es el acceso automatizado al propio ` +
             `sitio: el Acuerdo de Usuario de LinkedIn prohíbe el scraping y manejar linkedin.com con bots, ` +
             `extensiones o automatización del navegador, que es justo sobre lo que están construidos la ` +
             `mayoría de montajes de Claude con LinkedIn. Antwork no toca la web. Llama a la API oficial de ` +
             `LinkedIn con un token que concediste en la pantalla de consentimiento de LinkedIn, así que lo que ` +
-            `LinkedIn ve es una aplicación autorizada usando los permisos que aprobaste.`,
+            `LinkedIn ve es una aplicación autorizada usando los permisos que aprobaste: w_member_social para ` +
+            `publicar como tú, w_organization_social para publicar como una Página que gestionas.`,
         },
         {
           question: '¿Por qué no aparece el conector en Claude?',
@@ -1479,7 +1506,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
     
       ],
-      updated: LEAF_UPDATED,
+      updated: LINKEDIN_LEAF_UPDATED,
     },
   },
   'claude-desktop/instagram': {
