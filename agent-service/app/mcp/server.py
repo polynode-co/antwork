@@ -5860,6 +5860,46 @@ def _reporting_wrapper(registered_tool_name: str, fn):
 _INSTRUMENTED_TOOL_COUNT = _instrument_registered_tools(mcp)
 
 
+def _inline_schema_refs(server) -> int:
+    """Rewrite every advertised input schema without `$ref` / `$defs`.
+
+    A Pydantic model parameter (`ChatGptFile` on `attach_chatgpt_file`) is
+    emitted as `{"$ref": "#/$defs/ChatGptFile"}`, a property with no `type`.
+    Anthropic's connector directory asks for a `type` on every parameter,
+    and OpenAI's Apps SDK documents a file
+    parameter as an inline `type: object`. Inlining satisfies both.
+
+    Only the advertised `parameters` change. Calls are still validated by
+    `fn_metadata`, so the argument model is exactly what it was. The model's
+    docstring is not carried over: it is a note to us, and every session would
+    pay for it in the tool list.
+    """
+    inlined = 0
+    for tool in server._tool_manager._tools.values():
+        params = tool.parameters
+        defs = params.get("$defs")
+        if not defs:
+            continue
+
+        def resolve(node):
+            if isinstance(node, dict):
+                ref = node.get("$ref")
+                if isinstance(ref, str) and ref.startswith("#/$defs/"):
+                    target = {k: v for k, v in defs[ref.rsplit("/", 1)[-1]].items() if k != "description"}
+                    return resolve({**target, **{k: v for k, v in node.items() if k != "$ref"}})
+                return {k: resolve(v) for k, v in node.items()}
+            if isinstance(node, list):
+                return [resolve(v) for v in node]
+            return node
+
+        tool.parameters = resolve({k: v for k, v in params.items() if k != "$defs"})
+        inlined += 1
+    return inlined
+
+
+_SCHEMA_REFS_INLINED = _inline_schema_refs(mcp)
+
+
 # ---------------------------------------------------------------------------
 # Argument normalization
 # ---------------------------------------------------------------------------

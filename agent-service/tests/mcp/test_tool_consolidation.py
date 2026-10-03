@@ -167,3 +167,36 @@ class TestUpdateWorkspace:
             result, writes = await self._call(**kwargs)
             assert "error" in result, kwargs
             assert writes == []
+
+
+def _typed(schema: dict) -> bool:
+    """A property is typed if it says `type`, or every `anyOf` branch does."""
+    if "type" in schema:
+        return True
+    branches = schema.get("anyOf")
+    return bool(branches) and all(_typed(b) for b in branches)
+
+
+@pytest.mark.parametrize("name", sorted(_tools()))
+def test_every_parameter_declares_a_type(name):
+    # Anthropic's connector directory flags any property without one; a
+    # Pydantic model parameter arrives as a bare `$ref` unless it is inlined.
+    params = _tools()[name].parameters
+    assert "$defs" not in params, name
+    for prop, schema in (params.get("properties") or {}).items():
+        assert _typed(schema), f"{name}.{prop}"
+
+
+def test_chatgpt_file_schema_keeps_the_apps_sdk_shape():
+    file_schema = _tools()["attach_chatgpt_file"].parameters["properties"]["file"]
+    assert file_schema["type"] == "object"
+    assert set(file_schema["properties"]) == {"download_url", "file_id", "mime_type", "file_name"}
+    assert sorted(file_schema["required"]) == ["download_url", "file_id"]
+
+
+def test_inlining_does_not_change_argument_validation():
+    tool = _tools()["attach_chatgpt_file"]
+    parsed = tool.fn_metadata.arg_model.model_validate(
+        {"file": {"download_url": "https://x/y", "file_id": "f1", "size": 3}}
+    )
+    assert parsed.file.download_url == "https://x/y"
