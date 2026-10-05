@@ -64,8 +64,8 @@ const manifest = {
         brandColorDark: plugin.brandColor,
         logo: './assets/logo.png',
         composerIcon: './assets/logo.png',
-        // ChatGPT's dark theme is black, and the ant head is near-black: the dark
-        // variant swaps only that colour for off-white.
+        // logo is the ant on a cream tile (public/chatgpt-plugin-logo.png), readable on both
+        // themes; logoDark is only needed if a logo without its own background comes back.
         ...(plugin.logoDark ? { logoDark: './assets/logo-dark.png', composerIconDark: './assets/logo-dark.png' } : {}),
       },
       review: {
