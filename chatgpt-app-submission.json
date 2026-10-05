@@ -541,7 +541,7 @@
       "Schedule tomorrow's Instagram post for 9:00 am.",
       "Which of my posts performed best this month?"
     ],
-    "demoRecordingURL": "https://firebasestorage.googleapis.com/v0/b/antwork-app-prd-01.firebasestorage.app/o/landing%2Fchatgpt-setup-2026-09-c.mp4?alt=media",
+    "demoRecordingURL": "https://firebasestorage.googleapis.com/v0/b/antwork-app-prd-01.firebasestorage.app/o/landing%2Fantwork-chatgpt-demo-2026-10.mp4?alt=media",
     "releaseNotes": "Repackaged for plugin upload. Fixes the Terms of Service link, and the scheduling test case now uses a date inside the 30-day scheduling window.",
     "countries": [],
     "translations": {
