@@ -37,6 +37,7 @@
     "platform-rules:check": "node scripts/generate-platform-rules.mjs --check",
     "changelog:candidates": "node scripts/changelog-candidates.mjs",
     "changelog:email": "CHANGELOG_EMAIL_OUT=1 jest test/unit/changelog.test.ts",
+    "newsletter:cohorts": "node scripts/newsletter-cohorts.mjs",
     "chatgpt-plugin": "node scripts/build-chatgpt-plugin.mjs",
     "posthog-emails": "node scripts/sync-posthog-email-templates.mjs",
     "posthog-emails:generate": "UPDATE_POSTHOG_EMAIL_TEMPLATES=1 jest test/unit/posthog-email-templates.test.ts",
