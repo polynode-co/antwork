@@ -5,6 +5,21 @@ import { detectInternalVisitor } from '@/lib/internal-visitor'
 import { classifyChannel } from '@/lib/analytics/channel'
 
 /**
+ * Properties only injected scripts read. Add a name only after confirming it
+ * appears nowhere in `src/` or our dependencies; `posthog-before-send.test.ts`
+ * checks `src/` for every entry.
+ */
+export const INJECTED_SCRIPT_PROPERTIES = ['standardSelectors', 'waitForRepaint'] as const
+
+/**
+ * One of those names as it appears in an engine's TypeError: Chromium's
+ * `(reading 'x')` and WebKit's `(evaluating 'a.b.x')`.
+ */
+const INJECTED_SCRIPT_PROPERTY = new RegExp(
+  `\\((?:reading '|evaluating '(?:[\\w$]+\\.)*)(?:${INJECTED_SCRIPT_PROPERTIES.join('|')})'\\)`
+)
+
+/**
  * The `before_send` hook, shared by every `posthog.init` in the app.
  *
  * Two inits exist: the normal one in `posthog-provider.tsx`, and a minimal
@@ -32,6 +47,7 @@ export function createBeforeSend(appEnv: string) {
       const list = (event.properties?.$exception_list ?? []) as Array<{
         type?: string
         value?: string
+        mechanism?: { handled?: boolean }
         stacktrace?: { frames?: Array<{ filename?: string }> }
       }>
 
@@ -149,6 +165,32 @@ export function createBeforeSend(appEnv: string) {
           (f?.filename ?? '').startsWith('https://accounts.google.com/gsi/client')
         )
       if (isGoogleIdentityScript) return null
+
+      // Drop the uncaught TypeError thrown by a script the browser or an
+      // extension injected into the page. Each name in
+      // INJECTED_SCRIPT_PROPERTY is a property some injected script reads off
+      // an object it expected to exist, and appears nowhere in our source or
+      // our dependencies: `standardSelectors` is Brave iOS's cosmetic-filter
+      // script (7 events, one visitor, 22 seconds, its only frame on the page
+      // URL itself with no chunk), and `waitForRepaint` arrived with a single
+      // frame that had no source URL or chunk id at all, which is what code
+      // evaluated by an extension looks like. No line of ours can act on
+      // either, yet capture_unhandled_errors filed each as an issue.
+      //
+      // Three gates keep it from hiding a bug of ours. The name list is
+      // explicit, never a pattern over "Cannot read properties of undefined".
+      // The error must be uncaught, because a handled one is something our own
+      // catch decided to report. And no frame may come from our bundle
+      // (`/_next/`), so if one of these names ever turns up in our code, its
+      // throws still file. Same treatment as the classes above.
+      const isInjectedScriptTypeError = list.some(
+        (e) =>
+          e?.type === 'TypeError' &&
+          e?.mechanism?.handled !== true &&
+          INJECTED_SCRIPT_PROPERTY.test(e?.value ?? '') &&
+          !(e?.stacktrace?.frames ?? []).some((f) => (f?.filename ?? '').includes('/_next/'))
+      )
+      if (isInjectedScriptTypeError) return null
     }
 
     // Tag automated traffic, do NOT drop it. See automation-detection.ts for

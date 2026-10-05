@@ -1,6 +1,9 @@
+import fs from 'fs'
+import path from 'path'
+
 import type { CaptureResult } from 'posthog-js'
 
-import { createBeforeSend } from '@/lib/posthog-before-send'
+import { createBeforeSend, INJECTED_SCRIPT_PROPERTIES } from '@/lib/posthog-before-send'
 import { detectAutomation } from '@/lib/automation-detection'
 import { detectInternalVisitor } from '@/lib/internal-visitor'
 
@@ -36,6 +39,7 @@ const exception = (
   list: Array<{
     type?: string
     value?: string
+    mechanism?: { handled?: boolean }
     stacktrace?: { frames?: Array<{ filename?: string }> }
   }>
 ): CaptureResult =>
@@ -167,6 +171,99 @@ describe('createBeforeSend', () => {
       exception([{ type: 'DOMException', value: 'QuotaExceededError: storage is full' }])
     )
     expect(result).not.toBeNull()
+  })
+
+  it("drops Brave iOS's injected cosmetic-filter TypeError (WebKit wording)", () => {
+    // The prd event: its only frame is the page URL itself, no chunk.
+    expect(
+      beforeSend(
+        exception([
+          {
+            type: 'TypeError',
+            value: "undefined is not an object (evaluating 'n.standardSelectors')",
+            mechanism: { handled: false },
+            stacktrace: { frames: [{ filename: 'https://antwork.io/' }] },
+          },
+        ])
+      )
+    ).toBeNull()
+  })
+
+  it('drops the frameless-source injected TypeError (Chromium wording)', () => {
+    expect(
+      beforeSend(
+        exception([
+          {
+            type: 'TypeError',
+            value: "Cannot read properties of undefined (reading 'waitForRepaint')",
+            mechanism: { handled: false },
+            stacktrace: { frames: [{}] },
+          },
+        ])
+      )
+    ).toBeNull()
+  })
+
+  it('keeps an injected-name TypeError that has a frame in our bundle', () => {
+    // If one of these names ever reaches our code, its throws must still file.
+    const result = beforeSend(
+      exception([
+        {
+          type: 'TypeError',
+          value: "Cannot read properties of undefined (reading 'waitForRepaint')",
+          mechanism: { handled: false },
+          stacktrace: {
+            frames: [{ filename: 'https://antwork.io/_next/static/chunks/abc.js' }],
+          },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
+  it('keeps an injected-name TypeError that our own catch reported', () => {
+    const result = beforeSend(
+      exception([
+        {
+          type: 'TypeError',
+          value: "undefined is not an object (evaluating 'n.standardSelectors')",
+          mechanism: { handled: true },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
+  it('keeps an ordinary undefined read that names any other property', () => {
+    const result = beforeSend(
+      exception([
+        {
+          type: 'TypeError',
+          value: "Cannot read properties of undefined (reading 'selectors')",
+          mechanism: { handled: false },
+          stacktrace: { frames: [{}] },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
+  it('lists only names that appear nowhere else in src/', () => {
+    // The whole justification for dropping these is that no code of ours reads
+    // them. Walk src/ so adding one we do use fails here, not silently in prd.
+    const root = path.join(__dirname, '../../src')
+    const self = path.join(root, 'lib/posthog-before-send.ts')
+    const walk = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+        const p = path.join(dir, d.name)
+        return d.isDirectory() ? walk(p) : /\.(tsx?|jsx?|mjs)$/.test(d.name) ? [p] : []
+      })
+    const offenders = walk(root).filter(
+      (file) =>
+        file !== self &&
+        INJECTED_SCRIPT_PROPERTIES.some((name) => fs.readFileSync(file, 'utf8').includes(name))
+    )
+    expect(offenders).toEqual([])
   })
 
   it('keeps a real exception and stamps env, release, and automation', () => {
