@@ -1,9 +1,9 @@
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { CHANGE_TYPES, type ChangeType, type ChangelogEntry, type ChangelogItem } from './changelog-shared'
+import { CHANGE_TYPES, SEGMENTS, type ChangeType, type ChangelogEntry, type ChangelogItem, type Segment } from './changelog-shared'
 
-export type { ChangelogEntry, ChangelogItem, ChangeType }
+export type { ChangelogEntry, ChangelogItem, ChangeType, Segment }
 
 /**
  * The changelog, read from `content/changelog/<locale>/<YYYY-MM-DD>.md`.
@@ -38,12 +38,20 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
   if (!Array.isArray(data.items) || data.items.length === 0) throw new Error(`${where}: items must be a non-empty list`)
 
   const items: ChangelogItem[] = data.items.map((raw: unknown, i: number) => {
-    const item = (raw ?? {}) as { type?: unknown; text?: unknown }
+    const item = (raw ?? {}) as { type?: unknown; text?: unknown; audience?: unknown }
     if (!CHANGE_TYPES.includes(item.type as ChangeType)) {
       throw new Error(`${where}: items[${i}].type must be one of ${CHANGE_TYPES.join(', ')}`)
     }
     if (typeof item.text !== 'string' || !item.text.trim()) throw new Error(`${where}: items[${i}].text is required`)
-    return { type: item.type as ChangeType, text: item.text.trim() }
+    if (item.audience !== undefined) {
+      const ok = Array.isArray(item.audience) && item.audience.every((a) => SEGMENTS.includes(a as Segment))
+      if (!ok) throw new Error(`${where}: items[${i}].audience must be a list of ${SEGMENTS.join(', ')}`)
+    }
+    return {
+      type: item.type as ChangeType,
+      text: item.text.trim(),
+      ...(item.audience ? { audience: item.audience as Segment[] } : {}),
+    }
   })
 
   return {

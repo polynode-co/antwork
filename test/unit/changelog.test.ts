@@ -12,8 +12,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { getChangelog, getChangelogForMonth } from '@/lib/changelog'
-import { parseInline, plainInline } from '@/lib/changelog-shared'
-import { renderChangelogEmail } from '@/lib/emails/changelog'
+import { SEGMENTS, parseInline, plainInline } from '@/lib/changelog-shared'
+import { renderChangelogEmail, renderSegmentEmail, segmentHighlights } from '@/lib/emails/changelog'
 
 const PUBLIC_PAGES = path.join(process.cwd(), 'src/app/[locale]/(public)')
 
@@ -50,6 +50,8 @@ describe('changelog entries', () => {
     expect(es.map((e) => e.slug)).toEqual(en.map((e) => e.slug))
     en.forEach((entry, i) => {
       expect(es[i].items.map((x) => x.type)).toEqual(entry.items.map((x) => x.type))
+      // A segment's highlights must be the same changes in both languages.
+      expect(es[i].items.map((x) => x.audience ?? [])).toEqual(entry.items.map((x) => x.audience ?? []))
       expect(es[i].through).toEqual(entry.through)
     })
   })
@@ -115,6 +117,27 @@ describe('the monthly changelog email', () => {
     expect(() => renderChangelogEmail([], '2000-01')).toThrow()
   })
 
+  describe.each(SEGMENTS)('the %s version', (segment) => {
+    it.each(months)('renders %s with one lead action and at most three highlights', (month) => {
+      for (const locale of ['en', 'es']) {
+        const entries = getChangelogForMonth(month, locale)
+        const email = renderSegmentEmail(entries, month, segment, locale)
+        expect(email.html).toContain(`utm_campaign=changelog-${month}-${segment}`)
+        expect(email.html).not.toMatch(/\]\(|\*\*/)
+        expect(email.text).not.toMatch(/\]\(|\*\*/)
+        expect(segmentHighlights(entries, segment).length).toBeLessThanOrEqual(3)
+        // Setup segments land in the app; the rest open the AI with the prompt typed.
+        if (segment === 'no_account' || segment === 'no_ai') {
+          expect(email.html).toContain('https://antwork.io/home?')
+          expect(email.html).not.toContain('claude.ai/new')
+        } else {
+          expect(email.html).toContain('https://claude.ai/new?q=')
+          expect(email.html).toContain('https://chatgpt.com/?q=')
+        }
+      }
+    })
+  })
+
   if (process.env.CHANGELOG_EMAIL_OUT) {
     it('writes the email to .tmp/changelog-email/', () => {
       const month = process.env.CHANGELOG_EMAIL_MONTH || months[0]
@@ -128,6 +151,15 @@ describe('the monthly changelog email', () => {
           path.join(out, `${month}.${locale}.json`),
           `${JSON.stringify({ subject: email.subject, preheader: email.preheader }, null, 2)}\n`
         )
+      }
+      for (const segment of SEGMENTS) {
+        for (const locale of ['en', 'es']) {
+          const email = renderSegmentEmail(getChangelogForMonth(month, locale), month, segment, locale)
+          const base = path.join(out, `${month}.${segment}.${locale}`)
+          fs.writeFileSync(`${base}.html`, email.html)
+          fs.writeFileSync(`${base}.txt`, email.text)
+          fs.writeFileSync(`${base}.json`, `${JSON.stringify({ subject: email.subject, preheader: email.preheader }, null, 2)}\n`)
+        }
       }
       console.log(`Wrote ${month} to ${out}`)
     })
