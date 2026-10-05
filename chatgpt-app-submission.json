@@ -4,7 +4,7 @@
   "app_info": {
     "display_name": "Antwork",
     "subtitle": "Schedule and publish posts",
-    "description": "Antwork lets people run their social media presence from inside ChatGPT. It connects LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, and Pinterest accounts to a workspace, then drafts posts that match the voice of the account's own recent posts, attaches images or video, schedules them for a chosen time or publishes them immediately, and reports back on engagement. Typical workflows are drafting and publishing a single post, planning and scheduling a week of content across accounts, attaching media from the chat or the workspace library, reviewing the content calendar, and checking which published posts performed best.",
+    "description": "Antwork is a social media scheduler for ChatGPT: it drafts, schedules and publishes posts to your connected social accounts and reports how they perform. It connects LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, and Pinterest accounts to a workspace, then drafts posts that match the voice of the account's own recent posts, attaches images or video, schedules them for a chosen time or publishes them immediately, and reports back on engagement. Typical workflows are drafting and publishing a single post, planning and scheduling a week of content across accounts, attaching media from the chat or the workspace library, reviewing the content calendar, and checking which published posts performed best.",
     "category": "PRODUCTIVITY"
   },
   "tools": {
@@ -524,15 +524,15 @@
     }
   ],
   "plugin": {
-    "note": "Fields only the plugin package (ZIP) needs. Everything else in the package is derived from app_info and the test cases above. Build with `npm run chatgpt-plugin`. `name` must stay the existing listing's package id, or the dashboard refuses the upload.",
+    "note": "Fields only the plugin package (ZIP) needs. Everything else in the package is derived from app_info and the test cases above. Build with `npm run chatgpt-plugin`. `name` must stay the existing listing's package id, or the dashboard refuses the upload. `mcpServerName` must match the existing MCP entry on the dashboard (\"Antwork\"), or the upload is refused with \"Keep the existing MCP connection\".",
     "name": "app-6a7c491598ec8191bdefa2378ff38e54",
-    "version": "1.0.2",
+    "version": "1.0.0",
     "developerName": "Polynode",
     "websiteURL": "https://antwork.io",
     "supportURL": "https://antwork.io/contact",
     "privacyPolicyURL": "https://antwork.io/privacy",
     "termsOfServiceURL": "https://antwork.io/terms",
-    "mcpServerName": "antwork",
+    "mcpServerName": "Antwork",
     "mcpServerURL": "https://api.antwork.io/mcp",
     "logo": "public/icon-512.png",
     "brandColor": "#FF6D1F",
@@ -547,8 +547,9 @@
     "translations": {
       "es-ES": {
         "subtitle": "Programa y publica posts",
-        "description": "Antwork te permite gestionar tus redes sociales desde ChatGPT. Conecta cuentas de LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube y Pinterest a un espacio de trabajo, redacta publicaciones con el estilo de las publicaciones recientes de cada cuenta, adjunta imágenes o vídeo, las programa para la hora que elijas o las publica al momento, e informa de la interacción. Usos habituales: redactar y publicar una publicación, planificar y programar una semana de contenido en varias cuentas, adjuntar archivos del chat o de la biblioteca, revisar el calendario de contenido y ver qué publicaciones funcionaron mejor."
+        "description": "Antwork es un programador de redes sociales para ChatGPT: redacta, programa y publica posts en tus cuentas conectadas e informa de cómo funcionan. Conecta cuentas de LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube y Pinterest a un espacio de trabajo, redacta publicaciones con el estilo de las publicaciones recientes de cada cuenta, adjunta imágenes o vídeo, las programa para la hora que elijas o las publica al momento, e informa de la interacción. Usos habituales: redactar y publicar una publicación, planificar y programar una semana de contenido en varias cuentas, adjuntar archivos del chat o de la biblioteca, revisar el calendario de contenido y ver qué publicaciones funcionaron mejor."
       }
-    }
+    },
+    "category": "Business"
   }
 }

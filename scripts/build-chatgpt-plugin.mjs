@@ -31,13 +31,16 @@ import { fileURLToPath } from 'node:url'
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const source = JSON.parse(readFileSync(join(repoRoot, 'chatgpt-app-submission.json'), 'utf8'))
 const checkOnly = process.argv.includes('--check')
+// --version=x.y.z overrides plugin.version for one build, e.g. a fallback when the dashboard
+// refuses a version lower than an existing draft.
+const versionArg = process.argv.find((a) => a.startsWith('--version='))
 
 const { app_info: app, test_cases: positive, negative_test_cases: negative, plugin } = source
 
 const manifest = {
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: plugin.name,
-  version: plugin.version,
+  version: versionArg ? versionArg.slice('--version='.length) : plugin.version,
   description: app.description,
   author: { name: plugin.developerName, url: plugin.websiteURL },
   homepage: plugin.websiteURL,
@@ -48,8 +51,9 @@ const manifest = {
         shortDescription: app.subtitle,
         longDescription: app.description,
         developerName: plugin.developerName,
-        // The old submission stored the enum (PRODUCTIVITY); the package takes the dashboard title.
-        category: app.category.charAt(0) + app.category.slice(1).toLowerCase(),
+        // `plugin.category` is the dashboard title the package takes. Without it, fall back to the
+        // old submission's enum (PRODUCTIVITY -> Productivity).
+        category: plugin.category || app.category.charAt(0) + app.category.slice(1).toLowerCase(),
         capabilities: [],
         websiteURL: plugin.websiteURL,
         supportURL: plugin.supportURL,
