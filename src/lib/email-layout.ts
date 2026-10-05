@@ -235,6 +235,12 @@ export interface EmailShellOptions {
   /** Replaces the default footer line. Legal or unsubscribe copy goes here. */
   footer?: string;
   /**
+   * Appends an unsubscribe link to the default footer line. Required on
+   * marketing email: a PostHog broadcast does not add one for you, the
+   * message has to carry `{{ unsubscribe_url }}` itself.
+   */
+  unsubscribe?: { href: string; label: string };
+  /**
    * What the copyright line says instead of the current year.
    *
    * Resend renders at send time, so the default is always right for it. PostHog
@@ -265,12 +271,21 @@ export function emailBodyShell({
   preheader,
   body,
   footer,
+  unsubscribe,
   year,
 }: EmailShellOptions): string {
   const yearLabel = year ?? new Date().getFullYear();
+  const dot = `<span style="font-family:${MONO};font-size:10px;color:${rule};">·</span>`;
+  const footerLink = (href: string, label: string) =>
+    `<a href="${href}" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">${escapeHtml(label)}</a>`;
   const footerHtml =
     footer ??
-    `${emailMonoLabel(`© ${yearLabel} Antwork`)} <span style="font-family:${MONO};font-size:10px;color:${rule};">·</span> <a href="https://antwork.io" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">antwork.io</a>`;
+    [
+      emailMonoLabel(`© ${yearLabel} Antwork`),
+      footerLink('https://antwork.io', 'antwork.io'),
+      // The href is not escaped: it is a Liquid tag PostHog fills per recipient.
+      ...(unsubscribe ? [footerLink(unsubscribe.href, unsubscribe.label)] : []),
+    ].join(` ${dot} `);
 
   return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${GROUND};">${escapeHtml(preheader)}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${GROUND}" style="background-color:${GROUND};width:100%;">

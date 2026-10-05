@@ -123,6 +123,9 @@ describe('the monthly changelog email', () => {
         const entries = getChangelogForMonth(month, locale)
         const email = renderSegmentEmail(entries, month, segment, locale)
         expect(email.html).toContain(`utm_campaign=changelog-${month}-${segment}`)
+        // A broadcast is marketing email: it must carry its own unsubscribe link.
+        expect(email.html).toContain('{{ unsubscribe_url }}')
+        expect(email.text).toContain('{{ unsubscribe_url }}')
         expect(email.html).not.toMatch(/\]\(|\*\*/)
         expect(email.text).not.toMatch(/\]\(|\*\*/)
         expect(segmentHighlights(entries, segment).length).toBeLessThanOrEqual(3)

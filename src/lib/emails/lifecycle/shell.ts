@@ -12,9 +12,21 @@ import { emailBodyShell } from '../../email-layout'
 const LIQUID_YEAR = '{{ "now" | date: "%Y" }}'
 
 /** Render a lifecycle body in the shared shell, without the document wrapper. */
-export function lifecycleHtml(preheader: string, body: string): string {
-  return emailBodyShell({ preheader, body, year: LIQUID_YEAR })
+export function lifecycleHtml(
+  preheader: string,
+  body: string,
+  opts: { unsubscribeLabel?: string } = {}
+): string {
+  return emailBodyShell({
+    preheader,
+    body,
+    year: LIQUID_YEAR,
+    ...(opts.unsubscribeLabel ? { unsubscribe: { href: LIQUID_UNSUBSCRIBE_URL, label: opts.unsubscribeLabel } } : {}),
+  })
 }
+
+/** PostHog's per-recipient unsubscribe link, filled in at send. */
+export const LIQUID_UNSUBSCRIBE_URL = '{{ unsubscribe_url }}'
 
 /**
  * Liquid that turns a stored platform slug into the name people use for it.

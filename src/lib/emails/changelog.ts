@@ -9,7 +9,7 @@ import {
   type ChangelogItem,
   type Segment,
 } from '../changelog-shared'
-import { lifecycleHtml, liquidFirstName, withUtm } from './lifecycle/shell'
+import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidFirstName, withUtm } from './lifecycle/shell'
 
 /**
  * The monthly "what changed" email, rendered from the changelog files.
@@ -41,6 +41,7 @@ const COPY = {
       n === 1 ? 'Here is what changed in Antwork this month.' : `Here are the ${n} things that changed in Antwork this month.`,
     types: { new: 'New', improved: 'Improved', fixed: 'Fixed' } satisfies Record<ChangeType, string>,
     button: 'See the full changelog',
+    unsubscribe: 'Unsubscribe',
     outro: 'If something here is not working the way it says, hit reply. I read every reply myself.',
     page: '/changelog',
   },
@@ -51,6 +52,7 @@ const COPY = {
       n === 1 ? 'Esto es lo que ha cambiado en Antwork este mes.' : `Estas son las ${n} cosas que han cambiado en Antwork este mes.`,
     types: { new: 'Nuevo', improved: 'Mejorado', fixed: 'Corregido' } satisfies Record<ChangeType, string>,
     button: 'Ver todas las novedades',
+    unsubscribe: 'Darse de baja',
     outro: 'Si algo de esto no funciona como dice, responde a este correo. Leo todas las respuestas.',
     page: '/es/changelog',
   },
@@ -123,7 +125,8 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
       emailButton(pageUrl, copy.button),
       emailText(copy.outro, { last: true }),
       emailSignature(),
-    ].join('')
+    ].join(''),
+    { unsubscribeLabel: COPY[lang].unsubscribe }
   )
 
   const text = [
@@ -141,6 +144,8 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
     copy.outro,
     '',
     'Iker',
+    '',
+    `${COPY[lang].unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')
 
   return { subject: copy.subject(label), preheader, html, text }
@@ -328,7 +333,8 @@ export function renderSegmentEmail(
       emailText(`<a href="${escapeHtml(pageUrl)}" style="color:${surfaceColors.ink};text-decoration:underline;">${escapeHtml(copy.everything)}</a>`),
       emailText(COPY[lang].outro, { last: true }),
       emailSignature(),
-    ].join('')
+    ].join(''),
+    { unsubscribeLabel: COPY[lang].unsubscribe }
   )
 
   const text = [
@@ -347,6 +353,8 @@ export function renderSegmentEmail(
     COPY[lang].outro,
     '',
     'Iker',
+    '',
+    `${COPY[lang].unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')
 
   return { subject: copy.subject, preheader: copy.preheader, html, text }
