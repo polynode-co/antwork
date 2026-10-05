@@ -3272,7 +3272,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 
 
 
-@mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True), meta=_POST_UI_META)
+@mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True), meta=_POST_UI_META)
 @requires("write")
 async def update_post_tool(
     post_id: str,
@@ -4854,7 +4854,7 @@ class ChatGptFile(BaseModel):
 
 @mcp.tool(
     name="attach_chatgpt_file",
-    annotations=_annot("Attach a file from the chat"),
+    annotations=_annot("Attach a file from the chat", open_world=True),
     meta={"openai/fileParams": ["file"]},
 )
 @requires("media")

@@ -191,12 +191,12 @@
     "update_post": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true
       },
       "justifications": {
         "read_only_justification": "Updates the text, media, target account, or schedule of an existing post record.",
-        "open_world_justification": "Edits a stored post in the private workspace and does not push the change to a social platform.",
+        "open_world_justification": "Changing a scheduled post's time re-queues its publication to the social platform, an external system Antwork does not control.",
         "destructive_justification": "Overwrites the post's text and settings with the new values, and can move or clear its scheduled time or change the account it is bound to. The previous version is not kept."
       }
     },
@@ -287,12 +287,12 @@
     "attach_chatgpt_file": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
         "read_only_justification": "Stores a file the user attached in ChatGPT into the workspace media library and can attach it to a draft.",
-        "open_world_justification": "Writes the file to Antwork's own private storage and publishes nothing.",
+        "open_world_justification": "Downloads the file the user attached in ChatGPT from OpenAI's file storage before saving it to the workspace library.",
         "destructive_justification": "When given a post, it adds the new file to the media the post already has and removes nothing. The file itself is only added to the library."
       }
     },
