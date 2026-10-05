@@ -192,12 +192,12 @@
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": false,
-        "destructiveHint": false
+        "destructiveHint": true
       },
       "justifications": {
         "read_only_justification": "Updates the text, media, target account, or schedule of an existing post record.",
         "open_world_justification": "Edits a stored post in the private workspace and does not push the change to a social platform.",
-        "destructive_justification": "Overwrites only the fields explicitly passed on a post the user selected, and the post itself is retained."
+        "destructive_justification": "Overwrites the post's text and settings with the new values, and can move or clear its scheduled time or change the account it is bound to. The previous version is not kept."
       }
     },
     "delete_post": {

@@ -3272,7 +3272,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 
 
 
-@mcp.tool(name="update_post", annotations=_annot("Update post"), meta=_POST_UI_META)
+@mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True), meta=_POST_UI_META)
 @requires("write")
 async def update_post_tool(
     post_id: str,
