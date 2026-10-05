@@ -7,7 +7,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any
 
-from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP
+from google.cloud.firestore_v1 import DELETE_FIELD, SERVER_TIMESTAMP, ArrayUnion
 from google.cloud.firestore_v1.base_query import FieldFilter
 
 from .client import get_db
@@ -725,6 +725,22 @@ def get_workspace_media(
             list(pool.map(_write, backfill_writes))
 
     return [item for item, _, _, _ in raw_items], next_cursor
+
+
+def append_media_to_post(post_id: str, media_url: str, updated_by: str) -> None:
+    """Add one media URL to a post, keeping what is already attached.
+
+    For the upload-then-attach paths (`attach_chatgpt_file`,
+    `register_uploaded_media`). They used `attach_media_to_post([url])`, which
+    REPLACES the list, so uploading a second image for a carousel silently
+    dropped the first. ArrayUnion appends atomically and skips a URL that is
+    already there, so two uploads landing together cannot overwrite each other.
+    """
+    get_db().collection("posts").document(post_id).update({
+        "content.mediaUrls": ArrayUnion([media_url]),
+        "updatedAt": SERVER_TIMESTAMP,
+        "updatedBy": updated_by,
+    })
 
 
 def attach_media_to_post(post_id: str, media_urls: list[str], updated_by: str) -> None:

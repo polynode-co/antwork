@@ -30,6 +30,7 @@ from app import analytics
 from app.analytics import errors, events
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
+    append_media_to_post,
     attach_media_to_post,
     create_draft_post,
     delete_media_item,
@@ -1334,7 +1335,7 @@ async def list_workspaces() -> dict[str, Any]:
     }
 
 
-@mcp.tool(annotations=_annot("Set or clear default workspace"))
+@mcp.tool(annotations=_annot("Set or clear default workspace", destructive=True))
 @requires("write")
 async def set_default_workspace(workspace_id: str | None = None) -> dict[str, Any]:
     """Pin (or clear) the user's default workspace for subsequent tool calls.
@@ -2271,7 +2272,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     return payload
 
 
-@mcp.tool(annotations=_annot("Get post-drafting context", read_only=True))
+@mcp.tool(annotations=_annot("Get post-drafting context", read_only=True, open_world=True))
 @requires("read")
 async def get_post_context(
     platform: str | None = None,
@@ -4711,7 +4712,7 @@ async def list_media(
     }
 
 
-@mcp.tool(annotations=_annot("Attach media to post"))
+@mcp.tool(annotations=_annot("Attach media to post", destructive=True))
 @requires("write")
 async def attach_media(
     post_id: str,
@@ -4874,7 +4875,8 @@ async def attach_chatgpt_file(
     never enter the conversation and a 100 MB video costs the same context as
     a 10 KB one.
 
-    Pass `attach_to_post_id` to land it on a draft in the same step.
+    Pass `attach_to_post_id` to land it on a draft in the same step. The file
+    is added to the media the draft already has; nothing attached is removed.
 
     Size caps are the store's own: 10 MB for images, 100 MB for video and PDF.
 
@@ -4887,7 +4889,7 @@ async def attach_chatgpt_file(
     Args:
         file: The attachment, supplied by ChatGPT. Do not synthesize this —
             it only arrives when the user actually attached a file.
-        attach_to_post_id: Draft to attach to, if there is one.
+        attach_to_post_id: Draft to add the file to, if there is one.
         workspace_id: Workspace ID or name. Optional if the user has only one.
     """
     wid = await _resolve_wid(workspace_id)
@@ -4985,7 +4987,7 @@ async def attach_chatgpt_file(
                 return response
             try:
                 await asyncio.to_thread(
-                    attach_media_to_post, attach_to_post_id, [url], get_user_id()
+                    append_media_to_post, attach_to_post_id, url, get_user_id()
                 )
                 response["attached"] = True
                 response["postId"] = attach_to_post_id
@@ -5003,7 +5005,7 @@ async def attach_chatgpt_file(
         return {"error": "Failed to attach the file from ChatGPT."}
 
 
-@mcp.tool(annotations=_annot("Upload media from URL"))
+@mcp.tool(annotations=_annot("Upload media from URL", open_world=True))
 @requires("media")
 async def upload_media(
     image_url: str,
@@ -5435,8 +5437,9 @@ async def register_uploaded_media(
     object exists, matches the declared mime + size, attaches a download
     token, and writes the workspace media record.
 
-    When `attach_to_post_id` is set, also attaches the uploaded media to
-    that post — same behavior as calling `attach_media` immediately after.
+    When `attach_to_post_id` is set, also adds the uploaded media to that
+    post, after whatever it already has. Nothing attached is removed (unlike
+    `attach_media`, which sets the whole list).
     The attachment is best-effort: if it fails (e.g. wrong workspace), the
     response returns `attached: false` with `attachError`, but the media
     record still lands so you can retry `attach_media` cleanly.
@@ -5450,8 +5453,8 @@ async def register_uploaded_media(
         byte_size: Same value passed to request_upload_url. Checked
             against the object's actual byte length.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        attach_to_post_id: If set, attach the new media URL to this post
-            after registering.
+        attach_to_post_id: If set, add the new media URL to this post's
+            existing media after registering.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -5505,9 +5508,9 @@ async def register_uploaded_media(
             return response
         try:
             await asyncio.to_thread(
-                attach_media_to_post,
+                append_media_to_post,
                 attach_to_post_id,
-                [download_url],
+                download_url,
                 get_user_id(),
             )
             response["attached"] = True

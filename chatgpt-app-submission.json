@@ -36,12 +36,12 @@
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": false,
-        "destructiveHint": false
+        "destructiveHint": true
       },
       "justifications": {
         "read_only_justification": "Persists a default-workspace preference on the user's own record so later calls resolve without an explicit id.",
         "open_world_justification": "Operates only inside the user's private Antwork workspace and does not change any publicly visible or third-party state.",
-        "destructive_justification": "Only overwrites a single preference field that the user can set again at any time."
+        "destructive_justification": "Overwrites the user's saved default workspace, which persists across conversations and clients. The previous default is not kept, though the user can set it again at any time."
       }
     },
     "create_workspace": {
@@ -131,12 +131,12 @@
     "get_post_context": {
       "annotations": {
         "readOnlyHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
         "read_only_justification": "Reads workspace identity and the target account's recent posts and metrics to inform drafting, writing nothing back.",
-        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
+        "open_world_justification": "Reads the target account's recent posts live from the social platform's API (LinkedIn, X, Threads, Instagram and others) to ground the draft. It only reads; nothing is published or changed there.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }
     },
@@ -276,12 +276,12 @@
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": false,
-        "destructiveHint": false
+        "destructiveHint": true
       },
       "justifications": {
         "read_only_justification": "Sets the media attached to an existing post by updating that post's media field.",
         "open_world_justification": "Changes only the stored draft in the private workspace.",
-        "destructive_justification": "Replaces the post's media list, and the underlying media items stay in the library."
+        "destructive_justification": "Sets the full list of media on a draft, so any attachment not in the new list is removed from the post, and an empty list removes them all. The files stay in the media library."
       }
     },
     "attach_chatgpt_file": {
@@ -293,18 +293,18 @@
       "justifications": {
         "read_only_justification": "Stores a file the user attached in ChatGPT into the workspace media library and can attach it to a draft.",
         "open_world_justification": "Writes the file to Antwork's own private storage and publishes nothing.",
-        "destructive_justification": "Only adds a new media item and optionally updates one draft's media list."
+        "destructive_justification": "When given a post, it adds the new file to the media the post already has and removes nothing. The file itself is only added to the library."
       }
     },
     "upload_media": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false
       },
       "justifications": {
         "read_only_justification": "Downloads a file from a public HTTPS URL and adds it to the workspace media library.",
-        "open_world_justification": "Reads a user-supplied public URL to fetch the file but writes nothing to any external system.",
+        "open_world_justification": "Downloads the file from the public HTTPS URL the user or model provides, which is an arbitrary external host, then stores a copy in the workspace library.",
         "destructive_justification": "Only adds a new media item to the library."
       }
     },
@@ -353,7 +353,7 @@
       "justifications": {
         "read_only_justification": "Validates a completed signed upload and records the resulting media item in the workspace library.",
         "open_world_justification": "Registers the file in Antwork's own private storage and publishes nothing.",
-        "destructive_justification": "Only adds a new media item and optionally attaches it to one draft."
+        "destructive_justification": "When given a post, it adds the new file to the media the post already has and removes nothing. The file itself is only added to the library."
       }
     },
     "delete_media": {
