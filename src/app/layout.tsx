@@ -1,8 +1,5 @@
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
-import { inter, jetbrainsMono, ibmPlexSans } from '@/lib/fonts'
-import { DOM_MUTATION_GUARD_SOURCE } from '@/lib/dom-mutation-guard'
 
 const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
@@ -41,48 +38,20 @@ export const viewport = {
   maximumScale: 1,
 }
 
-export default async function RootLayout({
+/**
+ * Pass-through on purpose. The document (`<html lang>`, `<head>`, `<body>`) is
+ * rendered by `app/[locale]/layout.tsx`, which knows the locale from its params,
+ * and by `app/not-found.tsx`. Rendering it here meant reading the locale from a
+ * request header, which made every route dynamic and the public pages'
+ * `revalidate` inert (#796). See `components/layout/html-document.tsx`.
+ *
+ * It still has to exist: `not-found.tsx` and `global-error.tsx` sit at the app
+ * root, and the stylesheet, icons, robots and viewport below apply sitewide.
+ */
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  // Extract locale from middleware-set header
-  // With ISR (not force-static), middleware runs on first request,
-  // ensuring headers are available and locale is correctly set
-  const headersList = await headers()
-  const locale = headersList.get('x-locale') || 'en'
-  
-  return (
-    // `data-scroll-behavior="smooth"` opts back into Next's scroll override.
-    // globals.css sets `html { scroll-behavior: smooth }` for in-page anchors;
-    // Next 15 silently forced it to `auto` during route transitions so
-    // navigation jumped instantly. Next 16 stopped doing that unless this
-    // attribute is present, which would make every route change animate-scroll
-    // the full page height. See hash-scroll.tsx, which exists because of the
-    // same CSS rule.
-    <html lang={locale} suppressHydrationWarning data-scroll-behavior="smooth">
-      <head>
-        {/* First thing in <head> so it is in place before React hydrates. A raw
-            <script>, not next/script: that defers to afterInteractive, which is
-            after the commits it has to protect. See dom-mutation-guard.ts. */}
-        <script dangerouslySetInnerHTML={{ __html: DOM_MUTATION_GUARD_SOURCE }} />
-        {/* Theme bootstrap script removed — the AI-first redesign is committed
-            cream and there's no dark/light toggle. Stripping this prevents a
-            stale `localStorage.theme = 'dark'` from flashing the page black on
-            initial paint. */}
-        {/* No font preconnects: the fonts are self-hosted out of `src/fonts/`
-            and served from our own origin. These pointed at fonts.googleapis.com
-            and fonts.gstatic.com, which the browser never contacted even before
-            that — `next/font` has always served the files itself. */}
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
-        <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
-      </head>
-      <body
-        className={`${inter.className} ${jetbrainsMono.variable} ${ibmPlexSans.variable} bg-[#FDFCF9] text-[#1A1A1A]`}
-      >
-        {children}
-      </body>
-    </html>
-  )
-} 
+  return children
+}

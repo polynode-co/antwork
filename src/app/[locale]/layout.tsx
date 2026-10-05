@@ -1,7 +1,8 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { isValidLocale } from '@/i18n/config'
+import { isValidLocale, locales } from '@/i18n/config'
+import { HtmlDocument } from '@/components/layout/html-document'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { SubscriptionProvider } from '@/contexts/subscription-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
@@ -13,6 +14,12 @@ import { LocaleRedirect } from '@/components/locale/locale-redirect'
 import { Suspense } from 'react'
 import enMessages from '@/messages/en.json'
 import esMessages from '@/messages/es.json'
+
+// Both locales are known at build time. Without this the `[locale]` segment has
+// no params to prerender, so every page under it renders on demand per request.
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }))
+}
 
 export default async function LocaleLayout({
   children,
@@ -36,26 +43,28 @@ export default async function LocaleLayout({
   const messages = locale === 'es' ? esMessages : enMessages
 
   return (
-    <NextIntlClientProvider messages={messages} locale={locale}>
-      <ErrorSuppression />
-      <ErrorBoundary>
-        <GoogleAnalytics />
-        <PostHog />
-        <AuthProvider>
-          <SubscriptionProvider>
-            <Suspense fallback={null}>
-              <PostHogPageView />
-            </Suspense>
-            <LocaleRedirect />
-            {children}
-            <Toaster
-              position="bottom-right"
-              closeButton
-            />
-          </SubscriptionProvider>
-        </AuthProvider>
-      </ErrorBoundary>
-    </NextIntlClientProvider>
+    <HtmlDocument locale={locale}>
+      <NextIntlClientProvider messages={messages} locale={locale}>
+        <ErrorSuppression />
+        <ErrorBoundary>
+          <GoogleAnalytics />
+          <PostHog />
+          <AuthProvider>
+            <SubscriptionProvider>
+              <Suspense fallback={null}>
+                <PostHogPageView />
+              </Suspense>
+              <LocaleRedirect />
+              {children}
+              <Toaster
+                position="bottom-right"
+                closeButton
+              />
+            </SubscriptionProvider>
+          </AuthProvider>
+        </ErrorBoundary>
+      </NextIntlClientProvider>
+    </HtmlDocument>
   )
 }
 

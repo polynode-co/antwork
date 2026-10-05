@@ -2,7 +2,7 @@
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { ErrorDisplay } from './error-display';
-import { isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting';
+import { isNextHttpFallback, isNextInternalContextError, reportBoundaryError } from '@/lib/error-reporting';
 
 interface Props {
   children: ReactNode;
@@ -20,6 +20,15 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
+    // `notFound()` is control flow, and the boundary that turns it into the 404
+    // page is the root `not-found.tsx`, ABOVE this one. Catching it here showed
+    // "Application Error" in place of the 404 for every page that throws it,
+    // e.g. an unknown blog slug. Rethrowing passes it up, as Next's own error
+    // boundaries do. (`reportBoundaryError` already declined to report it.)
+    if (isNextHttpFallback(error)) {
+      throw error;
+    }
+
     // Ignore the known Next.js usePathname-in-error-boundary false positive only
     if (isNextInternalContextError(error)) {
       return { hasError: false, error: null };

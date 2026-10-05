@@ -17,7 +17,14 @@ import { Pricing } from '@/components/landing/ai-native/pricing';
 import { Faq } from '@/components/landing/ai-native/faq';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 
-export const revalidate = 3600;
+// Rendered per request, deliberately, while every other public page is
+// prerendered (#796). `WallOfLove` reads Firestore during render. A build-time
+// render runs inside the Docker build, which is given no Google credentials,
+// and `getWallTestimonials` turns that failure into an empty wall. ISR would
+// then serve the empty copy on the first hit to every cold Cloud Run instance
+// (min instances is 0). Move the wall off the server render before turning
+// this back into `revalidate`.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,
