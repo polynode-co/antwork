@@ -524,8 +524,8 @@
     }
   ],
   "plugin": {
-    "note": "Fields only the plugin package (ZIP) needs. Everything else in the package is derived from app_info and the test cases above. Build with `npm run chatgpt-plugin`.",
-    "name": "antwork",
+    "note": "Fields only the plugin package (ZIP) needs. Everything else in the package is derived from app_info and the test cases above. Build with `npm run chatgpt-plugin`. `name` must stay the existing listing's package id, or the dashboard refuses the upload.",
+    "name": "app-6a7c491598ec8191bdefa2378ff38e54",
     "version": "1.0.2",
     "developerName": "Polynode",
     "websiteURL": "https://antwork.io",
