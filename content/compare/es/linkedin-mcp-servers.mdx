@@ -1,9 +1,9 @@
 ---
-title: "Servidores MCP de LinkedIn en 2026: 12 opciones comparadas por lo que realmente hacen"
-seoTitle: "Servidores MCP de LinkedIn comparados (2026)"
+title: "Los mejores servidores MCP de LinkedIn en 2026: 12 comparados por lo que realmente hacen"
+seoTitle: "Mejores servidores MCP de LinkedIn en 2026 (12 comparados)"
 description: "No existe un servidor MCP oficial de LinkedIn. Revisamos 12 de terceros con su propia documentación y las reglas de la API de LinkedIn: cuáles publican, cuáles hacen scraping y cuáles ponen en riesgo tu cuenta."
 date: "2026-09-26"
-updated: "2026-09-26"
+updated: "2026-10-05"
 author: "Iker G."
 tags: ["LinkedIn MCP", "MCP", "LinkedIn", "Claude", "ChatGPT"]
 tldr:
@@ -48,6 +48,14 @@ Esta página ordena los doce que más aparecen usando solo dos fuentes: **la doc
 <Callout type="info">
 Transparencia: construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice.
 </Callout>
+
+## Los tres tipos de servidor MCP de LinkedIn
+
+Cada servidor de esta página es de uno de tres tipos, y el tipo decide qué puede hacer y qué arriesga:
+
+1. **Alojados, sobre la API oficial de LinkedIn.** Inicias sesión con LinkedIn una vez (OAuth) y el servidor publica, comenta y reacciona a través de la API. Sin app de desarrollador, sin token que pegar, nada que instalar. Pensados para publicar; no pueden enviar mensajes directos ni solicitudes de conexión, porque LinkedIn los reserva a socios aprobados. Antwork, Kalovio, 2pr.io, Taplio y PostMCP.
+2. **Puentes de automatización.** LinkedIn es un conector entre cientos, usado como un paso de un flujo más amplio. Composio y Zapier.
+3. **Automatización del navegador, casi siempre open source en GitHub.** El servidor controla tu sesión de LinkedIn iniciada, así que puede leer perfiles, buscar personas y enviar mensajes, y queda sujeto a las reglas de LinkedIn sobre acceso automatizado. stickerdaniel/linkedin-mcp-server y Linked API.
 
 ## Qué permite la API de LinkedIn a cualquier servidor MCP
 

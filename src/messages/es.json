@@ -7531,7 +7531,10 @@
           "chatgptLinkedin": "Publica en LinkedIn desde ChatGPT",
           "chatgptInstagram": "Publica en Instagram desde ChatGPT",
           "chatgptX": "Publica en X desde ChatGPT"
-        }
+        },
+        "linkedinMcpServers": "Servidores MCP de LinkedIn",
+        "hootsuiteAlternatives": "Alternativas a Hootsuite",
+        "bufferAlternatives": "Alternativas a Buffer"
       },
       "tagline": "Redes sociales, dentro de tu IA.",
       "copyright": "© 2026 Antwork by Polynode Technologies",

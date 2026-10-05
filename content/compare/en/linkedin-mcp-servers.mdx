@@ -1,9 +1,9 @@
 ---
-title: "LinkedIn MCP Servers in 2026: 12 Options Compared by What They Can Actually Do"
-seoTitle: "LinkedIn MCP Servers Compared (2026)"
+title: "Best LinkedIn MCP Servers in 2026: 12 Compared by What They Can Actually Do"
+seoTitle: "Best LinkedIn MCP Servers in 2026 (12 Compared)"
 description: "There is no official LinkedIn MCP server. We checked 12 third-party ones against their own docs and LinkedIn's API rules: which can post, which scrape, which risk your account."
 date: "2026-09-26"
-updated: "2026-09-26"
+updated: "2026-10-05"
 author: "Iker G."
 tags: ["LinkedIn MCP", "MCP", "LinkedIn", "Claude", "ChatGPT"]
 tldr:
@@ -48,6 +48,14 @@ This page sorts the twelve that come up most, using two sources only: **each ven
 <Callout type="info">
 Disclosure: we build Antwork, one of the publishing servers below. It is listed with its limits, and where another tool is the better answer for a job, this page says so.
 </Callout>
+
+## The three kinds of LinkedIn MCP server
+
+Every server below is one of three kinds, and the kind decides what it can do and what it risks:
+
+1. **Hosted, on LinkedIn's official API.** You sign in with LinkedIn once (OAuth) and the server posts, comments and reacts through the API. No developer app, no token to paste, nothing to install. Built for publishing; it cannot send DMs or connection requests, because LinkedIn reserves those for approved partners. Antwork, Kalovio, 2pr.io, Taplio and PostMCP.
+2. **Automation bridges.** LinkedIn is one connector among hundreds, used as a step in a wider workflow. Composio and Zapier.
+3. **Browser automation, usually open source on GitHub.** The server drives your logged-in LinkedIn session, so it can read profiles, search people and send messages, and it falls under LinkedIn's rules on automated access. stickerdaniel/linkedin-mcp-server and Linked API.
 
 ## What LinkedIn's API lets any MCP server do
 

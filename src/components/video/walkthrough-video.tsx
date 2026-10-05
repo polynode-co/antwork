@@ -40,6 +40,15 @@ export function walkthroughVideoSrc(file: string) {
   return `https://firebasestorage.googleapis.com/v0/b/${getConfig().firebase.storageBucket}/o/landing%2F${encodeURIComponent(file)}?alt=media`;
 }
 
+/**
+ * Google rejects a bare `2026-09-26` uploadDate ("missing a timezone"), and a
+ * page carrying one loses its video rich result. Content keeps the readable
+ * date; the markup gets midnight UTC.
+ */
+function withTimezone(date: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00Z` : date;
+}
+
 /** VideoObject JSON-LD for a walkthrough, so the page can be indexed as having one. */
 export function walkthroughVideoStructuredData(video: WalkthroughVideo, siteUrl: string, locale: string) {
   return {
@@ -48,7 +57,7 @@ export function walkthroughVideoStructuredData(video: WalkthroughVideo, siteUrl:
     name: video.title,
     description: video.description,
     thumbnailUrl: `${siteUrl}${video.poster}`,
-    uploadDate: video.uploadDate,
+    uploadDate: withTimezone(video.uploadDate),
     duration: `PT${Math.round(video.duration)}S`,
     contentUrl: walkthroughVideoSrc(video.file),
     // The narration is English everywhere; /es gets Spanish subtitles.

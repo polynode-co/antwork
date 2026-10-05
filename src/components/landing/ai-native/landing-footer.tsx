@@ -144,6 +144,13 @@ export function LandingFooter() {
         { label: t('links.blog'), href: '/blog' },
         { label: t('links.changelog'), href: '/changelog' },
         { label: t('links.compare'), href: '/compare' },
+        // The comparisons with measured demand, by the query each answers:
+        // `linkedin mcp` 2,400/mo (KD 2), `hootsuite alternatives` 880/mo
+        // (KD 20), `buffer alternatives` 390/mo (KD 1), DataForSEO US,
+        // 2026-10-05. Linked only from /compare until now.
+        { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
+        { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
+        { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
         {
           label: t('links.github'),
           href: 'https://github.com/iker-gonzalez/antwork-skills',

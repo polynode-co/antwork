@@ -7531,7 +7531,10 @@
           "chatgptLinkedin": "Post to LinkedIn from ChatGPT",
           "chatgptInstagram": "Post to Instagram from ChatGPT",
           "chatgptX": "Post to X from ChatGPT"
-        }
+        },
+        "linkedinMcpServers": "LinkedIn MCP servers",
+        "hootsuiteAlternatives": "Hootsuite alternatives",
+        "bufferAlternatives": "Buffer alternatives"
       },
       "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
