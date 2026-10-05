@@ -185,7 +185,7 @@ const CONTENT = {
         {
           question: 'I am a solo creator. Is the free plan enough?',
           answer:
-            'Two connected accounts and twenty posts a month, no card. If you are on two platforms and posting a few times a week, that is a real month rather than a trial.',
+            'Two connected accounts free, unlimited posts, no card. If you are on two platforms and posting a few times a week, that is a real month rather than a trial.',
         },
       ],
     },
@@ -211,7 +211,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Turn your last upload into next week',
-      description: 'Two accounts and twenty posts a month, free, no card. Start with something you have already published.',
+      description: 'Two accounts free, unlimited posts, no card. Start with something you have already published.',
       button: 'Start free',
     },
   },
@@ -324,7 +324,7 @@ const CONTENT = {
         {
           question: 'Voy por libre. ¿Me llega con el plan gratis?',
           answer:
-            'Dos cuentas conectadas y veinte posts al mes, sin tarjeta. Si estás en dos plataformas y publicas un par de veces por semana, eso es un mes real y no una prueba.',
+            'Dos cuentas conectadas gratis, posts ilimitados, sin tarjeta. Si estás en dos plataformas y publicas un par de veces por semana, eso es un mes real y no una prueba.',
         },
       ],
     },
@@ -350,7 +350,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Convierte tu última publicación en la semana que viene',
-      description: 'Dos cuentas y veinte posts al mes, gratis y sin tarjeta. Empieza con algo que ya has publicado.',
+      description: 'Dos cuentas gratis, posts ilimitados, sin tarjeta. Empieza con algo que ya has publicado.',
       button: 'Empieza gratis',
     },
   },

@@ -9,14 +9,14 @@ export const revalidate = 3600;
 
 const META = {
   en: {
-    title: 'Social media management for agencies | Antwork',
+    title: 'Social Media Management Tool for Agencies: One Workspace per Client | Antwork',
     description:
       'Run every client from its own workspace, in its own voice, without them bleeding into each other. Built for agencies, freelancers and community managers.',
     keywords:
       'social media management for agencies, agency social media tool, community manager tool, manage multiple clients social media, white label social media',
   },
   es: {
-    title: 'Gestión de redes sociales para agencias | Antwork',
+    title: 'Herramienta de gestión de redes sociales para agencias | Antwork',
     description:
       'Lleva cada cliente en su propio espacio y con su propia voz, sin que se mezclen. Pensado para agencias, freelance y community managers.',
     keywords:
@@ -87,10 +87,10 @@ const CONTENT = {
     roster: {
       label: 'Your clients',
       clients: [
-        { name: 'Northwind Coffee', voice: 'warm · playful', status: 'Approved' },
-        { name: 'Vela Studio', voice: 'minimal · dry', status: '2 awaiting', pending: true },
-        { name: 'Kestrel Legal', voice: 'formal · precise', status: 'Approved' },
-        { name: 'Bloom Dental', voice: 'plain · friendly', status: '1 awaiting', pending: true },
+        { name: 'Northwind Coffee', voice: 'warm · playful', status: 'Scheduled' },
+        { name: 'Vela Studio', voice: 'minimal · dry', status: '2 drafts', pending: true },
+        { name: 'Kestrel Legal', voice: 'formal · precise', status: 'Scheduled' },
+        { name: 'Bloom Dental', voice: 'plain · friendly', status: '1 draft', pending: true },
       ],
       note: 'Switching client switches the accounts, the calendar, the media and the voice. Nothing bleeds between them.',
     },
@@ -116,29 +116,29 @@ const CONTENT = {
       ],
     },
     approval: {
-      title: 'Review that does not live in email',
+      title: 'Nothing goes out until you say so',
       subtitle:
-        'The thing that makes agency work slow is rarely the writing. It is the round trip to get it signed off.',
+        'Your assistant drafts. You decide what publishes and when, per client.',
       items: [
         {
-          title: 'Reviewers see one workspace',
+          title: 'Drafts stay drafts',
           description:
-            'Add the client contact or an account lead to that single workspace. They can see its drafts and nothing from the rest of your roster.',
+            'Everything your assistant writes is saved as a draft in that client\'s workspace. Nothing is scheduled or published until you ask for it.',
         },
         {
-          title: 'Comments land on the post',
+          title: 'Edit where it is',
           description:
-            'Feedback attaches to the draft it refers to, so "change the second one" stops being a guessing game across a thread.',
+            'Change the copy, the media or the time on the post card in the chat, or in the client\'s calendar in the web app.',
         },
         {
-          title: 'Sending it back cancels the slot',
+          title: 'Pull it back before it lands',
           description:
-            'Disapproving a scheduled post pulls it out of the queue, so nothing publishes while the copy is still being argued about.',
+            'Moving a scheduled post back to draft cancels its slot, right up until it goes out.',
         },
         {
-          title: 'Approved posts keep their slot',
+          title: 'Client sign-off, your way',
           description:
-            'Nothing gets copied into a separate scheduler afterwards. The post goes out from the place it was reviewed.',
+            'Antwork has no client logins or approval links yet. Clients sign off the way they do today, and the post goes out from the place you drafted it.',
         },
       ],
     },
@@ -152,7 +152,7 @@ const CONTENT = {
         { value: '3.8%', label: 'Engagement' },
         { value: '11', label: 'Accounts' },
       ],
-      note: 'Numbers come back per account, re-read from each platform at the moment you ask rather than from an overnight snapshot.',
+      note: 'Numbers come back per account, refreshed from each platform every six hours, and on demand when you ask for a fresh read.',
     },
     faq: {
       title: 'What agencies ask first',
@@ -160,27 +160,27 @@ const CONTENT = {
         {
           question: 'Is this any different if I am an in-house community manager?',
           answer:
-            'The tool does not care how you are employed. Whether you are an agency, a freelancer or the community manager inside a company, the hard part is the same: several accounts, several voices, and sign-off from someone who is not you. That is what this page is about.',
+            'The tool does not care how you are employed. Whether you are an agency, a freelancer or the community manager inside a company, the hard part is the same: several accounts and several voices. That is what this page is about.',
         },
         {
           question: 'How many clients can I run?',
           answer:
-            'There is no cap on workspaces. On the Pro plan there is no cap on connected accounts or posts either, so the limit is your capacity rather than your plan.',
+            'There is no cap on workspaces or posts. You pay per connected account: two are free, then $5 a month each, so the bill grows with your roster rather than with seats.',
         },
         {
           question: 'Can one client see another?',
           answer:
-            'No. A workspace is a wall. Connected accounts, drafts, media and analytics never cross between workspaces, and membership is granted per workspace.',
+            'No. A workspace is a wall. Connected accounts, drafts, media and analytics never cross between workspaces, and your assistant drafts in the workspace you name.',
         },
         {
-          question: 'Do my clients need an Antwork account to approve posts?',
+          question: 'Can my clients log in to approve posts?',
           answer:
-            'Yes. Review happens inside the workspace, so a reviewer needs a login and membership of that one workspace. There is no public approval link today, and a reviewer added to one client can never see the others.',
+            'Not today. Antwork has no client seats or approval links, so clients never need an account. You review in the client\'s workspace and get sign-off however you already do.',
         },
         {
           question: 'Is Antwork white-labelled?',
           answer:
-            'Not today. A client who logs in to review posts sees Antwork. If your clients never log in and you present the work yourself, that never comes up.',
+            'Not today. Clients do not log in to Antwork, so they only see it if you show it to them.',
         },
         {
           question: 'Will every client end up sounding the same?',
@@ -211,7 +211,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Add your first two clients free',
-      description: 'Two connected accounts and twenty posts a month, no card. Enough to run one client end to end before you decide.',
+      description: 'Two connected accounts free, unlimited posts, no card. Enough to run one client end to end before you decide.',
       button: 'Start free',
     },
   },
@@ -226,10 +226,10 @@ const CONTENT = {
     roster: {
       label: 'Tus clientes',
       clients: [
-        { name: 'Northwind Coffee', voice: 'cercana · con humor', status: 'Aprobado' },
-        { name: 'Vela Studio', voice: 'sobria · seca', status: '2 pendientes', pending: true },
-        { name: 'Kestrel Legal', voice: 'formal · precisa', status: 'Aprobado' },
-        { name: 'Bloom Dental', voice: 'llana · amable', status: '1 pendiente', pending: true },
+        { name: 'Northwind Coffee', voice: 'cercana · con humor', status: 'Programado' },
+        { name: 'Vela Studio', voice: 'sobria · seca', status: '2 borradores', pending: true },
+        { name: 'Kestrel Legal', voice: 'formal · precisa', status: 'Programado' },
+        { name: 'Bloom Dental', voice: 'llana · amable', status: '1 borrador', pending: true },
       ],
       note: 'Cambiar de cliente cambia las cuentas, el calendario, los archivos y la voz. Nada se mezcla entre ellos.',
     },
@@ -255,29 +255,29 @@ const CONTENT = {
       ],
     },
     approval: {
-      title: 'Revisión que no vive en el correo',
+      title: 'Nada sale hasta que tú lo dices',
       subtitle:
-        'Lo que hace lento el trabajo de agencia casi nunca es escribir. Es la ida y vuelta hasta conseguir el visto bueno.',
+        'Tu asistente redacta. Tú decides qué se publica y cuándo, cliente por cliente.',
       items: [
         {
-          title: 'Quien revisa ve un solo espacio',
+          title: 'Un borrador sigue siendo borrador',
           description:
-            'Añade al contacto del cliente o al responsable de cuenta a ese espacio concreto. Verá sus borradores y nada del resto de tu cartera.',
+            'Todo lo que escribe tu asistente se guarda como borrador en el espacio de ese cliente. Nada se programa ni se publica hasta que lo pides.',
         },
         {
-          title: 'Los comentarios van en el post',
+          title: 'Edita donde está',
           description:
-            'El comentario queda pegado al borrador al que se refiere, así "cambia el segundo" deja de ser una adivinanza dentro de un hilo.',
+            'Cambia el texto, los archivos o la hora en la tarjeta del post dentro del chat, o en el calendario del cliente en la web.',
         },
         {
-          title: 'Devolverlo cancela el hueco',
+          title: 'Retíralo antes de que salga',
           description:
-            'Rechazar un post programado lo saca de la cola, así nada se publica mientras todavía se está discutiendo el texto.',
+            'Devolver un post programado a borrador cancela su hueco, hasta el momento mismo en que se publica.',
         },
         {
-          title: 'Lo aprobado mantiene su hueco',
+          title: 'El visto bueno del cliente, a tu manera',
           description:
-            'No hay que copiar nada después a otro programador. El post sale desde el mismo sitio donde se revisó.',
+            'Antwork todavía no tiene accesos para clientes ni enlaces de aprobación. El cliente da el visto bueno como lo hace hoy, y el post sale desde donde lo redactaste.',
         },
       ],
     },
@@ -291,7 +291,7 @@ const CONTENT = {
         { value: '3,8%', label: 'Interacción' },
         { value: '11', label: 'Cuentas' },
       ],
-      note: 'Los números llegan por cuenta, releídos de cada plataforma en el momento en que preguntas y no de una copia de la noche anterior.',
+      note: 'Los números llegan por cuenta, actualizados desde cada plataforma cada seis horas, y al momento cuando pides una lectura nueva.',
     },
     faq: {
       title: 'Lo que preguntan las agencias',
@@ -299,27 +299,27 @@ const CONTENT = {
         {
           question: '¿Cambia algo si soy community manager en plantilla?',
           answer:
-            'A la herramienta le da igual cómo estés contratado. Seas agencia, freelance o el community manager dentro de una empresa, la parte difícil es la misma: varias cuentas, varias voces y una aprobación que no depende de ti. De eso va esta página.',
+            'A la herramienta le da igual cómo estés contratado. Seas agencia, freelance o el community manager dentro de una empresa, la parte difícil es la misma: varias cuentas y varias voces. De eso va esta página.',
         },
         {
           question: '¿Cuántos clientes puedo llevar?',
           answer:
-            'No hay límite de espacios. En el plan Pro tampoco hay límite de cuentas conectadas ni de posts, así que el techo lo pone tu capacidad y no tu plan.',
+            'No hay límite de espacios ni de posts. Pagas por cuenta conectada: dos son gratis y después 5 $ al mes cada una, así que la factura crece con tu cartera y no con usuarios.',
         },
         {
           question: '¿Puede un cliente ver a otro?',
           answer:
-            'No. Un espacio es un muro. Las cuentas conectadas, los borradores, los archivos y las analíticas nunca cruzan de un espacio a otro, y el acceso se concede espacio por espacio.',
+            'No. Un espacio es un muro. Las cuentas conectadas, los borradores, los archivos y las analíticas nunca cruzan de un espacio a otro, y tu asistente redacta en el espacio que nombras.',
         },
         {
-          question: '¿Mis clientes necesitan cuenta en Antwork para aprobar?',
+          question: '¿Pueden mis clientes entrar a aprobar posts?',
           answer:
-            'Sí. La revisión ocurre dentro del espacio, así que quien revise necesita acceso y pertenecer a ese espacio concreto. Hoy no hay enlace público de aprobación, y quien entra en un cliente nunca ve los demás.',
+            'Hoy no. Antwork no tiene accesos para clientes ni enlaces de aprobación, así que tus clientes nunca necesitan cuenta. Revisas en el espacio del cliente y consigues el visto bueno como ya lo haces.',
         },
         {
           question: '¿Antwork es de marca blanca?',
           answer:
-            'Hoy no. Un cliente que entre a revisar posts verá Antwork. Si tus clientes no entran nunca y presentas tú el trabajo, esto no llega a aparecer.',
+            'Hoy no. Tus clientes no entran en Antwork, así que solo lo ven si se lo enseñas tú.',
         },
         {
           question: '¿No van a acabar sonando todos igual?',
@@ -350,7 +350,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Añade tus dos primeros clientes gratis',
-      description: 'Dos cuentas conectadas y veinte posts al mes, sin tarjeta. Suficiente para llevar un cliente de principio a fin antes de decidir.',
+      description: 'Dos cuentas conectadas gratis, posts ilimitados, sin tarjeta. Suficiente para llevar un cliente de principio a fin antes de decidir.',
       button: 'Empieza gratis',
     },
   },
