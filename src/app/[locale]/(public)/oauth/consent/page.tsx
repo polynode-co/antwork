@@ -781,6 +781,9 @@ export default function OAuthConsentPage() {
                 {t('createAccount')} →
               </a>
             </p>
+            <p className="text-center text-[11.5px] leading-[1.5] text-ink-muted mt-3">
+              {t('productEmailsNote')}
+            </p>
           </div>
         )}
       </div>

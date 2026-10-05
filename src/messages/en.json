@@ -2363,7 +2363,8 @@
       "verificationDesc": "We have sent a new verification email to",
       "verificationResend": "To resend again, please sign in with your email and password."
     },
-    "lastUsed": "last used"
+    "lastUsed": "last used",
+    "productEmailsNote": "We'll occasionally email you product updates. Unsubscribe anytime."
   },
   "analytics": {
     "quickStats": {
@@ -8452,7 +8453,8 @@
       "body": "A connection request stays valid for 10 minutes, and this one ran out before it was approved. Nothing was connected, and nothing on your account changed.",
       "causeLabel": "What to do",
       "cause": "Start the connection again from {client}. Antwork will show this screen once more, and you can approve it right away."
-    }
+    },
+    "productEmailsNote": "We'll occasionally email you product updates. Unsubscribe anytime."
   },
   "connections": {
     "title": "Connections",

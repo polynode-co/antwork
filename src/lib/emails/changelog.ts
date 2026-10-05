@@ -62,7 +62,9 @@ function monthLabel(month: string, locale: Locale): string {
     year: 'numeric',
     timeZone: 'UTC',
   })
-  return label.charAt(0).toUpperCase() + label.slice(1)
+  // As the locale writes it: "September 2026", "septiembre de 2026". Spanish
+  // does not capitalise month names, and the label only ever follows a colon.
+  return label
 }
 
 function absolute(href: string, campaign: string): string {

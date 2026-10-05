@@ -424,6 +424,13 @@ function AuthForm() {
                   {tMagic('noPasswordNote')}
                 </p>
               </form>
+
+              {/* Covers both sign-in paths above. Product emails go out to every
+                  account, so the notice belongs at the point the address is
+                  collected, not buried in the privacy policy. */}
+              <p className="mt-4 text-center font-sans text-[11.5px] text-[#999999] leading-[1.5]">
+                {t('productEmailsNote')}
+              </p>
             </>
           )}
           </div>

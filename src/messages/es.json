@@ -2363,7 +2363,8 @@
       "verificationDesc": "Hemos enviado un nuevo email de verificación a",
       "verificationResend": "Para reenviar, inicia sesión con tu email y contraseña."
     },
-    "lastUsed": "último usado"
+    "lastUsed": "último usado",
+    "productEmailsNote": "De vez en cuando te enviaremos novedades del producto. Puedes darte de baja cuando quieras."
   },
   "analytics": {
     "quickStats": {
@@ -8452,7 +8453,8 @@
       "body": "Una solicitud de conexión es válida durante 10 minutos y esta caducó antes de aprobarse. No se ha conectado nada ni ha cambiado nada en tu cuenta.",
       "causeLabel": "Qué hacer",
       "cause": "Vuelve a iniciar la conexión desde {client}. Antwork mostrará esta pantalla una vez más y podrás aprobarla al instante."
-    }
+    },
+    "productEmailsNote": "De vez en cuando te enviaremos novedades del producto. Puedes darte de baja cuando quieras."
   },
   "connections": {
     "title": "Conexiones",
