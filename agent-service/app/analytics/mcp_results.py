@@ -81,6 +81,10 @@ _EXPECTED_CODES = frozenset(
         # because it was prose that the message heuristic below used to match
         # and no longer did after a copy edit.
         "account_ambiguous",
+        # `schedule_post` / `schedule_campaign` past the 30-day Cloud Tasks
+        # horizon, refused by the Next.js schedule route before anything is
+        # written (#1436). The user picks an earlier date; nothing of ours to fix.
+        "schedule_too_far",
     }
 )
 
