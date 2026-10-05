@@ -535,6 +535,7 @@
     "mcpServerName": "Antwork",
     "mcpServerURL": "https://api.antwork.io/mcp",
     "logo": "public/icon-512.png",
+    "logoDark": "public/icon-512-dark.png",
     "brandColor": "#FF6D1F",
     "defaultPrompt": [
       "Draft a LinkedIn post about what I shipped this week.",

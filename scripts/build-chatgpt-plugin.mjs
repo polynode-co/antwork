@@ -64,6 +64,9 @@ const manifest = {
         brandColorDark: plugin.brandColor,
         logo: './assets/logo.png',
         composerIcon: './assets/logo.png',
+        // ChatGPT's dark theme is black, and the ant head is near-black: the dark
+        // variant swaps only that colour for off-white.
+        ...(plugin.logoDark ? { logoDark: './assets/logo-dark.png', composerIconDark: './assets/logo-dark.png' } : {}),
       },
       review: {
         test_cases: {
@@ -149,14 +152,19 @@ for (const [locale, t] of Object.entries(plugin.translations)) {
 }
 
 const logoPath = join(repoRoot, plugin.logo)
-if (!existsSync(logoPath)) {
-  problems.push(`logo ${plugin.logo} does not exist`)
-} else {
-  const png = readFileSync(logoPath)
+const logoDarkPath = plugin.logoDark ? join(repoRoot, plugin.logoDark) : null
+for (const [label, file] of [['logo', plugin.logo], ['logoDark', plugin.logoDark]]) {
+  if (!file) continue
+  const full = join(repoRoot, file)
+  if (!existsSync(full)) {
+    problems.push(`${label} ${file} does not exist`)
+    continue
+  }
+  const png = readFileSync(full)
   const w = png.readUInt32BE(16)
   const h = png.readUInt32BE(20)
-  if (w !== h || w < 48 || w > 4096) problems.push(`logo must be square, 48-4096px; ${plugin.logo} is ${w}x${h}`)
-  if (png.length > 5 * 1024 * 1024) problems.push('logo is over 5 MiB')
+  if (w !== h || w < 48 || w > 4096) problems.push(`${label} must be square, 48-4096px; ${file} is ${w}x${h}`)
+  if (png.length > 5 * 1024 * 1024) problems.push(`${label} is over 5 MiB`)
 }
 
 if (problems.length) {
@@ -177,5 +185,6 @@ mkdirSync(join(outDir, 'assets'), { recursive: true })
 writeFileSync(join(outDir, 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 writeFileSync(join(outDir, 'mcp.json'), `${JSON.stringify(mcp, null, 2)}\n`)
 copyFileSync(logoPath, join(outDir, 'assets', 'logo.png'))
+if (logoDarkPath) copyFileSync(logoDarkPath, join(outDir, 'assets', 'logo-dark.png'))
 execFileSync('zip', ['-r', '-X', '-q', zipPath, 'plugin.json', 'mcp.json', 'assets'], { cwd: outDir })
 console.log(`Wrote ${zipPath}`)
