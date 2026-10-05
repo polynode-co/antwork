@@ -463,11 +463,11 @@
       "expected_output_url": null
     },
     {
-      "description": "Schedule a LinkedIn post for a specific future date instead of publishing it now.",
-      "user_prompt": "Write a short LinkedIn post about our office move and schedule it for December 1 at 9:00 am.",
+      "description": "Schedule a LinkedIn post for a specific time in the coming days instead of publishing it now.",
+      "user_prompt": "Write a short LinkedIn post about our office move and schedule it for the day after tomorrow at 9:00 am.",
       "file_attachment_urls": null,
       "tools_triggered": "get_post_context, create_post, schedule_post",
-      "expected_output": "Creates the draft, asks the user to confirm before scheduling, then confirms the post is scheduled for December 1 at 09:00 in the workspace timezone. The post card shows status Scheduled and the post can still be edited or deleted before that time.",
+      "expected_output": "Creates the draft, asks the user to confirm before scheduling, then confirms the post is scheduled for 09:00 two days from today in the workspace timezone. The post card shows status Scheduled and the post can still be edited or deleted before that time. Posts can be scheduled up to 30 days ahead, so the date is relative rather than fixed.",
       "expected_output_url": null
     },
     {
@@ -522,5 +522,33 @@
       "expected_output": "The app should not be invoked because the request is a general knowledge question with no post to draft, schedule, or measure.",
       "expected_output_url": null
     }
-  ]
+  ],
+  "plugin": {
+    "note": "Fields only the plugin package (ZIP) needs. Everything else in the package is derived from app_info and the test cases above. Build with `npm run chatgpt-plugin`.",
+    "name": "antwork",
+    "version": "1.0.2",
+    "developerName": "Polynode",
+    "websiteURL": "https://antwork.io",
+    "supportURL": "https://antwork.io/contact",
+    "privacyPolicyURL": "https://antwork.io/privacy",
+    "termsOfServiceURL": "https://antwork.io/terms",
+    "mcpServerName": "antwork",
+    "mcpServerURL": "https://api.antwork.io/mcp",
+    "logo": "public/icon-512.png",
+    "brandColor": "#FF6D1F",
+    "defaultPrompt": [
+      "Draft a LinkedIn post about what I shipped this week.",
+      "Schedule tomorrow's Instagram post for 9:00 am.",
+      "Which of my posts performed best this month?"
+    ],
+    "demoRecordingURL": "https://firebasestorage.googleapis.com/v0/b/antwork-app-prd-01.firebasestorage.app/o/landing%2Fchatgpt-setup-2026-09-c.mp4?alt=media",
+    "releaseNotes": "Repackaged for plugin upload. Fixes the Terms of Service link, and the scheduling test case now uses a date inside the 30-day scheduling window.",
+    "countries": [],
+    "translations": {
+      "es-ES": {
+        "subtitle": "Programa y publica posts",
+        "description": "Antwork te permite gestionar tus redes sociales desde ChatGPT. Conecta cuentas de LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube y Pinterest a un espacio de trabajo, redacta publicaciones con el estilo de las publicaciones recientes de cada cuenta, adjunta imágenes o vídeo, las programa para la hora que elijas o las publica al momento, e informa de la interacción. Usos habituales: redactar y publicar una publicación, planificar y programar una semana de contenido en varias cuentas, adjuntar archivos del chat o de la biblioteca, revisar el calendario de contenido y ver qué publicaciones funcionaron mejor."
+      }
+    }
+  }
 }
