@@ -60,7 +60,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         moments={c.moments}
         safety={c.safety}
         faq={c.faq}
-        related={c.related}
         cta={c.cta}
       />
       <StructuredData
@@ -238,26 +237,6 @@ const CONTENT = {
         },
       ],
     },
-    related: {
-      title: 'Read next',
-      items: [
-        {
-          href: '/features/scheduling',
-          title: 'Scheduling',
-          description: 'What the queue looks like once a week of posts is in it.',
-        },
-        {
-          href: '/features/ai-content',
-          title: 'AI drafting',
-          description: 'One sentence in, a finished post out, in the chat you already use.',
-        },
-        {
-          href: '/solutions/agencies',
-          title: 'For agencies',
-          description: 'Running social for clients rather than for yourself? Start here instead.',
-        },
-      ],
-    },
     cta: {
       title: 'Write next week in the next ten minutes',
       description: 'Two accounts free, unlimited posts, no card. Enough to find out whether this survives a real week.',
@@ -422,26 +401,6 @@ const CONTENT = {
           question: '¿Y si ya pagamos un programador de posts?',
           answer:
             'Entonces ya tenéis la mitad fácil resuelta. Lo que no arregla un calendario es decidir qué escribir y escribirlo, que es donde se va la semana.',
-        },
-      ],
-    },
-    related: {
-      title: 'Sigue por aquí',
-      items: [
-        {
-          href: '/features/scheduling',
-          title: 'Programación',
-          description: 'Qué aspecto tiene la cola cuando ya hay una semana de posts dentro.',
-        },
-        {
-          href: '/features/ai-content',
-          title: 'Redacción con IA',
-          description: 'Una frase entra, un post terminado sale, en el chat que ya usas.',
-        },
-        {
-          href: '/solutions/agencies',
-          title: 'Para agencias',
-          description: '¿Llevas redes de clientes y no las tuyas? Empieza por aquí.',
         },
       ],
     },

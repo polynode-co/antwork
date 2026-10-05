@@ -1,0 +1,83 @@
+/**
+ * Socials <-> tools internal links (#590).
+ *
+ * A tool covers a platform when that platform is in the tool's own data: the
+ * best-time leaf exists, the counter knows its text limit, the size guide has a
+ * tab for it, the calculator has a published benchmark for it. Nothing here is
+ * a hand-typed list of pairs, so a link can only point at something that
+ * exists. Server-only in practice: it pulls in every tool's data, which is why
+ * the solutions graph lives apart from it in `solution-links.ts`.
+ *
+ * Every href here is asserted against the route tree and the redirect list in
+ * `test/unit/cross-links.test.ts`.
+ */
+
+import {
+  PLATFORM_ORDER as BEST_TIME_PLATFORMS,
+  PLATFORM_SLUG as BEST_TIME_SLUG,
+  type Platform as BestTimePlatform,
+} from '@/components/tools/best-time-to-post/platform-data';
+import {
+  BENCHMARKS,
+  type Platform as BenchmarkPlatform,
+} from '@/components/tools/engagement-calculator/benchmarks';
+import { GUIDE_PLATFORMS } from '@/components/tools/image-size-guide/size-data';
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+
+// ------------------------------------------------------------ socials <-> tools
+
+/** The `/socials/<slug>` pages, in the order the socials hub lists them. */
+export const SOCIAL_SLUGS = [
+  'linkedin', 'x', 'instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'pinterest',
+] as const;
+export type SocialSlug = (typeof SOCIAL_SLUGS)[number];
+
+/** The tools whose content is per platform. The font generator is not. */
+export type PlatformTool =
+  | 'best-time-to-post'
+  | 'character-counter'
+  | 'image-size-guide'
+  | 'engagement-calculator';
+
+export const PLATFORM_TOOLS: PlatformTool[] = [
+  'best-time-to-post', 'character-counter', 'image-size-guide', 'engagement-calculator',
+];
+
+/** The best-time and benchmark data call X `twitter`; everything else says `x`. */
+const toDataKey = (slug: SocialSlug) => (slug === 'x' ? 'twitter' : slug);
+
+function covers(tool: PlatformTool, slug: SocialSlug): boolean {
+  switch (tool) {
+    case 'best-time-to-post':
+      return BEST_TIME_PLATFORMS.includes(toDataKey(slug) as BestTimePlatform);
+    case 'character-counter':
+      return slug in PLATFORM_TEXT_LIMITS;
+    case 'image-size-guide':
+      return (GUIDE_PLATFORMS as string[]).includes(slug);
+    case 'engagement-calculator': {
+      const entry = BENCHMARKS[toDataKey(slug) as BenchmarkPlatform];
+      return !!entry && Object.keys(entry).length > 0;
+    }
+  }
+}
+
+export interface ToolLink {
+  tool: PlatformTool;
+  href: string;
+}
+
+/** The tool pages to link from `/socials/<slug>`, most specific first. */
+export function toolsForPlatform(slug: SocialSlug): ToolLink[] {
+  return PLATFORM_TOOLS.filter((tool) => covers(tool, slug)).map((tool) => ({
+    tool,
+    href:
+      tool === 'best-time-to-post'
+        ? `/tools/best-time-to-post/${BEST_TIME_SLUG[toDataKey(slug) as BestTimePlatform]}`
+        : `/tools/${tool}`,
+  }));
+}
+
+/** The `/socials/<slug>` pages a tool's own page links back to. */
+export function platformsForTool(tool: PlatformTool): SocialSlug[] {
+  return SOCIAL_SLUGS.filter((slug) => covers(tool, slug));
+}

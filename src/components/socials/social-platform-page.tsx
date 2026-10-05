@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl'
 import { SocialPageTemplate } from './social-page-template'
 import { getPlatformConfig, getOtherPlatforms } from './platform-data'
 import type { PlatformFacts } from '@/lib/automation-pages'
+import type { ToolLink } from '@/lib/cross-links'
 
 function resolveLocale<T extends { en: string; es: string }>(obj: T, locale: string): string {
   return locale === 'es' ? obj.es : obj.en
@@ -21,11 +22,13 @@ export function SocialPlatformPage({
   automations,
   guide,
   facts,
+  tools,
 }: {
   slug: string
   automations?: { client: string; name: string; href: string }[]
   guide?: { href: string; label: string }
   facts: PlatformFacts
+  tools?: ToolLink[]
 }) {
   const locale = useLocale()
   const config = getPlatformConfig(slug)
@@ -51,6 +54,7 @@ export function SocialPlatformPage({
       automations={automations}
       guide={guide}
       facts={facts}
+      tools={tools}
     />
   )
 }

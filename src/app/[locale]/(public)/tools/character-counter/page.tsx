@@ -5,6 +5,8 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolCTA from '@/components/tools/tool-cta';
+import PlatformPages from '@/components/tools/platform-pages';
+import { platformsForTool } from '@/lib/cross-links';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
@@ -109,6 +111,8 @@ export default async function CharacterCounterPage({
       <CharacterCounter />
 
       <ToolProse blocks={blocks} />
+
+      <PlatformPages locale={locale} platforms={platformsForTool('character-counter')} />
 
       <ToolCTA
         title={t('cta.bottom.title')}

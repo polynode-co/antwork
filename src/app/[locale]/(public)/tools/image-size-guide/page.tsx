@@ -6,6 +6,8 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolCTA from '@/components/tools/tool-cta';
+import PlatformPages from '@/components/tools/platform-pages';
+import { platformsForTool } from '@/lib/cross-links';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
@@ -144,6 +146,8 @@ export default async function ImageSizeGuidePage({
           </div>
         </div>
       </section>
+
+      <PlatformPages locale={locale} platforms={platformsForTool('image-size-guide')} />
 
       <ToolCTA
         title={t('cta.bottom.title')}

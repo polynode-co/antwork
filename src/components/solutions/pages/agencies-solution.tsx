@@ -27,9 +27,9 @@ import {
   StepList,
   CardGrid,
   Faq,
-  RelatedLinks,
   PageCta,
 } from '@/components/marketing/page-sections'
+import { SolutionCrossLinks } from '@/components/solutions/solution-cross-links'
 
 export interface AgenciesSolutionProps {
   locale: string
@@ -50,7 +50,6 @@ export interface AgenciesSolutionProps {
     note: string
   }
   faq: { title: string; items: Array<{ question: string; answer: string }> }
-  related: { title: string; items: Array<{ href: string; title: string; description: string }> }
   cta: { title: string; description: string; button: string }
 }
 
@@ -111,7 +110,7 @@ export function AgenciesSolution(p: AgenciesSolutionProps) {
         </Section>
 
         <Section tinted>
-          <RelatedLinks title={p.related.title} items={p.related.items} locale={locale} />
+          <SolutionCrossLinks current="agencies" locale={locale} />
         </Section>
 
         <Section>

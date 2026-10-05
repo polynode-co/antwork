@@ -12,6 +12,7 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import { SectionHead, Stat, OnwardLink } from '@/components/socials/cluster-blocks'
 import type { PlatformFacts } from '@/lib/automation-pages'
+import type { ToolLink, PlatformTool } from '@/lib/cross-links'
 
 interface UseCaseProps {
   tag: string
@@ -66,6 +67,15 @@ interface SocialPageProps {
    * drift.
    */
   facts: PlatformFacts
+  /** The free tools whose data covers this platform — see `toolsForPlatform`. */
+  tools?: ToolLink[]
+}
+
+const TOOL_LABEL_KEY: Record<PlatformTool, string> = {
+  'best-time-to-post': 'toolBestTime',
+  'character-counter': 'toolCharacterCounter',
+  'image-size-guide': 'toolImageSizeGuide',
+  'engagement-calculator': 'toolEngagementCalculator',
 }
 
 export function SocialPageTemplate({
@@ -80,6 +90,7 @@ export function SocialPageTemplate({
   automations = [],
   guide,
   facts,
+  tools = [],
 }: SocialPageProps) {
   const router = useRouter()
   const { user } = useAuth()
@@ -302,6 +313,26 @@ export function SocialPageTemplate({
               </p>
             </div>
           </section>
+
+          {/* The free tools that cover this platform. Each one links back
+              here, so the two clusters reach each other in both directions. */}
+          {tools.length > 0 && (
+            <section className="flex flex-col gap-7">
+              <SectionHead title={t('toolsHeadline', { platform: platformName })} />
+              <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[60ch]">
+                {t('toolsSubtitle')}
+              </p>
+              <div className="flex flex-wrap gap-3.5">
+                {tools.map((tool) => (
+                  <OnwardLink
+                    key={tool.href}
+                    href={tool.href}
+                    label={t(TOOL_LABEL_KEY[tool.tool], { platform: platformName })}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Drive it from an agent. Renders nothing when no agent drives this
               platform — an empty heading would be worse than no section. */}

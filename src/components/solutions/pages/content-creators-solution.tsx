@@ -25,9 +25,9 @@ import {
   StepList,
   CardGrid,
   Faq,
-  RelatedLinks,
   PageCta,
 } from '@/components/marketing/page-sections'
+import { SolutionCrossLinks } from '@/components/solutions/solution-cross-links'
 
 export interface ContentCreatorsSolutionProps {
   locale: string
@@ -59,7 +59,6 @@ export interface ContentCreatorsSolutionProps {
   }
   reclaim: { title: string; subtitle?: string; items: Array<{ title: string; description: string }> }
   faq: { title: string; items: Array<{ question: string; answer: string }> }
-  related: { title: string; items: Array<{ href: string; title: string; description: string }> }
   cta: { title: string; description: string; button: string }
 }
 
@@ -125,7 +124,7 @@ export function ContentCreatorsSolution(p: ContentCreatorsSolutionProps) {
         </Section>
 
         <Section tinted>
-          <RelatedLinks title={p.related.title} items={p.related.items} locale={locale} />
+          <SolutionCrossLinks current="content-creators" locale={locale} />
         </Section>
 
         <Section>

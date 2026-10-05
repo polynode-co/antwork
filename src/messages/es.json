@@ -5052,7 +5052,13 @@
       "keepGoing": "Sigue",
       "linkAutomate": "Todas las IA que puedes conectar",
       "linkDocs": "Referencia de conexión",
-      "linkSkills": "Skills de agente de código abierto"
+      "linkSkills": "Skills de agente de código abierto",
+      "toolsHeadline": "Herramientas gratis para {platform}",
+      "toolsSubtitle": "Gratis y sin registro.",
+      "toolBestTime": "Mejor hora para publicar en {platform}",
+      "toolCharacterCounter": "Contador de caracteres para {platform}",
+      "toolImageSizeGuide": "Tamaños de imagen para {platform}",
+      "toolEngagementCalculator": "Calculadora de engagement para {platform}"
     },
     "features": {
       "title": "Por Qué Elegir Gestión Multiplataforma",
@@ -7399,6 +7405,12 @@
         }
       },
       "backLink": "Todas las plataformas"
+    },
+    "platformPages": {
+      "eyebrow": "Publica desde tu IA",
+      "titleOne": "Publica en {platform} desde tu IA",
+      "titleMany": "Publica en cualquiera de ellas desde tu IA",
+      "linkLabel": "Antwork para {platform}"
     }
   },
   "blogListing": {
@@ -9239,5 +9251,49 @@
       "body": "Usa el `id` de la respuesta. Un borrador se queda en `draft`. Una publicación que sale pasa a `published`, con `publishedUrl` indicando dónde quedó, o a `failed`, con `error` explicando por qué."
     },
     "mcpCallout": "¿Prefieres manejar Antwork desde Claude o ChatGPT? Eso no necesita clave: añade `https://api.antwork.io/mcp` como conector. La página del servidor MCP tiene los pasos para cada cliente."
+  },
+  "solutionLinks": {
+    "siblingsTitle": "Explora otras soluciones",
+    "featuresTitle": "Funciones relacionadas",
+    "solutions": {
+      "agencies": {
+        "title": "Para agencias",
+        "description": "¿Llevas redes de clientes y no las tuyas? Un espacio por cliente, y cada cuenta redacta con la voz de sus propios posts recientes."
+      },
+      "businesses": {
+        "title": "Para empresas",
+        "description": "¿Llevas una sola marca y no una cartera de clientes? Una semana de posts de una sentada."
+      },
+      "contentCreators": {
+        "title": "Para creadores de contenido",
+        "description": "¿Publicas como tú? Convierte lo que ya publicaste en la semana que viene, con tu propia voz."
+      }
+    },
+    "features": {
+      "aiContent": {
+        "title": "Redacción con IA",
+        "description": "Tu IA te ayuda a investigar, redactar y pulir posts en el chat que ya usas. La última palabra es tuya."
+      },
+      "analytics": {
+        "title": "Analíticas",
+        "description": "Pregunta a tu asistente cómo fue un post y recibe impresiones, interacciones y alcance por cuenta."
+      },
+      "mcpApps": {
+        "title": "Paneles interactivos",
+        "description": "Revisa posts, archivos y el calendario en paneles dentro del chat."
+      },
+      "scheduling": {
+        "title": "Programación",
+        "description": "Qué aspecto tiene la cola cuando ya hay una semana de posts dentro."
+      },
+      "voiceProfiles": {
+        "title": "Perfiles de voz",
+        "description": "Cómo se aprende una voz de posts publicados en vez de describirla en un prompt."
+      },
+      "workspaces": {
+        "title": "Espacios de trabajo",
+        "description": "Un espacio por marca o cliente, cada uno con sus cuentas, su voz y su calendario."
+      }
+    }
   }
 }

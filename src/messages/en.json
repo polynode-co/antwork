@@ -5361,7 +5361,13 @@
       "keepGoing": "Keep going",
       "linkAutomate": "Every AI you can connect",
       "linkDocs": "Connection reference",
-      "linkSkills": "Open-source agent skills"
+      "linkSkills": "Open-source agent skills",
+      "toolsHeadline": "Free {platform} tools",
+      "toolsSubtitle": "Free to use, no sign-up.",
+      "toolBestTime": "Best time to post on {platform}",
+      "toolCharacterCounter": "{platform} character counter",
+      "toolImageSizeGuide": "{platform} image sizes",
+      "toolEngagementCalculator": "{platform} engagement rate calculator"
     },
     "features": {
       "title": "Why Choose Multi-Platform Management",
@@ -7399,6 +7405,12 @@
         }
       },
       "backLink": "All platforms"
+    },
+    "platformPages": {
+      "eyebrow": "Publish from your AI",
+      "titleOne": "Post to {platform} from your AI",
+      "titleMany": "Post to any of them from your AI",
+      "linkLabel": "Antwork for {platform}"
     }
   },
   "blogListing": {
@@ -9239,5 +9251,49 @@
       "body": "Use the `id` from the response. A draft stays `draft`. A post that goes out moves to `published`, with `publishedUrl` saying where it landed, or to `failed`, with `error` saying why."
     },
     "mcpCallout": "Would rather drive Antwork from Claude or ChatGPT? That needs no key: add `https://api.antwork.io/mcp` as a connector. The MCP server page has the steps for each client."
+  },
+  "solutionLinks": {
+    "siblingsTitle": "Explore related solutions",
+    "featuresTitle": "Relevant features",
+    "solutions": {
+      "agencies": {
+        "title": "For agencies",
+        "description": "Running social for clients rather than for yourself? One workspace per client, each account drafting in the voice of its own recent posts."
+      },
+      "businesses": {
+        "title": "For businesses",
+        "description": "Running one brand rather than a whole roster? A week of posts in one sitting."
+      },
+      "contentCreators": {
+        "title": "For content creators",
+        "description": "Posting as yourself? Turn what you already published into next week, in your own voice."
+      }
+    },
+    "features": {
+      "aiContent": {
+        "title": "AI drafting",
+        "description": "Your AI helps you research, draft and polish posts in the chat you already use. You keep the final say."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "description": "Ask your assistant how a post did, and get impressions, engagement and reach per account."
+      },
+      "mcpApps": {
+        "title": "Interactive panels",
+        "description": "Review posts, media and the calendar in panels inside the chat."
+      },
+      "scheduling": {
+        "title": "Scheduling",
+        "description": "What the queue looks like once a week of posts is in it."
+      },
+      "voiceProfiles": {
+        "title": "Voice profiles",
+        "description": "How a voice gets learned from published posts instead of described in a prompt."
+      },
+      "workspaces": {
+        "title": "Workspaces",
+        "description": "One workspace per brand or client, each with its own accounts, voice and calendar."
+      }
+    }
   }
 }

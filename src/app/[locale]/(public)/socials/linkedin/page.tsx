@@ -5,6 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { SocialPlatformPage } from '@/components/socials/social-platform-page';
 import { automationClientsForPlatform, getPlatformFacts } from '@/lib/automation-pages';
+import { toolsForPlatform } from '@/lib/cross-links';
 
 export const revalidate = 3600;
 
@@ -42,6 +43,7 @@ export default async function LinkedInSocialPage({
     <SocialPlatformPage
       slug="linkedin"
       automations={automationClientsForPlatform('linkedin')}
+      tools={toolsForPlatform('linkedin')}
       guide={{
         href: '/compare/linkedin-mcp-servers',
         label:

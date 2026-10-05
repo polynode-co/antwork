@@ -5,6 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { SocialPlatformPage } from '@/components/socials/social-platform-page';
 import { automationClientsForPlatform, getPlatformFacts } from '@/lib/automation-pages';
+import { toolsForPlatform } from '@/lib/cross-links';
 
 export const revalidate = 3600;
 
@@ -42,6 +43,7 @@ export default async function InstagramSocialPage({
     <SocialPlatformPage
       slug="instagram"
       automations={automationClientsForPlatform('instagram')}
+      tools={toolsForPlatform('instagram')}
       facts={getPlatformFacts('instagram', locale === 'es' ? 'es' : 'en')}
     />
   );

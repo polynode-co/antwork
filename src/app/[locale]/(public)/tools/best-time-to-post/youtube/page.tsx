@@ -6,6 +6,7 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolCTA from '@/components/tools/tool-cta';
+import PlatformPages from '@/components/tools/platform-pages';
 import RelatedTools from '@/components/tools/related-tools';
 import PlatformView from '@/components/tools/best-time-to-post/platform-view';
 import OtherPlatforms from '@/components/tools/best-time-to-post/other-platforms';
@@ -142,6 +143,8 @@ export default async function BestTimeToPostYoutubePage({
           </div>
         </div>
       </section>
+
+      <PlatformPages locale={locale} platforms={['youtube']} />
 
       <ToolCTA
         title={t('cta.bottom.title')}

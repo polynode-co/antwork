@@ -6,6 +6,8 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import ToolCTA from '@/components/tools/tool-cta';
+import PlatformPages from '@/components/tools/platform-pages';
+import { platformsForTool } from '@/lib/cross-links';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import RelatedTools from '@/components/tools/related-tools';
 import EngagementCalculator from '@/components/tools/engagement-calculator/calculator';
@@ -234,6 +236,8 @@ export default async function EngagementCalculatorPage({
           </div>
         </div>
       </section>
+
+      <PlatformPages locale={locale} platforms={platformsForTool('engagement-calculator')} />
 
       <ToolCTA
         title={t('cta.bottom.title')}

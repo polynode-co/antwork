@@ -59,7 +59,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         repurpose={c.repurpose}
         reclaim={c.reclaim}
         faq={c.faq}
-        related={c.related}
         cta={c.cta}
       />
       <StructuredData
@@ -189,26 +188,6 @@ const CONTENT = {
         },
       ],
     },
-    related: {
-      title: 'Read next',
-      items: [
-        {
-          href: '/features/voice-profiles',
-          title: 'Voice profiles',
-          description: 'How your voice gets learned from published posts instead of described in a prompt.',
-        },
-        {
-          href: '/features/ai-content',
-          title: 'AI drafting',
-          description: 'One sentence in, a finished post out, in the chat you already use.',
-        },
-        {
-          href: '/solutions/businesses',
-          title: 'For businesses',
-          description: 'Posting for a company rather than as yourself? Different problem, different page.',
-        },
-      ],
-    },
     cta: {
       title: 'Turn your last upload into next week',
       description: 'Two accounts free, unlimited posts, no card. Start with something you have already published.',
@@ -325,26 +304,6 @@ const CONTENT = {
           question: 'Voy por libre. ¿Me llega con el plan gratis?',
           answer:
             'Dos cuentas conectadas gratis, posts ilimitados, sin tarjeta. Si estás en dos plataformas y publicas un par de veces por semana, eso es un mes real y no una prueba.',
-        },
-      ],
-    },
-    related: {
-      title: 'Sigue por aquí',
-      items: [
-        {
-          href: '/features/voice-profiles',
-          title: 'Perfiles de voz',
-          description: 'Cómo se aprende tu voz de posts publicados en vez de describirla en un prompt.',
-        },
-        {
-          href: '/features/ai-content',
-          title: 'Redacción con IA',
-          description: 'Una frase entra, un post terminado sale, en el chat que ya usas.',
-        },
-        {
-          href: '/solutions/businesses',
-          title: 'Para empresas',
-          description: '¿Publicas para una empresa y no como tú? Otro problema, otra página.',
         },
       ],
     },

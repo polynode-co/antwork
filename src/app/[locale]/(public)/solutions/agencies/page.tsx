@@ -59,7 +59,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         approval={c.approval}
         reporting={c.reporting}
         faq={c.faq}
-        related={c.related}
         cta={c.cta}
       />
       <StructuredData
@@ -189,26 +188,6 @@ const CONTENT = {
         },
       ],
     },
-    related: {
-      title: 'Read next',
-      items: [
-        {
-          href: '/features/workspaces',
-          title: 'Workspaces',
-          description: 'How the wall between clients actually works, and what belongs to each one.',
-        },
-        {
-          href: '/features/voice-profiles',
-          title: 'Voice profiles',
-          description: 'How a brand voice gets learned from published posts instead of a prompt.',
-        },
-        {
-          href: '/solutions/businesses',
-          title: 'For businesses',
-          description: 'Running one brand rather than a whole roster? This is the shorter version.',
-        },
-      ],
-    },
     cta: {
       title: 'Add your first two clients free',
       description: 'Two connected accounts free, unlimited posts, no card. Enough to run one client end to end before you decide.',
@@ -325,26 +304,6 @@ const CONTENT = {
           question: '¿No van a acabar sonando todos igual?',
           answer:
             'Ese es justo el fallo contra el que está construido. La voz se lee, al momento y por cuenta, de lo que cada cuenta ha publicado de verdad, así que un despacho de abogados y una tostadora de café no convergen en el mismo tono alegre de siempre.',
-        },
-      ],
-    },
-    related: {
-      title: 'Sigue por aquí',
-      items: [
-        {
-          href: '/features/workspaces',
-          title: 'Espacios de trabajo',
-          description: 'Cómo funciona de verdad el muro entre clientes y qué pertenece a cada uno.',
-        },
-        {
-          href: '/features/voice-profiles',
-          title: 'Perfiles de voz',
-          description: 'Cómo se aprende una voz de marca a partir de posts publicados en vez de un prompt.',
-        },
-        {
-          href: '/solutions/businesses',
-          title: 'Para empresas',
-          description: '¿Llevas una sola marca y no una cartera de clientes? Esta es la versión corta.',
         },
       ],
     },
