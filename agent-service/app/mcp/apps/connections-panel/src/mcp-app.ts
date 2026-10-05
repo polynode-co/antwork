@@ -760,7 +760,12 @@ refreshBtn.addEventListener("click", async () => {
   refreshBtn.textContent = "refresh";
 });
 
+// Set by the launching tool result. Until then the panel holds its loading
+// state rather than fetching what that result may already carry.
+let sawToolResult = false;
+
 onToolResult((raw) => {
+  sawToolResult = true;
   const { hadAccounts, hadUrls } = ingestPayload(raw);
   revealIfReady();
 
@@ -778,23 +783,30 @@ onToolResult((raw) => {
 
 $("empty-icon").innerHTML = ICON_UNPLUG;
 
-// Kick off both fetches as soon as the bridge is ready instead of waiting for
-// the host to push the launching tool's result. The host's onToolResult is
-// usually fast but can arrive a beat after mount — and the launching tool
-// often only carries platform names (get_connection_urls) or nothing useful
-// (disconnect_social_account result). Eager-fetching list_social_accounts
-// means the iframe stays on the loading state for a fraction of a second
-// instead of flashing "no accounts connected" before the real data lands.
+// Fetch both halves only if the host never delivers the launching result.
+//
+// This used to fetch both the moment the bridge was ready, to avoid a flash of
+// "no accounts connected". But the panel opens as the RESULT of
+// `list_social_accounts` (or `get_connection_urls`), so that eager call
+// re-asked the question the result was about to answer: every model call of
+// `list_social_accounts` cost two. The loading state already covers the gap —
+// nothing renders until accounts land — and onToolResult above fetches
+// whichever half the result lacks.
+const LAUNCH_RESULT_GRACE_MS = 3000;
+
 void connect({ appInfo: { name: "Antwork Social Connections", version: "2.0.0" }, appSlug: "connections-panel" })
   .then(() => {
-    if (!didFetchAccounts) {
-      didFetchAccounts = true;
-      void refreshAccounts();
-    }
-    if (!didFetchUrls) {
-      didFetchUrls = true;
-      void fetchUrls();
-    }
+    window.setTimeout(() => {
+      if (sawToolResult) return;
+      if (!didFetchAccounts) {
+        didFetchAccounts = true;
+        void refreshAccounts();
+      }
+      if (!didFetchUrls) {
+        didFetchUrls = true;
+        void fetchUrls();
+      }
+    }, LAUNCH_RESULT_GRACE_MS);
   })
   .catch((err) => {
     reportUiError(err, "connections.connect");

@@ -25,7 +25,10 @@ export interface SeededAccount {
 }
 
 let _seeded: SeededAccount[] | null = null;
-const _waiters: Array<(accounts: SeededAccount[]) => void> = [];
+// Whether the launching tool result has arrived at all, with or without
+// accounts. Once it has, there is nothing left to wait for.
+let _resultSeen = false;
+const _waiters: Array<(accounts: SeededAccount[] | null) => void> = [];
 
 function readPayload(params: unknown): Record<string, unknown> {
   const p = params as
@@ -49,13 +52,15 @@ function readPayload(params: unknown): Record<string, unknown> {
 observeToolResult((params) => {
   try {
     const accounts = readPayload(params)["workspaceAccounts"];
-    if (!Array.isArray(accounts)) return;
-    _seeded = accounts as SeededAccount[];
-    while (_waiters.length) _waiters.shift()?.(_seeded);
+    if (Array.isArray(accounts)) _seeded = accounts as SeededAccount[];
   } catch {
     // error-reporting: log-only — a malformed tool result must never break the
     // iframe; the panel falls back to fetching accounts itself.
   }
+  // Resolve on the result itself, seeded or not: a result without accounts
+  // means "fetch now", and waiting out the timeout would only delay that.
+  _resultSeen = true;
+  while (_waiters.length) _waiters.shift()?.(_seeded);
 });
 
 /** Accounts seeded so far, or null if the result carried none. */
@@ -64,14 +69,19 @@ export function peekSeededAccounts(): SeededAccount[] | null {
 }
 
 /**
- * Resolve with seeded accounts if they arrive within `timeoutMs`, else null.
+ * Resolve with the seeded accounts once the launching tool result arrives, or
+ * null if it carried none or never came within `timeoutMs`.
  *
- * The host pushes the tool result after the iframe boots, so a mount that runs
- * first would otherwise miss a seed that is milliseconds away. Callers treat
- * null as "seed unavailable" and fall back to their own fetch.
+ * Waits for the RESULT, not a fixed beat. The host pushes it only after the
+ * `ui/initialize` handshake, which takes longer than the 250ms this used to
+ * allow — so the timeout won every time and each posts-table / calendar mount
+ * fetched `list_social_accounts` anyway, again and again from one user's
+ * `create_campaign` results (2026-10), the seed sitting unread
+ * in every one. The long timeout is only the fallback for a host that never
+ * sends a result. Callers treat null as "seed unavailable" and fetch.
  */
-export function awaitSeededAccounts(timeoutMs = 250): Promise<SeededAccount[] | null> {
-  if (_seeded) return Promise.resolve(_seeded);
+export function awaitSeededAccounts(timeoutMs = 5000): Promise<SeededAccount[] | null> {
+  if (_seeded || _resultSeen) return Promise.resolve(_seeded);
   return new Promise((resolve) => {
     let done = false;
     const finish = (v: SeededAccount[] | null) => {
