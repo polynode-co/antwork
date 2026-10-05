@@ -5084,7 +5084,8 @@
           "youtube": "YouTube",
           "friend": "A friend or colleague",
           "other": "Somewhere else"
-        }
+        },
+        "optionalPlaceholder": "Optional. Pick one"
       },
       "aiTools": {
         "title": "Which AI do you use?",

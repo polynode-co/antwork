@@ -29,6 +29,13 @@ const adminDb = getAdminDb();
  *
  * `onboarding_finished` meant "connected an AI and an account" until
  * 2026-09-24. From then it means "answered or skipped the questionnaire".
+ *
+ * `{ outcome: 'found_via', answers: { foundVia, foundViaOther? } }` records
+ * only the source, from the MCP consent screen. Someone who signs up inside
+ * Claude or ChatGPT may never open Connections, so the questionnaire never
+ * reaches them; this is their one chance to say where they heard of us. It
+ * stamps `foundViaAnsweredAt`, not `onboardingCompletedAt`, so the other two
+ * questions still show if they do open the app, without asking this one again.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -44,19 +51,50 @@ export async function POST(request: NextRequest) {
       return {};
     });
 
+    const userRef = adminDb.collection('users').doc(userId);
+
+    if (body?.outcome === 'found_via') {
+      const partial = parsePartialQuestionnaireAnswers(body?.answers);
+      if (!partial?.foundVia) {
+        return NextResponse.json({ error: 'Invalid answers' }, { status: 400 });
+      }
+      const existing = (await userRef.get()).data();
+      if (existing?.foundViaAnsweredAt || existing?.onboardingCompletedAt) {
+        return NextResponse.json({ success: true, alreadyRecorded: true });
+      }
+      await userRef.set(
+        { uid: userId, foundViaAnsweredAt: Timestamp.now(), updatedAt: Timestamp.now() },
+        { merge: true }
+      );
+      const source = {
+        found_via: partial.foundVia,
+        ...(partial.foundViaOther ? { found_via_other: partial.foundViaOther } : {}),
+      };
+      await captureServer(
+        userId,
+        EVENTS.FOUND_VIA_ANSWERED,
+        { ...source, answered_on: 'mcp_consent' },
+        { setOnce: source }
+      );
+      return NextResponse.json({ success: true, outcome: 'found_via' });
+    }
+
     const skipped = body?.outcome === 'skipped';
     // A skip still carries whatever was answered before it. It used to carry
     // nothing, so a "Google search" picked on question one was lost the moment
     // the person skipped question two.
+    const existing = (await userRef.get()).data();
+    // Answered on the consent screen already, so the form leaves the question
+    // out and a completed submission arrives without it.
+    const sourceAlreadyAnswered = Boolean(existing?.foundViaAnsweredAt);
     const answers: Partial<QuestionnaireAnswers> | null = skipped
       ? parsePartialQuestionnaireAnswers(body?.answers)
-      : parseQuestionnaireAnswers(body?.answers);
+      : sourceAlreadyAnswered
+        ? completedWithoutSource(body?.answers)
+        : parseQuestionnaireAnswers(body?.answers);
     if (!answers) {
       return NextResponse.json({ error: 'Invalid answers' }, { status: 400 });
     }
-
-    const userRef = adminDb.collection('users').doc(userId);
-    const existing = (await userRef.get()).data();
 
     // Idempotent: a double submit, or a second tab, must not move the date or
     // emit a second event for the same account.
@@ -118,4 +156,11 @@ export async function POST(request: NextRequest) {
       body: { error: 'Failed to record onboarding' },
     });
   }
+}
+
+/** A completed form that skipped the source question: the other two required. */
+function completedWithoutSource(input: unknown): Partial<QuestionnaireAnswers> | null {
+  const partial = parsePartialQuestionnaireAnswers(input);
+  if (!partial?.aiTools || !partial.activeSocials) return null;
+  return partial;
 }

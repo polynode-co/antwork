@@ -5464,7 +5464,8 @@
           "youtube": "YouTube",
           "friend": "Un amigo o compañero",
           "other": "En otro sitio"
-        }
+        },
+        "optionalPlaceholder": "Opcional. Elige una"
       },
       "aiTools": {
         "title": "¿Qué IA usas?",

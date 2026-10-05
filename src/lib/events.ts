@@ -257,6 +257,10 @@ export const EVENTS = {
   // up with no data, so the closing event is server-side by construction.
   ONBOARDING_STEP: 'onboarding_step',
   ONBOARDING_FINISHED: 'onboarding_finished',
+  // The source question alone, answered on the MCP consent screen by people
+  // who sign up inside their AI and may never open the app. Server-side, from
+  // `api/user/onboarding` with `outcome: 'found_via'`; sets `found_via` once.
+  FOUND_VIA_ANSWERED: 'found_via_answered',
 
   // Plan limits.
   //

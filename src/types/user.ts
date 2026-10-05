@@ -85,6 +85,12 @@ export interface UserProfile {
    */
   onboardingCompletedAt?: Date;
 
+  /**
+   * When the source question was answered on its own, on the MCP consent
+   * screen. The questionnaire then leaves that question out.
+   */
+  foundViaAnsweredAt?: Date;
+
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;

@@ -39,7 +39,10 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 export function OnboardingQuestionnaire() {
   const t = useTranslations('onboarding.questionnaire')
-  const { user, refreshUserProfile } = useAuth()
+  const { user, userProfile, refreshUserProfile } = useAuth()
+  // Someone who answered the source question on the MCP consent screen is not
+  // asked it twice; the route accepts a completed set without it for them.
+  const steps: StepKey[] = userProfile?.foundViaAnsweredAt ? STEPS.slice(1) : STEPS
 
   const [step, setStep] = useState(0)
   const [foundVia, setFoundVia] = useState<FoundVia | null>(null)
@@ -54,8 +57,8 @@ export function OnboardingQuestionnaire() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const key = STEPS[step]
-  const last = step === STEPS.length - 1
+  const key = steps[step]
+  const last = step === steps.length - 1
   const answered =
     key === 'foundVia' ? foundVia !== null : key === 'aiTools' ? aiTools.length > 0 : activeSocials.length > 0
 
@@ -189,7 +192,7 @@ export function OnboardingQuestionnaire() {
       <div className="h-1 w-full shrink-0 bg-rule" aria-hidden>
         <div
           className="h-full bg-flame transition-[width] duration-300"
-          style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          style={{ width: `${((step + 1) / steps.length) * 100}%` }}
         />
       </div>
 
@@ -292,7 +295,7 @@ export function OnboardingQuestionnaire() {
 
       <div className="flex shrink-0 items-center justify-between px-4 py-5 sm:px-8">
         <span className="font-mono text-[12px] text-ink-muted">
-          {t('stepOf', { current: step + 1, total: STEPS.length })}
+          {t('stepOf', { current: step + 1, total: steps.length })}
         </span>
         <div className="flex gap-1.5">
           <NavButton label={t('previous')} onClick={previous} disabled={step === 0}>

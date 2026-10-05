@@ -13,6 +13,8 @@ import { matchMcpClient } from '@/lib/mcp-install'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
+import { type FoundVia } from '@/lib/onboarding-questionnaire'
+import { FoundViaSelect } from '@/components/onboarding/found-via-select'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, ShieldCheck, Mail, Loader2, Copy, Unlink } from 'lucide-react'
 
 interface ScopeInfo {
@@ -124,7 +126,13 @@ function BrokenPairingCard({
 export default function OAuthConsentPage() {
   const t = useTranslations('oauthConsent')
   const searchParams = useSearchParams()
-  const { user, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
+  const { user, userProfile, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
+  // Allow works without it.
+  const [foundVia, setFoundVia] = useState<FoundVia | ''>('')
+  const [foundViaOther, setFoundViaOther] = useState('')
+  const asksSource = Boolean(
+    userProfile && !userProfile.onboardingCompletedAt && !userProfile.foundViaAnsweredAt,
+  )
   const [submitting, setSubmitting] = useState(false)
   const [authorized, setAuthorized] = useState(false)
   const [codeExpired, setCodeExpired] = useState(false)
@@ -262,6 +270,19 @@ export default function OAuthConsentPage() {
 
     try {
       const idToken = await user.getIdToken()
+      if (action === 'approve' && asksSource && foundVia) {
+        // Fire and forget, `keepalive` so it survives the redirect below. The
+        // connection must never wait on, or fail because of, a survey answer.
+        void fetch('/api/user/onboarding', {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ outcome: 'found_via', answers: { foundVia, foundViaOther } }),
+        }).catch(() => {
+          // error-reporting: log-only — an unrecorded survey answer costs one
+          // data point; the route reports its own server-side failures.
+        })
+      }
       // Resolve agent service URL:
       // 1. NEXT_PUBLIC_AGENT_SERVICE_URL (explicit env var — used in dev,
       //    ngrok tunneling, or any non-default deployment)
@@ -615,6 +636,20 @@ export default function OAuthConsentPage() {
                 <ShieldCheck className={`w-[15px] h-[15px] flex-shrink-0 ${LABEL}`} aria-hidden />
               </div>
             </div>
+
+            {asksSource && (
+              <div className="px-9 pb-6">
+                <FoundViaSelect
+                  value={foundVia}
+                  other={foundViaOther}
+                  onChange={setFoundVia}
+                  onOtherChange={setFoundViaOther}
+                  disabled={submitting}
+                  labelClassName={`${EYEBROW} block`}
+                  fieldClassName={`w-full h-11 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`}
+                />
+              </div>
+            )}
 
             {error && (
               <div className="px-9 pb-4">
