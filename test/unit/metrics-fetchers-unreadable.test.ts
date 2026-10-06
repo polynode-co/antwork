@@ -153,7 +153,9 @@ describe('a failed insights call is not a clean read', () => {
 
   it('Facebook page post: reach is reported as reach, never copied into impressions', async () => {
     respond(ok({ data: [
-      { name: 'post_impressions_unique', values: [{ value: 120 }] },
+      { name: 'post_total_media_view_unique', period: 'lifetime', values: [{ value: 120 }] },
+      // The per-day rows must not overwrite lifetime reach.
+      { name: 'post_total_media_view_unique', period: 'day', values: [{ value: 7 }] },
       { name: 'post_clicks', values: [{ value: 4 }] },
       { name: 'post_reactions_by_type_total', values: [{ value: { like: 2, love: 1 } }] },
     ] }))
@@ -180,5 +182,15 @@ describe('a failed insights call is not a clean read', () => {
     expect(r.saves).toBe(1)
     expect(r.impressions).toBe(7)
     expect(r.unavailable).toBeUndefined()
+  })
+})
+
+describe('Facebook asks only for metrics Meta still serves', () => {
+  it('never requests the retired post_impressions_unique', async () => {
+    respond(ok({ data: [] }))
+    await fetchFacebookMetrics(account, 'page_post')
+    const url = String((global.fetch as jest.Mock).mock.calls[0][0])
+    expect(url).not.toContain('post_impressions_unique')
+    expect(url).toContain('post_total_media_view_unique')
   })
 })

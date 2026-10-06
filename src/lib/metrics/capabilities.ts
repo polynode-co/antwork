@@ -127,7 +127,7 @@ const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
   'linkedin:organization': { clicks: yes() },
 
   'facebook:page_post': {
-    // The insights endpoint returns `post_impressions_unique`, which is REACH.
+    // The insights endpoint returns `post_total_media_view_unique` (unique viewers), which is REACH.
     // Today it is written into both `impressions` and `reach`, so the same
     // number appears in two columns of the breakdown table.
     impressions: no('not_exposed_by_api'),

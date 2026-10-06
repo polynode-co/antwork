@@ -8,7 +8,7 @@ const FB_API_VERSION = 'v21.0';
  *
  * Two post types are handled:
  * 1. Page posts (pageId_postId format) — use insights endpoint
- *    Working metrics: post_impressions_unique, post_clicks, post_reactions_by_type_total
+ *    Working metrics: post_total_media_view_unique, post_clicks, post_reactions_by_type_total
  * 2. Photo/video objects (plain ID) — use likes.summary + comments.summary fields
  */
 export async function fetchFacebookMetrics(
@@ -46,7 +46,11 @@ async function fetchPagePostMetrics(
   let failure: string | undefined;
 
   try {
-    const metrics = 'post_impressions_unique,post_clicks,post_reactions_by_type_total';
+    // `post_total_media_view_unique` (unique viewers) replaces the retired
+    // `post_impressions_unique`. Meta now answers that name with "(#100) The
+    // value must be a valid insights metric", and one invalid name fails the
+    // WHOLE call, reactions and clicks included.
+    const metrics = 'post_total_media_view_unique,post_clicks,post_reactions_by_type_total';
     const insightsUrl = `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}/insights?metric=${metrics}&access_token=${account.accessToken}`;
     const response = await fetch(insightsUrl);
 
@@ -54,6 +58,7 @@ async function fetchPagePostMetrics(
       const data = await response.json() as {
         data?: Array<{
           name: string;
+          period?: string;
           values: Array<{ value: number | Record<string, number> }>;
         }>;
       };
@@ -63,8 +68,10 @@ async function fetchPagePostMetrics(
         if (value == null) continue;
 
         switch (metric.name) {
-          case 'post_impressions_unique':
-            if (typeof value === 'number') reach = value;
+          case 'post_total_media_view_unique':
+            // Returned twice, once per period. Only `lifetime` is the post's
+            // cumulative reach; the `day` rows are per-day buckets.
+            if (metric.period === 'lifetime' && typeof value === 'number') reach = value;
             break;
           case 'post_clicks':
             if (typeof value === 'number') clicks = value;
@@ -102,7 +109,7 @@ async function fetchPagePostMetrics(
     // the guard drops them and the UI shows a dash.
     comments: 0,
     shares: 0,
-    // `post_impressions_unique` is REACH — distinct people, not renders — and
+    // `post_total_media_view_unique` is REACH — distinct people, not renders — and
     // is reported once, as `reach`. It used to be copied into `impressions`
     // as well; the guard drops this 0 because the capability table marks
     // page-post impressions unsupported.
