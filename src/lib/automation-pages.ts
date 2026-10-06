@@ -778,13 +778,13 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
   vscode: {
     en: {
-      lede: 'VS Code installs Antwork from a single click, straight into the Copilot chat MCP servers. The one thing that catches people is the extension it rides on.',
+      lede: 'VS Code installs Antwork from a single click, or from its own MCP server gallery, straight into the Copilot chat MCP servers. The one thing that catches people is the extension it rides on.',
       rendersPanels: false,
       prerequisite: 'MCP servers in VS Code run through GitHub Copilot, so the extension has to be installed and signed in.',
       steps: [
         {
-          title: 'Click Add to VS Code',
-          body: 'VS Code opens and prompts you to confirm. The server name, URL and HTTP transport are all carried in the link, so nothing is typed.',
+          title: 'Click Add to VS Code, or install it from the gallery',
+          body: 'VS Code opens and prompts you to confirm. The server name, URL and HTTP transport are all carried in the link, so nothing is typed. Antwork is also listed in VS Code\'s MCP server gallery: open the Extensions view, search @mcp antwork and click Install.',
         },
         {
           title: 'Authorize in the browser',
@@ -797,13 +797,13 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'VS Code instala Antwork con un solo clic, directamente en los servidores MCP del chat de Copilot. Lo único que despista es la extensión sobre la que va.',
+      lede: 'VS Code instala Antwork con un solo clic, o desde su propia galería de servidores MCP, directamente en los servidores MCP del chat de Copilot. Lo único que despista es la extensión sobre la que va.',
       rendersPanels: false,
       prerequisite: 'Los servidores MCP en VS Code funcionan a través de GitHub Copilot, así que la extensión tiene que estar instalada y con sesión iniciada.',
       steps: [
         {
-          title: 'Pulsa Añadir a VS Code',
-          body: 'VS Code se abre y te pide confirmar. El nombre del servidor, la URL y el transporte HTTP van dentro del enlace, así que no se escribe nada.',
+          title: 'Pulsa Añadir a VS Code, o instálalo desde la galería',
+          body: 'VS Code se abre y te pide confirmar. El nombre del servidor, la URL y el transporte HTTP van dentro del enlace, así que no se escribe nada. Antwork también aparece en la galería de servidores MCP de VS Code: abre la vista de Extensiones, busca @mcp antwork y pulsa Instalar.',
         },
         {
           title: 'Autoriza en el navegador',

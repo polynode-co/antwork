@@ -8206,7 +8206,7 @@
         "buttonLabel": "Add to Cursor"
       },
       "vscode": {
-        "step1": "One click — VS Code will open and prompt you to confirm.",
+        "step1": "One click — VS Code will open and prompt you to confirm. Or find it in VS Code itself: open the Extensions view, search @mcp antwork and click Install.",
         "buttonLabel": "Add to VS Code",
         "prereqLabel": "GitHub Copilot required",
         "prereqDetail": "MCP servers run in Copilot agent mode. The free Copilot tier works."
