@@ -10,6 +10,11 @@ import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { getPlatformFacts } from '@/lib/automation-pages'
 import { ComposePreviewCard } from './compose-preview-card'
+import { cn } from '@/lib/utils'
+import { displayHandle } from '@/lib/platforms/display-handle'
+
+// Platforms whose accounts have a block in ComposeActions' options panel.
+const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube'])
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -220,6 +225,29 @@ export function ComposeSidebar({
     return Array.from(accountMap.values())
   }, [editPlatforms, socialAccounts])
 
+  // ── Rail tabs ──────────────────────────────────────────────────────
+  // Preview and Options share the space above the pinned timing control and
+  // Post button. They used to be stacked, each in its own scroll box: the
+  // preview got whatever the options' 52% cap left, and with a few accounts
+  // selected neither had room to show anything.
+  const [railTab, setRailTab] = useState<'preview' | 'options'>('preview')
+  const hasOptions = selectedAccounts.some(a => OPTION_PLATFORMS.has(a.platform.toLowerCase()))
+  const activeTab = hasOptions ? railTab : 'preview'
+  // A setting the post cannot publish without, so the Options tab says so
+  // from the Preview side.
+  const optionsNeedAttention = selectedAccounts.some(a => {
+    const platform = a.platform.toLowerCase()
+    if (platform === 'tiktok') return !tiktokConfigs?.[a.id]?.privacyLevel
+    if (platform === 'pinterest') return !pinterestBoardIds?.[a.id]
+    return false
+  })
+
+  // One preview at a time. Stacking one card per account turned nine selected
+  // accounts into nine near-identical cards in a column 448px wide.
+  const [previewAccountId, setPreviewAccountId] = useState<string | null>(null)
+  const previewAccount =
+    selectedAccounts.find(a => a.id === previewAccountId) ?? selectedAccounts[0] ?? null
+
   // The platform tag beside the preview label. Names come from the same table
   // the automation pages use, so "LinkedIn" and "TikTok" are not capitalised a
   // third way — but guarded: getPlatformFacts THROWS for a platform it has no
@@ -284,9 +312,35 @@ export function ComposeSidebar({
   const tabsContent = (
       <div className="flex flex-col h-full w-full overflow-hidden">
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-          <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
-            {t('livePreview')}
-          </span>
+          {hasOptions ? (
+            <div role="tablist" aria-label={t('railTabsLabel')} className="flex items-center gap-4">
+              {(['preview', 'options'] as const).map(tab => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  onClick={() => setRailTab(tab)}
+                  className={cn(
+                    'relative flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[1.3px] uppercase transition-colors',
+                    activeTab === tab ? 'text-ink' : 'text-[#8C857D] hover:text-ink-soft'
+                  )}
+                >
+                  {tab === 'preview' ? t('livePreview') : t('railOptions')}
+                  {tab === 'options' && optionsNeedAttention && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-flame"
+                      aria-label={t('railOptionsNeedAttention')}
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]">
+              {t('livePreview')}
+            </span>
+          )}
           {previewPlatformLabel && (
             <span className="flex items-center gap-1.5 min-w-0">
               {previewPlatformLogo && (
@@ -305,7 +359,7 @@ export function ComposeSidebar({
           )}
         </div>
 
-        <div className="flex-1 overflow-hidden m-0 mt-0 p-0">
+        <div className={cn('flex-1 overflow-hidden m-0 mt-0 p-0', activeTab !== 'preview' && 'hidden')}>
           {displayPost && (
             <div className="h-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-16 compose-sidebar-scrollbar">
               {selectedAccounts.length === 0 ? (
@@ -316,7 +370,37 @@ export function ComposeSidebar({
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-10">
+                <div className="flex flex-col gap-4">
+                  {/* Which account's preview, when there are several. */}
+                  {selectedAccounts.length > 1 && (
+                    <div role="tablist" aria-label={t('previewAccountsLabel')} className="flex flex-wrap gap-1.5">
+                      {selectedAccounts.map(account => {
+                        const logo = getPlatformLogo(account.platform)
+                        const active = previewAccount?.id === account.id
+                        return (
+                          <button
+                            key={account.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setPreviewAccountId(account.id)}
+                            title={displayHandle(account) || account.accountName}
+                            className={cn(
+                              'flex items-center gap-1.5 max-w-[160px] rounded-[3px] border px-2 py-1 transition-colors',
+                              active ? 'border-ink bg-paper' : 'border-[#E5E2DC] hover:border-[#D6D2CA]'
+                            )}
+                          >
+                            {logo && (
+                              <Image src={logo} alt="" width={12} height={12} className="w-3 h-3 object-contain shrink-0" />
+                            )}
+                            <span className="font-sans text-[11px] text-ink-soft truncate">
+                              {displayHandle(account) || account.accountName}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                   {(() => {
                     // One preview per ACCOUNT, with no de-duping.
                     //
@@ -327,12 +411,12 @@ export function ComposeSidebar({
                     // collapsing them meant an account you had selected had no
                     // preview at all, under a header that named the platform
                     // and so could not tell you which one you were looking at.
-                    const accountsToPreview = selectedAccounts
+                    const accountsToPreview = previewAccount ? [previewAccount] : []
                     // The rail header names the platform when there is exactly
                     // one, so labelling the card as well said "LinkedIn" twice
                     // on the screen with nothing between the two. With several,
                     // the header cannot name one and the cards have to.
-                    const labelCards = accountsToPreview.length > 1
+                    const labelCards = selectedAccounts.length > 1
 
                     return accountsToPreview.map((account) => {
                       const iconInfo = getPlatformIconInfo(account.platform)
@@ -361,9 +445,9 @@ export function ComposeSidebar({
                                   not say. Two LinkedIn cards are otherwise
                                   distinguishable only by the avatar inside
                                   them. */}
-                              {(account.accountHandle || account.accountName) && (
+                              {(displayHandle(account) || account.accountName) && (
                                 <span className="font-mono text-[10px] text-[#8C857D] truncate">
-                                  {account.accountHandle || account.accountName}
+                                  {displayHandle(account) || account.accountName}
                                 </span>
                               )}
                               {forkedTexts[account.id] !== undefined && (
@@ -408,13 +492,21 @@ export function ComposeSidebar({
             options and keeps the timing control and the publish buttons
             pinned, so a tall platform panel cannot push Post now out of
             sight. This just bounds the height it gets to work within. */}
-        <div className="flex-shrink-0 flex flex-col max-h-[52%] overflow-hidden border-t border-[#D8D3C9] bg-band pl-4 pr-6 py-5">
+        <div
+          className={cn(
+            'flex flex-col overflow-hidden bg-band pl-4 pr-6 py-5',
+            activeTab === 'options'
+              ? 'flex-1 min-h-0'
+              : 'flex-shrink-0 border-t border-[#D8D3C9]'
+          )}
+        >
           <div className="flex flex-col gap-6 w-full min-w-0 min-h-0 flex-1">
             <ComposeActions
               mode={mode}
               // The pickers live beside the editor now; the rail keeps the
               // per-platform options and the actions that follow them.
               hideDestinations
+              optionsHidden={activeTab !== 'options'}
               publishMode={publishMode}
               scheduledDate={scheduledDate}
               scheduledTime={scheduledTime}

@@ -55,6 +55,12 @@ interface ComposeActionsProps {
    * needs to drop the pickers without losing the options and actions below.
    */
   hideDestinations?: boolean
+  /**
+   * Leave out the per-platform options and keep only "when to publish" and the
+   * actions. The rail shows options on their own tab, and the timing and
+   * Post buttons stay pinned under both tabs.
+   */
+  optionsHidden?: boolean
   publishMode?: 'now' | 'schedule'
   scheduledDate?: string
   scheduledTime?: string
@@ -116,6 +122,7 @@ export function ComposeActions({
   mode,
   destinationOnly = false,
   hideDestinations = false,
+  optionsHidden = false,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -332,14 +339,6 @@ export function ComposeActions({
       }
     })
   }, [selectedTiktokAccounts, tiktokCreatorInfo, tiktokInfoLoading, fetchTiktokCreatorInfo])
-
-  // Instagram's "also show it on the profile grid" toggle. It applies to any
-  // Instagram video, because any Instagram video publishes as a Reel.
-  const selectedInstagramReelsAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => {
-      return account.platform.toLowerCase() === 'instagram' && editPlatforms.includes(account.id)
-    })
-  }, [socialAccounts, editPlatforms])
 
   // Accounts that get the timeline/story publish-type picker.
   //
@@ -973,6 +972,7 @@ export function ComposeActions({
               publish" and "Post now" were pushed below the fold, and the
               actions you came to the rail for were the ones you had to go
               looking for. */}
+          {!optionsHidden && (
           <div className="flex flex-col gap-4 min-h-0 flex-1 overflow-y-auto overflow-x-hidden compose-sidebar-scrollbar -mr-2 pr-2">
           {/* No standalone group heading here.
               There used to be one, reading the same `publishingOptions` string
@@ -1022,6 +1022,25 @@ export function ComposeActions({
                           </SelectContent>
                         </Select>
                       </PlatformOptionField>
+
+                      {/* "Also show it on the grid" lives in this account's
+                          block. It used to be a second group with its own
+                          header, so every Instagram account printed
+                          "Platform options · Instagram" twice. A story has no
+                          grid, so the toggle goes with the feed choice. */}
+                      {publishType === 'timeline' && (
+                        <PlatformOptionToggle
+                          label={t('postToGrid')}
+                          hint={t('tooltips.instagramPostToGrid')}
+                          checked={instagramReelConfigs[account.id]?.postToGrid || false}
+                          disabled={isReadOnly}
+                          onCheckedChange={(checked) => {
+                            if (onInstagramReelConfigChange) {
+                              onInstagramReelConfigChange(account.id, { postToGrid: checked })
+                            }
+                          }}
+                        />
+                      )}
                     </div>
                   )
                 })}
@@ -1481,41 +1500,6 @@ export function ComposeActions({
           )}
 
 
-          {/* Instagram Reel Configuration - Show when Instagram accounts are selected in reels section */}
-          {selectedInstagramReelsAccounts.length > 0 && (
-            <>
-              <div className="border-t border-rule"></div>
-              <div className="flex flex-col gap-4">
-                {selectedInstagramReelsAccounts.map(account => {
-                const instagramConfig = instagramReelConfigs[account.id] || {}
-                const postToGrid = instagramConfig.postToGrid || false
-
-                return (
-                  <div key={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
-                    
-                    {/* Post to Grid Toggle */}
-                      <PlatformOptionToggle
-                        label={t('postToGrid')}
-                        hint={t('tooltips.instagramPostToGrid')}
-                        checked={postToGrid}
-                        disabled={isReadOnly}
-                        onCheckedChange={(checked) => {
-                          if (onInstagramReelConfigChange) {
-                            onInstagramReelConfigChange(account.id, { postToGrid: checked })
-                          }
-                        }}
-                      />
-                  </div>
-                )
-              })}
-              </div>
-            </>
-          )}
-
           {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
           {selectedYoutubeAccounts.length > 0 && (
             <>
@@ -1638,9 +1622,10 @@ export function ComposeActions({
           )}
           
           </div>
+          )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {(selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramReelsAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

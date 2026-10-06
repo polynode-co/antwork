@@ -4296,7 +4296,10 @@
         "like": "Like",
         "comment": "Comment",
         "repost": "Repost",
-        "send": "Send"
+        "send": "Send",
+        "reply": "Reply",
+        "share": "Share",
+        "save": "Save"
       },
       "ai": "AI",
       "chat": "Chat",
@@ -4308,7 +4311,11 @@
       "previewNotAvailable": "Preview not available for this platform",
       "aiNotAvailable": "AI Chat not available",
       "aiNotAvailableDesc": "Configure your workspace to use AI chat",
-      "tailored": "Tailored"
+      "tailored": "Tailored",
+      "railOptions": "Options",
+      "railTabsLabel": "Preview or options",
+      "railOptionsNeedAttention": "A setting is needed before this can publish",
+      "previewAccountsLabel": "Account to preview"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",

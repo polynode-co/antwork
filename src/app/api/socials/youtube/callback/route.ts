@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
     // Prepare channels array for selection page
     // Download and store profile images in Firebase Storage to prevent 403 errors when CDN URLs expire
     const accounts = await Promise.all(
-      channelData.items.map(async (channel: { id: string; snippet: { title: string; thumbnails?: { high?: { url?: string }; default?: { url?: string } } } }) => {
+      channelData.items.map(async (channel: { id: string; snippet: { title: string; customUrl?: string; thumbnails?: { high?: { url?: string }; default?: { url?: string } } } }) => {
         const originalProfileImageUrl = channel.snippet.thumbnails?.high?.url || channel.snippet.thumbnails?.default?.url || null;
         const storedProfileImageUrl = await storeSocialProfileImage(
           originalProfileImageUrl,
@@ -129,7 +129,9 @@ export async function GET(request: NextRequest) {
         return {
           id: channel.id,
           name: channel.snippet.title,
-          handle: channel.id,
+          // The channel's @handle (snippet.customUrl). This used to store the
+          // channel ID, which the composer then showed as the account's handle.
+          handle: channel.snippet.customUrl || channel.id,
           type: 'personal',
           profileImageUrl: storedProfileImageUrl || null,
         };

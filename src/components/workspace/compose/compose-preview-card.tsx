@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ThumbsUp, MessageSquare, Repeat2, Send, Play } from 'lucide-react'
+import { ThumbsUp, MessageSquare, MessageCircle, Repeat2, Send, Play, Heart, Share2, Bookmark } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { mediaDisplayUrl, resolveMediaKind, seekToPosterFrame } from '@/lib/media/media-display'
@@ -11,6 +11,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
+import { displayHandle } from '@/lib/platforms/display-handle'
 
 /**
  * A video in the preview, playable.
@@ -72,6 +73,61 @@ function PreviewVideo({ src }: { src: string }) {
   )
 }
 
+type PreviewAction = { key: 'like' | 'comment' | 'reply' | 'repost' | 'send' | 'share' | 'save'; Icon: typeof Heart }
+
+/**
+ * The action row under the card, per platform. The card is otherwise
+ * platform-agnostic, but one row for all of them put LinkedIn's
+ * Like / Comment / Repost / Send under an Instagram post.
+ */
+const PREVIEW_ACTIONS: Record<string, readonly PreviewAction[]> = {
+  linkedin: [
+    { key: 'like', Icon: ThumbsUp },
+    { key: 'comment', Icon: MessageSquare },
+    { key: 'repost', Icon: Repeat2 },
+    { key: 'send', Icon: Send },
+  ],
+  instagram: [
+    { key: 'like', Icon: Heart },
+    { key: 'comment', Icon: MessageCircle },
+    { key: 'share', Icon: Send },
+    { key: 'save', Icon: Bookmark },
+  ],
+  facebook: [
+    { key: 'like', Icon: ThumbsUp },
+    { key: 'comment', Icon: MessageSquare },
+    { key: 'share', Icon: Share2 },
+  ],
+  x: [
+    { key: 'reply', Icon: MessageCircle },
+    { key: 'repost', Icon: Repeat2 },
+    { key: 'like', Icon: Heart },
+    { key: 'save', Icon: Bookmark },
+  ],
+  threads: [
+    { key: 'like', Icon: Heart },
+    { key: 'reply', Icon: MessageCircle },
+    { key: 'repost', Icon: Repeat2 },
+    { key: 'share', Icon: Send },
+  ],
+  youtube: [
+    { key: 'like', Icon: ThumbsUp },
+    { key: 'comment', Icon: MessageSquare },
+    { key: 'share', Icon: Share2 },
+  ],
+  tiktok: [
+    { key: 'like', Icon: Heart },
+    { key: 'comment', Icon: MessageCircle },
+    { key: 'save', Icon: Bookmark },
+    { key: 'share', Icon: Share2 },
+  ],
+  pinterest: [
+    { key: 'save', Icon: Bookmark },
+    { key: 'comment', Icon: MessageCircle },
+    { key: 'share', Icon: Share2 },
+  ],
+}
+
 /**
  * The post, as a card.
  *
@@ -121,14 +177,10 @@ export function ComposePreviewCard({
   // LinkedIn personal accounts store the same string in both fields, so the
   // subtitle was repeating the line directly above it: "Iker Gonzalez" over
   // "Iker Gonzalez · now".
-  const handle = account.accountHandle && account.accountHandle !== name ? account.accountHandle : null
+  const shownHandle = displayHandle(account)
+  const handle = shownHandle && shownHandle !== name ? shownHandle : null
 
-  const actions = [
-    { key: 'like', Icon: ThumbsUp },
-    { key: 'comment', Icon: MessageSquare },
-    { key: 'repost', Icon: Repeat2 },
-    { key: 'send', Icon: Send },
-  ] as const
+  const actions = PREVIEW_ACTIONS[account.platform] ?? PREVIEW_ACTIONS.linkedin
 
   return (
     <div className={raisedCardClass('flex flex-col gap-3 rounded-[4px] bg-paper p-[18px]')}>

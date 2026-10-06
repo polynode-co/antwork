@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { Switch } from '@/components/ui/switch'
 import type { SocialAccount } from '@/types/database'
+import { displayHandle } from '@/lib/platforms/display-handle'
 
 /**
  * The parts a platform's option panel is made of.
@@ -43,8 +44,9 @@ export function PlatformOptionChip({ platform }: { platform: string }) {
  */
 export function PlatformOptionAccount({ account }: { account: SocialAccount }) {
   const logo = getPlatformLogo(account.platform)
-  const name = account.accountHandle
-    ? `@${account.accountHandle.replace(/^@/, '')}`
+  const shownHandle = displayHandle(account)
+  const name = shownHandle
+    ? `@${shownHandle.replace(/^@/, '')}`
     : account.accountName || getPlatformDisplayName(account.platform)
   const secondary = account.accountName && account.accountName !== name ? account.accountName : null
 

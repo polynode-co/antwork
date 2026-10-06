@@ -4333,7 +4333,10 @@
         "like": "Me gusta",
         "comment": "Comentar",
         "repost": "Compartir",
-        "send": "Enviar"
+        "send": "Enviar",
+        "reply": "Responder",
+        "share": "Compartir",
+        "save": "Guardar"
       },
       "ai": "IA",
       "chat": "Chat",
@@ -4345,7 +4348,11 @@
       "previewNotAvailable": "Vista previa no disponible para esta plataforma",
       "aiNotAvailable": "Chat de IA no disponible",
       "aiNotAvailableDesc": "Configura tu espacio de trabajo para usar el chat de IA",
-      "tailored": "Adaptado"
+      "tailored": "Adaptado",
+      "railOptions": "Opciones",
+      "railTabsLabel": "Vista previa u opciones",
+      "railOptionsNeedAttention": "Falta un ajuste para poder publicar",
+      "previewAccountsLabel": "Cuenta a previsualizar"
     },
     "validation": {
       "validated": "Listo para publicar",

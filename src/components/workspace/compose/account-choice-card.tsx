@@ -6,6 +6,7 @@ import { AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import type { SocialAccount } from '@/types/database'
+import { displayHandle } from '@/lib/platforms/display-handle'
 
 /**
  * One account, as a choosable card.
@@ -57,7 +58,7 @@ export function AccountChoiceCard({
   // rendering it raw printed the same line twice. Only show it when it says
   // something the name does not, and give it the @ it is missing — comparison
   // is on the bare handle so "@x" and "x" are the same thing.
-  const bare = (account.accountHandle || '').replace(/^@/, '')
+  const bare = (displayHandle(account) || '').replace(/^@/, '')
   const handle = bare && bare.toLowerCase() !== name.toLowerCase() ? `@${bare}` : null
   const logo = getPlatformLogo(account.platform)
   const showsFault = Boolean(selected && invalid)
