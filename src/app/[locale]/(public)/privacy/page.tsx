@@ -100,6 +100,14 @@ export default async function PrivacyPolicyPage({
           <Callout>
             <strong>{tSections('howWeUse.socialMediaData.important')}</strong> {tSections('howWeUse.socialMediaData.content1')} <strong>{tSections('howWeUse.socialMediaData.exclusively')}</strong> {tSections('howWeUse.socialMediaData.content2')}
           </Callout>
+          {/* The callout ends on a colon: these are the uses it introduces. They
+              existed in the messages but were never rendered, so the page
+              promised a list and stopped. Meta's data-access renewal reads this
+              section against what the app actually does with Platform Data. */}
+          <List items={(tSections.raw('howWeUse.socialMediaData.items') as string[])} />
+          <P>
+            {tSections('howWeUse.socialMediaData.neverUsed')} <strong>{tSections('howWeUse.socialMediaData.never')}</strong> {tSections('howWeUse.socialMediaData.content3')}
+          </P>
         </>
       ),
     },

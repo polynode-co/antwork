@@ -994,7 +994,8 @@
             "Publicar contenido en tus cuentas conectadas",
             "Gestionar y programar posts",
             "Proporcionar análisis e insights de rendimiento (si aplica)",
-            "Mostrar la información de tu cuenta dentro de la aplicación"
+            "Mostrar la información de tu cuenta dentro de la aplicación",
+            "Entender cómo se usa Antwork y mejorarlo: las métricas de interacción de las publicaciones hechas con Antwork se analizan en nuestro proveedor de analítica de producto (PostHog) bajo un acuerdo de encargo de tratamiento. Los tokens de acceso y las identidades de las cuentas nunca se comparten con él"
           ],
           "neverUsed": "Estos datos de plataformas de redes sociales",
           "never": "nunca",
@@ -1009,7 +1010,7 @@
           "items": [
             "Google Cloud Platform (alojamiento, infraestructura y Cloud Tasks para la publicación programada)",
             "Firebase (autenticación y base de datos)",
-            "PostHog (analítica de producto y grabación de sesiones)",
+            "PostHog (analítica de producto, grabación de sesiones y análisis de métricas de interacción de publicaciones)",
             "Google Analytics (analítica web)",
             "Stripe (procesamiento de pagos)",
             "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads y TikTok)"

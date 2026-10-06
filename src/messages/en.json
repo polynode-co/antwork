@@ -994,7 +994,8 @@
             "Publishing content to your connected accounts",
             "Managing and scheduling posts",
             "Providing analytics and performance insights (if applicable)",
-            "Displaying your account information within the application"
+            "Displaying your account information within the application",
+            "Understanding how Antwork is used and improving it: engagement metrics of posts published through Antwork are analysed in our product analytics provider (PostHog) under a data processing agreement. Access tokens and account identities are never shared with it"
           ],
           "neverUsed": "This social media platform data is",
           "never": "never",
@@ -1009,7 +1010,7 @@
           "items": [
             "Google Cloud Platform (hosting, infrastructure, and Cloud Tasks for scheduled publishing)",
             "Firebase (authentication and database)",
-            "PostHog (product analytics and session recording)",
+            "PostHog (product analytics, session recording, and analysis of post engagement metrics)",
             "Google Analytics (website analytics)",
             "Stripe (payment processing)",
             "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, and TikTok APIs)"
