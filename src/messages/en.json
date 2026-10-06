@@ -5050,6 +5050,7 @@
     "noCaption": "No caption",
     "moreCount": "+{count} more",
     "postCount": "{count, plural, one {# POST} other {# POSTS}}",
+    "weekEmpty": "Nothing scheduled",
     "nav": {
       "previous": "Previous period",
       "next": "Next period"

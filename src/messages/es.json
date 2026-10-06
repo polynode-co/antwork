@@ -5436,6 +5436,7 @@
     "noCaption": "Sin texto",
     "moreCount": "+{count} más",
     "postCount": "{count, plural, one {# PUBLICACIÓN} other {# PUBLICACIONES}}",
+    "weekEmpty": "Nada programado",
     "nav": {
       "previous": "Periodo anterior",
       "next": "Periodo siguiente"

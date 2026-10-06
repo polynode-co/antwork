@@ -118,6 +118,7 @@ function EventCard({
   draggable,
   dimmed,
   clampTitle = true,
+  titleLines = 2,
   onOpen,
   onDragStart,
   onDragEnd,
@@ -133,6 +134,9 @@ function EventCard({
   dimmed?: boolean
   /** Month cells clamp to two lines; the agenda has the width not to. */
   clampTitle?: boolean
+  /** How many caption lines a clamped card shows. The week board has the
+   *  height for four; a month cell does not. */
+  titleLines?: 2 | 4
   onOpen: () => void
   onDragStart?: (e: React.DragEvent<HTMLElement>) => void
   onDragEnd?: () => void
@@ -202,7 +206,7 @@ function EventCard({
         className={cn(
           'w-full font-sans text-[11px] leading-[15px] break-words',
           tone.title,
-          clampTitle && 'line-clamp-2'
+          clampTitle && (titleLines === 4 ? 'line-clamp-4' : 'line-clamp-2')
         )}
       >
         {caption || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
@@ -270,10 +274,8 @@ export default function WorkspaceCalendar() {
 
   const workspacePosts = allWorkspacePosts
 
-  const [draggedPost, setDraggedPost] = useState<{ postId: string; previewOffset: number; dayIndex?: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [dragOverDayIndex, setDragOverDayIndex] = useState<number | null>(null)
-  const [optimisticUpdates, setOptimisticUpdates] = useState<Record<string, number>>({})
   const [selectedPostForPreview, setSelectedPostForPreview] = useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
@@ -286,10 +288,8 @@ export default function WorkspaceCalendar() {
 
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setDraggedPost(null)
     setIsDragging(false)
     setSelectedPostForPreview(null)
-    setOptimisticUpdates({})
   }, [workspaceId])
 
   const monthNames = useMemo(() => ([
@@ -438,7 +438,7 @@ export default function WorkspaceCalendar() {
     }
   }
 
-  const handleDragStart = (e: React.DragEvent<HTMLElement>, postId: string, currentOffset: number, dayIndex?: number) => {
+  const handleDragStart = (e: React.DragEvent<HTMLElement>, postId: string) => {
     // Disable drag on mobile
     if (isMobile) {
       e.preventDefault()
@@ -470,75 +470,25 @@ export default function WorkspaceCalendar() {
     })
     
     setIsDragging(true)
-    if (viewMode === 'week') {
-      // Initialize with current position and day index to avoid jump
-      setDraggedPost({ postId, previewOffset: currentOffset, dayIndex })
-    } else if (viewMode === 'month') {
-      // For monthly view, just track that we're dragging
-      setDraggedPost({ postId, previewOffset: 0 })
-    }
   }
 
   const handleDragEnd = () => {
     // Clear drag state if user cancels the drag
-    setDraggedPost(null)
     setDragOverDayIndex(null)
     // Small delay to prevent click event from firing immediately after drag
     setTimeout(() => setIsDragging(false), 100)
   }
 
-  const handleDragOverDay = (e: React.DragEvent<HTMLDivElement>, dayIndex?: number) => {
+  const handleDragOverDay = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
-    
-    // In month view, track which day cell is being dragged over for visual feedback
-    if (viewMode === 'month') {
-      const dayIdx = parseInt(e.currentTarget.getAttribute('data-day-index') || '-1')
-      if (dayIdx >= 0) {
-        setDragOverDayIndex(dayIdx)
-      }
-    }
-    
-    // In week view, snap to one of 4 positions per hour and track which day column
-    if (viewMode === 'week' && draggedPost && dayIndex !== undefined) {
-      const container = e.currentTarget as HTMLDivElement
-      const rect = container.getBoundingClientRect()
-      const y = e.clientY - rect.top
-      const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-      const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
-      const maxHeight = hourHeight * 24 // Total calendar height with multiplier
-      
-      // Clamp y to valid range (0 to adjusted calendar height)
-      const yInGrid = Math.max(0, Math.min(y, maxHeight - 1))
-      
-      // Determine which hour we're in (0-23)
-      const hour = Math.min(23, Math.floor(yInGrid / hourHeight))
-      const positionInHour = (yInGrid % hourHeight) / hourHeight
-      
-      // Determine which slot based on position in hour
-      // Use 4 slots: :00, :15, :30, :45
-      let slotOffset: number
-      if (positionInHour < 0.125) {
-        // Top 12.5% of hour -> Slot 1 -> snap to :00
-        slotOffset = 0 // 0% = :00
-      } else if (positionInHour < 0.375) {
-        // 12.5% to 37.5% of hour -> Slot 2 -> snap to :15
-        slotOffset = 0.25 // 25% = :15
-      } else if (positionInHour < 0.625) {
-        // 37.5% to 62.5% of hour -> Slot 3 -> snap to :30
-        slotOffset = 0.5 // 50% = :30
-      } else {
-        // 62.5% to 100% of hour -> Slot 4 -> snap to :45
-        slotOffset = 0.75 // 75% = :45
-      }
-      
-      // Calculate snapped position
-      const snappedY = hour * hourHeight + (slotOffset * hourHeight)
-      setDraggedPost({ ...draggedPost, previewOffset: snappedY, dayIndex })
-    }
+    // Month cells and week columns both carry their index, so the target
+    // highlight works the same in either view.
+    const dayIdx = parseInt(e.currentTarget.getAttribute('data-day-index') || '-1')
+    if (dayIdx >= 0) setDragOverDayIndex(dayIdx)
   }
 
-  const handleDropOnDay = async (e: React.DragEvent<HTMLDivElement>, targetDate: Date) => {
+  const handleDropOnDay = async (e: React.DragEvent<HTMLElement>, targetDate: Date) => {
     e.preventDefault()
     e.stopPropagation()
 
@@ -551,73 +501,20 @@ export default function WorkspaceCalendar() {
     setDragOverDayIndex(null)
 
     const postId = e.dataTransfer.getData('application/x-post-id')
-    if (!postId) {
-      setDraggedPost(null)
-      return
-    }
+    if (!postId) return
 
     const post = workspacePosts.find(p => p.id === postId)
-    if (!post) {
-      setDraggedPost(null)
-      return
-    }
+    if (!post) return
 
+    // A drop moves the post to another day and keeps its time. Changing the
+    // time itself happens in the post's editor.
     const newDate = new Date(targetDate)
-    let finalOffset = 0
-    
-    if (viewMode === 'week' && draggedPost) {
-      const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-      const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
-      const maxHeight = hourHeight * 24 // Total calendar height with multiplier
-      
-      // Calculate which hour and slot from preview offset
-      // Clamp offset to valid range (leave a small margin to avoid edge cases)
-      const maxOffset = maxHeight - 1
-      const clampedOffset = Math.max(0, Math.min(draggedPost.previewOffset, maxOffset))
-      const hourFloat = clampedOffset / hourHeight
-      const hour = Math.min(23, Math.floor(hourFloat))
-      const positionInHour = hourFloat - hour
-      
-      // Determine minutes based on slot
-      // Use 4 slots: :00, :15, :30, :45
-      let minutes: number
-      if (positionInHour < 0.125 || Math.abs(positionInHour) < 0.001) {
-        // Slot 1 -> snap to :00
-        minutes = 0
-      } else if (positionInHour < 0.375) {
-        // Slot 2 -> snap to :15
-        minutes = 15
-      } else if (positionInHour < 0.625) {
-        // Slot 3 -> snap to :30
-        minutes = 30
-      } else {
-        // Slot 4 -> snap to :45
-        minutes = 45
-      }
-      
-      // Ensure hour doesn't exceed 23 and minutes don't exceed 59
-      const finalHour = Math.min(23, hour)
-      const finalMinutes = Math.min(59, minutes)
-      newDate.setHours(finalHour, finalMinutes, 0, 0)
-      finalOffset = clampedOffset
-    } else {
-      // Month view: preserve original time
-      const hours = post.scheduledFor.getHours()
-      const minutes = post.scheduledFor.getMinutes()
-      newDate.setHours(hours, minutes, 0, 0)
-    }
+    newDate.setHours(post.scheduledFor.getHours(), post.scheduledFor.getMinutes(), 0, 0)
 
     if (newDate <= new Date()) {
       toast.error(t('toasts.cannotReschedulePast'))
-      setDraggedPost(null)
       return
     }
-
-    // Store optimistic position before clearing drag state
-    setOptimisticUpdates(prev => ({ ...prev, [postId]: finalOffset }))
-    
-    // Clear drag state
-    setDraggedPost(null)
 
     try {
       if (!user?.uid) {
@@ -646,24 +543,12 @@ export default function WorkspaceCalendar() {
       }
       toast.success(t('toasts.postRescheduled'))
       await refreshPosts()
-      // Clear optimistic update after successful refresh
-      setOptimisticUpdates(prev => {
-        const newUpdates = { ...prev }
-        delete newUpdates[postId]
-        return newUpdates
-      })
     } catch (err) {
       // The user dragged a post to a new slot, it bounced back, and the toast
       // carries whatever the server said — which is nothing when the failure
       // was a network or serialization error.
       reportClientFailure(err, 'calendar.drag_reschedule')
       toast.error((err as Error).message || t('toasts.failedToReschedule'))
-      // Clear optimistic update on error
-      setOptimisticUpdates(prev => {
-        const newUpdates = { ...prev }
-        delete newUpdates[postId]
-        return newUpdates
-      })
     }
   }
 
@@ -721,6 +606,77 @@ export default function WorkspaceCalendar() {
     dateToCheck.setHours(0, 0, 0, 0)
     return dateToCheck < today
   }, [today])
+
+  /**
+   * One day's posts as cards, a fan-out folded into one expandable entry.
+   * Shared by the month cells, which cap how many show, and the week board,
+   * which shows every one, so the two views cannot drift apart.
+   */
+  const renderEntries = (
+    entries: ReturnType<typeof groupPostsByCampaign>,
+    titleLines: 2 | 4 = 2,
+  ) =>
+    entries.map((entry) =>
+      entry.posts.length > 1 ? (
+        <React.Fragment key={entry.key}>
+          <EventCard
+            post={entry.lead}
+            status={campaignStatus(entry.posts)}
+            platforms={entry.posts.map((p) => getPostPlatforms(p)[0])}
+            campaignCount={entry.posts.length}
+            expanded={expandedCampaigns.has(entry.key)}
+            titleLines={titleLines}
+            onOpen={() => toggleCampaign(entry.key)}
+          />
+          {expandedCampaigns.has(entry.key) &&
+            entry.posts.map((post) => (
+              <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
+                <div className="pl-2 border-l border-rule">
+                  <EventCard
+                    post={post}
+                    status={getPostStatus(post)}
+                    platforms={[getPostPlatforms(post)[0]]}
+                    draggable={!isMobile}
+                    dimmed={isDragging && !isMobile}
+                    titleLines={titleLines}
+                    onOpen={() => handlePostPreview(post)}
+                    onDragStart={(e) => handleDragStart(e, post.id)}
+                    onDragEnd={handleDragEnd}
+                  />
+                </div>
+              </PostHoverPreviewWrapper>
+            ))}
+        </React.Fragment>
+      ) : (
+        <PostHoverPreviewWrapper key={entry.key} post={entry.lead} status={getPostStatus(entry.lead)}>
+          <EventCard
+            post={entry.lead}
+            status={getPostStatus(entry.lead)}
+            platforms={[getPostPlatforms(entry.lead)[0]]}
+            draggable={!isMobile}
+            dimmed={isDragging && !isMobile}
+            titleLines={titleLines}
+            onOpen={() => handlePostPreview(entry.lead)}
+            onDragStart={(e) => handleDragStart(e, entry.lead.id)}
+            onDragEnd={handleDragEnd}
+          />
+        </PostHoverPreviewWrapper>
+      ),
+    )
+
+  /** Clear the drop highlight only when the pointer really leaves the target,
+   *  not when it crosses onto one of its own cards. */
+  const handleDragLeaveDay = (e: React.DragEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const relatedTarget = e.relatedTarget as HTMLElement | null
+    if (!relatedTarget || !e.currentTarget.contains(relatedTarget)) {
+      const x = e.clientX
+      const y = e.clientY
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        setDragOverDayIndex(null)
+      }
+    }
+  }
 
   return (
     <div className="h-svh flex flex-col bg-[#FDFCF9] text-[#1A1A1A] overflow-hidden">
@@ -864,18 +820,7 @@ export default function WorkspaceCalendar() {
                     dragOverDayIndex === index && isDragging && 'ring-2 ring-inset ring-flame bg-flame-tint'
                   )}
                   onDragOver={handleDragOverDay}
-                  onDragLeave={(e) => {
-                    // Only clear if we're actually leaving the day cell (not just moving to a child element)
-                    const rect = e.currentTarget.getBoundingClientRect()
-                    const relatedTarget = e.relatedTarget as HTMLElement | null
-                    if (!relatedTarget || !e.currentTarget.contains(relatedTarget)) {
-                      const x = e.clientX
-                      const y = e.clientY
-                      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
-                        setDragOverDayIndex(null)
-                      }
-                    }
-                  }}
+                  onDragLeave={handleDragLeaveDay}
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
                   <div className="shrink-0 flex items-center justify-between gap-1">
@@ -920,50 +865,7 @@ export default function WorkspaceCalendar() {
                   </div>
 
                   <div className="hidden md:flex flex-col gap-[5px] min-h-0" onClick={(e) => e.stopPropagation()}>
-                    {visible.map((entry) =>
-                      entry.posts.length > 1 ? (
-                        <React.Fragment key={entry.key}>
-                          <EventCard
-                            post={entry.lead}
-                            status={campaignStatus(entry.posts)}
-                            platforms={entry.posts.map((p) => getPostPlatforms(p)[0])}
-                            campaignCount={entry.posts.length}
-                            expanded={expandedCampaigns.has(entry.key)}
-                            onOpen={() => toggleCampaign(entry.key)}
-                          />
-                          {expandedCampaigns.has(entry.key) &&
-                            entry.posts.map((post) => (
-                              <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
-                                <div className="pl-2 border-l border-rule">
-                                  <EventCard
-                                    post={post}
-                                    status={getPostStatus(post)}
-                                    platforms={[getPostPlatforms(post)[0]]}
-                                    draggable={!isMobile}
-                                    dimmed={isDragging && !isMobile}
-                                    onOpen={() => handlePostPreview(post)}
-                                    onDragStart={(e) => handleDragStart(e, post.id, 0)}
-                                    onDragEnd={handleDragEnd}
-                                  />
-                                </div>
-                              </PostHoverPreviewWrapper>
-                            ))}
-                        </React.Fragment>
-                      ) : (
-                        <PostHoverPreviewWrapper key={entry.key} post={entry.lead} status={getPostStatus(entry.lead)}>
-                          <EventCard
-                            post={entry.lead}
-                            status={getPostStatus(entry.lead)}
-                            platforms={[getPostPlatforms(entry.lead)[0]]}
-                            draggable={!isMobile}
-                            dimmed={isDragging && !isMobile}
-                            onOpen={() => handlePostPreview(entry.lead)}
-                            onDragStart={(e) => handleDragStart(e, entry.lead.id, 0)}
-                            onDragEnd={handleDragEnd}
-                          />
-                        </PostHoverPreviewWrapper>
-                      ),
-                    )}
+                    {renderEntries(visible)}
                     {hidden > 0 && (
                       <button
                         type="button"
@@ -1046,425 +948,66 @@ export default function WorkspaceCalendar() {
             )}
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto bg-[#FDFCF9]">
-            <div className="grid grid-cols-8 gap-0 h-full">
-              {/* Hour labels column */}
-              {(() => {
-                const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-                const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
-                const totalHeight = hourHeight * 24
-                return (
-                  <div className="border-r border-[#E5E2DC] bg-[#FAF7F1] flex flex-col">
-                    <div className="h-20 border-b border-[#E5E2DC] shrink-0 bg-[#FDFCF9]/80 sticky top-0 z-10" />
-                    <div className="grid grid-rows-24" style={{ height: `${totalHeight}px` }}>
-                      {Array.from({ length: 24 }).map((_, hr) => (
-                        <div key={hr} className="border-b border-rule px-3 font-sans text-[11px] text-ink-muted flex items-start pt-1.5 font-medium">
-                          {hr.toString().padStart(2, '0')}:00
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })()}
-              {/* Day columns */}
+          /* The week as seven days of cards rather than a 24-hour grid. The
+             grid spent most of the screen on empty hours, squeezed posts that
+             shared an hour into slivers, and showed a bare date number per
+             column. Here every day says what it is, how many posts it holds and
+             what they are, and an empty day says so, so gaps show at a glance.
+             Under md the days stack, because seven columns do not fit a phone. */
+          <div className="flex-1 min-h-0 overflow-auto bg-paper">
+            <div className="grid grid-cols-1 md:grid-cols-7 md:min-h-full">
               {weekDays.map((d, i) => {
                 const posts = getPostsForDate(d).sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
                 const isToday = d.toDateString() === today.toDateString()
                 const isPast = isPastDate(d)
-                
-                const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-                const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
-                
-                // Helper function to determine which 15-minute slot a post belongs to
-                const getTimeSlot = (hours: number, minutes: number): { hour: number; slot: 1 | 2 | 3 | 4; slotOffset: number } => {
-                  // Determine slot based on minutes
-                  // Use 4 slots: :00, :15, :30, :45
-                  // Posts are positioned at their actual time, but grouped into slots for stacking
-                  let slot: 1 | 2 | 3 | 4
-                  const hour = hours
-                  
-                  // Position at actual time
-                  const slotOffset: number = minutes / 60 // Position within the hour (0-1) - actual time position
-                  
-                  // Determine slot for grouping/stacking
-                  if (minutes >= 0 && minutes < 7.5) {
-                    // Slot 1: :00 (0 to 7.5 minutes)
-                    slot = 1
-                  } else if (minutes >= 7.5 && minutes < 22.5) {
-                    // Slot 2: :15 (7.5 to 22.5 minutes)
-                    slot = 2
-                  } else if (minutes >= 22.5 && minutes < 37.5) {
-                    // Slot 3: :30 (22.5 to 37.5 minutes)
-                    slot = 3
-                  } else {
-                    // Slot 4: :45 (37.5 to 59 minutes)
-                    slot = 4
-                  }
-                  
-                  return { hour, slot, slotOffset }
-                }
-                
-                // Map posts to their time slots
-                const postsWithSlots = posts.map((post) => {
-                  const hours = post.scheduledFor.getHours()
-                  const minutes = post.scheduledFor.getMinutes()
-                  const timeSlot = getTimeSlot(hours, minutes)
-                  
-                  // Calculate base vertical position
-                  const hourTop = hours * hourHeight
-                  const slotTop = hourTop + (timeSlot.slotOffset * hourHeight)
-                  
-                  // Round minutes to nearest 15-minute slot for grouping
-                  // This ensures posts at 08:00, 08:01, 08:14 all group together
-                  let roundedMinutes = minutes
-                  if (minutes >= 0 && minutes < 7.5) {
-                    roundedMinutes = 0
-                  } else if (minutes >= 7.5 && minutes < 22.5) {
-                    roundedMinutes = 15
-                  } else if (minutes >= 22.5 && minutes < 37.5) {
-                    roundedMinutes = 30
-                  } else {
-                    roundedMinutes = 45
-                  }
-                  
-                  return {
-                    post,
-                    hours,
-                    minutes,
-                    timeSlot,
-                    slotTop,
-                    slotKey: `${timeSlot.hour}-${timeSlot.slot}`, // Unique key for grouping by slot
-                    hourKey: `${timeSlot.hour}`, // Key for grouping by hour only
-                    exactTimeKey: `${hours}-${roundedMinutes}` // Key for rounded time matching
-                  }
-                })
-                
-                // Group posts by hour for horizontal side-by-side layout
-                // Posts at the same hour should appear next to each other horizontally
-                const groupedByHour = new Map<string, typeof postsWithSlots>()
-                postsWithSlots.forEach(item => {
-                  const existing = groupedByHour.get(item.hourKey) || []
-                  existing.push(item)
-                  groupedByHour.set(item.hourKey, existing)
-                })
-                
-                // Sort posts within each hour group by time (minutes) then by post ID for consistency
-                groupedByHour.forEach((group) => {
-                  group.sort((a, b) => {
-                    if (a.minutes !== b.minutes) {
-                      return a.minutes - b.minutes
-                    }
-                    return a.post.id.localeCompare(b.post.id)
-                  })
-                })
-                
-                // Calculate final positions for each post
-                // For cards: arrange horizontally when multiple posts are at the same hour
-                const cardSpacing = 4 // Spacing between side-by-side cards
-                
-                const postsWithLayout = postsWithSlots.map(item => {
-                  const hourGroup = groupedByHour.get(item.hourKey) || []
-                  
-                  // If dragging this post, use preview offset; if optimistic update exists, use that; otherwise use slot position
-                  const isBeingDragged = draggedPost?.postId === item.post.id
-                  const hasOptimisticUpdate = item.post.id in optimisticUpdates
-                  
-                  // Filter out dragged posts when calculating layout for non-dragged posts
-                  const nonDraggedHourGroup = hourGroup.filter(g => draggedPost?.postId !== g.post.id)
-                  const indexInHour = nonDraggedHourGroup.findIndex(g => g.post.id === item.post.id)
-                  const hourGroupSize = nonDraggedHourGroup.length
-                  
-                  let topOffset: number
-                  if (isBeingDragged) {
-                    topOffset = draggedPost.previewOffset
-                  } else if (hasOptimisticUpdate) {
-                    topOffset = optimisticUpdates[item.post.id]
-                  } else {
-                    // Use the actual time position (slotTop) for vertical positioning
-                    topOffset = item.slotTop
-                  }
-                  
-                  // Calculate horizontal offset for side-by-side layout
-                  // Only apply horizontal offset if there are multiple posts in the same hour (excluding dragged ones)
-                  let leftOffset: number | string = 4 // Default left margin in pixels
-                  let cardWidth: string = 'calc(100% - 8px)' // Default full width minus margins
-                  
-                  if (hourGroupSize > 1 && !isBeingDragged && !hasOptimisticUpdate) {
-                    // Calculate width per card: divide available width by number of cards, accounting for spacing
-                    // Formula: (100% - 8px - spacing between cards) / number of cards
-                    const totalSpacing = (hourGroupSize - 1) * cardSpacing
-                    cardWidth = `calc((100% - 8px - ${totalSpacing}px) / ${hourGroupSize})`
-                    
-                    // Calculate left offset: 4px (left margin) + index * (card width + spacing)
-                    // Simplified formula: 4px + index * ((100% - 8px + spacing) / N)
-                    leftOffset = `calc(4px + ${indexInHour} * ((100% - 8px + ${cardSpacing}px) / ${hourGroupSize}))`
-                  }
-                  
-                  return {
-                    ...item,
-                    topOffset,
-                    leftOffset,
-                    cardWidth,
-                    indexInGroup: indexInHour,
-                    groupSize: hourGroupSize,
-                    isBeingDragged,
-                    hasOptimisticUpdate
-                  }
-                })
-                
+                const tone = isToday ? 'bg-flame-tint' : isPast ? 'bg-band' : 'bg-paper'
                 return (
-                  <div key={i} className={`border-r last:border-r-0 border-[#E5E2DC] relative flex flex-col h-full transition-colors ${
-                    isPast
-                      ? 'bg-[#FAF7F1]'
-                      : isToday
-                        ? 'bg-[#FFF6E8]'
-                        : 'bg-[#FDFCF9]'
-                  }`}>
-                    {/* Day header */}
-                    <div className={`h-20 border-b border-[#E5E2DC] flex items-center justify-center text-sm font-semibold shrink-0 backdrop-blur-sm ${
-                      isPast
-                        ? 'bg-[#FAF7F1]/80'
-                        : isToday
-                          ? 'bg-[#FFF6E8]/80'
-                          : 'bg-[#FDFCF9]/80'
-                    }`}>
-                      <span className={
-                        isToday
-                          ? 'bg-flame text-ink w-6 h-6 flex items-center justify-center text-xs font-bold'
-                          : isPast
-                            ? 'text-[#999999]'
-                            : 'text-[#1A1A1A]'
-                      }>
-                        {d.getDate()}
+                  <section
+                    key={i}
+                    data-day-index={i}
+                    data-testid="calendar-week-day"
+                    className={cn(
+                      'flex flex-col min-w-0 border-b md:border-b-0 md:border-r md:last:border-r-0 border-rule transition-colors',
+                      tone,
+                      dragOverDayIndex === i && isDragging && 'ring-2 ring-inset ring-flame bg-flame-tint'
+                    )}
+                    onDragOver={handleDragOverDay}
+                    onDragLeave={handleDragLeaveDay}
+                    onDrop={(e) => handleDropOnDay(e, d)}
+                  >
+                    <header className={cn('md:sticky md:top-0 z-10 flex items-baseline justify-between gap-2 px-3 py-2.5 border-b border-rule', tone)}>
+                      <span className="flex items-baseline gap-1.5 min-w-0">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8C857D]">
+                          {daysOfWeek[i]}
+                        </span>
+                        <span
+                          className={cn(
+                            'font-mono text-[15px] font-semibold tabular-nums',
+                            isToday ? 'text-flame' : isPast ? 'text-ink-faint' : 'text-ink'
+                          )}
+                        >
+                          {d.getDate()}
+                        </span>
+                        {isToday && (
+                          <span className="font-mono text-[8px] font-semibold tracking-[0.1em] text-flame">
+                            {t('todayShort')}
+                          </span>
+                        )}
                       </span>
+                      {posts.length > 0 && (
+                        <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D] whitespace-nowrap">
+                          {t('postCount', { count: posts.length })}
+                        </span>
+                      )}
+                    </header>
+                    <div className="flex-1 flex flex-col gap-[5px] p-2" onClick={(e) => e.stopPropagation()}>
+                      {posts.length === 0 ? (
+                        <span className="px-1 py-1.5 font-sans text-[12px] text-ink-faint">{t('weekEmpty')}</span>
+                      ) : (
+                        renderEntries(groupPostsByCampaign(posts), 4)
+                      )}
                     </div>
-                    {/* Hour grid container */}
-                    <div className="relative" style={{ height: `${hourHeight * 24}px` }}>
-                      {/* Hour grid lines */}
-                      <div className="absolute inset-0 grid grid-rows-24 pointer-events-none">
-                        {Array.from({ length: 24 }).map((_, hr) => (
-                          <div key={hr} className="border-b border-[#E5E2DC] bg-[#FDFCF9]"/>
-                        ))}
-                      </div>
-                      {/* Posts positioned absolutely by time */}
-                      <div 
-                        className="absolute inset-0"
-                        onDragOver={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          handleDragOverDay(e, i)
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          handleDropOnDay(e, d)
-                        }}
-                      >
-                        {/* Current time indicator line */}
-                        {isToday && (() => {
-                          const now = new Date()
-                          const heightPx = now.getHours() * hourHeight + (now.getMinutes() / 60) * hourHeight
-                          return (
-                            <div
-                              className="absolute left-0 right-0 pointer-events-none z-30"
-                              style={{ top: `${heightPx}px` }}
-                            >
-                              <div className="h-0.5 bg-[#FF6D1F] w-full" />
-                              <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#FF6D1F] rounded-full border-2 border-[#FDFCF9]" />
-                            </div>
-                          )
-                        })()}
-
-                        {postsWithLayout.map(({ post, topOffset, leftOffset, cardWidth, isBeingDragged, hasOptimisticUpdate }) => {
-                          // Hide the post in its original column if it's being dragged to a different column
-                          const shouldHideInOriginalColumn = isBeingDragged && draggedPost?.dayIndex !== undefined && draggedPost.dayIndex !== i
-                          if (shouldHideInOriginalColumn) {
-                            return null
-                          }
-                          
-                          const hours = post.scheduledFor.getHours()
-                          const minutes = post.scheduledFor.getMinutes()
-                          
-                          // Display time: use preview time when dragging or optimistic update, original time otherwise
-                          let displayHours = hours
-                          let displayMins = minutes
-                          if (isBeingDragged || hasOptimisticUpdate) {
-                            const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-                            const hourHeight = (containerHeight / 24) * 1.5 // Make hours 50% taller
-                            const maxHeight = hourHeight * 24 // Total calendar height with multiplier
-                            const clampedOffset = Math.max(0, Math.min(topOffset, maxHeight - 1))
-                            const totalMinutes = Math.round((clampedOffset / hourHeight) * 60)
-                            displayHours = Math.min(23, Math.floor(totalMinutes / 60))
-                            displayMins = totalMinutes % 60
-                          }
-                          const time = `${displayHours.toString().padStart(2, '0')}:${displayMins.toString().padStart(2, '0')}`
-                        
-                          const postPlatforms = getPostPlatforms(post)
-                          
-                          const cardMaxHeight = Math.min(hourHeight * 0.9, 120) // Max height is 90% of hour or 120px
-                          
-                          return (
-                            <div
-                              key={post.id}
-                              className={`absolute ${
-                                isBeingDragged 
-                                  ? 'cursor-grabbing z-20 shadow-[0_3px_0_0_theme(colors.lift)]' 
-                                  : 'cursor-grab transition-all duration-200 z-10 hover:border-flame'
-                              }`}
-                              style={{ 
-                                top: `${topOffset}px`,
-                                left: typeof leftOffset === 'string' ? leftOffset : `${leftOffset}px`,
-                                width: cardWidth,
-                                maxHeight: `${cardMaxHeight}px`,
-                                transform: isBeingDragged ? 'scale(1.05)' : 'none'
-                              }}
-                            >
-                              <button
-                                className="bg-paper border border-rule p-2 w-full text-left hover:border-flame transition-colors overflow-hidden select-none"
-                                draggable={!isMobile}
-                                onDragStart={(e) => {
-                                  e.stopPropagation()
-                                  handleDragStart(e, post.id, topOffset, i)
-                                }}
-                                onDragEnd={(e) => {
-                                  e.stopPropagation()
-                                  handleDragEnd()
-                                }}
-                                onClick={(e) => {
-                                  // Only allow click to open dialog if not dragging
-                                  if (!isDragging) {
-                                    e.stopPropagation()
-                                    handlePostPreview(post)
-                                  }
-                                }}
-                              >
-                                {/* Header: Time */}
-                                <div className="mb-1.5">
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="font-sans text-[11px] font-semibold text-ink-soft">{time}</span>
-                                  </div>
-                                  {/* Platform icons */}
-                                  <div className="flex items-center gap-1 flex-wrap">
-                                      {postPlatforms.map((platform) => {
-                                        const platformLogo = getPlatformLogo(platform)
-                                        return platformLogo ? (
-                                          <div key={platform} className="h-3.5 w-3.5 flex items-center justify-center">
-                                            <Image
-                                              src={platformLogo}
-                                              alt={platform}
-                                              width={14}
-                                              height={14}
-                                              className={`object-contain w-full h-full ${
-                                                platform === 'facebook' ? 'p-0' : ''
-                                              }`}
-                                              unoptimized
-                                            />
-                                          </div>
-                                        ) : null
-                                      })}
-                                  </div>
-                                </div>
-                                
-                                {/* Text preview */}
-                                {post.content?.text && (
-                                  <p className="font-sans text-[11px] text-ink-soft line-clamp-2 mb-1 leading-tight">
-                                    {post.content.text}
-                                  </p>
-                                )}
-                                
-                              </button>
-                            </div>
-                          )
-                        })}
-
-                        {/* Render dragged post preview in target day column */}
-                        {draggedPost && draggedPost.dayIndex === i && (() => {
-                          const draggedPostData = workspacePosts.find(p => p.id === draggedPost.postId)
-                          if (!draggedPostData) return null
-
-                          // Check if this post is already rendered in this column (shouldn't happen, but safety check)
-                          const alreadyRendered = posts.some(p => p.id === draggedPost.postId)
-                          if (alreadyRendered) return null
-
-                          const postPlatforms = getPostPlatforms(draggedPostData)
-                          
-                          // Calculate display time from preview offset
-                          const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-                          const hourHeight = (containerHeight / 24) * 1.5
-                          const maxHeight = hourHeight * 24
-                          const clampedOffset = Math.max(0, Math.min(draggedPost.previewOffset, maxHeight - 1))
-                          const totalMinutes = Math.round((clampedOffset / hourHeight) * 60)
-                          const displayHours = Math.min(23, Math.floor(totalMinutes / 60))
-                          const displayMins = totalMinutes % 60
-                          const time = `${displayHours.toString().padStart(2, '0')}:${displayMins.toString().padStart(2, '0')}`
-                          
-                          const cardMaxHeight = Math.min(hourHeight * 0.9, 120)
-                          
-                          return (
-                            <div
-                              key={`dragged-${draggedPost.postId}`}
-                              className="absolute cursor-grabbing z-20 shadow-[0_3px_0_0_theme(colors.lift)]"
-                              style={{ 
-                                top: `${draggedPost.previewOffset}px`,
-                                left: '4px',
-                                width: 'calc(100% - 8px)',
-                                maxHeight: `${cardMaxHeight}px`,
-                                transform: 'scale(1.05)'
-                              }}
-                            >
-                              <button
-                                className="bg-paper border border-rule p-2 w-full text-left hover:border-flame transition-colors overflow-hidden select-none opacity-80"
-                                draggable
-                                onDragStart={(e) => {
-                                  e.stopPropagation()
-                                  handleDragStart(e, draggedPost.postId, draggedPost.previewOffset, i)
-                                }}
-                                onDragEnd={(e) => {
-                                  e.stopPropagation()
-                                  handleDragEnd()
-                                }}
-                              >
-                                {/* Header: Time */}
-                                <div className="mb-1.5">
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="font-sans text-[11px] font-semibold text-ink-soft">{time}</span>
-                                  </div>
-                                  {/* Platform icons */}
-                                  <div className="flex items-center gap-1 flex-wrap">
-                                    {postPlatforms.map((platform) => {
-                                      const platformLogo = getPlatformLogo(platform)
-                                      return platformLogo ? (
-                                        <div key={platform} className="h-3.5 w-3.5 flex items-center justify-center">
-                                          <Image
-                                            src={platformLogo}
-                                            alt={platform}
-                                            width={14}
-                                            height={14}
-                                            className={`object-contain w-full h-full ${
-                                              platform === 'facebook' ? 'p-0' : ''
-                                            }`}
-                                            unoptimized
-                                          />
-                                        </div>
-                                      ) : null
-                                    })}
-                                  </div>
-                                </div>
-                                
-                                {/* Text preview */}
-                                {draggedPostData.content?.text && (
-                                  <p className="font-sans text-[11px] text-ink-soft line-clamp-2 mb-1 leading-tight">
-                                    {draggedPostData.content.text}
-                                  </p>
-                                )}
-                                
-                              </button>
-                            </div>
-                          )
-                        })()}
-                      </div>
-                    </div>
-                  </div>
+                  </section>
                 )
               })}
             </div>
