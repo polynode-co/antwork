@@ -85,6 +85,9 @@ _EXPECTED_CODES = frozenset(
         # horizon, refused by the Next.js schedule route before anything is
         # written (#1436). The user picks an earlier date; nothing of ours to fix.
         "schedule_too_far",
+        # `request_upload_url` on a host that renders panels: no shell to PUT
+        # with, so the model is sent to the card's Add media instead.
+        "signed_upload_unavailable_on_this_host",
     }
 )
 

@@ -5401,6 +5401,41 @@ async def request_upload_url(
     ui = host_supports_ui()
     ui_actions = host_supports_ui_actions()
 
+    # Refuse on any host that renders a panel, rather than hand over a URL with
+    # "discard this". A host that renders panels has no shell to PUT with, and
+    # the model ignored that instruction: on 2026-10-06 a Claude user's model
+    # asked four times in 17 seconds for one sale's images, got four URLs, and
+    # nothing ever reached the bucket. The drafts sat with no media and nothing
+    # told the user. An error is harder to skip than advice beside a success.
+    if ui:
+        return {
+            "error": "signed_upload_unavailable_on_this_host",
+            "message": (
+                "This host cannot upload to a signed URL (no shell), so none was "
+                "created. Files attached to this chat cannot be sent to Antwork "
+                "from here."
+            ),
+            "howToFix": (
+                (
+                    "Tell the user to press Add media on the post card and pick "
+                    "the files from their device: call `get_post(post_id)` to show "
+                    "the card if it is not on screen. It uploads and attaches in "
+                    "one step. Do not call this tool again."
+                )
+                if ui_actions
+                else (
+                    "Use `attach_chatgpt_file(file=…, attach_to_post_id=…)` for a "
+                    "file attached to this conversation, `upload_media(image_url=…)` "
+                    "for one already on the web, or `upload_media_inline` for a "
+                    "small image you hold. Failing those, the user uploads on the "
+                    "Media page at antwork.io and you finish with `list_media` + "
+                    "`attach_media`. Do not call this tool again."
+                )
+            ),
+            "hostSupportsUi": ui,
+            "hostSupportsUiActions": ui_actions,
+        }
+
     result = await asyncio.to_thread(mint_signed_upload_url, wid, mime_type, byte_size)
     if result is None:
         return {
@@ -5421,45 +5456,15 @@ async def request_upload_url(
         "signedUrl": signed_url,
         "gcsPath": gcs_path,
         "expiresInSeconds": ttl_seconds,
-        # Surface host capability so the model can self-correct. On any host
-        # that renders a panel the signed URL is unusable (no shell to curl
-        # with); `hostSupportsUiActions` then says whether the fallback is the
-        # card's Add media button or, on ChatGPT, a direct upload tool.
+        # Only reached on a host with no panel, so the shell is the way in.
         "hostSupportsUi": ui,
         "hostSupportsUiActions": ui_actions,
         "instruction": (
-            (
-                "You are on a UI host with a working picker "
-                "(`hostSupportsUiActions: true`) — discard this signed URL and "
-                "call `get_post(post_id)` (or `create_post`) instead. The "
-                "post-card's Add media button uploads + attaches in one step, "
-                "no shell required. Calling this tool here was a routing "
-                "mistake; the user does not see a usable URL."
-            )
-            if ui_actions
-            else (
-                "Discard this signed URL — you cannot PUT to it. This host "
-                "renders panels but their buttons cannot call back "
-                "(`hostSupportsUi: true`, `hostSupportsUiActions: false`), so "
-                "there is no Add media picker AND no shell to curl with. "
-                "Working paths, in order: `attach_chatgpt_file(file=…, "
-                "attach_to_post_id=…)` for a file the user attached to the "
-                "conversation — ChatGPT supplies `file` and Antwork downloads "
-                "it server-side; `upload_media(image_url=…)` for anything "
-                "already on the web; `upload_media_inline(image_base64=…)` for "
-                "a small image you already hold. Failing all three, tell the "
-                "user to drop the file on the workspace's Media page in the "
-                "antwork.io web app and finish with `list_media` + "
-                "`attach_media`. Do not retry this tool."
-            )
-            if ui
-            else (
-                f"Run: curl -X PUT --upload-file <local_path> "
-                f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
-                f"On HTTP 200, call register_uploaded_media(gcs_path='{gcs_path}', "
-                f"mime_type='{mime_type}', byte_size={byte_size}, "
-                f"attach_to_post_id=<id>) to finalize and attach in one step."
-            )
+            f"Run: curl -X PUT --upload-file <local_path> "
+            f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
+            f"On HTTP 200, call register_uploaded_media(gcs_path='{gcs_path}', "
+            f"mime_type='{mime_type}', byte_size={byte_size}, "
+            f"attach_to_post_id=<id>) to finalize and attach in one step."
         ),
     }
 
