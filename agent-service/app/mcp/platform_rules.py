@@ -439,8 +439,8 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
         "postId": post.get("id"),
         "howToFix": (
             "Tell the user to choose who can see it under TikTok settings on the post "
-            "card (or in the composer at antwork.io), then ask you again. Do not "
-            "retry until they have — it will fail the same way."
+            "card, or give them `postUrl` to set it in the composer, then ask you "
+            "again. Do not retry until they have — it will fail the same way."
         ),
     }
 

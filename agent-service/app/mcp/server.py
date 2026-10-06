@@ -285,7 +285,18 @@ def _publish_blockers(post: dict) -> dict | None:
     if media_problem:
         return media_problem
 
-    return platform_rules.check_platform_settings_for_publish(platform, post)
+    settings_problem = platform_rules.check_platform_settings_for_publish(platform, post)
+    if settings_problem:
+        # The card's own settings panel is the first place to fix it, but a host
+        # that shows no card (or a user who missed it) needs somewhere to go: the
+        # post itself in the composer, not "open it in Antwork" and a hunt.
+        wid, post_id = post.get("workspaceId"), post.get("id")
+        if wid and post_id:
+            from app.config import NEXTJS_PUBLIC_URL
+
+            base = NEXTJS_PUBLIC_URL.rstrip("/")
+            settings_problem["postUrl"] = f"{base}/workspace/{wid}/compose?postId={post_id}"
+    return settings_problem
 
 
 NO_WORKSPACE_MSG = (

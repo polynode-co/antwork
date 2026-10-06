@@ -566,6 +566,10 @@ export function mountPostCard(
   // Settings panel. The lookup (boards, TikTok creator info) is a live call to
   // the platform, so it runs when the panel opens, once per post.
   let settingsOpen = false;
+  // A TikTok post with no audience cannot publish, and the picker that fixes
+  // after it shipped). So it opens itself, once per post: collapsing it again
+  // is the user's call.
+  let settingsAutoOpenedFor: string | null = null;
   let settingsLookup: PostSettingsLookup | null = null;
   let settingsLookupFor: string | null = null;
   let settingsLoading = false;
@@ -1466,6 +1470,20 @@ export function mountPostCard(
   function renderSettings(host: HTMLElement) {
     if (!hasSettings() || !canEdit()) return;
     const platform = postPlatform();
+    const id = postId();
+    if (
+      platform === "tiktok" &&
+      id &&
+      settingsAutoOpenedFor !== id &&
+      !tiktokDraft &&
+      !storedSettings().privacyLevel
+    ) {
+      settingsAutoOpenedFor = id;
+      settingsOpen = true;
+      // After this render: the lookup re-renders, and doing that from inside
+      // one would wipe the card mid-build.
+      queueMicrotask(() => void loadSettingsLookup());
+    }
     const label = `${PLATFORM_LABEL[platform] || platform} settings`;
     const wrap = el("div", { class: "settings" + (settingsOpen ? " open" : "") });
     const toggle = el("button", { class: "settings-toggle", type: "button" }) as HTMLButtonElement;

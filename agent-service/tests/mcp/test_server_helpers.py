@@ -77,6 +77,17 @@ class TestPublishBlockers:
         post = {"platform": "tiktok", "text": "hello", "mediaUrls": ["x.mp4"]}
         assert server._publish_blockers(post)["error"] == "tiktok_privacy_required"
 
+    def test_tiktok_privacy_refusal_links_to_the_post(self):
+        post = {
+            "id": "post-1",
+            "workspaceId": "ws-1",
+            "platform": "tiktok",
+            "text": "hello",
+            "mediaUrls": ["x.mp4"],
+        }
+        blocker = server._publish_blockers(post)
+        assert blocker["postUrl"].endswith("/workspace/ws-1/compose?postId=post-1")
+
     def test_tiktok_with_video_and_privacy_passes(self):
         post = {
             "platform": "tiktok",
