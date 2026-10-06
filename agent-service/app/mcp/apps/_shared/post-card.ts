@@ -83,6 +83,8 @@ export interface PlatformOptionsBlock {
 interface TikTokCreatorInfo {
   privacyLevelOptions: string[];
   commentDisabled: boolean;
+  duetDisabled?: boolean;
+  stitchDisabled?: boolean;
   maxVideoPostDurationSec: number | null;
   nickname: string | null;
 }
@@ -1397,6 +1399,8 @@ export function mountPostCard(
     const draft = tiktokDraft ?? {
       privacyLevel: values.privacyLevel ?? "",
       allowComments: values.allowComments ?? false,
+      allowDuet: values.allowDuet ?? false,
+      allowStitch: values.allowStitch ?? false,
       brandedContent: values.brandedContent === true,
       brandOrganic: values.brandOrganic === true,
       aiGenerated: values.aiGenerated === true,
@@ -1420,16 +1424,21 @@ export function mountPostCard(
         ),
       ),
     );
-    host.appendChild(
-      settingsRow(
-        info.commentDisabled ? "Comments (turned off on this account)" : "Allow comments",
-        settingsCheckbox(
-          draft.allowComments === true && !info.commentDisabled,
-          info.commentDisabled,
-          (v) => edit({ allowComments: v }),
+    // Interactions are opt-in (TikTok: "none should be checked by default"),
+    // and greyed out when the creator switched one off in TikTok.
+    const interactions = [
+      { key: "allowComments", label: "comments", off: info.commentDisabled === true },
+      { key: "allowDuet", label: "Duet", off: info.duetDisabled === true },
+      { key: "allowStitch", label: "Stitch", off: info.stitchDisabled === true },
+    ] as const;
+    for (const item of interactions) {
+      host.appendChild(
+        settingsRow(
+          item.off ? `${item.label[0].toUpperCase()}${item.label.slice(1)} (turned off on this account)` : `Allow ${item.label}`,
+          settingsCheckbox(draft[item.key] === true && !item.off, item.off, (v) => edit({ [item.key]: v })),
         ),
-      ),
-    );
+      );
+    }
     host.appendChild(
       settingsRow("Promotes your own brand", settingsCheckbox(draft.brandOrganic === true, false, (v) => edit({ brandOrganic: v }))),
     );
@@ -1457,6 +1466,8 @@ export function mountPostCard(
         void saveSettings("set_tiktok_post_options", {
           privacy_level: draft.privacyLevel,
           allow_comments: info.commentDisabled ? false : draft.allowComments === true,
+          allow_duet: info.duetDisabled ? false : draft.allowDuet === true,
+          allow_stitch: info.stitchDisabled ? false : draft.allowStitch === true,
           branded_content: draft.brandedContent === true,
           brand_organic: draft.brandOrganic === true,
           ai_generated: draft.aiGenerated === true,

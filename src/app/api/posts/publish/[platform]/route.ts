@@ -24,6 +24,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
 
 const adminDb = getAdminDb();
 
@@ -659,6 +660,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       publishedAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     });
+
+    // Pre-fill the account's next post with this one's board / channel settings.
+    await rememberPostDefaults(
+      post.accountId,
+      platform,
+      post.accountId
+        ? (post.platformMetadata as Record<string, Record<string, unknown>> | undefined)?.[post.accountId]
+        : null,
+    );
 
     // The real one. Everything that reaches here actually went out to a
     // platform, including posts scheduled days ago and posts drafted by an LLM

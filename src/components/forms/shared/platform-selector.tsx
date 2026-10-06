@@ -58,6 +58,7 @@ export function useSocialAccounts() {
             refreshToken: data.refreshToken,
             expiresAt: data.expiresAt?.toDate(),
             tokenHealthStatus: data.tokenHealthStatus,
+            postDefaults: data.postDefaults,
           } as SocialAccount
         })
 

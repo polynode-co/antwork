@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, Dispatch, SetStateAction } from 'react'
+import { useState, useCallback, useEffect, useRef, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 
 // Platform-specific config types (matching compose-canvas props)
@@ -98,6 +98,17 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     initialPlatformConfigs?.xCommunityConfigs || {}
   )
 
+  // Which accounts' remembered settings have been applied to this draft (see
+  // "Per-account defaults" below).
+  const seededAccounts = useRef<Set<string>>(new Set())
+  const [seedEpoch, setSeedEpoch] = useState(0)
+  // Called wherever the configs are replaced wholesale, so the replacement's
+  // gaps are filled again.
+  const reseed = useCallback(() => {
+    seededAccounts.current = new Set()
+    setSeedEpoch(e => e + 1)
+  }, [])
+
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
     setPinterestBoardIds(prev => ({ ...prev, [accountId]: boardId }))
   }, [])
@@ -142,6 +153,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         const config = tiktokConfigs[accountId]
         if (config?.privacyLevel) metadata.privacyLevel = config.privacyLevel
         if (config?.allowComments !== undefined) metadata.allowComments = config.allowComments
+        if (config?.allowDuet !== undefined) metadata.allowDuet = config.allowDuet
+        if (config?.allowStitch !== undefined) metadata.allowStitch = config.allowStitch
         // Disclosure flags are only written when true. A post that predates
         // them, or one where the creator answered "no", carries nothing —
         // which the publisher reads as false, the correct default for a
@@ -208,6 +221,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (
           m.privacyLevel !== undefined ||
           m.allowComments !== undefined ||
+          m.allowDuet !== undefined ||
+          m.allowStitch !== undefined ||
           m.brandedContent !== undefined ||
           m.brandOrganic !== undefined ||
           m.aiGenerated !== undefined
@@ -217,6 +232,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
             newTiktokConfigs[accountId] = {
               privacyLevel: m.privacyLevel as string,
               allowComments: m.allowComments as boolean,
+              allowDuet: m.allowDuet as boolean,
+              allowStitch: m.allowStitch as boolean,
               brandedContent: m.brandedContent === true,
               brandOrganic: m.brandOrganic === true,
               aiGenerated: m.aiGenerated === true,
@@ -265,7 +282,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setYoutubeConfigs({})
       setXCommunityConfigs({})
     }
-  }, [socialAccounts])
+    reseed()
+  }, [reseed, socialAccounts])
 
   // ── restorePlatformConfigs ───────────────────────────────────────────
   const restorePlatformConfigs = useCallback((configs: PlatformConfigsSnapshot) => {
@@ -276,7 +294,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
     setYoutubeConfigs(configs.youtubeConfigs || {})
     setXCommunityConfigs(configs.xCommunityConfigs || {})
-  }, [])
+    reseed()
+  }, [reseed])
 
   // ── resetAllState ────────────────────────────────────────────────────
   const resetAllState = useCallback(() => {
@@ -288,7 +307,52 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs({})
     setYoutubeConfigs({})
     setXCommunityConfigs({})
-  }, [])
+    reseed()
+  }, [reseed])
+
+  // ── Per-account defaults ─────────────────────────────────────────────
+  // Fill what is still unset from the account's last published post
+  // (`lib/platforms/post-defaults.ts`). Only gaps: a value the user picked, or
+  // one a reopened post carries, always wins. Re-runs after a reset or a load,
+  // which is when gaps appear. Once per account per draft, so a value the user
+  // clears back to "unset" (YouTube's made-for-kids) stays cleared.
+  useEffect(() => {
+    const fresh = socialAccounts.filter(a => a.postDefaults && !seededAccounts.current.has(a.id))
+    if (!fresh.length) return
+    fresh.forEach(a => seededAccounts.current.add(a.id))
+    setPinterestBoardIds(prev => {
+      let next = prev
+      for (const account of fresh) {
+        const boardId = account.postDefaults?.boardId
+        if (account.platform !== 'pinterest' || typeof boardId !== 'string' || prev[account.id]) continue
+        if (next === prev) next = { ...prev }
+        next[account.id] = boardId
+      }
+      return next
+    })
+    setYoutubeConfigs(prev => {
+      let next = prev
+      for (const account of fresh) {
+        const defaults = account.postDefaults
+        if (account.platform !== 'youtube' || !defaults) continue
+        const current: YoutubeConfig = prev[account.id] || {}
+        const fill: YoutubeConfig = {}
+        if (current.privacyStatus === undefined && typeof defaults.privacyStatus === 'string') {
+          fill.privacyStatus = defaults.privacyStatus as YoutubeConfig['privacyStatus']
+        }
+        if (current.categoryId === undefined && typeof defaults.categoryId === 'string') {
+          fill.categoryId = defaults.categoryId
+        }
+        if (current.madeForKids === undefined && typeof defaults.madeForKids === 'boolean') {
+          fill.madeForKids = defaults.madeForKids
+        }
+        if (!Object.keys(fill).length) continue
+        if (next === prev) next = { ...prev }
+        next[account.id] = { ...current, ...fill }
+      }
+      return next
+    })
+  }, [socialAccounts, seedEpoch])
 
   return {
     // Content

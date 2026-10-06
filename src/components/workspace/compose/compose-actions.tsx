@@ -558,11 +558,16 @@ export function ComposeActions({
     
     selectedPinterestAccounts.forEach(account => {
       const boards = pinterestBoards[account.id]
-      const hasSelectedBoard = pinterestBoardIds[account.id]
+      const selected = pinterestBoardIds[account.id]
+      // A board pre-filled from the account's last post (`postDefaults`) may
+      // have been deleted on Pinterest since. Once the live list is in, a board
+      // that is not on it counts as no board.
+      const hasSelectedBoard = Boolean(selected) && (!boards || boards.some(b => b.id === selected))
       const alreadyAutoSelected = autoSelectedAccountsRef.current.has(account.id)
-      
-      // Only auto-select if we have boards, no board is selected, and we haven't already auto-selected for this account
-      if (boards && boards.length > 0 && !hasSelectedBoard && !alreadyAutoSelected) {
+      const stale = Boolean(selected) && !hasSelectedBoard
+
+      // Only auto-select if we have boards, no (live) board is selected, and we haven't already auto-selected for this account
+      if (boards && boards.length > 0 && !hasSelectedBoard && (!alreadyAutoSelected || stale)) {
         autoSelectedAccountsRef.current.add(account.id)
         onPinterestBoardChange(account.id, boards[0].id)
       }
@@ -1322,7 +1327,13 @@ export function ComposeActions({
                 // options it returns, and there is no value that is safe to
                 // assume — an unaudited app is only allowed SELF_ONLY.
                 const privacyLevel = tiktokConfig.privacyLevel
-                const allowComments = tiktokConfig.allowComments !== undefined ? tiktokConfig.allowComments : true
+                // Opt-in: TikTok's guidelines forbid any interaction being
+                // checked by default.
+                const interactions = [
+                  { key: 'allowComments', label: t('allowComments'), disabledByCreator: creatorInfo?.commentDisabled, hint: t('tooltips.tiktokAllowComments'), offHint: t('tooltips.tiktokCommentsOffByCreator') },
+                  { key: 'allowDuet', label: t('allowDuet'), disabledByCreator: creatorInfo?.duetDisabled, hint: t('tooltips.tiktokAllowDuet'), offHint: t('tooltips.tiktokDuetOffByCreator') },
+                  { key: 'allowStitch', label: t('allowStitch'), disabledByCreator: creatorInfo?.stitchDisabled, hint: t('tooltips.tiktokAllowStitch'), offHint: t('tooltips.tiktokStitchOffByCreator') },
+                ] as const
                 const brandedNotPrivate =
                   tiktokConfig.brandedContent === true && privacyLevel === 'SELF_ONLY'
                 const anyDisclosure =
@@ -1386,21 +1397,20 @@ export function ComposeActions({
                     {/* TikTok's guidelines: a setting the creator turned off in
                         their account cannot be turned back on from here, so the
                         switch is disabled rather than silently ignored. */}
-                    <PlatformOptionToggle
-                      label={t('allowComments')}
-                      hint={
-                        creatorInfo?.commentDisabled
-                          ? t('tooltips.tiktokCommentsOffByCreator')
-                          : t('tooltips.tiktokAllowComments')
-                      }
-                      checked={allowComments && !creatorInfo?.commentDisabled}
-                      disabled={isReadOnly || creatorInfo?.commentDisabled}
-                      onCheckedChange={(checked) => {
-                        if (onTiktokConfigChange) {
-                          onTiktokConfigChange(account.id, { allowComments: checked })
-                        }
-                      }}
-                    />
+                    {interactions.map(item => (
+                      <PlatformOptionToggle
+                        key={item.key}
+                        label={item.label}
+                        hint={item.disabledByCreator ? item.offHint : item.hint}
+                        checked={tiktokConfig[item.key] === true && !item.disabledByCreator}
+                        disabled={isReadOnly || item.disabledByCreator}
+                        onCheckedChange={(checked) => {
+                          if (onTiktokConfigChange) {
+                            onTiktokConfigChange(account.id, { [item.key]: checked })
+                          }
+                        }}
+                      />
+                    ))}
 
                     <div className="h-px w-full bg-rule" />
 

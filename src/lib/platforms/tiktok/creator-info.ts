@@ -26,7 +26,14 @@ import type { SocialAccount } from '@/types/database';
 export interface TikTokPostConfig {
   /** Required at publish. No default — TikTok makes the creator choose. */
   privacyLevel?: string;
+  /**
+   * Interactions are opt-in. TikTok's content-sharing guidelines: "Users must
+   * manually turn on these interaction settings and none should be checked by
+   * default." Unset means off, everywhere: composer, card and publisher.
+   */
   allowComments?: boolean;
+  allowDuet?: boolean;
+  allowStitch?: boolean;
   /** Paid partnership. Cannot be combined with SELF_ONLY. */
   brandedContent?: boolean;
   /** Promoting the creator's own brand. */

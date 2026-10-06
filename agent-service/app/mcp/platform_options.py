@@ -108,7 +108,24 @@ _FIELDS: dict[str, list[dict[str, Any]]] = {
     ],
 }
 
-TIKTOK_KEYS = ("privacyLevel", "allowComments", "brandedContent", "brandOrganic", "aiGenerated")
+TIKTOK_KEYS = (
+    "privacyLevel",
+    "allowComments",
+    "allowDuet",
+    "allowStitch",
+    "brandedContent",
+    "brandOrganic",
+    "aiGenerated",
+)
+
+# Interactions and the creator_info flag that says the creator switched each
+# one off. All opt-in: TikTok's guidelines say none may be checked by default,
+# so the publisher reads an absent key as off.
+_TIKTOK_INTERACTIONS = (
+    ("allowComments", "commentDisabled", "comments"),
+    ("allowDuet", "duetDisabled", "Duet"),
+    ("allowStitch", "stitchDisabled", "Stitch"),
+)
 
 # Disclosure flags are only written when true, matching `buildPlatformMetadata`:
 # the publisher reads an absent key as false.
@@ -204,13 +221,15 @@ def normalize_tiktok(creator_info: dict, options: dict) -> dict[str, Any]:
         return {"error": "Choose who can see this video from the options TikTok offers."}
     patch: dict[str, Any] = {"privacyLevel": privacy}
 
-    allow_comments = options.get("allowComments")
-    if allow_comments is not None:
-        if not isinstance(allow_comments, bool):
-            return {"error": "allowComments must be true or false."}
-        if allow_comments and creator_info.get("commentDisabled"):
-            return {"error": "This TikTok account has comments turned off."}
-        patch["allowComments"] = allow_comments
+    for key, disabled_flag, label in _TIKTOK_INTERACTIONS:
+        allowed = options.get(key)
+        if allowed is None:
+            continue
+        if not isinstance(allowed, bool):
+            return {"error": f"{key} must be true or false."}
+        if allowed and creator_info.get(disabled_flag):
+            return {"error": f"This TikTok account has {label} turned off."}
+        patch[key] = allowed
 
     for key in _TIKTOK_TRUE_ONLY:
         value = options.get(key)

@@ -72,8 +72,10 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   const metadata = (post.platformMetadata || {}) as Record<string, TikTokPostConfig>;
   const accountMetadata: TikTokPostConfig = metadata[account.id] || {};
 
-  const allowComments =
-    accountMetadata.allowComments !== undefined ? accountMetadata.allowComments : true;
+  // Opt-in, per TikTok's guidelines: unset is off. See TikTokPostConfig.
+  const allowComments = accountMetadata.allowComments === true;
+  const allowDuet = accountMetadata.allowDuet === true;
+  const allowStitch = accountMetadata.allowStitch === true;
   const brandedContent = accountMetadata.brandedContent === true;
   const brandOrganic = accountMetadata.brandOrganic === true;
   const aiGenerated = accountMetadata.aiGenerated === true;
@@ -122,8 +124,8 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   // `disable_comment: false` for a creator who has comments off is a request
   // TikTok refuses.
   const disableComment = creatorInfo.commentDisabled || !allowComments;
-  const disableDuet = creatorInfo.duetDisabled;
-  const disableStitch = creatorInfo.stitchDisabled;
+  const disableDuet = creatorInfo.duetDisabled || !allowDuet;
+  const disableStitch = creatorInfo.stitchDisabled || !allowStitch;
 
   console.log('TikTok post configuration:', {
     privacyLevel,

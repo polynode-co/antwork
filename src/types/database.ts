@@ -330,6 +330,8 @@ export interface SocialAccount {
    */
   refreshTokenExpiresAt?: Date;
   tokenHealthStatus?: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection'; // Token health status
+  /** Settings of the account's last published post that pre-fill the next. See `lib/platforms/post-defaults.ts`. */
+  postDefaults?: Record<string, string | boolean>;
   lastHealthCheckAt?: Date; // Last time token health was validated
   /**
    * Consecutive health sweeps that found this connection dead and beyond our

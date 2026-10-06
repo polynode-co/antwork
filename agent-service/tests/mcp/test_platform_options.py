@@ -29,11 +29,35 @@ ACCOUNTS = {
     "acc-ig": {"id": "acc-ig", "workspaceId": WID, "platform": "instagram", "isActive": True},
     "acc-li": {"id": "acc-li", "workspaceId": WID, "platform": "linkedin", "isActive": True},
     "acc-tt": {"id": "acc-tt", "workspaceId": WID, "platform": "tiktok", "isActive": True},
+    "acc-yt-used": {
+        "id": "acc-yt-used",
+        "workspaceId": WID,
+        "platform": "youtube",
+        "isActive": True,
+        "postDefaults": {"privacyStatus": "unlisted", "categoryId": "28", "madeForKids": False},
+    },
+    "acc-pin-used": {
+        "id": "acc-pin-used",
+        "workspaceId": WID,
+        "platform": "pinterest",
+        "isActive": True,
+        "postDefaults": {"boardId": "board-1"},
+    },
+    # A TikTok doc carrying postDefaults must still prefill nothing.
+    "acc-tt-used": {
+        "id": "acc-tt-used",
+        "workspaceId": WID,
+        "platform": "tiktok",
+        "isActive": True,
+        "postDefaults": {"privacyLevel": "PUBLIC_TO_EVERYONE"},
+    },
 }
 
 CREATOR = {
     "privacyLevelOptions": ["PUBLIC_TO_EVERYONE", "SELF_ONLY"],
     "commentDisabled": False,
+    "duetDisabled": False,
+    "stitchDisabled": True,
 }
 
 
@@ -110,6 +134,48 @@ class TestCreatePost:
     def test_empty_options_change_nothing(self, drafts):
         _create(account_id="acc-yt", platform_options={})
         assert drafts[0]["platform_metadata"] is None
+
+
+class TestRememberedSettings:
+    """A new draft starts from the account's last published post's settings."""
+
+    def test_youtube_draft_starts_from_the_last_post(self, drafts):
+        result = _create(account_id="acc-yt-used")
+        assert drafts[0]["platform_metadata"] == {
+            "acc-yt-used": {"privacyStatus": "unlisted", "categoryId": "28", "madeForKids": False}
+        }
+        assert result["prefilledSettings"]["values"]["categoryId"] == "28"
+
+    def test_an_explicit_choice_beats_the_remembered_one(self, drafts):
+        _create(account_id="acc-yt-used", platform_options={"privacyStatus": "public"})
+        assert drafts[0]["platform_metadata"]["acc-yt-used"]["privacyStatus"] == "public"
+        assert drafts[0]["platform_metadata"]["acc-yt-used"]["categoryId"] == "28"
+
+    def test_remembered_board_is_used_when_it_still_exists(self, drafts):
+        with (
+            patch.object(server.pinterest_boards, "validate_board_choice", new=AsyncMock(return_value=None)),
+            patch.object(server.pinterest_boards, "draft_board_notice", new=AsyncMock(return_value=None)),
+        ):
+            result = _create(account_id="acc-pin-used")
+        assert drafts[0]["platform_metadata"] == {"acc-pin-used": {"boardId": "board-1"}}
+        assert result["pinterestBoardId"] == "board-1"
+
+    def test_a_deleted_board_is_not_remembered(self, drafts):
+        with (
+            patch.object(
+                server.pinterest_boards, "validate_board_choice",
+                new=AsyncMock(return_value={"error": "unknown board"}),
+            ),
+            patch.object(server.pinterest_boards, "draft_board_notice", new=AsyncMock(return_value=None)),
+        ):
+            result = _create(account_id="acc-pin-used")
+        assert drafts[0]["platform_metadata"] is None
+        assert "prefilledSettings" not in result
+
+    def test_tiktok_never_prefills(self, drafts):
+        result = _create(account_id="acc-tt-used")
+        assert drafts[0]["platform_metadata"] is None
+        assert "prefilledSettings" not in result
 
 
 class TestUpdatePost:
@@ -205,19 +271,27 @@ class TestTikTokCardTools:
 
     def test_choice_is_stored_and_unset_flags_are_cleared(self):
         result, writes = self._set(
-            privacy_level="PUBLIC_TO_EVERYONE", allow_comments=True, ai_generated=True,
-            from_ui_bridge=True,
+            privacy_level="PUBLIC_TO_EVERYONE", allow_comments=True, allow_duet=False,
+            ai_generated=True, from_ui_bridge=True,
         )
         assert result["success"] is True
         assert writes[0]["platform_metadata_patch"] == {
             "acc-tt": {
                 "privacyLevel": "PUBLIC_TO_EVERYONE",
                 "allowComments": True,
+                "allowDuet": False,
                 "brandedContent": None,
                 "brandOrganic": None,
                 "aiGenerated": True,
             }
         }
+
+    def test_an_interaction_the_creator_switched_off_is_refused(self):
+        result, writes = self._set(
+            privacy_level="PUBLIC_TO_EVERYONE", allow_stitch=True, from_ui_bridge=True
+        )
+        assert result["error"] == "This TikTok account has Stitch turned off."
+        assert writes == []
 
     def test_settings_lookup_needs_the_bridge_marker(self):
         result = asyncio.run(server.get_post_settings(post_id="p1"))
@@ -232,3 +306,19 @@ def test_youtube_categories_match_the_composer():
         pytest.skip("app source not present (agent-only checkout)")
     ts_ids = re.findall(r"id: '(\d+)'", source.read_text())
     assert [c["value"] for c in platform_options.YOUTUBE_CATEGORIES] == ts_ids
+
+
+def test_remembered_settings_match_the_publish_route():
+    """`post_defaults.py` reads what `post-defaults.ts` writes: same keys."""
+    from app.mcp import post_defaults
+
+    source = Path(__file__).resolve().parents[3] / "src" / "lib" / "platforms" / "post-defaults.ts"
+    if not source.exists():
+        pytest.skip("app source not present (agent-only checkout)")
+    block = re.search(r"STICKY_POST_SETTINGS[^=]*=\s*\{(.*?)\n\}", source.read_text(), re.S)
+    assert block
+    ts = {
+        platform: tuple(re.findall(r"'(\w+)'", keys))
+        for platform, keys in re.findall(r"(\w+): \[([^\]]*)\]", block.group(1))
+    }
+    assert ts == post_defaults.STICKY_POST_SETTINGS

@@ -57,7 +57,7 @@ from app.firestore.workspace import (
 from app.firestore.workspace import (
     update_workspace as _update_workspace,
 )
-from app.mcp import nextjs_client, pinterest_boards, platform_rules, ui_errors
+from app.mcp import nextjs_client, pinterest_boards, platform_rules, post_defaults, ui_errors
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
 from app.mcp.context import (
@@ -2959,6 +2959,22 @@ async def _draft_one_post(
         platform_metadata = platform_metadata or {account_id: {}}
         platform_metadata[account_id].update(chosen)
 
+    # Fill what the model left unset from the account's last published post
+    # (board, YouTube visibility/category/kids). Reported back as
+    # `prefilledSettings` so the model can say so rather than surprise anyone.
+    prefilled = post_defaults.defaults_for(
+        account, (platform_metadata or {}).get(account_id)
+    )
+    if prefilled.get("boardId") and await pinterest_boards.validate_board_choice(
+        wid, account_id, prefilled["boardId"]
+    ):
+        # The remembered board is gone on Pinterest: let the usual board
+        # question happen instead of pinning to a dead id.
+        prefilled.pop("boardId")
+    if prefilled:
+        platform_metadata = platform_metadata or {account_id: {}}
+        platform_metadata[account_id].update(prefilled)
+
     # Soft-warn (don't block) when the target account is unhealthy. Drafting
     # itself is safe — the user can still edit the copy — but the model should
     # surface the reconnect prompt now so we don't waste a turn drafting only
@@ -3023,6 +3039,15 @@ async def _draft_one_post(
             result["userTags"] = user_tags
         if platform_metadata:
             result["platformMetadata"] = platform_metadata
+        if prefilled:
+            result["prefilledSettings"] = {
+                "values": prefilled,
+                "message": (
+                    "These settings were carried over from this account's last "
+                    "published post. Mention them; the user can change them on "
+                    "the card."
+                ),
+            }
         options_block = platform_settings.describe(
             {"platform": platform, "accountId": account_id, "platformMetadata": platform_metadata}
         )
@@ -3051,9 +3076,12 @@ async def _draft_one_post(
         if media_notice:
             result["mediaRequired"] = media_notice
         if platform == "pinterest":
-            if board_id:
-                result["pinterestBoardId"] = board_id
-            board_notice = await pinterest_boards.draft_board_notice(wid, account_id, board_id)
+            effective_board = board_id or prefilled.get("boardId")
+            if effective_board:
+                result["pinterestBoardId"] = effective_board
+            board_notice = await pinterest_boards.draft_board_notice(
+                wid, account_id, effective_board
+            )
             if board_notice:
                 result["pinterestBoard"] = board_notice
         rules = platform_rules.media_rules_for(platform)
@@ -3681,6 +3709,8 @@ async def set_tiktok_post_options(
     post_id: str,
     privacy_level: str,
     allow_comments: bool | None = None,
+    allow_duet: bool | None = None,
+    allow_stitch: bool | None = None,
     branded_content: bool = False,
     brand_organic: bool = False,
     ai_generated: bool = False,
@@ -3698,6 +3728,8 @@ async def set_tiktok_post_options(
         post_id: The TikTok post.
         privacy_level: One of the creator's `privacyLevelOptions`.
         allow_comments: Whether viewers may comment.
+        allow_duet: Whether viewers may Duet the video.
+        allow_stitch: Whether viewers may Stitch the video.
         branded_content: The video promotes a third party.
         brand_organic: The video promotes the creator's own business.
         ai_generated: The video is AI-generated content.
@@ -3737,6 +3769,8 @@ async def set_tiktok_post_options(
         {
             "privacyLevel": privacy_level,
             "allowComments": allow_comments,
+            "allowDuet": allow_duet,
+            "allowStitch": allow_stitch,
             "brandedContent": branded_content,
             "brandOrganic": brand_organic,
             "aiGenerated": ai_generated,
@@ -4336,7 +4370,11 @@ async def create_campaign(
             "platform": drafted.get("platform"),
             "accountName": drafted.get("accountName"),
             "status": "draft",
-            **{k: drafted[k] for k in ("mediaRequired", "derivedTitle", "pinterestBoard") if k in drafted},
+            **{
+                k: drafted[k]
+                for k in ("mediaRequired", "derivedTitle", "pinterestBoard", "prefilledSettings")
+                if k in drafted
+            },
             **{k: drafted[k] for k in ("characterCount", "characterLimit", "overLimit") if k in drafted},
         })
 
