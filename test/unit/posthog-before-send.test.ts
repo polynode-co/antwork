@@ -189,6 +189,22 @@ describe('createBeforeSend', () => {
     ).toBeNull()
   })
 
+  it("drops Brave's injected wallet assignment (WebKit assignment wording)", () => {
+    // The prd event: `global code` at line 1 of the page URL, uncaught.
+    expect(
+      beforeSend(
+        exception([
+          {
+            type: 'TypeError',
+            value: "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+            mechanism: { handled: false },
+            stacktrace: { frames: [{ filename: 'https://antwork.io/home' }] },
+          },
+        ])
+      )
+    ).toBeNull()
+  })
+
   it('drops the frameless-source injected TypeError (Chromium wording)', () => {
     expect(
       beforeSend(

@@ -9,14 +9,17 @@ import { classifyChannel } from '@/lib/analytics/channel'
  * appears nowhere in `src/` or our dependencies; `posthog-before-send.test.ts`
  * checks `src/` for every entry.
  */
-export const INJECTED_SCRIPT_PROPERTIES = ['standardSelectors', 'waitForRepaint'] as const
+export const INJECTED_SCRIPT_PROPERTIES = ['standardSelectors', 'waitForRepaint', 'selectedAddress'] as const
 
 /**
  * One of those names as it appears in an engine's TypeError: Chromium's
- * `(reading 'x')` and WebKit's `(evaluating 'a.b.x')`.
+ * `(reading 'x')` and WebKit's `(evaluating 'a.b.x')`, including WebKit's
+ * assignment form `(evaluating 'a.b.x = undefined')` — which is how Brave's
+ * injected wallet script (`window.ethereum.selectedAddress = undefined`)
+ * reports itself.
  */
 const INJECTED_SCRIPT_PROPERTY = new RegExp(
-  `\\((?:reading '|evaluating '(?:[\\w$]+\\.)*)(?:${INJECTED_SCRIPT_PROPERTIES.join('|')})'\\)`
+  `\\((?:reading '|evaluating '(?:[\\w$]+\\.)*)(?:${INJECTED_SCRIPT_PROPERTIES.join('|')})(?: = [^']*)?'\\)`
 )
 
 /**
@@ -172,7 +175,11 @@ export function createBeforeSend(appEnv: string) {
       // an object it expected to exist, and appears nowhere in our source or
       // our dependencies: `standardSelectors` is Brave iOS's cosmetic-filter
       // script (7 events, one visitor, 22 seconds, its only frame on the page
-      // URL itself with no chunk), and `waitForRepaint` arrived with a single
+      // URL itself with no chunk), `selectedAddress` is Brave's injected
+      // wallet assigning `window.ethereum.selectedAddress` before the provider
+      // exists (4 events from one new user's first two pages on 2026-10-06,
+      // its frame `global code` at line 1 of the page URL), and
+      // `waitForRepaint` arrived with a single
       // frame that had no source URL or chunk id at all, which is what code
       // evaluated by an extension looks like. No line of ours can act on
       // either, yet capture_unhandled_errors filed each as an issue.
