@@ -53,9 +53,9 @@ class InternalRefusal(RuntimeError):
         self.payload = payload
 
 
-def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
+def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str, Any]:
     """POST to a Next.js internal endpoint and return the JSON response."""
-    resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=30)
+    resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=timeout)
     try:
         data = resp.json()
     except Exception:
@@ -75,6 +75,16 @@ def _call(url: str, payload: dict[str, Any]) -> dict[str, Any]:
         error_msg = error_value or f"Status {resp.status_code}"
         raise RuntimeError(error_msg)
     return data
+
+
+def notify_signup(user_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Ask Next.js to send the admin "New User Signup" email for an MCP-first account.
+
+    Short timeout: it runs inside the OAuth token exchange, which the AI client
+    is waiting on. The caller treats any failure as best-effort.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/signup-notification"
+    return _call(url, payload, timeout=10)
 
 
 def get_post_quota(user_id: str) -> dict[str, Any]:

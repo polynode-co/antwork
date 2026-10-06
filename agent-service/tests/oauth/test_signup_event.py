@@ -64,6 +64,14 @@ def harness(monkeypatch):
 
     monkeypatch.setattr(router.analytics, "capture", _capture)
 
+    # The admin email request. Stubbed so no test makes a real HTTP call, and
+    # recorded so the tests below can pin when it is sent.
+    notified: list[tuple] = []
+    monkeypatch.setattr(
+        router.nextjs_client, "notify_signup", lambda uid, payload: notified.append((uid, payload))
+    )
+    monkeypatch.notified = notified
+
     body = router.TokenRequest(
         grant_type="authorization_code",
         code="the-code",
@@ -216,3 +224,49 @@ class TestWorkspaceProvisioning:
         assert result["access_token"] == "access-token"
         _, props, _ = next(c for c in captured if c[0] == events.AI_CLIENT_CONNECTED)
         assert props["workspace_status"] == "error"
+
+
+class TestMcpFirstSignupNotification:
+    """The admin "New User Signup" email, for accounts born at the consent screen.
+
+    The web route only sends it when it claims the signup, and since both
+    surfaces share one claim, an MCP-first account was always claimed here first
+    — so none of them was ever announced.
+    """
+
+    def test_requests_the_email_once_for_a_new_mcp_first_account(self, harness):
+        body, _, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(router, "claim_signup_event", lambda uid: {"email": "new@user.com", "displayName": "New"})
+
+        router._handle_authorization_code(body)
+
+        assert len(mp.notified) == 1
+        uid, payload = mp.notified[0]
+        assert uid == "mcp-user"
+        assert payload["email"] == "new@user.com"
+        assert payload["clientName"] == "Claude"
+        assert payload["method"] == "google"
+
+    def test_no_email_when_the_signup_was_already_claimed(self, harness):
+        body, _, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(router, "claim_signup_event", lambda uid: None)
+
+        router._handle_authorization_code(body)
+
+        assert mp.notified == []
+
+    def test_a_failed_email_does_not_fail_the_token_exchange(self, harness):
+        body, _, mp = harness
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(router, "claim_signup_event", lambda uid: {"email": "a@b.com", "displayName": "A"})
+
+        def _boom(uid, payload):
+            raise RuntimeError("resend down")
+
+        mp.setattr(router.nextjs_client, "notify_signup", _boom)
+
+        result = router._handle_authorization_code(body)
+
+        assert result["access_token"] == "access-token"

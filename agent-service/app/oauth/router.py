@@ -24,6 +24,7 @@ from app.firestore.users import (
     ensure_user_profile,
     get_user_identity,
 )
+from app.mcp import nextjs_client
 from app.oauth.jwt_utils import ACCESS_TOKEN_TTL, create_access_token
 from app.oauth.provisioning import ensure_default_workspace
 from app.oauth.storage import (
@@ -438,6 +439,24 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     "signup_surface": "mcp",
                 },
             )
+            # The admin "New User Signup" email. The web route sends it only when
+            # it claims the signup, and this claim got there first, so every MCP-first account
+            # went unannounced. Once per account, behind the same claim. Best-effort:
+            # an email must never fail the token exchange the client waits on.
+            try:
+                nextjs_client.notify_signup(
+                    user_id,
+                    {
+                        "email": claim["email"],
+                        "displayName": claim["displayName"],
+                        "method": method,
+                        "clientName": client_name,
+                    },
+                )
+            except Exception:
+                # error-reporting: log-only — an internal heads-up to ourselves;
+                # the signup itself is already captured above.
+                logger.warning("[oauth] signup notification failed", exc_info=True)
 
     # Step 2 of activation, and the single event this product most needed.
     # Everything before it (consent screen, OAuth redirect) is measurable from
