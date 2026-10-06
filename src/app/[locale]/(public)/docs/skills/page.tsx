@@ -17,6 +17,7 @@ import {
   Pre,
   ToolTable,
 } from '@/components/docs/docs-page-layout'
+import { ANTWORK_CLAUDE_AI_SKILL_URL } from '@/lib/mcp-setup-prompt'
 
 /**
  * The open-source agent skills, inside the docs section.
@@ -107,9 +108,21 @@ export default async function SkillsDocsPage({
       title: c.install.title,
       content: (
         <>
+          <Sub>Claude Code</Sub>
           <P>{c.install.body}</P>
           <Pre>{c.install.code}</Pre>
           <P>{c.install.note}</P>
+          <Sub>claude.ai</Sub>
+          <P>{c.install.claudeAiBody}</P>
+          <P>
+            <a
+              href={ANTWORK_CLAUDE_AI_SKILL_URL}
+              className="text-flame underline hover:no-underline"
+            >
+              {c.install.claudeAiLink}
+            </a>
+          </P>
+          <P>{c.install.claudeAiNote}</P>
         </>
       ),
     },
@@ -170,12 +183,12 @@ const META = {
   en: {
     title: 'Antwork agent skills — open source on GitHub | Antwork',
     description:
-      'MIT-licensed Claude Code plugin and agent skills that teach your AI to draft, schedule and publish social posts through Antwork. One install wires up the MCP server too.',
+      'MIT-licensed agent skills for Antwork: content calendars, repurposing, campaigns, analytics reports and a scored social audit. A Claude Code plugin, or one upload on claude.ai.',
   },
   es: {
     title: 'Skills de Antwork para agentes — código abierto en GitHub | Antwork',
     description:
-      'Plugin de Claude Code y skills con licencia MIT que enseñan a tu IA a redactar, programar y publicar posts a través de Antwork. Una instalación conecta también el servidor MCP.',
+      'Skills con licencia MIT para Antwork: calendarios de contenido, reutilización, campañas, informes de analítica y una auditoría puntuada. Plugin de Claude Code o una sola subida en claude.ai.',
   },
 };
 
@@ -195,15 +208,20 @@ const CONTENT = {
     },
     ctaTitle: 'The skills are free. So is getting started.',
     ctaBody:
-      'Install the plugin, approve one consent screen, and your assistant can draft, schedule and publish for you.',
+      'Connect Antwork, add the skills, and ask your assistant to plan next week or audit your accounts.',
     subtitle:
-      'Antwork is an MCP server, so any AI can already call it. The skills are the missing half: they teach your assistant the right tool order, the draft-then-publish two-step, and the per-platform limits — so the post ships correctly the first time.',
+      'Antwork is an MCP server, so any AI can already draft, schedule and publish through it: the server explains those steps itself. The skills add the multi-step work on top: a content calendar planned around what is already scheduled, one piece repurposed for every platform, a campaign arc, ideas grounded in what performed, an analytics report, and a scored audit.',
     ctaRepo: 'View on GitHub',
     ctaDocs: 'Connect your AI',
     install: {
       title: 'Install',
       body:
         'The repo is also a Claude Code plugin marketplace. Installing the plugin connects the Antwork MCP server and loads every skill and agent in one step.',
+      claudeAiBody:
+        'claude.ai has no plugins, so the same skills come as one ZIP. In claude.ai, open Settings, find Skills, and upload it.',
+      claudeAiLink: 'Download the claude.ai skill (ZIP)',
+      claudeAiNote:
+        'You still connect Antwork as a connector. The ZIP is rebuilt from the GitHub repo on every change, so this link always serves the current version. On claude.ai the audit runs its five dimensions one after another instead of in parallel.',
       code: `/plugin marketplace add iker-gonzalez/antwork-skills
 /plugin install antwork-skills@antwork`,
       note:
@@ -215,12 +233,12 @@ const CONTENT = {
         {
           name: 'antwork',
           description:
-            'The orchestrator. Routes /antwork <command> to whichever skill fits what you asked for.',
+            'The router. Sends /antwork <command>, or a plain request, to whichever skill fits.',
         },
         {
-          name: 'antwork-poster · antwork-calendar · antwork-campaign',
+          name: 'antwork-calendar · antwork-campaign',
           description:
-            'Drafting, batch scheduling across a week or month, and multi-post launch sequences.',
+            'Batch scheduling across a week or month around what is already booked, and multi-post launch sequences.',
         },
         {
           name: 'antwork-voice · antwork-ideas · antwork-repurpose',
@@ -233,14 +251,9 @@ const CONTENT = {
             'Performance reporting, and a five-dimension audit that scores engagement, voice consistency, cadence, content quality and platform coverage.',
         },
         {
-          name: 'antwork-setup · antwork-media · antwork-engage',
-          description:
-            'Connecting accounts and fixing broken ones, attaching images and video, and replying or retrying failed posts.',
-        },
-        {
           name: '5 audit subagents + 5 templates',
           description:
-            'The audit runs as parallel read-only agents, each owning one dimension, with markdown templates for the reports they produce.',
+            'In Claude Code the audit runs as parallel read-only agents, each owning one dimension, with markdown templates for the reports they produce.',
         },
       ],
     },
@@ -255,12 +268,17 @@ const CONTENT = {
         {
           question: 'Which assistants can use this?',
           answer:
-            'The plugin is Claude Code specific. The underlying MCP server works with Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf and Gemini CLI — each has its own setup page in the docs.',
+            'Claude Code through the plugin, and claude.ai through the ZIP. The underlying MCP server works with Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf and Gemini CLI, each with its own setup page in the docs.',
         },
         {
           question: 'Is Antwork itself open source?',
           answer:
             'Not today. The skills, the agents and the plugin are MIT-licensed and public. The hosted product is not, and there is no self-hostable build.',
+        },
+        {
+          question: 'Do I need the skills to post?',
+          answer:
+            'No. Drafting, scheduling, publishing and media work through the connector alone, which tells your assistant how. The skills are for the bigger jobs: planning, campaigns, reports and audits.',
         },
         {
           question: 'Can I contribute a skill?',
@@ -282,16 +300,21 @@ const CONTENT = {
     },
     ctaTitle: 'Las skills son gratis. Empezar también.',
     ctaBody:
-      'Instala el plugin, aprueba una pantalla de consentimiento, y tu asistente puede redactar, programar y publicar por ti.',
+      'Conecta Antwork, añade las skills y pide a tu asistente que planifique la semana o audite tus cuentas.',
     title: 'Skills de Antwork para agentes',
     subtitle:
-      'Antwork es un servidor MCP, así que cualquier IA puede llamarlo. Las skills son la otra mitad: le enseñan a tu asistente el orden correcto de herramientas, el paso doble de borrador y publicación, y los límites de cada plataforma, para que el post salga bien a la primera.',
+      'Antwork es un servidor MCP, así que cualquier IA ya puede redactar, programar y publicar con él: el propio servidor explica esos pasos. Las skills añaden el trabajo de varios pasos: un calendario de contenido planificado alrededor de lo que ya está programado, un contenido adaptado a cada plataforma, el arco de una campaña, ideas basadas en lo que funcionó, un informe de analítica y una auditoría puntuada.',
     ctaRepo: 'Ver en GitHub',
     ctaDocs: 'Conecta tu IA',
     install: {
       title: 'Instalación',
       body:
         'El repositorio es además un marketplace de plugins de Claude Code. Instalar el plugin conecta el servidor MCP de Antwork y carga todas las skills y agentes de una vez.',
+      claudeAiBody:
+        'claude.ai no tiene plugins, así que las mismas skills vienen en un ZIP. En claude.ai, abre Ajustes, busca Skills y súbelo.',
+      claudeAiLink: 'Descargar la skill para claude.ai (ZIP)',
+      claudeAiNote:
+        'Antwork se sigue conectando como conector. El ZIP se regenera desde el repositorio de GitHub con cada cambio, así que este enlace sirve siempre la versión actual. En claude.ai la auditoría recorre sus cinco dimensiones una tras otra en lugar de en paralelo.',
       code: `/plugin marketplace add iker-gonzalez/antwork-skills
 /plugin install antwork-skills@antwork`,
       note:
@@ -303,12 +326,12 @@ const CONTENT = {
         {
           name: 'antwork',
           description:
-            'El orquestador. Dirige /antwork <comando> a la skill que corresponda a lo que has pedido.',
+            'El enrutador. Dirige /antwork <comando>, o una petición normal, a la skill que corresponda.',
         },
         {
-          name: 'antwork-poster · antwork-calendar · antwork-campaign',
+          name: 'antwork-calendar · antwork-campaign',
           description:
-            'Redacción, programación por lotes de una semana o un mes, y secuencias de lanzamiento con varios posts.',
+            'Programación por lotes de una semana o un mes alrededor de lo ya reservado, y secuencias de lanzamiento con varios posts.',
         },
         {
           name: 'antwork-voice · antwork-ideas · antwork-repurpose',
@@ -321,14 +344,9 @@ const CONTENT = {
             'Informes de rendimiento y una auditoría de cinco dimensiones que puntúa engagement, consistencia de voz, cadencia, calidad del contenido y cobertura de plataformas.',
         },
         {
-          name: 'antwork-setup · antwork-media · antwork-engage',
-          description:
-            'Conectar cuentas y arreglar las que fallan, adjuntar imágenes y vídeo, y responder o reintentar posts fallidos.',
-        },
-        {
           name: '5 subagentes de auditoría + 5 plantillas',
           description:
-            'La auditoría se ejecuta como agentes paralelos de solo lectura, cada uno con una dimensión, con plantillas markdown para los informes que producen.',
+            'En Claude Code la auditoría se ejecuta como agentes paralelos de solo lectura, cada uno con una dimensión, con plantillas markdown para los informes que producen.',
         },
       ],
     },
@@ -343,12 +361,17 @@ const CONTENT = {
         {
           question: '¿Qué asistentes pueden usarlo?',
           answer:
-            'El plugin es específico de Claude Code. El servidor MCP funciona con Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf y Gemini CLI: cada uno tiene su propia página de configuración en la documentación.',
+            'Claude Code con el plugin, y claude.ai con el ZIP. El servidor MCP funciona con Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf y Gemini CLI, cada uno con su propia página de configuración en la documentación.',
         },
         {
           question: '¿Antwork es de código abierto?',
           answer:
             'Hoy no. Las skills, los agentes y el plugin son públicos y con licencia MIT. El producto alojado no lo es, y no existe una versión autoalojable.',
+        },
+        {
+          question: '¿Necesito las skills para publicar?',
+          answer:
+            'No. Redactar, programar, publicar y adjuntar contenido funciona solo con el conector, que le explica a tu asistente cómo hacerlo. Las skills son para los trabajos grandes: planificación, campañas, informes y auditorías.',
         },
         {
           question: '¿Puedo contribuir una skill?',

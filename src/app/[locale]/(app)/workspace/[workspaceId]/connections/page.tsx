@@ -15,6 +15,7 @@ import { SetupStatus } from '@/components/connections/setup-status'
 import { ActivationChecklist, useActivationChecklist } from '@/components/connections/activation-checklist'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
+import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import {
@@ -145,6 +146,9 @@ export default function ConnectionsPage() {
   // client the user has said is never coming.
   const connectedClients = useConnectedClientsPolling('authenticated', !aiOptedOut)
   const aiConnected = (connectedClients?.length ?? 0) > 0
+  // claude.ai and Claude Desktop register as exactly "Claude"; Claude Code is
+  // "Claude Code (<server>)" and gets its skills from the plugin instead.
+  const claudeConnected = connectedClients?.some((c) => c.clientName === 'Claude') ?? false
 
   // The AI step is satisfied either way. Connecting a client is the happy path;
   // saying you will not use one is a deliberate, durable answer to the same
@@ -378,6 +382,7 @@ export default function ConnectionsPage() {
             step={1}
             title={t('ai.title')}
             description={t('ai.body')}
+            footer={claudeConnected ? <ClaudeSkillStrip /> : undefined}
             status={
               <StepPill
                 icon={aiSettled ? Check : Loader}

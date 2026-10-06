@@ -8531,6 +8531,12 @@
       "acrossWorkspaces": "Contadas en todos tus {count} espacios de trabajo.",
       "prorated": "Se prorratea el día que la añades. Desconéctala y se descuenta igual de rápido.",
       "add": "Añadir otra cuenta"
+    },
+    "claudeSkill": {
+      "title": "Añade la skill de Antwork a Claude",
+      "body": "Planifica un calendario de contenido, una campaña o un informe de analítica, y audita tus cuentas. Un ZIP que subes una vez en los ajustes de claude.ai.",
+      "howTo": "Cómo instalarla",
+      "download": "Descargar skill"
     }
   },
   "workspace": {

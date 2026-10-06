@@ -121,6 +121,12 @@ export const EVENTS = {
   // rename the event. Symmetric with `account_paywall_reached`: step zero of
   // its funnel, fired before the user has committed to anything.
   SOCIAL_PICKER_REACHED: 'social_picker_reached',
+  // The claude.ai skill ZIP, downloaded from Connections. (/docs/skills links
+  // it too, from a server component; $autocapture has that click.)
+  // GitHub counts the asset's downloads too, but cannot say who: this is the
+  // half that joins a download to a person, so "did skill users post more"
+  // has an answer.
+  CLAUDE_SKILL_DOWNLOADED: 'claude_skill_downloaded',
   SOCIAL_CONNECT_STARTED: 'social_connect_started',
   // Emitted by the OAuth callback that writes the account, NOT the browser.
   // It used to fire from whichever page the browser happened to land on, and

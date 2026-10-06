@@ -249,6 +249,10 @@ export const activation = {
     trackEvent(EVENTS.SOCIAL_PICKER_REACHED, { source })
   },
 
+  claudeSkillDownloaded: (surface: 'connections') => {
+    trackEvent(EVENTS.CLAUDE_SKILL_DOWNLOADED, { surface })
+  },
+
   // The MCP install handoff. `method` is the InstallMethod kind — `deeplink`,
   // `deeplink-copy`, `command`, `paste-url`, `paste-config` — so the funnel can
   // tell a one-click path from a copy-and-paste-into-someone-else's-settings

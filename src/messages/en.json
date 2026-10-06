@@ -8531,6 +8531,12 @@
       "acrossWorkspaces": "Counted across all {count} of your workspaces.",
       "prorated": "Prorated the day you add it. Disconnect and it comes straight back off.",
       "add": "Add another account"
+    },
+    "claudeSkill": {
+      "title": "Add the Antwork skill to Claude",
+      "body": "Plans a content calendar, a campaign or an analytics report, and audits your accounts. One ZIP, uploaded once in claude.ai settings.",
+      "howTo": "How to install",
+      "download": "Download skill"
     }
   },
   "workspace": {

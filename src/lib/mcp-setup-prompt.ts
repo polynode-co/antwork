@@ -27,6 +27,14 @@ export const ANTWORK_PLUGIN_MARKETPLACE = 'iker-gonzalez/antwork-skills'
 export const ANTWORK_PLUGIN_ID = 'antwork-skills@antwork'
 
 /**
+ * The same skills packaged as one claude.ai upload. A rolling release asset in
+ * antwork-skills, rebuilt from that repo's `main` by its `claude-ai-skill`
+ * workflow, so this URL never changes. GitHub counts its downloads.
+ */
+export const ANTWORK_CLAUDE_AI_SKILL_URL =
+  'https://github.com/iker-gonzalez/antwork-skills/releases/download/claude-ai-skill/antwork-claude-ai-skill.zip'
+
+/**
  * The two reads the prompt asks for as proof of life. Both are free, neither
  * writes, and between them they prove the three separate things a connection
  * can fail at: the server answers, OAuth completed, and the account has a
