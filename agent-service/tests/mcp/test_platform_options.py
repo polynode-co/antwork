@@ -271,15 +271,14 @@ class TestTikTokCardTools:
 
     def test_choice_is_stored_and_unset_flags_are_cleared(self):
         result, writes = self._set(
-            privacy_level="PUBLIC_TO_EVERYONE", allow_comments=True, allow_duet=False,
-            ai_generated=True, from_ui_bridge=True,
+            privacy_level="PUBLIC_TO_EVERYONE", allow_comments=True, ai_generated=True,
+            from_ui_bridge=True,
         )
         assert result["success"] is True
         assert writes[0]["platform_metadata_patch"] == {
             "acc-tt": {
                 "privacyLevel": "PUBLIC_TO_EVERYONE",
                 "allowComments": True,
-                "allowDuet": False,
                 "brandedContent": None,
                 "brandOrganic": None,
                 "aiGenerated": True,
@@ -287,11 +286,10 @@ class TestTikTokCardTools:
         }
 
     def test_an_interaction_the_creator_switched_off_is_refused(self):
-        result, writes = self._set(
-            privacy_level="PUBLIC_TO_EVERYONE", allow_stitch=True, from_ui_bridge=True
+        checked = platform_options.normalize_tiktok(
+            CREATOR, {"privacyLevel": "PUBLIC_TO_EVERYONE", "allowStitch": True}
         )
-        assert result["error"] == "This TikTok account has Stitch turned off."
-        assert writes == []
+        assert checked["error"] == "This TikTok account has Stitch turned off."
 
     def test_settings_lookup_needs_the_bridge_marker(self):
         result = asyncio.run(server.get_post_settings(post_id="p1"))

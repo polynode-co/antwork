@@ -1428,8 +1428,9 @@ export function mountPostCard(
     // and greyed out when the creator switched one off in TikTok.
     const interactions = [
       { key: "allowComments", label: "comments", off: info.commentDisabled === true },
-      { key: "allowDuet", label: "Duet", off: info.duetDisabled === true },
-      { key: "allowStitch", label: "Stitch", off: info.stitchDisabled === true },
+      // Duet and Stitch rows wait on `set_tiktok_post_options` accepting them,
+      // a tool-schema change held back for now.
+      // Until then they publish off, which is TikTok's required default.
     ] as const;
     for (const item of interactions) {
       host.appendChild(
@@ -1466,8 +1467,6 @@ export function mountPostCard(
         void saveSettings("set_tiktok_post_options", {
           privacy_level: draft.privacyLevel,
           allow_comments: info.commentDisabled ? false : draft.allowComments === true,
-          allow_duet: info.duetDisabled ? false : draft.allowDuet === true,
-          allow_stitch: info.stitchDisabled ? false : draft.allowStitch === true,
           branded_content: draft.brandedContent === true,
           brand_organic: draft.brandOrganic === true,
           ai_generated: draft.aiGenerated === true,

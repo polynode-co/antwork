@@ -3709,8 +3709,6 @@ async def set_tiktok_post_options(
     post_id: str,
     privacy_level: str,
     allow_comments: bool | None = None,
-    allow_duet: bool | None = None,
-    allow_stitch: bool | None = None,
     branded_content: bool = False,
     brand_organic: bool = False,
     ai_generated: bool = False,
@@ -3728,8 +3726,6 @@ async def set_tiktok_post_options(
         post_id: The TikTok post.
         privacy_level: One of the creator's `privacyLevelOptions`.
         allow_comments: Whether viewers may comment.
-        allow_duet: Whether viewers may Duet the video.
-        allow_stitch: Whether viewers may Stitch the video.
         branded_content: The video promotes a third party.
         brand_organic: The video promotes the creator's own business.
         ai_generated: The video is AI-generated content.
@@ -3769,8 +3765,6 @@ async def set_tiktok_post_options(
         {
             "privacyLevel": privacy_level,
             "allowComments": allow_comments,
-            "allowDuet": allow_duet,
-            "allowStitch": allow_stitch,
             "brandedContent": branded_content,
             "brandOrganic": brand_organic,
             "aiGenerated": ai_generated,
