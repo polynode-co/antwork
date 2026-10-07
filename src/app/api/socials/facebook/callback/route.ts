@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -73,10 +74,10 @@ export async function GET(request: NextRequest) {
       let stateUserId: string | undefined;
       try {
         if (state) {
-          const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-          workspaceId = decoded.workspaceId || '';
-          isOnboarding = decoded.onboarding || false;
-          stateUserId = decoded.userId || undefined;
+          const decoded = verifyConnectState<{ workspaceId?: string; onboarding?: boolean; userId?: string }>(state);
+          workspaceId = decoded?.workspaceId || '';
+          isOnboarding = decoded?.onboarding || false;
+          stateUserId = decoded?.userId || undefined;
         }
       } catch (err) {
         // error-reporting: log-only — the state blob is only read to pick a nicer
@@ -134,13 +135,18 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get workspaceId and userId
-    const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-    const { workspaceId, userId } = stateData;
-
-    if (!workspaceId || !userId) {
+    // Signed state we minted in /connect; forged or expired is refused here.
+    const stateData = verifyConnectState<{
+      workspaceId: string;
+      userId: string;
+      onboarding?: boolean;
+      businessAccess?: boolean;
+      reauthAccountId?: string;
+    }>(state);
+    if (!stateData || !stateData.workspaceId || !stateData.userId) {
       throw new Error('Invalid state data');
     }
+    const { workspaceId, userId } = stateData;
 
     const clientId = process.env.FACEBOOK_CLIENT_ID;
     const clientSecret = process.env.FACEBOOK_CLIENT_SECRET;
@@ -537,10 +543,10 @@ export async function GET(request: NextRequest) {
     let stateUserId: string | undefined;
     try {
       if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-        isOnboarding = decoded.onboarding || false;
-        stateUserId = decoded.userId || undefined;
+        const decoded = verifyConnectState<{ workspaceId?: string; onboarding?: boolean; userId?: string }>(state);
+        workspaceId = decoded?.workspaceId || '';
+        isOnboarding = decoded?.onboarding || false;
+        stateUserId = decoded?.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer

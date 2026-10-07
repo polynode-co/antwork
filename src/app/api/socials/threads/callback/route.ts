@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
@@ -85,15 +86,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${process.env.APP_URL}/home?error=threads_auth_invalid`);
     }
 
-    // Decode and validate state
-    let stateData;
-    try {
-      stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-    } catch (error) {
-      // error-reporting: log-only — the `state` blob is round-tripped through
-      // the provider and back, so a malformed one is tampering or a stale tab,
-      // not our code. The redirect below tells the user to retry.
-      console.error('Invalid state parameter:', error);
+    // Signed state we minted in /connect; forged or expired is refused before
+    // any token exchange or account write.
+    const stateData = verifyConnectState<{
+      userId: string;
+      workspaceId: string;
+      onboarding?: boolean;
+      reauthAccountId?: string;
+    }>(state);
+    if (!stateData || !stateData.userId || !stateData.workspaceId) {
       return NextResponse.redirect(`${process.env.APP_URL}/home?error=threads_auth_invalid`);
     }
 
@@ -177,9 +178,9 @@ export async function GET(request: NextRequest) {
       let payWorkspaceId = '';
       try {
         if (state) {
-          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
-          payUserId = decoded.userId || '';
-          payWorkspaceId = decoded.workspaceId || '';
+          const decoded = verifyConnectState<{ userId?: string; workspaceId?: string }>(state);
+          payUserId = decoded?.userId || '';
+          payWorkspaceId = decoded?.workspaceId || '';
         }
       } catch {
         // error-reporting: log-only — state is only read to pick the redirect
@@ -203,9 +204,9 @@ export async function GET(request: NextRequest) {
       let limitWorkspaceId = '';
       try {
         if (state) {
-          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
-          limitUserId = decoded.userId || '';
-          limitWorkspaceId = decoded.workspaceId || '';
+          const decoded = verifyConnectState<{ userId?: string; workspaceId?: string }>(state);
+          limitUserId = decoded?.userId || '';
+          limitWorkspaceId = decoded?.workspaceId || '';
         }
       } catch {
         // error-reporting: log-only — state is only read to pick a nicer redirect
@@ -230,9 +231,9 @@ export async function GET(request: NextRequest) {
     let catchUserId: string | undefined;
     try {
       if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
-        workspaceId = decoded.workspaceId || '';
-        catchUserId = decoded.userId || undefined;
+        const decoded = verifyConnectState<{ workspaceId?: string; userId?: string }>(state);
+        workspaceId = decoded?.workspaceId || '';
+        catchUserId = decoded?.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer

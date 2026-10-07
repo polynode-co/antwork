@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase-admin'
-import { verifyMcpConnectToken } from '@/lib/mcp-connect-token'
+import { resolveConnectPrincipal } from '@/lib/socials/connect-auth'
+import { signConnectState } from '@/lib/socials/oauth-state'
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics'
 
 function base64UrlEncode(buffer: ArrayBuffer): string {
@@ -16,16 +17,15 @@ async function generateCodeChallenge(verifier: string): Promise<string> {
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
-  const mcpClaims = verifyMcpConnectToken(searchParams.get('mcpToken'))
-  const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId')
-  const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId')
+  const auth = await resolveConnectPrincipal(searchParams);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  const { userId, workspaceId, surface } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true'
   const reauthenticate = searchParams.get('reauthenticate') === 'true'
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null
 
-  if (!workspaceId || !userId) {
-    return NextResponse.json({ error: 'Missing workspaceId or userId' }, { status: 400 })
-  }
 
   // Check account limit during onboarding (5 accounts max)
   if (onboarding) {
@@ -62,13 +62,16 @@ export async function GET(request: NextRequest) {
   const codeChallenge = await generateCodeChallenge(codeVerifier)
 
   // Pack state with workspaceId, userId, onboarding flag, and code_verifier
-  const state = Buffer.from(JSON.stringify({
+  const state = signConnectState({
     workspaceId,
     userId,
     v: codeVerifier,
     onboarding,
     reauthAccountId,
-  })).toString('base64url')
+  })
+  if (!state) {
+    return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
+  }
 
   const scope = [
     'tweet.read',
@@ -95,7 +98,7 @@ export async function GET(request: NextRequest) {
     workspaceId,
     platform: 'x',
     isReconnect: reauthenticate,
-    surface: mcpClaims ? 'mcp' : 'web',
+    surface,
   })
 
   return NextResponse.redirect(authUrl)

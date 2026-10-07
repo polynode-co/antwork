@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
-import { verifyIdToken, getAdminDb } from '@/lib/firebase-admin';
-import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { resolveConnectPrincipal } from '@/lib/socials/connect-auth';
+import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 
 export const dynamic = 'force-dynamic';
@@ -13,40 +14,14 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const token = searchParams.get('token');
-    const mcpClaims = verifyMcpConnectToken(searchParams.get('mcpToken'));
-
-    // MCP-initiated flow: trust the verified HMAC claims and skip the
-    // Firebase ID-token check (the MCP server is the auth authority here).
-    // Web flow: keep the existing Firebase ID-token requirement intact.
-    const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
-    const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
+    const auth = await resolveConnectPrincipal(searchParams);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    const { userId, workspaceId, surface } = auth.principal;
     const onboarding = searchParams.get('onboarding') === 'true';
     const reauthenticate = searchParams.get('reauthenticate') === 'true';
     const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
-
-    if (!workspaceId || !userId) {
-      return NextResponse.json(
-        { error: 'Missing required parameters: workspaceId and userId are required' },
-        { status: 400 }
-      );
-    }
-
-    if (!mcpClaims) {
-      if (!token) {
-        return NextResponse.json(
-          { error: 'Missing required parameter: token' },
-          { status: 400 }
-        );
-      }
-      const decodedToken = await verifyIdToken(token);
-      if (decodedToken.uid !== userId) {
-        return NextResponse.json(
-          { error: 'User ID mismatch' },
-          { status: 401 }
-        );
-      }
-    }
 
     // Check account limit during onboarding (5 accounts max)
     if (onboarding) {
@@ -88,13 +63,16 @@ export async function GET(request: NextRequest) {
       'threads_manage_insights'
     ].join(',');
 
-    const state = Buffer.from(JSON.stringify({
+    const state = signConnectState({
       userId: userId,
       workspaceId: workspaceId,
       timestamp: Date.now(),
       onboarding,
       reauthAccountId,
-    })).toString('base64');
+    });
+    if (!state) {
+      return NextResponse.json({ error: 'Server not configured' }, { status: 500 });
+    }
 
     const authUrl = new URL('https://www.threads.net/oauth/authorize');
     authUrl.searchParams.set('client_id', threadsClientId);
@@ -113,7 +91,7 @@ export async function GET(request: NextRequest) {
       workspaceId,
       platform: 'threads',
       isReconnect: reauthenticate,
-      surface: mcpClaims ? 'mcp' : 'web',
+      surface,
     });
 
     return NextResponse.redirect(authUrl.toString());

@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
+import { resolveConnectPrincipal } from '@/lib/socials/connect-auth';
+import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const mcpClaims = verifyMcpConnectToken(searchParams.get('mcpToken'));
-  const workspaceId = mcpClaims ? mcpClaims.wid : searchParams.get('workspaceId');
-  const userId = mcpClaims ? mcpClaims.uid : searchParams.get('userId');
+  const auth = await resolveConnectPrincipal(searchParams);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  const { userId, workspaceId, surface } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true';
   // Reauth context — see linkedin/connect/route.ts for the rationale.
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
@@ -17,12 +20,6 @@ export async function GET(request: NextRequest) {
   // login. See src/lib/socials/switch-account.ts.
   const switchAccount = searchParams.get('switchAccount') === 'true';
 
-  if (!workspaceId || !userId) {
-    return NextResponse.json(
-      { error: 'Missing workspaceId or userId' },
-      { status: 400 }
-    );
-  }
 
   // Check account limit during onboarding (5 accounts max)
   if (onboarding) {
@@ -63,13 +60,16 @@ export async function GET(request: NextRequest) {
   // `businessAccess` rides along so the callback can tell "no pages, and we
   // never asked for business access" (escalate) from "no pages even with it"
   // (the user really has no page).
-  const state = Buffer.from(JSON.stringify({
+  const state = signConnectState({
     workspaceId,
     userId,
     onboarding,
     reauthAccountId,
     businessAccess,
-  })).toString('base64');
+  })
+  if (!state) {
+    return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
+  }
 
   // Facebook permissions for page management
   // pages_show_list: Required to retrieve pages via /me/accounts endpoint
@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
     workspaceId,
     platform: 'facebook',
     isReconnect: reauthenticate,
-    surface: mcpClaims ? 'mcp' : 'web',
+    surface,
     switchAccount,
   });
 

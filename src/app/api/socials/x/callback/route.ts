@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { verifyConnectState } from '@/lib/socials/oauth-state'
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin'
@@ -34,12 +35,17 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const stateData = JSON.parse(Buffer.from(state, 'base64').toString('utf-8')) as {
+    // Signed state we minted in /connect; a forged or expired one is refused
+    // before any token exchange or account write.
+    const stateData = verifyConnectState<{
       workspaceId: string
       userId: string
       v: string
       onboarding?: boolean
       reauthAccountId?: string
+    }>(state)
+    if (!stateData || !stateData.workspaceId || !stateData.userId || !stateData.v) {
+      return NextResponse.redirect(`${process.env.APP_URL}/home?error=invalid_state`)
     }
     const { workspaceId, userId, v: codeVerifier } = stateData
 

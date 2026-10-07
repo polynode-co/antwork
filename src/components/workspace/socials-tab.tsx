@@ -670,8 +670,12 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
       if (data.redirectUrl) {
         toast.success(tToasts('reauthRedirecting', { platform }), { id: `reauth-${accountId}` });
+        // The connect route now authenticates the initiator, so carry the ID
+        // token the same way handleConnect does (a server redirect cannot).
+        const reauthUrl = new URL(data.redirectUrl);
+        reauthUrl.searchParams.set('token', token);
         markConnectStarted(platform);
-        window.location.href = data.redirectUrl;
+        window.location.href = reauthUrl.toString();
       } else {
         throw new Error('No redirect URL provided');
       }
@@ -709,10 +713,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       url.searchParams.set('switchAccount', 'true');
     }
 
-    if (platform === 'threads') {
-      const token = await user.getIdToken();
-      url.searchParams.set('token', token);
-    }
+    // Every connect route now authenticates the initiator with a Firebase ID
+    // token (not just Threads), so the server never trusts the query-string
+    // userId. Attach it for all platforms.
+    const token = await user.getIdToken();
+    url.searchParams.set('token', token);
 
     markConnectStarted(platform);
     window.location.href = url.toString();

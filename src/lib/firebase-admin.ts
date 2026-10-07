@@ -65,9 +65,9 @@ export function getAdminStorage() {
 /**
  * Verify Firebase ID token
  */
-export async function verifyIdToken(token: string) {
+export async function verifyIdToken(token: string, checkRevoked = false) {
   initializeAdmin();
-  return await getAuth().verifyIdToken(token);
+  return await getAuth().verifyIdToken(token, checkRevoked);
 }
 
 /**

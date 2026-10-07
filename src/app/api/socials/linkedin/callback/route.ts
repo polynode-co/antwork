@@ -1,4 +1,5 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
+import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -41,20 +42,21 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get workspaceId, userId, and onboarding flag
-    // URL decode first in case it's URL-encoded
-    const decodedState = decodeURIComponent(state);
-    const stateData = JSON.parse(
-      Buffer.from(decodedState, 'base64').toString('utf-8')
-    );
-    const { workspaceId, userId } = stateData;
-    
-    if (!workspaceId || !userId) {
-      console.error('Missing workspaceId or userId in state:', { workspaceId, userId });
+    // The state is the signed one we minted in /connect. A forged or expired
+    // one verifies to null and is refused here, before any account is written.
+    const stateData = verifyConnectState<{
+      workspaceId: string;
+      userId: string;
+      onboarding?: boolean;
+      reauthAccountId?: string;
+    }>(decodeURIComponent(state));
+
+    if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return NextResponse.redirect(
         `${process.env.APP_URL}/home?error=invalid_state`
       );
     }
+    const { workspaceId, userId } = stateData;
 
     // Exchange authorization code for access token
     const tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {

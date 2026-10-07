@@ -1,5 +1,6 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getPinterestApiBaseUrl } from '@/lib/platforms';
@@ -39,10 +40,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get workspaceId, userId, and onboarding flag
-    const stateData = JSON.parse(
-      Buffer.from(state, 'base64url').toString('utf-8')
-    );
+    // Signed state we minted in /connect; a forged or expired one is
+    // refused before any account is written.
+    const stateData = verifyConnectState<{ workspaceId: string; userId: string; onboarding?: boolean; reauthAccountId?: string }>(state);
+    if (!stateData || !stateData.workspaceId || !stateData.userId) {
+      return NextResponse.redirect(`${process.env.APP_URL}/home?error=invalid_state`);
+    }
     const { workspaceId, userId, onboarding } = stateData;
 
     const clientId = process.env.PINTEREST_CLIENT_ID;

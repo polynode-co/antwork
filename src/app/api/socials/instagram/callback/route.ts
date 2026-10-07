@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyConnectState } from '@/lib/socials/oauth-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
@@ -55,13 +56,17 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get workspaceId and userId
-    const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-    const { workspaceId, userId } = stateData;
-
-    if (!workspaceId || !userId) {
+    // Signed state we minted in /connect; forged or expired is refused here.
+    const stateData = verifyConnectState<{
+      workspaceId: string;
+      userId: string;
+      onboarding?: boolean;
+      reauthAccountId?: string;
+    }>(state);
+    if (!stateData || !stateData.workspaceId || !stateData.userId) {
       throw new Error('Invalid state data');
     }
+    const { workspaceId, userId } = stateData;
 
     // Use Instagram App credentials if configured, otherwise fall back to Facebook credentials
     const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
@@ -424,9 +429,9 @@ export async function GET(request: NextRequest) {
     let catchUserId: string | undefined;
     try {
       if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-        catchUserId = decoded.userId || undefined;
+        const decoded = verifyConnectState<{ workspaceId?: string; userId?: string }>(state);
+        workspaceId = decoded?.workspaceId || '';
+        catchUserId = decoded?.userId || undefined;
       }
     } catch (err) {
       // error-reporting: log-only — the state blob is only read to pick a nicer
