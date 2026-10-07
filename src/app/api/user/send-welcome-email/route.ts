@@ -4,6 +4,7 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { EmailService } from '@/services/email-service';
 import { captureSignUpOnce } from '@/lib/signup-event';
 import { normalizeAuthMethod } from '@/lib/auth-method';
+import { describeChannel, describeCountry, describeLanding, sanitizeSignupContext } from '@/lib/signup-acquisition';
 
 /**
  * The web half of "an account came into existence".
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { email, displayName, locale, providerId, surface } = await request.json();
+    const { email, displayName, locale, providerId, surface, context } = await request.json();
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
       // `Method: email` regardless of provider.
       signupMethod: normalizeAuthMethod(providerId),
       timestamp: new Date().toISOString(),
+      ...acquisitionLines(sanitizeSignupContext(context)),
     });
 
     return NextResponse.json({ success: true });
@@ -82,4 +84,12 @@ export async function POST(request: NextRequest) {
       body: { error: 'Failed to record signup' },
     });
   }
+}
+
+function acquisitionLines(ctx: ReturnType<typeof sanitizeSignupContext>) {
+  return {
+    channel: describeChannel(ctx),
+    landingPage: describeLanding(ctx) ?? 'Not captured',
+    country: describeCountry(ctx),
+  };
 }

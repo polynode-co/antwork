@@ -13,6 +13,10 @@ export interface NewUserNotificationData {
   userId: string;
   signupMethod: string;
   timestamp: string;
+  /** Where they came from, from `signup-acquisition.ts`. */
+  channel: string;
+  landingPage: string;
+  country: string;
 }
 
 export interface DataDeletionNotificationData {
@@ -107,6 +111,9 @@ export class EmailService {
           userId: data.userId,
           signupMethod: data.signupMethod,
           timestamp: data.timestamp,
+          channel: data.channel,
+          landingPage: data.landingPage,
+          country: data.country,
           currentYear: new Date().getFullYear().toString(),
         }),
       });

@@ -1,0 +1,115 @@
+import { TIME_ZONE_COUNTRY } from './time-zone-country.generated'
+
+/**
+ * Where a signup came from, for the admin "New User Signup" email.
+ *
+ * The browser sends this with the signup (see `readSignupContext` in
+ * `signup-context.ts`). The channel is PostHog's own first-touch record for
+ * the browser, so the email and the person in PostHog tell the same story.
+ *
+ * The country is read from the browser's time zone, not the IP: the load
+ * balancer adds no geo headers, and an IP lookup would mean a third-party
+ * call per signup. A time zone names where the device's clock is set, which
+ * a VPN does not change. The email says which it used.
+ *
+ * Everything here is client-supplied, so it is clamped and parsed, never
+ * trusted: it only ever lands in an email to ourselves, as plain text.
+ */
+export interface SignupContext {
+  referringDomain?: string
+  landingUrl?: string
+  utmSource?: string
+  utmMedium?: string
+  utmCampaign?: string
+  timeZone?: string
+}
+
+const MAX = 300
+
+function clean(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const v = value.replace(/[\r\n\t]+/g, ' ').trim().slice(0, MAX)
+  return v || undefined
+}
+
+export function sanitizeSignupContext(raw: unknown): SignupContext {
+  if (!raw || typeof raw !== 'object') return {}
+  const o = raw as Record<string, unknown>
+  return {
+    referringDomain: clean(o.referringDomain),
+    landingUrl: clean(o.landingUrl),
+    utmSource: clean(o.utmSource),
+    utmMedium: clean(o.utmMedium),
+    utmCampaign: clean(o.utmCampaign),
+    timeZone: clean(o.timeZone),
+  }
+}
+
+const EMAIL = ['mail.google.com', 'com.google.android.gm', 'outlook.live.com', 'outlook.office.com', 'mail.yahoo.com']
+const AI = ['chatgpt.com', 'chat.openai.com', 'claude.ai', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com', 'chat.deepseek.com', 'grok.com']
+const SEARCH = ['google.', 'bing.com', 'duckduckgo.com', 'search.brave.com', 'yahoo.', 'ecosia.org', 'yandex.', 'baidu.com', 'googlequicksearchbox']
+const SOCIAL = ['linkedin', 'lnkd.in', 't.co', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'reddit.com', 'youtube.com', 'tiktok.com', 'threads.net', 'threads.com']
+
+/**
+ * `google.` matches any Google ccTLD; a bare word (`linkedin`) matches app ids
+ * like `com.linkedin.android`; anything else is the domain or a subdomain of it,
+ * so `t.co` does not match `microsoft.com`.
+ */
+function matches(domain: string, needles: string[]): boolean {
+  return needles.some((n) => {
+    if (n.endsWith('.')) return domain === n.slice(0, -1) || domain.startsWith(n) || domain.includes(`.${n}`)
+    if (!n.includes('.')) return domain.split('.').includes(n)
+    return domain === n || domain.endsWith(`.${n}`)
+  })
+}
+
+/** One line: the kind of source, with the domain or campaign that proves it. */
+export function describeChannel(ctx: SignupContext): string {
+  if (ctx.utmSource) {
+    const parts = [ctx.utmSource, ctx.utmMedium, ctx.utmCampaign].filter(Boolean)
+    return `Campaign (utm: ${parts.join(' / ')})`
+  }
+  const domain = (ctx.referringDomain ?? '').toLowerCase().replace(/^www\./, '')
+  if (!domain) return 'Not captured (analytics blocked or not loaded)'
+  if (domain === '$direct') return 'Direct (no referrer)'
+  if (domain === 'antwork.io' || domain.endsWith('.antwork.io')) {
+    return 'Unknown (their first recorded page view already came from antwork.io)'
+  }
+  if (matches(domain, EMAIL)) return `Email (${domain})`
+  if (matches(domain, AI)) return `AI assistant (${domain})`
+  if (matches(domain, SEARCH)) return `Search (${domain})`
+  if (matches(domain, SOCIAL)) return `Social (${domain})`
+  return `Referral (${domain})`
+}
+
+/** The first page PostHog saw them on, without the query string noise. */
+export function describeLanding(ctx: SignupContext): string | null {
+  if (!ctx.landingUrl) return null
+  try {
+    const url = new URL(ctx.landingUrl)
+    // The consent page URL carries a one-time OAuth code; never mail it around.
+    return url.pathname.includes('/oauth/') ? `${url.host}${url.pathname}` : `${url.host}${url.pathname}${url.hash}`
+  } catch {
+    // error-reporting: log-only — a malformed URL just leaves the line out.
+    return null
+  }
+}
+
+export function countryForTimeZone(timeZone: string | undefined): { code: string; name: string } | null {
+  if (!timeZone) return null
+  const code = TIME_ZONE_COUNTRY[timeZone]
+  if (!code) return null
+  let name = code
+  try {
+    name = new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code
+  } catch {
+    // error-reporting: log-only — the code alone is still an answer.
+  }
+  return { code, name }
+}
+
+export function describeCountry(ctx: SignupContext): string {
+  const country = countryForTimeZone(ctx.timeZone)
+  if (country) return `${country.name} (from browser time zone ${ctx.timeZone})`
+  return ctx.timeZone ? `Unknown (browser time zone ${ctx.timeZone})` : 'Not captured'
+}

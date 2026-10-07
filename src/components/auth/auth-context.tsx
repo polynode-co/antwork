@@ -18,6 +18,7 @@ import { doc, setDoc, getDoc, disableNetwork, enableNetwork } from 'firebase/fir
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { signupSurfaceFromUrl } from '@/lib/auth-method';
+import { readSignupContext } from '@/lib/signup-context';
 import { analytics, posthogAnalytics, trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read';
@@ -211,6 +212,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
               // every signup looked like a magic link — Google ones
               providerId: signupProviderId,
               surface: signupSurface,
+              // Channel and country for the admin signup email only.
+              context: readSignupContext(),
             }),
             // Deliberately not reported, and not merely downgraded.
             //

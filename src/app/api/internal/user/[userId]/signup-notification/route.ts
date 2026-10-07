@@ -45,6 +45,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
       // these signups apart from web ones at a glance.
       signupMethod: `${method}, via ${client} consent screen`,
       timestamp: new Date().toISOString(),
+      // This path runs at the OAuth token exchange, server to server, with no
+      // browser to read a first touch or a time zone from. Rare: a
+      // consent-screen signup is usually announced by the web route instead, because
+      // the person signs in on our consent page first.
+      channel: `AI client consent screen (${client})`,
+      landingPage: 'None (account created at the token exchange)',
+      country: 'Not captured on this path',
     });
 
     return NextResponse.json({ success: true });
