@@ -313,7 +313,14 @@ export function ComposeSidebar({
       <div className="flex flex-col h-full w-full overflow-hidden">
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
           {hasOptions ? (
-            <div role="tablist" aria-label={t('railTabsLabel')} className="flex items-center gap-4">
+            // A segmented control, not two labels. Bare uppercase words told
+            // nobody they could be clicked: the only difference between the
+            // two was a shade of grey, so Options went unnoticed.
+            <div
+              role="tablist"
+              aria-label={t('railTabsLabel')}
+              className="inline-flex items-center rounded-[5px] border border-[#E5E2DC] bg-[#F0ECE3] p-[3px]"
+            >
               {(['preview', 'options'] as const).map(tab => (
                 <button
                   key={tab}
@@ -322,8 +329,10 @@ export function ComposeSidebar({
                   aria-selected={activeTab === tab}
                   onClick={() => setRailTab(tab)}
                   className={cn(
-                    'relative flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[1.3px] uppercase transition-colors',
-                    activeTab === tab ? 'text-ink' : 'text-[#8C857D] hover:text-ink-soft'
+                    'relative flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[1.3px] uppercase transition-colors',
+                    activeTab === tab
+                      ? 'bg-paper text-ink shadow-[0_1px_2px_rgba(34,34,34,0.12)]'
+                      : 'text-[#8C857D] hover:bg-paper/60 hover:text-ink-soft'
                   )}
                 >
                   {tab === 'preview' ? t('livePreview') : t('railOptions')}
