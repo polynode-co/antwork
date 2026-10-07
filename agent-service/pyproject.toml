@@ -29,7 +29,7 @@ dependencies = [
     # To lift this: reproduce with the probe in the PR that added it, on the
     # candidate version, against a real Firestore. Do not widen it on a green
     # unit-test suite — nothing in the suite touches the backend that rejects it.
-    "google-api-core>=2.30.0,<2.40.0",
+    "google-api-core>=2.30.0,<2.41.0",
     "pydantic>=2.13.4",
     "cachetools>=7.1.7",
     "httpx>=0.28.0",
