@@ -22,6 +22,9 @@ GOOGLE_CLOUD_PROJECT = os.environ.get(
 )
 FIREBASE_STORAGE_BUCKET = os.environ.get("FIREBASE_STORAGE_BUCKET", "")
 NEXTJS_INTERNAL_URL = os.environ.get("NEXTJS_INTERNAL_URL", "")
+# Audience for the OIDC token sent to Next.js. Empty means the URL above; set
+# where IAP fronts the app and wants a different one (see nextjs_client.py).
+M2M_TOKEN_AUDIENCE = os.environ.get("M2M_TOKEN_AUDIENCE", "")
 NEXTJS_PUBLIC_URL = os.environ.get("NEXTJS_PUBLIC_URL", "https://antwork.io")
 
 # This service's own public origin, exactly as a client reaches it.

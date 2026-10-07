@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-from app.config import NEXTJS_INTERNAL_URL
+from app.config import M2M_TOKEN_AUDIENCE, NEXTJS_INTERNAL_URL
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,10 @@ def _get_oidc_token(audience: str) -> str:
 def _get_headers() -> dict[str, str]:
     headers: dict[str, str] = {"Content-Type": "application/json"}
     if not _LOCAL_DEV:
-        headers["Authorization"] = f"Bearer {_get_oidc_token(NEXTJS_INTERNAL_URL)}"
+        # IAP on the app (dev) admits a service account only with the audience
+        # it expects; terraform sets M2M_TOKEN_AUDIENCE there. Next.js checks
+        # issuer and caller, not audience, so the same token passes both.
+        headers["Authorization"] = f"Bearer {_get_oidc_token(M2M_TOKEN_AUDIENCE or NEXTJS_INTERNAL_URL)}"
     else:
         headers["Authorization"] = "Bearer local-dev"
     return headers

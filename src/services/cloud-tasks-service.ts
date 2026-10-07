@@ -32,6 +32,17 @@ export class CloudTasksService {
     if (!this.queue) throw new Error('CLOUD_TASKS_POSTS_SCHEDULER_QUEUE environment variable is required');
   }
 
+  /**
+   * The OIDC audience Cloud Tasks signs for. Normally the task URL. With IAP
+   * on the target service (dev), IAP admits a service account only with the
+   * audience it expects, so terraform sets `M2M_TOKEN_AUDIENCE` there. The
+   * app's own check (`oidc-auth.ts`) verifies issuer and caller, not audience,
+   * so one token passes both.
+   */
+  private static getTokenAudience(url: string): string {
+    return process.env.M2M_TOKEN_AUDIENCE || url;
+  }
+
   private static getServiceAccountEmail(): string {
     const serviceAccount = process.env.CLOUD_TASKS_SERVICE_ACCOUNT;
     if (!serviceAccount) {
@@ -71,7 +82,7 @@ export class CloudTasksService {
         body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
+          audience: this.getTokenAudience(url),
         },
       },
       dispatchDeadline: { seconds: PUBLISH_DISPATCH_DEADLINE_SECONDS },
@@ -108,7 +119,7 @@ export class CloudTasksService {
         body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
+          audience: this.getTokenAudience(url),
         },
       },
     };
