@@ -120,6 +120,11 @@ type PublishFailureReason =
   | 'no_text'
   | 'no_account'
   | 'account_unhealthy'
+  // The platform refused the account's token mid-publish (expired, revoked,
+  // session invalidated): the connection died, not the post. Split out of
+  // `platform_rejected` on 2026-10-07, which until then counted a dead token
+  // and a refused caption as the same thing.
+  | 'token_invalid'
   | 'platform_rejected'
   | 'transient'
   // Reached its slot already marked failed — dead on arrival, usually because
@@ -580,8 +585,34 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         updatedAt: Timestamp.now(),
       });
 
+      const reconnectRequired = isInvalidToken || isAuthError || isSandboxTokenMismatch;
+
+      // A token the platform has plainly killed is a dead connection, so say so
+      // on the account, not just on this post. Without it the account kept
+      // reading `healthy`: the web app showed no reconnect prompt, the MCP told
+      // the model the account was fine, and every other post scheduled on it
+      // failed the same way until the 03:00 health check noticed (2026-10-07,
+      // an Instagram session invalidated minutes before a publish).
+      //
+      // Narrower than `reconnectRequired` on purpose: a 403 can be a missing
+      // scope or a page role, and flagging blocks every later publish on the
+      // account. The health check re-probes and clears a wrong flag either way.
+      if (isInvalidToken || parsed.statusCode === 401) {
+        try {
+          await adminDb.collection('social_accounts').doc(account.id).update({
+            tokenHealthStatus: 'needs_reconnection',
+            lastHealthCheckAt: Timestamp.now(),
+          });
+        } catch (flagError) {
+          // error-reporting: log-only — the flag is a courtesy; the health
+          // check sets it at 03:00 anyway, and the publish failure is already
+          // recorded below.
+          console.warn(`[publish] could not flag account ${account.id} for reconnection:`, flagError);
+        }
+      }
+
       let statusCode: number;
-      if (isInvalidToken || isAuthError || isSandboxTokenMismatch) {
+      if (reconnectRequired) {
         statusCode = 410; // reconnect required
       } else if (isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isQuotaDaily) {
         statusCode = 400;
@@ -630,7 +661,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         post,
         platform,
         postId,
-        statusCode === 500 ? 'transient' : 'platform_rejected',
+        statusCode === 500 ? 'transient' : reconnectRequired ? 'token_invalid' : 'platform_rejected',
         {
           retryable: !giveUp,
           attempt: attempt + 1,
