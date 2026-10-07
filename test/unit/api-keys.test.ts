@@ -64,9 +64,21 @@ jest.mock('@/lib/firebase-admin', () => {
     })
   return {
     getAdminDb: () => adminDb,
+    getAdminAuth: () => ({
+      getUser: async (uid: string) => {
+        if (missingUsers.has(uid)) {
+          const err: Error & { code?: string } = new Error('no user')
+          err.code = 'auth/user-not-found'
+          throw err
+        }
+        return { uid, disabled: disabledUsers.has(uid) }
+      },
+    }),
     adminDb,
   }
 })
+const disabledUsers = new Set<string>()
+const missingUsers = new Set<string>()
 
 const captured: Array<{ event: string; distinctId: unknown }> = []
 jest.mock('@/lib/server-analytics', () => ({
@@ -79,6 +91,8 @@ beforeEach(() => {
   store = new Map()
   getCalls = 0
   captured.length = 0
+  disabledUsers.clear()
+  missingUsers.clear()
   clearApiKeyCache()
 })
 
@@ -175,6 +189,18 @@ describe('verifying', () => {
     await revokeApiKey('user-1', keyId)
     clearApiKeyCache()
 
+    expect(await verifyApiKey(token)).toEqual({ ok: false, reason: 'revoked' })
+  })
+
+  it('refuses every key once the owner is disabled in Firebase Auth', async () => {
+    const { token } = await mint()
+    disabledUsers.add('user-1')
+    expect(await verifyApiKey(token)).toEqual({ ok: false, reason: 'revoked' })
+  })
+
+  it('refuses a key whose owner was deleted', async () => {
+    const { token } = await mint()
+    missingUsers.add('user-1')
     expect(await verifyApiKey(token)).toEqual({ ok: false, reason: 'revoked' })
   })
 

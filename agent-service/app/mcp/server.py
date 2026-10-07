@@ -72,6 +72,7 @@ from app.mcp.context import (
     peek_social_accounts,
     resolve_workspace_id,
 )
+from app.mcp.rate_limit import url_fetch_limiter
 from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     InvalidMediaPayload,
@@ -4828,6 +4829,27 @@ async def attach_media(
 _CHATGPT_FILE_HOSTS = ("files.oaiusercontent.com", "oaiusercontent.com")
 
 
+def _with_https(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    return value if not value or "://" in value else f"https://{value}"
+
+
+def _is_https_url(value: str) -> bool:
+    """An absolute https URL with a dotted hostname, at most 2,048 characters."""
+    value = value.strip()
+    if len(value) > 2048:
+        return False
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        # error-reporting: log-only — this IS the validity predicate.
+        return False
+    host = parsed.hostname or ""
+    return parsed.scheme == "https" and "." in host and not host.endswith(".")
+
+
 def _url_scheme(value: str) -> str:
     """The scheme of `value`, or "" — for logging what a rejected ref looked like.
 
@@ -5090,6 +5112,15 @@ async def upload_media(
         return wid
     if not image_url:
         return {"error": "image_url is required."}
+    wait = url_fetch_limiter.retry_after(get_user_id())
+    if wait:
+        logger.warning("[MCP upload_media] rate limited user=%s", get_user_id())
+        return {
+            "error": (
+                f"Too many URL uploads in a short time. Try again in {max(1, round(wait / 60))} "
+                "minute(s), or use request_upload_url for local files."
+            )
+        }
     try:
         logger.info("[MCP upload_media] workspace=%s, url=%s, mime=%s", wid, image_url, mime_type)
         try:
@@ -5811,6 +5842,14 @@ async def update_workspace_tool(
             return {"error": "Workspace name must be 50 characters or fewer."}
         updates["name"] = trimmed
         updated_fields.append("name")
+    # https only, with a real hostname, or empty to clear. Both values are
+    # fetched server-side later (logo inlining).
+    # A bare `example.com` gets https:// rather than an error.
+    website = _with_https(website)
+    logo_url = _with_https(logo_url)
+    for label, value in (("website", website), ("logo_url", logo_url)):
+        if value and not _is_https_url(value):
+            return {"error": f"{label} must be an https:// URL (or empty to clear it)."}
     if website is not None:
         updates["website"] = website
         updated_fields.append("website")

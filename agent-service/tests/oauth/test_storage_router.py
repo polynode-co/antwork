@@ -300,6 +300,7 @@ class TestRefreshRejectionIsCounted:
         )
         monkeypatch.setattr(router, "revoke_refresh_token", lambda _token: True)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
+        monkeypatch.setattr(router, "_is_user_disabled", lambda _uid: False)
 
         result = router._handle_refresh_token(
             TokenRequest(grant_type="refresh_token", refresh_token="rt")
@@ -307,6 +308,58 @@ class TestRefreshRejectionIsCounted:
 
         assert result["token_type"] == "Bearer"
         assert captured == []
+
+
+class TestDisabledUserCannotRefresh:
+    """Disabling the Firebase user must be enough to cut an AI client off."""
+
+    def _good_token(self, monkeypatch):
+        revoked: list[str] = []
+        stored: list[tuple] = []
+        monkeypatch.setattr(
+            router,
+            "verify_refresh_token_detailed",
+            lambda _token: storage.RefreshVerification(
+                data={"user_id": "uid-1", "client_id": "mcp_abc", "scope": "read write"}
+            ),
+        )
+        monkeypatch.setattr(router, "revoke_refresh_token", lambda t: revoked.append(t) or True)
+        monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: stored.append(a))
+        return revoked, stored
+
+    def _user(self, monkeypatch, *, disabled=False, missing=False, broken=False):
+        from firebase_admin import auth as firebase_auth
+
+        def lookup(uid):
+            if missing:
+                raise firebase_auth.UserNotFoundError("gone")
+            if broken:
+                raise RuntimeError("auth down")
+            return MagicMock(disabled=disabled)
+
+        monkeypatch.setattr(router, "get_firebase_user", lookup)
+
+    def test_disabled_user_is_refused_and_token_revoked(self, monkeypatch):
+        revoked, stored = self._good_token(monkeypatch)
+        self._user(monkeypatch, disabled=True)
+        with pytest.raises(HTTPException) as exc:
+            router._handle_refresh_token(TokenRequest(grant_type="refresh_token", refresh_token="rt"))
+        assert exc.value.status_code == 400
+        assert revoked == ["rt"]
+        assert stored == []
+
+    def test_deleted_user_is_refused(self, monkeypatch):
+        self._good_token(monkeypatch)
+        self._user(monkeypatch, missing=True)
+        with pytest.raises(HTTPException):
+            router._handle_refresh_token(TokenRequest(grant_type="refresh_token", refresh_token="rt"))
+
+    def test_auth_outage_fails_open(self, monkeypatch):
+        _, stored = self._good_token(monkeypatch)
+        self._user(monkeypatch, broken=True)
+        result = router._handle_refresh_token(TokenRequest(grant_type="refresh_token", refresh_token="rt"))
+        assert result["token_type"] == "Bearer"
+        assert len(stored) == 1
 
 
 class _FakeRequest:

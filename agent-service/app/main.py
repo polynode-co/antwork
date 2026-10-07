@@ -826,7 +826,17 @@ class MCPRoutingMiddleware:
                 logger.exception("[mcp] telemetry block failed for tool %s", tool_name)
 
 
-app = FastAPI(title="Antwork Agent Service", version="0.1.0", lifespan=lifespan)
+# No /docs, /redoc or /openapi.json. Nothing consumes them — MCP clients discover tools over
+# MCP and OAuth over `.well-known` — and a public `openapi.json` maps the routes for anyone
+# probing them.
+app = FastAPI(
+    title="Antwork Agent Service",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 # CORS — allow consent page (Next.js) to call OAuth endpoints
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402  (deliberate late import, after app init)

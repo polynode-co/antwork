@@ -1,7 +1,7 @@
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import crypto from 'crypto';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { hashApiKeySecret } from './mint';
 import {
@@ -124,9 +124,18 @@ export async function verifyApiKey(token: string | null | undefined): Promise<Ap
     return { ok: false, reason: 'revoked' };
   }
 
+  const ownerId = String(data.ownerId ?? '');
+  if (await isOwnerDisabled(ownerId)) {
+    // Treated exactly like a revoked key: disabling the Firebase user is the
+    // one switch that must cut every credential they hold. Without this, a
+    // disabled user's key kept working until it was revoked by hand.
+    remember(parsed.keyId, null);
+    return { ok: false, reason: 'revoked' };
+  }
+
   const principal: CachedPrincipal = {
     keyId: parsed.keyId,
-    ownerId: String(data.ownerId ?? ''),
+    ownerId,
     scopes: Array.isArray(data.scopes) ? (data.scopes as ApiKeyScope[]) : [],
     hash,
   };
@@ -136,6 +145,27 @@ export async function verifyApiKey(token: string | null | undefined): Promise<Ap
     await recordFirstUse(parsed.keyId, principal.ownerId);
   }
   return { ok: true, principal: stripHash(principal) };
+}
+
+/**
+ * Whether the key's owner is disabled (or deleted) in Firebase Auth.
+ *
+ * Runs only on a cache miss, so at most once a minute per key per instance.
+ * Fails open on an Auth outage — refusing every key then would take the whole
+ * REST API down for something that is not the caller's fault.
+ */
+async function isOwnerDisabled(ownerId: string): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    const user = await getAdminAuth().getUser(ownerId);
+    return user.disabled;
+  } catch (error) {
+    // error-reporting: log-only — a missing user is an answer, and any other
+    // failure is a transient Auth lookup where failing open is deliberate.
+    if ((error as { code?: string })?.code === 'auth/user-not-found') return true;
+    console.warn('[api-keys] owner disabled-check failed', error);
+    return false;
+  }
 }
 
 /**

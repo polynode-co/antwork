@@ -502,6 +502,26 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     }
 
 
+def _is_user_disabled(user_id: str) -> bool:
+    """True only when Firebase Auth says the user is disabled or gone.
+
+    Fails open on an Auth outage: refusing every refresh then would log every
+    user out of their AI client, which is worse than a disabled user keeping
+    access for the few minutes the outage lasts.
+    """
+    from firebase_admin import auth as firebase_auth
+
+    try:
+        return bool(get_firebase_user(user_id).disabled)
+    except firebase_auth.UserNotFoundError:
+        # error-reporting: log-only — a deleted user is an answer, not a fault.
+        return True
+    except Exception as exc:
+        # error-reporting: log-only — transient Auth lookup; failing open is deliberate.
+        logger.warning("[OAuth] Disabled-user check failed for %s: %s", user_id, exc)
+        return False
+
+
 def _handle_refresh_token(body: TokenRequest) -> dict:
     """Rotate refresh token and issue new access token."""
     if not body.refresh_token:
@@ -540,6 +560,16 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
     revoke_refresh_token(body.refresh_token)
 
     user_id = token_data["user_id"]
+
+    # A disabled Firebase user keeps no AI access. Without this, disabling an
+    # account stopped the web app but left every MCP grant refreshing for 30
+    # days, and blocking one would take deleting its refresh tokens by hand. The old token is
+    # revoked here, so the client is sent back
+    # by hand. The old token is already revoked above, so the client is sent
+    # back through consent, where a disabled user cannot sign in.
+    if _is_user_disabled(user_id):
+        logger.warning("[OAuth] Refresh refused: user %s is disabled", user_id)
+        raise HTTPException(400, "Invalid or expired refresh token")
     client_id = token_data["client_id"]
     scope = token_data["scope"]
 

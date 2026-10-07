@@ -11,14 +11,14 @@ import re
 import threading
 import time
 import uuid
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, unquote
 
 import httpx
 from cachetools import TTLCache
 from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
-from app.storage.safe_fetch import BlockedUrl, safe_get
+from app.storage.safe_fetch import BlockedUrl, ResponseTooLarge, safe_get
 
 logger = logging.getLogger(__name__)
 
@@ -238,7 +238,7 @@ def _inline_external_url(url: str) -> str | None:
 
     try:
         with httpx.Client(timeout=8.0) as client:
-            resp = safe_get(client, url)
+            resp = safe_get(client, url, max_bytes=_RAW_DOWNLOAD_CAP)
             if resp.status_code != 200:
                 logger.info("to_inline_data_url: external fetch %s -> %d", url, resp.status_code)
                 return None
@@ -875,6 +875,39 @@ def upload_image_to_storage(
     return f"{base_url}&token={token}" if token else base_url
 
 
+_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
+
+
+def sniff_media_type(data: bytes) -> str | None:
+    """MIME type of a supported image, video or PDF, read from its magic bytes.
+
+    Returns None for anything else, SVG included: an SVG can carry script, and
+    nothing we publish to accepts one.
+    """
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:5] == b"%PDF-":
+        return "application/pdf"
+    if data[:4] == b"\x1a\x45\xdf\xa3":
+        return "video/webm"
+    if data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand in (b"avif", b"avis"):
+            return "image/avif"
+        if brand in (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1"):
+            return None  # HEIC/HEIF: not something any platform takes
+        if brand == b"qt  ":
+            return "video/quicktime"
+        return "video/mp4"
+    return None
+
+
 def upload_from_url(
     workspace_id: str,
     source_url: str,
@@ -887,7 +920,7 @@ def upload_from_url(
     """
     try:
         with httpx.Client(timeout=60) as client:
-            resp = safe_get(client, source_url)
+            resp = safe_get(client, source_url, max_bytes=_UPLOAD_MAX_BYTES)
         if resp.status_code != 200:
             # error-reporting: log-only — a user-supplied URL that answers
             # non-200 is their link, not a line of our code.
@@ -895,33 +928,23 @@ def upload_from_url(
             return None
         data = resp.content
 
-        content_type = resp.headers.get("content-type", "application/octet-stream").split(";")[0].strip().lower()
+        # The bytes decide what this is, not the server's Content-Type.
+        content_type = sniff_media_type(data)
+        if content_type is None:
+            logger.warning("upload_from_url: %s is not a supported image, video or PDF", source_url)
+            return None
 
         # Size limits: 100 MB for PDFs/videos (LinkedIn doc cap), 10 MB for images
-        is_pdf = content_type == "application/pdf" or source_url.lower().split("?")[0].endswith(".pdf")
+        is_pdf = content_type == "application/pdf"
         is_video = content_type.startswith("video/")
-        max_size = 100 * 1024 * 1024 if (is_pdf or is_video) else 10 * 1024 * 1024
+        max_size = _UPLOAD_MAX_BYTES if (is_pdf or is_video) else 10 * 1024 * 1024
         if len(data) < 100 or len(data) > max_size:
             logger.warning("Invalid file size from %s: %d bytes (max %d)", source_url, len(data), max_size)
             return None
 
-        url_path = urlparse(source_url).path
-        ext_match = re.search(r"\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mov|webm|avi|m4v)$", url_path, re.IGNORECASE)
-        if ext_match:
-            ext = ext_match.group(1).lower()
-        elif content_type in _MIME_TO_EXT:
-            # Prefer the real extension over the MIME subtype. Splitting the
-            # content type produced names like `.quicktime` and `.svg+xml`,
-            # which nothing downstream recognises as a video or an image —
-            # including the publish guards, which would then refuse a TikTok
-            # post that does have a video attached.
-            ext = _MIME_TO_EXT[content_type]
-        elif is_pdf:
-            ext = "pdf"
-        elif is_video:
-            ext = "mp4"
-        else:
-            ext = "png"
+        # From the sniffed type, never the URL: a `.svg` or `.html` path on a
+        # PNG would otherwise name the stored object after the caller's claim.
+        ext = _MIME_TO_EXT.get(content_type, "bin")
 
         file_name = f"{prefix}-{int(time.time() * 1000)}.{ext}"
         storage_path = f"workspaces/{workspace_id}/media/{file_name}"
@@ -937,6 +960,10 @@ def upload_from_url(
 
         logger.info("Uploaded %s to Storage: %s", source_url, download_url)
         return download_url
+    except ResponseTooLarge:
+        # error-reporting: log-only — the caller's file is over the cap.
+        logger.warning("upload_from_url: %s exceeds %d bytes", source_url, _UPLOAD_MAX_BYTES)
+        return None
     except BlockedUrl as exc:
         # error-reporting: log-only — a refused URL is the caller's input
         # (often a deliberate probe), and each one filing an `$exception`

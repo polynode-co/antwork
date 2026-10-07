@@ -6,25 +6,27 @@ service GET whatever URL a user hands it. Unchecked, that is a server-side reque
 So every such fetch goes through `safe_get`, which:
   - allows only http(s) on the default ports,
   - resolves the host and refuses it unless EVERY address is public,
-  - follows redirects itself, re-checking each hop, because a public URL
-    that 302s to the metadata server is the oldest bypass there is.
-
-Residual gap, known: httpx resolves the name again when it connects, so a
-DNS record that flips between our check and the connect (rebinding) is not
-covered. Closing that needs a transport that dials the vetted IP; the check
-here removes every direct and redirect-based path.
+  - connects to the address it just vetted, not to a fresh lookup — the URL's
+    host is swapped for the IP, with the original name kept in the `Host`
+    header and as the TLS SNI/certificate name. A DNS record that flips to a
+    private address between the check and the connect (rebinding) therefore
+    has nothing to flip,
+  - follows redirects itself, re-checking each hop, because a public URL that
+    302s to the metadata server is the oldest bypass there is,
+  - streams the body and stops at `max_bytes`, so a huge file costs at most
+    the cap in memory rather than being read whole and then rejected.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import socket
-from urllib.parse import urljoin, urlsplit
+from dataclasses import dataclass
+from urllib.parse import urljoin
 
 import httpx
 
 _ALLOWED_SCHEMES = frozenset({"http", "https"})
-_ALLOWED_PORTS = frozenset({None, 80, 443})
 _MAX_REDIRECTS = 5
 
 
@@ -36,6 +38,17 @@ class BlockedUrl(ValueError):
     """
 
 
+class ResponseTooLarge(ValueError):
+    """The body ran past `max_bytes`. The caller's file, not our defect."""
+
+
+@dataclass(frozen=True)
+class Fetched:
+    status_code: int
+    headers: httpx.Headers
+    content: bytes
+
+
 def _is_public(addr: str) -> bool:
     ip = ipaddress.ip_address(addr.split("%", 1)[0])
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
@@ -43,42 +56,64 @@ def _is_public(addr: str) -> bool:
     return ip.is_global and not ip.is_multicast
 
 
-def check_url(url: str) -> None:
-    """Raise `BlockedUrl` unless *url* is http(s) to a public host."""
+def resolve_public(url: str) -> tuple[httpx.URL, str]:
+    """Validate *url* and return it with one vetted public IP to dial.
+
+    Parsed with httpx, the same parser that makes the request, so the host we
+    check is the host we connect to. Raises `BlockedUrl` otherwise.
+    """
     try:
-        parts = urlsplit(url)
-        port = parts.port
-    except ValueError as exc:
+        parsed = httpx.URL(url)
+    except (httpx.InvalidURL, ValueError, TypeError) as exc:
         raise BlockedUrl(f"Malformed URL: {exc}") from exc
-    if parts.scheme.lower() not in _ALLOWED_SCHEMES:
-        raise BlockedUrl(f"Scheme {parts.scheme!r} is not allowed")
-    if port not in _ALLOWED_PORTS:
-        raise BlockedUrl(f"Port {port} is not allowed")
-    host = parts.hostname
+    if parsed.scheme not in _ALLOWED_SCHEMES:
+        raise BlockedUrl(f"Scheme {parsed.scheme!r} is not allowed")
+    if parsed.port is not None:
+        raise BlockedUrl(f"Port {parsed.port} is not allowed")
+    host = parsed.host
     if not host:
         raise BlockedUrl("URL has no host")
     try:
-        infos = socket.getaddrinfo(host, port or 443, type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     except (socket.gaierror, UnicodeError) as exc:
         raise BlockedUrl(f"Host {host!r} does not resolve") from exc
-    addrs = {info[4][0] for info in infos}
+    addrs = [info[4][0] for info in infos]
     if not addrs or not all(_is_public(a) for a in addrs):
         raise BlockedUrl(f"Host {host!r} resolves to a non-public address")
+    return parsed, addrs[0].split("%", 1)[0]
 
 
-def safe_get(client: httpx.Client, url: str) -> httpx.Response:
-    """GET *url* with *client*, checking the target of every hop.
+def check_url(url: str) -> None:
+    """Raise `BlockedUrl` unless *url* is http(s) to a public host."""
+    resolve_public(url)
 
-    *client* must be built with `follow_redirects=False` (the httpx default);
-    this function does the following itself. Raises `BlockedUrl` for a
-    refused hop and lets httpx errors propagate.
+
+def safe_get(client: httpx.Client, url: str, *, max_bytes: int) -> Fetched:
+    """GET *url*, pinned to vetted IPs, checking every redirect hop.
+
+    Raises `BlockedUrl` for a refused hop, `ResponseTooLarge` past
+    `max_bytes`, and lets httpx errors propagate.
     """
     for _ in range(_MAX_REDIRECTS + 1):
-        check_url(url)
-        resp = client.get(url, follow_redirects=False)
-        location = resp.headers.get("location")
-        if not resp.is_redirect or not location:
-            return resp
-        resp.close()
-        url = urljoin(url, location)
+        parsed, ip = resolve_public(url)
+        request = client.build_request(
+            "GET",
+            parsed.copy_with(host=ip),
+            headers={"Host": parsed.netloc.decode("ascii")},
+            extensions={"sni_hostname": parsed.host},
+        )
+        resp = client.send(request, stream=True, follow_redirects=False)
+        try:
+            location = resp.headers.get("location")
+            if resp.is_redirect and location:
+                url = urljoin(str(parsed), location)
+                continue
+            body = bytearray()
+            for chunk in resp.iter_bytes():
+                body += chunk
+                if len(body) > max_bytes:
+                    raise ResponseTooLarge(f"Body exceeds {max_bytes} bytes")
+            return Fetched(resp.status_code, resp.headers, bytes(body))
+        finally:
+            resp.close()
     raise BlockedUrl(f"More than {_MAX_REDIRECTS} redirects")
