@@ -8,6 +8,14 @@ import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/p
 
 const adminDb = getAdminDb();
 
+const NOT_FAILED_MESSAGES: Record<string, string> = {
+  scheduled:
+    'This post is already queued to publish, so there is nothing to retry. It usually goes out within a minute; check it with get_post.',
+  published: 'This post is already published, so there is nothing to retry.',
+  draft: 'This post is a draft that was never sent. Use schedule_post or publish_post instead of a retry.',
+  other: 'Only a post whose publish failed can be retried, and this one has not failed.',
+};
+
 /**
  * POST /api/internal/workspace/[workspaceId]/retry-post
  *
@@ -38,10 +46,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
     }
 
+    // A machine code, not a sentence: the agent turns a coded refusal into an
+    // answer the model can act on, and anything else into an $exception. On
+    // 2026-10-07 the model retried a post ten seconds after publish_post had
+    // queued it, and the free-text refusal here filed an error issue for what
+    // is just "it is already on its way".
     if (postData.status !== 'failed') {
       return NextResponse.json(
-        { error: `Post is not in failed status (current: ${postData.status})` },
-        { status: 400 }
+        {
+          error: 'post_not_failed',
+          status: postData.status ?? null,
+          message: NOT_FAILED_MESSAGES[postData.status as string] ?? NOT_FAILED_MESSAGES.other,
+        },
+        { status: 409 }
       );
     }
 
