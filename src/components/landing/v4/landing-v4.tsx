@@ -6,7 +6,7 @@ import { InstallPanel } from '@/components/onboarding/install-panel'
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase'
 import { Pricing } from '@/components/landing/ai-native/pricing'
 import { WallOfLove } from '@/components/landing/ai-native/wall-of-love'
-import { SectionSeen } from '@/components/landing/landing-experiment'
+import { SectionSeen } from '@/components/landing/section-seen'
 import { Spotlight, StartButton } from '@/components/socials/social-page-template'
 import { PostTo, StepScene, TwoDrafts } from '@/components/socials/socials-hub-page'
 import { HUB, HUB_PLATFORMS } from '@/components/socials/socials-hub-content'
@@ -17,9 +17,9 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { LANDING_V4 } from './landing-v4-content'
 
 /**
- * The `v4` arm of the landing experiment (lib/experiments/landing-v4.ts), as
- * designed in antwork.pen ("Landing v4 — Proposal"). Shorter than control by
- * about 40%, with the price and the demo on the first screen and pricing on
+ * The landing page, as designed in antwork.pen ("Landing v4 — Proposal",
+ * with the evidence on "Landing v4 — Evidence"). About 40% shorter than the
+ * page it replaced, with the price and the demo on the first screen and pricing on
  * the second. Everything that already exists is reused rather than redrawn:
  * the demo player, the install panel, the pricing calculator and the wall.
  *
@@ -135,8 +135,8 @@ export function LandingV4({ locale }: { locale: string }) {
       <SectionSeen section="pricing" />
       <Pricing />
 
-      {/* Spotlights */}
-      <section className="bg-band px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
+      {/* Spotlights. `#features` is what the header's Features link points at. */}
+      <section id="features" className="scroll-mt-24 bg-band px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
         <div className="mx-auto max-w-[1280px] flex flex-col gap-24 md:gap-32">
           <Spotlight
             kicker={t(HUB.voice.kicker)}

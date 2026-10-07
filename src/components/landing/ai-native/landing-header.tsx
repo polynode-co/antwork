@@ -32,7 +32,7 @@ export function LandingHeader() {
 
   const navLinks = [
     { href: '/#how-it-works', label: t('nav.howItWorks') },
-    { href: '/#use-cases', label: t('nav.solutions') },
+    { href: '/socials', label: t('nav.platforms') },
     { href: '/#features', label: t('nav.features') },
     { href: '/pricing', label: t('nav.pricing') },
     { href: '/docs', label: t('nav.docs') },

@@ -1,6 +1,5 @@
 /**
- * Copy for the v4 landing (antwork.pen "Landing v4 — Proposal"), the `v4` arm
- * of the landing experiment. Each choice traces to a row on the "Landing v4 —
+ * Copy for the landing (antwork.pen "Landing v4 — Proposal"). Each choice traces to a row on the "Landing v4 —
  * Evidence" board; the ones that shape this file:
  *
  * - The price sits beside the button, so a reader sees it without scrolling

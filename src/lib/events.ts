@@ -321,10 +321,9 @@ export const EVENTS = {
   TOOL_RESULT_COPIED: 'tool_result_copied',
   TOOL_CTA_CLICKED: 'tool_cta_clicked',
 
-  // Landing experiment (lib/experiments/landing-v4.ts). Fires once per page
-  // view when a section scrolls into view, in both arms, so "reached pricing"
-  // compares like with like: control's pricing sits ~7,500px down, v4's on
-  // the second screen. `section` is the only property.
+  // Landing scroll reach. Fires once per page view when the pricing or FAQ
+  // section scrolls into view; `section` is the only property. Before v4 the
+  // pricing section sat ~7,500px down, far below the fold.
   LANDING_SECTION_VIEWED: 'landing_section_viewed',
   TOOL_RELATED_TOOL_CLICKED: 'tool_related_tool_clicked',
 } as const
