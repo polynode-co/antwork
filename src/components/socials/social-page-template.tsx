@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from '@/i18n/routing'
 import { ArrowRight, CalendarClock, Check, ChevronDown, Clapperboard, GalleryHorizontalEnd, Images, Plus } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import type { PlatformFacts } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
@@ -177,7 +178,7 @@ export function SocialPageTemplate({
         <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-10">
           <div className="mx-auto max-w-[1280px] flex flex-col md:flex-row items-start md:items-center justify-center gap-5 md:gap-8">
             <p className="max-w-[760px] text-[17px] leading-[1.5]">{t(c.compare.line)}</p>
-            <Link href={c.compare.href as never} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rule-strong bg-white px-4 py-2.5 text-[14px] font-semibold hover:border-ink">
+            <Link href={c.compare.href as never} className={raisedButtonClass('neutral', 'md', 'shrink-0')}>
               {t(c.compare.label)}
               <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
             </Link>
@@ -236,7 +237,7 @@ export function SocialPageTemplate({
         <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
           <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(c.final.headline)}</h2>
           <p className="text-[17px] md:text-[19px] text-white/70">{t(c.final.sub)}</p>
-          <StartButton label={t(SOCIAL_COMMON.start)} />
+          <StartButton label={t(SOCIAL_COMMON.start)} onDark />
           <span className="text-[14px] text-white/50">{t(SOCIAL_COMMON.reassure)}</span>
         </div>
       </section>
@@ -272,14 +273,15 @@ export function SocialPageTemplate({
 
 type T = (l: L) => string
 
-export function StartButton({ label }: { label: string }) {
+/**
+ * The site's primary button (`raisedClass`), at the large size the marketing
+ * pages use. `onDark` swaps the ink border for paper so it reads on an ink band.
+ */
+export function StartButton({ label, onDark = false }: { label: string; onDark?: boolean }) {
   return (
-    <Link
-      href="/login"
-      className="inline-flex items-center gap-2.5 rounded-full bg-flame px-7 py-4 text-[17px] font-semibold text-white shadow-[0_8px_20px_rgba(255,109,31,0.25)] hover:brightness-105"
-    >
+    <Link href="/login" className={raisedButtonClass('primary', 'lg', onDark ? 'border-paper' : undefined)}>
       {label}
-      <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
+      <ArrowRight className="h-4 w-4" aria-hidden />
     </Link>
   )
 }

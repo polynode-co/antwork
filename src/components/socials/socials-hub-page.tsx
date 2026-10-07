@@ -3,6 +3,7 @@ import { Link } from '@/i18n/routing'
 import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { CARD, PEACH, Spotlight, StartButton } from './social-page-template'
 import { SOCIAL_COMMON, fill, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
@@ -167,7 +168,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
           <p className="max-w-[740px] text-[17px] leading-[1.5]">{t(HUB.compare.line)}</p>
           <div className="flex flex-wrap gap-3">
             {HUB.compare.links.map((l) => (
-              <Link key={l.href} href={l.href as never} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rule-strong bg-white px-4 py-2.5 text-[14px] font-semibold hover:border-ink">
+              <Link key={l.href} href={l.href as never} className={raisedButtonClass('neutral', 'md', 'shrink-0')}>
                 {t(l.label)}
                 <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
               </Link>
@@ -217,7 +218,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
         <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
           <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(HUB.final.headline)}</h2>
           <p className="text-[17px] md:text-[19px] text-white/70">{t(HUB.final.sub)}</p>
-          <StartButton label={t(SOCIAL_COMMON.start)} />
+          <StartButton label={t(SOCIAL_COMMON.start)} onDark />
           <span className="text-[14px] text-white/50">{t(SOCIAL_COMMON.reassure)}</span>
         </div>
       </section>

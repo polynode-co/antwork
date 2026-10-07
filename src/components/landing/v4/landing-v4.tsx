@@ -182,7 +182,7 @@ export function LandingV4({ locale }: { locale: string }) {
         <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
           <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(LANDING_V4.final.headline)}</h2>
           <p className="text-[17px] md:text-[19px] text-white/70">{t(LANDING_V4.final.sub)}</p>
-          <StartButton label={t(LANDING_V4.start)} />
+          <StartButton label={t(LANDING_V4.start)} onDark />
           <span className="text-[14px] text-white/50">{t(LANDING_V4.noCard)}</span>
         </div>
       </section>
