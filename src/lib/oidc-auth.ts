@@ -18,6 +18,14 @@ import { OAuth2Client } from 'google-auth-library';
  * sound authentication. We deliberately do NOT pin `aud` because it legitimately
  * varies per caller (Scheduler uses the run base URL, Tasks uses the full task
  * URL, the agent uses NEXTJS_INTERNAL_URL).
+ *
+ * Behind IAP (dev since 2026-10-07) the caller's token never arrives: IAP
+ * authenticates the request with it and strips the Authorization header, then
+ * forwards its own signed assertion instead. So with no bearer token we fall
+ * back to `x-goog-iap-jwt-assertion`, verified against IAP's keys and this
+ * service's IAP audience (IAP_JWT_AUDIENCE, set by terraform only where IAP is
+ * on), and hold its `email` to the same allowlist. Humans IAP lets in carry
+ * the same header, and the allowlist is what keeps them off these routes.
  */
 
 const oauthClient = new OAuth2Client();
@@ -34,8 +42,11 @@ function allowedServiceAccounts(): string[] {
  * @returns the verified caller SA email, or null if the request is not authorized.
  */
 export async function verifyGoogleOidcRequest(): Promise<string | null> {
-  const authHeader = (await headers()).get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) return null;
+  const requestHeaders = await headers();
+  const authHeader = requestHeaders.get('authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    return verifyIapAssertion(requestHeaders.get('x-goog-iap-jwt-assertion'));
+  }
   const token = authHeader.slice('Bearer '.length).trim();
 
   // Local development: the agent service sends the sentinel token `local-dev`
@@ -84,6 +95,42 @@ export async function verifyGoogleOidcRequest(): Promise<string | null> {
     // error-reporting: log-only — an invalid or unrefreshable token is a product
     // outcome — the account is flagged for reconnection, not a defect here
     console.error('[oidc-auth] OIDC token verification failed:', error);
+    return null;
+  }
+}
+
+const IAP_ISSUER = 'https://cloud.google.com/iap';
+
+async function verifyIapAssertion(assertion: string | null): Promise<string | null> {
+  const audience = process.env.IAP_JWT_AUDIENCE;
+  if (!assertion || !audience) return null;
+
+  const allowed = allowedServiceAccounts();
+  if (allowed.length === 0) {
+    console.error(
+      '[oidc-auth] OIDC_ALLOWED_SA_EMAILS is not configured; rejecting M2M request.'
+    );
+    return null;
+  }
+
+  try {
+    const { pubkeys } = await oauthClient.getIapPublicKeysAsync();
+    const ticket = await oauthClient.verifySignedJwtWithCertsAsync(
+      assertion,
+      pubkeys,
+      audience,
+      [IAP_ISSUER]
+    );
+    const email = ticket.getPayload()?.email;
+    if (!email || !allowed.includes(email)) {
+      console.warn(`[oidc-auth] Rejected IAP assertion for non-allowlisted caller: ${email}`);
+      return null;
+    }
+    return email;
+  } catch (error) {
+    // error-reporting: log-only — a forged or expired assertion is a refused
+    // request, not a defect in our code
+    console.error('[oidc-auth] IAP assertion verification failed:', error);
     return null;
   }
 }
