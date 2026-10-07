@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
 import { reportServerError } from '@/lib/server-error-reporting'
+import { assignLandingVariant } from '@/lib/experiments/landing-assignment'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -81,6 +82,10 @@ async function handleRequest(request: NextRequest) {
 
   // Add Cross-Origin-Opener-Policy header to allow popups for Firebase Auth
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+
+  // The landing A/B test. A no-op off `/` and `/es`, and for anyone already
+  // assigned; see lib/experiments/landing-v4.ts.
+  await assignLandingVariant(request, response)
 
   // Remove hreflang Link headers for blog post routes
   // Blog posts are unique per language and don't have translations

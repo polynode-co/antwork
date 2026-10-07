@@ -106,6 +106,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   'src/components/pricing/pricing-calculator.tsx',
   // The /socials/<platform> landing pages: "free for {free} accounts".
   'src/components/socials/social-route.tsx',
+  // The v4 landing (experiment arm): the price beside the hero button.
+  'src/components/landing/v4/landing-v4.tsx',
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {

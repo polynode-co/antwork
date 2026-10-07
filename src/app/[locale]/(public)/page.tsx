@@ -1,6 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
+import { cookies } from 'next/headers';
 import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, personStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
@@ -16,6 +17,9 @@ import { WallOfLove } from '@/components/landing/ai-native/wall-of-love';
 import { Pricing } from '@/components/landing/ai-native/pricing';
 import { Faq } from '@/components/landing/ai-native/faq';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
+import { LandingV4 } from '@/components/landing/v4/landing-v4';
+import { LandingExposure, SectionSeen } from '@/components/landing/landing-experiment';
+import { LANDING_COOKIE, parseLandingVariant } from '@/lib/experiments/landing-v4';
 
 // Rendered per request, deliberately, while every other public page is
 // prerendered (#796). `WallOfLove` reads Firestore during render. A build-time
@@ -55,20 +59,34 @@ export default async function LandingPage({
   const { locale } = await params
   setRequestLocale(locale);
 
+  // The landing experiment (lib/experiments/landing-v4.ts). The proxy has set
+  // the cookie by now, including on a first visit. No cookie (a bot, or the
+  // flag call failed) means control and no exposure: outside the experiment.
+  const variant = parseLandingVariant((await cookies()).get(LANDING_COOKIE)?.value)
+
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
       <HashScroll />
       <LandingHeader />
-      <main>
-        <Hero />
-        <VideoShowcase />
-        <HowItWorks />
-        <SolutionsGrid />
-        <FeatureGrid />
-        <WallOfLove />
-        <Pricing />
-        <Faq />
-      </main>
+      {variant ? <LandingExposure variant={variant} /> : null}
+      {variant === 'v4' ? (
+        <main>
+          <LandingV4 locale={locale} />
+        </main>
+      ) : (
+        <main>
+          <Hero />
+          <VideoShowcase />
+          <HowItWorks />
+          <SolutionsGrid />
+          <FeatureGrid />
+          <WallOfLove />
+          <SectionSeen section="pricing" />
+          <Pricing />
+          <SectionSeen section="faq" />
+          <Faq />
+        </main>
+      )}
       <LandingFooter />
 
       <StructuredData data={[

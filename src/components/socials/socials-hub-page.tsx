@@ -248,7 +248,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
   )
 }
 
-type T = (l: L) => string
+export type T = (l: L) => string
 
 function HeroScene({ t }: { t: T }) {
   return (
@@ -289,7 +289,7 @@ function HeroScene({ t }: { t: T }) {
   )
 }
 
-function StepScene({ index, t, es }: { index: number; t: T; es: boolean }) {
+export function StepScene({ index, t, es }: { index: number; t: T; es: boolean }) {
   const base = 'flex h-[190px] flex-col justify-center gap-2.5 rounded-[16px] p-[18px]'
   if (index === 0) {
     return (
@@ -331,7 +331,7 @@ function StepScene({ index, t, es }: { index: number; t: T; es: boolean }) {
   )
 }
 
-function TwoDrafts({ t }: { t: T }) {
+export function TwoDrafts({ t }: { t: T }) {
   return (
     <div className="relative h-[340px]">
       <div className="absolute left-0 top-4 w-[78%] rotate-[-3deg] rounded-[16px] bg-white p-5 opacity-60">
@@ -353,7 +353,7 @@ function TwoDrafts({ t }: { t: T }) {
   )
 }
 
-function PostTo({ t }: { t: T }) {
+export function PostTo({ t }: { t: T }) {
   const rows: [string, string, string, boolean][] = [
     [t(HUB.fanout.you), t(HUB.fanout.profile), '#0A66C2', true],
     [t(HUB.fanout.brand), 'Instagram', '#E1306C', true],

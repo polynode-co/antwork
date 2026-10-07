@@ -39,7 +39,13 @@ import {
  * a timestamp; the player scrolls itself into view, seeks, and, because the
  * request came from a click, is allowed to turn the sound on.
  */
-export function VideoShowcase() {
+export function VideoShowcase({ embedded = false }: {
+  /**
+   * The player alone, for a parent that supplies its own heading and layout
+   * (the v4 landing hero). Keeps `id="demo"` so every deep link still lands.
+   */
+  embedded?: boolean
+} = {}) {
   const t = useTranslations('aiNative.videoShowcase')
   const locale = useLocale()
   const sectionRef = React.useRef<HTMLElement>(null)
@@ -202,11 +208,11 @@ export function VideoShowcase() {
     <section
       id="demo"
       ref={sectionRef}
-      className="scroll-mt-24 px-[18px] md:px-10 py-16 md:py-20 bg-paper"
+      className={embedded ? 'scroll-mt-24 w-full' : 'scroll-mt-24 px-[18px] md:px-10 py-16 md:py-20 bg-paper'}
     >
-      <div className="mx-auto w-full max-w-[1280px]">
-      <div className="max-w-[1200px] mx-auto flex flex-col items-center gap-8 md:gap-[34px]">
-        <div className="flex flex-col items-center gap-3 md:gap-4">
+      <div className={embedded ? 'w-full' : 'mx-auto w-full max-w-[1280px]'}>
+      <div className={embedded ? 'w-full flex flex-col' : 'max-w-[1200px] mx-auto flex flex-col items-center gap-8 md:gap-[34px]'}>
+        <div className={embedded ? 'hidden' : 'flex flex-col items-center gap-3 md:gap-4'}>
           <span className="font-mono text-[11px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] text-center">
             {duration > 0 ? t('eyebrowWithLength', { seconds: Math.round(duration) }) : t('eyebrow')}
           </span>

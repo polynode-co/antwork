@@ -18,8 +18,11 @@ export const siteConfig = {
     twitter: "https://twitter.com/antwork_io",
   },
   en: {
-    title: "Antwork | Generate, Schedule & Publish Social Media Content with AI",
-    description: "Antwork learns your brand voice and generates on-brand social media content for 8+ platforms. Cross-post to LinkedIn, X, Instagram, TikTok & more.",
+    // "AI social media manager": 720 Google + 104 AI searches a month and what
+    // Antwork is (DataForSEO US, 2026-10-07). The old pair claimed a stored
+    // brand voice and generated content, neither of which the product has.
+    title: "AI Social Media Manager for ChatGPT & Claude | Antwork",
+    description: "An AI social media manager inside ChatGPT and Claude. Drafts start from each account's recent posts, you approve each one, and they publish to 8 platforms.",
     keywords: [
       "ai social media post generator",
       "social media automation tools",
@@ -39,8 +42,8 @@ export const siteConfig = {
     ],
   },
   es: {
-    title: "Contenido para Redes Sociales con IA | Antwork",
-    description: "Antwork aprende tu voz de marca y genera contenido alineado para más de 8 redes sociales. Publica en LinkedIn, X, Instagram, TikTok y más.",
+    title: "Gestor de redes sociales con IA para ChatGPT y Claude | Antwork",
+    description: "Un gestor de redes sociales con IA dentro de ChatGPT y Claude. Los borradores parten de los últimos posts de cada cuenta, apruebas cada uno y se publican en 8 redes.",
     keywords: [
       "community manager",
       "gestión de redes sociales",
