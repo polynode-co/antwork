@@ -18,6 +18,7 @@ from cachetools import TTLCache
 from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
+from app.storage.safe_fetch import BlockedUrl, safe_get
 
 logger = logging.getLogger(__name__)
 
@@ -236,8 +237,8 @@ def _inline_external_url(url: str) -> str | None:
         return cached
 
     try:
-        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
-            resp = client.get(url)
+        with httpx.Client(timeout=8.0) as client:
+            resp = safe_get(client, url)
             if resp.status_code != 200:
                 logger.info("to_inline_data_url: external fetch %s -> %d", url, resp.status_code)
                 return None
@@ -885,8 +886,13 @@ def upload_from_url(
     Supports images, PDFs, and videos. Returns the public download URL, or None on failure.
     """
     try:
-        resp = httpx.get(source_url, timeout=60, follow_redirects=True)
-        resp.raise_for_status()
+        with httpx.Client(timeout=60) as client:
+            resp = safe_get(client, source_url)
+        if resp.status_code != 200:
+            # error-reporting: log-only — a user-supplied URL that answers
+            # non-200 is their link, not a line of our code.
+            logger.warning("upload_from_url: %s -> %d", source_url, resp.status_code)
+            return None
         data = resp.content
 
         content_type = resp.headers.get("content-type", "application/octet-stream").split(";")[0].strip().lower()
@@ -931,6 +937,16 @@ def upload_from_url(
 
         logger.info("Uploaded %s to Storage: %s", source_url, download_url)
         return download_url
+    except BlockedUrl as exc:
+        # error-reporting: log-only — a refused URL is the caller's input
+        # (often a deliberate probe), and each one filing an `$exception`
+        # would hand the repair loop a PR to write per attempt.
+        logger.warning("upload_from_url: refused %s: %s", source_url, exc)
+        return None
+    except httpx.HTTPError as exc:
+        # error-reporting: log-only — fetch of an arbitrary third-party URL.
+        logger.warning("upload_from_url: fetch failed for %s: %s", source_url, exc)
+        return None
     except Exception:
         logger.exception("Failed to upload file from %s", source_url)
         return None
