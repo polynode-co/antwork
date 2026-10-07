@@ -10,6 +10,7 @@ import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/t
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
 import { userTagsForPlatform } from '@/lib/posts/user-tags';
 import type { UserTag } from '@/types/database';
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { captureServer } from '@/lib/server-analytics';
@@ -157,11 +158,10 @@ export interface CreatePostsResult {
 }
 
 /**
- * Cloud Tasks will not accept a task more than 30 days out, so neither can we.
- * Exported because every surface needs the rule while each phrases the refusal
- * its own way.
+ * Re-exported because every surface needs the rule while each phrases the
+ * refusal its own way. Defined in `schedule-window.ts`, which has no imports.
  */
-export const MAX_SCHEDULE_DAYS = 30;
+export { MAX_SCHEDULE_DAYS };
 
 export function isBeyondScheduleHorizon(scheduledDate: Date, now: Date = new Date()): boolean {
   const max = new Date(now);

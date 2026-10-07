@@ -1,0 +1,993 @@
+/**
+ * Copy for the eight `/socials/<platform>` landing pages.
+ *
+ * Every page has the same arc (hero → problem → how it works → two spotlights
+ * → offer → FAQ → action), designed in antwork.pen as "Page - Socials
+ * ({platform}) v3". What differs per platform was chosen from search data
+ * pulled on 2026-10-07 (DataForSEO Google + AI search volume, the Google SERP
+ * and what ChatGPT recommends), recorded on the "Socials v2 — template notes"
+ * board in the same file.
+ *
+ * Rules this file keeps:
+ * - Every claim about Antwork is something the product does today. Numbers
+ *   that already live in code are tokens, filled in by `fill()`: {chars} and
+ *   {items} from platform-rules.json, {free} and {price} from billing,
+ *   {days} from MAX_SCHEDULE_DAYS. Do not type them.
+ * - Every claim about another product or platform carries a `source`.
+ * - No reach, engagement or time-saved claims, and the AI helps: it never
+ *   "writes for you".
+ *
+ * Plain data with no imports, so the route can read the FAQ for its
+ * structured data without pulling the template in.
+ */
+
+export type L = { en: string; es: string }
+
+export type SceneKind = 'week' | 'grid' | 'uploads'
+export type SpotlightKind =
+  | 'accounts'
+  | 'formats'
+  | 'counting'
+  | 'carousel'
+  | 'boards'
+  | 'settings'
+  | 'audience'
+
+export interface FaqItem {
+  q: L
+  a: L
+  source?: { label: string; href: string }
+}
+
+export interface SocialContent {
+  /** Brand colour for the platform's marks in the illustrations. */
+  brand: string
+  meta: { title: L; description: L }
+  pill: L
+  h1: L
+  lede: L
+  chat: { from: L; msg: L }
+  scene: { kind: SceneKind; title: L; meta: L; items: [L, L, L]; toast: L }
+  problem: { statement: L; lines: [L, L, L]; turn: L }
+  how: {
+    msg: L
+    draft: L
+    steps: [{ title: L; body: L }, { title: L; body: L }, { title: L; body: L }]
+  }
+  voice: { kicker: L; title: L; body: L; bullet: L; pastLabel: L; past: L; nextLabel: L; next: L }
+  spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L] }
+  compare?: { line: L; href: string; label: L }
+  offer: L
+  final: { headline: L; sub: L }
+  faq: FaqItem[]
+}
+
+export type SocialSlug =
+  | 'linkedin'
+  | 'instagram'
+  | 'x'
+  | 'facebook'
+  | 'tiktok'
+  | 'youtube'
+  | 'pinterest'
+  | 'threads'
+
+const STEP3_DEFAULT: { title: L; body: L } = {
+  title: { en: 'It posts on schedule', es: 'Se publica a su hora' },
+  body: {
+    en: 'Pick the times, or let your AI spread the week. Posts go out from our servers, even with your laptop closed.',
+    es: 'Elige las horas o deja que tu IA reparta la semana. Se publica desde nuestros servidores, aunque cierres el portátil.',
+  },
+}
+
+const APPROVE_TITLE: L = { en: 'Edit what you want, approve the rest', es: 'Edita lo que quieras y aprueba el resto' }
+
+const FREE_FAQ = (q: L, native?: L): FaqItem => ({
+  q,
+  a: {
+    en: `${native ? native.en + ' ' : ''}Antwork is free for {free} connected accounts with unlimited posts; each account after that is \${price} a month.`,
+    es: `${native ? native.es + ' ' : ''}Antwork es gratis para {free} cuentas conectadas con posts ilimitados; cada cuenta adicional cuesta {price} $ al mes.`,
+  },
+})
+
+export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
+  linkedin: {
+    brand: '#0A66C2',
+    meta: {
+      title: { en: 'Schedule LinkedIn Posts from ChatGPT or Claude | Antwork', es: 'Programa posts de LinkedIn desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'A LinkedIn post scheduler you run from ChatGPT or Claude. Drafts sound like your recent posts, you approve each one, and they go out on your profile or company Page. Free for {free} accounts.',
+        es: 'Un programador de LinkedIn que manejas desde ChatGPT o Claude. Los borradores suenan como tus últimos posts, apruebas cada uno y salen en tu perfil o tu página de empresa. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'LinkedIn post scheduler', es: 'Programador de posts de LinkedIn' },
+    h1: { en: 'Schedule a week of LinkedIn posts in one conversation.', es: 'Programa una semana de posts de LinkedIn en una sola conversación.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what happened this week. It drafts posts that sound like your last ones, you tweak what you want, and they go out on your profile or company Page while you get on with work.',
+      es: 'Cuéntale a ChatGPT o a Claude qué ha pasado esta semana. Redacta posts que suenan como los últimos tuyos, retocas lo que quieras y salen en tu perfil o tu página de empresa mientras sigues con tu trabajo.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: {
+        en: 'We launched pricing, had a great customer call and opened a design role. Plan next week on LinkedIn.',
+        es: 'Lanzamos precios, tuvimos una gran llamada con un cliente y abrimos una vacante de diseño. Planifica la semana que viene en LinkedIn.',
+      },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Next week', es: 'La semana que viene' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'Our new pricing page is live', es: 'Ya está la nueva página de precios' },
+        { en: 'What one customer call taught us', es: 'Lo que nos enseñó una llamada con un cliente' },
+        { en: 'We are hiring a designer', es: 'Buscamos diseñador' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Showing up on LinkedIn every week is the hard part. Most weeks, work gets in the way.', es: 'Aparecer en LinkedIn cada semana es lo difícil. Casi todas las semanas, el trabajo se cruza.' },
+      lines: [
+        { en: 'The post that has been sitting in your notes app since Tuesday.', es: 'El post que lleva en tus notas desde el martes.' },
+        { en: 'The launch you shipped and never announced.', es: 'El lanzamiento que hiciste y nunca anunciaste.' },
+        { en: 'Three posts one week, then nothing for a month.', es: 'Tres posts una semana y luego nada en un mes.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week that posts itself.', es: 'Antwork convierte una conversación con tu IA en una semana que se publica sola.' },
+    },
+    how: {
+      msg: { en: 'Turn our changelog into three LinkedIn posts for next week.', es: 'Convierte nuestro changelog en tres posts de LinkedIn para la semana que viene.' },
+      draft: { en: 'We rebuilt pricing this week. You now pay per account, and the first two are free…', es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta, y las dos primeras son gratis…' },
+      steps: [
+        { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a lesson, a hire. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, una lección, una contratación. Una frase en ChatGPT o Claude basta para empezar.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your recent LinkedIn posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de tus últimos posts de LinkedIn, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Drafts that read like your last posts, not like a chatbot.', es: 'Borradores que se leen como tus últimos posts, no como un chatbot.' },
+      body: {
+        en: 'Before it writes, your AI reads your recent LinkedIn posts: how you open, how long you go, how you sign off. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee tus últimos posts de LinkedIn: cómo empiezas, cuánto te extiendes, cómo cierras. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for your profile and for a company Page', es: 'Funciona con tu perfil y con una página de empresa' },
+      pastLabel: { en: 'Your post, last month', es: 'Tu post, el mes pasado' },
+      past: { en: 'Shipped something small this week that I am weirdly proud of. Here is the story.', es: 'Esta semana sacamos algo pequeño de lo que estoy rarísimamente orgulloso. Os cuento.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Rebuilt our pricing page this week and I am weirdly proud of it. Here is the story, in three lessons.', es: 'Esta semana rehicimos la página de precios y estoy rarísimamente orgulloso. Os lo cuento en tres lecciones.' },
+    },
+    spotlight: {
+      kind: 'accounts',
+      kicker: { en: 'One calendar', es: 'Un solo calendario' },
+      title: { en: 'Your profile and your company Page, side by side.', es: 'Tu perfil y tu página de empresa, uno al lado del otro.' },
+      body: {
+        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube and Pinterest sit on the same calendar when you are ready.',
+        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube y Pinterest están en el mismo calendario cuando quieras.',
+      },
+      bullets: [
+        { en: 'Each account gets its own version of the post', es: 'Cada cuenta recibe su propia versión del post' },
+        { en: 'One calendar for every account', es: 'Un calendario para todas tus cuentas' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, drafts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los borradores parten de tus propios posts recientes y apruebas cada uno en el chat.' },
+      href: '/compare/antwork-vs-buffer',
+      label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
+    },
+    offer: { en: 'Start with your profile and your company Page. Pay only if you add more.', es: 'Empieza con tu perfil y tu página de empresa. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next LinkedIn week is one message away.', es: 'Tu próxima semana en LinkedIn está a un mensaje.' },
+      sub: { en: 'Connect LinkedIn, tell your AI what happened, approve the week.', es: 'Conecta LinkedIn, cuéntale a tu IA qué ha pasado y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'How do I schedule a post on LinkedIn?', es: '¿Cómo programo un post en LinkedIn?' },
+        a: {
+          en: 'With Antwork: connect LinkedIn once, ask ChatGPT or Claude for the post (or write it in the composer), approve it and pick a time. On LinkedIn itself: start a post, click the clock icon and choose a date and time up to three months ahead.',
+          es: 'Con Antwork: conecta LinkedIn una vez, pide el post a ChatGPT o Claude (o escríbelo en el editor), apruébalo y elige la hora. En el propio LinkedIn: empieza un post, pulsa el icono del reloj y elige fecha y hora hasta con tres meses de antelación.',
+        },
+        source: { label: 'LinkedIn Help', href: 'https://www.linkedin.com/help/linkedin/answer/a1347212' },
+      },
+      {
+        q: { en: 'Can I schedule posts to a company Page?', es: '¿Puedo programar posts en una página de empresa?' },
+        a: { en: 'Yes, to any Page where you are an admin or content admin. It sits next to your personal profile when you choose where a post goes.', es: 'Sí, en cualquier página donde seas administrador o administrador de contenido. Aparece junto a tu perfil personal cuando eliges dónde va un post.' },
+      },
+      {
+        q: { en: 'Why won\'t LinkedIn let me schedule a post?', es: '¿Por qué LinkedIn no me deja programar un post?' },
+        a: {
+          en: 'LinkedIn only accepts a time at least 10 minutes ahead (1 hour for a company Page) and at most three months out. A post over {chars} characters will not go through either; Antwork checks length and media before a post is scheduled.',
+          es: 'LinkedIn solo acepta una hora con al menos 10 minutos de antelación (1 hora para una página de empresa) y como mucho tres meses. Un post de más de {chars} caracteres tampoco pasa; Antwork revisa la longitud y los archivos antes de programarlo.',
+        },
+        source: { label: 'LinkedIn Help', href: 'https://www.linkedin.com/help/linkedin/answer/a548192' },
+      },
+      FREE_FAQ(
+        { en: 'Is there a free LinkedIn scheduler?', es: '¿Hay algún programador de LinkedIn gratis?' },
+        { en: 'LinkedIn\'s built-in scheduler is free.', es: 'El programador de LinkedIn es gratis.' },
+      ),
+      {
+        q: { en: 'Does Antwork write the posts for me?', es: '¿Antwork escribe los posts por mí?' },
+        a: { en: 'Your AI helps with ideas and a first draft in the voice of your recent posts. You edit and approve; nothing is published without your OK.', es: 'Tu IA te ayuda con ideas y un primer borrador con la voz de tus últimos posts. Tú editas y apruebas; no se publica nada sin tu visto bueno.' },
+      },
+    ],
+  },
+
+  instagram: {
+    brand: '#DD2A7B',
+    meta: {
+      title: { en: 'Instagram Post Scheduler: Posts, Reels & Stories | Antwork', es: 'Programador de Instagram: posts, Reels y Stories | Antwork' },
+      description: {
+        en: 'Schedule Instagram posts, carousels, Reels and Stories from ChatGPT or Claude. Captions sound like your recent posts and you approve each one. Free for {free} accounts.',
+        es: 'Programa posts, carruseles, Reels y Stories de Instagram desde ChatGPT o Claude. Los textos suenan como tus últimos posts y apruebas cada uno. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Instagram post scheduler', es: 'Programador de posts de Instagram' },
+    h1: { en: 'Schedule Instagram posts, Reels and Stories from ChatGPT.', es: 'Programa posts, Reels y Stories de Instagram desde ChatGPT.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what you are posting this week. It writes captions that sound like your last ones, you tweak what you want, and your posts, carousels, Reels and Stories go out on time.',
+      es: 'Cuéntale a ChatGPT o a Claude qué vas a publicar esta semana. Escribe textos que suenan como los últimos tuyos, retocas lo que quieras y tus posts, carruseles, Reels y Stories salen a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Write captions for these three Reels and schedule them Monday, Wednesday and Friday at 6pm.', es: 'Escribe los textos de estos tres Reels y prográmalos el lunes, miércoles y viernes a las 18:00.' },
+    },
+    scene: {
+      kind: 'grid',
+      title: { en: 'yourbrand', es: 'tumarca' },
+      meta: { en: 'Next 7 days · 3 scheduled', es: 'Próximos 7 días · 3 programados' },
+      items: [
+        { en: 'Fri 18:00', es: 'Vie 18:00' },
+        { en: 'Wed 18:00', es: 'Mié 18:00' },
+        { en: 'Mon 18:00', es: 'Lun 18:00' },
+      ],
+      toast: { en: 'You approved 3 Reels', es: 'Has aprobado 3 Reels' },
+    },
+    problem: {
+      statement: { en: 'A steady Instagram feed takes more evenings than you have.', es: 'Un feed de Instagram constante pide más tardes de las que tienes.' },
+      lines: [
+        { en: 'The Reel that has been edited for a week and still has no caption.', es: 'El Reel que lleva una semana editado y sigue sin texto.' },
+        { en: 'The carousel you meant to post during the launch.', es: 'El carrusel que ibas a publicar durante el lanzamiento.' },
+        { en: 'The Story you remember once the event is already over.', es: 'La Story que recuerdas cuando el evento ya ha terminado.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week of posts that go out on their own.', es: 'Antwork convierte una conversación con tu IA en una semana de posts que salen solos.' },
+    },
+    how: {
+      msg: { en: 'Write captions for my three new Reels. Keep them short, like my last ones.', es: 'Escribe los textos de mis tres Reels nuevos. Cortos, como los últimos.' },
+      draft: { en: 'New drop on Friday. Three colours, one rule: wear it to the office, wear it out after. 🧡', es: 'Nueva colección el viernes. Tres colores, una regla: a la oficina y después de fiesta. 🧡' },
+      steps: [
+        { title: { en: 'Tell your AI what you are posting', es: 'Cuéntale a tu IA qué vas a publicar' }, body: { en: 'Share the photos or Reels and a line about each. ChatGPT or Claude takes it from there.', es: 'Comparte las fotos o los Reels y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
+        { title: APPROVE_TITLE, body: { en: 'Captions start from your recent Instagram posts, so they sound like you. Nothing goes out until you say so.', es: 'Los textos parten de tus últimos posts de Instagram, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Captions that read like your last posts, not like a chatbot.', es: 'Textos que se leen como tus últimos posts, no como un chatbot.' },
+      body: {
+        en: 'Before it writes, your AI reads your recent Instagram captions: how long they run, how you use emoji and hashtags, how you sign off. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee tus últimos textos de Instagram: cuánto duran, cómo usas emojis y hashtags, cómo cierras. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Business or Creator account you connect', es: 'Funciona con cada cuenta de Empresa o Creador que conectes' },
+      pastLabel: { en: 'Your caption, last month', es: 'Tu texto, el mes pasado' },
+      past: { en: 'Restocked the linen set. Same fit, two new colours. 🧡', es: 'Vuelve el conjunto de lino. Mismo corte, dos colores nuevos. 🧡' },
+      nextLabel: { en: 'New caption', es: 'Nuevo texto' },
+      next: { en: 'New drop on Friday. Three colours, one rule: wear it to the office, wear it out after. 🧡', es: 'Nueva colección el viernes. Tres colores, una regla: a la oficina y después de fiesta. 🧡' },
+    },
+    spotlight: {
+      kind: 'formats',
+      kicker: { en: 'Every format', es: 'Todos los formatos' },
+      title: { en: 'Feed posts, carousels, Reels and Stories.', es: 'Posts, carruseles, Reels y Stories.' },
+      body: {
+        en: 'Carousels of up to {items} photos and videos, Reels that also show on your grid, and Stories at the time you pick. Tag people in photo posts.',
+        es: 'Carruseles de hasta {items} fotos y vídeos, Reels que también aparecen en tu cuadrícula y Stories a la hora que elijas. Etiqueta a personas en los posts de fotos.',
+      },
+      bullets: [
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+        { en: 'Facebook, TikTok and LinkedIn when you are ready', es: 'Facebook, TikTok y LinkedIn cuando quieras' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, captions start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los textos parten de tus propios posts recientes y apruebas cada uno en el chat.' },
+      href: '/compare/antwork-vs-buffer',
+      label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
+    },
+    offer: { en: 'Start with Instagram and one more account. Pay only if you add more.', es: 'Empieza con Instagram y una cuenta más. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next Instagram week is one message away.', es: 'Tu próxima semana en Instagram está a un mensaje.' },
+      sub: { en: 'Connect Instagram, tell your AI what you are posting, approve the week.', es: 'Conecta Instagram, cuéntale a tu IA qué vas a publicar y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule Instagram posts?', es: '¿Se pueden programar posts en Instagram?' },
+        a: {
+          en: 'Yes. In the Instagram app you can schedule posts and Reels. Antwork schedules feed posts, carousels, Reels and Stories, drafted from ChatGPT or Claude, next to your other accounts.',
+          es: 'Sí. En la app de Instagram puedes programar posts y Reels. Antwork programa posts, carruseles, Reels y Stories, redactados desde ChatGPT o Claude, junto a tus otras cuentas.',
+        },
+        source: { label: 'Instagram Help', href: 'https://help.instagram.com/439971288310029/' },
+      },
+      {
+        q: { en: 'Do I need a business account?', es: '¿Necesito una cuenta de empresa?' },
+        a: { en: 'Instagram only lets apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.', es: 'Instagram solo deja publicar desde apps en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los ajustes de Instagram.' },
+      },
+      {
+        q: { en: 'Can I schedule Instagram Stories?', es: '¿Puedo programar Stories de Instagram?' },
+        a: { en: 'Yes. Choose Story instead of a feed post, add the photo or video, and pick a time.', es: 'Sí. Elige Story en lugar de post, añade la foto o el vídeo y elige la hora.' },
+      },
+      {
+        q: { en: 'Can I use trending audio on a scheduled Reel?', es: '¿Puedo usar audio en tendencia en un Reel programado?' },
+        a: { en: 'Antwork publishes your video with the audio it already has. To use a sound from Instagram\'s library, or to add stickers, post that Reel from the Instagram app.', es: 'Antwork publica tu vídeo con el audio que ya tiene. Para usar un sonido de la biblioteca de Instagram, o añadir stickers, publica ese Reel desde la app de Instagram.' },
+      },
+      FREE_FAQ(
+        { en: 'Is there a free Instagram scheduler?', es: '¿Hay algún programador de Instagram gratis?' },
+        { en: 'Instagram\'s own scheduler and Meta Business Suite are free.', es: 'El programador de Instagram y Meta Business Suite son gratis.' },
+      ),
+    ],
+  },
+
+  x: {
+    brand: '#000000',
+    meta: {
+      title: { en: 'Schedule Tweets from ChatGPT or Claude | X Scheduler | Antwork', es: 'Programa tuits desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule tweets from ChatGPT or Claude. Posts sound like your recent ones, are checked against X\'s weighted {chars}-character limit, and you approve each one. Free for {free} accounts.',
+        es: 'Programa tuits desde ChatGPT o Claude. Los posts suenan como los últimos tuyos, se revisan contra el límite ponderado de {chars} caracteres de X y apruebas cada uno. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'X (Twitter) scheduler', es: 'Programador de X (Twitter)' },
+    h1: { en: 'Schedule tweets from ChatGPT or Claude, a week at a time.', es: 'Programa tuits desde ChatGPT o Claude, una semana de golpe.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what you want to say this week. It drafts posts that sound like your last ones, you tweak what you want, and they go out on X on schedule.',
+      es: 'Cuéntale a ChatGPT o a Claude qué quieres contar esta semana. Redacta posts que suenan como los últimos tuyos, retocas lo que quieras y salen en X a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'We shipped the new pricing page, fixed the export bug and wrote a post on onboarding. Plan next week on X.', es: 'Sacamos la nueva página de precios, arreglamos el fallo de exportación y escribimos sobre onboarding. Planifica la semana que viene en X.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Next week', es: 'La semana que viene' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'New pricing page is live. Two accounts free.', es: 'Nueva página de precios. Dos cuentas gratis.' },
+        { en: 'Fixed: exports now keep your timezone.', es: 'Arreglado: las exportaciones mantienen tu zona horaria.' },
+        { en: 'What we got wrong about onboarding', es: 'Lo que hicimos mal con el onboarding' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Posting on X every week is easy to plan and hard to keep up.', es: 'Publicar en X cada semana es fácil de planear y difícil de mantener.' },
+      lines: [
+        { en: 'You draft the tweet in ChatGPT, then copy it into X and set the time by hand.', es: 'Redactas el tuit en ChatGPT, lo copias en X y pones la hora a mano.' },
+        { en: 'A link or an emoji changes the count, so a tweet that looks like it fits gets rejected.', es: 'Un enlace o un emoji cambia la cuenta, y un tuit que parece caber se rechaza.' },
+        { en: 'Every post means opening the composer again, one tweet at a time.', es: 'Cada post es volver a abrir el editor, tuit a tuit.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week that posts itself.', es: 'Antwork convierte una conversación con tu IA en una semana que se publica sola.' },
+    },
+    how: {
+      msg: { en: 'Turn our changelog into three posts for X next week.', es: 'Convierte nuestro changelog en tres posts para X la semana que viene.' },
+      draft: { en: 'New: exports keep your timezone. Small fix, lots of you asked for it.', es: 'Novedad: las exportaciones mantienen tu zona horaria. Un cambio pequeño que muchos pedíais.' },
+      steps: [
+        { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a fix, an opinion. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, un arreglo, una opinión. Una frase en ChatGPT o Claude basta para empezar.' } },
+        { title: APPROVE_TITLE, body: { en: 'Posts start from your recent posts on X, so they sound like you. Nothing goes out until you say so.', es: 'Los posts parten de tus últimos posts en X, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Posts that read like your last ones, not like a chatbot.', es: 'Posts que se leen como los últimos tuyos, no como un chatbot.' },
+      body: {
+        en: 'Before it writes, your AI reads your most recent posts on X, skipping retweets and replies: how you open, how short you keep it, how you use links. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee tus posts más recientes en X, sin retuits ni respuestas: cómo empiezas, lo corto que lo dejas, cómo usas los enlaces. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every X account you connect', es: 'Funciona con cada cuenta de X que conectes' },
+      pastLabel: { en: 'Your post, last month', es: 'Tu post, el mes pasado' },
+      past: { en: 'Shipped dark mode. Took four tries. Thank you for the patience.', es: 'Sacamos el modo oscuro. Cuatro intentos. Gracias por la paciencia.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Shipped exports with timezones. Took two tries. Thank you for the bug reports.', es: 'Sacamos exportaciones con zona horaria. Dos intentos. Gracias por los avisos de fallos.' },
+    },
+    spotlight: {
+      kind: 'counting',
+      kicker: { en: 'Counts like X counts', es: 'Cuenta como cuenta X' },
+      title: { en: 'Checked against X\'s real {chars}, before it is scheduled.', es: 'Revisado contra los {chars} reales de X antes de programarlo.' },
+      body: {
+        en: 'X weighs characters: every link counts as 23 and emoji count double. Antwork counts the same way, in the composer and in your AI, so a post that will not fit is caught at draft time, not at 9am.',
+        es: 'X pondera los caracteres: cada enlace cuenta como 23 y los emojis cuentan doble. Antwork cuenta igual, en el editor y en tu IA, así que un post que no cabe se detecta al redactarlo, no a las 9 de la mañana.',
+      },
+      bullets: [
+        { en: 'Up to 4 images, a GIF or a video per post', es: 'Hasta 4 imágenes, un GIF o un vídeo por post' },
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, posts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los posts parten de tus propios posts recientes y apruebas cada uno en el chat.' },
+      href: '/compare/antwork-vs-buffer',
+      label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
+    },
+    offer: { en: 'Start with X and one more account. Pay only if you add more.', es: 'Empieza con X y una cuenta más. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next week on X is one message away.', es: 'Tu próxima semana en X está a un mensaje.' },
+      sub: { en: 'Connect X, tell your AI what is new, approve the week.', es: 'Conecta X, cuéntale a tu IA qué hay de nuevo y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can I schedule tweets on X for free?', es: '¿Puedo programar tuits en X gratis?' },
+        a: { en: 'Yes. X\'s own composer has a schedule option. Antwork is free for {free} accounts and adds drafting from ChatGPT or Claude.', es: 'Sí. El editor de X tiene una opción para programar. Antwork es gratis para {free} cuentas y añade la redacción desde ChatGPT o Claude.' },
+        source: { label: 'X Help', href: 'https://help.x.com/en/business-and-advertising/scheduled-tweets' },
+      },
+      {
+        q: { en: 'What is the Twitter character limit?', es: '¿Cuál es el límite de caracteres de Twitter?' },
+        a: { en: '{chars}, counted with weights: every link counts as 23 and emoji count as 2. Antwork counts the same way before a post is scheduled.', es: '{chars}, contados con pesos: cada enlace cuenta como 23 y cada emoji como 2. Antwork cuenta igual antes de programar un post.' },
+        source: { label: 'X Developer docs', href: 'https://docs.x.com/fundamentals/counting-characters' },
+      },
+      {
+        q: { en: 'How far ahead can I schedule a tweet?', es: '¿Con cuánta antelación puedo programar un tuit?' },
+        a: { en: 'Up to {days} days ahead with Antwork.', es: 'Hasta {days} días con Antwork.' },
+      },
+      {
+        q: { en: 'Can I add images or video?', es: '¿Puedo añadir imágenes o vídeo?' },
+        a: { en: 'Up to 4 images, or 1 GIF, or 1 video of up to 140 seconds. Images and video cannot be mixed in one post.', es: 'Hasta 4 imágenes, o 1 GIF, o 1 vídeo de hasta 140 segundos. No se pueden mezclar imágenes y vídeo en un post.' },
+      },
+      {
+        q: { en: 'Where do I see my scheduled tweets?', es: '¿Dónde veo mis tuits programados?' },
+        a: { en: 'On Antwork\'s calendar, next to your other accounts, or ask your AI to list them.', es: 'En el calendario de Antwork, junto a tus otras cuentas, o pídele a tu IA que te los liste.' },
+      },
+    ],
+  },
+
+  facebook: {
+    brand: '#1877F2',
+    meta: {
+      title: { en: 'Schedule Facebook Posts from ChatGPT or Claude | Antwork', es: 'Programa posts de Facebook desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'A Facebook Page scheduler you run from ChatGPT or Claude. Drafts sound like your Page, you approve each one, and they go out on schedule. Free for {free} accounts.',
+        es: 'Un programador de páginas de Facebook que manejas desde ChatGPT o Claude. Los borradores suenan a tu página, apruebas cada uno y salen a su hora. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Facebook Page scheduler', es: 'Programador de páginas de Facebook' },
+    h1: { en: 'Schedule Facebook posts from ChatGPT or Claude.', es: 'Programa posts de Facebook desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what is happening this week. It drafts posts that sound like your Page\'s last ones, you tweak what you want, and they go out on your Facebook Page on schedule.',
+      es: 'Cuéntale a ChatGPT o a Claude qué pasa esta semana. Redacta posts que suenan como los últimos de tu página, retocas lo que quieras y salen en tu página de Facebook a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Our weekend opening hours changed, we have a new menu and a staff photo. Plan next week on our Facebook Page.', es: 'Cambiamos el horario del fin de semana, tenemos carta nueva y una foto del equipo. Planifica la semana que viene en nuestra página de Facebook.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Next week', es: 'La semana que viene' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'New weekend hours start Saturday', es: 'Nuevo horario de fin de semana desde el sábado' },
+        { en: 'The autumn menu is here', es: 'Ya está aquí la carta de otoño' },
+        { en: 'Meet the team behind the counter', es: 'Conoce al equipo de la barra' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Your Page should look alive. Most weeks, there is no time to feed it.', es: 'Tu página debería parecer viva. Casi todas las semanas, no hay tiempo para alimentarla.' },
+      lines: [
+        { en: 'You draft in ChatGPT, then copy and paste every post into Meta Business Suite.', es: 'Redactas en ChatGPT y luego copias y pegas cada post en Meta Business Suite.' },
+        { en: 'The draft reads like the assistant, not like your Page.', es: 'El borrador suena al asistente, no a tu página.' },
+        { en: 'One Page in your AI, another in a scheduler tab, and posts get lost in between.', es: 'Una página en tu IA, otra en una pestaña del programador, y los posts se pierden por el camino.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week that posts itself.', es: 'Antwork convierte una conversación con tu IA en una semana que se publica sola.' },
+    },
+    how: {
+      msg: { en: 'Turn this week\'s news into three posts for our Facebook Page.', es: 'Convierte las novedades de esta semana en tres posts para nuestra página de Facebook.' },
+      draft: { en: 'Autumn menu is here. Three new dishes, one old favourite back by request.', es: 'Ya está la carta de otoño. Tres platos nuevos y un clásico que vuelve porque lo pedisteis.' },
+      steps: [
+        { title: { en: 'Tell your AI what is happening', es: 'Cuéntale a tu IA qué está pasando' }, body: { en: 'New hours, a new menu, a team photo. One sentence in ChatGPT or Claude is enough to start.', es: 'Horario nuevo, carta nueva, una foto del equipo. Una frase en ChatGPT o Claude basta para empezar.' } },
+        { title: APPROVE_TITLE, body: { en: 'Drafts start from your Page\'s recent posts, so they sound like you. Nothing goes out until you say so.', es: 'Los borradores parten de los últimos posts de tu página, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Posts that read like your Page, not like a chatbot.', es: 'Posts que se leen como tu página, no como un chatbot.' },
+      body: {
+        en: 'Before it writes, your AI reads your Page\'s most recent posts: how you greet people, how long you go, how you sign off. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee los posts más recientes de tu página: cómo saludas, cuánto te extiendes, cómo cierras. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Facebook Page you manage', es: 'Funciona con cada página de Facebook que gestionas' },
+      pastLabel: { en: 'Your post, last month', es: 'Tu post, el mes pasado' },
+      past: { en: 'Saturday brunch is back. Same eggs, same coffee, new playlist.', es: 'Vuelve el brunch de los sábados. Mismos huevos, mismo café, playlist nueva.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'The autumn menu is here. Same kitchen, three new dishes, one old favourite back.', es: 'Ya está la carta de otoño. La misma cocina, tres platos nuevos y vuelve un clásico.' },
+    },
+    spotlight: {
+      kind: 'accounts',
+      kicker: { en: 'Every Page you manage', es: 'Cada página que gestionas' },
+      title: { en: 'One idea, every Page, each in its own voice.', es: 'Una idea, todas tus páginas, cada una con su voz.' },
+      body: {
+        en: 'Send the same news to each Page you manage as its own post, written for that Page. Text, up to {items} photos or one video per post, scheduled up to {days} days ahead.',
+        es: 'Envía la misma noticia a cada página que gestionas como un post propio, escrito para esa página. Texto, hasta {items} fotos o un vídeo por post, programado hasta con {days} días.',
+      },
+      bullets: [
+        { en: 'Each Page gets its own version of the post', es: 'Cada página recibe su propia versión del post' },
+        { en: 'Instagram and LinkedIn on the same calendar', es: 'Instagram y LinkedIn en el mismo calendario' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Buffer or Meta Business Suite? With Antwork, drafts start from your Page\'s own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer o Meta Business Suite? Con Antwork, los borradores parten de los posts recientes de tu propia página y apruebas cada uno en el chat.' },
+      href: '/compare/antwork-vs-buffer',
+      label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
+    },
+    offer: { en: 'Start with two Pages, or a Page and Instagram. Pay only if you add more.', es: 'Empieza con dos páginas, o una página e Instagram. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your Page\'s next week is one message away.', es: 'La próxima semana de tu página está a un mensaje.' },
+      sub: { en: 'Connect your Page, tell your AI what is happening, approve the week.', es: 'Conecta tu página, cuéntale a tu IA qué pasa y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule Facebook posts?', es: '¿Se pueden programar posts en Facebook?' },
+        a: { en: 'Yes. Pages can schedule posts in Meta Business Suite. Antwork schedules Page posts up to {days} days ahead from ChatGPT, Claude or the web app.', es: 'Sí. Las páginas pueden programar posts en Meta Business Suite. Antwork programa posts de página hasta con {days} días desde ChatGPT, Claude o la web.' },
+        source: { label: 'Facebook Help', href: 'https://www.facebook.com/help/389849807718635' },
+      },
+      {
+        q: { en: 'Can I schedule to my personal profile or a Group?', es: '¿Puedo programar en mi perfil personal o en un grupo?' },
+        a: { en: 'Not with Antwork: it posts to Facebook Pages. Group admins can schedule posts inside the group itself.', es: 'No con Antwork: publica en páginas de Facebook. Los administradores de un grupo pueden programar posts dentro del propio grupo.' },
+        source: { label: 'Facebook Help', href: 'https://www.facebook.com/help/124331564818285' },
+      },
+      {
+        q: { en: 'Does it post Stories or Reels?', es: '¿Publica Stories o Reels?' },
+        a: { en: 'No Stories. Feed posts with text, up to {items} photos, or one video.', es: 'Stories no. Posts con texto, hasta {items} fotos o un vídeo.' },
+      },
+      {
+        q: { en: 'Does the AI write my posts?', es: '¿La IA escribe mis posts?' },
+        a: { en: 'It helps with ideas and a first draft based on your Page\'s recent posts. Nothing goes out until you approve it.', es: 'Te ayuda con ideas y un primer borrador basado en los últimos posts de tu página. No sale nada hasta que lo apruebas.' },
+      },
+      FREE_FAQ({ en: 'What does it cost?', es: '¿Cuánto cuesta?' }),
+    ],
+  },
+
+  tiktok: {
+    brand: '#000000',
+    meta: {
+      title: { en: 'TikTok Scheduler for ChatGPT and Claude | Antwork', es: 'Programador de TikTok para ChatGPT y Claude | Antwork' },
+      description: {
+        en: 'Schedule TikTok videos from ChatGPT or Claude, up to {days} days ahead. Captions sound like your recent TikToks and you choose who sees each video. Free for {free} accounts.',
+        es: 'Programa vídeos de TikTok desde ChatGPT o Claude, hasta con {days} días. Los textos suenan como tus últimos TikToks y tú eliges quién ve cada vídeo. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'TikTok scheduler', es: 'Programador de TikTok' },
+    h1: { en: 'The TikTok scheduler for ChatGPT and Claude.', es: 'El programador de TikTok para ChatGPT y Claude.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what each video is about. It drafts captions that sound like your recent TikToks, you choose who can see each one, and your videos go out on schedule.',
+      es: 'Cuéntale a ChatGPT o a Claude de qué va cada vídeo. Redacta textos que suenan como tus últimos TikToks, tú eliges quién puede ver cada uno y tus vídeos salen a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Write captions for these three videos and schedule them Monday, Wednesday and Friday at 7pm.', es: 'Escribe los textos de estos tres vídeos y prográmalos el lunes, miércoles y viernes a las 19:00.' },
+    },
+    scene: {
+      kind: 'grid',
+      title: { en: 'yourbrand', es: 'tumarca' },
+      meta: { en: 'Next 7 days · 3 videos scheduled', es: 'Próximos 7 días · 3 vídeos programados' },
+      items: [
+        { en: 'Fri 19:00', es: 'Vie 19:00' },
+        { en: 'Wed 19:00', es: 'Mié 19:00' },
+        { en: 'Mon 19:00', es: 'Lun 19:00' },
+      ],
+      toast: { en: 'You approved 3 videos', es: 'Has aprobado 3 vídeos' },
+    },
+    problem: {
+      statement: { en: 'The video is ready. The caption, the settings and the posting time are not.', es: 'El vídeo está listo. El texto, los ajustes y la hora de publicación, no.' },
+      lines: [
+        { en: 'Your script and caption live in ChatGPT, but the upload happens somewhere else.', es: 'Tu guion y tu texto están en ChatGPT, pero la subida ocurre en otro sitio.' },
+        { en: 'TikTok\'s own scheduler reaches 10 days ahead, so the rest of the month waits.', es: 'El programador de TikTok llega a 10 días, así que el resto del mes espera.' },
+        { en: 'Captions written from scratch do not sound like your channel.', es: 'Los textos escritos desde cero no suenan a tu canal.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week of videos that go out on their own.', es: 'Antwork convierte una conversación con tu IA en una semana de vídeos que salen solos.' },
+    },
+    how: {
+      msg: { en: 'Write captions for my three new videos. Keep them like my last ones.', es: 'Escribe los textos de mis tres vídeos nuevos. Como los últimos.' },
+      draft: { en: 'Day 3 of building a desk from scrap wood. Today: the part that went wrong.', es: 'Día 3 construyendo un escritorio con madera reciclada. Hoy: lo que salió mal.' },
+      steps: [
+        { title: { en: 'Tell your AI what each video is about', es: 'Cuéntale a tu IA de qué va cada vídeo' }, body: { en: 'Attach the videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Adjunta los vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
+        { title: { en: 'Choose who sees it, approve the rest', es: 'Elige quién lo ve y aprueba el resto' }, body: { en: 'Captions start from your recent TikToks. You pick each video\'s audience from TikTok\'s own options; nothing goes out until you say so.', es: 'Los textos parten de tus últimos TikToks. Tú eliges la audiencia de cada vídeo entre las opciones de TikTok; no sale nada hasta que tú lo dices.' } },
+        { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, up to {days} days ahead. Videos go out from our servers, even with your laptop closed.', es: 'Elige las horas, hasta con {days} días. Los vídeos salen desde nuestros servidores, aunque cierres el portátil.' } },
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Captions that sound like your recent TikToks, not like a chatbot.', es: 'Textos que suenan como tus últimos TikToks, no como un chatbot.' },
+      body: {
+        en: 'Before it writes, your AI reads the captions on your recent TikToks: how short you keep them, how you use hashtags and emoji. You bring the video, keep the edits and have the final word.',
+        es: 'Antes de escribir, tu IA lee los textos de tus últimos TikToks: lo cortos que los dejas, cómo usas hashtags y emojis. Tú pones el vídeo, haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every TikTok account you connect', es: 'Funciona con cada cuenta de TikTok que conectes' },
+      pastLabel: { en: 'Your caption, last week', es: 'Tu texto, la semana pasada' },
+      past: { en: 'Day 2. The legs are uneven. We do not talk about it.', es: 'Día 2. Las patas están desniveladas. No hablamos de ello.' },
+      nextLabel: { en: 'New caption', es: 'Nuevo texto' },
+      next: { en: 'Day 3. Fixed the legs. Broke the top. Progress?', es: 'Día 3. Arreglé las patas. Rompí el tablero. ¿Progreso?' },
+    },
+    spotlight: {
+      kind: 'audience',
+      kicker: { en: 'Your call, every time', es: 'Tú decides, siempre' },
+      title: { en: 'You choose who sees each video. Your AI never does.', es: 'Tú eliges quién ve cada vídeo. Tu IA, nunca.' },
+      body: {
+        en: 'Pick each video\'s audience from the options TikTok gives your account, and switch on the paid-partnership or AI-generated labels when they apply. Comments stay off until you turn them on.',
+        es: 'Elige la audiencia de cada vídeo entre las opciones que TikTok da a tu cuenta y activa las etiquetas de colaboración pagada o contenido generado por IA cuando corresponda. Los comentarios están desactivados hasta que los actives.',
+      },
+      bullets: [
+        { en: 'One video per post, up to 10 minutes', es: 'Un vídeo por post, de hasta 10 minutos' },
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Metricool or Buffer? With Antwork, captions start from your own recent TikToks, and you approve each video in the chat.', es: '¿Usas Metricool o Buffer? Con Antwork, los textos parten de tus propios TikToks recientes y apruebas cada vídeo en el chat.' },
+      href: '/compare/antwork-vs-metricool',
+      label: { en: 'Antwork vs Metricool', es: 'Antwork vs Metricool' },
+    },
+    offer: { en: 'Start with TikTok and one more account. Pay only if you add more.', es: 'Empieza con TikTok y una cuenta más. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next week of TikToks is one message away.', es: 'Tu próxima semana de TikToks está a un mensaje.' },
+      sub: { en: 'Connect TikTok, tell your AI about each video, approve the week.', es: 'Conecta TikTok, cuéntale a tu IA cada vídeo y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule TikTok posts?', es: '¿Se pueden programar posts en TikTok?' },
+        a: { en: 'Yes. TikTok lets Creator and Business accounts schedule from 15 minutes to 10 days ahead. Antwork schedules up to {days} days ahead.', es: 'Sí. TikTok permite a las cuentas de Creador y Empresa programar de 15 minutos a 10 días vista. Antwork programa hasta con {days} días.' },
+        source: { label: 'TikTok for Business', href: 'https://ads.tiktok.com/business/en-US/blog/introducing-video-scheduler-now-you-can-plan-tiktoks-in-advance' },
+      },
+      {
+        q: { en: 'Who decides who sees the video?', es: '¿Quién decide quién ve el vídeo?' },
+        a: { en: 'You do, for every video, from the options TikTok offers your account. Your AI cannot choose it for you.', es: 'Tú, en cada vídeo, entre las opciones que TikTok ofrece a tu cuenta. Tu IA no puede elegirlo por ti.' },
+      },
+      {
+        q: { en: 'Can I post photos?', es: '¿Puedo publicar fotos?' },
+        a: { en: 'Not with Antwork. One video per post, up to 10 minutes.', es: 'No con Antwork. Un vídeo por post, de hasta 10 minutos.' },
+      },
+      {
+        q: { en: 'Does the AI make my videos?', es: '¿La IA hace mis vídeos?' },
+        a: { en: 'No. It helps with ideas and captions in the voice of your recent TikToks. You bring the video and approve the post.', es: 'No. Te ayuda con ideas y textos con la voz de tus últimos TikToks. Tú pones el vídeo y apruebas el post.' },
+      },
+      FREE_FAQ({ en: 'What does it cost?', es: '¿Cuánto cuesta?' }),
+    ],
+  },
+
+  youtube: {
+    brand: '#FF0000',
+    meta: {
+      title: { en: 'Schedule YouTube Videos & Shorts from ChatGPT or Claude | Antwork', es: 'Programa vídeos y Shorts de YouTube desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'A YouTube scheduler you run from ChatGPT or Claude. Titles and descriptions sound like your channel, settings are set before upload, and Shorts are handled for you. Free for {free} accounts.',
+        es: 'Un programador de YouTube que manejas desde ChatGPT o Claude. Los títulos y descripciones suenan a tu canal, los ajustes quedan listos antes de subir y los Shorts se gestionan solos. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'YouTube scheduler', es: 'Programador de YouTube' },
+    h1: { en: 'Schedule YouTube videos and Shorts from ChatGPT or Claude.', es: 'Programa vídeos y Shorts de YouTube desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what each video is about. It drafts titles and descriptions that sound like your channel, sets visibility and category, and your videos and Shorts go up on time.',
+      es: 'Cuéntale a ChatGPT o a Claude de qué va cada vídeo. Redacta títulos y descripciones que suenan a tu canal, fija la visibilidad y la categoría, y tus vídeos y Shorts se suben a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Title and describe these three uploads like my last ones, and schedule them for Monday, Wednesday and Friday at 5pm.', es: 'Pon título y descripción a estas tres subidas como las últimas y prográmalas para el lunes, miércoles y viernes a las 17:00.' },
+    },
+    scene: {
+      kind: 'uploads',
+      title: { en: 'Your channel · next 7 days', es: 'Tu canal · próximos 7 días' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'How I plan a week of videos', es: 'Cómo planifico una semana de vídeos' },
+        { en: 'The 30-second edit trick', es: 'El truco de edición de 30 segundos' },
+        { en: 'Studio tour, one year in', es: 'Tour por el estudio, un año después' },
+      ],
+      toast: { en: 'You approved 3 uploads', es: 'Has aprobado 3 subidas' },
+    },
+    problem: {
+      statement: { en: 'The video is edited. The upload screen is still waiting.', es: 'El vídeo está editado. La pantalla de subida sigue esperando.' },
+      lines: [
+        { en: 'Your AI drafts the title and description, then you retype them into YouTube Studio.', es: 'Tu IA redacta el título y la descripción y luego los vuelves a escribir en YouTube Studio.' },
+        { en: 'Visibility, category and made-for-kids are one more checklist on every upload.', es: 'Visibilidad, categoría y contenido para niños son una lista más en cada subida.' },
+        { en: 'Titles written from scratch do not sound like the videos your channel already publishes.', es: 'Los títulos escritos desde cero no suenan como los vídeos que ya publica tu canal.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week of uploads that go up on their own.', es: 'Antwork convierte una conversación con tu IA en una semana de subidas que se publican solas.' },
+    },
+    how: {
+      msg: { en: 'Title and describe my three new uploads, like my last ones.', es: 'Pon título y descripción a mis tres subidas nuevas, como las últimas.' },
+      draft: { en: 'How I plan a week of videos (and the one rule I never break)', es: 'Cómo planifico una semana de vídeos (y la única regla que nunca rompo)' },
+      steps: [
+        { title: { en: 'Tell your AI what each video is about', es: 'Cuéntale a tu IA de qué va cada vídeo' }, body: { en: 'Attach the videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Adjunta los vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
+        { title: APPROVE_TITLE, body: { en: 'Titles and descriptions start from your recent videos, so they sound like your channel. Nothing goes up until you say so.', es: 'Los títulos y descripciones parten de tus últimos vídeos, así que suenan a tu canal. No se sube nada hasta que tú lo dices.' } },
+        { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, or let your AI spread the week. Uploads run on our servers, even with your laptop closed.', es: 'Elige las horas o deja que tu IA reparta la semana. Las subidas se hacen desde nuestros servidores, aunque cierres el portátil.' } },
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like your channel', es: 'Suena a tu canal' },
+      title: { en: 'Titles and descriptions that sound like your channel.', es: 'Títulos y descripciones que suenan a tu canal.' },
+      body: {
+        en: 'Before it writes, your AI reads the titles and descriptions of your recent videos: how you name an episode, how much you put in the description. Titles stay within YouTube\'s 100 characters. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee los títulos y descripciones de tus últimos vídeos: cómo nombras un episodio, cuánto pones en la descripción. Los títulos respetan los 100 caracteres de YouTube. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every YouTube channel you connect', es: 'Funciona con cada canal de YouTube que conectes' },
+      pastLabel: { en: 'Your title, last month', es: 'Tu título, el mes pasado' },
+      past: { en: 'How I light a small studio for under $200', es: 'Cómo ilumino un estudio pequeño por menos de 200 $' },
+      nextLabel: { en: 'New title', es: 'Nuevo título' },
+      next: { en: 'How I plan a week of videos (and the one rule I never break)', es: 'Cómo planifico una semana de vídeos (y la única regla que nunca rompo)' },
+    },
+    spotlight: {
+      kind: 'settings',
+      kicker: { en: 'Shorts and long-form', es: 'Shorts y vídeos largos' },
+      title: { en: 'Shorts and long videos, settings included.', es: 'Shorts y vídeos largos, con los ajustes incluidos.' },
+      body: {
+        en: 'Videos of three minutes or less go up as Shorts, with #Shorts added for you. Longer videos go up as they are. Visibility, category and made-for-kids are set in the web app, or by your AI before you approve.',
+        es: 'Los vídeos de tres minutos o menos se suben como Shorts, con #Shorts añadido automáticamente. Los más largos se suben tal cual. Visibilidad, categoría y contenido para niños se fijan en la web, o tu IA los propone antes de que apruebes.',
+      },
+      bullets: [
+        { en: 'Videos up to 1 GB, in MP4, MOV, WebM and more', es: 'Vídeos de hasta 1 GB, en MP4, MOV, WebM y más' },
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+      ],
+    },
+    offer: { en: 'Start with your channel and one more account. Pay only if you add more.', es: 'Empieza con tu canal y una cuenta más. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next week of uploads is one message away.', es: 'Tu próxima semana de subidas está a un mensaje.' },
+      sub: { en: 'Connect YouTube, tell your AI about each video, approve the week.', es: 'Conecta YouTube, cuéntale a tu IA cada vídeo y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'How do I schedule a YouTube video?', es: '¿Cómo programo un vídeo de YouTube?' },
+        a: { en: 'In YouTube Studio, upload it and choose Schedule on the Visibility step. With Antwork you approve the draft and pick a time up to {days} days ahead, and it uploads then.', es: 'En YouTube Studio, súbelo y elige Programar en el paso de Visibilidad. Con Antwork apruebas el borrador y eliges una hora hasta con {days} días, y se sube entonces.' },
+        source: { label: 'YouTube Help', href: 'https://support.google.com/youtube/answer/1270709' },
+      },
+      {
+        q: { en: 'Can you schedule YouTube Shorts?', es: '¿Se pueden programar Shorts de YouTube?' },
+        a: { en: 'Yes. Antwork treats videos of three minutes or less as Shorts, adds #Shorts, and schedules them like any other upload.', es: 'Sí. Antwork trata los vídeos de tres minutos o menos como Shorts, añade #Shorts y los programa como cualquier otra subida.' },
+      },
+      {
+        q: { en: 'Can ChatGPT or Claude upload to YouTube?', es: '¿ChatGPT o Claude pueden subir a YouTube?' },
+        a: { en: 'Not by themselves. Connect Antwork and your AI drafts the title, description and settings. You approve before anything goes up.', es: 'Por sí solos, no. Conecta Antwork y tu IA redacta el título, la descripción y los ajustes. Tú apruebas antes de que se suba nada.' },
+      },
+      {
+        q: { en: 'How big can the video be?', es: '¿De qué tamaño puede ser el vídeo?' },
+        a: { en: 'Up to 1 GB per file in Antwork, in MP4, MOV, WebM and other common formats.', es: 'Hasta 1 GB por archivo en Antwork, en MP4, MOV, WebM y otros formatos habituales.' },
+      },
+      FREE_FAQ({ en: 'Is it free?', es: '¿Es gratis?' }),
+    ],
+  },
+
+  pinterest: {
+    brand: '#E60023',
+    meta: {
+      title: { en: 'Pinterest Scheduler You Run from ChatGPT or Claude | Antwork', es: 'Programador de Pinterest desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule pins from ChatGPT or Claude. Titles and descriptions sound like your best pins, your AI asks which board each one goes on, and you approve. Free for {free} accounts.',
+        es: 'Programa pines desde ChatGPT o Claude. Los títulos y descripciones suenan como tus mejores pines, tu IA pregunta en qué tablero va cada uno y tú apruebas. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Pinterest scheduler', es: 'Programador de Pinterest' },
+    h1: { en: 'The Pinterest scheduler you run from ChatGPT or Claude.', es: 'El programador de Pinterest que manejas desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what you are pinning this week. It drafts titles and descriptions that sound like your best pins, asks which board each one belongs on, and they go out on schedule.',
+      es: 'Cuéntale a ChatGPT o a Claude qué vas a pinear esta semana. Redacta títulos y descripciones que suenan como tus mejores pines, pregunta en qué tablero va cada uno y salen a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Pin these three recipes to Weeknight dinners on Monday, Wednesday and Friday at 7pm.', es: 'Pinea estas tres recetas en Cenas entre semana el lunes, miércoles y viernes a las 19:00.' },
+    },
+    scene: {
+      kind: 'grid',
+      title: { en: 'Weeknight dinners', es: 'Cenas entre semana' },
+      meta: { en: 'Board · 3 pins scheduled', es: 'Tablero · 3 pines programados' },
+      items: [
+        { en: 'Fri 19:00', es: 'Vie 19:00' },
+        { en: 'Wed 19:00', es: 'Mié 19:00' },
+        { en: 'Mon 19:00', es: 'Lun 19:00' },
+      ],
+      toast: { en: 'You approved 3 pins', es: 'Has aprobado 3 pines' },
+    },
+    problem: {
+      statement: { en: 'Pins keep working for months. Making them every week is the hard part.', es: 'Los pines funcionan durante meses. Hacerlos cada semana es lo difícil.' },
+      lines: [
+        { en: 'Your AI writes the pin copy, then you paste it field by field into another tool.', es: 'Tu IA escribe el texto del pin y luego lo pegas campo a campo en otra herramienta.' },
+        { en: 'Every pin needs a board, and a generic draft does not know which one.', es: 'Cada pin necesita un tablero, y un borrador genérico no sabe cuál.' },
+        { en: 'Descriptions written from scratch never sound like the pins that already work for you.', es: 'Las descripciones escritas desde cero nunca suenan como los pines que ya te funcionan.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week of pins that go out on their own.', es: 'Antwork convierte una conversación con tu IA en una semana de pines que salen solos.' },
+    },
+    how: {
+      msg: { en: 'Write pins for my three new recipes. Keep them like my last ones.', es: 'Escribe pines para mis tres recetas nuevas. Como los últimos.' },
+      draft: { en: 'One-pan lemon chicken. Twenty minutes, one tray, almost no washing up.', es: 'Pollo al limón en una sola bandeja. Veinte minutos y casi nada que fregar.' },
+      steps: [
+        { title: { en: 'Tell your AI what you are pinning', es: 'Cuéntale a tu IA qué vas a pinear' }, body: { en: 'Share the images or videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Comparte las imágenes o vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
+        { title: APPROVE_TITLE, body: { en: 'Titles and descriptions start from your recent pins, so they sound like you. Nothing goes out until you say so.', es: 'Los títulos y descripciones parten de tus últimos pines, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Pin titles and descriptions that sound like your best pins.', es: 'Títulos y descripciones que suenan como tus mejores pines.' },
+      body: {
+        en: 'Before it writes, your AI reads the titles and descriptions of your recent pins: how you name a recipe, how much you explain, which words you reach for. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee los títulos y descripciones de tus últimos pines: cómo nombras una receta, cuánto explicas, qué palabras usas. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Pinterest account you connect', es: 'Funciona con cada cuenta de Pinterest que conectes' },
+      pastLabel: { en: 'Your pin, last month', es: 'Tu pin, el mes pasado' },
+      past: { en: 'Crispy chickpea bowls. Fifteen minutes, one pan, endless toppings.', es: 'Boles de garbanzos crujientes. Quince minutos, una sartén, toppings infinitos.' },
+      nextLabel: { en: 'New pin', es: 'Nuevo pin' },
+      next: { en: 'One-pan lemon chicken. Twenty minutes, one tray, almost no washing up.', es: 'Pollo al limón en una sola bandeja. Veinte minutos y casi nada que fregar.' },
+    },
+    spotlight: {
+      kind: 'boards',
+      kicker: { en: 'Pinned to the right board', es: 'En el tablero correcto' },
+      title: { en: 'Your AI knows your boards and asks before it pins.', es: 'Tu IA conoce tus tableros y pregunta antes de pinear.' },
+      body: {
+        en: 'It sees the boards on your account and checks which one each pin belongs on. In the web app you can pick a board or create a new one without leaving the post. Video pins use your image, or the first frame, as the cover.',
+        es: 'Ve los tableros de tu cuenta y comprueba en cuál va cada pin. En la web puedes elegir un tablero o crear uno nuevo sin salir del post. Los pines de vídeo usan tu imagen, o el primer fotograma, como portada.',
+      },
+      bullets: [
+        { en: 'Image and video pins', es: 'Pines de imagen y de vídeo' },
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Tailwind or Buffer? With Antwork, pins start from your own recent pins, your AI asks which board, and you approve each one in the chat.', es: '¿Usas Tailwind o Buffer? Con Antwork, los pines parten de tus propios pines recientes, tu IA pregunta el tablero y apruebas cada uno en el chat.' },
+      href: '/compare/buffer-alternatives',
+      label: { en: 'Buffer alternatives', es: 'Alternativas a Buffer' },
+    },
+    offer: { en: 'Start with Pinterest and one more account. Pay only if you add more.', es: 'Empieza con Pinterest y una cuenta más. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next week of pins is one message away.', es: 'Tu próxima semana de pines está a un mensaje.' },
+      sub: { en: 'Connect Pinterest, tell your AI what you are pinning, approve the week.', es: 'Conecta Pinterest, cuéntale a tu IA qué vas a pinear y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule pins on Pinterest?', es: '¿Se pueden programar pines en Pinterest?' },
+        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead, with no cap on how many pins.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días, sin límite de pines.' },
+        source: { label: 'Pinterest Help', href: 'https://help.pinterest.com/en-gb/business/article/schedule-pins' },
+      },
+      FREE_FAQ(
+        { en: 'Is there a free Pinterest scheduler?', es: '¿Hay algún programador de Pinterest gratis?' },
+        { en: 'Pinterest\'s own scheduler is free.', es: 'El programador de Pinterest es gratis.' },
+      ),
+      {
+        q: { en: 'Can ChatGPT or Claude post to Pinterest?', es: '¿ChatGPT o Claude pueden publicar en Pinterest?' },
+        a: { en: 'Not by themselves. Connect Antwork and your AI drafts the pin and asks which board it goes on. You approve, then schedule or publish.', es: 'Por sí solos, no. Conecta Antwork y tu IA redacta el pin y pregunta en qué tablero va. Tú apruebas y lo programas o publicas.' },
+      },
+      {
+        q: { en: 'What size should a pin be?', es: '¿Qué tamaño debe tener un pin?' },
+        a: { en: 'Antwork publishes 2:3 images (JPG or PNG) and 9:16 videos of up to 15 minutes, and resizes images automatically.', es: 'Antwork publica imágenes 2:3 (JPG o PNG) y vídeos 9:16 de hasta 15 minutos, y ajusta el tamaño de las imágenes automáticamente.' },
+      },
+      {
+        q: { en: 'Do I need a board first?', es: '¿Necesito un tablero primero?' },
+        a: { en: 'Yes, every pin goes on a board. If you have none, create one in Antwork\'s web app or on pinterest.com.', es: 'Sí, cada pin va en un tablero. Si no tienes ninguno, crea uno en la web de Antwork o en pinterest.com.' },
+      },
+    ],
+  },
+
+  threads: {
+    brand: '#000000',
+    meta: {
+      title: { en: 'Schedule Threads Posts from ChatGPT or Claude | Antwork', es: 'Programa posts de Threads desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule Threads posts and carousels from ChatGPT or Claude. Posts sound like your recent ones and you approve each one. Free for {free} accounts.',
+        es: 'Programa posts y carruseles de Threads desde ChatGPT o Claude. Los posts suenan como los últimos tuyos y apruebas cada uno. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Threads scheduler', es: 'Programador de Threads' },
+    h1: { en: 'Schedule Threads posts from ChatGPT or Claude.', es: 'Programa posts de Threads desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Tell ChatGPT or Claude what you want to share this week. It drafts posts that sound like your last ones, you tweak what you want, and they go out on Threads on schedule.',
+      es: 'Cuéntale a ChatGPT o a Claude qué quieres compartir esta semana. Redacta posts que suenan como los últimos tuyos, retocas lo que quieras y salen en Threads a su hora.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Three Threads posts for next week: the launch, a behind-the-scenes photo set, and a question for our followers.', es: 'Tres posts de Threads para la semana que viene: el lanzamiento, unas fotos entre bastidores y una pregunta a nuestros seguidores.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Next week', es: 'La semana que viene' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: 'It is live. Here is what changed and why.', es: 'Ya está. Esto es lo que cambia y por qué.' },
+        { en: 'Behind the scenes: 6 photos from launch week', es: 'Entre bastidores: 6 fotos de la semana de lanzamiento' },
+        { en: 'What should we build next? Tell us below', es: '¿Qué hacemos ahora? Contádnoslo abajo' },
+      ],
+      toast: { en: 'You approved 3 posts', es: 'Has aprobado 3 posts' },
+    },
+    problem: {
+      statement: { en: 'Threads moves fast. Your week moves faster.', es: 'Threads va rápido. Tu semana, más.' },
+      lines: [
+        { en: 'You write the post with your AI, then retype it into the Threads app.', es: 'Escribes el post con tu IA y luego lo vuelves a escribir en la app de Threads.' },
+        { en: 'Photo and video sets have to be put together by hand every time.', es: 'Los conjuntos de fotos y vídeos hay que montarlos a mano cada vez.' },
+        { en: 'The post you meant to write after the event, written a week later.', es: 'El post que ibas a escribir después del evento, escrito una semana tarde.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into a week that posts itself.', es: 'Antwork convierte una conversación con tu IA en una semana que se publica sola.' },
+    },
+    how: {
+      msg: { en: 'Turn our launch notes into three Threads posts for next week.', es: 'Convierte las notas del lanzamiento en tres posts de Threads para la semana que viene.' },
+      draft: { en: 'It is live. Here is what changed, what we cut, and why.', es: 'Ya está. Esto es lo que cambia, lo que quitamos y por qué.' },
+      steps: [
+        { title: { en: 'Tell your AI what happened', es: 'Cuéntale a tu IA qué ha pasado' }, body: { en: 'A launch, a photo set, a question. One sentence in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, unas fotos, una pregunta. Una frase en ChatGPT o Claude basta para empezar.' } },
+        { title: APPROVE_TITLE, body: { en: 'Posts start from your recent Threads posts, so they sound like you. Nothing goes out until you say so.', es: 'Los posts parten de tus últimos posts de Threads, así que suenan a ti. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Sounds like you', es: 'Suena a ti' },
+      title: { en: 'Posts that read like your last ones, not like a chatbot.', es: 'Posts que se leen como los últimos tuyos, no como un chatbot.' },
+      body: {
+        en: 'Before it writes, your AI reads your recent Threads posts: how you open, how short you keep it, how you talk to followers. You keep the edits and the final word.',
+        es: 'Antes de escribir, tu IA lee tus últimos posts de Threads: cómo empiezas, lo corto que lo dejas, cómo hablas a tus seguidores. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Threads account you connect', es: 'Funciona con cada cuenta de Threads que conectes' },
+      pastLabel: { en: 'Your post, last month', es: 'Tu post, el mes pasado' },
+      past: { en: 'Launch day. Small team, long week, very happy people.', es: 'Día de lanzamiento. Equipo pequeño, semana larga, gente muy contenta.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Shipped exports with timezones. Long week again, very happy people again.', es: 'Sacamos exportaciones con zona horaria. Otra semana larga, otra vez gente muy contenta.' },
+    },
+    spotlight: {
+      kind: 'carousel',
+      kicker: { en: 'Carousels, ready to go', es: 'Carruseles listos' },
+      title: { en: 'Up to {items} photos and videos in one post.', es: 'Hasta {items} fotos y vídeos en un post.' },
+      body: {
+        en: 'Mix photos and videos in a single carousel and schedule it with the text, checked against Threads\' {chars}-character limit before it goes out.',
+        es: 'Mezcla fotos y vídeos en un solo carrusel y prográmalo con el texto, revisado contra el límite de {chars} caracteres de Threads antes de salir.',
+      },
+      bullets: [
+        { en: 'Videos up to 5 minutes', es: 'Vídeos de hasta 5 minutos' },
+        { en: 'One calendar with your other accounts', es: 'Un calendario con tus otras cuentas' },
+      ],
+    },
+    compare: {
+      line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, posts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los posts parten de tus propios posts recientes y apruebas cada uno en el chat.' },
+      href: '/compare/antwork-vs-buffer',
+      label: { en: 'Antwork vs Buffer', es: 'Antwork vs Buffer' },
+    },
+    offer: { en: 'Start with Threads and one more account. Pay only if you add more.', es: 'Empieza con Threads y una cuenta más. Paga solo si añades más.' },
+    final: {
+      headline: { en: 'Your next week on Threads is one message away.', es: 'Tu próxima semana en Threads está a un mensaje.' },
+      sub: { en: 'Connect Threads, tell your AI what is new, approve the week.', es: 'Conecta Threads, cuéntale a tu IA qué hay de nuevo y aprueba la semana.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule Threads posts?', es: '¿Se pueden programar posts en Threads?' },
+        a: { en: 'Yes. Threads can schedule posts in the app. With Antwork you schedule them from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí. Threads permite programar posts en la app. Con Antwork los programas desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+        source: { label: 'Threads @creators', href: 'https://www.threads.com/@creators/post/DF53B4cJATQ' },
+      },
+      {
+        q: { en: 'What is the Threads character limit?', es: '¿Cuál es el límite de caracteres de Threads?' },
+        a: { en: 'Antwork checks each post against Threads\' {chars}-character limit before it is scheduled.', es: 'Antwork revisa cada post contra el límite de {chars} caracteres de Threads antes de programarlo.' },
+      },
+      {
+        q: { en: 'How far ahead can I schedule?', es: '¿Con cuánta antelación puedo programar?' },
+        a: { en: 'Up to {days} days ahead with Antwork.', es: 'Hasta {days} días con Antwork.' },
+      },
+      {
+        q: { en: 'Can I add photos and videos?', es: '¿Puedo añadir fotos y vídeos?' },
+        a: { en: 'Yes, up to {items} in one carousel, photos and videos mixed. Videos can run up to 5 minutes.', es: 'Sí, hasta {items} en un carrusel, mezclando fotos y vídeos. Los vídeos pueden durar hasta 5 minutos.' },
+      },
+      FREE_FAQ({ en: 'Is there a free Threads scheduler?', es: '¿Hay algún programador de Threads gratis?' }),
+    ],
+  },
+}
+
+/** Shared copy that is the same on every page. */
+export const SOCIAL_COMMON = {
+  start: { en: 'Start free', es: 'Empieza gratis' },
+  reassure: { en: '{free} accounts free · no card', es: '{free} cuentas gratis · sin tarjeta' },
+  allPlatforms: { en: 'All platforms', es: 'Todas las plataformas' },
+  familiar: { en: 'Sound familiar?', es: '¿Te suena?' },
+  howTitle: { en: 'From a sentence to a scheduled week.', es: 'De una frase a una semana programada.' },
+  howSub: { en: 'No new app to learn. It works inside ChatGPT, Claude or the Antwork app.', es: 'Sin otra app que aprender. Funciona dentro de ChatGPT, Claude o la app de Antwork.' },
+  bestTime: { en: 'Not sure when? See the best times to post on {platform}.', es: '¿No sabes cuándo? Mira las mejores horas para publicar en {platform}.' },
+  edit: { en: 'Edit', es: 'Editar' },
+  approve: { en: 'Approve', es: 'Aprobar' },
+  approveEvery: { en: 'You approve every post before it is scheduled', es: 'Apruebas cada post antes de programarlo' },
+  offerUnit: { en: 'for your first {free} accounts', es: 'por tus primeras {free} cuentas' },
+  offerBody: {
+    en: 'After that it is ${price} a month per connected account. Unlimited posts on every account, no seats, no card to start.',
+    es: 'Después, {price} $ al mes por cuenta conectada. Posts ilimitados en todas las cuentas, sin usuarios que pagar, sin tarjeta para empezar.',
+  },
+  seePricing: { en: 'See pricing', es: 'Ver precios' },
+  faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },
+  alsoOn: { en: 'Also schedule on', es: 'Programa también en' },
+  worksFrom: { en: 'Works from', es: 'Funciona desde' },
+  source: { en: 'Source', es: 'Fuente' },
+  postTo: { en: 'Post to', es: 'Publicar en' },
+}
+
+/** Replace {tokens} with values computed from code. */
+export function fill(text: string, vars: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m))
+}

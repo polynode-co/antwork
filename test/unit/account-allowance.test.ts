@@ -104,6 +104,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   'src/app/[locale]/(public)/compare/page.tsx',
   'src/components/tools/tool-cta.tsx',
   'src/components/pricing/pricing-calculator.tsx',
+  // The /socials/<platform> landing pages: "free for {free} accounts".
+  'src/components/socials/social-route.tsx',
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -1,32 +1,26 @@
-'use client'
-
 import React from 'react'
-import Image from 'next/image'
 import { Link } from '@/i18n/routing'
-import { useRouter } from '@/i18n/routing'
-import { useAuth } from '@/components/auth/auth-context'
-import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, ArrowRight, Info } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, ChevronDown, Clapperboard, GalleryHorizontalEnd, Images, Plus } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
-import { SectionHead, Stat, OnwardLink } from '@/components/socials/cluster-blocks'
 import type { PlatformFacts } from '@/lib/automation-pages'
-import type { ToolLink, PlatformTool } from '@/lib/cross-links'
+import type { ToolLink } from '@/lib/cross-links'
+import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
 
-interface UseCaseProps {
-  tag: string
-  prompt: string
-  outcome: string
-}
-
-interface OtherPlatform {
-  name: string
-  href: string
-  logo: string
-  invert?: boolean
-  unoptimized?: boolean
-}
+/**
+ * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
+ * Socials ({platform}) v3"). A marketing page, not a limits page: the arc is
+ * promise → problem → how it works → two spotlights → offer → FAQ → action,
+ * and every section has its own shape so the page does not read as a stack of
+ * identical boxes.
+ *
+ * A server component: the copy and the FAQ are plain HTML for crawlers, and
+ * the only interactive parts (the header and the FAQ's native <details>) need
+ * no client state of their own.
+ *
+ * The scenes are illustrations of the product, not data: names and posts in
+ * them are examples. They are aria-hidden so screen readers get the copy.
+ */
 
 /**
  * One agent that can drive this platform. `href` is the pair's own page where
@@ -38,416 +32,584 @@ interface AutomationLink {
   href: string
 }
 
-interface SocialPageProps {
-  platformName: string
-  platformLogo: string
-  platformLogoInvert?: boolean
-  platformLogoUnoptimized?: boolean
-  eyebrow: string
-  title: string
-  subtitle: string
-  useCases: UseCaseProps[]
-  otherPlatforms: OtherPlatform[]
-  /**
-   * Resolved by the route (a server component) rather than here, so
-   * `automation-pages.ts` and the rules file it reads stay out of this
-   * client bundle.
-   */
-  automations?: AutomationLink[]
-  /** A longer guide for choosing how to automate this platform, linked under the buttons. */
-  guide?: { href: string; label: string }
-  /**
-   * Everything the server actually enforces for this platform, read from
-   * `platform-rules.json`.
-   *
-   * This replaces a hand-typed `specs` array that had drifted badly: the page
-   * claimed LinkedIn took 20 media items (it takes 9) and 10 minutes of video
-   * (30), Facebook 240 minutes (20), Threads 10 items (20), and Pinterest a
-   * 100/500 character limit that matched nothing at all. Derived values cannot
-   * drift.
-   */
-  facts: PlatformFacts
-  /** The free tools whose data covers this platform — see `toolsForPlatform`. */
-  tools?: ToolLink[]
+interface OtherPlatform {
+  name: string
+  href: string
 }
 
-const TOOL_LABEL_KEY: Record<PlatformTool, string> = {
-  'best-time-to-post': 'toolBestTime',
-  'character-counter': 'toolCharacterCounter',
-  'image-size-guide': 'toolImageSizeGuide',
-  'engagement-calculator': 'toolEngagementCalculator',
+export interface SocialPageTemplateProps {
+  locale: string
+  platformName: string
+  content: SocialContent
+  /** Numbers the copy refers to, read from code by the route. */
+  vars: Record<string, string | number>
+  facts: PlatformFacts
+  /** Resolved by the route from the automation matrix. */
+  automations?: AutomationLink[]
+  tools?: ToolLink[]
+  otherPlatforms: OtherPlatform[]
 }
+
+const PEACH = '#FFE3D1'
 
 export function SocialPageTemplate({
+  locale,
   platformName,
-  platformLogo,
-  platformLogoInvert,
-  platformLogoUnoptimized,
-  title,
-  subtitle,
-  useCases,
-  otherPlatforms,
+  content: c,
+  vars,
   automations = [],
-  guide,
-  facts,
   tools = [],
-}: SocialPageProps) {
-  const router = useRouter()
-  const { user } = useAuth()
-  const locale = useLocale()
-  const t = useTranslations('publicSocials.template')
-
-  const handleCTA = () => {
-    router.push(user ? '/home' : '/login')
-  }
-
-  const num = (n: number) => n.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
-  const mediaLabel: Record<string, string> = {
-    image: t('mediaImage'),
-    gif: t('mediaGif'),
-    video: t('mediaVideo'),
-    document: t('mediaDocument'),
-  }
+  otherPlatforms,
+}: SocialPageTemplateProps) {
+  const es = locale === 'es'
+  const v = { ...vars, platform: platformName }
+  const t = (l: L) => fill(es ? l.es : l.en, v)
+  const bestTime = tools.find((tool) => tool.tool === 'best-time-to-post')
+  const automateLinkLabel = t(SOCIAL_COMMON.worksFrom)
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
-      {/* Hero. Same shape as the /automate cluster: the claim on the left, the
-          hard numbers on the right, so the page leads with something true. */}
-      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-14 md:pt-20">
-        <div className="flex flex-col gap-6">
-          <div className="flex items-baseline gap-4">
-            <Link
-              href="/socials"
-              className="inline-flex items-center gap-1.5 font-mono text-[12px] font-bold tracking-[0.28em] text-[#FF6D1F] uppercase hover:text-[#1A1A1A] transition-colors"
-            >
-              <ArrowLeft className="w-3 h-3" />
-              {t('allPlatforms')}
-            </Link>
-            <span className="grow h-px bg-[#EAE7E0]" />
-            <span className="font-mono text-[12px] tracking-[0.1em] text-[#A8A29B] hidden sm:inline">
-              {facts.displayName}
+      {/* Hero */}
+      <section
+        className="px-[18px] md:px-10 lg:px-20 pt-12 md:pt-20 pb-16 md:pb-24"
+        style={{ background: `radial-gradient(ellipse 70% 90% at 85% 45%, ${PEACH} 0%, #FDFCF9 62%)` }}
+      >
+        <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_600px] gap-12 lg:gap-14 items-center">
+          <div className="flex flex-col gap-7">
+            <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-ink-muted">
+              <Link href="/socials" className="hover:text-ink">{t(SOCIAL_COMMON.allPlatforms)}</Link>
+              <span className="mx-2 text-rule-strong">/</span>
+              <span className="text-ink">{platformName}</span>
+            </nav>
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3 shadow-[0_1px_3px_rgba(26,26,26,0.08)]">
+              <span className="h-[22px] w-[22px] rounded-full" style={{ background: c.brand }} aria-hidden />
+              <span className="text-[13px] font-semibold">{t(c.pill)}</span>
             </span>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            <div className="lg:col-span-7 flex flex-col gap-6">
-              <span className="inline-flex items-center justify-center w-[52px] h-[52px] bg-white border-[1.5px] border-[#1A1A1A]">
-                <Image
-                  src={platformLogo}
-                  alt=""
-                  aria-hidden
-                  width={26}
-                  height={26}
-                  className={`object-contain w-[26px] h-[26px] ${
-                    platformLogoInvert ? 'brightness-0' : ''
-                  }`}
-                  unoptimized={platformLogoUnoptimized}
-                />
-              </span>
-              <h1 className="text-[42px] md:text-[62px] lg:text-[74px] font-extrabold tracking-[-0.035em] leading-[0.98]">
-                {title}
-              </h1>
-              <p className="font-sans text-[17px] md:text-[20px] leading-[1.55] text-[#333333] max-w-[52ch]">
-                {subtitle}
-              </p>
-              <div className="flex flex-wrap items-center gap-3.5">
-                <button
-                  onClick={handleCTA}
-                  className={raisedClass(
-                    'primary',
-                    'gap-2.5 px-6 py-3.5 font-sans text-[15px] font-semibold'
-                  )}
-                >
-                  {t('ctaStart')}
-                  <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-                </button>
-                <Link
-                  href="/pricing"
-                  className={raisedClass(
-                    'neutral',
-                    'gap-2.5 px-6 py-3.5 font-sans text-[15px] font-medium'
-                  )}
-                >
-                  {t('ctaPricing')}
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="w-3.5 h-3.5 text-[#FF6D1F]"
-                    strokeWidth={2.5}
-                  />
-                </Link>
-              </div>
+            <h1 className="font-ibm-plex font-bold text-[40px] md:text-[56px] lg:text-[60px] leading-[1.03] tracking-[-0.02em]">
+              {t(c.h1)}
+            </h1>
+            <p className="max-w-[540px] text-[17px] md:text-[19px] leading-[1.55] text-ink-soft">{t(c.lede)}</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <StartButton label={t(SOCIAL_COMMON.start)} />
+              <span className="text-[14px] text-ink-muted">{t(SOCIAL_COMMON.reassure)}</span>
             </div>
+          </div>
+          <HeroScene c={c} t={t} es={es} />
+        </div>
+      </section>
 
-            <div className="lg:col-span-5 grid grid-cols-2 border-[1.5px] border-[#1A1A1A] bg-white">
-              <Stat label={t('statChars')} value={num(facts.textLimit)} className="border-r border-[#EAE7E0]" />
-              <Stat label={t('statMedia')} value={String(facts.maxTotalItems)} />
-              <Stat
-                label={t('statCounting')}
-                value={facts.weightedCounting ? t('countingWeighted') : t('countingCodePoints')}
-                className="col-span-2 border-t border-[#EAE7E0]"
-              />
+      {/* The problem */}
+      <section className="bg-ink text-white px-[18px] md:px-10 lg:px-20 py-20 md:py-24">
+        <div className="mx-auto max-w-[1280px] grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+          <p className="font-ibm-plex font-bold text-[32px] md:text-[44px] leading-[1.12] tracking-[-0.01em]">
+            {t(c.problem.statement)}
+          </p>
+          <div className="flex flex-col gap-5">
+            <span className="font-mono text-[12px] font-semibold tracking-[0.14em] uppercase text-white/50">
+              {t(SOCIAL_COMMON.familiar)}
+            </span>
+            <ul className="flex flex-col gap-5">
+              {c.problem.lines.map((line, i) => (
+                <li key={i} className="flex gap-4 text-[18px] md:text-[19px] leading-[1.45] text-white/85">
+                  <span className="mt-3 h-0.5 w-[18px] shrink-0 bg-flame" aria-hidden />
+                  {t(line)}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[18px] md:text-[19px] font-semibold leading-[1.45] text-[#FFB38A]">{t(c.problem.turn)}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
+        <div className="mx-auto max-w-[1280px] flex flex-col gap-14">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <h2 className="font-ibm-plex font-bold text-[32px] md:text-[44px] tracking-[-0.01em]">{t(SOCIAL_COMMON.howTitle)}</h2>
+            <p className="text-[17px] md:text-[18px] text-ink-soft">{t(SOCIAL_COMMON.howSub)}</p>
+          </div>
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {c.how.steps.map((step, i) => (
+              <li key={i} className="flex flex-col gap-5">
+                <StepScene index={i} c={c} t={t} es={es} />
+                <div className="flex gap-4">
+                  <span className="font-ibm-plex font-bold text-[40px] leading-none text-flame" aria-hidden>{i + 1}</span>
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="font-ibm-plex font-bold text-[20px]">{t(step.title)}</h3>
+                    <p className="text-[15px] leading-[1.55] text-ink-soft">{t(step.body)}</p>
+                    {i === 2 && bestTime ? (
+                      <Link href={bestTime.href as never} className="text-[14px] font-semibold text-ink underline underline-offset-4 decoration-flame hover:text-flame">
+                        {t(SOCIAL_COMMON.bestTime)}
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Spotlights */}
+      <section className="bg-band px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
+        <div className="mx-auto max-w-[1280px] flex flex-col gap-24 md:gap-32">
+          <Spotlight
+            kicker={t(c.voice.kicker)}
+            title={t(c.voice.title)}
+            body={t(c.voice.body)}
+            bullets={[t(c.voice.bullet), t(SOCIAL_COMMON.approveEvery)]}
+            visual={<VoiceVisual c={c} t={t} />}
+          />
+          <Spotlight
+            reverse
+            kicker={t(c.spotlight.kicker)}
+            title={t(c.spotlight.title)}
+            body={t(c.spotlight.body)}
+            bullets={c.spotlight.bullets.map(t)}
+            visual={<SpotlightVisual c={c} t={t} es={es} />}
+          />
+        </div>
+      </section>
+
+      {c.compare ? (
+        <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-10">
+          <div className="mx-auto max-w-[1280px] flex flex-col md:flex-row items-start md:items-center justify-center gap-5 md:gap-8">
+            <p className="max-w-[760px] text-[17px] leading-[1.5]">{t(c.compare.line)}</p>
+            <Link href={c.compare.href as never} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rule-strong bg-white px-4 py-2.5 text-[14px] font-semibold hover:border-ink">
+              {t(c.compare.label)}
+              <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Offer */}
+      <section className="px-[18px] md:px-10 lg:px-20 py-20 md:py-24" style={{ background: PEACH }}>
+        <div className="mx-auto max-w-[1280px] grid grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)] gap-10 md:gap-16 items-center">
+          <div className="flex flex-col gap-1">
+            <span className="font-ibm-plex font-bold text-[96px] md:text-[140px] leading-[0.9] tracking-[-0.03em]">$0</span>
+            <span className="text-[18px] font-semibold">{t(SOCIAL_COMMON.offerUnit)}</span>
+          </div>
+          <div className="flex flex-col gap-5">
+            <h2 className="font-ibm-plex font-bold text-[28px] md:text-[34px] leading-[1.15]">{t(c.offer)}</h2>
+            <p className="text-[17px] md:text-[18px] leading-[1.55] text-[#3D3833]">{t(SOCIAL_COMMON.offerBody)}</p>
+            <div className="flex flex-wrap items-center gap-5">
+              <StartButton label={t(SOCIAL_COMMON.start)} />
+              <Link href="/pricing" className="text-[15px] font-semibold underline underline-offset-4">{t(SOCIAL_COMMON.seePricing)}</Link>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-20 md:pt-24">
-        <div className="flex flex-col gap-20 md:gap-24">
-          {/* Use cases — the heart of the page */}
-          <section className="flex flex-col gap-7">
-            <SectionHead title={t('useCasesHeadline', { platform: platformName })} />
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[60ch]">
-              {t('useCasesIntro')}
-            </p>
-            <div className="flex flex-col gap-5">
-              {useCases.map((uc, i) => (
-                <article
-                  key={i}
-                  className={raisedCardClass(
-                    'grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)] gap-6 md:gap-10 p-6 md:p-8 bg-[#FDFCF9]'
-                  )}
-                >
-                  <div className="flex flex-col gap-2">
-                    <span className="font-mono text-[26px] font-bold text-[#FF6D1F] leading-none">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="font-sans text-[15.5px] font-semibold">{uc.tag}</span>
-                  </div>
-                  <div className="flex flex-col gap-4">
-                    <p className="text-[18px] md:text-[20px] leading-[1.45]">{uc.prompt}</p>
-                    <div className="flex items-start gap-2.5">
-                      <span className="mt-2 w-4 h-0.5 bg-[#FF6D1F] shrink-0" />
-                      <p className="font-sans text-[14.5px] text-[#555555] leading-[1.65]">
-                        {uc.outcome}
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          {/* The enforced limits. This is the canonical home for them — the
-              /automate leaves used to carry the same table 64 times over and
-              now link here instead. */}
-          <section className="flex flex-col gap-7">
-            <SectionHead title={t('limitsHeadline', { platform: platformName })} />
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555]">
-              {t('limitsIntro', { limit: num(facts.textLimit) })}
-              {facts.weightedCounting ? ` ${t('weighted')}` : ''}
-              {facts.derivedTitleLimit
-                ? ` ${t('derivedTitle', { n: facts.derivedTitleLimit })}`
-                : ''}
-            </p>
-
-            {/* Desktop: one ruled table. Phone: a card per media type — five
-                columns cannot survive 390px and a scroller hides the ceiling. */}
-            <div className="hidden md:block font-mono text-[13px]">
-              <div className="grid grid-cols-[130px_minmax(0,1.4fr)_110px_110px_minmax(0,1.6fr)] py-3 border-b-[1.5px] border-[#1A1A1A] font-sans text-[10px] font-bold tracking-[0.2em] text-[#A8A29B] uppercase">
-                <span>{t('colType')}</span>
-                <span>{t('colFormats')}</span>
-                <span>{t('colMaxSize')}</span>
-                <span>{t('colPerPost')}</span>
-                <span>{t('colCeiling')}</span>
-              </div>
-              {facts.media.map((row) => (
-                <div
-                  key={row.type}
-                  className="grid grid-cols-[130px_minmax(0,1.4fr)_110px_110px_minmax(0,1.6fr)] py-4 border-b border-[#EAE7E0] items-center"
-                >
-                  <span className="font-sans text-[15px] font-semibold">{mediaLabel[row.type]}</span>
-                  <span className="text-[#555555]">{row.extensions}</span>
-                  <span>{row.maxSize}</span>
-                  <span>{row.maxItems}</span>
-                  <span className="text-[#555555]">{row.ceiling || '—'}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="md:hidden flex flex-col gap-3">
-              {facts.media.map((row) => (
-                <div
-                  key={row.type}
-                  className="border border-[#EAE7E0] bg-white px-4 py-4 flex flex-col gap-2.5"
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-sans text-[16px] font-bold">{mediaLabel[row.type]}</span>
-                    <span className="font-mono text-[12px] text-[#555555]">{row.extensions}</span>
-                  </div>
-                  <dl className="flex flex-col gap-1.5 font-mono text-[12px]">
-                    <div className="flex justify-between border-t border-[#EAE7E0] pt-1.5">
-                      <dt className="text-[#A8A29B] uppercase">{t('colMaxSize')}</dt>
-                      <dd>{row.maxSize}</dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-[#A8A29B] uppercase">{t('colPerPost')}</dt>
-                      <dd>{row.maxItems}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#A8A29B] uppercase">{t('colCeiling')}</dt>
-                      <dd className="text-right">{row.ceiling || '—'}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ))}
-            </div>
-
-            <ul className="flex flex-col gap-2 font-sans text-[14.5px] leading-[1.7] text-[#666666]">
-              <li>— {t('maxTotal', { n: facts.maxTotalItems })}</li>
-              <li>— {facts.canMixImageAndVideo ? t('mixImageVideoYes') : t('mixImageVideoNo')}</li>
-              {facts.media.some((m) => m.type === 'document') ? (
-                <li>— {facts.canMixDocumentWithMedia ? t('mixDocYes') : t('mixDocNo')}</li>
-              ) : null}
-            </ul>
-
-            <div className="flex gap-3 items-start bg-[#FAF7F1] border-l-[3px] border-[#FF6D1F] px-5 py-4">
-              <Info
-                aria-hidden="true"
-                className="w-4 h-4 text-[#FF6D1F] shrink-0 mt-0.5"
-                strokeWidth={2}
-              />
-              <p className="font-sans text-[13.5px] leading-[1.6] text-[#555555]">
-                {t('limitsSource')}
-              </p>
-            </div>
-          </section>
-
-          {/* The free tools that cover this platform. Each one links back
-              here, so the two clusters reach each other in both directions. */}
-          {tools.length > 0 && (
-            <section className="flex flex-col gap-7">
-              <SectionHead title={t('toolsHeadline', { platform: platformName })} />
-              <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[60ch]">
-                {t('toolsSubtitle')}
-              </p>
-              <div className="flex flex-wrap gap-3.5">
-                {tools.map((tool) => (
-                  <OnwardLink
-                    key={tool.href}
-                    href={tool.href}
-                    label={t(TOOL_LABEL_KEY[tool.tool], { platform: platformName })}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Drive it from an agent. Renders nothing when no agent drives this
-              platform — an empty heading would be worse than no section. */}
-          {automations.length > 0 && (
-            <section className="flex flex-col gap-7">
-              <SectionHead title={t('automateHeadline', { platform: platformName })} />
-              <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[60ch]">
-                {t('automateSubtitle')}
-              </p>
-              <div className="flex flex-wrap gap-3.5">
-                {automations.map((a) => (
-                  <Link
-                    key={a.href}
-                    href={a.href as never}
-                    className={raisedClass(
-                      'neutral',
-                      'gap-2.5 px-5 py-3.5 font-sans text-[14.5px] font-medium'
-                    )}
-                  >
-                    {t('automateLinkLabel', { platform: platformName, client: a.name })}
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="w-3.5 h-3.5 text-[#FF6D1F]"
-                      strokeWidth={2.5}
-                    />
-                  </Link>
-                ))}
-              </div>
-              {guide && (
-                <Link
-                  href={guide.href as never}
-                  className="font-sans text-[14.5px] text-[#1A1A1A] underline decoration-[#FF6D1F] underline-offset-4 hover:text-[#FF6D1F] transition-colors self-start"
-                >
-                  {guide.label}
-                </Link>
-              )}
-            </section>
-          )}
-
-          {/* Other platforms */}
-          <section className="flex flex-col gap-7">
-            <SectionHead title={t('otherHeadline')} />
-            <p className="font-sans text-[15.5px] leading-[1.75] text-[#555555] max-w-[60ch]">
-              {t('otherSubtitle')}
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              {otherPlatforms.map((p) => (
-                <Link
-                  key={p.name}
-                  href={p.href as never}
-                  className={raisedCardClass(
-                    'group flex flex-col items-center justify-center gap-2 py-5 px-3 bg-[#FDFCF9]'
-                  )}
-                >
-                  <Image
-                    src={p.logo}
-                    alt=""
-                    aria-hidden
-                    width={24}
-                    height={24}
-                    className={`object-contain ${p.invert ? 'brightness-0' : ''}`}
-                    unoptimized={p.unoptimized}
-                  />
-                  <span className="font-sans text-[12px] font-medium group-hover:text-[#FF6D1F] transition-colors">
-                    {p.name}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          {/* Onward. These pages sat inside their own cluster and the automate
-              leaves, but never reached the automate index, the docs or the
-              skills page. */}
-          <section className="flex flex-col gap-6">
-            <div className="flex items-center gap-4">
-              <span className="font-mono text-[11px] font-bold tracking-[0.24em] text-[#A8A29B] uppercase">
-                {t('keepGoing')}
-              </span>
-              <span className="grow h-px bg-[#EAE7E0]" />
-            </div>
-            <div className="flex flex-wrap gap-3.5">
-              <OnwardLink href="/automate" label={t('linkAutomate')} />
-              <OnwardLink href="/docs/mcp" label={t('linkDocs')} />
-              <OnwardLink href="/docs/skills" label={t('linkSkills')} />
-            </div>
-          </section>
+      {/* FAQ */}
+      <section className="px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
+        <div className="mx-auto max-w-[1000px] flex flex-col gap-8">
+          <h2 className="font-ibm-plex font-bold text-[30px] md:text-[38px]">{t(SOCIAL_COMMON.faqTitle)}</h2>
+          <div className="flex flex-col border-t border-rule">
+            {c.faq.map((item, i) => (
+              <details key={i} className="group border-b border-rule py-5" open={i === 0}>
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[17px] md:text-[18px] font-semibold">
+                  {t(item.q)}
+                  <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.65] text-ink-soft">
+                  {t(item.a)}
+                  {item.source ? (
+                    <>
+                      {' '}
+                      <a href={item.source.href} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-4 hover:text-ink">
+                        {t(SOCIAL_COMMON.source)}: {item.source.label}
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              </details>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Final CTA */}
-      <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pt-20 md:pt-24 pb-20 md:pb-24">
-        <div className="bg-[#1A1A1A] text-[#FDFCF9] px-8 md:px-14 py-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div className="flex flex-col gap-3 max-w-[640px]">
-            <h2 className="text-[30px] md:text-[42px] font-bold tracking-[-0.03em] leading-[1.05]">
-              {t('finalHeadline', { platform: platformName })}
-            </h2>
-            <p className="font-sans text-[16px] leading-[1.6] text-[#FDFCF9]/70">
-              {t('finalSubtitle')}
-            </p>
+      <section className="bg-ink text-white px-[18px] md:px-10 lg:px-20 py-24 md:py-28">
+        <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
+          <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(c.final.headline)}</h2>
+          <p className="text-[17px] md:text-[19px] text-white/70">{t(c.final.sub)}</p>
+          <StartButton label={t(SOCIAL_COMMON.start)} />
+          <span className="text-[14px] text-white/50">{t(SOCIAL_COMMON.reassure)}</span>
+        </div>
+      </section>
+
+      {/* Onward links: other platforms, and the agents that drive this one */}
+      <section className="px-[18px] md:px-10 lg:px-20 py-10 border-b border-rule">
+        <div className="mx-auto max-w-[1280px] flex flex-col gap-5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <span className="text-[14px] font-semibold">{t(SOCIAL_COMMON.alsoOn)}</span>
+            {otherPlatforms.map((p) => (
+              <Link key={p.href} href={p.href as never} className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">
+                {p.name}
+              </Link>
+            ))}
           </div>
-          <button
-            onClick={handleCTA}
-            className={raisedClass(
-              'primary',
-              'shrink-0 gap-2.5 px-7 py-4 font-sans text-[16px] font-semibold border-[#FDFCF9]'
-            )}
-          >
-            {t('ctaStart')}
-            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-          </button>
+          {automations.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <span className="text-[14px] font-semibold">{automateLinkLabel}</span>
+              {automations.map((a) => (
+                <Link key={a.client} href={a.href as never} className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">
+                  {a.name}
+                </Link>
+              ))}
+            </div>
+          ) : null}
         </div>
       </section>
 
       <LandingFooter />
     </div>
   )
+}
+
+type T = (l: L) => string
+
+function StartButton({ label }: { label: string }) {
+  return (
+    <Link
+      href="/login"
+      className="inline-flex items-center gap-2.5 rounded-full bg-flame px-7 py-4 text-[17px] font-semibold text-white shadow-[0_8px_20px_rgba(255,109,31,0.25)] hover:brightness-105"
+    >
+      {label}
+      <ArrowRight className="h-[18px] w-[18px]" aria-hidden />
+    </Link>
+  )
+}
+
+function Spotlight({
+  kicker,
+  title,
+  body,
+  bullets,
+  visual,
+  reverse,
+}: {
+  kicker: string
+  title: string
+  body: string
+  bullets: string[]
+  visual: React.ReactNode
+  reverse?: boolean
+}) {
+  return (
+    <div className={`flex flex-col gap-12 lg:gap-24 lg:items-center ${reverse ? 'lg:flex-row-reverse' : 'lg:flex-row'}`}>
+      <div className="flex flex-1 flex-col gap-4">
+        <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-flame">{kicker}</span>
+        <h2 className="font-ibm-plex font-bold text-[30px] md:text-[40px] leading-[1.1] tracking-[-0.01em]">{title}</h2>
+        <p className="text-[17px] md:text-[18px] leading-[1.6] text-ink-soft">{body}</p>
+        <ul className="flex flex-col gap-2.5 pt-1">
+          {bullets.map((b) => (
+            <li key={b} className="flex items-center gap-2.5 text-[15px]">
+              <Check className="h-4 w-4 text-flame" aria-hidden />
+              {b}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="w-full lg:w-[540px] shrink-0" aria-hidden>{visual}</div>
+    </div>
+  )
+}
+
+const CARD = 'rounded-[18px] bg-white shadow-[0_20px_50px_rgba(26,26,26,0.10)]'
+const TILE_COLORS = ['#F2C6A8', '#C9D7E8', '#E8D3C4', '#D9D2C5', '#BFCDBA', '#E6C9C9']
+
+function ChatBubble({ c, t, className = '' }: { c: SocialContent; t: T; className?: string }) {
+  return (
+    <div className={`rounded-[16px] rounded-bl-[4px] bg-ink px-4 py-3.5 text-white shadow-[0_12px_30px_rgba(26,26,26,0.2)] ${className}`}>
+      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-white/60">{t(c.chat.from)}</div>
+      <p className="mt-1.5 text-[14px] leading-[1.45]">{t(c.chat.msg)}</p>
+    </div>
+  )
+}
+
+function Toast({ c, t, className = '' }: { c: SocialContent; t: T; className?: string }) {
+  return (
+    <div className={`inline-flex items-center gap-2.5 rounded-full bg-white px-4 py-3 shadow-[0_10px_28px_rgba(26,26,26,0.15)] ${className}`}>
+      <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#16A34A]">
+        <Check className="h-3 w-3 text-white" strokeWidth={3} />
+      </span>
+      <span className="text-[14px] font-semibold">{t(c.scene.toast)}</span>
+    </div>
+  )
+}
+
+function HeroScene({ c, t, es }: { c: SocialContent; t: T; es: boolean }) {
+  return (
+    <div className="relative flex flex-col gap-4 lg:block lg:h-[600px]" aria-hidden>
+      <ChatBubble c={c} t={t} className="lg:absolute lg:left-0 lg:top-0 lg:z-10 lg:w-[330px]" />
+      <div className="lg:absolute lg:right-0 lg:top-[110px] lg:w-[560px]">
+        {c.scene.kind === 'week' ? <WeekBoard c={c} t={t} es={es} /> : c.scene.kind === 'grid' ? <PhoneGrid c={c} t={t} /> : <UploadQueue c={c} t={t} es={es} />}
+      </div>
+      <Toast c={c} t={t} className="w-fit self-end lg:absolute lg:bottom-[24px] lg:right-[40px] lg:z-10" />
+    </div>
+  )
+}
+
+function WeekBoard({ c, t, es }: { c: SocialContent; t: T; es: boolean }) {
+  const days = es ? ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+  const slots: Record<number, number> = { 0: 0, 2: 1, 4: 2 }
+  return (
+    <div className={`${CARD} flex flex-col gap-3.5 p-5`}>
+      <div className="flex items-center justify-between">
+        <span className="font-ibm-plex text-[17px] font-bold">{t(c.scene.title)}</span>
+        <span className="text-[13px] text-ink-muted">{t(c.scene.meta)}</span>
+      </div>
+      <div className="grid grid-cols-5 gap-2.5">
+        {days.map((d, i) => (
+          <div key={d} className="flex min-h-[220px] flex-col gap-2 rounded-[10px] bg-band px-2 py-2.5">
+            <span className="font-mono text-[11px] font-semibold text-ink-muted">{d}</span>
+            {i in slots ? (
+              <div className="flex flex-col gap-2 rounded-[8px] border border-rule bg-white p-2">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-[3px]" style={{ background: c.brand }} />
+                  <span className="font-mono text-[10px] text-ink-muted">9:00</span>
+                </span>
+                <span className="text-[12px] leading-[1.35]">{t(c.scene.items[slots[i]])}</span>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function PhoneGrid({ c, t }: { c: SocialContent; t: T }) {
+  return (
+    <div className="mx-auto w-[330px] rounded-[40px] border-[6px] border-ink bg-white px-4 pb-4 pt-5 shadow-[0_30px_70px_rgba(26,26,26,0.18)]">
+      <div className="flex items-center gap-3 pb-3.5">
+        <span className="h-[52px] w-[52px] rounded-full p-[3px]" style={{ background: c.brand }}>
+          <span className="block h-full w-full rounded-full border-2 border-white bg-[#F3E9DD]" />
+        </span>
+        <span className="flex flex-col">
+          <span className="text-[15px] font-semibold">{t(c.scene.title)}</span>
+          <span className="text-[12px] text-ink-muted">{t(c.scene.meta)}</span>
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-[3px]">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex h-[115px] flex-col justify-end p-1.5"
+            style={{ background: TILE_COLORS[i], opacity: i < 3 ? 1 : 0.55 }}
+          >
+            {i < 3 ? (
+              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-ink/80 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                <CalendarClock className="h-2.5 w-2.5" />
+                {t(c.scene.items[i])}
+              </span>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function UploadQueue({ c, t, es }: { c: SocialContent; t: T; es: boolean }) {
+  const rows: { kind: 'Video' | 'Short'; when: string }[] = [
+    { kind: 'Video', when: es ? 'Lun 17:00' : 'Mon 17:00' },
+    { kind: 'Short', when: es ? 'Mié 17:00' : 'Wed 17:00' },
+    { kind: 'Video', when: es ? 'Vie 17:00' : 'Fri 17:00' },
+  ]
+  return (
+    <div className={`${CARD} flex flex-col gap-3 p-5`}>
+      <span className="font-ibm-plex text-[16px] font-bold">{t(c.scene.title)}</span>
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-center gap-3.5 rounded-[12px] bg-band p-2.5">
+          <span className="flex h-[89px] w-[112px] shrink-0 items-center justify-center">
+            <span
+              className="rounded-[8px]"
+              style={{ background: TILE_COLORS[i], width: r.kind === 'Short' ? 50 : 112, height: r.kind === 'Short' ? 89 : 63 }}
+            />
+          </span>
+          <span className="flex flex-col gap-1.5">
+            <span className="text-[14px] font-semibold">{t(c.scene.items[i])}</span>
+            <span className="flex gap-1.5">
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.kind === 'Short' ? 'bg-[#FFE3E3] text-[#C40000]' : 'bg-white'}`}>
+                {r.kind === 'Video' && es ? 'Vídeo' : r.kind}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">
+                <CalendarClock className="h-2.5 w-2.5" />
+                {r.when}
+              </span>
+            </span>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function StepScene({ index, c, t, es }: { index: number; c: SocialContent; t: T; es: boolean }) {
+  const base = 'flex h-[190px] flex-col justify-center gap-2.5 rounded-[16px] p-[18px]'
+  if (index === 0) {
+    return (
+      <div className={`${base} bg-band`} aria-hidden>
+        <div className="rounded-[14px] rounded-bl-[4px] bg-ink px-3.5 py-3 text-[14px] leading-[1.45] text-white">{t(c.how.msg)}</div>
+      </div>
+    )
+  }
+  if (index === 1) {
+    return (
+      <div className={`${base} bg-flame-tint`} aria-hidden>
+        <div className="flex flex-col gap-2.5 rounded-[12px] bg-white p-3.5 shadow-[0_6px_16px_rgba(26,26,26,0.08)]">
+          <p className="text-[13px] leading-[1.45]">{t(c.how.draft)}</p>
+          <div className="flex gap-2">
+            <span className="rounded-full border border-rule-strong px-3 py-1 text-[12px] font-semibold">{t(SOCIAL_COMMON.edit)}</span>
+            <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white">{t(SOCIAL_COMMON.approve)}</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className={`${base} bg-band`} aria-hidden>
+      {[[es ? 'Mar' : 'Tue', true], [es ? 'Mié' : 'Wed', false], [es ? 'Jue' : 'Thu', true]].map(([d, on]) => (
+        <div key={String(d)} className={`flex items-center gap-3 rounded-[10px] px-3 py-2 ${on ? 'bg-white' : ''}`}>
+          <span className="font-mono text-[12px] font-semibold text-ink-muted">{d}</span>
+          <span className="h-3 w-3 rounded-[3px]" style={{ background: on ? c.brand : '#E5E2DC' }} />
+          <span className={`text-[13px] ${on ? '' : 'text-ink-muted'}`}>{on ? (es ? 'Programado' : 'Scheduled') : es ? 'Libre' : 'Free'}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function VoiceVisual({ c, t }: { c: SocialContent; t: T }) {
+  return (
+    <div className="relative h-[340px]">
+      <div className="absolute left-0 top-4 w-[78%] rotate-[-3deg] rounded-[16px] bg-white p-5 opacity-60">
+        <div className="font-mono text-[11px] font-semibold text-ink-muted">{t(c.voice.pastLabel)}</div>
+        <p className="mt-2.5 text-[15px] leading-[1.5]">{t(c.voice.past)}</p>
+      </div>
+      <div className={`absolute right-0 top-[120px] w-[82%] ${CARD} flex flex-col gap-3 p-[22px]`}>
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] font-semibold text-flame">{t(c.voice.nextLabel)}</span>
+          <span className="h-3.5 w-3.5 rounded-[3px]" style={{ background: c.brand }} />
+        </div>
+        <p className="text-[16px] leading-[1.5]">{t(c.voice.next)}</p>
+        <div className="flex gap-2">
+          <span className="rounded-full border border-rule-strong px-3.5 py-1.5 text-[13px] font-semibold">{t(SOCIAL_COMMON.edit)}</span>
+          <span className="rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-semibold text-white">{t(SOCIAL_COMMON.approve)}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SpotlightVisual({ c, t, es }: { c: SocialContent; t: T; es: boolean }) {
+  switch (c.spotlight.kind) {
+    case 'accounts':
+      return (
+        <div className={`${CARD} flex flex-col gap-2.5 p-[22px]`}>
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{t(SOCIAL_COMMON.postTo)}</span>
+          {[
+            [es ? 'Tu perfil' : 'Your profile', c.brand, true],
+            [es ? 'Tu empresa' : 'Your company', c.brand, true],
+            ['Instagram', '#E1306C', false],
+            ['X', '#1A1A1A', false],
+          ].map(([name, color, on], i) => (
+            <div key={i} className={`flex items-center gap-3.5 rounded-[12px] px-3.5 py-3 ${on ? 'border border-flame bg-flame-tint' : 'bg-band'}`}>
+              <span className="h-[34px] w-[34px] rounded-full" style={{ background: color as string }} />
+              <span className="flex-1 text-[15px] font-semibold">{name as string}</span>
+              <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] ${on ? 'bg-flame' : 'border border-rule-strong bg-white'}`}>
+                {on ? <Check className="h-3.5 w-3.5 text-white" /> : null}
+              </span>
+            </div>
+          ))}
+        </div>
+      )
+    case 'formats':
+      return (
+        <div className="flex items-end gap-4">
+          {[['Post', null, 250], ['Carousel', GalleryHorizontalEnd, 290], ['Reel', Clapperboard, 330], ['Story', null, 370]].map(([label, Icon, h], i) => (
+            <div key={i} className="flex flex-1 flex-col justify-between rounded-[18px] p-3 shadow-[0_14px_30px_rgba(26,26,26,0.10)]" style={{ height: h as number, background: ['#F2C6A8', '#C9D7E8', '#E8D3C4', '#D8CBE6'][i] }}>
+              <span className="flex justify-end">{Icon ? React.createElement(Icon as typeof Check, { className: 'h-4 w-4 text-white' }) : null}</span>
+              <span className="w-fit rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold">{label as string}</span>
+            </div>
+          ))}
+        </div>
+      )
+    case 'counting':
+      return (
+        <div className={`${CARD} flex flex-col gap-3.5 p-6`}>
+          <p className="text-[16px] leading-[1.5]">{es ? 'Las exportaciones ya mantienen tu zona horaria. Changelog: antwork.io/changelog/october-exports-and-timezones 🎉' : 'Exports now keep your timezone. Changelog: antwork.io/changelog/october-exports-and-timezones 🎉'}</p>
+          <div className="flex flex-col gap-2 border-t border-rule pt-3">
+            {[[es ? 'Texto' : 'Text', es ? 'cuenta tal cual' : 'counts as written'], [es ? 'Enlace, de cualquier longitud' : 'Link, any length', es ? 'cuenta como 23' : 'counts as 23'], ['Emoji', es ? 'cuenta como 2' : 'counts as 2']].map(([a, b]) => (
+              <div key={a} className="flex justify-between text-[14px]">
+                <span>{a}</span>
+                <span className="font-mono text-[12px] text-ink-muted">{b}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2.5 pt-2">
+            <span className="h-1.5 flex-1 rounded-full bg-[#F0EBE0]"><span className="block h-1.5 w-2/5 rounded-full bg-flame" /></span>
+            <span className="font-mono text-[12px] font-semibold">{es ? 'cabe' : 'fits'}</span>
+          </div>
+        </div>
+      )
+    case 'carousel':
+      return (
+        <div className={`${CARD} flex flex-col gap-3.5 p-[22px]`}>
+          <p className="text-[15px] leading-[1.5]">{es ? 'Entre bastidores de la semana de lanzamiento. Desliza para ver la pizarra.' : 'Behind the scenes from launch week. Swipe for the whiteboard.'}</p>
+          <div className="flex gap-2 overflow-hidden">
+            {TILE_COLORS.slice(0, 5).map((col) => <span key={col} className="h-[150px] w-[120px] shrink-0 rounded-[12px]" style={{ background: col }} />)}
+          </div>
+          <span className="flex items-center gap-2 font-mono text-[12px] text-ink-muted"><Images className="h-3.5 w-3.5" />{es ? '6 fotos · 1 vídeo · vie 12:00' : '6 photos · 1 video · Fri 12:00'}</span>
+        </div>
+      )
+    case 'boards':
+      return (
+        <div className={`${CARD} flex flex-col gap-2.5 p-[22px]`}>
+          <span className="text-[15px] font-semibold">{es ? '¿En qué tablero va este pin?' : 'Which board should this pin go on?'}</span>
+          {[[es ? 'Cenas entre semana' : 'Weeknight dinners', true], [es ? 'Repostería' : 'Baking', false], [es ? 'Batch cooking' : 'Meal prep', false]].map(([b, on]) => (
+            <div key={String(b)} className={`flex items-center gap-3.5 rounded-[12px] px-3 py-2.5 ${on ? 'border border-flame bg-flame-tint' : 'bg-band'}`}>
+              <span className="h-10 w-10 rounded-[8px]" style={{ background: on ? '#F2C6A8' : '#E3DAC8' }} />
+              <span className="flex-1 text-[15px] font-semibold">{b as string}</span>
+              {on ? <Check className="h-4 w-4 text-flame" /> : null}
+            </div>
+          ))}
+          <span className="flex items-center gap-2 rounded-[12px] border border-rule-strong px-3 py-2.5 text-[14px] font-semibold"><Plus className="h-4 w-4" />{es ? 'Crear un tablero' : 'Create a board'}</span>
+        </div>
+      )
+    case 'settings':
+      return (
+        <div className={`${CARD} flex flex-col p-[22px]`}>
+          <span className="pb-2 text-[16px] font-semibold">{t(c.scene.items[1])}</span>
+          {[[es ? 'Formato' : 'Format', es ? 'Short · #Shorts añadido' : 'Short · #Shorts added'], [es ? 'Visibilidad' : 'Visibility', es ? 'Pública' : 'Public'], [es ? 'Categoría' : 'Category', es ? 'Educación' : 'Education'], [es ? 'Contenido para niños' : 'Made for kids', 'No'], [es ? 'Se publica' : 'Goes live', es ? 'Mié 17:00' : 'Wed 17:00']].map(([k, val]) => (
+            <div key={k} className="flex justify-between border-t border-rule py-2.5 text-[14px]">
+              <span className="text-ink-muted">{k}</span>
+              <span className="font-semibold">{val}</span>
+            </div>
+          ))}
+        </div>
+      )
+    case 'audience':
+      return (
+        <div className={`${CARD} flex flex-col gap-2.5 p-[22px]`}>
+          <span className="text-[16px] font-semibold">{es ? '¿Quién puede ver este vídeo?' : 'Who can see this video?'}</span>
+          <span className="flex items-center justify-between rounded-[12px] border border-rule-strong px-3.5 py-3 text-[14px] text-ink-muted">
+            {es ? 'Elige…' : 'Choose…'}
+            <ChevronDown className="h-4 w-4" />
+          </span>
+          <span className="text-[12px] text-ink-muted">{es ? 'Las opciones vienen de TikTok para tu cuenta.' : 'Options come from TikTok for your account.'}</span>
+          {[[es ? 'Permitir comentarios' : 'Allow comments', false], [es ? 'Promociona tu propia marca' : 'Promotes your own brand', false], [es ? 'Contenido de marca (colaboración pagada)' : 'Branded content (paid partnership)', false], [es ? 'Contenido generado por IA' : 'AI-generated content', true]].map(([k, on]) => (
+            <div key={String(k)} className="flex items-center justify-between border-t border-rule py-2.5 text-[14px]">
+              <span>{k as string}</span>
+              <span className={`flex h-5 w-[34px] rounded-full p-0.5 ${on ? 'justify-end bg-flame' : 'bg-[#E5E2DC]'}`}><span className="h-4 w-4 rounded-full bg-white" /></span>
+            </div>
+          ))}
+        </div>
+      )
+  }
 }

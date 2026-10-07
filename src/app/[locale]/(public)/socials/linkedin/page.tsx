@@ -1,10 +1,8 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { generatePageMetadata } from '@/lib/seo';
-import { getMessages, createTranslator } from '@/lib/translations';
-import { SocialPlatformPage } from '@/components/socials/social-platform-page';
-import { automationClientsForPlatform, getPlatformFacts } from '@/lib/automation-pages';
+import { SocialRoutePage, socialMetadata } from '@/components/socials/social-route';
+import { automationClientsForPlatform } from '@/lib/automation-pages';
 import { toolsForPlatform } from '@/lib/cross-links';
 
 export const revalidate = 3600;
@@ -16,22 +14,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
-
-  const messages = getMessages(locale);
-  const t = createTranslator(messages, 'publicSocials.linkedin');
-
-  const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
-
-  return generatePageMetadata({
-    locale,
-    title: String(t('meta.title')),
-    description: String(t('meta.description')),
-    path: '/socials/linkedin',
-    noIndex: isDev,
-  });
+  return socialMetadata('linkedin', locale);
 }
 
-export default async function LinkedInSocialPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -40,18 +26,11 @@ export default async function LinkedInSocialPage({
   setRequestLocale(locale);
 
   return (
-    <SocialPlatformPage
+    <SocialRoutePage
       slug="linkedin"
+      locale={locale}
       automations={automationClientsForPlatform('linkedin')}
       tools={toolsForPlatform('linkedin')}
-      guide={{
-        href: '/compare/linkedin-mcp-servers',
-        label:
-          locale === 'es'
-            ? 'Comparar servidores MCP de LinkedIn'
-            : 'Compare LinkedIn MCP servers',
-      }}
-      facts={getPlatformFacts('linkedin', locale === 'es' ? 'es' : 'en')}
     />
   );
 }

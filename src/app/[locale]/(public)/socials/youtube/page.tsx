@@ -1,10 +1,8 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { generatePageMetadata } from '@/lib/seo';
-import { getMessages, createTranslator } from '@/lib/translations';
-import { SocialPlatformPage } from '@/components/socials/social-platform-page';
-import { automationClientsForPlatform, getPlatformFacts } from '@/lib/automation-pages';
+import { SocialRoutePage, socialMetadata } from '@/components/socials/social-route';
+import { automationClientsForPlatform } from '@/lib/automation-pages';
 import { toolsForPlatform } from '@/lib/cross-links';
 
 export const revalidate = 3600;
@@ -16,22 +14,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   setRequestLocale(locale);
-
-  const messages = getMessages(locale);
-  const t = createTranslator(messages, 'publicSocials.youtube');
-
-  const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
-
-  return generatePageMetadata({
-    locale,
-    title: String(t('meta.title')),
-    description: String(t('meta.description')),
-    path: '/socials/youtube',
-    noIndex: isDev,
-  });
+  return socialMetadata('youtube', locale);
 }
 
-export default async function YouTubeSocialPage({
+export default async function Page({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -40,11 +26,11 @@ export default async function YouTubeSocialPage({
   setRequestLocale(locale);
 
   return (
-    <SocialPlatformPage
+    <SocialRoutePage
       slug="youtube"
+      locale={locale}
       automations={automationClientsForPlatform('youtube')}
       tools={toolsForPlatform('youtube')}
-      facts={getPlatformFacts('youtube', locale === 'es' ? 'es' : 'en')}
     />
   );
 }
