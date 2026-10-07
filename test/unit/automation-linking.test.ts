@@ -247,10 +247,9 @@ describe('/automate link graph', () => {
       }
     })
 
-    it('the socials hub numbers come from the rules file', () => {
-      const route = read(SOCIALS_HUB_ROUTE)
-      expect(route).toContain('getPlatformFacts(')
-      // A literal ceiling on the hub is the drift this replaced.
+    // The hub no longer shows per-platform limits (the platform pages do), so
+    // the guard left is the one against typing a ceiling into it.
+    it('the socials hub types no platform numbers', () => {
       expect(read(SOCIALS_HUB)).not.toMatch(/textLimit:\s*\d/)
     })
 

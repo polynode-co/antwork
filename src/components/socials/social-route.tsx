@@ -8,6 +8,8 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { SocialPageTemplate } from './social-page-template'
+import { SocialsHubPage, type HubAgent } from './socials-hub-page'
+import { HUB } from './socials-hub-content'
 import { getPlatformConfig, getOtherPlatforms } from './platform-data'
 import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
 
@@ -88,6 +90,47 @@ export function SocialRoutePage({
           ]),
           faqStructuredData(
             c.faq.map((f) => ({
+              question: fill(es ? f.q.es : f.q.en, vars),
+              answer: fill(es ? f.a.es : f.a.en, vars),
+            })),
+          ),
+        ]}
+      />
+    </>
+  )
+}
+
+/** The `/socials` hub: its numbers are the billing and scheduling ones only. */
+function hubVars() {
+  return { free: FREE_ACCOUNT_ALLOWANCE, price: ACCOUNT_PRICE_USD, days: MAX_SCHEDULE_DAYS }
+}
+
+export function socialsHubMetadata(locale: string): Metadata {
+  const es = locale === 'es'
+  return generatePageMetadata({
+    locale,
+    title: fill(es ? HUB.meta.title.es : HUB.meta.title.en, hubVars()),
+    description: fill(es ? HUB.meta.description.es : HUB.meta.description.en, hubVars()),
+    path: '/socials',
+    noIndex: isDev,
+  })
+}
+
+export function SocialsHubRoutePage({ locale, agents }: { locale: string; agents: HubAgent[] }) {
+  const vars = hubVars()
+  const es = locale === 'es'
+  const localePath = es ? '/es' : ''
+  return (
+    <>
+      <SocialsHubPage locale={locale} vars={vars} agents={agents} />
+      <StructuredData
+        data={[
+          breadcrumbStructuredData([
+            { name: es ? 'Inicio' : 'Home', url: `${siteConfig.url}${localePath}` },
+            { name: es ? HUB.crumb.es : HUB.crumb.en, url: `${siteConfig.url}${localePath}/socials` },
+          ]),
+          faqStructuredData(
+            HUB.faq.map((f) => ({
               question: fill(es ? f.q.es : f.q.en, vars),
               answer: fill(es ? f.a.es : f.a.en, vars),
             })),

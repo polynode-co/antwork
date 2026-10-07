@@ -50,7 +50,7 @@ export interface SocialPageTemplateProps {
   otherPlatforms: OtherPlatform[]
 }
 
-const PEACH = '#FFE3D1'
+export const PEACH = '#FFE3D1'
 
 export function SocialPageTemplate({
   locale,
@@ -272,7 +272,7 @@ export function SocialPageTemplate({
 
 type T = (l: L) => string
 
-function StartButton({ label }: { label: string }) {
+export function StartButton({ label }: { label: string }) {
   return (
     <Link
       href="/login"
@@ -284,7 +284,7 @@ function StartButton({ label }: { label: string }) {
   )
 }
 
-function Spotlight({
+export function Spotlight({
   kicker,
   title,
   body,
@@ -319,7 +319,7 @@ function Spotlight({
   )
 }
 
-const CARD = 'rounded-[18px] bg-white shadow-[0_20px_50px_rgba(26,26,26,0.10)]'
+export const CARD = 'rounded-[18px] bg-white shadow-[0_20px_50px_rgba(26,26,26,0.10)]'
 const TILE_COLORS = ['#F2C6A8', '#C9D7E8', '#E8D3C4', '#D9D2C5', '#BFCDBA', '#E6C9C9']
 
 function ChatBubble({ c, t, className = '' }: { c: SocialContent; t: T; className?: string }) {
@@ -363,9 +363,9 @@ function WeekBoard({ c, t, es }: { c: SocialContent; t: T; es: boolean }) {
         <span className="font-ibm-plex text-[17px] font-bold">{t(c.scene.title)}</span>
         <span className="text-[13px] text-ink-muted">{t(c.scene.meta)}</span>
       </div>
-      <div className="grid grid-cols-5 gap-2.5">
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
         {days.map((d, i) => (
-          <div key={d} className="flex min-h-[220px] flex-col gap-2 rounded-[10px] bg-band px-2 py-2.5">
+          <div key={d} className={`${i % 2 === 1 ? 'hidden sm:flex' : 'flex'} min-h-[220px] flex-col gap-2 rounded-[10px] bg-band px-2 py-2.5`}>
             <span className="font-mono text-[11px] font-semibold text-ink-muted">{d}</span>
             {i in slots ? (
               <div className="flex flex-col gap-2 rounded-[8px] border border-rule bg-white p-2">

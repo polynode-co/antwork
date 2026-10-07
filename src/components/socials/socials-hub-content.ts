@@ -1,0 +1,220 @@
+/**
+ * Copy for the `/socials` hub, as designed in antwork.pen ("Page - Socials
+ * (hub) v3"). Same rules as `socials-content.ts`: every number is a token
+ * filled from code, no reach or time-saved claims, and the AI helps rather
+ * than "writes for you".
+ *
+ * Aimed at the generic searches, from DataForSEO on 2026-10-07 (US, monthly):
+ * "social media scheduling tool" 2.9K, "schedule social media posts" 1.6K,
+ * "free social media scheduler" 1.3K, "post to all social media at once" 210;
+ * in AI search "social media scheduler" 522 and "best social media scheduler"
+ * 193. Queries naming AI or ChatGPT are near zero, so working inside your AI
+ * is the difference the page sells, not the term it leads with.
+ */
+import type { FaqItem, L, SocialSlug } from './socials-content'
+
+/** One row of the platform directory, in the order the grid shows them. */
+export const HUB_PLATFORMS: { slug: SocialSlug; name: string; mark: string; brand: string; line: L }[] = [
+  { slug: 'linkedin', name: 'LinkedIn', mark: 'in', brand: '#0A66C2', line: { en: 'Your profile and your company Page', es: 'Tu perfil y la página de tu empresa' } },
+  { slug: 'instagram', name: 'Instagram', mark: 'Ig', brand: '#E1306C', line: { en: 'Posts, Reels and Stories', es: 'Posts, Reels y Stories' } },
+  { slug: 'x', name: 'X', mark: 'X', brand: '#111111', line: { en: 'Tweets, a week at a time', es: 'Tuits, una semana de golpe' } },
+  { slug: 'facebook', name: 'Facebook', mark: 'f', brand: '#1877F2', line: { en: 'Posts to your Facebook Page', es: 'Posts en tu página de Facebook' } },
+  { slug: 'tiktok', name: 'TikTok', mark: 'Tk', brand: '#111111', line: { en: 'Videos, with your own privacy choices', es: 'Vídeos, con la privacidad que tú elijas' } },
+  { slug: 'youtube', name: 'YouTube', mark: 'Yt', brand: '#FF0000', line: { en: 'Videos and Shorts', es: 'Vídeos y Shorts' } },
+  { slug: 'threads', name: 'Threads', mark: '@', brand: '#111111', line: { en: 'Text posts, on your schedule', es: 'Posts de texto, cuando tú digas' } },
+  { slug: 'pinterest', name: 'Pinterest', mark: 'P', brand: '#E60023', line: { en: 'Pins, straight to your boards', es: 'Pines, directos a tus tableros' } },
+]
+
+/** The posts in the hero's week board. Examples, not data. */
+export const HUB_WEEK: { day: L; posts: { brand: string; time: string; text: L }[] }[] = [
+  {
+    day: { en: 'Mon', es: 'Lun' },
+    posts: [
+      { brand: '#0A66C2', time: '9:00', text: { en: 'Pricing is live', es: 'Ya hay precios nuevos' } },
+      { brand: '#111111', time: '9:30', text: { en: 'New pricing, in one line', es: 'Los precios, en una línea' } },
+    ],
+  },
+  { day: { en: 'Tue', es: 'Mar' }, posts: [{ brand: '#E1306C', time: '18:00', text: { en: 'Redesign, behind the scenes', es: 'El rediseño, entre bastidores' } }] },
+  {
+    day: { en: 'Wed', es: 'Mié' },
+    posts: [
+      { brand: '#111111', time: '19:00', text: { en: 'Build log, day 3', es: 'Diario de obra, día 3' } },
+      { brand: '#1877F2', time: '12:00', text: { en: 'Beta testers wanted', es: 'Buscamos beta testers' } },
+    ],
+  },
+  { day: { en: 'Thu', es: 'Jue' }, posts: [{ brand: '#FF0000', time: '17:00', text: { en: 'Calendar walkthrough', es: 'Tour por el calendario' } }] },
+  {
+    day: { en: 'Fri', es: 'Vie' },
+    posts: [
+      { brand: '#111111', time: '10:00', text: { en: 'What I would change', es: 'Qué cambiaría' } },
+      { brand: '#E60023', time: '20:00', text: { en: 'Desk setup board', es: 'Tablero del escritorio' } },
+    ],
+  },
+]
+
+export const HUB = {
+  meta: {
+    title: { en: 'Free Social Media Scheduler for ChatGPT & Claude | Antwork', es: 'Programador de redes sociales gratis para ChatGPT y Claude | Antwork' },
+    description: {
+      en: 'Schedule posts to LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads and Pinterest from ChatGPT or Claude. A draft per account, you approve each one. Free for {free} accounts.',
+      es: 'Programa posts en LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads y Pinterest desde ChatGPT o Claude. Un borrador por cuenta y tú apruebas cada uno. Gratis para {free} cuentas.',
+    },
+  },
+  crumb: { en: 'Socials', es: 'Redes sociales' },
+  pill: { en: 'Social media scheduler', es: 'Programador de redes sociales' },
+  h1: { en: 'The free social media scheduler that works inside ChatGPT and Claude.', es: 'El programador de redes sociales gratis que funciona dentro de ChatGPT y Claude.' },
+  lede: {
+    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads and Pinterest go out on schedule.',
+    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads y Pinterest salen a su hora.',
+  },
+  chatFrom: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+  chat: {
+    en: 'Plan next week: the pricing launch on LinkedIn and X, the redesign clip on Instagram and TikTok.',
+    es: 'Planifica la semana que viene: el lanzamiento de precios en LinkedIn y X, el clip del rediseño en Instagram y TikTok.',
+  },
+  boardTitle: { en: 'Next week', es: 'La semana que viene' },
+  boardMeta: { en: '7 posts · 7 accounts', es: '7 posts · 7 cuentas' },
+  toast: { en: 'You approved 7 posts', es: 'Has aprobado 7 posts' },
+  directory: {
+    kicker: { en: 'Eight platforms', es: 'Ocho plataformas' },
+    title: { en: 'Pick where you post.', es: 'Elige dónde publicas.' },
+    body: {
+      en: 'Every platform has its own page: what you can schedule there, how it works from your AI, and the questions people ask before they connect.',
+      es: 'Cada plataforma tiene su página: qué puedes programar, cómo funciona desde tu IA y lo que la gente pregunta antes de conectarla.',
+    },
+  },
+  problem: {
+    statement: { en: 'Eight apps, eight upload screens, and one of you.', es: 'Ocho apps, ocho pantallas de subida y una sola persona.' },
+    lines: [
+      { en: 'The same launch, rewritten by hand for every network.', es: 'El mismo lanzamiento, reescrito a mano para cada red.' },
+      { en: 'Copying drafts out of ChatGPT, one tab at a time.', es: 'Copiar borradores de ChatGPT, pestaña a pestaña.' },
+      { en: 'A plan for the month that turns into one post on Monday.', es: 'Un plan para todo el mes que acaba en un post el lunes.' },
+    ] as L[],
+    turn: {
+      en: 'Antwork turns one conversation with your AI into a week across every account.',
+      es: 'Antwork convierte una conversación con tu IA en una semana en todas tus cuentas.',
+    },
+  },
+  how: {
+    msg: { en: 'Plan next week from our changelog for LinkedIn, X and Instagram.', es: 'Planifica la semana que viene con nuestro changelog para LinkedIn, X e Instagram.' },
+    draft: {
+      en: 'We rebuilt pricing this week. You now pay per account, and the first {free} are free…',
+      es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta y las {free} primeras son gratis…',
+    },
+    steps: [
+      {
+        title: { en: 'Tell your AI what is coming up', es: 'Cuéntale a tu IA qué viene' },
+        body: { en: 'A launch, a lesson, a hire. One message in ChatGPT or Claude is enough to start.', es: 'Un lanzamiento, una lección, un fichaje. Basta con un mensaje en ChatGPT o Claude.' },
+      },
+      {
+        title: { en: 'Edit what you want, approve the rest', es: 'Edita lo que quieras y aprueba el resto' },
+        body: {
+          en: "Drafts start from each account's recent posts, so they sound like you. Nothing goes out until you say so.",
+          es: 'Los borradores parten de los últimos posts de cada cuenta, así que suenan a ti. No sale nada hasta que lo digas.',
+        },
+      },
+      {
+        title: { en: 'It posts on schedule', es: 'Se publica a su hora' },
+        body: {
+          en: 'Pick the times, up to {days} days ahead, or let your AI spread the week. Posts go out from our servers, even with your laptop closed.',
+          es: 'Elige las horas, hasta {days} días vista, o deja que tu IA reparta la semana. Se publica desde nuestros servidores, aunque cierres el portátil.',
+        },
+      },
+    ],
+  },
+  voice: {
+    kicker: { en: 'A version per account', es: 'Una versión por cuenta' },
+    title: { en: 'One idea, written the way each account already posts.', es: 'Una idea, escrita como ya publica cada cuenta.' },
+    body: {
+      en: "Before it writes, your AI reads each account's recent posts. Your LinkedIn draft runs long, your X draft fits the limit. Never one caption pasted everywhere.",
+      es: 'Antes de escribir, tu IA lee los últimos posts de cada cuenta. El borrador de LinkedIn va largo y el de X cabe en el límite. Nunca el mismo texto pegado en todas partes.',
+    },
+    bullet: { en: "Drafts start from each account's own recent posts", es: 'Los borradores parten de los posts de cada cuenta' },
+    firstLabel: { en: 'LinkedIn draft', es: 'Borrador de LinkedIn' },
+    first: {
+      en: 'We rebuilt pricing this week. You now pay per account, and the first {free} are free. Here is why.',
+      es: 'Esta semana rehicimos los precios. Ahora pagas por cuenta y las {free} primeras son gratis. Te cuento por qué.',
+    },
+    secondLabel: { en: 'X draft', es: 'Borrador de X' },
+    second: {
+      en: 'New pricing in one line: first {free} accounts free, ${price} a month after that.',
+      es: 'Los precios nuevos en una línea: {free} cuentas gratis y {price} $ al mes a partir de ahí.',
+    },
+  },
+  fanout: {
+    kicker: { en: 'All at once', es: 'Todo de una vez' },
+    title: { en: 'Post to all your accounts from one message.', es: 'Publica en todas tus cuentas con un solo mensaje.' },
+    body: {
+      en: 'Ask once and Antwork creates a separate post for every account you pick, each with its own time on one calendar. If one account needs reconnecting, the others still go out.',
+      es: 'Pídelo una vez y Antwork crea un post distinto para cada cuenta que elijas, cada uno con su hora en un mismo calendario. Si una cuenta hay que reconectarla, las demás salen igual.',
+    },
+    bullets: [
+      { en: 'Each account is scheduled on its own', es: 'Cada cuenta se programa por separado' },
+      { en: 'One calendar for every account', es: 'Un calendario para todas las cuentas' },
+    ] as L[],
+    you: { en: 'Your name', es: 'Tu nombre' },
+    brand: { en: 'Your brand', es: 'Tu marca' },
+    profile: { en: 'LinkedIn · profile', es: 'LinkedIn · perfil' },
+  },
+  compare: {
+    line: {
+      en: 'Comparing schedulers? We keep Buffer and Hootsuite alternatives side by side, with every price linked to its source.',
+      es: '¿Comparando programadores? Tenemos las alternativas a Buffer y Hootsuite lado a lado, con cada precio enlazado a su fuente.',
+    },
+    links: [
+      { href: '/compare/buffer-alternatives', label: { en: 'Buffer alternatives', es: 'Alternativas a Buffer' } },
+      { href: '/compare/hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' } },
+    ],
+  },
+  offer: { en: 'Start with any {free} accounts. Pay only if you add more.', es: 'Empieza con {free} cuentas cualquiera. Paga solo si añades más.' },
+  faqTitle: { en: 'Social media scheduling, answered', es: 'Programar redes sociales, respondido' },
+  faq: [
+    {
+      q: { en: 'What is a social media scheduler?', es: '¿Qué es un programador de redes sociales?' },
+      a: {
+        en: 'A tool that holds your posts and publishes each one to its network at the time you pick, so a week of posting takes one sitting. Antwork does it from ChatGPT or Claude, or from its own composer.',
+        es: 'Una herramienta que guarda tus posts y publica cada uno en su red a la hora que elijas, así una semana de publicaciones se prepara de una sentada. Antwork lo hace desde ChatGPT o Claude, o desde su propio editor.',
+      },
+    },
+    {
+      q: { en: 'Is there a free social media scheduler?', es: '¿Hay algún programador de redes sociales gratis?' },
+      a: {
+        en: 'Antwork is free for {free} connected accounts on any of its eight platforms, with unlimited posts and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
+        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus ocho plataformas, con posts ilimitados y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
+      },
+    },
+    {
+      q: { en: 'Can I post to all my social media accounts at once?', es: '¿Puedo publicar en todas mis redes a la vez?' },
+      a: {
+        en: 'Yes. Pick the accounts and Antwork creates one post per account, each with its own text and time. If one account fails, for example because its login expired, the others still publish.',
+        es: 'Sí. Eliges las cuentas y Antwork crea un post por cuenta, cada uno con su texto y su hora. Si una falla, por ejemplo porque caducó su sesión, las demás se publican igual.',
+      },
+    },
+    {
+      q: { en: 'Which networks can I schedule to?', es: '¿En qué redes puedo programar?' },
+      a: {
+        en: 'LinkedIn (profiles and company Pages), Instagram, X, Facebook Pages, TikTok, YouTube, Threads and Pinterest. Each has its own page above with what you can schedule there.',
+        es: 'LinkedIn (perfiles y páginas de empresa), Instagram, X, páginas de Facebook, TikTok, YouTube, Threads y Pinterest. Cada una tiene su página arriba con lo que puedes programar.',
+      },
+    },
+    {
+      q: { en: 'Does Antwork write the posts for me?', es: '¿Antwork escribe los posts por mí?' },
+      a: {
+        en: 'Your AI helps with ideas and a first draft in the voice of your recent posts. You edit and approve; nothing is published without your OK.',
+        es: 'Tu IA te ayuda con ideas y un primer borrador con el tono de tus últimos posts. Tú editas y apruebas; no se publica nada sin tu visto bueno.',
+      },
+    },
+  ] as FaqItem[],
+  final: {
+    headline: { en: 'Your next week of posts is one message away.', es: 'Tu próxima semana de posts está a un mensaje.' },
+    sub: { en: 'Connect your accounts, tell your AI what is coming up, approve the week.', es: 'Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana.' },
+  },
+  scheduleFrom: { en: 'Schedule from', es: 'Programa desde' },
+  keepGoing: { en: 'Keep going', es: 'Sigue' },
+  onward: {
+    automate: { en: 'Automate with AI', es: 'Automatiza con IA' },
+    docs: { en: 'MCP server docs', es: 'Documentación del servidor MCP' },
+    skills: { en: 'Agent skills', es: 'Skills para agentes' },
+    pricing: { en: 'Pricing', es: 'Precios' },
+  },
+}
