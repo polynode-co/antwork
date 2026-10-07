@@ -3058,7 +3058,8 @@
     "panels": {
       "accountSub": "How you appear in Antwork and how we reach you.",
       "notificationsSub": "What Antwork tells you about, and where.",
-      "privacySub": "What we hold about you, and how to get a copy."
+      "privacySub": "What we hold about you, and how to get a copy.",
+      "developerSub": "API keys for the REST API."
     },
     "subtitle": "Manage your account, preferences and privacy",
     "backToWorkspace": "Back to Workspace",
@@ -3069,7 +3070,8 @@
       "apiKeys": "Connected Apps",
       "privacy": "Privacy & Data",
       "notifications": "Notifications",
-      "deleteAccount": "Delete Account"
+      "deleteAccount": "Delete Account",
+      "developer": "Developer"
     },
     "apiKeys": {
       "title": "Connected Apps",
@@ -3279,6 +3281,14 @@
         "just_testing": "I was just testing",
         "other": "Other"
       }
+    },
+    "developer": {
+      "title": "Developer",
+      "description": "Connecting your AI never needs a key: Claude, ChatGPT and the other assistants sign in with Antwork directly. API keys are for your own code, scripts and automations that call Antwork's REST API.",
+      "keysTitle": "API keys",
+      "keysHint": "Create a key, give it a name, and use it as a Bearer token. Each key is shown once.",
+      "manageKeys": "Manage API keys",
+      "docs": "Read the API docs"
     }
   },
   "billing": {

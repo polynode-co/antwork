@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { reportHandledError } from '@/lib/error-reporting'
 import { useAuth } from '@/components/auth/auth-context'
-import { Bell, Download, Globe, Lock, Trash2, User, X } from 'lucide-react'
+import { ArrowRight, Bell, Code2, Download, Globe, Lock, Trash2, User, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -18,7 +18,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { RaisedButton } from '@/components/ui/raised-button'
-import { useRouter, usePathname } from '@/i18n/routing'
+import { Link, useRouter, usePathname } from '@/i18n/routing'
+import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { localeConfig, locales } from '@/i18n/config'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -30,13 +31,14 @@ import {
   type DeletionReason,
 } from '@/lib/account-deletion-reasons'
 
-type SettingsTab = 'account' | 'language' | 'notifications' | 'privacy'
+type SettingsTab = 'account' | 'language' | 'notifications' | 'privacy' | 'developer'
 
 const NAV_ITEMS: { id: SettingsTab; icon: typeof User; labelKey: string }[] = [
   { id: 'account', icon: User, labelKey: 'tabs.account' },
   { id: 'language', icon: Globe, labelKey: 'tabs.language' },
   { id: 'notifications', icon: Bell, labelKey: 'tabs.notifications' },
   { id: 'privacy', icon: Download, labelKey: 'tabs.privacy' },
+  { id: 'developer', icon: Code2, labelKey: 'tabs.developer' },
 ]
 
 /** The editable half of the profile. Compared field-by-field to decide dirty. */
@@ -78,6 +80,8 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
   const pathname = usePathname()
   const locale = useLocale()
   const t = useTranslations('settings')
+  // The API keys page lives under a workspace URL; the modal opens inside one.
+  const workspaceId = (useParams()?.workspaceId as string | undefined) ?? undefined
   const tAccount = useTranslations('settings.account')
   const tBasicInfo = useTranslations('settings.account.basicInfo')
   const tProfessionalInfo = useTranslations('settings.account.professionalInfo')
@@ -209,12 +213,14 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
     language: t('language.title'),
     notifications: tNotifications('title'),
     privacy: tPrivacy('title'),
+    developer: t('developer.title'),
   }
   const panelSub: Record<SettingsTab, string> = {
     account: t('panels.accountSub'),
     language: t('language.description'),
     notifications: t('panels.notificationsSub'),
     privacy: t('panels.privacySub'),
+    developer: t('panels.developerSub'),
   }
 
   return (
@@ -551,6 +557,38 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                     (i) => tNotifications(`push.items.${i}`)
                   )}
                 />
+              </div>
+            )}
+
+            {activeTab === 'developer' && (
+              <div className="flex flex-col gap-4">
+                <p className="font-sans text-[13px] leading-[1.6] text-ink-soft">
+                  {t('developer.description')}
+                </p>
+                <div className="flex flex-col gap-2.5 px-4 py-3.5 bg-band border border-rule rounded-[4px]">
+                  <span className={FIELD_LABEL}>{t('developer.keysTitle')}</span>
+                  <p className={FIELD_HINT}>{t('developer.keysHint')}</p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {workspaceId && (
+                      <Link
+                        href={`/workspace/${workspaceId}/api-keys`}
+                        onClick={() => onOpenChange(false)}
+                        className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-ink hover:text-flame"
+                      >
+                        {t('developer.manageKeys')}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                    <Link
+                      href="/docs/api"
+                      onClick={() => onOpenChange(false)}
+                      className="inline-flex items-center gap-1.5 font-sans text-[13px] text-ink-soft hover:text-ink"
+                    >
+                      {t('developer.docs')}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
               </div>
             )}
 

@@ -48,15 +48,37 @@ jest.mock('@/lib/firebase-admin', () => {
       }),
     }),
   }
+  // A transaction over the same map. Its reads are not `getCalls`: those count
+  // the verification path's own document reads, which the cache tests pin.
+  ;(adminDb as Record<string, unknown>).runTransaction = async (
+    fn: (tx: unknown) => Promise<unknown>,
+  ) =>
+    fn({
+      get: async (ref: { id: string }) => {
+        const data = store.get(ref.id)
+        return { exists: !!data, get: (k: string) => data?.[k] }
+      },
+      update: (ref: { id: string }, patch: Record<string, unknown>) => {
+        store.set(ref.id, { ...(store.get(ref.id) ?? {}), ...patch })
+      },
+    })
   return {
     getAdminDb: () => adminDb,
     adminDb,
   }
 })
 
+const captured: Array<{ event: string; distinctId: unknown }> = []
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: jest.fn(async (distinctId: unknown, event: string) => {
+    captured.push({ event, distinctId })
+  }),
+}))
+
 beforeEach(() => {
   store = new Map()
   getCalls = 0
+  captured.length = 0
   clearApiKeyCache()
 })
 
@@ -228,5 +250,20 @@ describe('listing', () => {
     const keys = await listApiKeys('user-1')
 
     expect(keys.map(k => k.name)).toEqual(['b', 'a'])
+  })
+})
+
+describe('first use', () => {
+  // The first request a key authenticates is the real "someone built against
+  // the REST API" signal; minting is only intent.
+  it('emits api_key_first_used once for a never-used key', async () => {
+    const { token } = await mintApiKey({ ownerId: 'owner-1', name: 'n', scopes: ['read'] })
+
+    await verifyApiKey(token)
+    clearApiKeyCache()
+    await verifyApiKey(token)
+
+    const firsts = captured.filter((c) => c.event === 'api_key_first_used')
+    expect(firsts).toEqual([{ event: 'api_key_first_used', distinctId: 'owner-1' }])
   })
 })

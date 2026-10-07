@@ -206,6 +206,11 @@ export const EVENTS = {
   // the `account_*` billing events). Server-side, with the optional reason from
   // the confirm step and a little context, captured before the data goes.
   USER_ACCOUNT_DELETED: 'user_account_deleted',
+  // REST API interest, server-side: a key minted, and the first request it
+  // authenticates. Added 2026-10-07 because the only signal of API use was a
+  // `lastUsedAt` timestamp nobody looked at.
+  API_KEY_CREATED: 'api_key_created',
+  API_KEY_FIRST_USED: 'api_key_first_used',
 
   // A connection died on its own, which is different from a user ending it.
   //

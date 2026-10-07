@@ -1,3 +1,5 @@
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -80,6 +82,9 @@ export async function POST(request: NextRequest) {
     }
 
     const minted = await mintApiKey({ ownerId: auth.userId, name, scopes });
+
+    // No name or token: the name is free text, and nothing here needs it.
+    await captureServer(auth.userId, EVENTS.API_KEY_CREATED, { scopes });
 
     return NextResponse.json(
       {

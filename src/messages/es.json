@@ -3058,7 +3058,8 @@
     "panels": {
       "accountSub": "Cómo apareces en Antwork y cómo contactamos contigo.",
       "notificationsSub": "De qué te avisa Antwork, y por dónde.",
-      "privacySub": "Qué guardamos sobre ti y cómo obtener una copia."
+      "privacySub": "Qué guardamos sobre ti y cómo obtener una copia.",
+      "developerSub": "Claves de API para la API REST."
     },
     "subtitle": "Gestiona tu cuenta, preferencias y privacidad",
     "backToWorkspace": "Volver al Espacio de Trabajo",
@@ -3069,7 +3070,8 @@
       "apiKeys": "Aplicaciones Conectadas",
       "privacy": "Privacidad y Datos",
       "notifications": "Notificaciones",
-      "deleteAccount": "Eliminar Cuenta"
+      "deleteAccount": "Eliminar Cuenta",
+      "developer": "Desarrollador"
     },
     "apiKeys": {
       "title": "Aplicaciones Conectadas",
@@ -3279,6 +3281,14 @@
         "just_testing": "Solo estaba probando",
         "other": "Otro"
       }
+    },
+    "developer": {
+      "title": "Desarrollador",
+      "description": "Conectar tu IA nunca necesita una clave: Claude, ChatGPT y los demás asistentes inician sesión con Antwork directamente. Las claves de API son para tu propio código, scripts y automatizaciones que llaman a la API REST de Antwork.",
+      "keysTitle": "Claves de API",
+      "keysHint": "Crea una clave, ponle un nombre y úsala como token Bearer. Cada clave se muestra una sola vez.",
+      "manageKeys": "Gestionar claves de API",
+      "docs": "Leer la documentación de la API"
     }
   },
   "billing": {

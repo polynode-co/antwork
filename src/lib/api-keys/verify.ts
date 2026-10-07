@@ -1,3 +1,5 @@
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
 import crypto from 'crypto';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -130,7 +132,38 @@ export async function verifyApiKey(token: string | null | undefined): Promise<Ap
   };
 
   maybeRecordUsage(parsed.keyId, remember(parsed.keyId, principal));
+  if (!data.lastUsedAt && !data.firstUsedAt) {
+    await recordFirstUse(parsed.keyId, principal.ownerId);
+  }
   return { ok: true, principal: stripHash(principal) };
+}
+
+/**
+ * `api_key_first_used`, exactly once per key.
+ *
+ * The first request a key authenticates is the real signal that someone built
+ * against the REST API — creating a key is only intent. A transaction claims
+ * `firstUsedAt` so several instances racing on a brand-new key emit one event.
+ * Reached only on a cache miss for a never-used key, so it costs nothing on the
+ * hot path; best-effort, because analytics must never fail authentication.
+ */
+async function recordFirstUse(keyId: string, ownerId: string): Promise<void> {
+  try {
+    const ref = getAdminDb().collection(API_KEYS_COLLECTION).doc(keyId);
+    const claimed = await getAdminDb().runTransaction(async (tx) => {
+      const fresh = await tx.get(ref);
+      if (!fresh.exists || fresh.get('firstUsedAt')) return false;
+      tx.update(ref, { firstUsedAt: Timestamp.now() });
+      return true;
+    });
+    if (claimed && ownerId) {
+      await captureServer(ownerId, EVENTS.API_KEY_FIRST_USED, {});
+    }
+  } catch (error) {
+    // error-reporting: log-only — a missed analytics event on a request that
+    // authenticated fine.
+    console.warn('[api-keys] first-use capture failed:', error);
+  }
 }
 
 /**
