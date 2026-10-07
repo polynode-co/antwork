@@ -3265,7 +3265,20 @@
       "deleteSuccess": "Cuenta eliminada exitosamente",
       "deleteError": "Error al eliminar la cuenta. Por favor intenta de nuevo.",
       "unableToDelete": "No se pudo eliminar la cuenta. Por favor intenta de nuevo.",
-      "shortWarning": "Elimina tus workspaces, cuentas conectadas y publicaciones programadas. No se puede deshacer."
+      "shortWarning": "Elimina tus workspaces, cuentas conectadas y publicaciones programadas. No se puede deshacer.",
+      "reasonLabel": "¿Por qué te vas?",
+      "reasonOptional": "(opcional)",
+      "reasonOtherPlaceholder": "Cuéntanos qué faltaba o qué salió mal",
+      "reasons": {
+        "not_useful": "No me resulta útil",
+        "missing_feature": "Falta una función que necesito",
+        "hard_to_use": "Difícil de usar",
+        "too_expensive": "Demasiado caro",
+        "switching_tool": "Me cambio a otra herramienta",
+        "privacy": "Privacidad o datos",
+        "just_testing": "Solo estaba probando",
+        "other": "Otro"
+      }
     }
   },
   "billing": {

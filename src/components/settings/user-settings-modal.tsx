@@ -24,6 +24,11 @@ import { localeConfig, locales } from '@/i18n/config'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { accountInitials } from '@/lib/socials/account-initials'
 import { cn } from '@/lib/utils'
+import {
+  DELETION_REASONS,
+  DELETION_REASON_OTHER_MAX,
+  type DeletionReason,
+} from '@/lib/account-deletion-reasons'
 
 type SettingsTab = 'account' | 'language' | 'notifications' | 'privacy'
 
@@ -83,6 +88,9 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
   const [activeTab, setActiveTab] = useState<SettingsTab>('account')
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  // Optional "why are you leaving?" answer, sent with the deletion.
+  const [deletionReason, setDeletionReason] = useState<DeletionReason | null>(null)
+  const [deletionReasonOther, setDeletionReasonOther] = useState('')
 
   const savedForm = useMemo<ProfileForm>(
     () => ({
@@ -175,7 +183,11 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ userId: user.uid }),
+        body: JSON.stringify({
+          userId: user.uid,
+          reason: deletionReason,
+          reasonOther: deletionReason === 'other' ? deletionReasonOther : undefined,
+        }),
       })
       if (!response.ok) throw new Error('Failed to delete account')
       toast.success(tDeleteAccount('deleteSuccess'))
@@ -427,6 +439,39 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                           )
                         )}
                       </ul>
+                      <fieldset className="flex flex-col gap-2">
+                        <legend className="font-sans text-[12.5px] font-semibold text-ink mb-1">
+                          {tDeleteAccount('reasonLabel')}{' '}
+                          <span className="font-normal text-ink-muted">{tDeleteAccount('reasonOptional')}</span>
+                        </legend>
+                        <div className="flex flex-wrap gap-1.5">
+                          {DELETION_REASONS.map((value) => (
+                            <button
+                              key={value}
+                              type="button"
+                              aria-pressed={deletionReason === value}
+                              onClick={() => setDeletionReason(deletionReason === value ? null : value)}
+                              className={cn(
+                                'px-2.5 py-[5px] rounded-[4px] border font-sans text-[12px] transition-colors',
+                                deletionReason === value
+                                  ? 'border-ink bg-ink text-paper'
+                                  : 'border-rule bg-paper text-ink-soft hover:border-ink',
+                              )}
+                            >
+                              {tDeleteAccount(`reasons.${value}`)}
+                            </button>
+                          ))}
+                        </div>
+                        {deletionReason === 'other' && (
+                          <textarea
+                            value={deletionReasonOther}
+                            onChange={(e) => setDeletionReasonOther(e.target.value.slice(0, DELETION_REASON_OTHER_MAX))}
+                            placeholder={tDeleteAccount('reasonOtherPlaceholder')}
+                            rows={2}
+                            className="w-full px-3 py-2 rounded-[4px] border border-rule bg-paper font-sans text-[12.5px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink"
+                          />
+                        )}
+                      </fieldset>
                       <p className="font-sans text-[12.5px] font-semibold text-danger">
                         {tDeleteAccount('cannotUndone')}
                       </p>

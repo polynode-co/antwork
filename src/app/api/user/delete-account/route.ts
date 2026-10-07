@@ -9,6 +9,9 @@ import { retryStripeCall } from '@/lib/stripe-retry';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { hardDeleteWorkspace } from '@/lib/workspace-hard-delete';
 import { generateDeletionConfirmationCode } from '@/lib/deletion-confirmation-code';
+import { captureServer } from '@/lib/server-analytics';
+import { EVENTS } from '@/lib/events';
+import { parseDeletionReason } from '@/lib/account-deletion-reasons';
 
 /**
  * User-initiated account deletion endpoint
@@ -29,6 +32,13 @@ export async function POST(request: NextRequest) {
     const db = getAdminDb();
     const confirmationCode = generateDeletionConfirmationCode(userId);
 
+    const body = await request.json().catch(() => {
+      // error-reporting: log-only — the reason is optional; a missing or
+      // malformed body just means none was given.
+      return {};
+    });
+    const { reason, reasonOther } = parseDeletionReason(body);
+
     // Log the deletion request
     await db.collection('dataDeletionRequests').doc(confirmationCode).set({
       userId,
@@ -37,6 +47,9 @@ export async function POST(request: NextRequest) {
       status: 'pending',
       source: 'user-initiated',
     });
+
+    // Before anything is deleted, while the context still exists to read.
+    await captureAccountDeleted(db, userId, reason, reasonOther);
 
     // Delete Stripe customer and subscriptions first (before Firestore cleanup)
     await deleteStripeCustomerData(userId);
@@ -65,6 +78,41 @@ export async function POST(request: NextRequest) {
     return serverErrorResponse(error, 'api.user.delete_account', {
       body: { error: 'Failed to delete account' },
     });
+  }
+}
+
+/**
+ * The `user_account_deleted` event: why they left and how far they got.
+ *
+ * Deletion used to leave no event, so a churn could only be reconstructed from
+ * autocapture clicks. Context is read with `.count()` aggregations (one read
+ * each) and the Auth record's creation time. Best-effort: nothing here may stop
+ * a deletion the user asked for.
+ */
+async function captureAccountDeleted(
+  db: FirebaseFirestore.Firestore,
+  userId: string,
+  reason: string | null,
+  reasonOther: string | null,
+): Promise<void> {
+  try {
+    const [authUser, published, socials] = await Promise.all([
+      // error-reporting: log-only — without the Auth record the age is null.
+      getAdminAuth().getUser(userId).catch(() => null),
+      db.collection('posts').where('ownerId', '==', userId).where('status', '==', 'published').count().get(),
+      db.collection('social_accounts').where('ownerId', '==', userId).count().get(),
+    ]);
+    const created = authUser?.metadata.creationTime ? Date.parse(authUser.metadata.creationTime) : NaN;
+    await captureServer(userId, EVENTS.USER_ACCOUNT_DELETED, {
+      reason: reason ?? 'not_given',
+      reason_other: reasonOther,
+      account_age_days: Number.isFinite(created) ? Math.floor((Date.now() - created) / 86_400_000) : null,
+      published_posts: published.data().count,
+      social_accounts: socials.data().count,
+    });
+  } catch (error) {
+    // error-reporting: log-only — analytics for a deletion that proceeds anyway.
+    console.warn('[User Account Delete] account_deleted capture failed:', error);
   }
 }
 

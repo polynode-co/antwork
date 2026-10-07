@@ -202,6 +202,10 @@ export const EVENTS = {
   // produces nothing in Stripe at all, yet it is the purest churn intent the
   // product has.
   SOCIAL_ACCOUNT_DISCONNECTED: 'social_account_disconnected',
+  // The user deleted their Antwork account (not a social account — those are
+  // the `account_*` billing events). Server-side, with the optional reason from
+  // the confirm step and a little context, captured before the data goes.
+  USER_ACCOUNT_DELETED: 'user_account_deleted',
 
   // A connection died on its own, which is different from a user ending it.
   //

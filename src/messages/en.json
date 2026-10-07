@@ -3265,7 +3265,20 @@
       "deleteSuccess": "Account deleted successfully",
       "deleteError": "Failed to delete account. Please try again.",
       "unableToDelete": "Unable to delete account. Please try again.",
-      "shortWarning": "Removes your workspaces, connected accounts and scheduled posts. This cannot be undone."
+      "shortWarning": "Removes your workspaces, connected accounts and scheduled posts. This cannot be undone.",
+      "reasonLabel": "Why are you leaving?",
+      "reasonOptional": "(optional)",
+      "reasonOtherPlaceholder": "Tell us what was missing or what went wrong",
+      "reasons": {
+        "not_useful": "Not useful for me",
+        "missing_feature": "Missing a feature I need",
+        "hard_to_use": "Hard to use",
+        "too_expensive": "Too expensive",
+        "switching_tool": "Switching to another tool",
+        "privacy": "Privacy or data concerns",
+        "just_testing": "I was just testing",
+        "other": "Other"
+      }
     }
   },
   "billing": {
