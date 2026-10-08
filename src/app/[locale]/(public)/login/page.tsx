@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
+import { requiresEmailVerification } from '@/lib/email-verification';
 import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode } from '@/lib/auth-error';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
@@ -441,14 +442,28 @@ function AuthForm() {
 }
 
 function AuthPageContent() {
-  const { user, userProfile, loading } = useAuth();
+  const { user, userProfile, loading, logout } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const tMagic = useTranslations('login.magicLink');
+  const tErrors = useTranslations('login.errors');
+
+  // An account whose email is not verified cannot use the app (the guard and
+  // every server check refuse it), so sending it on to /home only bounces it
+  // straight back here. Sign it out and say why, once.
+  const unverified = Boolean(user && requiresEmailVerification(user));
+  useEffect(() => {
+    if (loading || !unverified) return;
+    toast.error(tErrors('emailNotVerified'));
+    void logout().catch(() => {
+      // error-reporting: log-only — a failed sign-out leaves the form showing, which is the goal anyway.
+    });
+  }, [loading, unverified, logout, tErrors]);
 
   useEffect(() => {
     if (loading) return;
     if (!user) return;
+    if (requiresEmailVerification(user)) return;
 
     // Wait for the profile to resolve before redirecting (prevents loops).
     if (userProfile === undefined) return;
@@ -482,7 +497,7 @@ function AuthPageContent() {
     return <BrandedLoading message={tMagic('redirecting')} />;
   }
 
-  if (user && userProfile !== undefined) {
+  if (user && userProfile !== undefined && !unverified) {
     return <BrandedLoading message={tMagic('redirecting')} />;
   }
 

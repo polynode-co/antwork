@@ -9,6 +9,7 @@ import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
 import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
 import { resolveRedirect } from '@/lib/auth-redirect';
+import { requiresEmailVerification } from '@/lib/email-verification';
 import { useTranslations } from 'next-intl';
 
 const DEBUG = process.env.NODE_ENV === 'development';
@@ -123,11 +124,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
     }
 
     // Email not verified — skip for OAuth providers (Google, GitHub) since
-    // they authenticate through a trusted third party
-    const isOAuthUser = user.providerData.some(
-      (p) => p.providerId === 'google.com' || p.providerId === 'github.com'
-    );
-    if (!user.emailVerified && !isOAuthUser) {
+    // they authenticate through a trusted third party. Same predicate as the
+    // login page, which signs such a user out instead of sending them back.
+    if (requiresEmailVerification(user)) {
       return { status: 'email_not_verified' };
     }
 

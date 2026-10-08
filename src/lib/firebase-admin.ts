@@ -63,11 +63,24 @@ export function getAdminStorage() {
 }
 
 /**
- * Verify Firebase ID token
+ * Verify a Firebase ID token, and refuse one whose email is not verified.
+ *
+ * Every sign-in our UI offers (Google, magic link) is verified by
+ * construction. An unverified token can only come from an email+password
+ * account made through Firebase's public REST API, for an address nobody
+ * proved.
+ * Routing every server check through `assertVerifiedEmail` closes that.
  */
 export async function verifyIdToken(token: string, checkRevoked = false) {
   initializeAdmin();
-  return await getAuth().verifyIdToken(token, checkRevoked);
+  return assertVerifiedEmail(await getAuth().verifyIdToken(token, checkRevoked));
+}
+
+export function assertVerifiedEmail<T extends { email_verified?: boolean }>(decoded: T): T {
+  if (decoded.email_verified !== true) {
+    throw new Error('EMAIL_NOT_VERIFIED');
+  }
+  return decoded;
 }
 
 /**

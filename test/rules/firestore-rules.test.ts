@@ -4,7 +4,7 @@ import {
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { createTestEnv, asUser, asAnon, seed } from './setup';
+import { createTestEnv, asUser, asAnon, asUnverifiedUser, seed } from './setup';
 
 /**
  * Security-rules suite for firestore.rules.
@@ -81,6 +81,20 @@ beforeEach(async () => {
       ownerId: OWNER,
       url: 'https://example.com/a.png',
     });
+  });
+});
+
+describe('unverified email', () => {
+  // A password account made through Firebase's REST API is signed in but has
+  // never proved its email. It must reach nothing, not even its own profile.
+  it('cannot read even its own profile', async () => {
+    await assertFails(getDoc(doc(asUnverifiedUser(env, OWNER), `users/${OWNER}`)));
+  });
+
+  it('cannot create a profile', async () => {
+    await assertFails(
+      setDoc(doc(asUnverifiedUser(env, OUTSIDER), `users/${OUTSIDER}`), { uid: OUTSIDER, email: 'x@example.com' })
+    );
   });
 });
 

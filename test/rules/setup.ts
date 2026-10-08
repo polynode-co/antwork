@@ -38,7 +38,13 @@ export async function createTestEnv(): Promise<RulesTestEnvironment> {
 
 /** Firestore handle for a signed-in user. */
 export function asUser(env: RulesTestEnvironment, uid: string): Firestore {
-  return env.authenticatedContext(uid).firestore() as unknown as Firestore;
+  // Verified, like every sign-in the app produces; see isAuthenticated().
+  return env.authenticatedContext(uid, { email_verified: true }).firestore() as unknown as Firestore;
+}
+
+/** A signed-in caller whose email is NOT verified (a REST-created password account). */
+export function asUnverifiedUser(env: RulesTestEnvironment, uid: string): Firestore {
+  return env.authenticatedContext(uid, { email_verified: false }).firestore() as unknown as Firestore;
 }
 
 /** Firestore handle for an anonymous caller. */

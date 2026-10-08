@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { getAdminAuth, getAdminDb } from './firebase-admin';
+import { assertVerifiedEmail, getAdminAuth, getAdminDb } from './firebase-admin';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export interface AuthResult {
@@ -34,7 +34,8 @@ export async function verifyAuth(request: NextRequest): Promise<AuthResult> {
   // Verify the Firebase token
   try {
     const adminAuth = getAdminAuth();
-    const decodedToken = await adminAuth.verifyIdToken(token);
+    // Unverified email → 401, same as a bad token. See `assertVerifiedEmail`.
+    const decodedToken = assertVerifiedEmail(await adminAuth.verifyIdToken(token));
     
     return {
       userId: decodedToken.uid,

@@ -2,12 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Helper functions
+    // Signed in AND the email is proven. Our UI only ever produces verified
+    // sign-ins (Google, magic link), but Firebase still accepts email+password
+    // sign-ups through its public REST API, unverified, which would give a working account
+    // for an unproven address. Every rule below goes through these two helpers.
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email_verified == true;
     }
     
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     // Users collection

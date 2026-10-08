@@ -2356,7 +2356,8 @@
       "emailRequired": "Email address is required. Please enter your email address to continue.",
       "notAuthorized": "This email is not authorized for beta access. Please contact support if you believe this is an error.",
       "failedToSendVerification": "Failed to send verification email. Please check your connection and try again.",
-      "accountExistsWithDifferentCredential": "An account already exists with the same email but a different sign-in method. Please sign in using the provider you originally used (Google or email)."
+      "accountExistsWithDifferentCredential": "An account already exists with the same email but a different sign-in method. Please sign in using the provider you originally used (Google or email).",
+      "emailNotVerified": "This account's email address isn't verified. Sign in with Google or with an email link instead."
     },
     "hardcoded": {
       "accountCreated": "Account created! Check your email to verify your account.",
