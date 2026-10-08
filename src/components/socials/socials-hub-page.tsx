@@ -1,4 +1,6 @@
 import React from 'react'
+import Image from 'next/image'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { Link } from '@/i18n/routing'
 import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
@@ -355,24 +357,32 @@ export function TwoDrafts({ t }: { t: T }) {
 }
 
 export function PostTo({ t }: { t: T }) {
-  const rows: [string, string, string, boolean][] = [
-    [t(HUB.fanout.you), t(HUB.fanout.profile), '#0A66C2', true],
-    [t(HUB.fanout.brand), 'Instagram', '#E1306C', true],
-    [t(HUB.fanout.brand), 'X', '#111111', false],
-    [t(HUB.fanout.brand), 'TikTok', '#111111', false],
-  ]
   return (
     <div className={`${CARD} flex flex-col gap-2.5 p-[22px]`}>
       <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{t(SOCIAL_COMMON.postTo)}</span>
-      {rows.map(([name, sub, color, on], i) => (
-        <div key={i} className={`flex items-center gap-3.5 rounded-[12px] px-3.5 py-3 ${on ? 'border border-flame bg-flame-tint' : 'bg-band'}`}>
-          <span className="h-[34px] w-[34px] shrink-0 rounded-full" style={{ background: color }} />
-          <span className="flex flex-1 flex-col">
-            <span className="text-[15px] font-semibold">{name}</span>
-            <span className="text-[12.5px] text-ink-muted">{sub}</span>
+      {HUB.fanout.accounts.map((a, i) => (
+        <div key={i} className={`flex items-center gap-3.5 rounded-[12px] px-3.5 py-3 border ${a.on ? 'border-flame bg-flame-tint' : 'border-transparent bg-band'}`}>
+          {/* Avatar, with the platform's own mark in the corner: a person is
+              round, a company is square, the way the platforms draw them. */}
+          <span className="relative h-[38px] w-[38px] shrink-0">
+            <span
+              className={`flex h-full w-full items-center justify-center font-ibm-plex text-[13px] font-bold ${
+                a.kind === 'person' ? 'rounded-full bg-[#E8D3BF] text-ink' : 'rounded-[9px] bg-[#1F3A5F] text-white'
+              }`}
+              aria-hidden
+            >
+              {a.initials}
+            </span>
+            <span className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white ring-2 ring-white">
+              <Image src={getPlatformLogo(a.platform) ?? ''} alt="" width={16} height={16} unoptimized className="h-4 w-4 object-contain" />
+            </span>
           </span>
-          <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] ${on ? 'bg-flame' : 'border border-rule-strong bg-white'}`}>
-            {on ? <Check className="h-3.5 w-3.5 text-white" /> : null}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-[15px] font-semibold">{a.name}</span>
+            <span className="truncate text-[12.5px] text-ink-muted">{t(a.sub)}</span>
+          </span>
+          <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] ${a.on ? 'bg-flame' : 'border border-rule-strong bg-white'}`}>
+            {a.on ? <Check className="h-3.5 w-3.5 text-white" /> : null}
           </span>
         </div>
       ))}

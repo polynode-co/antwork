@@ -152,9 +152,17 @@ export const HUB = {
       { en: 'Each account is scheduled on its own', es: 'Cada cuenta se programa por separado' },
       { en: 'One calendar for every account', es: 'Un calendario para todas las cuentas' },
     ] as L[],
-    you: { en: 'Your name', es: 'Tu nombre' },
-    brand: { en: 'Your brand', es: 'Tu marca' },
-    profile: { en: 'LinkedIn · profile', es: 'LinkedIn · perfil' },
+    // A made-up founder and her studio, so the card reads like a real
+    // workspace: one person and one company, on different platforms, picked
+    // per account. The names are fiction; the platforms and account kinds are
+    // the ones Antwork actually connects.
+    accounts: [
+      { name: 'Maya Ortega', initials: 'MO', kind: 'person', platform: 'linkedin', sub: { en: 'LinkedIn · Personal profile', es: 'LinkedIn · Perfil personal' }, on: true },
+      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'linkedin', sub: { en: 'LinkedIn · Company page', es: 'LinkedIn · Página de empresa' }, on: true },
+      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'instagram', sub: { en: 'Instagram · @northbeam.studio', es: 'Instagram · @northbeam.studio' }, on: true },
+      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'x', sub: { en: 'X · @northbeamhq', es: 'X · @northbeamhq' }, on: false },
+      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'tiktok', sub: { en: 'TikTok · @northbeam', es: 'TikTok · @northbeam' }, on: false },
+    ] as { name: string; initials: string; kind: 'person' | 'company'; platform: string; sub: L; on: boolean }[],
   },
   compare: {
     line: {
