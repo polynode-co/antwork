@@ -155,14 +155,17 @@ export const HUB = {
     // A made-up founder and her studio, so the card reads like a real
     // workspace: one person and one company, on different platforms, picked
     // per account. The names are fiction; the platforms and account kinds are
-    // the ones Antwork actually connects.
+    // the ones Antwork actually connects. The avatars are AI-generated (the
+    // `Landing — Post To avatars` frame in antwork.pen), never stock photos:
+    // a stock face is a real person, and this card would give them a made-up
+    // name.
     accounts: [
-      { name: 'Maya Ortega', initials: 'MO', kind: 'person', platform: 'linkedin', sub: { en: 'LinkedIn · Personal profile', es: 'LinkedIn · Perfil personal' }, on: true },
-      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'linkedin', sub: { en: 'LinkedIn · Company page', es: 'LinkedIn · Página de empresa' }, on: true },
-      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'instagram', sub: { en: 'Instagram · @northbeam.studio', es: 'Instagram · @northbeam.studio' }, on: true },
-      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'x', sub: { en: 'X · @northbeamhq', es: 'X · @northbeamhq' }, on: false },
-      { name: 'Northbeam Studio', initials: 'N', kind: 'company', platform: 'tiktok', sub: { en: 'TikTok · @northbeam', es: 'TikTok · @northbeam' }, on: false },
-    ] as { name: string; initials: string; kind: 'person' | 'company'; platform: string; sub: L; on: boolean }[],
+      { name: 'Maya Ortega', avatar: '/landing/post-to/maya-ortega.jpg', kind: 'person', platform: 'linkedin', sub: { en: 'LinkedIn · Personal profile', es: 'LinkedIn · Perfil personal' }, on: true },
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'linkedin', sub: { en: 'LinkedIn · Company page', es: 'LinkedIn · Página de empresa' }, on: true },
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'instagram', sub: { en: 'Instagram · @northbeam.studio', es: 'Instagram · @northbeam.studio' }, on: true },
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'x', sub: { en: 'X · @northbeamhq', es: 'X · @northbeamhq' }, on: false },
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'tiktok', sub: { en: 'TikTok · @northbeam', es: 'TikTok · @northbeam' }, on: false },
+    ] as { name: string; avatar: string; kind: 'person' | 'company'; platform: string; sub: L; on: boolean }[],
   },
   compare: {
     line: {

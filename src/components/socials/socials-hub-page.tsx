@@ -365,14 +365,13 @@ export function PostTo({ t }: { t: T }) {
           {/* Avatar, with the platform's own mark in the corner: a person is
               round, a company is square, the way the platforms draw them. */}
           <span className="relative h-[38px] w-[38px] shrink-0">
-            <span
-              className={`flex h-full w-full items-center justify-center font-ibm-plex text-[13px] font-bold ${
-                a.kind === 'person' ? 'rounded-full bg-[#E8D3BF] text-ink' : 'rounded-[9px] bg-[#1F3A5F] text-white'
-              }`}
-              aria-hidden
-            >
-              {a.initials}
-            </span>
+            <Image
+              src={a.avatar}
+              alt=""
+              width={76}
+              height={76}
+              className={`h-full w-full object-cover ${a.kind === 'person' ? 'rounded-full' : 'rounded-[9px]'}`}
+            />
             <span className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white ring-2 ring-white">
               <Image src={getPlatformLogo(a.platform) ?? ''} alt="" width={16} height={16} unoptimized className="h-4 w-4 object-contain" />
             </span>
