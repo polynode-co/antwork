@@ -15,6 +15,7 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { LANDING_V4 } from './landing-v4-content'
+import { getPlatformLogo } from '@/lib/platform-utils'
 
 /**
  * The landing page, as designed in antwork.pen ("Landing v4 — Proposal",
@@ -88,13 +89,17 @@ export function LandingV4({ locale }: { locale: string }) {
             {HUB_PLATFORMS.map((p) => (
               <li key={p.slug}>
                 <Link href={`/socials/${p.slug}` as never} className="group flex items-center gap-2">
-                  <span
-                    className="flex h-[26px] w-[26px] items-center justify-center rounded-full font-ibm-plex text-[10px] font-bold text-white"
-                    style={{ background: p.brand }}
-                    aria-hidden
-                  >
-                    {p.mark}
-                  </span>
+                  {/* The real marks, in colour, from the same helper the app
+                      uses next to an account. These replaced letter badges
+                      ("in", "Ig", "Tk") that read as placeholders. */}
+                  <Image
+                    src={getPlatformLogo(p.slug) ?? ''}
+                    alt=""
+                    width={24}
+                    height={24}
+                    unoptimized
+                    className="h-[24px] w-[24px] shrink-0 object-contain"
+                  />
                   <span className="text-[14px] font-semibold underline decoration-rule-strong underline-offset-4 group-hover:decoration-flame">
                     {p.name}
                   </span>
