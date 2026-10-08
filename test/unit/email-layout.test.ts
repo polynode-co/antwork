@@ -143,23 +143,33 @@ describe('platform names', () => {
   })
 })
 
-describe('the signature avatar', () => {
+describe('the signature', () => {
   /**
-   * `profile.jpg` is 7952x4472. Rendering it at 40x40 squashed the face in
-   * every email that carried a sign-off, and no mail client crops for you.
+   * The photo is a 1:1 circle PNG with transparent corners, so it stays round in
+   * clients that ignore border-radius (Outlook) and no client can squash it.
+   * `profile.jpg` (7952x4472) must never come back: no mail client crops for you.
    */
-  it('declares the portrait source at its own ratio, not a forced square', () => {
+  it('uses the round avatar at a square size', () => {
     const html = welcomeEn.html
-    expect(html).toContain('profile-croped.jpg')
+    expect(html).toContain('https://antwork.io/iker-avatar.png')
     expect(html).not.toContain('profile.jpg"')
 
-    const img = html.match(/<img[^>]*profile-croped\.jpg[^>]*>/)?.[0] ?? ''
-    const width = Number(img.match(/width="(\d+)"/)?.[1])
-    const height = Number(img.match(/height="(\d+)"/)?.[1])
-    // The source is 2344x2776. Rounded to whole pixels at this size, 34x40 is
-    // the closest the ratio gets; what matters is that it is not 1:1.
-    expect(width).not.toBe(height)
-    expect(width / height).toBeCloseTo(2344 / 2776, 1)
+    const img = html.match(/<img[^>]*iker-avatar\.png[^>]*>/)?.[0] ?? ''
+    expect(img).toContain('width="48"')
+    expect(img).toContain('height="48"')
+  })
+
+  it('signs with name, role and a link to antwork.io, in the email\'s language', () => {
+    expect(welcomeEn.html).toContain('Iker González')
+    expect(welcomeEn.html).toContain('Founder, Antwork')
+    expect(welcomeEn.html).toContain('href="https://antwork.io"')
+    expect(welcomeEs.html).toContain('Fundador, Antwork')
+    expect(welcomeEs.html).not.toContain('Founder, Antwork')
+  })
+
+  it('ends the plain-text part with the same sign-off', () => {
+    expect(welcomeEn.text.trimEnd().endsWith('Iker González\nFounder, Antwork\nantwork.io')).toBe(true)
+    expect(welcomeEs.text.trimEnd().endsWith('Iker González\nFundador, Antwork\nantwork.io')).toBe(true)
   })
 })
 

@@ -1,4 +1,4 @@
-import { emailCode, emailSignature, emailText } from '../../email-layout'
+import { emailCode, emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -52,6 +52,6 @@ export const connectedAiNoDraft: LifecycleEmail = {
     '',
     'If it is the first one, just hit reply and tell me what happened. I read every reply myself.',
     '',
-    'Iker',
+    emailSignatureText(),
   ].join('\n'),
 }

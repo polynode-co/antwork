@@ -202,28 +202,33 @@ export function emailButtonPair(primary: string, secondary: string): string {
 }
 
 /**
- * The sign-off. Every user-facing email is from a person, and the avatar is the
- * cheapest way to say so — hairline-ruled and square-cornered, matching the
- * app's cards rather than the round avatar the old emails used.
+ * The sign-off. Every user-facing email is from a person, so it ends the way that
+ * person's own Gmail signature does: round photo, name, role, and a link with the
+ * mark beside it (the design is the "Email Signature" frame in antwork.pen).
  *
- * `profile-croped.jpg`, not `profile.jpg`: the latter is the 7952x4472
- * landscape original, and no mail client crops for you. Forced into a 40x40 box
- * it renders as a squashed face. The dimensions here are the portrait's real
- * 2344x2776 ratio scaled down, so nothing is distorted. `object-fit` is not the
- * fix — Gmail's web client ignores it, which is where it matters most.
+ * `iker-avatar.png` is a 192px circle with transparent corners, not a square photo
+ * rounded with `border-radius`: Outlook ignores border-radius, and the PNG stays
+ * round in every client. It is square (1:1), so no client can distort it.
  */
-export function emailSignature(): string {
+export function emailSignature(locale: 'en' | 'es' = 'en'): string {
+  const role = locale === 'es' ? 'Fundador, Antwork' : 'Founder, Antwork';
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;">
   <tr>
-    <td width="34" style="padding-right:12px;">
-      <img src="https://antwork.io/profile-croped.jpg" alt="Iker" width="34" height="40" style="display:block;width:34px;height:40px;border:1px solid ${rule};" />
+    <td width="48" valign="middle" style="padding-right:14px;">
+      <img src="https://antwork.io/iker-avatar.png" alt="Iker González" width="48" height="48" style="display:block;width:48px;height:48px;border:0;" />
     </td>
-    <td style="font-family:${SANS};font-size:13px;line-height:1.4;color:${ink};">
-      <strong style="font-weight:600;">Iker</strong><br />
-      <span style="color:${inkMuted};">antwork.io</span>
+    <td valign="middle" style="padding-left:14px;border-left:1px solid ${rule};font-family:${SANS};font-size:13px;line-height:1.45;color:${ink};">
+      <strong style="font-family:${DISPLAY};font-size:14px;font-weight:600;">Iker González</strong><br />
+      <span style="color:${inkMuted};">${role}</span><br />
+      <a href="https://antwork.io" style="color:#C2410C;font-weight:600;text-decoration:none;"><img src="https://antwork.io/icon-192.png" alt="" width="14" height="14" style="display:inline-block;width:14px;height:14px;border:0;vertical-align:-2px;margin-right:5px;" />antwork.io</a>
     </td>
   </tr>
 </table>`;
+}
+
+/** The plain-text twin of {@link emailSignature}, for every email's text part. */
+export function emailSignatureText(locale: 'en' | 'es' = 'en'): string {
+  return ['Iker González', locale === 'es' ? 'Fundador, Antwork' : 'Founder, Antwork', 'antwork.io'].join('\n');
 }
 
 export interface EmailShellOptions {

@@ -19,6 +19,7 @@ import {
   emailMonoLabel,
   emailPanel,
   emailSignature,
+  emailSignatureText,
   emailText,
   escapeHtml,
 } from '../../email-layout'
@@ -222,7 +223,7 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
     `<div style="height:24px;line-height:24px;font-size:0;">&nbsp;</div>`,
     '{% endunless %}',
     emailText(copy.reply, { last: true }),
-    emailSignature(),
+    emailSignature(locale),
   ].join('\n')
 
   const text = [
@@ -258,7 +259,7 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
     '{% endunless %}',
     copy.reply,
     '',
-    'Iker',
+    emailSignatureText(locale),
   ].join('\n')
 
   return { html: lifecycleHtml(copy.preheader, html), text }

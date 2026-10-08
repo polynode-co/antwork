@@ -1,4 +1,4 @@
-import { emailCode, emailSignature, emailText } from '../../email-layout'
+import { emailCode, emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -46,6 +46,6 @@ export const firstPostPublished: LifecycleEmail = {
     '',
     'One thing. If anything about that first post was off, the timing, the voice, the formatting, I would really like to hear it. Early feedback is what I build from.',
     '',
-    'Iker',
+    emailSignatureText(),
   ].join('\n'),
 }
