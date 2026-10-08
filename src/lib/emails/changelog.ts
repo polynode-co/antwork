@@ -1,5 +1,6 @@
 import { surfaceColors } from '../colors'
-import { emailButton, emailButtonSecondary, emailMonoLabel, emailPanel, emailSignature, emailText, escapeHtml } from '../email-layout'
+import { emailButton, emailButtonSecondary, emailMonoLabel, emailPanel, emailSignature,
+  emailSignatureText, emailText, escapeHtml } from '../email-layout'
 import {
   CHANGE_TYPES,
   parseInline,
@@ -124,7 +125,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
       sections,
       emailButton(pageUrl, copy.button),
       emailText(copy.outro, { last: true }),
-      emailSignature(),
+      emailSignature(lang),
     ].join(''),
     { unsubscribeLabel: COPY[lang].unsubscribe }
   )
@@ -143,7 +144,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
     '',
     copy.outro,
     '',
-    'Iker',
+    emailSignatureText(lang),
     '',
     `${COPY[lang].unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')
@@ -332,7 +333,7 @@ export function renderSegmentEmail(
       highlightsHtml,
       emailText(`<a href="${escapeHtml(pageUrl)}" style="color:${surfaceColors.ink};text-decoration:underline;">${escapeHtml(copy.everything)}</a>`),
       emailText(COPY[lang].outro, { last: true }),
-      emailSignature(),
+      emailSignature(lang),
     ].join(''),
     { unsubscribeLabel: COPY[lang].unsubscribe }
   )
@@ -352,7 +353,7 @@ export function renderSegmentEmail(
     '',
     COPY[lang].outro,
     '',
-    'Iker',
+    emailSignatureText(lang),
     '',
     `${COPY[lang].unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')

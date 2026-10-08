@@ -1,4 +1,5 @@
-import { emailButton, emailCode, emailSignature, emailText } from '../../email-layout'
+import { emailButton, emailCode, emailSignature,
+  emailSignatureText, emailText } from '../../email-layout'
 import { LIQUID_FIRST_NAME, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -83,6 +84,6 @@ export const connectedAiNoAccount: LifecycleEmail = {
     '',
     'If you got as far as connecting your AI and then hit something confusing, hit reply and tell me what it was. I read every reply myself.',
     '',
-    'Iker',
+    emailSignatureText(),
   ].join('\n'),
 }

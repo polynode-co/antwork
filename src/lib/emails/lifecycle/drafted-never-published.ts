@@ -1,4 +1,4 @@
-import { emailCode, emailSignature, emailText } from '../../email-layout'
+import { emailCode, emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -49,6 +49,6 @@ export const draftedNeverPublished: LifecycleEmail = {
     '',
     'Was there something stopping you? I would genuinely like to know.',
     '',
-    'Iker',
+    emailSignatureText(),
   ].join('\n'),
 }

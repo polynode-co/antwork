@@ -1,4 +1,4 @@
-import { emailButton, emailSignature, emailText } from '../../email-layout'
+import { emailButton, emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { LIQUID_FIRST_NAME, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -47,6 +47,6 @@ export const signedUpNeverConnected: LifecycleEmail = {
     '',
     'And if something went wrong on the way, or you tried and it did not work, just hit reply and tell me what happened. I read every one myself.',
     '',
-    'Iker',
+    emailSignatureText(),
   ].join('\n'),
 }

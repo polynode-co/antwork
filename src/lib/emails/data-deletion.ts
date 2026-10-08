@@ -22,6 +22,7 @@ import {
   emailPanel,
   emailShell,
   emailSignature,
+  emailSignatureText,
   emailText,
   escapeHtml,
 } from '@/lib/email-layout';
@@ -71,7 +72,7 @@ export function renderDataDeletionVerification(
       '',
       'This link expires in 24 hours. If you didn’t request this, ignore this email — nothing will be deleted.',
       '',
-      '— Iker',
+      emailSignatureText(),
     ].join('\n'),
   };
 }

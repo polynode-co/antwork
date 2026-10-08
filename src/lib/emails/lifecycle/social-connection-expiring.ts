@@ -1,4 +1,5 @@
-import { emailButton, emailSignature, emailText } from '../../email-layout'
+import { emailButton, emailSignature,
+  emailSignatureText, emailText } from '../../email-layout'
 import { LIQUID_FIRST_NAME, LIQUID_PLATFORM_NAME, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -62,6 +63,6 @@ export const socialConnectionExpiring: LifecycleEmail = {
     '',
     'Some platforms make you do this periodically no matter what we build. Others should never need it, and if you are getting this more often than feels reasonable, tell me. That is a bug on my side and I want to know.',
     '',
-    'Iker',
+    emailSignatureText(),
   ].join('\n'),
 }
