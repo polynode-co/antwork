@@ -243,9 +243,10 @@ describe('publish path observability', () => {
 
   it('marks every permanent failure on the document, not just the platform', () => {
     // Three branches used to set platformStatus alone, leaving status at
-    // 'scheduled' forever.
+    // 'scheduled' forever. The fourth, the unpaid-account branch, came in
+    // 2026-10-08 and marks the document the same way.
     const permanentBranches = route.match(/errorMessage: platformError\.errorMessage,/g) ?? [];
-    expect(permanentBranches.length).toBe(3);
+    expect(permanentBranches.length).toBe(4);
   });
 
   it('reports retryable from the decision, not from the status code', () => {

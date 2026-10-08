@@ -4,6 +4,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
@@ -79,6 +80,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       throw error;
     }
+
+    // Clear the last attempt's outcome before queuing this one. `publish_post`
+    // in the agent waits on `platformStatus.<platform>`, and a failure left
+    // over from an earlier attempt read as this attempt's answer: on
+    // 2026-10-08 the MCP reported "account needs to be reconnected" for a
+    // publish that went out a minute later. Before the task, so the publish
+    // route's own write cannot land first and be erased.
+    await adminDb.collection('posts').doc(postId).update({
+      [`platformStatus.${platform}`]: FieldValue.delete(),
+      errorMessage: FieldValue.delete(),
+    });
 
     // The funnel's middle step for `publish_post`. This route commits an
     // existing draft with a delivery time of now — a publish, but a scheduled

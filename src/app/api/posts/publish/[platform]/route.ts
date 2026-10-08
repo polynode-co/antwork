@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { normalizeAccountAllowance } from '@/lib/billing/account-allowance';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -120,6 +121,11 @@ type PublishFailureReason =
   | 'no_text'
   | 'no_account'
   | 'account_unhealthy'
+  // Connected but never paid for: a usage-billed account past the free
+  // allowance whose checkout was left unfinished. Split from
+  // `account_unhealthy`, which it was reported as (with "reconnect" advice)
+  // until 2026-10-08.
+  | 'account_unpaid'
   // The platform refused the account's token mid-publish (expired, revoked,
   // session invalidated): the connection died, not the post. Split out of
   // `platform_rejected` on 2026-10-07, which until then counted a dead token
@@ -418,16 +424,49 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     const account = await loadAccount(accountId);
+
+    // An account awaiting payment must never publish. `isActive` alone is not
+    // enough: `cron/refresh-tokens` can set it back to true after a successful
+    // token refresh, which would quietly make an unpaid account publishable.
+    //
+    // ...unless its owner is comped. An unlimited allowance means nothing is
+    // ever billed, so a `pending_payment`/`abandoned` left on the account from
+    // before the comp is stale, and it blocked the comped owner's own
+    // Instagram and YouTube on 2026-10-08. One owner read, only when the
+    // account carries one of the two states.
+    let unpaid = account?.billingState === 'pending_payment' || account?.billingState === 'abandoned';
+    if (unpaid && post.ownerId) {
+      const ownerSnap = await adminDb.collection('users').doc(post.ownerId).get();
+      if (normalizeAccountAllowance(ownerSnap.data()?.accountAllowance) === null) unpaid = false;
+    }
+
+    if (account && unpaid) {
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: `Payment for this ${platform} account was never completed, so it cannot publish yet.`,
+        actionableAdvice: `Finish adding the ${platform} account on the Connections page, then publish or reschedule the post.`,
+      };
+      // Permanent until the user pays, so the doc status moves too.
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'account_unpaid', {
+        retryable: false,
+        billing_state: account.billingState,
+      });
+      return NextResponse.json({
+        message: platformError.errorMessage, postId, platform,
+        status: 'failed', error: platformError,
+      }, { status: 402 });
+    }
+
     const accountUsable =
       account &&
       account.workspaceId === workspaceId &&
       account.isActive !== false &&
-      // An account awaiting payment must never publish. `isActive` alone is not
-      // enough: `cron/refresh-tokens` can set it back to true after a
-      // successful token refresh, which would quietly make an unpaid account
-      // publishable.
-      account.billingState !== 'pending_payment' &&
-      account.billingState !== 'abandoned' &&
       account.platform === platform &&
       // Not `=== 'healthy'`. `expiring_soon` means the token works and will
       // need attention later, and refusing on it cost a real post: a LinkedIn

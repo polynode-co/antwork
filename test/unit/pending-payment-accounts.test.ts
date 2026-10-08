@@ -30,12 +30,17 @@ describe('pending-payment accounts', () => {
     // THE security property. `isActive` alone is not enough: cron/refresh-tokens
     // sets it back to true after a successful refresh, which would quietly make
     // an unpaid account publishable.
-    const guard = PUBLISH.slice(
-      PUBLISH.indexOf('const accountUsable'),
-      PUBLISH.indexOf('if (!accountUsable)')
+    //
+    // Since 2026-10-08 the check is its own branch, ahead of `accountUsable`,
+    // so an unpaid account gets an unpaid message rather than "reconnect"; a
+    // comped owner (unlimited allowance) is the one exemption.
+    expect(PUBLISH).toContain(
+      "let unpaid = account?.billingState === 'pending_payment' || account?.billingState === 'abandoned'"
     )
-    expect(guard).toContain("billingState !== 'pending_payment'")
-    expect(guard).toContain("billingState !== 'abandoned'")
+    const branch = PUBLISH.indexOf('if (account && unpaid) {')
+    expect(branch).toBeGreaterThan(-1)
+    expect(branch).toBeLessThan(PUBLISH.indexOf('const accountUsable'))
+    expect(PUBLISH.slice(branch, branch + 1600)).toContain('return NextResponse.json(')
   })
 
   it('activates on checkout completion, keyed on the flow marker', () => {
