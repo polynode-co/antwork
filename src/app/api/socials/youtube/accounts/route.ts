@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
+import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
 
     // Get already connected accounts
     // Only query if workspaceId and userId are present
-    let connectedAccountIds: (string | number)[] = [];
+    let connectedAccountIds: string[] = [];
     try {
       const connectedAccountsQuery = await adminDb
         .collection('social_accounts')
@@ -101,21 +102,14 @@ export async function GET(request: NextRequest) {
         .where('isActive', '==', true)
         .get();
 
-      connectedAccountIds = connectedAccountsQuery.docs.map(doc => doc.data().accountId);
+      // Leaves the account being reconnected pickable; see the helper.
+      connectedAccountIds = pickerConnectedIds(connectedAccountsQuery.docs, sessionData?.reauthAccountId);
     } catch (queryError) {
       // error-reporting: log-only — the picker still lists accounts; it just
       // cannot grey out the already-connected ones
       console.error('Error querying connected accounts:', queryError);
       // Continue with empty array - this is not a fatal error
       // The user can still select accounts even if we can't check existing ones
-    }
-
-    // Reauth flow: keep the reauth target OUT of connectedAccountIds so the
-    // select UI renders it as pickable. See linkedin/accounts for details.
-    const reauthAccountId =
-      typeof sessionData?.reauthAccountId === 'string' ? sessionData.reauthAccountId : null;
-    if (reauthAccountId) {
-      connectedAccountIds = connectedAccountIds.filter((id) => String(id) !== reauthAccountId);
     }
 
     const responseData = {
