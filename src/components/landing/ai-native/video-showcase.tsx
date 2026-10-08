@@ -289,7 +289,12 @@ export function VideoShowcase({ embedded = false }: {
                 viewer reads them the way they read any other video. */}
             {subtitles && cue && (
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-[3%] md:pb-[3.5%]"
+                className={cn(
+                  'pointer-events-none absolute inset-x-0 bottom-0 justify-center px-3 pb-[3%] md:pb-[3.5%]',
+                  // On a phone the picture is ~200px tall and an overlay hid a
+                  // third of it, so there they move to the strip below.
+                  fullscreen ? 'flex' : 'hidden sm:flex',
+                )}
                 aria-live="polite"
               >
                 <p
@@ -309,6 +314,25 @@ export function VideoShowcase({ embedded = false }: {
             )}
             </div>
           </div>
+
+          {/* Phone-only subtitle strip, under the picture rather than over it.
+              It keeps its height when no line is showing, so the controls do
+              not jump each time a cue ends. */}
+          {subtitles && !fullscreen && (
+            <div
+              className="sm:hidden shrink-0 flex items-center justify-center min-h-[52px] px-3 py-2 bg-[#1A1A1A] border-t-[1.5px] border-ink"
+              aria-live="polite"
+            >
+              {cue && (
+                <p
+                  key={cue.start}
+                  className="text-center text-balance text-white font-sans text-[13px] leading-[1.4] animate-in fade-in duration-200"
+                >
+                  {cue.text}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="shrink-0 flex items-center gap-2.5 md:gap-[18px] px-3 md:px-[18px] py-[13px] md:py-[15px] bg-paper border-t-[1.5px] border-ink">
             <button

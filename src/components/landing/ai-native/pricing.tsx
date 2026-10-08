@@ -35,7 +35,14 @@ export function Pricing() {
           {headlineLines.map((line, i) => (
             <React.Fragment key={i}>
               {line}
-              {i < headlineLines.length - 1 && <br className="hidden sm:block" />}
+              {/* The space is what a phone sees: there the break is hidden, and
+                  without it the lines ran together as "free.Then". */}
+              {i < headlineLines.length - 1 && (
+                <>
+                  {' '}
+                  <br className="hidden sm:block" />
+                </>
+              )}
             </React.Fragment>
           ))}
         </h2>

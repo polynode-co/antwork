@@ -82,7 +82,9 @@ export function LandingV4({ locale }: { locale: string }) {
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted shrink-0">
             {t(LANDING_V4.publishesTo)}
           </span>
-          <ul className="flex flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {/* Two even columns on a phone. `justify-between` on a wrapping row
+              spread eight names into ragged rows with one stranded at the end. */}
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6">
             {HUB_PLATFORMS.map((p) => (
               <li key={p.slug}>
                 <Link href={`/socials/${p.slug}` as never} className="group flex items-center gap-2">
@@ -162,7 +164,7 @@ export function LandingV4({ locale }: { locale: string }) {
       <section id="faq" className="scroll-mt-24 px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
         <SectionSeen section="faq" />
         <div className="mx-auto max-w-[1000px] flex flex-col gap-8">
-          <h2 className="font-ibm-plex font-bold text-[30px] md:text-[38px]">{t(LANDING_V4.faqTitle)}</h2>
+          <h2 className="font-ibm-plex font-bold text-[30px] md:text-[38px] leading-[1.15]">{t(LANDING_V4.faqTitle)}</h2>
           <div className="flex flex-col border-t border-rule">
             {LANDING_V4.faq.map((item, i) => (
               <details key={i} className="group border-b border-rule py-5" open={i === 0}>
