@@ -212,6 +212,21 @@ export function LandingFooter() {
                 {t('mcpBadge')}
               </span>
             </span>
+            <a
+              href="https://tools.launchllama.co/products/ai-social-media-manager-for-chatgpt-and-claude?utm_source=badge&utm_medium=referral"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-fit"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://tools.launchllama.co/featured-badge.png?v=2"
+                alt="Featured on Launch Llama Tools"
+                width={200}
+                height={52}
+                loading="lazy"
+              />
+            </a>
           </div>
 
           <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
