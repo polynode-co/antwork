@@ -19,9 +19,6 @@
  * the user-agent block this module replaces. See `internal-accounts.ts`, which
  * this module deliberately mirrors: no `'use client'`, one exported predicate,
  * the rule stated in one place.
- *
- * The gtag half is the exception and does drop — GA4 has no `$virt_*` equivalent
- * and no raw query layer, so a tag there could never be read back.
  */
 
 /**

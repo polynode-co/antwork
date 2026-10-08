@@ -16,7 +16,6 @@ export interface AppConfig {
     appId: string;
   };
   analytics: {
-    ga4MeasurementId: string | null;
     posthog: {
       apiKey: string | null;
       host: string; // Ingest host. EU-hosted org, so 'https://eu.i.posthog.com'
@@ -77,7 +76,6 @@ export function getConfig(): AppConfig {
         appId: '1:560462232595:web:a6cfb89cadfe0ac30453e6'
       },
       analytics: {
-        ga4MeasurementId: null, // No GA4 tracking in dev environment
         posthog: {
           apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
           // The organization is EU-hosted. The US default was only ever
@@ -115,7 +113,6 @@ export function getConfig(): AppConfig {
       appId: '1:1001472968321:web:b171ea948302941f626f80'
     },
     analytics: {
-      ga4MeasurementId: 'G-B2213CVP3E', // GA4 tracking for production
       posthog: {
         apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
         host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',

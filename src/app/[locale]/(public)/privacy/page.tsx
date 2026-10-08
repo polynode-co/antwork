@@ -38,10 +38,10 @@ export default async function PrivacyPolicyPage({
   const tSections = createTranslator(messages, 'privacy.sections');
 
   // Every processor that actually receives data, which is the only useful
-  // version of this list. PostHog and Google Analytics were missing while
+  // version of this list. PostHog was missing while
   // "Google Cloud (Gemini API)" was still listed, and Antwork stopped running
   // Gemini/Vertex entirely — so the policy named a vendor it does not use and
-  // omitted the two that see the most.
+  // omitted the one that sees the most.
   const serviceLabels = tSections.raw('thirdPartyServices.services') as Array<{ name: string; link: string }>;
 
   const thirdPartyServices = [
@@ -55,7 +55,6 @@ export default async function PrivacyPolicyPage({
     { name: 'TikTok', url: 'https://www.tiktok.com/legal/privacy-policy' },
     { name: 'Google Cloud (hosting, authentication and database)', url: 'https://policies.google.com/privacy' },
     { name: 'PostHog (product analytics and session recording)', url: 'https://posthog.com/privacy' },
-    { name: 'Google Analytics', url: 'https://policies.google.com/privacy' },
     { name: 'Stripe', url: 'https://stripe.com/privacy' },
   ];
 

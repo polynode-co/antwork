@@ -8,7 +8,6 @@ import { SubscriptionProvider } from '@/contexts/subscription-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
-import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
 import { LocaleRedirect } from '@/components/locale/locale-redirect'
 import { Suspense } from 'react'
@@ -47,7 +46,6 @@ export default async function LocaleLayout({
       <NextIntlClientProvider messages={messages} locale={locale}>
         <ErrorSuppression />
         <ErrorBoundary>
-          <GoogleAnalytics />
           <PostHog />
           <AuthProvider>
             <SubscriptionProvider>

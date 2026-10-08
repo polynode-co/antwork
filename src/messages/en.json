@@ -958,7 +958,7 @@
             "Log files and error reports",
             "Workspace and team collaboration data",
             "Media uploads and storage usage",
-            "Product analytics events tied to your account identifier (PostHog, Google Analytics)",
+            "Product analytics events tied to your account identifier (PostHog)",
             "Session recordings of your use of our website and app, with input fields masked (PostHog)"
           ]
         }
@@ -1011,7 +1011,6 @@
             "Google Cloud Platform (hosting, infrastructure, and Cloud Tasks for scheduled publishing)",
             "Firebase (authentication and database)",
             "PostHog (product analytics, session recording, and analysis of post engagement metrics)",
-            "Google Analytics (website analytics)",
             "Stripe (payment processing)",
             "Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads, and TikTok APIs)"
           ],
@@ -1170,15 +1169,11 @@
             "link": "PostHog Privacy Policy"
           },
           {
-            "name": "Google Analytics:",
-            "link": "Google Privacy Policy"
-          },
-          {
             "name": "Stripe:",
             "link": "Stripe Privacy Policy"
           }
         ],
-        "note": "We use PostHog and Google Analytics to understand how the platform is used. PostHog also records browsing sessions on our website and app so we can diagnose problems; input fields are masked and we do not record what you type into them. Analytics events are linked to your account identifier, and your email and name are attached to that identifier so we can support you. We do not sell this data or use it for advertising."
+        "note": "We use PostHog to understand how the platform is used. PostHog also records browsing sessions on our website and app so we can diagnose problems; input fields are masked and we do not record what you type into them. Analytics events are linked to your account identifier, and your email and name are attached to that identifier so we can support you. We do not sell this data or use it for advertising."
       },
       "aiConnectors": {
         "title": "AI assistant connectors",

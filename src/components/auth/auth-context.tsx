@@ -19,7 +19,7 @@ import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
 import { signupSurfaceFromUrl } from '@/lib/auth-method';
 import { readSignupContext } from '@/lib/signup-context';
-import { analytics, posthogAnalytics, trackEvent } from '@/lib/analytics';
+import { posthogAnalytics, trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
 import { isTransientFirestoreError, readWithRetry } from '@/lib/profile-read';
 import { reportHandledError } from '@/lib/error-reporting';
@@ -118,7 +118,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // signup. Measured in dev on 2026-08-02: one signup produced THREE
     // `sign_up` events and three `$identify` calls inside 300ms.
     //
-    // `signupTrackedAt` is the durable latch. It is a field nothing else
+    // `signupTrackedAt` is the durable latch. It no longer gates a browser
+    // event (GA4 was removed; PostHog's `sign_up` is server-side with its own
+    // latch), but the write-once rule in firestore.rules still covers it. It is a field nothing else
     // writes, so unlike document existence it cannot be won by
     // SubscriptionService's throttle stamp, and it survives a page reload
     // mid-session in a way an in-memory guard would not.
@@ -163,16 +165,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
           ...additionalData,
         }, { merge: true });
 
-        // The GA4 conversion. PostHog's `sign_up` comes from the server (see
-        // `analytics.trackSignUp`), and acquisition is no longer passed here:
-        // PostHog stamps `$initial_referring_domain` / `$initial_utm_*` on the
-        // anonymous person itself, and the `identify` below carries them onto
-        // this user. Channel now comes from PostHog, not from a copy we kept.
+        // Acquisition is not passed here: PostHog stamps
+        // `$initial_referring_domain` / `$initial_utm_*` on the anonymous
+        // person itself, and the `identify` below carries them onto this user.
         const signupProviderId = user.providerData[0]?.providerId ?? 'unknown';
-
-        if (shouldTrackSignup) {
-          analytics.trackSignUp(signupProviderId);
-        }
 
         // Send welcome email only for genuinely new users (fire-and-forget).
         // Skip it when backfilling email into a pre-existing skeleton doc so

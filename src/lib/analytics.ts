@@ -1,4 +1,4 @@
-// Analytics utility functions for GA4 and PostHog
+// Analytics utility functions for PostHog
 'use client'
 
 import { getConfig } from '@/lib/config'
@@ -7,13 +7,6 @@ import { whenPostHogReady } from '@/lib/posthog-ready'
 import { EVENTS, type EventName } from '@/lib/events'
 import { normalizeAuthMethod } from '@/lib/auth-method'
 
-declare global {
-  interface Window {
-    gtag: (...args: unknown[]) => void
-    dataLayer: unknown[]
-  }
-}
-
 // Extend PostHog type to include internal __loaded property
 declare module 'posthog-js' {
   interface PostHog {
@@ -21,24 +14,10 @@ declare module 'posthog-js' {
   }
 }
 
-/**
- * GA4 leg only. Split out so `sign_up` can reach the ad platform from the
- * browser while PostHog's copy comes from the server — see `trackSignUp`.
- */
-export function trackGa4(eventName: EventName, parameters?: Record<string, unknown>) {
-  const config = getConfig()
-
-  if (config.analytics.ga4MeasurementId && typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', eventName, parameters)
-  }
-}
-
 // `EventName`, not `string`: an event name that isn't in EVENTS can't be
 // grepped, reviewed, or trusted in a funnel. This makes that a compile error.
 export function trackEvent(eventName: EventName, parameters?: Record<string, unknown>) {
   const config = getConfig()
-
-  trackGa4(eventName, parameters)
 
   // Track to PostHog if configured. Queue rather than drop when the SDK has not
   // finished initializing — events fired during auth resolution and app startup
@@ -50,39 +29,11 @@ export function trackEvent(eventName: EventName, parameters?: Record<string, unk
 
 export { normalizeAuthMethod }
 
-// Common event tracking functions
-export const analytics = {
-  /**
-   * The signup conversion, GA4 only.
-   *
-   * PostHog's `sign_up` is emitted server-side from
-   * `/api/user/send-welcome-email` instead, and this function deliberately does
-   * NOT send a second copy — two events with the same name from both sides
-   * would double the only number the funnel starts from.
-   *
-   * Why the server owns it: on 2026-08-18 a real prd signup produced zero
-   * PostHog events. The Firestore profile write, the attribution write and the
-   * welcome-email fetch all landed in the same browser tick as the capture, so
-   * the app ran end to end — only delivery to `eu.posthog.com` was lost, to a
-   * tracker blocker or a network block. A first-party API route is not
-   * blockable that way, and it already runs with a verified uid at exactly the
-   * new-user moment. GA4 stays here because the ad platform needs the
-   * conversion in the browser session that caused it.
-   */
-  trackSignUp: (providerId: string, properties?: Record<string, unknown>) => {
-    trackGa4(EVENTS.SIGN_UP, {
-      method: normalizeAuthMethod(providerId),
-      provider_id: providerId,
-      ...properties,
-    })
-  },
-}
-
 /**
  * Sign-in funnel.
  *
- * `trackSignUp` fires only after a profile exists, so it sees just the people
- * who made it through. These events sit earlier: they count the attempt, the
+ * `sign_up` (emitted server-side from `/api/user/send-welcome-email`) fires
+ * only after a profile exists, so it sees just the people who made it through. These events sit earlier: they count the attempt, the
  * magic link reaching the inbox, the failure with its reason, and the arrival.
  * `method` is `email` or `google`.
  */

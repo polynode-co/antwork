@@ -47,8 +47,6 @@ export function HtmlDocument({
             and served from our own origin. These pointed at fonts.googleapis.com
             and fonts.gstatic.com, which the browser never contacted even before
             that — `next/font` has always served the files itself. */}
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       </head>
       <body

@@ -66,17 +66,9 @@ describe('normalizeAuthMethod', () => {
 
 describe('sign_up is emitted exactly once, from the server', () => {
   it('does not send a second copy from the browser', () => {
-    // `trackEvent` fans out to GA4 *and* PostHog. `trackSignUp` must use the
-    // GA4-only leg, or every signup is counted twice in PostHog.
-    const fn = CLIENT.slice(CLIENT.indexOf('trackSignUp:'))
-    const body = fn.slice(0, fn.indexOf('\n  },'))
-    expect(body).toContain('trackGa4(EVENTS.SIGN_UP')
-    expect(body).not.toContain('trackEvent(EVENTS.SIGN_UP')
-  })
-
-  it('keeps the GA4 conversion in the browser session that caused it', () => {
-    // The ad platform needs it client-side; only PostHog moved to the server.
-    expect(CLIENT).toContain('export function trackGa4')
+    // A browser `trackEvent(EVENTS.SIGN_UP)` would count every signup twice.
+    expect(CLIENT).not.toContain('EVENTS.SIGN_UP')
+    expect(CLIENT_AUTH).not.toContain('EVENTS.SIGN_UP')
   })
 
   it('claims the durable latch before capturing', () => {

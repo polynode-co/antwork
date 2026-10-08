@@ -59,9 +59,7 @@ export function createBeforeSend(appEnv: string) {
       // browser hands window.onerror a synthetic error carrying no message,
       // file, line, or stack — so it can never be debugged, yet
       // capture_unhandled_errors files each one as a first-class issue that
-      // pollutes the inbox the signal scouts read. We set crossOrigin="anonymous"
-      // on the gtag loader so a real Google Analytics failure arrives
-      // de-anonymised with a stack; anything still reaching here as
+      // pollutes the inbox the signal scouts read. Anything reaching here as
       // "Script error." is by definition unactionable.
       //
       // The GSI (Google One Tap) loader is the opposite case: that endpoint

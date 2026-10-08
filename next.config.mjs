@@ -642,14 +642,6 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'www.googletagmanager.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'www.google-analytics.com',
-      },
-      {
-        protocol: 'https',
         hostname: 'media.licdn.com',
       },
       {

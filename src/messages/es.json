@@ -958,7 +958,7 @@
             "Archivos de registro e informes de errores",
             "Datos de colaboración de espacios de trabajo y equipos",
             "Cargas de medios y uso de almacenamiento",
-            "Eventos de analítica de producto asociados al identificador de tu cuenta (PostHog, Google Analytics)",
+            "Eventos de analítica de producto asociados al identificador de tu cuenta (PostHog)",
             "Grabaciones de sesión de tu uso de la web y de la app, con los campos de formulario enmascarados (PostHog)"
           ]
         }
@@ -1011,7 +1011,6 @@
             "Google Cloud Platform (alojamiento, infraestructura y Cloud Tasks para la publicación programada)",
             "Firebase (autenticación y base de datos)",
             "PostHog (analítica de producto, grabación de sesiones y análisis de métricas de interacción de publicaciones)",
-            "Google Analytics (analítica web)",
             "Stripe (procesamiento de pagos)",
             "Plataformas de redes sociales (APIs de LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Threads y TikTok)"
           ],
@@ -1170,15 +1169,11 @@
             "link": "Política de privacidad de PostHog"
           },
           {
-            "name": "Google Analytics:",
-            "link": "Política de privacidad de Google"
-          },
-          {
             "name": "Stripe:",
             "link": "Política de privacidad de Stripe"
           }
         ],
-        "note": "Usamos PostHog y Google Analytics para entender cómo se usa la plataforma. PostHog además graba sesiones de navegación en nuestra web y en la app para poder diagnosticar problemas; los campos de formulario van enmascarados y no registramos lo que escribes en ellos. Los eventos de analítica se asocian al identificador de tu cuenta, y tu email y tu nombre se vinculan a ese identificador para poder darte soporte. No vendemos estos datos ni los usamos para publicidad."
+        "note": "Usamos PostHog para entender cómo se usa la plataforma. PostHog además graba sesiones de navegación en nuestra web y en la app para poder diagnosticar problemas; los campos de formulario van enmascarados y no registramos lo que escribes en ellos. Los eventos de analítica se asocian al identificador de tu cuenta, y tu email y tu nombre se vinculan a ese identificador para poder darte soporte. No vendemos estos datos ni los usamos para publicidad."
       },
       "aiConnectors": {
         "title": "Conectores con asistentes de IA",
