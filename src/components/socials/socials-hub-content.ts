@@ -14,6 +14,8 @@
 import type { FaqItem, L, SocialSlug } from './socials-content'
 
 /** One row of the platform directory, in the order the grid shows them. */
+export type PostToAccount = { name: string; avatar: string; kind: 'person' | 'company'; platform: string; sub: L; on: boolean }
+
 export const HUB_PLATFORMS: { slug: SocialSlug; name: string; mark: string; brand: string; line: L }[] = [
   { slug: 'linkedin', name: 'LinkedIn', mark: 'in', brand: '#0A66C2', line: { en: 'Your profile and your company Page', es: 'Tu perfil y la página de tu empresa' } },
   { slug: 'instagram', name: 'Instagram', mark: 'Ig', brand: '#E1306C', line: { en: 'Posts, Reels and Stories', es: 'Posts, Reels y Stories' } },
@@ -165,7 +167,16 @@ export const HUB = {
       { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'instagram', sub: { en: 'Instagram · @northbeam.studio', es: 'Instagram · @northbeam.studio' }, on: true },
       { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'x', sub: { en: 'X · @northbeamhq', es: 'X · @northbeamhq' }, on: false },
       { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'tiktok', sub: { en: 'TikTok · @northbeam', es: 'TikTok · @northbeam' }, on: false },
-    ] as { name: string; avatar: string; kind: 'person' | 'company'; platform: string; sub: L; on: boolean }[],
+    ] as PostToAccount[],
+    // The Facebook page's spotlight is about every Page you manage, with
+    // Instagram and LinkedIn on the same calendar, so its card leads with the
+    // studio's Page and has no account the section does not mention.
+    facebookAccounts: [
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'facebook', sub: { en: 'Facebook · Page', es: 'Facebook · Página' }, on: true },
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'instagram', sub: { en: 'Instagram · @northbeam.studio', es: 'Instagram · @northbeam.studio' }, on: true },
+      { name: 'Northbeam Studio', avatar: '/landing/post-to/northbeam-studio.jpg', kind: 'company', platform: 'linkedin', sub: { en: 'LinkedIn · Company page', es: 'LinkedIn · Página de empresa' }, on: false },
+      { name: 'Maya Ortega', avatar: '/landing/post-to/maya-ortega.jpg', kind: 'person', platform: 'linkedin', sub: { en: 'LinkedIn · Personal profile', es: 'LinkedIn · Perfil personal' }, on: false },
+    ] as PostToAccount[],
   },
   compare: {
     line: {

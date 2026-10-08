@@ -55,7 +55,8 @@ export interface SocialContent {
     steps: [{ title: L; body: L }, { title: L; body: L }, { title: L; body: L }]
   }
   voice: { kicker: L; title: L; body: L; bullet: L; pastLabel: L; past: L; nextLabel: L; next: L }
-  spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L] }
+  // `accounts` picks the "Post to" card's account set when kind is 'accounts'.
+  spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L]; accounts?: 'facebook' }
   compare?: { line: L; href: string; label: L }
   offer: L
   final: { headline: L; sub: L }
@@ -495,6 +496,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     },
     spotlight: {
       kind: 'accounts',
+      accounts: 'facebook',
       kicker: { en: 'Every Page you manage', es: 'Cada página que gestionas' },
       title: { en: 'One idea, every Page, each in its own voice.', es: 'Una idea, todas tus páginas, cada una con su voz.' },
       body: {

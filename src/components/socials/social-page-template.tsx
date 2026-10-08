@@ -6,6 +6,8 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import type { PlatformFacts } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
+import { PostTo } from './post-to'
+import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
 
 /**
@@ -512,25 +514,10 @@ function VoiceVisual({ c, t }: { c: SocialContent; t: T }) {
 function SpotlightVisual({ c, t, es }: { c: SocialContent; t: T; es: boolean }) {
   switch (c.spotlight.kind) {
     case 'accounts':
-      return (
-        <div className={`${CARD} flex flex-col gap-2.5 p-[22px]`}>
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{t(SOCIAL_COMMON.postTo)}</span>
-          {[
-            [es ? 'Tu perfil' : 'Your profile', c.brand, true],
-            [es ? 'Tu empresa' : 'Your company', c.brand, true],
-            ['Instagram', '#E1306C', false],
-            ['X', '#1A1A1A', false],
-          ].map(([name, color, on], i) => (
-            <div key={i} className={`flex items-center gap-3.5 rounded-[12px] px-3.5 py-3 ${on ? 'border border-flame bg-flame-tint' : 'bg-band'}`}>
-              <span className="h-[34px] w-[34px] rounded-full" style={{ background: color as string }} />
-              <span className="flex-1 text-[15px] font-semibold">{name as string}</span>
-              <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] ${on ? 'bg-flame' : 'border border-rule-strong bg-white'}`}>
-                {on ? <Check className="h-3.5 w-3.5 text-white" /> : null}
-              </span>
-            </div>
-          ))}
-        </div>
-      )
+      // The same card as the homepage and /socials. LinkedIn's section is
+      // profile plus company Page, which the default set opens with; Facebook's
+      // is about Pages, so it gets the set that leads with one.
+      return <PostTo t={t} accounts={c.spotlight.accounts === 'facebook' ? HUB.fanout.facebookAccounts : undefined} />
     case 'formats':
       return (
         <div className="flex items-end gap-4">
