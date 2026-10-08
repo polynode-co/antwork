@@ -16,15 +16,15 @@ import type { FaqItem, L, SocialSlug } from './socials-content'
 /** One row of the platform directory, in the order the grid shows them. */
 export type PostToAccount = { name: string; avatar: string; kind: 'person' | 'company'; platform: string; sub: L; on: boolean }
 
-export const HUB_PLATFORMS: { slug: SocialSlug; name: string; mark: string; brand: string; line: L }[] = [
-  { slug: 'linkedin', name: 'LinkedIn', mark: 'in', brand: '#0A66C2', line: { en: 'Your profile and your company Page', es: 'Tu perfil y la página de tu empresa' } },
-  { slug: 'instagram', name: 'Instagram', mark: 'Ig', brand: '#E1306C', line: { en: 'Posts, Reels and Stories', es: 'Posts, Reels y Stories' } },
-  { slug: 'x', name: 'X', mark: 'X', brand: '#111111', line: { en: 'Tweets, a week at a time', es: 'Tuits, una semana de golpe' } },
-  { slug: 'facebook', name: 'Facebook', mark: 'f', brand: '#1877F2', line: { en: 'Posts to your Facebook Page', es: 'Posts en tu página de Facebook' } },
-  { slug: 'tiktok', name: 'TikTok', mark: 'Tk', brand: '#111111', line: { en: 'Videos, with your own privacy choices', es: 'Vídeos, con la privacidad que tú elijas' } },
-  { slug: 'youtube', name: 'YouTube', mark: 'Yt', brand: '#FF0000', line: { en: 'Videos and Shorts', es: 'Vídeos y Shorts' } },
-  { slug: 'threads', name: 'Threads', mark: '@', brand: '#111111', line: { en: 'Text posts, on your schedule', es: 'Posts de texto, cuando tú digas' } },
-  { slug: 'pinterest', name: 'Pinterest', mark: 'P', brand: '#E60023', line: { en: 'Pins, straight to your boards', es: 'Pines, directos a tus tableros' } },
+export const HUB_PLATFORMS: { slug: SocialSlug; name: string; brand: string; line: L }[] = [
+  { slug: 'linkedin', name: 'LinkedIn', brand: '#0A66C2', line: { en: 'Your profile and your company Page', es: 'Tu perfil y la página de tu empresa' } },
+  { slug: 'instagram', name: 'Instagram', brand: '#E1306C', line: { en: 'Posts, Reels and Stories', es: 'Posts, Reels y Stories' } },
+  { slug: 'x', name: 'X', brand: '#111111', line: { en: 'Tweets, a week at a time', es: 'Tuits, una semana de golpe' } },
+  { slug: 'facebook', name: 'Facebook', brand: '#1877F2', line: { en: 'Posts to your Facebook Page', es: 'Posts en tu página de Facebook' } },
+  { slug: 'tiktok', name: 'TikTok', brand: '#111111', line: { en: 'Videos, with your own privacy choices', es: 'Vídeos, con la privacidad que tú elijas' } },
+  { slug: 'youtube', name: 'YouTube', brand: '#FF0000', line: { en: 'Videos and Shorts', es: 'Vídeos y Shorts' } },
+  { slug: 'threads', name: 'Threads', brand: '#111111', line: { en: 'Text posts, on your schedule', es: 'Posts de texto, cuando tú digas' } },
+  { slug: 'pinterest', name: 'Pinterest', brand: '#E60023', line: { en: 'Pins, straight to your boards', es: 'Pines, directos a tus tableros' } },
 ]
 
 /** The posts in the hero's week board. Examples, not data. */

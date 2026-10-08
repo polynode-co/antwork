@@ -1,4 +1,6 @@
 import React from 'react'
+import Image from 'next/image'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { Link } from '@/i18n/routing'
 import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
@@ -80,13 +82,15 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
             {HUB_PLATFORMS.map((p) => (
               <li key={p.slug}>
                 <Link href={`/socials/${p.slug}` as never} className="group flex items-center gap-[18px] border-t border-rule-strong py-6">
-                  <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-ibm-plex text-[15px] font-bold text-white"
-                    style={{ background: p.brand }}
-                    aria-hidden
-                  >
-                    {p.mark}
-                  </span>
+                  {/* The platform's own mark, in colour, not a letter badge. */}
+                  <Image
+                    src={getPlatformLogo(p.slug) ?? ''}
+                    alt=""
+                    width={40}
+                    height={40}
+                    unoptimized
+                    className="h-10 w-10 shrink-0 object-contain"
+                  />
                   <span className="flex flex-1 flex-col gap-1">
                     <span className="font-ibm-plex text-[22px] md:text-[24px] font-bold tracking-[-0.01em] group-hover:text-flame">{p.name}</span>
                     <span className="text-[15px] text-ink-soft">{t(p.line)}</span>

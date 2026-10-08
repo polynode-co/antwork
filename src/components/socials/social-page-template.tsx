@@ -1,4 +1,6 @@
 import React from 'react'
+import Image from 'next/image'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { Link } from '@/i18n/routing'
 import { ArrowRight, CalendarClock, Check, ChevronDown, Clapperboard, GalleryHorizontalEnd, Images, Plus } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
@@ -87,7 +89,14 @@ export function SocialPageTemplate({
               <span className="text-ink">{platformName}</span>
             </nav>
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3 shadow-[0_1px_3px_rgba(26,26,26,0.08)]">
-              <span className="h-[22px] w-[22px] rounded-full" style={{ background: c.brand }} aria-hidden />
+              <Image
+                src={getPlatformLogo(platformName.toLowerCase()) ?? ''}
+                alt=""
+                width={22}
+                height={22}
+                unoptimized
+                className="h-[22px] w-[22px] object-contain"
+              />
               <span className="text-[13px] font-semibold">{t(c.pill)}</span>
             </span>
             <h1 className="font-ibm-plex font-bold text-[40px] md:text-[56px] lg:text-[60px] leading-[1.03] tracking-[-0.02em]">
