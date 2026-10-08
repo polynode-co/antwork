@@ -258,13 +258,26 @@ export const founder = {
 } as const
 
 // Structured Data (JSON-LD) generators
+
+/**
+ * The Organization's node id. The WebSite, the SoftwareApplication and the
+ * founder's `worksFor` all point here, so a parser reads the home page as one
+ * entity with a site, an app and a founder, rather than four similar nodes
+ * that each happen to be called Antwork.
+ */
+const ORGANIZATION_ID = `${siteConfig.url}/#organization`
+
 export const organizationStructuredData = (locale: string = 'en') => {
   const localeConfig = siteConfig[locale as 'en' | 'es'] || siteConfig.en
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": ORGANIZATION_ID,
     "name": siteConfig.name,
     "alternateName": "Antwork.io",
+    // As printed in the legal notice and terms. The registered company is the
+    // one fact none of the other Antworks share.
+    "legalName": "Polynode Technologies, SL",
     "url": siteConfig.url,
     "logo": siteConfig.ogImage,
     "description": localeConfig.description,
@@ -277,6 +290,9 @@ export const organizationStructuredData = (locale: string = 'en') => {
     // ledger so a new listing lands here by being recorded, not by remembering.
     "sameAs": [
       siteConfig.links.twitter,
+      // The public Claude Code plugin repo: a profile we own, unlike the
+      // directory listings below.
+      "https://github.com/iker-gonzalez/antwork-skills",
       ...listingProfiles(),
     ],
     // Named by `@id` rather than inlined, so the Person emitted on /about and
@@ -328,6 +344,9 @@ export const personStructuredData = (options: {
   "sameAs": [...founder.profiles],
   "worksFor": {
     "@type": "Organization",
+    // Inline as well as by id: /about emits no Organization node of its own,
+    // so the name and url keep this resolvable there.
+    "@id": ORGANIZATION_ID,
     "name": siteConfig.name,
     "url": siteConfig.url,
   },
@@ -339,6 +358,7 @@ export const webSiteStructuredData = (locale: string = 'en') => ({
   "name": siteConfig.name,
   "alternateName": "Antwork.io",
   "url": siteConfig.url,
+  "publisher": { "@id": ORGANIZATION_ID },
   "inLanguage": locale === 'es' ? 'es' : 'en',
 })
 
@@ -347,7 +367,12 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Antwork - AI Social Media Content Generator & Scheduler",
+    // The entity's name, not a tagline: "Antwork - AI Social Media Content
+    // Generator & Scheduler" read as a different product from the
+    // Organization called Antwork. The description carries what it does.
+    "name": siteConfig.name,
+    "alternateName": "Antwork AI social media scheduler",
+    "publisher": { "@id": ORGANIZATION_ID },
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "Social Media Management & Automation",
     "operatingSystem": "Web",
