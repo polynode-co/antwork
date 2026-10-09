@@ -175,9 +175,13 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
     email_patch: { subject: email.subject, preheader: email.preheader, text: email.text },
   })
 
-  // An inactive workflow takes the edit directly; an active one stages a draft
-  // that reaches nobody until it is published.
-  if (flow.status === 'active') {
+  // The step-email endpoint can stage a draft or write the live workflow
+  // directly. The first prd run (2026-10-09) found every active workflow
+  // edited in place, so publish only when the edit left a draft behind:
+  // posting publish with nothing staged is a 400, which read as every email
+  // failing when all of them had landed.
+  const after = (await api.get(path)) as Flow
+  if (after.draft) {
     const preview = (await api.post(`${path}publish/`, {})) as PublishPreview
     if (!contentOnly(preview.impact)) {
       return { key, status: 'error', problems: [...problems, 'publish preview showed more than a content change; left as a draft'] }

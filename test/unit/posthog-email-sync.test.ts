@@ -39,12 +39,18 @@ function flow(overrides: { html?: string; blocks?: number; draft?: unknown; stat
   }
 }
 
-function fakeApi(current: ReturnType<typeof flow>, impact: object = {}) {
+// `afterPatch` is what the re-read after the PATCH returns: by default the
+// edit landed on the live workflow (no draft), which is what prd does.
+function fakeApi(
+  current: ReturnType<typeof flow>,
+  impact: object = {},
+  afterPatch: ReturnType<typeof flow> = { ...current, draft: null }
+) {
   const calls: Array<{ method: string; path: string; body?: unknown }> = []
   const api: PostHogApi = {
     get: async (path) => {
       calls.push({ method: 'GET', path })
-      return current
+      return calls.some((c) => c.method === 'PATCH') ? afterPatch : current
     },
     patch: async (path, body) => {
       calls.push({ method: 'PATCH', path, body })
@@ -73,8 +79,8 @@ describe('lifecycle email sync', () => {
     expect(calls).toHaveLength(1)
   })
 
-  it('writes the one html block and the email fields, then publishes', async () => {
-    const { api, calls } = fakeApi(flow())
+  it('writes the one html block and the email fields, then publishes the staged draft', async () => {
+    const { api, calls } = fakeApi(flow(), {}, flow({ draft: { actions: [] } }))
     const [result] = await syncLifecycleEmails([email], api, { apply: true })
     expect(result.status).toBe('updated')
     expect(calls[1]).toEqual({
@@ -86,8 +92,9 @@ describe('lifecycle email sync', () => {
         email_patch: { subject: email.subject, preheader: email.preheader, text: email.text },
       },
     })
-    expect(calls[2]).toEqual({ method: 'POST', path: '/hog_flows/flow-1/publish/', body: {} })
-    expect(calls[3]).toEqual({
+    expect(calls[2]).toEqual({ method: 'GET', path: '/hog_flows/flow-1/' })
+    expect(calls[3]).toEqual({ method: 'POST', path: '/hog_flows/flow-1/publish/', body: {} })
+    expect(calls[4]).toEqual({
       method: 'POST',
       path: '/hog_flows/flow-1/publish/',
       body: { confirm: true, confirm_token: 'tok' },
@@ -108,8 +115,17 @@ describe('lifecycle email sync', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET'])
   })
 
+  // The first prd run: every active workflow took the edit in place, and a
+  // publish with nothing staged is a 400 that reported all 8 emails as failed.
+  it('does not publish when the edit landed on the live workflow', async () => {
+    const { api, calls } = fakeApi(flow())
+    const [result] = await syncLifecycleEmails([email], api, { apply: true })
+    expect(result.status).toBe('updated')
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH', 'GET'])
+  })
+
   it('does not confirm a publish that would change more than content', async () => {
-    const { api, calls } = fakeApi(flow(), { deleted_steps: [{ action_id: 'wait' }] })
+    const { api, calls } = fakeApi(flow(), { deleted_steps: [{ action_id: 'wait' }] }, flow({ draft: { actions: [] } }))
     const [result] = await syncLifecycleEmails([email], api, { apply: true })
     expect(result.status).toBe('error')
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
@@ -118,7 +134,7 @@ describe('lifecycle email sync', () => {
   it('does not publish an inactive workflow, where the edit is already live', async () => {
     const { api, calls } = fakeApi(flow({ status: 'draft' }))
     await syncLifecycleEmails([email], api, { apply: true })
-    expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH'])
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PATCH', 'GET'])
   })
 
   it('keeps going after one email fails', async () => {
