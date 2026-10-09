@@ -18,6 +18,7 @@ import {
   ToolTable,
 } from '@/components/docs/docs-page-layout'
 import { ANTWORK_CLAUDE_AI_SKILL_URL } from '@/lib/mcp-setup-prompt'
+import { FaqAccordion } from '@/components/marketing/faq-section'
 
 /**
  * The open-source agent skills, inside the docs section.
@@ -145,14 +146,7 @@ export default async function SkillsDocsPage({
       title: c.faq.title,
       headMeta: String(c.faq.items.length),
       content: (
-        <>
-          {c.faq.items.map((item) => (
-            <React.Fragment key={item.question}>
-              <Sub>{item.question}</Sub>
-              <P>{item.answer}</P>
-            </React.Fragment>
-          ))}
-        </>
+        <FaqAccordion items={c.faq.items} />
       ),
     },
   ]

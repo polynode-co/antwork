@@ -29,10 +29,8 @@ import {
   ChartNoAxesColumn,
   Check,
   Images,
-  Minus,
   PenLine,
   Play,
-  Plus,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -63,6 +61,7 @@ import {
   walkthroughVideoStructuredData,
 } from '@/components/video/walkthrough-video'
 import type { Platform } from '@/lib/platforms/common/text-validations'
+import { FaqAccordion } from '@/components/marketing/faq-section'
 
 export const revalidate = 3600
 
@@ -538,18 +537,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       {/* FAQ, as an accordion: the first answer open, the rest a tap away. */}
       <Band2 id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name, p.displayName)} alt>
-        <div className="flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper">
-          {faq.map((item, i) => (
-            <details key={item.question} open={i === 0} className={cn('group px-6 py-[18px]', i ? 'border-t border-rule' : '')}>
-              <summary className="flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                <span className="flex-1 font-sans text-[16px] font-semibold text-ink">{item.question}</span>
-                <Plus aria-hidden="true" className="w-[18px] h-[18px] shrink-0 text-ink group-open:hidden" strokeWidth={2} />
-                <Minus aria-hidden="true" className="w-[18px] h-[18px] shrink-0 text-ink hidden group-open:block" strokeWidth={2} />
-              </summary>
-              <p className="pt-2.5 font-sans text-[15px] leading-[24px] text-ink-soft">{item.answer}</p>
-            </details>
-          ))}
-        </div>
+        <FaqAccordion items={faq} />
       </Band2>
 
       {/* Keep going: the sibling pairs, and the same platform from the other

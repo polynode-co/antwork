@@ -12,6 +12,7 @@ import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
 import { StartLink } from '@/components/marketing/start-link'
+import { FaqAccordion } from '@/components/marketing/faq-section'
 
 /**
  * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
@@ -220,14 +221,10 @@ export function SocialPageTemplate({
       <section className="px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
         <div className="mx-auto max-w-[1000px] flex flex-col gap-8">
           <h2 className="font-ibm-plex font-bold text-[30px] md:text-[38px]">{t(SOCIAL_COMMON.faqTitle)}</h2>
-          <div className="flex flex-col border-t border-rule">
-            {c.faq.map((item, i) => (
-              <details key={i} className="group border-b border-rule py-5" open={i === 0}>
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[17px] md:text-[18px] font-semibold">
-                  {t(item.q)}
-                  <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.65] text-ink-soft">
+          <FaqAccordion items={c.faq.map((item) => ({
+              question: t(item.q),
+              answer: (
+                <>
                   {t(item.a)}
                   {item.source ? (
                     <>
@@ -237,10 +234,9 @@ export function SocialPageTemplate({
                       </a>
                     </>
                   ) : null}
-                </p>
-              </details>
-            ))}
-          </div>
+                </>
+              ),
+            }))} />
         </div>
       </section>
 

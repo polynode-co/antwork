@@ -6,6 +6,7 @@ import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
+import { FaqAccordion } from '@/components/marketing/faq-section';
 import PlatformPages from '@/components/tools/platform-pages';
 import RelatedTools from '@/components/tools/related-tools';
 import PlatformView from '@/components/tools/best-time-to-post/platform-view';
@@ -129,24 +130,7 @@ export default async function BestTimeToPostFacebookPage({
           <h2 className="font-ibm-plex text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-7">
             {tPage('faqTitle', { platform: name })}
           </h2>
-          <div className="bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden">
-            {faqs.map((faq, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col md:flex-row gap-4 md:gap-14 px-7 py-6 border-b border-[#E5E2DC] last:border-b-0"
-              >
-                <div className="md:w-[430px] shrink-0 flex gap-3.5">
-                  <span className="font-mono text-xs font-semibold text-[#FF6D1F] pt-1">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <h3 className="text-[17px] leading-[23px] font-semibold text-[#1A1A1A]">
-                    {faq.question}
-                  </h3>
-                </div>
-                <p className="flex-1 text-[15px] leading-[26px] text-[#555555]">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
+          <FaqAccordion items={faqs} />
         </div>
       </section>
 

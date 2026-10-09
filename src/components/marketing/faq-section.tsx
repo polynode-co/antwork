@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Minus, Plus } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +29,32 @@ export interface FaqEntry {
   question: string
   /** A node rather than a string so a caller can put a link in an answer. */
   answer: React.ReactNode
+}
+
+/**
+ * The site's one FAQ list (2026-10-09): the accordion the /automate pages
+ * drew, now used by every FAQ on the marketing site. A bordered box, one
+ * question per row, + / − on the right, the first answer open so the reader
+ * sees what an answer looks like without clicking.
+ *
+ * Native <details>, so it needs no client state and the answers are in the
+ * server HTML for crawlers.
+ */
+export function FaqAccordion({ items, className }: { items: FaqEntry[]; className?: string }) {
+  return (
+    <div className={cn('w-full flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper', className)}>
+      {items.map((item, i) => (
+        <details key={i} open={i === 0} className={cn('group px-5 sm:px-6 py-[18px]', i > 0 && 'border-t border-rule')}>
+          <summary className="flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <span className="flex-1 font-sans text-[16px] font-semibold text-ink">{item.question}</span>
+            <Plus aria-hidden="true" className="w-[18px] h-[18px] shrink-0 text-ink group-open:hidden" strokeWidth={2} />
+            <Minus aria-hidden="true" className="w-[18px] h-[18px] shrink-0 text-ink hidden group-open:block" strokeWidth={2} />
+          </summary>
+          <div className="pt-2.5 font-sans text-[15px] leading-[24px] text-ink-soft">{item.answer}</div>
+        </details>
+      ))}
+    </div>
+  )
 }
 
 export function FaqSection({
@@ -84,29 +110,7 @@ export function FaqSection({
         )}
       </div>
 
-      {/* The house raised surface, minus the hover lift — `raisedCardClass`
-          carries motion, and a card that rises when the cursor crosses it reads
-          as clickable when nothing here is. */}
-      <div className="w-full flex flex-col bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
-        {items.map((item, i) => (
-          <div
-            key={i}
-            className="flex flex-col md:flex-row gap-2 md:gap-14 px-5 py-5 md:px-7 md:py-[26px] border-b border-rule last:border-b-0"
-          >
-            <div className="flex gap-3.5 md:w-[430px] md:shrink-0">
-              <span className="font-mono text-[12px] font-semibold text-flame leading-[23px]" aria-hidden>
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <h3 className="flex-1 font-sans text-[17px] leading-[23px] font-semibold text-ink">
-                {item.question}
-              </h3>
-            </div>
-            <div className="flex-1 min-w-0 pl-[26px] md:pl-0">
-              <p className="font-sans text-[15px] leading-[26px] text-ink-soft">{item.answer}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      <FaqAccordion items={items} />
     </section>
   )
 }

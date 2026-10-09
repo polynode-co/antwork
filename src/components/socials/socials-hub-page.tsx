@@ -2,7 +2,7 @@ import React from 'react'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Link } from '@/i18n/routing'
-import { ArrowRight, Check, ChevronDown } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -10,6 +10,7 @@ import { CARD, PEACH, Spotlight, StartButton } from './social-page-template'
 import { SOCIAL_COMMON, fill, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
+import { FaqAccordion } from '@/components/marketing/faq-section'
 
 /**
  * The `/socials` hub, as designed in antwork.pen ("Page - Socials (hub) v3").
@@ -204,17 +205,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
       <section className="px-[18px] md:px-10 lg:px-20 py-20 md:py-28">
         <div className="mx-auto max-w-[1000px] flex flex-col gap-8">
           <h2 className="font-ibm-plex font-bold text-[30px] md:text-[38px]">{t(HUB.faqTitle)}</h2>
-          <div className="flex flex-col border-t border-rule">
-            {HUB.faq.map((item, i) => (
-              <details key={i} className="group border-b border-rule py-5" open={i === 0}>
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[17px] md:text-[18px] font-semibold">
-                  {t(item.q)}
-                  <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.65] text-ink-soft">{t(item.a)}</p>
-              </details>
-            ))}
-          </div>
+          <FaqAccordion items={HUB.faq.map((item) => ({ question: t(item.q), answer: t(item.a) }))} />
         </div>
       </section>
 

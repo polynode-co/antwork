@@ -1,7 +1,6 @@
 import React from 'react'
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
-import { ChevronDown } from 'lucide-react'
 import { InstallPanel } from '@/components/onboarding/install-panel'
 import { VideoShowcase } from '@/components/landing/ai-native/video-showcase'
 import { Pricing } from '@/components/landing/ai-native/pricing'
@@ -17,6 +16,7 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { LANDING_V4 } from './landing-v4-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { FaqAccordion } from '@/components/marketing/faq-section'
 
 /**
  * The landing page, as designed in antwork.pen ("Landing v4 — Proposal",
@@ -171,17 +171,7 @@ export function LandingV4({ locale }: { locale: string }) {
         <SectionSeen section="faq" />
         <div className="mx-auto max-w-[1000px] flex flex-col gap-8">
           <h2 className="font-ibm-plex font-bold text-[30px] md:text-[38px] leading-[1.15]">{t(LANDING_V4.faqTitle)}</h2>
-          <div className="flex flex-col border-t border-rule">
-            {LANDING_V4.faq.map((item, i) => (
-              <details key={i} className="group border-b border-rule py-5" open={i === 0}>
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[17px] md:text-[18px] font-semibold">
-                  {t(item.q)}
-                  <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.65] text-ink-soft">{t(item.a)}</p>
-              </details>
-            ))}
-          </div>
+          <FaqAccordion items={LANDING_V4.faq.map((item) => ({ question: t(item.q), answer: t(item.a) }))} />
         </div>
       </section>
 
