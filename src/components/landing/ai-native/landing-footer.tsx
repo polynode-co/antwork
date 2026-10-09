@@ -7,8 +7,9 @@ import { ArrowRight } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
+import { LanguageSwitcher } from '@/components/ui/language-switcher'
 
-type FooterLink = { label: string; href: string; external?: boolean }
+type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
 
 type Chip = {
   label: string
@@ -27,18 +28,20 @@ function NavLink({ link }: { link: FooterLink }) {
   // Wraps rather than `whitespace-nowrap`: the guide labels ("Post to
   // Instagram from ChatGPT") are wider than half a phone, and unwrapped they ran
   // under the neighbouring column.
-  const cls =
-    'font-sans text-[14px] leading-[20px] text-ink-soft hover:text-ink transition-colors text-pretty'
+  const cls = link.more
+    ? 'inline-flex items-center gap-1 font-sans text-[14px] leading-[20px] font-semibold text-flame hover:text-ink transition-colors'
+    : 'font-sans text-[14px] leading-[20px] text-ink-soft hover:text-ink transition-colors text-pretty'
   if (link.external) {
     return (
       <a href={link.href} target="_blank" rel="noopener noreferrer" className={cls}>
-        {link.label}
+        {link.label} <span aria-hidden="true">↗</span>
       </a>
     )
   }
   return (
     <Link href={link.href as never} className={cls}>
       {link.label}
+      {link.more && <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />}
     </Link>
   )
 }
@@ -56,7 +59,7 @@ function WorksWithChip({ chip }: { chip: Chip }) {
   return (
     <Link
       href={chip.href as never}
-      className="flex-1 min-w-0 flex items-center justify-center gap-[8px] px-[8px] py-[9px] rounded-[4px] border border-[#D8D3C9] bg-paper hover:border-ink transition-colors"
+      className="min-w-0 flex items-center justify-center gap-[7px] px-[6px] py-[10px] rounded-[4px] border border-[#D8D3C9] bg-paper hover:border-ink transition-colors"
     >
       <Image
         src={chip.logo}
@@ -64,7 +67,7 @@ function WorksWithChip({ chip }: { chip: Chip }) {
         width={15}
         height={15}
         className={`w-[15px] h-[15px] shrink-0 object-contain ${
-          chip.tone === 'ink-strong' ? 'brightness-0 opacity-70' : 'grayscale opacity-70'
+          chip.tone === 'ink-strong' ? 'brightness-0' : ''
         }`}
       />
       <span className="font-sans text-[12px] text-ink-soft truncate">{chip.label}</span>
@@ -88,7 +91,11 @@ export function LandingFooter() {
   const { user, loading } = useAuth()
   const isAuthed = !loading && !!user
 
-  const navCols: { title: string; links: FooterLink[] }[] = [
+  // Six columns from the 2026-10-09 design ("Footer - Desktop v2" /
+  // "Footer - Mobile v2" in antwork.pen). `wide` columns span both mobile
+  // columns: the guide labels do not fit half a phone, and Company would
+  // otherwise sit alone in a half-empty row.
+  const navCols: { title: string; links: FooterLink[]; wide?: boolean }[] = [
     {
       title: t('sections.product'),
       links: [
@@ -97,20 +104,11 @@ export function LandingFooter() {
         // and the six feature pages each carry inbound links elsewhere.
         { label: t('sections.features'), href: '/#features' },
         { label: t('links.pricing'), href: '/pricing' },
-        // The index, not a page beneath it: it is the cluster's entry point
-        // and lists all four surfaces, which the rail on every docs page now
-        // repeats. `/docs/mcp` is here as well because it is the one page
-        // people arrive looking for by name.
-        { label: t('links.docs'), href: '/docs' },
-        { label: t('links.mcpServer'), href: '/docs/mcp' },
-        // Nothing in the site chrome linked /skills, so its only inbound edges
-        // were from the automate and socials clusters.
-        { label: t('links.skills'), href: '/docs/skills' },
-        // Kept beyond the canvas's six: this is the cluster's index and the
-        // site's entry point into it, which automation-linking.test.ts pins.
-        // The agent chips below link to leaves; nothing else links the index.
-        { label: t('links.automate'), href: '/automate' },
         { label: t('links.freeTools'), href: '/tools' },
+        // The free tool with the demand: the per-platform best-time pages
+        // answer ~158K/mo of searches (DataForSEO US) and were two clicks deep.
+        { label: t('links.bestTimeToPost'), href: '/tools/best-time-to-post' },
+        { label: t('links.changelog'), href: '/changelog' },
       ],
     },
     {
@@ -121,14 +119,15 @@ export function LandingFooter() {
         { label: t('links.solutions.contentCreators'), href: '/solutions/content-creators' },
       ],
     },
-    // The five `/automate` leaves, by the query each one answers. Sitewide on
-    // purpose: these are the pages with measured search demand behind them
-    // (AUTOMATION_LEAF_PAGES), and a footer link with the query as its anchor
-    // is the strongest internal signal this site can give them. Hardcoded for
-    // the same bundle reason as the agent chips; automation-linking.test.ts
-    // fails if this list and the leaf list drift apart.
+    // The `/automate` leaves, labelled with the H1 each page carries ("Post to
+    // <platform> from <app>"), then the cluster index. Sitewide on purpose:
+    // these are the pages with measured search demand behind them
+    // (AUTOMATION_LEAF_PAGES). Hardcoded for the same bundle reason as the
+    // agent chips; automation-linking.test.ts fails if this list and the leaf
+    // list drift apart, and pins the index link.
     {
       title: t('sections.guides'),
+      wide: true,
       links: [
         { label: t('links.guides.claudeLinkedin'), href: '/automate/claude/linkedin' },
         { label: t('links.guides.claudeInstagram'), href: '/automate/claude/instagram' },
@@ -137,27 +136,45 @@ export function LandingFooter() {
         { label: t('links.guides.chatgptLinkedin'), href: '/automate/chatgpt/linkedin' },
         { label: t('links.guides.chatgptInstagram'), href: '/automate/chatgpt/instagram' },
         { label: t('links.guides.chatgptX'), href: '/automate/chatgpt/x' },
+        { label: t('links.allApps'), href: '/automate', more: true },
       ],
     },
     {
-      title: t('sections.company'),
+      title: t('sections.developers'),
       links: [
-        { label: t('links.about'), href: '/about' },
-        { label: t('links.blog'), href: '/blog' },
-        { label: t('links.changelog'), href: '/changelog' },
-        { label: t('links.compare'), href: '/compare' },
-        // The comparisons with measured demand, by the query each answers:
-        // `linkedin mcp` 2,400/mo (KD 2), `hootsuite alternatives` 880/mo
-        // (KD 20), `buffer alternatives` 390/mo (KD 1), DataForSEO US,
-        // 2026-10-05. Linked only from /compare until now.
-        { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
-        { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
-        { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
+        // The index, not a page beneath it: it is the cluster's entry point.
+        // `/docs/mcp` is here as well because it is the one page people arrive
+        // looking for by name.
+        { label: t('links.docs'), href: '/docs' },
+        { label: t('links.mcpServer'), href: '/docs/mcp' },
+        { label: t('links.skills'), href: '/docs/skills' },
+        { label: t('links.troubleshooting'), href: '/docs/mcp/troubleshooting' },
         {
           label: t('links.github'),
           href: 'https://github.com/iker-gonzalez/antwork-skills',
           external: true,
         },
+      ],
+    },
+    // Its own column: these sat under Company, which they are not. The three
+    // by name are the comparisons with measured demand: `linkedin mcp`
+    // 2,400/mo (KD 2), `hootsuite alternatives` 880/mo (KD 20), `buffer
+    // alternatives` 390/mo (KD 1), DataForSEO US, 2026-10-05.
+    {
+      title: t('sections.compare'),
+      links: [
+        { label: t('links.compare'), href: '/compare' },
+        { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
+        { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
+        { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
+      ],
+    },
+    {
+      title: t('sections.company'),
+      wide: true,
+      links: [
+        { label: t('links.about'), href: '/about' },
+        { label: t('links.blog'), href: '/blog' },
         { label: t('links.contact'), href: '/contact' },
         { label: t('links.privacy'), href: '/privacy' },
         { label: t('links.terms'), href: '/terms' },
@@ -172,11 +189,11 @@ export function LandingFooter() {
     { label: 'Claude', href: '/automate/claude', logo: '/mcp-clients/claude-logo.svg', tone: 'gray' },
     { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', tone: 'gray' },
     { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png', tone: 'gray' },
-    { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },
+    { label: 'Codex', href: '/automate/codex', logo: '/mcp-clients/codex-logo.png', tone: 'gray' },
     { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png', tone: 'gray' },
     { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', tone: 'gray' },
-    { label: 'Codex', href: '/automate/codex', logo: '/mcp-clients/codex-logo.png', tone: 'gray' },
     { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', tone: 'gray' },
+    { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },
   ]
 
   const platforms: Chip[] = [
@@ -194,76 +211,112 @@ export function LandingFooter() {
 
   return (
     <footer className="bg-band border-t border-[#D8D3C9]">
-      <div className="px-[18px] md:px-10">
-        <div className="mx-auto w-full max-w-[1280px] pt-14 md:pt-[58px] pb-[34px] flex flex-col gap-11">
-        <div className="flex flex-col xl:flex-row gap-10 xl:gap-14">
-          {/* Brand */}
-          <div className="flex flex-col gap-4 xl:w-[352px] xl:shrink-0">
-            <Link href="/" className="flex items-center gap-2.5 w-fit">
-              <Image src="/logo.svg" alt="" width={26} height={26} className="w-[26px] h-[26px]" />
-              <span className="font-ibm-plex text-[21px] font-bold text-ink tracking-[-0.5px]">
-                Antwork
+      <div className="px-4 md:px-10">
+        <div className="mx-auto w-full max-w-[1280px] pt-12 md:pt-16 pb-8 md:pb-10 flex flex-col gap-8 md:gap-10">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-10">
+            {/* Brand */}
+            <div className="flex flex-col gap-3.5 md:max-w-[460px]">
+              <Link href="/" className="flex items-center gap-2.5 w-fit">
+                <Image src="/logo.svg" alt="" width={26} height={26} className="w-[26px] h-[26px]" />
+                <span className="font-ibm-plex text-[22px] font-bold text-ink tracking-[-0.5px]">
+                  Antwork
+                </span>
+              </Link>
+              <p className="font-sans text-[14px] leading-[22px] text-ink-soft">{t('description')}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="w-fit flex items-center gap-[7px] px-[11px] py-[7px] rounded-[3px] border border-[#D8D3C9] bg-paper">
+                  <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" />
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted">
+                    {t('mcpBadge')}
+                  </span>
+                </span>
+                <a
+                  href="https://tools.launchllama.co/products/ai-social-media-manager-for-chatgpt-and-claude?utm_source=badge&utm_medium=referral"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-fit"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="https://tools.launchllama.co/featured-badge.png?v=2"
+                    alt="Featured on Launch Llama Tools"
+                    width={154}
+                    height={40}
+                    loading="lazy"
+                  />
+                </a>
+              </div>
+            </div>
+
+            {/* The footer's own way in: the reader who scrolled this far has
+                read the page, so the next step sits here rather than only in
+                the header. */}
+            <div className="flex flex-col gap-2.5 md:items-end">
+              <span className="hidden md:block font-mono text-[10px] tracking-[1.4px] uppercase text-[#8C857D]">
+                {t('ctaLabel')}
               </span>
-            </Link>
-            <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">
-              {t('description')}
-            </p>
-            <span className="w-fit flex items-center gap-[7px] px-[11px] py-[7px] rounded-[3px] border border-[#D8D3C9] bg-paper">
-              <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" />
-              <span className="font-mono text-[10px] font-semibold tracking-[0.9px] uppercase text-ink-muted">
-                {t('mcpBadge')}
-              </span>
-            </span>
-            <a
-              href="https://tools.launchllama.co/products/ai-social-media-manager-for-chatgpt-and-claude?utm_source=badge&utm_medium=referral"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-fit"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://tools.launchllama.co/featured-badge.png?v=2"
-                alt="Featured on Launch Llama Tools"
-                width={200}
-                height={52}
-                loading="lazy"
-              />
-            </a>
+              <div className="grid grid-cols-2 md:flex gap-2.5">
+                <Link
+                  href={isAuthed ? '/home' : '/login'}
+                  className={raisedButtonClass('primary', 'md', 'justify-center')}
+                >
+                  {isAuthed ? tHeader('goToApp') : t('startFree')}
+                  <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                </Link>
+                <Link href="/automate/claude" className={raisedButtonClass('neutral', 'md', 'justify-center')}>
+                  {t('connectClaude')}
+                </Link>
+              </div>
+              <span className="font-sans text-[12px] text-ink-muted">{t('ctaFine')}</span>
+            </div>
           </div>
 
-          <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-10">
+          <div className="w-full h-px bg-rule" />
+
+          <nav className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-[1fr_1fr_1.45fr_1fr_1.1fr_0.8fr] gap-x-4 md:gap-x-8 gap-y-8">
             {navCols.map((col) => (
-              <div key={col.title} className="min-w-0 flex flex-col gap-[13px] items-start">
+              <div
+                key={col.title}
+                className={cn('min-w-0 flex flex-col gap-3 items-start', col.wide && 'col-span-2 md:col-span-1')}
+              >
                 <span className={SECTION_HEAD}>{col.title}</span>
                 {col.links.map((link) => (
-                  <NavLink key={link.label} link={link} />
+                  <NavLink key={link.href} link={link} />
                 ))}
+              </div>
+            ))}
+          </nav>
+
+          <div className="w-full h-px bg-rule" />
+
+          <div className="flex flex-col gap-5">
+            {[
+              { head: t('worksWithAi'), more: { label: t('links.allApps'), href: '/automate' }, chips: agents },
+              { head: t('postsTo'), more: { label: t('links.allPlatforms'), href: '/socials' }, chips: platforms },
+            ].map((row) => (
+              <div key={row.head} className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className={SECTION_HEAD}>{row.head}</span>
+                  <Link
+                    href={row.more.href as never}
+                    className="inline-flex items-center gap-1 font-sans text-[12.5px] font-semibold text-flame hover:text-ink transition-colors"
+                  >
+                    {row.more.label}
+                    <ArrowRight aria-hidden="true" className="w-3 h-3" strokeWidth={2.5} />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                  {row.chips.map((chip) => (
+                    <WorksWithChip key={chip.href} chip={chip} />
+                  ))}
+                </div>
               </div>
             ))}
           </div>
         </div>
-
-        <div className="w-full h-px bg-rule" />
-
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className={SECTION_HEAD}>{t('worksWith')}</span>
-            <span className="font-sans text-[12px] text-ink-muted">
-              {t('worksWithNote', { platforms: platforms.length })}
-            </span>
-          </div>
-          {[agents, platforms].map((row, i) => (
-            <div key={i} className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-[9px]">
-              {row.map((chip) => (
-                <WorksWithChip key={chip.href} chip={chip} />
-              ))}
-            </div>
-          ))}
-        </div>
-        </div>
       </div>
 
-      <div className="bg-paper border-t border-[#D8D3C9] px-[18px] md:px-10">
+      <div className="bg-paper border-t border-[#D8D3C9] px-4 md:px-10">
         {/* One flat row of three items, not a left group and a right one.
             Grouping the copyright with the chip meant the two shared a
             non-wrapping row on a phone: the sentence was squeezed onto two
@@ -315,13 +368,13 @@ export function LandingFooter() {
             health surface for the page to read — so it would be a hardcoded
             claim that stays reassuring through an outage. Left out until
             something can answer the question. */}
-        <Link
-          href={isAuthed ? '/home' : '/login'}
-          className={cn('ml-auto', raisedButtonClass('neutral', 'sm'))}
-        >
-          {isAuthed ? tHeader('goToApp') : t('signIn')}
-          <ArrowRight className="w-[13px] h-[13px]" />
-        </Link>
+        <div className="ml-auto flex items-center gap-2.5">
+          <LanguageSwitcher />
+          <Link href={isAuthed ? '/home' : '/login'} className={raisedButtonClass('neutral', 'sm')}>
+            {isAuthed ? tHeader('goToApp') : t('signIn')}
+            <ArrowRight className="w-[13px] h-[13px]" />
+          </Link>
+        </div>
         </div>
       </div>
     </footer>

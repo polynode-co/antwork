@@ -7252,7 +7252,9 @@
         "platforms": "Plataformas",
         "agents": "Agentes",
         "company": "Empresa",
-        "guides": "Guías"
+        "guides": "Guías",
+        "developers": "Desarrolladores",
+        "compare": "Comparar"
       },
       "links": {
         "about": "Sobre mí",
@@ -7270,7 +7272,7 @@
         "blog": "Blog",
         "changelog": "Novedades",
         "contact": "Contacto",
-        "compare": "Antwork vs otros",
+        "compare": "Todas las comparativas",
         "privacy": "Privacidad",
         "terms": "Términos",
         "dataDeletion": "Eliminación de datos",
@@ -7296,17 +7298,21 @@
         },
         "freeTools": "Herramientas gratis",
         "guides": {
-          "claudeLinkedin": "Conecta LinkedIn con Claude",
-          "claudeInstagram": "Conector de Instagram para Claude",
-          "claudeFacebook": "Conector de Facebook para Claude",
-          "claudeTiktok": "Conector de TikTok para Claude",
+          "claudeLinkedin": "Publica en LinkedIn desde Claude",
+          "claudeInstagram": "Publica en Instagram desde Claude",
+          "claudeFacebook": "Publica en Facebook desde Claude",
+          "claudeTiktok": "Publica en TikTok desde Claude",
           "chatgptLinkedin": "Publica en LinkedIn desde ChatGPT",
           "chatgptInstagram": "Publica en Instagram desde ChatGPT",
           "chatgptX": "Publica en X desde ChatGPT"
         },
         "linkedinMcpServers": "Servidores MCP de LinkedIn",
         "hootsuiteAlternatives": "Alternativas a Hootsuite",
-        "bufferAlternatives": "Alternativas a Buffer"
+        "bufferAlternatives": "Alternativas a Buffer",
+        "bestTimeToPost": "Mejor hora para publicar",
+        "troubleshooting": "Solución de problemas",
+        "allApps": "Todas las apps de IA",
+        "allPlatforms": "Todas las plataformas"
       },
       "tagline": "Redes sociales, dentro de tu IA.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
@@ -7316,7 +7322,13 @@
       "builtBy": "Creado por Iker",
       "signIn": "Iniciar sesión",
       "description": "Antwork es un gestor de redes sociales que vive dentro de tu IA. Redacta con tu propia voz, programa en ocho plataformas y mide resultados sin salir del chat.",
-      "watermark": "Por fin has llegado hasta aquí."
+      "watermark": "Por fin has llegado hasta aquí.",
+      "worksWithAi": "Funciona con tu IA",
+      "postsTo": "Publica en",
+      "ctaLabel": "Conecta tu IA en dos minutos",
+      "startFree": "Empieza gratis",
+      "connectClaude": "Conecta Claude",
+      "ctaFine": "Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API."
     },
     "hero": {
       "eyebrow": "REDES SOCIALES, CON TU IA",

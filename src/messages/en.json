@@ -7252,7 +7252,9 @@
         "platforms": "Platforms",
         "agents": "Agents",
         "company": "Company",
-        "guides": "Guides"
+        "guides": "Guides",
+        "developers": "Developers",
+        "compare": "Compare"
       },
       "links": {
         "about": "About",
@@ -7270,7 +7272,7 @@
         "blog": "Blog",
         "changelog": "Changelog",
         "contact": "Contact",
-        "compare": "Antwork vs others",
+        "compare": "All comparisons",
         "privacy": "Privacy",
         "terms": "Terms",
         "dataDeletion": "Data deletion",
@@ -7296,17 +7298,21 @@
         },
         "freeTools": "Free tools",
         "guides": {
-          "claudeLinkedin": "Connect LinkedIn to Claude",
-          "claudeInstagram": "Claude Instagram connector",
-          "claudeFacebook": "Claude Facebook connector",
-          "claudeTiktok": "Claude TikTok connector",
+          "claudeLinkedin": "Post to LinkedIn from Claude",
+          "claudeInstagram": "Post to Instagram from Claude",
+          "claudeFacebook": "Post to Facebook from Claude",
+          "claudeTiktok": "Post to TikTok from Claude",
           "chatgptLinkedin": "Post to LinkedIn from ChatGPT",
           "chatgptInstagram": "Post to Instagram from ChatGPT",
           "chatgptX": "Post to X from ChatGPT"
         },
         "linkedinMcpServers": "LinkedIn MCP servers",
         "hootsuiteAlternatives": "Hootsuite alternatives",
-        "bufferAlternatives": "Buffer alternatives"
+        "bufferAlternatives": "Buffer alternatives",
+        "bestTimeToPost": "Best time to post",
+        "troubleshooting": "Troubleshooting",
+        "allApps": "All AI apps",
+        "allPlatforms": "All platforms"
       },
       "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
@@ -7316,7 +7322,13 @@
       "builtBy": "Built by Iker",
       "signIn": "Sign in",
       "description": "Antwork is a social media manager that lives inside your AI. Draft in your own voice, schedule to eight platforms, and see what worked without leaving the chat.",
-      "watermark": "You've finally made it down here."
+      "watermark": "You've finally made it down here.",
+      "worksWithAi": "Works with your AI",
+      "postsTo": "Posts to",
+      "ctaLabel": "Connect your AI in two minutes",
+      "startFree": "Start free",
+      "connectClaude": "Connect Claude",
+      "ctaFine": "Free for 2 social accounts. No card, no API key."
     },
     "hero": {
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",
