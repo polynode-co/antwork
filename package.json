@@ -40,6 +40,7 @@
     "newsletter:cohorts": "node scripts/newsletter-cohorts.mjs",
     "chatgpt-plugin": "node scripts/build-chatgpt-plugin.mjs",
     "posthog-emails": "node scripts/sync-posthog-email-templates.mjs",
+    "posthog-emails:apply": "node scripts/sync-posthog-email-templates.mjs --apply",
     "posthog-emails:generate": "UPDATE_POSTHOG_EMAIL_TEMPLATES=1 jest test/unit/posthog-email-templates.test.ts",
     "mcp-apps": "node scripts/build-mcp-apps.js",
     "knip": "^6.35.1",
