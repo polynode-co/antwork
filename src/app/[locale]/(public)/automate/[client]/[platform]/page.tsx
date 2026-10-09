@@ -1,4 +1,5 @@
 import React from 'react'
+import Image from 'next/image'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
@@ -612,6 +613,13 @@ function Band2({
   )
 }
 
+/** The hero card's photos, in `public/automate/proof/`. */
+const PROOF_PHOTOS = {
+  carousel: ['/automate/proof/ig-1.jpg', '/automate/proof/ig-2.jpg', '/automate/proof/ig-3.jpg'],
+  single: '/automate/proof/single.jpg',
+  vertical: '/automate/proof/vertical.jpg',
+} as const
+
 /**
  * The proof in the hero: the conversation the reader will have, drawn with the
  * real pieces (their ask, the tool call that reads their account, the post
@@ -634,7 +642,6 @@ function ChatProof({
   caption: string
 }) {
   const reads = platform === 'instagram' || platform === 'facebook' || platform === 'x'
-  const tiles = platform === 'instagram' ? 3 : 1
   return (
     <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2.5 bg-[#F4F1EA] border-b border-rule">
@@ -658,20 +665,31 @@ function ChatProof({
             <span className="font-sans text-[12.5px] font-semibold text-ink">@yourbrand · {platformName}</span>
             <span className="ml-auto font-mono text-[10.5px] text-ink-muted">{t.cardWhen}</span>
           </div>
+          {/* Real photos, matching the sample caption (a restaurant's autumn
+              menu): a three-photo carousel on Instagram, one wide image where a
+              post is usually a single picture, and a vertical frame on TikTok.
+              Generated for this page (antwork.pen, "Assets - Automate hero
+              proof photos"), so they are ours to use. */}
           <div className="flex gap-1 px-3 pt-2.5">
             {platform === 'tiktok' ? (
-              <span className="flex-1 h-[120px] flex items-center justify-center rounded-[4px] bg-[#1E1C19]" aria-hidden="true">
-                <Play className="w-6 h-6 text-white" />
+              <span className="relative block mx-auto w-[150px] aspect-[9/16] overflow-hidden rounded-[4px] bg-ink">
+                <Image src={PROOF_PHOTOS.vertical} alt={t.photoAlt.vertical} fill priority sizes="150px" className="object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/15" aria-hidden="true">
+                  <span className="w-10 h-10 flex items-center justify-center rounded-full bg-white/90">
+                    <Play className="w-4 h-4 text-ink ml-0.5" />
+                  </span>
+                </span>
               </span>
-            ) : (
-              Array.from({ length: tiles }).map((_, i) => (
-                <span
-                  key={i}
-                  aria-hidden="true"
-                  className="flex-1 h-[92px] rounded-[4px]"
-                  style={{ background: ['#E9D8C4', '#D7C2A8', '#C8AE8E'][i] }}
-                />
+            ) : platform === 'instagram' ? (
+              PROOF_PHOTOS.carousel.map((src, i) => (
+                <span key={src} className="relative block flex-1 aspect-square overflow-hidden rounded-[4px] bg-band">
+                  <Image src={src} alt={t.photoAlt.carousel[i]} fill priority sizes="130px" className="object-cover" />
+                </span>
               ))
+            ) : (
+              <span className="relative block flex-1 aspect-[1.91/1] overflow-hidden rounded-[4px] bg-band">
+                <Image src={PROOF_PHOTOS.single} alt={t.photoAlt.single} fill priority sizes="400px" className="object-cover" />
+              </span>
             )}
           </div>
           <p className="px-3 pt-2.5 pb-1 font-sans text-[12.5px] leading-[18px] text-ink whitespace-pre-line">{caption}</p>
@@ -792,6 +810,11 @@ const LABELS = {
     cardWhen: 'THU 18:00',
     cardEdit: 'Edit',
     cardSchedule: 'Schedule for Thu 18:00',
+    photoAlt: {
+      carousel: ['Bowl of pumpkin soup', 'Roasted squash with burrata', 'Wild mushroom risotto'],
+      single: 'A restaurant table set with autumn dishes',
+      vertical: 'A chef plating pumpkin soup',
+    },
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
     answers: (client: string): string[] =>
       client === 'chatgpt'
@@ -942,6 +965,11 @@ const LABELS = {
     cardWhen: 'JUE 18:00',
     cardEdit: 'Editar',
     cardSchedule: 'Programar para el jue 18:00',
+    photoAlt: {
+      carousel: ['Cuenco de crema de calabaza', 'Calabaza asada con burrata', 'Risotto de setas'],
+      single: 'Una mesa de restaurante con platos de otoño',
+      vertical: 'Un cocinero emplatando crema de calabaza',
+    },
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
     answers: (client: string): string[] =>
       client === 'chatgpt'
