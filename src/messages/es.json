@@ -7436,7 +7436,7 @@
       "copyUrl": "Copiar URL",
       "copied": "Copiado",
       "learnMore": "Saber más",
-      "urlCopied": "URL copiada — pégala en el campo Remote MCP server URL.",
+      "urlCopied": "URL copiada. Pégala en el campo de la URL del servidor.",
       "requirementTag": "Requisito",
       "walkthroughTitle": "Míralo hecho primero"
     },
@@ -7475,19 +7475,21 @@
         "step4": "Dile a Claude qué quieres publicar. Primero lee tus posts recientes, redacta con tu voz y te enseña exactamente lo que va a guardar antes de hacerlo. Los borradores llegan a Antwork; no se programa ni publica nada hasta que lo pidas."
       },
       "chatgpt": {
-        "step1": "En chatgpt.com desde el navegador, abre Plugins en la barra lateral izquierda, pulsa el + de la esquina superior derecha, elige Create app y luego Create MCP App. Si no hay +, el Modo Desarrollador sigue desactivado.",
+        "step1": "Pulsa Conectar y abriremos el formulario Create app de ChatGPT con la URL del servidor MCP copiada en tu portapapeles. En chatgpt.com también puedes llegar tú: Plugins en la barra lateral izquierda, el + de la esquina superior derecha, Create app y luego Create MCP App. Si no aparece el formulario ni el +, el Modo Desarrollador sigue desactivado.",
         "step2": "Ponle \"antwork\", pega la URL del servidor MCP en el campo Connection (en ChatGPT, no en la barra de direcciones) y deja Authentication en OAuth. Si el nombre ya existe, usa otro, como \"antwork-io\".",
         "step3": "Marca \"I understand and want to continue\", pulsa Create, inicia sesión con Antwork y aprueba los permisos. No hay ninguna clave de API que copiar. Luego pide a ChatGPT que conecte tu LinkedIn.",
-        "description": "URL del servidor MCP",
         "prereqLabel": "Activa primero el Modo Desarrollador",
         "prereqDetail": "En ChatGPT abre Ajustes → Seguridad e inicio de sesión y activa el Modo Desarrollador. Sin él, la página de Plugins no tiene + y no hay dónde pegar la URL. OpenAI lo ofrece en Plus, Pro, Business, Enterprise y Edu en la web (no en las apps móviles), aunque una cuenta Free completó esta configuración cuando la probamos el 26 de septiembre de 2026. En una cuenta de empresa puede que tu administrador tenga que permitirlo. Si no encuentras el ajuste, Claude se conecta con un clic.",
         "prereqShort": "En ChatGPT abre Ajustes → Seguridad e inicio de sesión y activa el Modo Desarrollador. Sin él, la página de Plugins no tiene +. Los planes y las cuentas de empresa están en las preguntas de abajo.",
-        "step1Title": "Abre Plugins y añade una app",
+        "step1Title": "Abre el formulario Create app de ChatGPT",
         "step2Title": "Ponle nombre y pega la URL",
         "step3Title": "Confirma y autoriza",
         "walkthrough": "Ver el vídeo de 1 minuto",
         "step4Title": "Pide un post",
-        "step4": "Elige la app que creaste (antwork) en el cuadro de texto y dile a ChatGPT qué quieres publicar. Lee tus posts recientes y guarda borradores en Antwork. Nada se programa ni se publica hasta que tú lo digas."
+        "step4": "Elige la app que creaste (antwork) en el cuadro de texto y dile a ChatGPT qué quieres publicar. Lee tus posts recientes y guarda borradores en Antwork. Nada se programa ni se publica hasta que tú lo digas.",
+        "buttonLabel": "Conectar con ChatGPT",
+        "nameLabel": "Name",
+        "urlLabel": "Connection URL"
       },
       "windsurf": {
         "step1": "Abre Windsurf → Ajustes → Servidores MCP → Editar configuración.",

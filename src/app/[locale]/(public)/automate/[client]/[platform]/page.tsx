@@ -41,7 +41,7 @@ import {
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
-import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
+import { ConnectCta } from '@/components/automate/connect-cta'
 import {
   automationSlug,
   clientFromSlug,
@@ -223,21 +223,19 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         }
         cta={{
           // Into the setup itself, never /login: the connector's OAuth step is
-          // where the account gets made. Claude opens its add-connector dialog
-          // with the URL copied; ChatGPT has no such link, so its steps are the
-          // action and the "see the setup" button would be a second copy of it.
+          // where the account gets made. Claude and ChatGPT both open their
+          // add-connector form with the URL copied.
           href: '#connect',
           label: t.ctaButton(c.name, p.displayName),
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
-          hidePrimary: client === 'chatgpt',
-          action:
-            client === 'claude-desktop' ? (
-              <ConnectClaudeCta
-                label={t.ctaButton(c.name, p.displayName)}
-                copiedLabel={t.urlCopied}
-                surface="automate_leaf"
-              />
-            ) : undefined,
+          action: isHeroConnectClient(client) ? (
+            <ConnectCta
+              client={client}
+              label={t.ctaButton(c.name, p.displayName)}
+              copiedLabel={t.urlCopied(c.name)}
+              surface="automate_leaf"
+            />
+          ) : undefined,
         }}
         // The setup sits beside the headline: it is the action, and everything
         // it needs (dialog, name, URL, sign-in) fits in one card. The chat
@@ -956,7 +954,7 @@ const LABELS = {
     promptsTitle: (c: string) => `Things to ask ${c} once it is connected`,
     copy: 'Copy',
     copied: 'Copied',
-    urlCopied: 'URL copied, paste it in Claude',
+    urlCopied: (c: string) => `URL copied, paste it in ${c}`,
     acceptsTitle: (p: string) => `What ${p} accepts`,
     mediaLabel: { image: 'Images', video: 'Video', gif: 'GIFs', document: 'Documents' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, up to ${size}`,
@@ -1141,7 +1139,7 @@ const LABELS = {
     promptsTitle: (c: string) => `Qué pedirle a ${c} una vez conectado`,
     copy: 'Copiar',
     copied: 'Copiado',
-    urlCopied: 'URL copiada, pégala en Claude',
+    urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
     acceptsTitle: (p: string) => `Qué acepta ${p}`,
     mediaLabel: { image: 'Imágenes', video: 'Vídeo', gif: 'GIFs', document: 'Documentos' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, hasta ${size}`,

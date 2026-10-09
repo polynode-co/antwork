@@ -1,7 +1,7 @@
 import React from 'react'
-import { ArrowUpRight, Info, Smartphone } from 'lucide-react'
+import { Info, Smartphone } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
-import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
+import { ConnectCta } from '@/components/automate/connect-cta'
 import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL } from '@/lib/mcp-install'
 import type { AutomationLocale } from '@/lib/automation-pages'
 
@@ -46,9 +46,10 @@ const L = {
     chatgpt: {
       time: 'A few minutes',
       first: 'First: in ChatGPT, Settings, Security and login, switch on Developer mode.',
-      step1: 'Plugins, then +, Create app, Create MCP App',
-      step1Note: 'On chatgpt.com in a browser. No + means Developer mode is still off.',
+      step1: 'Open ChatGPT’s Create app form',
+      step1Note: 'Or on chatgpt.com: Plugins, +, Create app, Create MCP App. No form and no + means Developer mode is still off.',
       open: 'Open ChatGPT',
+      urlCopied: 'URL copied, paste it in ChatGPT',
       step2: 'Paste these, keep Authentication on OAuth',
       step2Note: 'Name taken? Use antwork-io; it connects to the same account.',
       step3: 'Tick the box, Create, then sign in to Antwork',
@@ -79,9 +80,10 @@ const L = {
     chatgpt: {
       time: 'Unos minutos',
       first: 'Antes: en ChatGPT, Ajustes, Seguridad e inicio de sesión, activa el Modo Desarrollador.',
-      step1: 'Plugins, luego +, Crear app, Crear app MCP',
-      step1Note: 'En chatgpt.com desde el navegador. Si no hay +, el Modo Desarrollador sigue desactivado.',
+      step1: 'Abre el formulario Create app de ChatGPT',
+      step1Note: 'O en chatgpt.com: Plugins, +, Create app, Create MCP App. Si no aparece el formulario ni el +, el Modo Desarrollador sigue desactivado.',
       open: 'Abrir ChatGPT',
+      urlCopied: 'URL copiada, pégala en ChatGPT',
       step2: 'Pega esto y deja la autenticación en OAuth',
       step2Note: '¿Nombre en uso? Usa antwork-io; se conecta a la misma cuenta.',
       step3: 'Marca la casilla, Crear, e inicia sesión en Antwork',
@@ -125,19 +127,7 @@ export function HeroConnect({
 
       <ol className="flex flex-col">
         <Step n={1} title={c.step1} note={c.step1Note}>
-          {isClaude ? (
-            <ConnectClaudeCta label={t.claude.open} copiedLabel={t.claude.urlCopied} surface={surface} size="sm" />
-          ) : (
-            <a
-              href="https://chatgpt.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 self-start px-3 py-1.5 bg-paper border-[1.5px] border-ink rounded-[4px] font-sans text-[13px] font-semibold text-ink hover:bg-band transition-colors"
-            >
-              {t.chatgpt.open}
-              <ArrowUpRight aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={2.5} />
-            </a>
-          )}
+          <ConnectCta client={client} label={c.open} copiedLabel={c.urlCopied} surface={surface} size="sm" />
         </Step>
         <Step n={2} title={c.step2} note={c.step2Note}>
           <dl className="flex flex-col gap-1.5">

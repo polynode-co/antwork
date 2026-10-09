@@ -7,29 +7,39 @@ import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { ANTWORK_MCP_URL, MCP_CLIENTS } from '@/lib/mcp-install'
 
-const claude = MCP_CLIENTS.find((c) => c.id === 'claude-desktop')?.install
-const DEEPLINK = claude?.kind === 'deeplink-copy' ? claude.deeplinkUrl : 'https://claude.ai/customize/connectors'
+export type ConnectCtaClient = 'claude-desktop' | 'chatgpt'
+
+/** Each app's add-connector dialog, from the same entry the in-app install panel uses. */
+function dialogFor(client: ConnectCtaClient): string {
+  const install = MCP_CLIENTS.find((c) => c.id === client)?.install
+  if (install?.kind === 'deeplink-copy') return install.deeplinkUrl
+  return client === 'chatgpt' ? 'https://chatgpt.com/plugins' : 'https://claude.ai/customize/connectors'
+}
 
 /**
- * The hero action on the Claude pages: opens claude.ai's "Add custom
- * connector" dialog with the server URL already on the clipboard, the same
- * handoff the in-app install panel does.
+ * The hero action on the Claude and ChatGPT pages: opens the app's add-connector
+ * dialog (claude.ai's "Add custom connector", ChatGPT's create-app form) with
+ * the server URL already on the clipboard, the same handoff the in-app install
+ * panel does.
  *
  * It sent people to /login, and the login route only lands them in the app, where they still
  * have to
  * come back and add the connector. The connector's own OAuth step signs them
  * up, so the detour bought nothing.
  *
- * On a phone it only copies the URL: the Claude app cannot add a custom
- * connector, and the dialog link can open the app rather than the browser.
- * The hero's connect card says to do it once in claude.ai in the browser.
+ * On a phone it only copies the URL: neither phone app can add a custom
+ * connector (ChatGPT's Developer mode is web-only), and the dialog link can
+ * open the app rather than the browser. The hero's connect card says to do it
+ * once in the browser.
  */
-export function ConnectClaudeCta({
+export function ConnectCta({
+  client,
   label,
   copiedLabel,
   surface,
   size = 'md',
 }: {
+  client: ConnectCtaClient
   label: string
   copiedLabel: string
   surface: string
@@ -40,7 +50,7 @@ export function ConnectClaudeCta({
   const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const phone = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
     trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, {
-      client_id: 'claude-desktop',
+      client_id: client,
       method: phone ? 'copy' : 'deeplink-copy',
       surface,
     })
@@ -60,7 +70,7 @@ export function ConnectClaudeCta({
   // to the new tab knows what to paste. A line under the button would collide
   // with the free-tier note there.
   return (
-    <a href={DEEPLINK} target="_blank" rel="noopener noreferrer" onClick={onClick} className={raisedButtonClass('primary', size, 'self-start')}>
+    <a href={dialogFor(client)} target="_blank" rel="noopener noreferrer" onClick={onClick} className={raisedButtonClass('primary', size, 'self-start')}>
       {copied ? copiedLabel : label}
       {copied ? (
         <Check aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />

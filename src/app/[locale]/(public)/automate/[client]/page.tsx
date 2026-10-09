@@ -29,7 +29,7 @@ import { CopyButton } from '@/components/docs/copy-button'
 import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
-import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
+import { ConnectCta } from '@/components/automate/connect-cta'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
@@ -184,14 +184,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           href: c.installKind === 'deeplink' && c.deeplinkUrl ? c.deeplinkUrl : '#connect',
           label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
           secondary: { href: '#platforms', label: t.pickPlatform },
-          // Claude keeps its one-click action beside the card: the same
+          // Claude and ChatGPT keep a one-click action beside the card: the same
           // dialog-plus-copied-URL handoff as the card's step 1, for the reader
-          // who does not need the steps. ChatGPT has no such link.
-          hidePrimary: client === 'chatgpt',
-          action:
-            client === 'claude-desktop' ? (
-              <ConnectClaudeCta label={t.connect(c.name)} copiedLabel={t.urlCopied} surface="automate_hub" />
-            ) : undefined,
+          // who does not need the steps.
+          action: isHeroConnectClient(client) ? (
+            <ConnectCta client={client} label={t.connect(c.name)} copiedLabel={t.urlCopied(c.name)} surface="automate_hub" />
+          ) : undefined,
         }}
         install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
         // Claude and ChatGPT: the setup card beside the headline, and the chat
@@ -875,7 +873,7 @@ const LABELS = {
     yourAccounts: 'your accounts',
     copy: 'Copy',
     copied: 'Copied',
-    urlCopied: 'URL copied, paste it in Claude',
+    urlCopied: (c: string) => `URL copied, paste it in ${c}`,
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
         ? 'On your phone? Add the connector once in claude.ai in your browser, not in the Claude app. After that it is there in the Claude app too.'
@@ -1085,7 +1083,7 @@ const LABELS = {
     yourAccounts: 'tus cuentas',
     copy: 'Copiar',
     copied: 'Copiado',
-    urlCopied: 'URL copiada, pégala en Claude',
+    urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
         ? '¿Desde el móvil? Añade el conector una vez en claude.ai desde el navegador, no en la app de Claude. Después también está en la app de Claude.'

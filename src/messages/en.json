@@ -7436,7 +7436,7 @@
       "copyUrl": "Copy URL",
       "copied": "Copied",
       "learnMore": "Learn more",
-      "urlCopied": "URL copied — paste it into the Remote MCP server URL field.",
+      "urlCopied": "URL copied. Paste it into the server URL field.",
       "requirementTag": "Requirement",
       "walkthroughTitle": "Watch it done first"
     },
@@ -7475,19 +7475,21 @@
         "step4": "Tell Claude what you want to post. It reads your recent posts first, drafts in your voice, and shows you exactly what it will save before it does. Drafts land in Antwork; nothing is scheduled or published until you say so."
       },
       "chatgpt": {
-        "step1": "On chatgpt.com in a browser, open Plugins in the left sidebar, click the + in the top-right corner, choose Create app, then Create MCP App. No + means Developer mode is still off.",
+        "step1": "Click Connect and we'll open ChatGPT's Create app form with the MCP server URL copied to your clipboard. You can also get there yourself on chatgpt.com: Plugins in the left sidebar, the + in the top-right corner, Create app, then Create MCP App. No form and no + means Developer mode is still off.",
         "step2": "Name it \"antwork\", paste the MCP server URL into the Connection field (in ChatGPT, not your address bar) and leave Authentication on OAuth. If the name is taken, use another, such as \"antwork-io\".",
         "step3": "Tick \"I understand and want to continue\", click Create, then sign in with Antwork and approve the permissions. There is no API key to copy. Then ask ChatGPT to connect your LinkedIn.",
-        "description": "MCP server URL",
         "prereqLabel": "Turn on Developer mode first",
         "prereqDetail": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no + and there is nothing to paste the URL into. OpenAI lists it for Plus, Pro, Business, Enterprise and Edu on the web (not the mobile apps), though a Free account completed this setup when we tested it on 26 September 2026. On a work account your admin may have to allow it. If you can't find the switch, Claude connects in one click instead.",
         "prereqShort": "In ChatGPT open Settings → Security and login and switch on Developer mode. Without it the Plugins page has no +. Plans and work accounts are covered in the questions below.",
-        "step1Title": "Open Plugins and add an app",
+        "step1Title": "Open ChatGPT's Create app form",
         "step2Title": "Name it and paste the URL",
         "step3Title": "Confirm, then authorize",
         "walkthrough": "Watch the 1-minute walkthrough",
         "step4Title": "Ask for a post",
-        "step4": "Pick the app you created (antwork) in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. Nothing is scheduled or published until you say so."
+        "step4": "Pick the app you created (antwork) in the composer and tell ChatGPT what to post. It reads your recent posts, then saves drafts in Antwork. Nothing is scheduled or published until you say so.",
+        "buttonLabel": "Connect to ChatGPT",
+        "nameLabel": "Name",
+        "urlLabel": "Connection URL"
       },
       "windsurf": {
         "step1": "Open Windsurf → Settings → MCP servers → Edit raw config.",

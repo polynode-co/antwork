@@ -117,6 +117,10 @@ const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(vscodeConfig)}`
 // stays bare and we copy the URL to the clipboard on click instead.
 const claudeAiDeeplink = 'https://claude.ai/customize/connectors?modal=add-custom-connector'
 
+// ChatGPT's create-app form on the Plugins page, the one "+ → Create app"
+// opens. It only exists with Developer mode on, which stays the prerequisite.
+const chatgptDeeplink = 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins'
+
 const fullJsonConfig = JSON.stringify(
   {
     mcpServers: {
@@ -174,11 +178,16 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       'aiNative.mcpInstall.chatgpt.step3',
     ],
     install: {
-      kind: 'paste-url',
-      url: ANTWORK_MCP_URL,
-      descriptionKey: 'aiNative.mcpInstall.chatgpt.description',
+      kind: 'deeplink-copy',
+      deeplinkUrl: chatgptDeeplink,
+      labelKey: 'aiNative.mcpInstall.chatgpt.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [
+        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.chatgpt.nameLabel' },
+        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.chatgpt.urlLabel' },
+      ],
     },
-    attachInstallAfterStep: 2,
+    attachInstallAfterStep: 1,
     // The gate is Developer mode, not the plan. The steps used to send people to
     // Apps & Connectors → Create app and warn that Free could not do this at all;
     // both were wrong. The connector is added from Plugins in the left sidebar,
