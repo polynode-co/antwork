@@ -8,6 +8,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
+import { Anty } from '@/components/brand/anty'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
 
@@ -212,7 +213,7 @@ export function LandingFooter() {
   return (
     <footer className="bg-band border-t border-[#D8D3C9]">
       <div className="px-4 md:px-10">
-        <div className="mx-auto w-full max-w-[1280px] pt-12 md:pt-16 pb-8 md:pb-10 flex flex-col gap-8 md:gap-10">
+        <div className="mx-auto w-full max-w-[1280px] pt-12 md:pt-16 pb-8 sm:pb-[72px] flex flex-col gap-8 md:gap-10">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-10">
             {/* Brand */}
             <div className="flex flex-col gap-3.5 md:max-w-[460px]">
@@ -328,7 +329,16 @@ export function LandingFooter() {
             the next line, the button pushed right by `ml-auto`. Above `sm` the
             copyright returns to `w-auto`, all three sit on one line, and the
             same `ml-auto` does the job `justify-between` used to. */}
-        <div className="mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="relative mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center gap-x-4 gap-y-3">
+          {/* Anty walks the footer's last rule towards the app button,
+              carrying a post. From `sm` only: below it the bar wraps onto two
+              lines and there is no single rule to stand on. The main block's
+              `sm:pb-[72px]` is the clearance it walks in. */}
+          <Anty
+            pose="carrying"
+            height={56}
+            className="hidden sm:block absolute bottom-full right-[150px] translate-y-[2px]"
+          />
           <span className="w-full sm:w-auto font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
           <span className="hidden sm:block w-px h-3.5 bg-[#D8D3C9]" />
           {/* A bordered chip rather than a bare photo-and-label pair. The
