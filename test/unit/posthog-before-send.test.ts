@@ -153,6 +153,26 @@ describe('createBeforeSend', () => {
     ).toBeNull()
   })
 
+  it.each(['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed'])(
+    'drops the frameless network-failure TypeError (%s)',
+    (value) => {
+      expect(beforeSend(exception([{ type: 'TypeError', value }]))).toBeNull()
+    }
+  )
+
+  it('keeps a network-failure TypeError that carries our frames', () => {
+    const result = beforeSend(
+      exception([
+        {
+          type: 'TypeError',
+          value: 'Failed to fetch',
+          stacktrace: { frames: [{ filename: 'https://antwork.io/_next/static/chunk.js' }] },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
   it('keeps a NotFoundError that carries frames', () => {
     // The zero-frame gate is the whole safety margin: a real reconciliation bug
     // in our own tree arrives with react-dom and our chunk in the stack, and

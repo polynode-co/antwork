@@ -154,6 +154,24 @@ export function createBeforeSend(appEnv: string) {
       )
       if (isFramelessDomNotFound) return null
 
+      // Drop the frameless network-failure rejection. A fetch whose promise
+      // nobody awaited fails because the connection dropped or the laptop
+      // slept with the tab open, and the engine rejects with a bare TypeError:
+      // "Failed to fetch" (Chromium), "NetworkError when attempting to fetch
+      // resource." (Firefox), "Load failed" (WebKit). With no frames there is
+      // no line of ours to point at, and isNetworkFailure already treats the
+      // same error as a product event wherever we do catch it. Seen in prd (2026-10-09), frameless.
+      //
+      // Gated on zero frames like the NotFoundError above: one that carries
+      // our chunk in the stack is an uncaught fetch in our code and must file.
+      const isFramelessNetworkFailure = list.some(
+        (e) =>
+          e?.type === 'TypeError' &&
+          /^(Failed to fetch|NetworkError when attempting to fetch resource|Load failed)/.test(e?.value ?? '') &&
+          (e?.stacktrace?.frames?.length ?? 0) === 0
+      )
+      if (isFramelessNetworkFailure) return null
+
       // Drop the unhandled throw whose entire stack lives inside Google's One
       // Tap script. `google-one-tap.tsx` loads
       // https://accounts.google.com/gsi/client on every public page, and that
