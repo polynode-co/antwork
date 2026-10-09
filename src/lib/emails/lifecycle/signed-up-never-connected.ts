@@ -20,7 +20,13 @@ const PREHEADER = 'One click on a platform below and your AI can post to it.'
 export const signedUpNeverConnected: LifecycleEmail = {
   key: 'signed-up-never-connected',
   name: 'Activation — signed up, never connected',
-  target: { kind: 'messaging_template', id: '01a03464-2128-0000-3000-cd12fe31202d' },
+  // The workflow step is what sends; the library copy is only what new steps clone from.
+  target: {
+    kind: 'hog_flow_action',
+    id: '01a0340a-ec0c-0000-9814-136d8920d601',
+    actionId: 'email_user',
+    libraryTemplateId: '01a03464-2128-0000-3000-cd12fe31202d',
+  },
   subject: 'Connect one account to start posting',
   preheader: PREHEADER,
   html: lifecycleHtml(
@@ -32,7 +38,7 @@ export const signedUpNeverConnected: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because you signed up for Antwork and have not connected an account.' }
+    { reason: 'You get this because you signed up for Antwork and have not connected an account.', campaign: 'signed-up-never-connected' }
   ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,

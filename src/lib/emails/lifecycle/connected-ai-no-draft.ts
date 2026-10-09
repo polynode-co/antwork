@@ -26,7 +26,13 @@ const PREHEADER = 'Three prompts that work on your account as it is.'
 export const connectedAiNoDraft: LifecycleEmail = {
   key: 'connected-ai-no-draft',
   name: 'Activation — connected AI, no draft yet',
-  target: { kind: 'messaging_template', id: '019feb8a-2566-0000-23ae-4769a88b9a2e' },
+  // The workflow step is what sends; the library copy is only what new steps clone from.
+  target: {
+    kind: 'hog_flow_action',
+    id: '019feb7f-5751-0000-0407-e74ea5c187e0',
+    actionId: 'alert_iker',
+    libraryTemplateId: '019feb8a-2566-0000-23ae-4769a88b9a2e',
+  },
   subject: 'Three things to ask your AI today',
   preheader: PREHEADER,
   html: lifecycleHtml(
@@ -39,7 +45,7 @@ export const connectedAiNoDraft: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because you connected an AI to Antwork and have not drafted yet.' }
+    { reason: 'You get this because you connected an AI to Antwork and have not drafted yet.', campaign: 'connected-ai-no-draft' }
   ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,

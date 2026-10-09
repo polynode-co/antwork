@@ -162,7 +162,8 @@ describe('the signature', () => {
   it('signs with name, role and a link to antwork.io, in the email\'s language', () => {
     expect(welcomeEn.html).toContain('Iker González')
     expect(welcomeEn.html).toContain('Founder, Antwork')
-    expect(welcomeEn.html).toContain('href="https://antwork.io"')
+    // Tagged with the email's campaign, so a click on the signature is attributed.
+    expect(welcomeEn.html).toContain('href="https://antwork.io?utm_source=antwork&amp;utm_medium=email&amp;utm_campaign=welcome&amp;utm_content=home"')
     expect(welcomeEs.html).toContain('Fundador, Antwork')
     expect(welcomeEs.html).not.toContain('Founder, Antwork')
   })

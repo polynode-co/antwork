@@ -55,7 +55,7 @@ export const connectedAiNoAccount: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because you connected an AI to Antwork but no social account.' }
+    { reason: 'You get this because you connected an AI to Antwork but no social account.', campaign: 'connected-ai-no-account' }
   ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,

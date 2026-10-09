@@ -34,7 +34,13 @@ const PREHEADER = 'See it live, then line up the next week in one prompt.'
 export const firstPostPublished: LifecycleEmail = {
   key: 'first-post-published',
   name: 'Milestone — first post published',
-  target: { kind: 'messaging_template', id: '019feb8a-a0c4-0000-fada-037ffa2c30e6' },
+  // The workflow step is what sends; the library copy is only what new steps clone from.
+  target: {
+    kind: 'hog_flow_action',
+    id: '019feb8c-5b88-0000-0b24-2aecad1fdfd3',
+    actionId: 'email_user',
+    libraryTemplateId: '019feb8a-a0c4-0000-fada-037ffa2c30e6',
+  },
   subject: 'Your first post is live',
   preheader: PREHEADER,
   html: lifecycleHtml(
@@ -47,7 +53,7 @@ export const firstPostPublished: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because you published your first post with Antwork.' }
+    { reason: 'You get this because you published your first post with Antwork.', campaign: 'first-post-published' }
   ),
   text: [
     HEADING,

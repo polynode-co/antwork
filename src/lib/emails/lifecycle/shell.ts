@@ -1,4 +1,4 @@
-import { emailBodyShell } from '../../email-layout'
+import { emailBodyShell, escapeHtml } from '../../email-layout'
 
 /**
  * The year the footer shows, as Liquid rather than a number.
@@ -15,15 +15,20 @@ const LIQUID_YEAR = '{{ "now" | date: "%Y" }}'
 export function lifecycleHtml(
   preheader: string,
   body: string,
-  opts: { unsubscribeLabel?: string; reason?: string } = {}
+  opts: { unsubscribeLabel?: string; reason?: string; campaign?: string } = {}
 ): string {
-  return emailBodyShell({
+  const html = emailBodyShell({
     preheader,
     body,
     year: LIQUID_YEAR,
     reason: opts.reason,
     ...(opts.unsubscribeLabel ? { unsubscribe: { href: LIQUID_UNSUBSCRIBE_URL, label: opts.unsubscribeLabel } } : {}),
   })
+  // The wordmark, the signature and the footer all link the bare homepage.
+  // Tagged here, once, so a click on any of them still counts as this email.
+  if (!opts.campaign) return html
+  const home = escapeHtml(withUtm('https://antwork.io', { campaign: opts.campaign, content: 'home' }))
+  return html.split('href="https://antwork.io"').join(`href="${home}"`)
 }
 
 /** PostHog's per-recipient unsubscribe link, filled in at send. */

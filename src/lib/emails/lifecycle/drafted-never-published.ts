@@ -28,7 +28,13 @@ const PREHEADER = 'Publish, schedule or fix it in one sentence to your AI.'
 export const draftedNeverPublished: LifecycleEmail = {
   key: 'drafted-never-published',
   name: 'Activation — drafted, never published',
-  target: { kind: 'messaging_template', id: '019feb8a-747b-0000-c687-d6d4185c57e0' },
+  // The workflow step is what sends; the library copy is only what new steps clone from.
+  target: {
+    kind: 'hog_flow_action',
+    id: '019feb8c-221e-0000-08c3-46195dc5bbda',
+    actionId: 'email_user',
+    libraryTemplateId: '019feb8a-747b-0000-c687-d6d4185c57e0',
+  },
   subject: 'Your draft is ready when you are',
   preheader: PREHEADER,
   html: lifecycleHtml(
@@ -41,7 +47,7 @@ export const draftedNeverPublished: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because you have a draft in Antwork that has not been published.' }
+    { reason: 'You get this because you have a draft in Antwork that has not been published.', campaign: 'drafted-never-published' }
   ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,

@@ -5,7 +5,7 @@ import {
   emailSignatureText,
   emailText,
 } from '../../email-layout'
-import { LIQUID_PLATFORM_NAME, lifecycleHtml } from './shell'
+import { LIQUID_PLATFORM_NAME, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
 
 /**
@@ -19,7 +19,10 @@ import type { LifecycleEmail } from './types'
  * Its copy is the only one that reads `event.properties`, which is why it lives
  * inline in the workflow rather than in the shared content library.
  */
-const RECONNECT_URL = 'https://antwork.io/workspace/{{ event.properties.workspace_id }}/socials'
+const RECONNECT_URL = withUtm('https://antwork.io/workspace/{{ event.properties.workspace_id }}/socials', {
+  campaign: 'social-connection-expiring',
+  content: 'reconnect',
+})
 
 /** "expires in N days" or "has expired", decided per send. */
 const EXPIRY_CLAUSE =
@@ -57,7 +60,7 @@ export const socialConnectionExpiring: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because a connected account needs attention.' }
+    { reason: 'You get this because a connected account needs attention.', campaign: 'social-connection-expiring' }
   ),
   text: [
     `Your ${LIQUID_PLATFORM_NAME} connection ${EXPIRY_CLAUSE}`,

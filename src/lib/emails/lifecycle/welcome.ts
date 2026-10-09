@@ -114,7 +114,7 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
     emailSignatureText(locale),
   ].join('\n')
 
-  return { html: lifecycleHtml(copy.preheader, html, { reason: copy.reason }), text }
+  return { html: lifecycleHtml(copy.preheader, html, { reason: copy.reason, campaign: CAMPAIGN }), text }
 }
 
 export const welcomeEn: LifecycleEmail = {
