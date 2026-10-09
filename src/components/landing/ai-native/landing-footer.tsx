@@ -1,5 +1,6 @@
 'use client'
 
+import type React from 'react'
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
@@ -85,7 +86,16 @@ const SECTION_HEAD =
  * on a CTA section followed by a footer with its own buttons. A page with its
  * own closing line passes it; everything else gets the landing's.
  */
-export function LandingFooter({ cta }: { cta?: { title: string; description?: string } } = {}) {
+export function LandingFooter({
+  cta,
+}: {
+  /**
+   * `action` replaces the two generic buttons. The /automate pages pass the
+   * page's own connect button: "Go to app" would send a signed-in reader to
+   * Connections and drop the "connect Claude to Instagram" they came for.
+   */
+  cta?: { title: string; description?: string; action?: React.ReactNode }
+} = {}) {
   const t = useTranslations('aiNative.footer')
   const tHeader = useTranslations('aiNative.header')
 
@@ -235,18 +245,20 @@ export function LandingFooter({ cta }: { cta?: { title: string; description?: st
               </p>
             </div>
             <div className="flex flex-col gap-2.5 md:items-end shrink-0">
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <Link
-                  href={isAuthed ? '/home' : '/login'}
-                  className={raisedButtonClass('primary', 'lg', 'justify-center')}
-                >
-                  {isAuthed ? tHeader('goToApp') : t('startFree')}
-                  <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-                </Link>
-                <Link href="/automate" className={raisedButtonClass('neutral', 'lg', 'justify-center')}>
-                  {t('connectAi')}
-                </Link>
-              </div>
+              {cta?.action ?? (
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <Link
+                    href={isAuthed ? '/home' : '/login'}
+                    className={raisedButtonClass('primary', 'lg', 'justify-center')}
+                  >
+                    {isAuthed ? tHeader('goToApp') : t('startFree')}
+                    <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+                  </Link>
+                  <Link href="/automate" className={raisedButtonClass('neutral', 'lg', 'justify-center')}>
+                    {t('connectAi')}
+                  </Link>
+                </div>
+              )}
               <span className="font-sans text-[12.5px] text-[#8C857D] text-center md:text-right">{t('ctaFine')}</span>
             </div>
           </div>

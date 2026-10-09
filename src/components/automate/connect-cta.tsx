@@ -43,7 +43,7 @@ export function ConnectCta({
   label: string
   copiedLabel: string
   surface: string
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
 }) {
   const [copied, setCopied] = useState(false)
 

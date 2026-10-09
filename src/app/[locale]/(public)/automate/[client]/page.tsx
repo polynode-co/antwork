@@ -30,6 +30,7 @@ import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
@@ -555,7 +556,28 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       </Band>
 
 
-      <LandingFooter cta={{ title: t.ctaTitle(c.name), description: t.ctaBody(client) }} />
+      <LandingFooter
+        cta={{
+          title: t.ctaTitle(c.name),
+          description: t.ctaBody(client),
+          // The page's own action, signed in or not: the connector's OAuth
+          // step is where an account gets made, so /login is never the way in.
+          action: isHeroConnectClient(client) ? (
+            <ConnectCta
+              client={client}
+              label={t.connect(c.name)}
+              copiedLabel={t.urlCopied(c.name)}
+              surface="automate_hub_footer"
+              size="lg"
+            />
+          ) : (
+            <a href="#connect" className={raisedButtonClass('primary', 'lg', 'self-start md:self-end')}>
+              {t.connect(c.name)}
+              <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+            </a>
+          ),
+        }}
+      />
 
       <StructuredData
         data={[

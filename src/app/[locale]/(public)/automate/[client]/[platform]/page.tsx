@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { Link } from '@/i18n/routing'
 import {
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   CalendarClock,
@@ -41,6 +42,7 @@ import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
 import { ConnectCta } from '@/components/automate/connect-cta'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import {
   automationSlug,
   clientFromSlug,
@@ -584,7 +586,28 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       </Band2>
 
 
-      <LandingFooter cta={{ title: t.ctaTitle(p.displayName), description: t.ctaBody(client) }} />
+      <LandingFooter
+        cta={{
+          title: t.ctaTitle(p.displayName),
+          description: t.ctaBody(client),
+          // The page's own action, signed in or not: the connector's OAuth
+          // step is where an account gets made, so /login is never the way in.
+          action: isHeroConnectClient(client) ? (
+            <ConnectCta
+              client={client}
+              label={t.ctaButton(c.name, p.displayName)}
+              copiedLabel={t.urlCopied(c.name)}
+              surface="automate_leaf_footer"
+              size="lg"
+            />
+          ) : (
+            <a href="#connect" className={raisedButtonClass('primary', 'lg', 'self-start md:self-end')}>
+              {t.ctaButton(c.name, p.displayName)}
+              <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+            </a>
+          ),
+        }}
+      />
 
       <StructuredData
         data={[
