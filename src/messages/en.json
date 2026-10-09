@@ -1859,7 +1859,7 @@
             {
               "id": "claude-custom-connector-plan",
               "title": "Claude: I can't add a custom connector",
-              "body": "Custom connectors need Claude Pro, Max, Team or Enterprise; they are not available on the free Claude plan. On a paid plan, in claude.ai open Customize, then Connectors, then Add, then Add custom connector."
+              "body": "The free Claude plan allows one custom connector, so if you already have one, remove it first or upgrade to Pro, Max, Team or Enterprise. In claude.ai open Customize, then Connectors, then Add, then Add custom connector. On a Team or Enterprise account, an owner may have to allow custom connectors first."
             }
           ]
         },
@@ -7377,8 +7377,8 @@
         "buttonLabel": "Connect to Claude",
         "nameLabel": "Name",
         "urlLabel": "Remote MCP server URL",
-        "prereqLabel": "Claude Pro, Max, Team, or Enterprise required",
-        "prereqDetail": "Custom connectors are not available on the free Claude plan.",
+        "prereqLabel": "Works on every Claude plan, Free included",
+        "prereqDetail": "The Free plan allows one custom connector. If another one already uses it, remove that one first.",
         "step1Title": "Open the connector dialog",
         "step2Title": "Name it and paste the URL",
         "step3Title": "Authorize in Antwork",

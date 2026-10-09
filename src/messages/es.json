@@ -1859,7 +1859,7 @@
             {
               "id": "claude-custom-connector-plan",
               "title": "Claude: no puedo añadir un conector personalizado",
-              "body": "Los conectores personalizados requieren Claude Pro, Max, Team o Enterprise; no están disponibles en el plan gratuito de Claude. Con un plan de pago, en claude.ai abre Customize, luego Connectors, luego Add y Add custom connector."
+              "body": "El plan gratuito de Claude permite un conector personalizado, así que si ya tienes uno, quítalo primero o pasa a Pro, Max, Team o Enterprise. En claude.ai abre Customize, luego Connectors, luego Add y Add custom connector. En una cuenta Team o Enterprise, puede que un propietario tenga que permitir los conectores personalizados antes."
             }
           ]
         },
@@ -7377,8 +7377,8 @@
         "buttonLabel": "Conectar con Claude",
         "nameLabel": "Name",
         "urlLabel": "Remote MCP server URL",
-        "prereqLabel": "Se requiere Claude Pro, Max, Team o Enterprise",
-        "prereqDetail": "Los conectores personalizados no están disponibles en el plan gratuito de Claude.",
+        "prereqLabel": "Funciona en todos los planes de Claude, también el gratuito",
+        "prereqDetail": "El plan gratuito permite un conector personalizado. Si ya lo ocupa otro, quítalo primero.",
         "step1Title": "Abre el diálogo del conector",
         "step2Title": "Ponle nombre y pega la URL",
         "step3Title": "Autoriza en Antwork",

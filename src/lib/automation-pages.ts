@@ -1405,7 +1405,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I give Claude access to my LinkedIn profile?',
           answer:
-            'Through a connector, never a password. Add Antwork as a custom connector in Claude (Settings, then Connectors, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
+            'Through a connector, never a password. Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
         },
         {
           question: 'Will connecting Claude get my LinkedIn account restricted?',
@@ -1421,9 +1421,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Why is the connector not found in Claude?',
           answer:
-            `Almost always the plan. Custom connectors are a paid Claude feature, so on the free plan the Add ` +
-            `custom connector option is absent rather than broken. On Pro, Max, Team or Enterprise it sits ` +
-            `under Settings, then Connectors, then Add custom connector. If the dialog is there but Antwork's ` +
+            `On the free Claude plan you can add one custom connector, so if another one already uses that ` +
+            `slot, the new one cannot be added until you remove it. Pro, Max, Team and Enterprise have no such ` +
+            `limit. The option sits under Customize, then Connectors, then Add custom connector. If the dialog is ` +
+            `there but Antwork's ` +
             `tools never appear after you add it, the OAuth approval did not finish: open the connector again ` +
             `and complete the browser consent screen.`,
         },
@@ -1473,7 +1474,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo le doy a Claude acceso a mi perfil de LinkedIn?',
           answer:
-            'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Settings, luego Connectors, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
+            'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
         },
         {
           question: '¿Conectar Claude puede hacer que LinkedIn restrinja mi cuenta?',
@@ -1489,9 +1490,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Por qué no aparece el conector en Claude?',
           answer:
-            `Casi siempre es el plan. Los conectores personalizados son una función de pago de Claude, así que ` +
-            `en el plan gratuito la opción Add custom connector no está, más que estar rota. En Pro, Max, Team ` +
-            `o Enterprise se encuentra en Settings, luego Connectors, luego Add custom connector. Si el diálogo ` +
+            `En el plan gratuito de Claude puedes añadir un conector personalizado, así que si ya lo ocupa ` +
+            `otro, no podrás añadir el nuevo hasta quitarlo. Pro, Max, Team y Enterprise no tienen ese límite. ` +
+            `La opción está en Customize, luego Connectors, luego Add custom connector. Si el diálogo ` +
             `sí está pero las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
             `llegó a completarse: abre el conector otra vez y termina la pantalla de consentimiento.`,
         },
@@ -1530,7 +1531,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I set up Claude for Instagram?',
           answer:
-            'Add Antwork as a custom connector in Claude (Settings, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on. Custom connectors are a paid Claude feature.',
+            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
         },
         {
           question: 'Can Claude post to social media?',
@@ -1565,7 +1566,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo configuro Claude para Instagram?',
           answer:
-            'Añade Antwork como conector personalizado en Claude (Settings, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. Los conectores personalizados son una función de pago de Claude.',
+            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
         },
         {
           question: '¿Puede Claude publicar en redes sociales?',
