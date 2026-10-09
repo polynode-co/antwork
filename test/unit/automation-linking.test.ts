@@ -37,6 +37,7 @@ const LEAF_ROUTE = join(root, 'src/app/[locale]/(public)/automate/[client]/[plat
 const FOOTER = join(root, 'src/components/landing/ai-native/landing-footer.tsx')
 const NEXT_CONFIG = join(root, 'next.config.mjs')
 const SOCIALS_TEMPLATE = join(root, 'src/components/socials/social-page-template.tsx')
+const AGENT_CARD = join(root, 'src/components/socials/agent-links-card.tsx')
 const SITEMAP_CONFIG = join(root, 'next-sitemap.config.js')
 const SOCIALS_HUB = join(root, 'src/components/socials/socials-hub-page.tsx')
 const SOCIALS_HUB_ROUTE = join(root, 'src/app/[locale]/(public)/socials/page.tsx')
@@ -141,8 +142,8 @@ describe('/automate link graph', () => {
   describe('reciprocal edges from the parents', () => {
     it('the socials template renders the automate block', () => {
       const src = read(SOCIALS_TEMPLATE)
-      expect(src).toContain('automateLinkLabel')
-      expect(src).toContain('automations')
+      expect(src).toContain('<AgentLinksCard')
+      expect(src).toContain('items={automations}')
     })
 
     it('every socials route feeds the block from the matrix', () => {
@@ -239,17 +240,19 @@ describe('/automate link graph', () => {
       const src = read(SOCIALS_HUB)
       // Rendered from the `agents` prop rather than a literal list, so assert
       // the route builds that prop from the matrix.
-      expect(src).toContain('agents.map')
+      expect(src).toContain('items={agents}')
       const route = read(SOCIALS_HUB_ROUTE)
       expect(route).toContain('automationClients()')
       expect(route).toContain('`/automate/${automationSlug(client)}`')
     })
 
-    it('the socials hub carries the onward row', () => {
-      const src = read(SOCIALS_HUB)
-      for (const href of ['/automate', '/docs/mcp', '/docs/skills', '/pricing']) {
-        expect(src).toContain(`href="${href}"`)
-      }
+    // The onward row's docs and pricing links were the footer's, a few pixels
+    // lower, and went with it (2026-10-09). The edge that matters is the one up
+    // to the cluster head, which the agent card's "All AI apps" carries.
+    it('the socials pages link up to /automate from the agent card', () => {
+      expect(read(AGENT_CARD)).toContain('href="/automate"')
+      expect(read(SOCIALS_HUB)).toContain('<AgentLinksCard')
+      expect(read(SOCIALS_TEMPLATE)).toContain('<AgentLinksCard')
     })
 
     // The hub no longer shows per-platform limits (the platform pages do), so

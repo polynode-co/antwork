@@ -231,12 +231,5 @@ export const HUB = {
     headline: { en: 'Your next week of posts is one message away.', es: 'Tu próxima semana de posts está a un mensaje.' },
     sub: { en: 'Connect your accounts, tell your AI what is coming up, approve the week.', es: 'Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana.' },
   },
-  scheduleFrom: { en: 'Schedule from', es: 'Programa desde' },
-  keepGoing: { en: 'Keep going', es: 'Sigue' },
-  onward: {
-    automate: { en: 'Automate with AI', es: 'Automatiza con IA' },
-    docs: { en: 'MCP server docs', es: 'Documentación del servidor MCP' },
-    skills: { en: 'Agent skills', es: 'Skills para agentes' },
-    pricing: { en: 'Pricing', es: 'Precios' },
-  },
+  scheduleFrom: { en: 'Schedule from your AI', es: 'Programa desde tu IA' },
 }

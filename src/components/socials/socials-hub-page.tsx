@@ -11,6 +11,7 @@ import { SOCIAL_COMMON, fill, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
 import { FaqAccordion } from '@/components/marketing/faq-section'
+import { AgentLinksCard, type AgentLink } from './agent-links-card'
 
 /**
  * The `/socials` hub, as designed in antwork.pen ("Page - Socials (hub) v3").
@@ -21,11 +22,7 @@ import { FaqAccordion } from '@/components/marketing/faq-section'
  * A server component, like the platform template it borrows its pieces from.
  */
 
-export interface HubAgent {
-  client: string
-  name: string
-  href: string
-}
+export type HubAgent = AgentLink
 
 interface SocialsHubPageProps {
   locale: string
@@ -210,26 +207,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
       </section>
 
 
-      {/* Onward: the agents that drive these platforms, and the rest of the site */}
-      <section className="px-[18px] md:px-10 lg:px-20 py-10 border-b border-rule">
-        <div className="mx-auto max-w-[1280px] flex flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="text-[14px] font-semibold">{t(HUB.scheduleFrom)}</span>
-            {agents.map((a) => (
-              <Link key={a.client} href={a.href as never} className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">
-                {a.name}
-              </Link>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="text-[14px] font-semibold">{t(HUB.keepGoing)}</span>
-            <Link href="/automate" className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">{t(HUB.onward.automate)}</Link>
-            <Link href="/docs/mcp" className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">{t(HUB.onward.docs)}</Link>
-            <Link href="/docs/skills" className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">{t(HUB.onward.skills)}</Link>
-            <Link href="/pricing" className="text-[14px] text-ink-soft underline underline-offset-4 hover:text-ink">{t(HUB.onward.pricing)}</Link>
-          </div>
-        </div>
-      </section>
+      <AgentLinksCard title={t(HUB.scheduleFrom)} items={agents} allLabel={t(SOCIAL_COMMON.allApps)} />
 
       <LandingFooter cta={{ title: t(HUB.final.headline), description: t(HUB.final.sub) }} />
     </div>

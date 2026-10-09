@@ -10,7 +10,7 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { SocialPageTemplate } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
 import { HUB } from './socials-hub-content'
-import { getPlatformConfig, getOtherPlatforms } from './platform-data'
+import { getPlatformConfig } from './platform-data'
 import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
 
 /**
@@ -79,7 +79,6 @@ export function SocialRoutePage({
         facts={facts}
         automations={automations}
         tools={tools}
-        otherPlatforms={getOtherPlatforms(slug).map((p) => ({ name: p.name, href: p.href }))}
       />
       <StructuredData
         data={[

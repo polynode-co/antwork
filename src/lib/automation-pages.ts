@@ -2391,6 +2391,7 @@ export interface AutomationClientLink {
   client: McpClientId
   name: string
   href: string
+  logo?: string
 }
 
 /**
@@ -2412,6 +2413,7 @@ export function automationClientsForPlatform(platform: string): AutomationClient
     return {
       client: pair.client,
       name: meta.name,
+      logo: meta.logo,
       href: hasAutomationLeafPage(pair.client, platform)
         ? `/automate/${automationSlug(pair.client)}/${platform}`
         : `/automate/${automationSlug(pair.client)}`,

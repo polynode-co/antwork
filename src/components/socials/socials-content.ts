@@ -983,8 +983,8 @@ export const SOCIAL_COMMON = {
   },
   seePricing: { en: 'See pricing', es: 'Ver precios' },
   faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },
-  alsoOn: { en: 'Also schedule on', es: 'Programa también en' },
-  worksFrom: { en: 'Works from', es: 'Funciona desde' },
+  scheduleFromAi: { en: 'Schedule {platform} from your AI', es: 'Programa {platform} desde tu IA' },
+  allApps: { en: 'All AI apps', es: 'Todas las apps de IA' },
   source: { en: 'Source', es: 'Fuente' },
   postTo: { en: 'Post to', es: 'Publicar en' },
 }
