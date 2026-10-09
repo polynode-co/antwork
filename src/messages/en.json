@@ -8544,5 +8544,69 @@
         "description": "One workspace per brand or client, each with its own accounts, voice and calendar."
       }
     }
+  },
+  "home": {
+    "title": "Home",
+    "newPost": "New post",
+    "morning": "Good morning{hasName, select, yes {, {name}} other {}}.",
+    "afternoon": "Good afternoon{hasName, select, yes {, {name}} other {}}.",
+    "evening": "Good evening{hasName, select, yes {, {name}} other {}}.",
+    "summary": "{needs, plural, =0 {Nothing needs you right now.} one {1 thing needs you.} other {# things need you.}} {today, plural, =0 {Nothing goes out today.} one {1 post goes out today.} other {# posts go out today.}}",
+    "needs": {
+      "title": "Needs you",
+      "ordered": "Most urgent first",
+      "allClear": "Nothing needs you. Every account can publish and something is queued.",
+      "failed": {
+        "title": "{count, plural, one {# post failed} other {# posts failed}}",
+        "detail": "{count, plural, one {It did not go out.} other {They did not go out.}} See why, then retry or edit.",
+        "cta": "Review"
+      },
+      "reconnect": {
+        "title": "{count, plural, one {# account can't publish} other {# accounts can't publish}}",
+        "detail": "{names} {count, plural, one {needs} other {need}} reconnecting. Posts to {count, plural, one {it} other {them}} fail until then.",
+        "cta": "Reconnect"
+      },
+      "expiring": {
+        "title": "{known, select, yes {{count, plural, one {# account disconnects in {days, plural, one {# day} other {# days}}} other {# accounts disconnect, the first in {days, plural, one {# day} other {# days}}}}} other {{count, plural, one {# account disconnects soon} other {# accounts disconnect soon}}}}",
+        "detail": "{names}. Reconnect before then so scheduled posts keep going out.",
+        "cta": "Reconnect"
+      },
+      "emptyWeek": {
+        "title": "Nothing scheduled for the next 7 days",
+        "detail": "Your accounts go quiet unless something is queued.",
+        "cta": "Plan posts"
+      },
+      "staleDrafts": {
+        "title": "{count, plural, one {# draft waiting} other {# drafts waiting}}",
+        "detail": "The oldest is {days} days old. Schedule it or clear it out.",
+        "cta": "Review drafts"
+      }
+    },
+    "upNext": {
+      "title": "Up next",
+      "calendar": "Calendar",
+      "empty": "Nothing scheduled yet.",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "untitled": "Untitled post"
+    },
+    "accounts": {
+      "title": "Accounts",
+      "connections": "Connections",
+      "col": {
+        "account": "Account",
+        "lastPost": "Last post",
+        "reach": "Reach · 30 days",
+        "status": "Status"
+      },
+      "state": {
+        "cannotPublish": "Can't publish",
+        "failed": "Failed post",
+        "expiring": "{known, select, yes {Disconnects in {days, plural, one {# day} other {# days}}} other {Disconnects soon}}",
+        "quiet": "Quiet for {days} days",
+        "never": "No posts yet",
+        "healthy": "Healthy"
+      }
+    }
   }
 }

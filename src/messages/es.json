@@ -8544,5 +8544,69 @@
         "description": "Un espacio por marca o cliente, cada uno con sus cuentas, su voz y su calendario."
       }
     }
+  },
+  "home": {
+    "title": "Inicio",
+    "newPost": "Nuevo post",
+    "morning": "Buenos días{hasName, select, yes {, {name}} other {}}.",
+    "afternoon": "Buenas tardes{hasName, select, yes {, {name}} other {}}.",
+    "evening": "Buenas noches{hasName, select, yes {, {name}} other {}}.",
+    "summary": "{needs, plural, =0 {Nada requiere tu atención ahora.} one {1 cosa requiere tu atención.} other {# cosas requieren tu atención.}} {today, plural, =0 {Hoy no sale nada.} one {Hoy sale 1 post.} other {Hoy salen # posts.}}",
+    "needs": {
+      "title": "Requiere tu atención",
+      "ordered": "Lo más urgente primero",
+      "allClear": "Nada requiere tu atención. Todas las cuentas pueden publicar y hay algo en cola.",
+      "failed": {
+        "title": "{count, plural, one {# post falló} other {# posts fallaron}}",
+        "detail": "{count, plural, one {No se publicó.} other {No se publicaron.}} Mira por qué y reinténtalo o edítalo.",
+        "cta": "Revisar"
+      },
+      "reconnect": {
+        "title": "{count, plural, one {# cuenta no puede publicar} other {# cuentas no pueden publicar}}",
+        "detail": "{names} {count, plural, one {necesita} other {necesitan}} reconectarse. Hasta entonces, los posts fallarán.",
+        "cta": "Reconectar"
+      },
+      "expiring": {
+        "title": "{known, select, yes {{count, plural, one {# cuenta se desconecta en {days, plural, one {# día} other {# días}}} other {# cuentas se desconectan, la primera en {days, plural, one {# día} other {# días}}}}} other {{count, plural, one {# cuenta se desconecta pronto} other {# cuentas se desconectan pronto}}}}",
+        "detail": "{names}. Reconecta antes para que los posts programados sigan saliendo.",
+        "cta": "Reconectar"
+      },
+      "emptyWeek": {
+        "title": "Nada programado para los próximos 7 días",
+        "detail": "Tus cuentas se quedan en silencio si no hay nada en cola.",
+        "cta": "Planificar posts"
+      },
+      "staleDrafts": {
+        "title": "{count, plural, one {# borrador esperando} other {# borradores esperando}}",
+        "detail": "El más antiguo tiene {days} días. Prográmalo o bórralo.",
+        "cta": "Revisar borradores"
+      }
+    },
+    "upNext": {
+      "title": "Próximamente",
+      "calendar": "Calendario",
+      "empty": "Aún no hay nada programado.",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "untitled": "Post sin título"
+    },
+    "accounts": {
+      "title": "Cuentas",
+      "connections": "Conexiones",
+      "col": {
+        "account": "Cuenta",
+        "lastPost": "Último post",
+        "reach": "Alcance · 30 días",
+        "status": "Estado"
+      },
+      "state": {
+        "cannotPublish": "No puede publicar",
+        "failed": "Post fallido",
+        "expiring": "{known, select, yes {Se desconecta en {days, plural, one {# día} other {# días}}} other {Se desconecta pronto}}",
+        "quiet": "Sin publicar hace {days} días",
+        "never": "Sin posts aún",
+        "healthy": "Correcta"
+      }
+    }
   }
 }

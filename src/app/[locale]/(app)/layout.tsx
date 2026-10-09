@@ -16,7 +16,9 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   // workspace provisioning, home redirect.
   const isSelectPage = pathname?.includes('/socials/') && pathname?.includes('/select')
   const isWorkspaceNew = pathname?.includes('/workspace/new')
-  const isHome = pathname === '/home' || pathname?.endsWith('/home') || false
+  // The /home redirect, not the workspace's own Home page at /workspace/:id/home.
+  const isHome =
+    (pathname === '/home' || pathname?.endsWith('/home') || false) && !pathname?.includes('/workspace/')
   // Connecting an AI is not a gate. New accounts land on Connections, which is
   // the setup surface — there is no separate wizard, checklist or tour any
   // more, so nothing here blocks navigation.

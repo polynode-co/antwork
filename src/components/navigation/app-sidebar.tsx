@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useTranslations } from "next-intl"
 import Image from "next/image"
-import { Calendar, ChartColumn, Check, ChevronsUpDown, FileText, Image as ImageIcon, PenSquare, Plus, Settings, Share2 } from 'lucide-react'
+import { Calendar, ChartColumn, Check, ChevronsUpDown, FileText, House, Image as ImageIcon, PenSquare, Plus, Settings, Share2 } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -392,6 +392,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // until it is done — and Analytics still trails, because it only reports what
   // the others produced.
   const inspectorItems: NavItem[] = [
+    { key: "home", labelKey: "home", href: `/workspace/${wsId}/home`, match: "/home", icon: House, group: "create" },
     { key: "compose", labelKey: "compose", href: `/workspace/${wsId}/compose`, match: "/compose", icon: PenSquare, group: "create" },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar, group: "create" },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText, group: "create" },
