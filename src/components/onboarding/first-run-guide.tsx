@@ -9,6 +9,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
+import { Anty } from '@/components/brand/anty'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
@@ -158,6 +159,7 @@ export function FirstRunEmptyState({
   return (
     <AppEmptyState
       icon={STEP_ICON[step]}
+      art={<Anty pose="carrying" height={120} />}
       title={t(`surfaces.${surface}`)}
       description={t(`steps.${step}`)}
       action={

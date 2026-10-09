@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import {
   CalendarX2,
-  CircleCheck,
   FileClock,
   PenSquare,
   PlugZap,
@@ -30,6 +29,7 @@ import {
 import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
 import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/insights-panels'
 import { ActivationStrip } from '@/components/home/activation-strip'
+import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
 import type { SocialAccount } from '@/types/database'
 
@@ -97,11 +97,14 @@ export default function WorkspaceHomePage() {
 
       <div className="flex-1 min-h-0 overflow-auto">
         <div className="mx-auto w-full max-w-[1180px] px-4 sm:px-8 py-7 flex flex-col gap-7">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="font-sans text-[24px] font-bold tracking-[-0.01em] text-ink">{greeting}</h2>
-            <p className="font-sans text-[14px] text-ink-soft">
-              {t('summary', { needs: needs.length, today })}
-            </p>
+          <div className="flex items-center gap-4">
+            <Anty pose="hello" height={64} />
+            <div className="flex flex-col gap-1.5">
+              <h2 className="font-sans text-[24px] font-bold tracking-[-0.01em] text-ink">{greeting}</h2>
+              <p className="font-sans text-[14px] text-ink-soft">
+                {t('summary', { needs: needs.length, today })}
+              </p>
+            </div>
           </div>
 
           <ActivationStrip accountCount={socialAccounts.length} />
@@ -159,8 +162,8 @@ function NeedsPanel({ needs, base }: { needs: Need[]; base: string }) {
       </div>
 
       {needs.length === 0 ? (
-        <div className="flex items-center gap-3 px-[18px] py-6">
-          <CircleCheck className="w-5 h-5 text-ok shrink-0" aria-hidden />
+        <div className="flex items-center gap-4 px-[18px] py-5">
+          <Anty pose="cheer" height={72} />
           <p className="font-sans text-[14px] text-ink-soft">{t('allClear')}</p>
         </div>
       ) : (

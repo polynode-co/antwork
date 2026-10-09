@@ -238,12 +238,15 @@ export function StatusChip({
  */
 export function AppEmptyState({
   icon,
+  art,
   title,
   description,
   action,
   className,
 }: {
   icon: LucideIcon
+  /** Takes the icon tile's place, for the empty states that get the mascot. */
+  art?: React.ReactNode
   title: string
   description?: string
   action?: React.ReactNode
@@ -256,7 +259,7 @@ export function AppEmptyState({
         className
       )}
     >
-      <IconTile icon={icon} />
+      {art ?? <IconTile icon={icon} />}
       <h3 className="font-sans text-[15px] font-semibold text-ink">{title}</h3>
       {description && (
         <p className="font-sans text-[13px] leading-[1.55] text-ink-muted max-w-sm">
