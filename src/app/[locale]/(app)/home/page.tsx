@@ -17,7 +17,7 @@ import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-int
  * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
  */
 /** Workspace pages `/home?to=` may forward to. */
-const HOME_TARGETS = ['api-keys', 'posts'] as const;
+const HOME_TARGETS = ['api-keys', 'connections', 'posts'] as const;
 
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
@@ -197,13 +197,12 @@ function HomeRedirectContent() {
           sessionStorage.removeItem(`onboarding_loop_detected_${user.uid}`);
         }
 
-        // Connections is where a workspace opens, for every account rather than
-        // just unfinished ones. It is the first item in the nav and the page
-        // that answers "is this thing working" — which AIs are attached, which
-        // accounts can publish, whether anything is unhealthy. Analytics used
-        // to hold this slot and was the wrong choice for it: on a young account
-        // every number there is a dash, and on an established one it is a place
-        // you go to look something up rather than the room you walk into.
+        // Home is where a workspace opens (since 2026-10-09): what needs the
+        // user, what goes out next, and the activation strip until setup is
+        // done. Connections held this slot before, and still gets the visits
+        // that are about it: an OAuth result or a `?connect=` intent to finish,
+        // and an account that has not answered the onboarding questionnaire,
+        // which lives there.
         //
         // No gate either way. The sidebar works, and a deep link to any page
         // still resolves — this only decides where a bare /home ends up.
@@ -226,7 +225,12 @@ function HomeRedirectContent() {
           router.replace(`/workspace/${targetWorkspace.id}/${to}`);
           return;
         }
-        router.replace(`/workspace/${targetWorkspace.id}/connections${query ? `?${query}` : ''}`);
+        const needsConnections = Boolean(query) || !userProfile?.onboardingCompletedAt;
+        router.replace(
+          needsConnections
+            ? `/workspace/${targetWorkspace.id}/connections${query ? `?${query}` : ''}`
+            : `/workspace/${targetWorkspace.id}/home`
+        );
       } else {
         // Recovery: workspaces.length > 0 was true above, so this branch should
         // only fire if every workspace failed to resolve (e.g. transient error).

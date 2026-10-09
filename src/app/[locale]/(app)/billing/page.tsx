@@ -17,12 +17,12 @@ import { useTranslations } from 'next-intl';
  * billing -> pricing -> login -> home and no way to see a plan. One prd user
  * ran that loop three times in 90 seconds on 2026-09-14 before giving up.
  *
- * `/home` is redirect-only and lands on `/workspace/<id>/connections`, which
- * is where the account count and the per-account price strip actually live —
+ * `/home?to=connections` lands on `/workspace/<id>/connections` (a bare
+ * `/home` opens the workspace Home since 2026-10-09), which is where the account count and the per-account price strip actually live —
  * under usage billing that page IS the billing surface for anyone inside the
  * free allowance, because there is no subscription to manage yet.
  */
-const BILLING_FALLBACK = '/home';
+const BILLING_FALLBACK = '/home?to=connections';
 
 export default function BillingPage() {
   const router = useRouter();
