@@ -12,7 +12,6 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
 import { StepCard, StepPill } from '@/components/connections/step-card'
 import { SetupStatus } from '@/components/connections/setup-status'
-import { ActivationChecklist, useActivationChecklist } from '@/components/connections/activation-checklist'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
 import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
@@ -155,10 +154,6 @@ export default function ConnectionsPage() {
   // question, and a step you have answered is a step that is done. Only silence
   // leaves it open.
   const aiSettled = aiConnected || aiOptedOut
-
-  // The five-step version of the status card. It stands in for SetupStatus
-  // until the workspace has a published post with numbers, or the user hides it.
-  const checklist = useActivationChecklist({ aiSettled, accountCount: socialAccounts.length })
 
   // Read here rather than threaded through the accounts step: the badge above
   // the step needs it too, and both want the same number.
@@ -362,19 +357,13 @@ export default function ConnectionsPage() {
             <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
               {t('subtitle')}
             </p>
-            {checklist.visible && checklist.progress ? (
-              <ActivationChecklist
-                progress={checklist.progress}
-                aiOptedOut={aiOptedOut}
-                onDismiss={checklist.dismiss}
-              />
-            ) : (
-              <SetupStatus
-                aiConnected={aiConnected}
-                aiOptedOut={aiOptedOut}
-                accountCount={socialAccounts.length}
-              />
-            )}
+            {/* The five-step activation checklist lives on Home; this page
+                only reports the two things it owns. */}
+            <SetupStatus
+              aiConnected={aiConnected}
+              aiOptedOut={aiOptedOut}
+              accountCount={socialAccounts.length}
+            />
           </div>
 
           <StepCard

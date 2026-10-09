@@ -29,6 +29,7 @@ import {
 } from '@/lib/home/overview'
 import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
 import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/insights-panels'
+import { ActivationStrip } from '@/components/home/activation-strip'
 import { cn } from '@/lib/utils'
 import type { SocialAccount } from '@/types/database'
 
@@ -102,6 +103,8 @@ export default function WorkspaceHomePage() {
               {t('summary', { needs: needs.length, today })}
             </p>
           </div>
+
+          <ActivationStrip accountCount={socialAccounts.length} />
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-stretch">
             <NeedsPanel needs={needs} base={base} />
