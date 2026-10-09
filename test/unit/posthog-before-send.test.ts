@@ -66,6 +66,11 @@ describe('createBeforeSend', () => {
     expect(beforeSend(exception([{ type: 'DOMException', value }]))).toBeNull()
   })
 
+  it("drops the SDK's own request timeout, an Error named AbortError", () => {
+    const value = 'PostHog request timed out after 3000ms'
+    expect(beforeSend(exception([{ type: 'AbortError', value }]))).toBeNull()
+  })
+
   it('drops the injected browser-extension rejection by value substring', () => {
     const value =
       'Non-Error promise rejection captured with value: Object Not Found Matching Id:10, MethodName:update, ParamCount:4'

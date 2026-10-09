@@ -100,7 +100,16 @@ export function createBeforeSend(appEnv: string) {
       // type match would miss it. The message is constant and carries no id, so
       // the fingerprint stays stable. Same treatment as "Script error." and
       // ChunkLoadError above.
-      const isAborted = list.some((e) => (e?.value ?? '').startsWith('AbortError'))
+      //
+      // The type match catches the other shape: an Error *named* AbortError,
+      // whose value is only the message. posthog-js raises one when its own
+      // request outlives the SDK deadline ("PostHog request timed out after
+      // 3000ms", first seen 2026-10-09 on a tab left open for five hours).
+      // Nothing of ours is in that request, and isNetworkFailure treats the
+      // name the same way.
+      const isAborted = list.some(
+        (e) => e?.type === 'AbortError' || (e?.value ?? '').startsWith('AbortError')
+      )
       if (isAborted) return null
 
       // Drop the injected browser-extension rejection. A content script the
