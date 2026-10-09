@@ -20,25 +20,31 @@ const DEEPLINK = claude?.kind === 'deeplink-copy' ? claude.deeplinkUrl : 'https:
  * come back and add the connector. The connector's own OAuth step signs them
  * up, so the detour bought nothing.
  *
- * On a phone it scrolls to the steps instead: the Claude app cannot add a
- * custom connector, and the dialog link can open the app rather than the
- * browser. The steps carry the "add it in claude.ai in your browser" tip.
+ * On a phone it only copies the URL: the Claude app cannot add a custom
+ * connector, and the dialog link can open the app rather than the browser.
+ * The hero's connect card says to do it once in claude.ai in the browser.
  */
-export function ConnectClaudeCta({ label, copiedLabel, surface }: { label: string; copiedLabel: string; surface: string }) {
+export function ConnectClaudeCta({
+  label,
+  copiedLabel,
+  surface,
+  size = 'md',
+}: {
+  label: string
+  copiedLabel: string
+  surface: string
+  size?: 'sm' | 'md'
+}) {
   const [copied, setCopied] = useState(false)
 
   const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const phone = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
     trackEvent(EVENTS.AI_CONNECT_ATTEMPTED, {
       client_id: 'claude-desktop',
-      method: phone ? 'steps' : 'deeplink-copy',
+      method: phone ? 'copy' : 'deeplink-copy',
       surface,
     })
-    if (phone) {
-      e.preventDefault()
-      document.getElementById('connect')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
+    if (phone) e.preventDefault()
     navigator.clipboard
       ?.writeText(ANTWORK_MCP_URL)
       .then(() => {
@@ -54,7 +60,7 @@ export function ConnectClaudeCta({ label, copiedLabel, surface }: { label: strin
   // to the new tab knows what to paste. A line under the button would collide
   // with the free-tier note there.
   return (
-    <a href={DEEPLINK} target="_blank" rel="noopener noreferrer" onClick={onClick} className={raisedButtonClass('primary', 'md')}>
+    <a href={DEEPLINK} target="_blank" rel="noopener noreferrer" onClick={onClick} className={raisedButtonClass('primary', size, 'self-start')}>
       {copied ? copiedLabel : label}
       {copied ? (
         <Check aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />

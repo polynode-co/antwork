@@ -27,7 +27,7 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { AutomateHero, ContextBar, GUTTER, InstallBlock, Mark } from '@/components/automate/automate-chrome'
 import { CopyButton } from '@/components/docs/copy-button'
 import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
-import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
+import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
@@ -182,12 +182,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           href: c.installKind === 'deeplink' && c.deeplinkUrl ? c.deeplinkUrl : '#connect',
           label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
           secondary: { href: '#platforms', label: t.pickPlatform },
-          action:
-            client === 'claude-desktop' ? (
-              <ConnectClaudeCta label={t.connect(c.name)} copiedLabel={t.urlCopied} surface="automate_hub" />
-            ) : undefined,
+          hidePrimary: isHeroConnectClient(client),
         }}
-        install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
+        install={
+          isHeroConnectClient(client) ? (
+            <HeroConnect client={client} locale={l} surface="automate_hub" />
+          ) : c.installKind === 'command' ? (
+            <InstallBlock facts={c} labels={t} />
+          ) : undefined
+        }
         aside={
           isTerminalClient(client) ? (
             <TerminalProof
@@ -839,7 +842,6 @@ const LABELS = {
     yourAccounts: 'your accounts',
     copy: 'Copy',
     copied: 'Copied',
-    urlCopied: 'URL copied, paste it in Claude',
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
         ? 'On your phone? Add the connector once in claude.ai in your browser, not in the Claude app. After that it is there in the Claude app too.'
@@ -1040,7 +1042,6 @@ const LABELS = {
     yourAccounts: 'tus cuentas',
     copy: 'Copiar',
     copied: 'Copiado',
-    urlCopied: 'URL copiada, pégala en Claude',
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
         ? '¿Desde el móvil? Añade el conector una vez en claude.ai desde el navegador, no en la app de Claude. Después también está en la app de Claude.'

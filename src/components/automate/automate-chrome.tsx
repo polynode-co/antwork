@@ -175,6 +175,8 @@ export function AutomateHero({
     secondary?: { href: string; label: string }
     /** Replaces the primary link, for an action that needs the browser (Connect Claude). */
     action?: React.ReactNode
+    /** No primary button: the `install` card above already holds the action. */
+    hidePrimary?: boolean
   }
   /**
    * The install itself (a command, a value or a one-click button), in the
@@ -220,7 +222,7 @@ export function AutomateHero({
           {install && <div className="w-full max-w-[560px]">{install}</div>}
           {cta && (
             <div className="flex flex-wrap items-center gap-3">
-              {cta.action ?? (
+              {cta.hidePrimary ? null : cta.action ?? (
                 <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
                   {cta.label}
                   <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
