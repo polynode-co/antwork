@@ -7524,27 +7524,31 @@
         "free": "free",
         "priceEyebrow": "Your price",
         "perMonth": "/month",
-        "formulaFree": "{free} accounts free",
         "formulaPaid": "{count} × ${price}",
         "formulaTotal": "${total} / month",
-        "cta": "Start with {free} free accounts",
+        "cta": "Start free",
         "decrease": "One account fewer",
         "increase": "One account more",
         "more": "+{count, number} more",
         "features": {
           "posts": {
             "title": "Unlimited posts",
-            "sub": "on every account you add"
+            "sub": "on every account"
           },
-          "workspaces": {
-            "title": "Unlimited workspaces",
-            "sub": "one per brand or client"
+          "ai": {
+            "title": "From your AI",
+            "sub": "Claude, ChatGPT, Cursor…"
           },
-          "platforms": {
-            "title": "Every platform",
-            "sub": "and every new MCP tool"
+          "leave": {
+            "title": "Leave anytime",
+            "sub": "the bill drops that day"
           }
-        }
+        },
+        "unit": "{count, plural, one {account} other {accounts}}",
+        "hint": "One account is one profile: a LinkedIn page, an X handle, an Instagram. {free} are free, for good.",
+        "total": "Total",
+        "freeNote": "{count, plural, one {This account is} other {Both accounts are}} on us. No card, no clock.",
+        "reassure": "No card. Takes about a minute."
       },
       "priceList": {
         "eyebrow": "The entire price list",

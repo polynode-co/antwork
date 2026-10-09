@@ -157,8 +157,8 @@ describe('pricing copy ships in both locales', () => {
       priceList: Record<string, unknown>
     }
     for (const key of [
-      'label', 'free', 'priceEyebrow', 'perMonth',
-      'formulaFree', 'formulaPaid', 'formulaTotal', 'cta', 'decrease', 'increase',
+      'label', 'unit', 'hint', 'free', 'priceEyebrow', 'perMonth',
+      'formulaPaid', 'formulaTotal', 'total', 'freeNote', 'cta', 'reassure', 'decrease', 'increase',
     ]) {
       expect(page.calculator[key]).toBeTruthy()
     }
@@ -174,16 +174,16 @@ describe('pricing copy ships in both locales', () => {
     // reads. The calculator states the arithmetic in full, so every operand
     // in it is a placeholder and none may be hardcoded.
     const page = locales[locale as 'en' | 'es'].pricingPage as {
-      calculator: { formulaFree: string; formulaPaid: string; formulaTotal: string; cta: string }
+      calculator: { hint: string; formulaPaid: string; formulaTotal: string; freeNote: string }
       priceList: { accounts: string; note: string }
       closing: { sub: string }
       trust: string
     }
-    expect(page.calculator.formulaFree).toContain('{free}')
+    expect(page.calculator.hint).toContain('{free}')
     expect(page.calculator.formulaPaid).toContain('{count')
     expect(page.calculator.formulaPaid).toContain('{price')
     expect(page.calculator.formulaTotal).toContain('{total')
-    expect(page.calculator.cta).toContain('{free}')
+    expect(page.calculator.freeNote).toContain('{count')
     expect(page.priceList.accounts).toContain('{count')
     expect(page.priceList.note).toContain('{price')
     expect(page.trust).toContain('{free}')

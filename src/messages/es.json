@@ -7524,27 +7524,31 @@
         "free": "gratis",
         "priceEyebrow": "Tu precio",
         "perMonth": "/mes",
-        "formulaFree": "{free} cuentas gratis",
         "formulaPaid": "{count} × ${price}",
         "formulaTotal": "${total} / mes",
-        "cta": "Empieza con {free} cuentas gratis",
+        "cta": "Empieza gratis",
         "decrease": "Una cuenta menos",
         "increase": "Una cuenta más",
         "more": "+{count, number} más",
         "features": {
           "posts": {
             "title": "Publicaciones ilimitadas",
-            "sub": "en cada cuenta que añadas"
+            "sub": "en cada cuenta"
           },
-          "workspaces": {
-            "title": "Espacios ilimitados",
-            "sub": "uno por marca o cliente"
+          "ai": {
+            "title": "Desde tu IA",
+            "sub": "Claude, ChatGPT, Cursor…"
           },
-          "platforms": {
-            "title": "Todas las plataformas",
-            "sub": "y cada nueva herramienta MCP"
+          "leave": {
+            "title": "Vete cuando quieras",
+            "sub": "la factura baja ese mismo día"
           }
-        }
+        },
+        "unit": "{count, plural, one {cuenta} other {cuentas}}",
+        "hint": "Una cuenta es un perfil: una página de LinkedIn, un usuario de X, un Instagram. {free} son gratis, para siempre.",
+        "total": "Total",
+        "freeNote": "{count, plural, one {Esta cuenta es} other {Las dos cuentas son}} gratis. Sin tarjeta, sin fecha límite.",
+        "reassure": "Sin tarjeta. Tardas un minuto."
       },
       "priceList": {
         "eyebrow": "La lista de precios completa",

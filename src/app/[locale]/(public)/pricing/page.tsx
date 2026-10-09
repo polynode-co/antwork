@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
-import { PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
+import { PriceList, PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
@@ -92,8 +92,9 @@ export default function PricingPage() {
           </p>
         </section>
 
-        <section className={`${GUTTER} pb-[22px]`}>
+        <section className={`${GUTTER} pb-[22px] flex flex-col gap-10`}>
           <PricingCalculator labels={calculatorLabels} />
+          <PriceList labels={calculatorLabels} />
         </section>
 
         {/* Where an account is driven from and where it posts. On a per-account
