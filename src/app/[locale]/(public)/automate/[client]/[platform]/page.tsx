@@ -164,6 +164,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const groups = platformAngle.promptGroups
   const steps = clientAngle.guideSteps ?? clientAngle.steps
+  // The cards fit four to a row. ChatGPT's setup is five steps (Developer
+  // mode first), so on this page the URL step absorbs the one after it. The
+  // source steps stay as they are: the install modal and the hub's video
+  // chapters read them too.
+  const cardSteps = steps.length > 4 ? mergeAfterUrlStep(steps, t.mergedUrlTitle) : steps
   const related = relatedLeaves(client, platform, l)
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
 
@@ -259,11 +264,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       <Band2
         id="connect"
         eyebrow={t.setupEyebrow}
-        title={t.setupTitle(c.name, p.displayName, steps.length)}
+        title={t.setupTitle(c.name, p.displayName, cardSteps.length)}
         sub={t.setupSub(client, c.name, clientAngle.prerequisite)}
       >
-        <ol className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', steps.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
-          {steps.map((step, i) => (
+        <ol className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', cardSteps.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
+          {cardSteps.map((step, i) => (
             <li
               key={step.title}
               className="flex flex-col gap-3 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]"
@@ -273,7 +278,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                   {i + 1}
                 </span>
                 <span className="ml-auto font-mono text-[10.5px] tracking-[0.06em] uppercase text-ink-muted">
-                  {t.stepLabel(i + 1, steps.length)}
+                  {t.stepLabel(i + 1, cardSteps.length)}
                 </span>
               </div>
               <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{step.title}</span>
@@ -289,7 +294,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                   <CopyButton value={ANTWORK_MCP_URL} label={t.copy} copiedLabel={t.copied} />
                 </span>
               ) : null}
-              {i === steps.length - 1 && groups ? (
+              {i === cardSteps.length - 1 && groups ? (
                 <span className="mt-auto px-3 py-2 bg-band rounded-[4px] font-sans text-[12.5px] italic leading-[19px] text-ink">
                   &ldquo;{groups.create[0]}&rdquo;
                 </span>
@@ -711,6 +716,19 @@ function acceptsRows(
   ]
 }
 
+type SetupStep = { title: string; body: string; copyUrl?: boolean }
+
+/**
+ * Fold the step after the URL step into it: one card that says paste, then
+ * authorize. Leaves the list alone when there is no URL step to fold into.
+ */
+function mergeAfterUrlStep(steps: SetupStep[], title: string): SetupStep[] {
+  const i = steps.findIndex((s) => s.copyUrl)
+  if (i < 0 || i === steps.length - 1) return steps
+  const merged = { title, body: `${steps[i].body} ${steps[i + 1].body}`, copyUrl: true }
+  return [...steps.slice(0, i), merged, ...steps.slice(i + 2)]
+}
+
 /** The sibling leaves: this client on other platforms, then this platform from the other client. */
 function relatedLeaves(client: string, platform: string, l: AutomationLocale) {
   const name = (id: string) => getClientFacts(id as McpClientId).name
@@ -751,6 +769,7 @@ const LABELS = {
         .filter(Boolean)
         .join(' '),
     stepLabel: (i: number, n: number) => `Step ${i} of ${n}`,
+    mergedUrlTitle: 'Paste the URL and authorize',
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
     promptsEyebrow: 'What you can ask',
     promptsSub: (c: string) =>
@@ -900,6 +919,7 @@ const LABELS = {
         .filter(Boolean)
         .join(' '),
     stepLabel: (i: number, n: number) => `Paso ${i} de ${n}`,
+    mergedUrlTitle: 'Pega la URL y autoriza',
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
     promptsEyebrow: 'Qué puedes pedir',
     promptsSub: (c: string) =>
