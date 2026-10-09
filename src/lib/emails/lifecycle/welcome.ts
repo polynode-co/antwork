@@ -33,16 +33,21 @@ const { ink, inkSoft, rule, ruleStrong } = surfaceColors
 const SANS =
   "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 
-/** The eight clients the site has an `/automate/<slug>` page for. */
-const CLIENTS: Array<{ slug: string; label: string }> = [
-  { slug: 'claude-code', label: 'Claude Code' },
-  { slug: 'claude-desktop', label: 'Claude Desktop' },
-  { slug: 'cursor', label: 'Cursor' },
-  { slug: 'windsurf', label: 'Windsurf' },
-  { slug: 'vscode', label: 'VS Code' },
-  { slug: 'chatgpt', label: 'ChatGPT' },
-  { slug: 'gemini-cli', label: 'Gemini CLI' },
-  { slug: 'openclaw', label: 'OpenClaw' },
+/**
+ * The clients the email offers, each with the logo the install picker uses.
+ * Logos are PNGs because Gmail and Outlook drop SVG. `href` defaults to the
+ * client's `/automate/<slug>` page; Codex has none, so it goes to Connections,
+ * whose install picker carries the Codex command.
+ */
+const CLIENTS: Array<{ slug: string; label: string; logo: string; height?: number; href?: 'home' }> = [
+  { slug: 'claude-code', label: 'Claude Code', logo: '/claude-code-bot-icon.png', height: 16 },
+  { slug: 'claude-desktop', label: 'Claude Desktop', logo: '/claude-logo.png' },
+  { slug: 'chatgpt', label: 'ChatGPT', logo: '/mcp-clients/chatgpt-logo.png' },
+  { slug: 'codex', label: 'Codex', logo: '/mcp-clients/codex-logo.png', href: 'home' },
+  { slug: 'cursor', label: 'Cursor', logo: '/cursor-logo.png' },
+  { slug: 'vscode', label: 'VS Code', logo: '/vscode-logo.png' },
+  { slug: 'gemini-cli', label: 'Gemini CLI', logo: '/mcp-clients/gemini-logo.png' },
+  { slug: 'openclaw', label: 'OpenClaw', logo: '/openclaw-logo.png' },
 ]
 
 interface WelcomeCopy {
@@ -149,22 +154,31 @@ function stepsPanel(steps: readonly string[], label: string): string {
   )
 }
 
-/** The client row, wrapping on narrow screens because it is inline text. */
+/** One row per client: logo, then name, the whole row a link. */
 function clientLinks(locale: 'en' | 'es'): string {
   const prefix =
     locale === 'es' ? 'https://antwork.io/es/automate' : 'https://antwork.io/automate'
-  const links = CLIENTS.map((client) => {
+  const rows = CLIENTS.map((client, index) => {
     // `utm_content` is the client slug, so this also answers which AI tool
-    // people actually reach for — the one thing the eight links can tell us
-    // that a single button could not.
+    // people actually reach for — the one thing the list can tell us that a
+    // single button could not.
     const href = escapeHtml(
-      withUtm(`${prefix}/${client.slug}`, { campaign: 'welcome', content: client.slug })
+      client.href === 'home'
+        ? homeHref(client.slug)
+        : withUtm(`${prefix}/${client.slug}`, { campaign: 'welcome', content: client.slug })
     )
-    return `<a href="${href}" style="font-family:${SANS};font-size:13px;font-weight:500;color:${ink};text-decoration:none;border-bottom:1px solid ${ruleStrong};white-space:nowrap;">${client.label}</a>`
-  }).join(
-    `<span style="font-family:${SANS};font-size:13px;color:${rule};padding:0 8px;">·</span>`
-  )
-  return `<p style="margin:0;line-height:2.1;">${links}</p>`
+    const border = index === CLIENTS.length - 1 ? '' : `border-bottom:1px solid ${rule};`
+    const cell = `padding:10px 0;${border}`
+    const h = client.height ?? 20
+    return `<tr>
+    <td width="32" valign="middle" style="${cell}"><a href="${href}" style="text-decoration:none;"><img src="https://antwork.io${client.logo}" alt="" width="20" height="${h}" style="display:block;width:20px;height:${h}px;border:0;" /></a></td>
+    <td valign="middle" style="${cell}"><a href="${href}" style="font-family:${SANS};font-size:14px;font-weight:500;color:${ink};text-decoration:none;">${client.label}</a></td>
+    <td width="20" align="right" valign="middle" style="${cell}"><a href="${href}" style="font-family:${SANS};font-size:14px;color:${inkSoft};text-decoration:none;">&rarr;</a></td>
+  </tr>`
+  }).join('\n')
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid ${ruleStrong};border-bottom:1px solid ${ruleStrong};">
+  ${rows}
+</table>`
 }
 
 /**
