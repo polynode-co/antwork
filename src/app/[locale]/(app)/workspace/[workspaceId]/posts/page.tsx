@@ -27,6 +27,7 @@ import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
+import { AttentionPanel } from '@/components/posts/tables/attention-panel'
 import { clusterRows } from '@/components/posts/shared/post-groups'
 import {
   getPostOverallStatus,
@@ -146,7 +147,21 @@ export default function PostsPage() {
 
   // Clustered before pagination: a fan-out is ONE entry on the page, so a page
   // boundary cannot cut a campaign in half and show it as two partial ones.
-  const ordered = React.useMemo(() => clusterRows(filtered, now), [filtered, now])
+  // Failed posts are lifted out of the paginated list into the attention
+  // panel, which is never paged: a failure on page 3 is still the first thing
+  // to fix. A campaign with one failed member keeps its healthy members in the
+  // list, re-clustered without it.
+  const failedRows = React.useMemo(
+    () =>
+      filtered
+        .filter((r) => r.platformStatus === 'failed')
+        .sort((a, b) => b.post.scheduledFor.getTime() - a.post.scheduledFor.getTime()),
+    [filtered]
+  )
+  const ordered = React.useMemo(
+    () => clusterRows(filtered.filter((r) => r.platformStatus !== 'failed'), now),
+    [filtered, now]
+  )
 
   const totalPages = Math.max(1, Math.ceil(ordered.length / rowsPerPage))
   const currentPage = Math.min(page, totalPages)
@@ -308,7 +323,7 @@ export default function PostsPage() {
       )}
 
       {/* Rows */}
-      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8">
+      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8">
         {!isLoading && !hasAnyPosts && firstRunStep ? (
           <FirstRunEmptyState surface="posts" step={firstRunStep} />
         ) : !isLoading && !hasAnyPosts ? (
@@ -327,6 +342,18 @@ export default function PostsPage() {
             }
           />
         ) : (
+          <>
+          {!isLoading && (
+            <AttentionPanel
+              rows={failedRows}
+              onRowClick={setPreviewPost}
+              onEditPost={(post) =>
+                router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+              }
+              onReconnect={() => router.push(`/workspace/${workspaceId}/connections`)}
+              onRefresh={refreshPosts}
+            />
+          )}
           <PostsTable
             clusters={pageRows}
             now={now}
@@ -342,21 +369,24 @@ export default function PostsPage() {
             onDeletePost={setPostToDelete}
             onRefresh={refreshPosts}
             empty={
-              <div className="py-14 text-center font-sans text-[13px] text-ink-muted">
-                {t('noMatches')}
-              </div>
+              failedRows.length > 0 ? null : (
+                <div className="py-14 text-center font-sans text-[13px] text-ink-muted">
+                  {t('noMatches')}
+                </div>
+              )
             }
           />
+          </>
         )}
       </div>
 
       {/* Footer */}
-      {hasAnyPosts && !isLoading && ordered.length > 0 && (
+      {hasAnyPosts && !isLoading && ordered.length + failedRows.length > 0 && (
         <footer className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-3.5 bg-band border-t border-[#D8D3C9]">
           <span className="font-sans text-[13px] text-ink-soft">
             {t('pagination.showingOf', {
-              shown: pageRows.length,
-              total: ordered.length,
+              shown: pageRows.length + failedRows.length,
+              total: ordered.length + failedRows.length,
             })}
           </span>
           <div className="flex items-center gap-3">

@@ -3974,7 +3974,13 @@
       "viewOn": "Ver en {platform}",
       "campaignAccounts": "{count} cuentas",
       "campaignTailored": "Adaptado por cuenta",
-      "campaignMixed": "{count} de {total}"
+      "campaignMixed": "{count} de {total}",
+      "performance": "RENDIMIENTO",
+      "setDate": "Poner fecha",
+      "edited": "Editado {when}",
+      "metricViews": "Visualizaciones",
+      "metricLikes": "Me gusta",
+      "metricComments": "Comentarios"
     },
     "schedule": {
       "title": "Programar Publicación",
@@ -4086,19 +4092,36 @@
     "allAccounts": "Todas las cuentas",
     "noMatches": "Ninguna publicación coincide con estos filtros.",
     "groups": {
-      "attention": "REQUIERE ATENCIÓN",
-      "nextUp": "PRÓXIMAS",
-      "later": "MÁS ADELANTE",
-      "drafts": "BORRADORES",
-      "published": "PUBLICADAS",
-      "count": "{count, plural, one {# PUBLICACIÓN} other {# PUBLICACIONES}}",
-      "noDateSet": "SIN FECHA"
+      "attention": "Requiere atención",
+      "nextUp": "Próximas",
+      "later": "Más adelante",
+      "drafts": "Borradores",
+      "published": "Publicadas",
+      "noDateSet": "Sin fecha"
     },
     "relative": {
       "today": "hoy",
       "tomorrow": "mañana",
       "inDays": "en {count} días",
       "overdue": "{count, plural, one {# día de retraso} other {# días de retraso}}"
+    },
+    "attention": {
+      "title": "{count, plural, one {# publicación no se publicó} other {# publicaciones no se publicaron}}",
+      "subtitle": "Vuelve a intentarlo, o abre una para corregirla antes.",
+      "disconnected": "{count, plural, one {{accounts} está desconectada, así que sus publicaciones no pueden salir. Vuelve a conectarla y reinténtalo.} other {{accounts} están desconectadas, así que sus publicaciones no pueden salir. Vuelve a conectarlas y reinténtalo.}}",
+      "retryAll": "Reintentar las {count}",
+      "reconnect": "{count, plural, one {Reconectar cuenta} other {Reconectar cuentas}}",
+      "retry": "Reintentar",
+      "edit": "Editar",
+      "reconnectFirst": "Reconecta esta cuenta antes de reintentar",
+      "wasDue": "prevista el {date}",
+      "reasonDisconnected": "Cuenta de {platform} desconectada",
+      "reasonUnknown": "Error al publicar",
+      "retried": "{count, plural, one {Reintentando # publicación. Saldrá en un minuto aproximadamente.} other {Reintentando # publicaciones. Saldrán en un minuto aproximadamente.}}",
+      "retryFailed": "{count, plural, one {No se pudo reintentar # publicación.} other {No se pudieron reintentar # publicaciones.}}",
+      "quota": "Has usado todas las publicaciones de este ciclo de facturación, así que el resto no se reintentó.",
+      "showAll": "Ver las {count}",
+      "showFewer": "Ver menos"
     }
   },
   "compose": {

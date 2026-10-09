@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp, FieldValue } from 'firebase-admin/firestore';
-import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { serverErrorResponse } from '@/lib/api-error';
-import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { requeueFailedPost } from '@/lib/posts/retry-post';
 
 const adminDb = getAdminDb();
 
@@ -67,36 +66,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });
     }
 
-    // Cancel existing Cloud Task
-    if (postData.cloudTaskName) {
-      try {
-        await CloudTasksService.cancelScheduledPost(postData.cloudTaskName as string);
-      } catch {
-        // error-reporting: log-only — cancelling a task that has already run or
-        // expired is the expected case
-        // Continue — old task may have already expired
-      }
-    }
-
-    // Reschedule 1 minute from now
-    const scheduledFor = new Date();
-    scheduledFor.setMinutes(scheduledFor.getMinutes() + 1);
-
-    // A retry is failed -> scheduled, and failed posts hold no slot, so this
-    // genuinely consumes one. Commit before minting the task.
+    let scheduledFor: Date;
     try {
-      await commitPost({
-        postId,
-        ownerId: postData.ownerId as string,
-        workspaceId: params.workspaceId,
-        toStatus: 'scheduled',
-        deliverAt: scheduledFor,
-        surface: 'internal_retry',
-        fields: {
-          platformStatus: FieldValue.delete(),
-          errorMessage: FieldValue.delete(),
-        },
-      });
+      ({ scheduledFor } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry'));
     } catch (error) {
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
@@ -105,18 +77,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       throw error;
     }
-
-    const cloudTaskName = await CloudTasksService.schedulePost(
-      postId,
-      scheduledFor,
-      platform,
-      false,
-    );
-
-    await postDoc.ref.update({
-      cloudTaskName,
-      updatedAt: Timestamp.now(),
-    });
 
     return NextResponse.json({
       success: true,

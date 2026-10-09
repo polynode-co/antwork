@@ -1,18 +1,22 @@
 'use client'
 
 import React from 'react'
-import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
+  CalendarPlus,
+  ChevronDown,
   Clock,
   Copy,
   ExternalLink,
   Eye,
   FileText,
-  ChevronDown,
+  Film,
+  Heart,
+  MessageCircle,
   MoreVertical,
   Paperclip,
+  Pencil,
   RotateCw,
   Send,
   Trash2,
@@ -33,10 +37,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import {
+  formatMetricNumber,
+  getAggregatedMetrics,
   getPlatformDisplayName,
-  getPlatformLogo,
   getPostOverallStatus,
   getPublishedUrl,
+  isVideoUrl,
   type PostPlatformRow,
 } from '../shared/table-utils'
 import {
@@ -46,19 +52,21 @@ import {
   type PostCluster,
   type PostGroupKey,
 } from '../shared/post-groups'
+import { PlatformAvatar } from './platform-avatar'
 
 export type PostRow = PostPlatformRow & {
   platformAccounts: Array<{ platform: string; account: SocialAccount | null }>
 }
 
 /**
- * Four columns: when, what, what state, what you can do about it.
+ * Post, when, state, how it did, what you can do about it.
  *
- * The table it replaces had eight — status, account, created, scheduled,
- * content, media, engagement, actions — of which created and scheduled were
- * the same fact twice, media was three small thumbnails, and
- * engagement duplicated the analytics page against a different clock. Content
- * is the column people scan; it now has the width to be scanned.
+ * Content stays the widest column because it is the one people scan, now led
+ * by the post's own image so a row is recognised before it is read. The
+ * performance column is back in a narrow form: the old one duplicated the
+ * analytics page, this one is three numbers for posts that went out, so you can
+ * tell which ones landed without leaving the list. Failed posts are not a group
+ * here at all: the page lifts them into `AttentionPanel`, which says why.
  */
 export function PostsTable({
   clusters,
@@ -88,7 +96,6 @@ export function PostsTable({
   /** Rendered in place of the rows when there are none and nothing is loading. */
   empty?: React.ReactNode
 }) {
-  const t = useTranslations('posts.table')
   const [previewMedia, setPreviewMedia] = React.useState<{ urls: string[]; index: number } | null>(null)
   const [postToSchedule, setPostToSchedule] = React.useState<ScheduledPost | null>(null)
 
@@ -105,54 +112,46 @@ export function PostsTable({
     return out
   }, [clusters])
 
+  const rowProps = {
+    now,
+    hideActions,
+    onRowClick,
+    onPreviewClick,
+    onEditPost,
+    onDeletePost,
+    onReusePost,
+    onRefresh,
+    onSchedule: setPostToSchedule,
+    onOpenMedia: (urls: string[], index: number) => setPreviewMedia({ urls, index }),
+  }
+
   return (
     <>
-      <ColumnHead />
-
       {loading ? (
-        <RowSkeletons />
+        <>
+          <ColumnHead />
+          <RowSkeletons />
+        </>
       ) : clusters.length === 0 ? (
         empty ?? null
       ) : (
-        sections.map((section) => (
-          <React.Fragment key={section.key}>
-            <GroupHeading group={section.key} count={section.clusters.length} />
-            {section.clusters.map((cluster) =>
-              cluster.rows.length > 1 ? (
-                <CampaignRow
-                  key={cluster.key}
-                  cluster={cluster}
-                  now={now}
-                  hideActions={hideActions}
-                  onRowClick={onRowClick}
-                  onPreviewClick={onPreviewClick}
-                  onEditPost={onEditPost}
-                  onDeletePost={onDeletePost}
-                  onReusePost={onReusePost}
-                  onRefresh={onRefresh}
-                  onSchedule={setPostToSchedule}
-                  onOpenMedia={(urls, index) => setPreviewMedia({ urls, index })}
-                />
-              ) : (
-                <Row
-                  key={cluster.key}
-                  row={cluster.lead}
-                  group={section.key}
-                  now={now}
-                  hideActions={hideActions}
-                  onRowClick={onRowClick}
-                  onPreviewClick={onPreviewClick}
-                  onEditPost={onEditPost}
-                  onDeletePost={onDeletePost}
-                  onReusePost={onReusePost}
-                  onRefresh={onRefresh}
-                  onSchedule={setPostToSchedule}
-                  onOpenMedia={(urls, index) => setPreviewMedia({ urls, index })}
-                />
-              ),
-            )}
-          </React.Fragment>
-        ))
+        <>
+          <ColumnHead />
+          {sections.map((section) => (
+            <section key={section.key} className="pt-5" aria-labelledby={`group-${section.key}`}>
+              <GroupHeading group={section.key} count={section.clusters.length} />
+              <div className="bg-white border border-rule rounded-[6px] overflow-hidden divide-y divide-rule">
+                {section.clusters.map((cluster) =>
+                  cluster.rows.length > 1 ? (
+                    <CampaignRow key={cluster.key} cluster={cluster} {...rowProps} />
+                  ) : (
+                    <Row key={cluster.key} row={cluster.lead} group={section.key} {...rowProps} />
+                  ),
+                )}
+              </div>
+            </section>
+          ))}
+        </>
       )}
 
       {previewMedia && (
@@ -175,16 +174,24 @@ export function PostsTable({
 
 /* -------------------------------------------------------------------------- */
 
-const HEAD_LABEL = 'font-mono text-[9px] font-semibold tracking-[0.14em] text-[#8C857D]'
+const HEAD_LABEL = 'font-mono text-[10px] font-semibold tracking-[0.12em] text-[#8C857D]'
+// Shared by the head, the rows and the skeletons, so the columns line up.
+const COL = {
+  when: 'sm:w-[150px] shrink-0',
+  state: 'sm:w-[120px] shrink-0',
+  perf: 'hidden lg:flex lg:w-[170px] shrink-0',
+  actions: 'w-[64px] shrink-0',
+}
 
 function ColumnHead() {
   const t = useTranslations('posts.table')
   return (
-    <div className="hidden sm:flex items-center gap-5 px-1 py-3.5 border-b border-[#D8D3C9] sticky top-0 z-10 bg-paper">
-      <span className={cn(HEAD_LABEL, 'w-[150px] shrink-0')}>{t('when')}</span>
+    <div className="hidden sm:flex items-center gap-5 px-4 pt-4 pb-2.5 border-b border-[#D8D3C9] sticky top-0 z-10 bg-paper">
       <span className={cn(HEAD_LABEL, 'flex-1')}>{t('post')}</span>
-      <span className={cn(HEAD_LABEL, 'w-[118px] shrink-0')}>{t('state')}</span>
-      <span className="w-[30px] shrink-0" aria-hidden />
+      <span className={cn(HEAD_LABEL, COL.when)}>{t('when')}</span>
+      <span className={cn(HEAD_LABEL, COL.state)}>{t('state')}</span>
+      <span className={cn(HEAD_LABEL, COL.perf)}>{t('performance')}</span>
+      <span className={COL.actions} aria-hidden />
     </div>
   )
 }
@@ -192,35 +199,41 @@ function ColumnHead() {
 function GroupHeading({ group, count }: { group: PostGroupKey; count: number }) {
   const t = useTranslations('posts.groups')
   return (
-    <div className="flex items-center justify-between gap-3 px-1 pt-4 pb-2.5">
-      <h2 className="font-mono text-[9px] font-semibold tracking-[0.16em] text-ink">
+    <div className="flex items-center gap-2.5 px-1 pb-2.5">
+      <h2 id={`group-${group}`} className="font-sans text-[14px] font-semibold text-ink">
         {t(group)}
       </h2>
-      <span className="font-mono text-[9px] tracking-[0.09em] text-[#8C857D]">
-        {t('count', { count })}
-        {group === 'drafts' && ` · ${t('noDateSet')}`}
+      <span className="px-2 py-[2px] rounded-full bg-band font-mono text-[10px] font-semibold text-ink-muted tabular-nums">
+        {count}
       </span>
+      {group === 'drafts' && (
+        <span className="font-sans text-[12px] text-ink-muted">{t('noDateSet')}</span>
+      )}
     </div>
   )
 }
 
 function RowSkeletons() {
   return (
-    <div aria-busy="true">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="flex items-start gap-5 px-1 py-4 border-b border-rule">
-          <div className="w-[150px] shrink-0 flex flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-16" />
-            <Skeleton className="h-3 w-20" />
+    <div aria-busy="true" className="pt-5">
+      <div className="bg-white border border-rule rounded-[6px] overflow-hidden divide-y divide-rule">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex items-start gap-5 px-4 py-3.5">
+            <div className="flex-1 flex gap-3.5">
+              <Skeleton className="w-12 h-12 shrink-0" />
+              <div className="flex-1 flex flex-col gap-2">
+                <Skeleton className="h-4 w-full max-w-[520px]" />
+                <Skeleton className="h-3 w-40" />
+              </div>
+            </div>
+            <div className={cn(COL.when, 'hidden sm:flex flex-col gap-1.5')}>
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <Skeleton className="hidden sm:block h-6 w-[92px] shrink-0 sm:mr-7" />
           </div>
-          <div className="flex-1 flex flex-col gap-2">
-            <Skeleton className="h-4 w-full max-w-[520px]" />
-            <Skeleton className="h-3 w-40" />
-          </div>
-          <Skeleton className="h-6 w-[92px] shrink-0" />
-          <span className="w-[30px] shrink-0" />
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
@@ -234,27 +247,9 @@ const CHIP_STATUS: Record<string, PostStatus> = {
   failed: 'failed',
 }
 
-function Row({
-  row,
-  group,
-  now,
-  hideActions,
-  nested,
-  onRowClick,
-  onPreviewClick,
-  onEditPost,
-  onDeletePost,
-  onReusePost,
-  onRefresh,
-  onSchedule,
-  onOpenMedia,
-}: {
-  row: PostRow
-  group: PostGroupKey
+type RowHandlers = {
   now: Date
   hideActions?: boolean
-  /** Rendered underneath an expanded campaign, so it drops the date column. */
-  nested?: boolean
   onRowClick?: (post: ScheduledPost) => void
   onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
   onEditPost?: (post: ScheduledPost) => void
@@ -263,75 +258,71 @@ function Row({
   onRefresh?: () => void
   onSchedule: (post: ScheduledPost) => void
   onOpenMedia: (urls: string[], index: number) => void
+}
+
+function Row({
+  row,
+  group,
+  nested,
+  ...handlers
+}: RowHandlers & {
+  row: PostRow
+  group: PostGroupKey
+  /** Rendered underneath an expanded campaign, so it drops the date column. */
+  nested?: boolean
 }) {
+  const { now, hideActions, onRowClick, onEditPost, onReusePost, onSchedule, onOpenMedia } = handlers
   const t = useTranslations('posts.table')
   const tStatus = useTranslations('posts.status')
   const { post, platformAccounts } = row
   const status = getPostOverallStatus(post)
   const first = platformAccounts[0] ?? null
-  const mediaCount = post.content.mediaUrls?.length ?? 0
 
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-5 px-1 py-[15px]',
-        'border-b border-rule transition-colors',
-        onRowClick && 'cursor-pointer hover:bg-band',
+        'group flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5 px-4 py-3.5 transition-colors',
+        onRowClick && 'cursor-pointer hover:bg-band/60',
         // Inside a campaign the date is the campaign's, printed once above.
         // The rail is what tells the eye these rows belong to the entry.
-        nested && 'pl-4 sm:pl-6 border-l-2 border-l-[#D8D3C9] bg-band/40'
+        nested && 'pl-6 sm:pl-8 border-l-2 border-l-[#D8D3C9] bg-band/40'
       )}
       onClick={onRowClick ? () => onRowClick(post) : undefined}
     >
-      {nested ? <span className="hidden sm:block sm:w-[150px] shrink-0" aria-hidden /> : (
-        <When post={post} group={group} now={now} />
-      )}
-
-      <div className="flex-1 min-w-0 flex flex-col gap-2">
-        <p className="font-sans text-[14px] leading-[21px] text-ink line-clamp-2 break-words">
-          {post.content.text || <span className="italic text-ink-muted">{t('noContent')}</span>}
-        </p>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {first && <AccountMark platform={first.platform} account={first.account} />}
-          {mediaCount > 0 && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                onOpenMedia(post.content.mediaUrls!, 0)
-              }}
-              className="inline-flex items-center gap-1.5 px-1.5 py-[3px] bg-band rounded-[3px] hover:bg-flame-tint transition-colors"
-              aria-label={t('mediaCount', { count: mediaCount })}
-            >
-              <Paperclip className="w-2.5 h-2.5 text-[#8C857D]" />
-              <span className="font-mono text-[10px] font-semibold text-ink-muted tabular-nums">
-                {mediaCount}
-              </span>
-            </button>
-          )}
-          <PublishedLink post={post} first={first} />
+      <div className="flex-1 min-w-0 flex gap-3.5">
+        <Thumb post={post} onOpen={onOpenMedia} />
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <PostText post={post} />
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            {first && <AccountMark platform={first.platform} account={first.account} />}
+            <MediaCount post={post} onOpen={onOpenMedia} />
+            <PublishedLink post={post} first={first} />
+          </div>
         </div>
       </div>
 
-      {/* `sm:contents` dissolves this wrapper at the breakpoint, so state and
-          actions become their own columns on wide screens and share one line
+      {/* `sm:contents` dissolves this wrapper at the breakpoint, so the right
+          hand columns become their own on wide screens and share one line
           under the content on narrow ones. */}
       <div className="flex items-center justify-between gap-3 sm:contents">
-        <div className="sm:w-[118px] shrink-0">
-          <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} />
+        {nested ? (
+          <span className={cn(COL.when, 'hidden sm:block')} aria-hidden />
+        ) : (
+          <When post={post} group={group} now={now} onSchedule={hideActions ? undefined : onSchedule} />
+        )}
+
+        <div className={cn(COL.state, 'sm:pt-0.5')}>
+          <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} className="rounded-full" />
         </div>
 
-        <div className="w-[30px] shrink-0 flex justify-end">
+        <Performance post={post} />
+
+        <div className={cn(COL.actions, 'flex items-center justify-end gap-1')}>
           {!hideActions && (
-            <RowActions
-              row={row}
-              onPreviewClick={onPreviewClick}
-              onEditPost={onEditPost}
-              onDeletePost={onDeletePost}
-              onReusePost={onReusePost}
-              onRefresh={onRefresh}
-              onSchedule={onSchedule}
-            />
+            <>
+              <QuickActions post={post} onEditPost={onEditPost} onReusePost={onReusePost} label={t} />
+              <RowActions row={row} {...handlers} />
+            </>
           )}
         </div>
       </div>
@@ -351,31 +342,8 @@ function Row({
  * campaign row would open is not a question with an answer, and guessing at
  * the lead is the kind of thing that quietly edits the wrong one.
  */
-function CampaignRow({
-  cluster,
-  now,
-  hideActions,
-  onRowClick,
-  onPreviewClick,
-  onEditPost,
-  onDeletePost,
-  onReusePost,
-  onRefresh,
-  onSchedule,
-  onOpenMedia,
-}: {
-  cluster: PostCluster<PostRow>
-  now: Date
-  hideActions?: boolean
-  onRowClick?: (post: ScheduledPost) => void
-  onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
-  onEditPost?: (post: ScheduledPost) => void
-  onDeletePost?: (post: ScheduledPost) => void
-  onReusePost?: (post: ScheduledPost) => void
-  onRefresh?: () => void
-  onSchedule: (post: ScheduledPost) => void
-  onOpenMedia: (urls: string[], index: number) => void
-}) {
+function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostCluster<PostRow> }) {
+  const { now, onOpenMedia } = handlers
   const t = useTranslations('posts.table')
   const tStatus = useTranslations('posts.status')
   const [open, setOpen] = React.useState(false)
@@ -390,7 +358,6 @@ function CampaignRow({
   // is the difference between one post on four networks and four posts, and
   // it is invisible unless the collapsed row says so.
   const tailored = new Set(rows.map((r) => r.post.content.text)).size > 1
-  const mediaCount = lead.post.content.mediaUrls?.length ?? 0
 
   return (
     <>
@@ -406,49 +373,31 @@ function CampaignRow({
           }
         }}
         className={cn(
-          'flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-5 px-1 py-[15px]',
-          'border-b border-rule transition-colors cursor-pointer hover:bg-band',
-          open && 'bg-band'
+          'flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5 px-4 py-3.5',
+          'transition-colors cursor-pointer hover:bg-band/60',
+          open && 'bg-band/60'
         )}
       >
-        <When post={lead.post} group={group} now={now} />
-
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <p className="font-sans text-[14px] leading-[21px] text-ink line-clamp-2 break-words">
-            {lead.post.content.text || <span className="italic text-ink-muted">{t('noContent')}</span>}
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <AccountStack rows={rows} />
-            <span className="font-mono text-[11px] text-ink-muted">
-              {t('campaignAccounts', { count: rows.length })}
-            </span>
-            {tailored && (
-              <span className="font-mono text-[10px] text-ink-muted px-1.5 py-[3px] bg-band rounded-[3px]">
-                {t('campaignTailored')}
+        <div className="flex-1 min-w-0 flex gap-3.5">
+          <Thumb post={lead.post} onOpen={onOpenMedia} />
+          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+            <PostText post={lead.post} />
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <AccountStack rows={rows} />
+              <span className="font-mono text-[11px] text-ink-muted">
+                {t('campaignAccounts', { count: rows.length })}
               </span>
-            )}
-            {mediaCount > 0 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onOpenMedia(lead.post.content.mediaUrls!, 0)
-                }}
-                className="inline-flex items-center gap-1.5 px-1.5 py-[3px] bg-band rounded-[3px] hover:bg-flame-tint transition-colors"
-                aria-label={t('mediaCount', { count: mediaCount })}
-              >
-                <Paperclip className="w-2.5 h-2.5 text-[#8C857D]" />
-                <span className="font-mono text-[10px] font-semibold text-ink-muted tabular-nums">
-                  {mediaCount}
-                </span>
-              </button>
-            )}
+              {tailored && <Tag>{t('campaignTailored')}</Tag>}
+              <MediaCount post={lead.post} onOpen={onOpenMedia} />
+            </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 sm:contents">
-          <div className="sm:w-[118px] shrink-0 flex flex-col items-start gap-1">
-            <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} />
+          <When post={lead.post} group={group} now={now} />
+
+          <div className={cn(COL.state, 'sm:pt-0.5 flex flex-col items-start gap-1')}>
+            <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} className="rounded-full" />
             {!uniform && (
               <span className="font-mono text-[10px] text-ink-muted tabular-nums">
                 {t('campaignMixed', { count: settled, total: rows.length })}
@@ -456,12 +405,11 @@ function CampaignRow({
             )}
           </div>
 
-          <div className="w-[30px] shrink-0 flex justify-end">
+          <CampaignPerformance rows={rows} />
+
+          <div className={cn(COL.actions, 'flex justify-end sm:pt-1')}>
             <ChevronDown
-              className={cn(
-                'w-4 h-4 text-ink-muted transition-transform',
-                open && 'rotate-180'
-              )}
+              className={cn('w-4 h-4 text-ink-muted transition-transform', open && 'rotate-180')}
               aria-hidden
             />
           </div>
@@ -470,22 +418,7 @@ function CampaignRow({
 
       {open &&
         rows.map((row) => (
-          <Row
-            key={row.post.id}
-            row={row}
-            group={group}
-            now={now}
-            hideActions={hideActions}
-            nested
-            onRowClick={onRowClick}
-            onPreviewClick={onPreviewClick}
-            onEditPost={onEditPost}
-            onDeletePost={onDeletePost}
-            onReusePost={onReusePost}
-            onRefresh={onRefresh}
-            onSchedule={onSchedule}
-            onOpenMedia={onOpenMedia}
-          />
+          <Row key={row.post.id} row={row} group={group} nested {...handlers} />
         ))}
     </>
   )
@@ -500,6 +433,99 @@ function CampaignRow({
  */
 const MIXED_ORDER = ['failed', 'scheduled', 'draft', 'success'] as const
 
+function PostText({ post }: { post: ScheduledPost }) {
+  const t = useTranslations('posts.table')
+  return (
+    <p className="font-sans text-[14px] leading-[21px] text-ink line-clamp-2 break-words">
+      {post.content.text || <span className="italic text-ink-muted">{t('noContent')}</span>}
+    </p>
+  )
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-mono text-[10px] text-ink-muted px-1.5 py-[3px] bg-band rounded-[3px]">
+      {children}
+    </span>
+  )
+}
+
+/**
+ * The post's first attachment, or a quiet text mark when it has none.
+ *
+ * A video shows its own first frame (`preload="metadata"` fetches only what
+ * that needs), which is what makes it recognisable; a generic film icon would
+ * make every video row look the same.
+ */
+function Thumb({ post, onOpen }: { post: ScheduledPost; onOpen: (urls: string[], index: number) => void }) {
+  const t = useTranslations('posts.table')
+  const urls = post.content.mediaUrls ?? []
+  const url = urls[0]
+  const [broken, setBroken] = React.useState(false)
+  const box = 'w-12 h-12 shrink-0 rounded-[4px] border border-rule bg-band overflow-hidden flex items-center justify-center'
+
+  if (!url || broken) {
+    return (
+      <span className={box} aria-hidden>
+        {url ? <Film className="w-4 h-4 text-[#8C857D]" /> : <FileText className="w-4 h-4 text-[#B5AEA4]" />}
+      </span>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        onOpen(urls, 0)
+      }}
+      aria-label={t('mediaCount', { count: urls.length })}
+      className={cn(box, 'hover:border-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40')}
+    >
+      {isVideoUrl(url) ? (
+        <video
+          src={`${url}#t=0.1`}
+          preload="metadata"
+          muted
+          playsInline
+          className="w-full h-full object-cover pointer-events-none"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          className="w-full h-full object-cover"
+          onError={() => setBroken(true)}
+        />
+      )}
+    </button>
+  )
+}
+
+/** Only worth a chip once there is more than the thumbnail already shows. */
+function MediaCount({ post, onOpen }: { post: ScheduledPost; onOpen: (urls: string[], index: number) => void }) {
+  const t = useTranslations('posts.table')
+  const count = post.content.mediaUrls?.length ?? 0
+  if (count < 2) return null
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        onOpen(post.content.mediaUrls!, 0)
+      }}
+      className="inline-flex items-center gap-1.5 px-1.5 py-[3px] bg-band rounded-[3px] hover:bg-flame-tint transition-colors"
+      aria-label={t('mediaCount', { count })}
+    >
+      <Paperclip className="w-2.5 h-2.5 text-[#8C857D]" />
+      <span className="font-mono text-[10px] font-semibold text-ink-muted tabular-nums">{count}</span>
+    </button>
+  )
+}
+
 /** Up to four platform marks, overlapped, then a count for the rest. */
 function AccountStack({ rows }: { rows: PostRow[] }) {
   const shown = rows.slice(0, 4)
@@ -509,24 +535,13 @@ function AccountStack({ rows }: { rows: PostRow[] }) {
     <span className="inline-flex items-center">
       {shown.map((row, i) => {
         const platform = row.platformAccounts[0]?.platform ?? row.post.platform ?? ''
-        const logo = getPlatformLogo(platform)
-        const name = getPlatformDisplayName(platform)
         return (
-          <span
+          <PlatformAvatar
             key={row.post.id}
-            title={row.platformAccounts[0]?.account?.accountName || name}
-            className={cn(
-              'w-[19px] h-[19px] shrink-0 flex items-center justify-center',
-              'bg-band border border-[#D8D3C9] rounded-[3px] overflow-hidden',
-              i > 0 && '-ml-1.5'
-            )}
-          >
-            {logo ? (
-              <Image src={logo} alt={name} width={11} height={11} className="object-contain" />
-            ) : (
-              <span className="font-mono text-[8px] text-ink-muted">{name.slice(0, 1)}</span>
-            )}
-          </span>
+            platform={platform}
+            title={row.platformAccounts[0]?.account?.accountName || getPlatformDisplayName(platform)}
+            className={cn('ring-2 ring-white', i > 0 && '-ml-1.5')}
+          />
         )
       })}
       {rest > 0 && (
@@ -536,7 +551,18 @@ function AccountStack({ rows }: { rows: PostRow[] }) {
   )
 }
 
-function When({ post, group, now }: { post: ScheduledPost; group: PostGroupKey; now: Date }) {
+function When({
+  post,
+  group,
+  now,
+  onSchedule,
+}: {
+  post: ScheduledPost
+  group: PostGroupKey
+  now: Date
+  /** Present when the viewer may schedule; turns "no date" into the control. */
+  onSchedule?: (post: ScheduledPost) => void
+}) {
   const t = useTranslations('posts.table')
   const tRel = useTranslations('posts.relative')
   // Not `undefined`: that resolves to the runtime's locale, which differs
@@ -544,9 +570,29 @@ function When({ post, group, now }: { post: ScheduledPost; group: PostGroupKey; 
   const locale = useLocale()
 
   if (!hasDate(post)) {
+    const edited = post.updatedAt ?? post.createdAt
     return (
-      <div className="sm:w-[150px] shrink-0">
-        <span className="font-sans text-[13px] font-semibold text-ink-muted">{t('noDate')}</span>
+      <div className={cn(COL.when, 'flex flex-row sm:flex-col items-center sm:items-start gap-2 sm:gap-1')}>
+        {onSchedule ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onSchedule(post)
+            }}
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] border border-dashed border-[#C9C2B7] font-sans text-[12px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
+          >
+            <CalendarPlus className="w-3 h-3" />
+            {t('setDate')}
+          </button>
+        ) : (
+          <span className="font-sans text-[13px] font-semibold text-ink-muted">{t('noDate')}</span>
+        )}
+        {edited && (
+          <span className="font-mono text-[10px] text-ink-muted whitespace-nowrap">
+            {t('edited', { when: relativeTime(edited, now, locale) })}
+          </span>
+        )}
       </div>
     )
   }
@@ -556,7 +602,7 @@ function When({ post, group, now }: { post: ScheduledPost; group: PostGroupKey; 
   const days = daysUntil(at, now)
 
   return (
-    <div className="sm:w-[150px] shrink-0 flex flex-row sm:flex-col items-baseline sm:items-start gap-2 sm:gap-[3px]">
+    <div className={cn(COL.when, 'flex flex-row sm:flex-col items-baseline sm:items-start gap-2 sm:gap-[3px]')}>
       <span className="font-sans text-[13px] font-semibold text-ink whitespace-nowrap">
         {at.toLocaleDateString(locale, {
           day: 'numeric',
@@ -587,6 +633,18 @@ function When({ post, group, now }: { post: ScheduledPost; group: PostGroupKey; 
   )
 }
 
+/** "2 hours ago", "yesterday", in the page's locale, from the page's clock. */
+function relativeTime(date: Date, now: Date, locale: string): string {
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const minutes = Math.round((date.getTime() - now.getTime()) / 60_000)
+  if (Math.abs(minutes) < 60) return rtf.format(Math.min(minutes, 0), 'minute')
+  const hours = Math.round(minutes / 60)
+  if (Math.abs(hours) < 24) return rtf.format(hours, 'hour')
+  const days = daysUntil(date, now)
+  if (Math.abs(days) < 30) return rtf.format(days, 'day')
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+}
+
 function AccountMark({
   platform,
   account,
@@ -594,19 +652,12 @@ function AccountMark({
   platform: string
   account: SocialAccount | null
 }) {
-  const logo = getPlatformLogo(platform)
   const name = getPlatformDisplayName(platform)
   const handle = account?.accountHandle || account?.accountName || name
 
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
-      <span className="w-[19px] h-[19px] shrink-0 flex items-center justify-center bg-band border border-[#D8D3C9] rounded-[3px] overflow-hidden">
-        {logo ? (
-          <Image src={logo} alt={name} width={11} height={11} className="object-contain" />
-        ) : (
-          <span className="font-mono text-[8px] text-ink-muted">{name.slice(0, 1)}</span>
-        )}
-      </span>
+      <PlatformAvatar platform={platform} />
       <span className="font-mono text-[11px] text-ink-muted truncate max-w-[220px]">
         {handle.startsWith('@') ? handle : `@${handle}`}
       </span>
@@ -645,11 +696,117 @@ function PublishedLink({
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Views, likes, comments, for posts that went out.
+ *
+ * Read from the metrics already on the post (refreshed by the 6h cron), so it
+ * costs no fetch. Shares are left out: three numbers fit the column, and
+ * reach plus reactions is what says whether a post landed.
+ */
+function Performance({ post }: { post: ScheduledPost }) {
+  const metrics = getPostOverallStatus(post) === 'success' ? getAggregatedMetrics(post) : null
+  return <Metrics metrics={metrics} />
+}
+
+function CampaignPerformance({ rows }: { rows: PostRow[] }) {
+  const all = rows
+    .filter((r) => getPostOverallStatus(r.post) === 'success')
+    .map((r) => getAggregatedMetrics(r.post))
+    .filter((m): m is NonNullable<typeof m> => !!m)
+  const metrics = all.length
+    ? all.reduce((a, b) => ({
+        likes: a.likes + b.likes,
+        comments: a.comments + b.comments,
+        shares: a.shares + b.shares,
+        impressions: a.impressions + b.impressions,
+      }))
+    : null
+  return <Metrics metrics={metrics} />
+}
+
+function Metrics({ metrics }: { metrics: ReturnType<typeof getAggregatedMetrics> }) {
+  const t = useTranslations('posts.table')
+  if (!metrics) {
+    return (
+      <div className={cn(COL.perf, 'sm:pt-1')}>
+        <span className="font-mono text-[11px] text-[#C9C2B7]" aria-hidden>—</span>
+      </div>
+    )
+  }
+  const items = [
+    { icon: Eye, value: metrics.impressions, label: t('metricViews') },
+    { icon: Heart, value: metrics.likes, label: t('metricLikes') },
+    { icon: MessageCircle, value: metrics.comments, label: t('metricComments') },
+  ]
+  return (
+    <div className={cn(COL.perf, 'sm:pt-1 items-center gap-3.5')}>
+      {items.map(({ icon: Icon, value, label }) => (
+        <span key={label} className="inline-flex items-center gap-1" title={label}>
+          <Icon className="w-3 h-3 text-[#8C857D]" aria-hidden />
+          <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
+            {formatMetricNumber(value)}
+          </span>
+          <span className="sr-only">{label}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Edit and Clone, one click away on wide screens.
+ *
+ * Shortcuts, not a replacement: both are also in the kebab, which stays
+ * visible on every row. The old hover-only controls were removed because they
+ * were the only way in and touch could not reach them; these are a second way
+ * in, so that concern does not apply.
+ */
+function QuickActions({
+  post,
+  onEditPost,
+  onReusePost,
+  label,
+}: {
+  post: ScheduledPost
+  onEditPost?: (post: ScheduledPost) => void
+  onReusePost?: (post: ScheduledPost) => void
+  label: (key: 'editPost' | 'reusePost') => string
+}) {
+  const canEdit = !!onEditPost && post.status !== 'published'
+  const items = [
+    canEdit && { key: 'editPost' as const, icon: Pencil, run: () => onEditPost!(post) },
+    !canEdit && onReusePost && { key: 'reusePost' as const, icon: Copy, run: () => onReusePost(post) },
+  ].filter(Boolean) as Array<{ key: 'editPost' | 'reusePost'; icon: typeof Pencil; run: () => void }>
+
+  return (
+    <>
+      {items.map(({ key, icon: Icon, run }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            run()
+          }}
+          aria-label={label(key)}
+          title={label(key)}
+          className="hidden lg:inline-flex opacity-0 group-hover:opacity-100 focus-visible:opacity-100 items-center justify-center w-[26px] h-[26px] rounded-[4px] border border-[#D8D3C9] bg-white text-ink hover:border-ink transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+        >
+          <Icon className="w-3.5 h-3.5" />
+        </button>
+      ))}
+    </>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+
+/**
  * Every action lives in the kebab.
  *
  * The old row carried up to six icon buttons that appeared on hover, which
  * meant the row's controls were invisible until you were already pointing at
- * them and unreachable entirely by touch.
+ * them and unreachable entirely by touch. `QuickActions` repeats two of these
+ * on hover, as shortcuts only; this menu stays the complete set.
  */
 function RowActions({
   row,

@@ -52,6 +52,9 @@ const MUST_NOT_EMIT: Record<string, string> = {
     'moves a post back out of scheduled, and cancels its task',
   'workspace/[workspaceId]/route.ts':
     'cancels outstanding tasks when a workspace is deleted; no post is committed',
+  'posts/retry/route.ts':
+    'the web half of retry-post below, for the same reason: a retry re-queues a ' +
+    'post that already emitted once.',
   'internal/workspace/[workspaceId]/retry-post/route.ts':
     're-queues a post that already spent its slot and already emitted once. A ' +
     'retry is the tail of post_publish_failed, not a new funnel entry, and ' +
@@ -70,6 +73,8 @@ const MUST_NOT_EMIT: Record<string, string> = {
  */
 const DELEGATES_TO: Record<string, string> = {
   'posts/create/route.ts': 'src/lib/posts/create-posts.ts',
+  'posts/retry/route.ts': 'src/lib/posts/retry-post.ts',
+  'internal/workspace/[workspaceId]/retry-post/route.ts': 'src/lib/posts/retry-post.ts',
 };
 
 const read = (rel: string) => fs.readFileSync(path.join(API, rel), 'utf8');

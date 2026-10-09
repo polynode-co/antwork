@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyAuthAndSubscription } from '@/lib/api-auth';
+import { isWorkspaceMember } from '@/lib/workspace-access';
+import { serverErrorResponse } from '@/lib/api-error';
+import { PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { requeueFailedPost } from '@/lib/posts/retry-post';
+
+const adminDb = getAdminDb();
+
+/**
+ * POST /api/posts/retry — the Posts list's Retry button.
+ *
+ * Same transition as the agent's `retry_failed_post` (see `requeueFailedPost`).
+ * Before this route the web could only "retry" by opening the composer, so a
+ * post that failed on a transient error took an edit-and-save to resend.
+ *
+ * Body: { postId: string }
+ */
+export async function POST(request: NextRequest) {
+  let userId: string | undefined;
+  try {
+    const auth = await verifyAuthAndSubscription(request);
+    if (auth instanceof NextResponse) return auth;
+    userId = auth.userId;
+
+    const { postId } = await request.json();
+    if (!postId || typeof postId !== 'string') {
+      return NextResponse.json({ error: 'postId is required' }, { status: 400 });
+    }
+
+    const postDoc = await adminDb.collection('posts').doc(postId).get();
+    const postData = postDoc.data();
+    // One answer for "missing" and "not yours", so the route cannot be used to
+    // probe which post ids exist.
+    if (!postDoc.exists || !postData || !(await isWorkspaceMember(userId, postData.workspaceId))) {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    }
+
+    if (postData.status !== 'failed') {
+      return NextResponse.json(
+        { error: 'Only a post whose publish failed can be retried.', code: 'post_not_failed' },
+        { status: 409 },
+      );
+    }
+    if (!postData.platform) {
+      return NextResponse.json({ error: 'Post is not bound to an account.' }, { status: 400 });
+    }
+
+    try {
+      const { scheduledFor } = await requeueFailedPost(postDoc, postData.workspaceId as string, 'web_retry');
+      return NextResponse.json({ success: true, postId, scheduledFor: scheduledFor.toISOString() });
+    } catch (error) {
+      if (error instanceof PostQuotaExceededError) {
+        // error-reporting: log-only — a plan limit refusal, answered with a 429 —
+        // a product outcome, not a defect
+        // The client words this itself; `quotaRefusalPayload` is phrased for a model.
+        return NextResponse.json(
+          { error: 'post_quota_exceeded', used: error.quota.used, limit: error.quota.limit, postId },
+          { status: 429 },
+        );
+      }
+      throw error;
+    }
+  } catch (error) {
+    return serverErrorResponse(error, 'api.posts.retry', {
+      body: { error: 'Failed to retry post' },
+      distinctId: userId,
+    });
+  }
+}

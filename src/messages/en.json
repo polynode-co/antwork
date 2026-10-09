@@ -3974,7 +3974,13 @@
       "viewOn": "View on {platform}",
       "campaignAccounts": "{count} accounts",
       "campaignTailored": "Tailored per account",
-      "campaignMixed": "{count} of {total}"
+      "campaignMixed": "{count} of {total}",
+      "performance": "PERFORMANCE",
+      "setDate": "Set a date",
+      "edited": "Edited {when}",
+      "metricViews": "Views",
+      "metricLikes": "Likes",
+      "metricComments": "Comments"
     },
     "schedule": {
       "title": "Schedule Post",
@@ -4086,19 +4092,36 @@
     "allAccounts": "All accounts",
     "noMatches": "No posts match these filters.",
     "groups": {
-      "attention": "NEEDS ATTENTION",
-      "nextUp": "NEXT UP",
-      "later": "LATER",
-      "drafts": "DRAFTS",
-      "published": "PUBLISHED",
-      "count": "{count, plural, one {# POST} other {# POSTS}}",
-      "noDateSet": "NO DATE SET"
+      "attention": "Needs attention",
+      "nextUp": "Next up",
+      "later": "Later",
+      "drafts": "Drafts",
+      "published": "Published",
+      "noDateSet": "No date set"
     },
     "relative": {
       "today": "today",
       "tomorrow": "tomorrow",
       "inDays": "in {count} days",
       "overdue": "{count, plural, one {# day late} other {# days late}}"
+    },
+    "attention": {
+      "title": "{count, plural, one {# post didn't publish} other {# posts didn't publish}}",
+      "subtitle": "Retry them, or open one to fix it first.",
+      "disconnected": "{count, plural, one {{accounts} is disconnected, so its posts cannot go out. Reconnect it, then retry.} other {{accounts} are disconnected, so their posts cannot go out. Reconnect them, then retry.}}",
+      "retryAll": "Retry all {count}",
+      "reconnect": "{count, plural, one {Reconnect account} other {Reconnect accounts}}",
+      "retry": "Retry",
+      "edit": "Edit",
+      "reconnectFirst": "Reconnect this account before retrying",
+      "wasDue": "was due {date}",
+      "reasonDisconnected": "{platform} account disconnected",
+      "reasonUnknown": "Publishing failed",
+      "retried": "{count, plural, one {Retrying # post. It goes out in about a minute.} other {Retrying # posts. They go out in about a minute.}}",
+      "retryFailed": "{count, plural, one {# post couldn't be retried.} other {# posts couldn't be retried.}}",
+      "quota": "You've used every post in this billing cycle, so the rest weren't retried.",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer"
     }
   },
   "compose": {
