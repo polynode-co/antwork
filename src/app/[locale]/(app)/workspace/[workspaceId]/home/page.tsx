@@ -31,6 +31,7 @@ import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/i
 import { ActivationStrip } from '@/components/home/activation-strip'
 import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
+import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -143,11 +144,11 @@ function NeedsPanel({ needs, base }: { needs: Need[]; base: string }) {
   return (
     <section
       aria-labelledby="needs-title"
-      className="bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden"
+      className={homeCard}
     >
-      <div className="flex items-center justify-between gap-3 px-[18px] py-[13px] border-b border-rule">
+      <div className={homeCardHead}>
         <div className="flex items-center gap-2.5">
-          <h2 id="needs-title" className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink">
+          <h2 id="needs-title" className={homeCardTitle}>
             {t('title')}
           </h2>
           {needs.length > 0 && (
@@ -221,9 +222,9 @@ function UpNextPanel({
   const tomorrow = new Date(now + 86_400_000)
 
   return (
-    <section aria-labelledby="upnext-title" className="bg-paper border border-rule rounded-[4px] flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-[18px] py-[13px] border-b border-rule">
-        <h2 id="upnext-title" className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+    <section aria-labelledby="upnext-title" className={cn(homeCard, 'flex flex-col')}>
+      <div className={homeCardHead}>
+        <h2 id="upnext-title" className={homeCardTitle}>
           {t('title')}
         </h2>
         <Link href={`${base}/calendar` as never} className="font-sans text-[12px] font-semibold text-ink-soft hover:text-ink">
@@ -286,9 +287,9 @@ function AccountsPanel({ rows, base, locale }: { rows: ReturnType<typeof account
   const numFmt = new Intl.NumberFormat(locale)
 
   return (
-    <section aria-labelledby="accounts-title" className="bg-paper border border-rule rounded-[4px] overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-[18px] py-[13px] border-b border-rule">
-        <h2 id="accounts-title" className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+    <section aria-labelledby="accounts-title" className={homeCard}>
+      <div className={homeCardHead}>
+        <h2 id="accounts-title" className={homeCardTitle}>
           {t('title')}
         </h2>
         <Link href={`${base}/connections` as never} className="font-sans text-[12px] font-semibold text-ink-soft hover:text-ink">
@@ -298,7 +299,7 @@ function AccountsPanel({ rows, base, locale }: { rows: ReturnType<typeof account
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px]">
           <thead>
-            <tr className="bg-band text-left">
+            <tr className="text-left">
               {(['account', 'lastPost', 'reach', 'status'] as const).map(col => (
                 <th
                   key={col}

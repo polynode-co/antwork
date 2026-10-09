@@ -15,6 +15,7 @@ import {
   type ActivationStep,
 } from '@/lib/activation-checklist'
 import { cn } from '@/lib/utils'
+import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 
 /**
  * How far through activation this workspace is, as one row across the top of
@@ -105,12 +106,12 @@ export function ActivationStrip({ accountCount }: { accountCount: number }) {
   return (
     <section
       aria-labelledby="activation-title"
-      className="bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden"
+      className={homeCard}
     >
-      <div className="flex items-center justify-between gap-3 pl-[18px] pr-[6px] py-[5px] bg-band border-b-[1.5px] border-ink">
+      <div className={cn(homeCardHead, 'pr-[6px]')}>
         <h2
           id="activation-title"
-          className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]"
+          className={homeCardTitle}
         >
           {t('label')}
         </h2>

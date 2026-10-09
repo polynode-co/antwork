@@ -7,6 +7,7 @@ import { Copy, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { cn } from '@/lib/utils'
+import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import type { Pattern, Pulse, PulseMetric, Working } from '@/lib/home/insights'
 
 export type PulseRange = 7 | 30 | 90
@@ -102,7 +103,7 @@ export function PulseSection({
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map(({ key, metric, value, note }) => (
-          <div key={key} className="bg-paper border border-rule rounded-[4px] p-[18px] flex flex-col gap-2.5">
+          <div key={key} className={cn(homeCard, 'p-[18px] flex flex-col gap-2.5')}>
             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
               {t(`tiles.${key}`)}
             </span>
@@ -166,9 +167,9 @@ export function WorkingPanel({ working, base, locale }: { working: Working; base
   }
 
   return (
-    <section aria-labelledby="working-title" className="bg-paper border border-rule rounded-[4px] overflow-hidden flex flex-col">
-      <div className="px-[18px] py-[13px] border-b border-rule">
-        <h2 id="working-title" className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-ink-warm">
+    <section aria-labelledby="working-title" className={cn(homeCard, 'flex flex-col')}>
+      <div className={homeCardHead}>
+        <h2 id="working-title" className={homeCardTitle}>
           {t('title')}
         </h2>
       </div>
