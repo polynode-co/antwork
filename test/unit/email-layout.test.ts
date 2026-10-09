@@ -200,15 +200,12 @@ describe('the welcome email', () => {
     expect(welcomeEn.html).toContain('https://antwork.io/automate/cursor?utm_source=')
   })
 
-  it('drops the MCP-server step for an account that arrived through MCP', () => {
-    // The web reader gets three steps; someone who connected an AI client on
-    // the way in has already done the middle one, and telling them to do it is
-    // how a welcome email reads as automated.
-    expect(welcomeEn.html).toContain('Add Antwork as an MCP server in your AI tool')
-    expect(welcomeEn.html).toContain(
-      "{% if person.properties.signup_surface == 'mcp' %}"
-    )
-    expect(welcomeEs.html).toContain('Añade Antwork como servidor MCP')
+  it('drops the "connect your AI" step for an account that arrived through MCP', () => {
+    // The web reader gets two numbered steps; someone who connected an AI
+    // client on the way in gets only the accounts list, unnumbered.
+    expect(welcomeEn.html).toContain("{% if person.properties.signup_surface == 'mcp' %}")
+    expect(welcomeEn.html).toContain('2. Connect your AI')
+    expect(welcomeEs.html).toContain('2. Conecta tu IA')
   })
 
   it('hides the "connect your AI" links from someone who already connected one', () => {

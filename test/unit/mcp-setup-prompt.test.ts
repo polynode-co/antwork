@@ -6,9 +6,7 @@ import {
   ANTWORK_PLUGIN_MARKETPLACE,
   SETUP_VERIFY_TOOLS,
   buildSetupPrompt,
-  shortSetupPromptLines,
 } from '@/lib/mcp-setup-prompt'
-import { welcomeEn, welcomeEs } from '@/lib/emails/lifecycle/welcome'
 
 const SKILLS_PAGE = readFileSync(
   join(process.cwd(), 'src/app/[locale]/(public)/docs/skills/page.tsx'),
@@ -66,45 +64,5 @@ describe('the setup prompt', () => {
 
   it('leaves an unknown locale alone', () => {
     expect(buildSetupPrompt('fr')).toBe(prompt)
-  })
-
-  describe('the short form, for the welcome email', () => {
-    const lines = shortSetupPromptLines('en')
-
-    it('keeps the instructions that decide whether setup lands', () => {
-      const joined = lines.join(' ')
-      expect(joined).toContain(ANTWORK_MCP_URL)
-      expect(joined).toContain('OAuth')
-      expect(joined).toContain(ANTWORK_PLUGIN_MARKETPLACE)
-      for (const tool of SETUP_VERIFY_TOOLS) expect(joined).toContain(tool)
-      expect(joined).toContain('Do not create or publish anything during setup')
-    })
-
-    /**
-     * `ANTWORK_MCP_URL` reads `NEXT_PUBLIC_MCP_URL`, which nothing sets today —
-     * so it is the production URL everywhere, including in the email artifact
-     * generated from a developer's machine. If that ever stops being true, a
-     * welcome email ships a dev server URL to every new signup, and the render
-     * is offline so nothing else would notice.
-     */
-    it('is pinned to the production server', () => {
-      expect(lines.join(' ')).toContain('https://api.antwork.io/mcp')
-    })
-
-    it('reaches the welcome email in both locales', () => {
-      for (const line of lines) expect(welcomeEn.text).toContain(line)
-      for (const line of shortSetupPromptLines('es')) {
-        expect(welcomeEs.text).toContain(line)
-      }
-    })
-
-    it('is shown only to a signup that has not connected an AI', () => {
-      // Inside the `{% unless mcp %}` block — an MCP-first user already did this.
-      const [, afterUnless] = welcomeEn.html.split(
-        "{% unless person.properties.signup_surface == 'mcp' %}"
-      )
-      const block = afterUnless.split('{% endunless %}')[0]
-      expect(block).toContain(lines[0])
-    })
   })
 })
