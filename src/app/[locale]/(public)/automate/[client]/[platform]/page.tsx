@@ -11,21 +11,32 @@ import {
 import { StructuredData } from '@/components/seo/structured-data'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { raisedClass } from '@/components/ui/raised-button'
 import {
   AutomateHero,
-  ClosingCta,
   ContextBar,
   GUTTER,
-  InstallBlock,
   Mark,
-  OnwardLinks,
-  SectionHead,
 } from '@/components/automate/automate-chrome'
 import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { Link } from '@/i18n/routing'
-import { Check, Info, Smartphone } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  CalendarClock,
+  ChartNoAxesColumn,
+  Check,
+  Images,
+  Minus,
+  PenLine,
+  Play,
+  Plus,
+  ShieldCheck,
+  Smartphone,
+  UserCheck,
+  X,
+} from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import {
   automationSlug,
@@ -46,8 +57,6 @@ import {
   walkthroughVideoSrc,
   walkthroughVideoStructuredData,
 } from '@/components/video/walkthrough-video'
-import { SyncedStepsGuide } from '@/components/video/synced-steps-guide'
-import { GUIDE_LABELS } from '@/components/automate/guide-labels'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 
 export const revalidate = 3600
@@ -149,41 +158,40 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const faq = buildFaq(l, c.name, p.displayName, p.textLimit, leaf)
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
-  const sampleDraft = t.sampleDraft(p.displayName)
+  const sampleDraft = t.sampleDraft()
   const clientMark = getClientMark(client)
   const platformMark = getPlatformMark(platform)
 
+  const groups = platformAngle.promptGroups
+  const steps = clientAngle.guideSteps ?? clientAngle.steps
+  const related = relatedLeaves(client, platform, l)
+  const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
+
   return (
     // Header and footer are not decoration here: this page shipped without
-    // either, which left it outside the site's link graph entirely — no inbound
-    // links and no outbound ones beyond its own three pills.
+    // either, which left it outside the site's link graph entirely.
+    //
+    // Layout follows the 2026-10-09 design, "Page - Automate (Claude ×
+    // Instagram) v2" in antwork.pen: full-width bands, each answering the next
+    // question a searcher has, in the order they have it.
     <div className="bg-paper text-ink min-h-screen">
       <LandingHeader />
 
       <ContextBar
         crumbs={[
-          { label: 'Antwork', href: '/' },
           { label: t.eyebrow, href: '/automate' },
           { label: c.name, href: `/automate/${slug}` },
           { label: p.displayName },
         ]}
+        note={t.contextNote(client, formatUpdated(leaf.updated, l))}
       />
 
-      {/* Hero. The H1 is the query, the subhead what the connection gets
-          you, the pills the yes/no answers a searcher arrives with, and the
-          right-hand side the proof: what the post actually looks like in the
-          chat. Built from the 2026-10-09 design ("Page - Automate (Claude ×
-          Instagram) v2" in antwork.pen). */}
       <AutomateHero
         eyebrow={t.heroEyebrow(c.name, p.displayName)}
-        title={
-          <>
-            {leaf.h1[0]} <span className="text-flame">{leaf.h1[1]}</span>
-            {leaf.h1[2] ? ` ${leaf.h1[2]}` : null}
-          </>
-        }
+        title={title}
         lede={leaf.subhead}
         answers={t.answers(client)}
+        fine={t.fine}
         mark={
           <div className="flex items-center gap-3">
             <Mark mark={clientMark} label={c.name} size="lg" />
@@ -199,35 +207,26 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
         }}
         aside={
-          clientAngle.rendersPanels ? (
-            <PostCardStill
-              t={t}
-              platformName={p.displayName}
-              textLimit={p.textLimit}
-              sampleDraft={sampleDraft}
-              isEs={isEs}
-            />
-          ) : (
-            <InstallBlock facts={c} labels={t} />
-          )
+          <ChatProof
+            t={t}
+            client={client}
+            platform={platform}
+            platformName={p.displayName}
+            prompt={groups?.create[0] ?? platformAngle.prompts[0]}
+            caption={sampleDraft}
+          />
         }
       />
 
-      {/* The extractable answer, and the first prose after the hero on
-          purpose. An AI Overview or a ChatGPT answer lifts a passage and reuses
-          it away from the page, so this one repeats every entity it depends on
-          by name and carries no pronoun pointing outside itself. The facts
-          beside it answer the objections that come with the query. */}
-      <section className={cn(GUTTER, 'pt-10 md:pt-12')}>
-        <div className="flex flex-col lg:flex-row gap-7 lg:gap-10 p-6 md:p-8 bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_4px_0_0_theme(colors.lift)]">
+      {/* The extractable answer. An AI Overview or a ChatGPT answer lifts a
+          passage and reuses it away from the page, so it names every entity it
+          depends on. The facts beside it answer the objections that come with
+          the query. */}
+      <Band2 eyebrow={t.shortAnswer} title={t.shortQuestion(c.name, p.displayName)} alt>
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 p-6 md:p-8 bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_4px_0_0_theme(colors.lift)]">
           <div className="flex-1 min-w-0 flex flex-col gap-3">
-            <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-              {t.shortAnswer}
-            </span>
-            <h2 className="font-ibm-plex text-[22px] md:text-[24px] font-bold leading-tight text-ink">
-              {t.shortQuestion(c.name, p.displayName)}
-            </h2>
-            <p className="font-sans text-[16px] leading-[27px] text-ink-soft">{leaf.answer}</p>
+            <p className="font-ibm-plex text-[22px] font-bold text-ink">{t.yesLine(client)}</p>
+            <p className="font-sans text-[15.5px] leading-[26px] text-ink-soft">{answerBody}</p>
             {platformAngle.compareLink ? (
               <Link
                 href={platformAngle.compareLink.href}
@@ -236,288 +235,308 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 {platformAngle.compareLink.label}
               </Link>
             ) : null}
-            {/* Visible, not only in the JSON-LD: a setup guide is only worth
-                following if it is current, and the reader cannot see a meta tag. */}
-            <span className="font-mono text-[10.5px] text-ink-muted">
-              {t.updated(formatUpdated(leaf.updated, l))}
-            </span>
           </div>
-          <ul className="lg:w-[340px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
-            {[...(platformAngle.keyFacts ?? []), t.approvalFact].map((fact) => (
-              <li key={fact.title} className="flex gap-3">
-                <Check aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-flame" strokeWidth={2.5} />
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-sans text-[14.5px] font-semibold text-ink">{fact.title}</span>
-                  <span className="font-sans text-[13.5px] leading-[21px] text-ink-soft">{fact.body}</span>
-                </span>
-              </li>
-            ))}
+          <ul className="lg:w-[380px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
+            {[...(platformAngle.keyFacts ?? []), t.approvalFact].map((fact, i) => {
+              const Icon = [UserCheck, Images, ShieldCheck][i] ?? Check
+              return (
+                <li key={fact.title} className="flex gap-3">
+                  <Icon aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
+                  <span className="flex flex-col gap-[3px]">
+                    <span className="font-sans text-[14px] font-semibold text-ink">{fact.title}</span>
+                    <span className="font-sans text-[13px] leading-[19px] text-ink-soft">{fact.body}</span>
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </div>
-      </section>
+      </Band2>
 
-      {/* Body. The rail is the device that holds the long page together; it is
-          desktop-only because on a phone it would cost a screenful before any
-          content. */}
-      <div
-        className={cn(
-          GUTTER,
-          'pt-10 md:pt-14 grid grid-cols-1 lg:grid-cols-[204px_minmax(0,1fr)] lg:gap-16'
-        )}
+      {/* Setup: the "how" intent, as cards you can follow in one glance. The
+          step that needs the server URL carries it with a Copy button; the
+          last one shows a first prompt. */}
+      <Band2
+        id="connect"
+        eyebrow={t.setupEyebrow}
+        title={t.setupTitle(c.name, p.displayName, steps.length)}
+        sub={t.setupSub(client, c.name, clientAngle.prerequisite)}
       >
-        <aside className="hidden lg:flex flex-col gap-3.5 sticky top-24 self-start">
-          <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-            {t.railTitle}
-          </span>
-          <span className="h-px bg-rule" />
-          <nav className="flex flex-col gap-px">
-            {SECTION_IDS.map((id, i) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className="flex items-center gap-[11px] px-2.5 py-2 rounded-[3px] hover:bg-band transition-colors"
-              >
-                <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-[#D8D3C9]">
-                  {String(i + 1).padStart(2, '0')}
+        <ol className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', steps.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
+          {steps.map((step, i) => (
+            <li
+              key={step.title}
+              className="flex flex-col gap-3 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[12px] font-bold text-white">
+                  {i + 1}
                 </span>
-                <span className="font-sans text-[13px] leading-[18px] text-ink-soft">
-                  {t.rail[id]}
+                <span className="ml-auto font-mono text-[10.5px] tracking-[0.06em] uppercase text-ink-muted">
+                  {t.stepLabel(i + 1, steps.length)}
                 </span>
-              </a>
-            ))}
-          </nav>
-        </aside>
-
-        <div className="flex flex-col gap-12 md:gap-16">
-          {/* Setup. The "how" intent, so it comes first. A client with a
-              recorded walkthrough gets the steps and the video as one guide:
-              the list follows playback and the player stays pinned. The gates
-              sit above it, cheaper to read here than to discover after step 3. */}
-          <section id="connect" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.setupTitle(c.name, p.displayName)} />
-            {[clientAngle.prerequisite, platformAngle.prerequisite]
-              .filter(Boolean)
-              .map((prerequisite) => (
-                <div
-                  key={prerequisite}
-                  className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]"
-                >
-                  <Info aria-hidden="true" className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame" strokeWidth={2} />
-                  <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">{prerequisite}</p>
-                </div>
-              ))}
-            {guide?.chapters && clientAngle.guideSteps ? (
-              <SyncedStepsGuide
-                video={{ ...guide, chapters: guide.chapters.map((ch) => ch.start) }}
-                src={walkthroughVideoSrc(guide.file)}
-                steps={clientAngle.guideSteps}
-                locale={l}
-                copyValue={ANTWORK_MCP_URL}
-                labels={GUIDE_LABELS[l]}
-              />
-            ) : (
-              <>
-                <InstallBlock facts={c} labels={t} />
-                <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {clientAngle.steps.map((step, i) => (
-                    <li key={step.title} className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]">
-                      <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
-                      <span className="font-sans text-[14px] leading-[23px] text-ink-soft">{step.body}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
-            {/* Visitors may be on a phone, and the connector
-                dialog lives in claude.ai, not the Claude app (an iPhone signup
-                took 17 minutes to find that out, 2026-10-09). */}
-            {t.mobileTip(client) ? (
-              <div className="flex items-start gap-3 px-4 py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
-                <Smartphone aria-hidden="true" className="w-[17px] h-[17px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
-                <p className="font-sans text-[14px] leading-[22px] text-ink">{t.mobileTip(client)}</p>
               </div>
-            ) : null}
-          </section>
-
-          {/* Prompts: what to do once it works. */}
-          <section id="prompts" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.promptsTitle(c.name)} meta={t.promptsMeta} />
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {platformAngle.prompts.map((prompt) => (
-                <li
-                  key={prompt}
-                  className="flex items-start gap-3 px-4 py-3.5 bg-paper border border-rule border-l-2 border-l-flame rounded-[4px]"
-                >
-                  <span className="flex-1 font-sans text-[14.5px] leading-[24px] text-ink">&ldquo;{prompt}&rdquo;</span>
-                  <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* What the platform accepts. The platform facts turned from trivia
-              into a pre-flight check, read from platform-rules.json through the
-              same accessors the publisher uses, so it cannot drift from what the
-              server enforces. The platform-only facts follow it. */}
-          <section id="accepts" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.acceptsTitle(p.displayName)} meta={t.acceptsMeta} />
-            <p className="max-w-[680px] font-sans text-[15px] leading-[25px] text-ink-soft">{platformAngle.lede}</p>
-            <dl className="flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden">
-              {acceptsRows(p, t, isEs).map((row, i) => (
-                <div
-                  key={row.label}
-                  className={cn(
-                    'grid grid-cols-1 md:grid-cols-[150px_minmax(0,260px)_minmax(0,1fr)] gap-1 md:gap-6 px-5 py-4',
-                    i % 2 ? 'bg-band' : 'bg-paper',
-                    i ? 'border-t border-rule' : ''
-                  )}
-                >
-                  <dt className="font-mono text-[11.5px] font-semibold tracking-[0.06em] uppercase text-[#8C857D] md:pt-0.5">
-                    {row.label}
-                  </dt>
-                  <dd className="font-sans text-[15px] font-semibold text-ink">{row.value}</dd>
-                  <dd className="font-sans text-[14px] leading-[22px] text-ink-soft">{row.note}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {platformAngle.only.map((item) => (
-                <div key={item.title} className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]">
-                  <h3 className="font-sans text-[15.5px] font-semibold text-ink">{item.title}</h3>
-                  <p className="font-sans text-[14px] leading-[23px] text-ink-soft">{item.body}</p>
-                </div>
-              ))}
+              <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{step.title}</span>
+              {/* The shared setup copy is written around the walkthrough,
+                  which demos LinkedIn; on another platform's page it names
+                  that platform instead. */}
+              <span className="font-sans text-[14px] leading-[22px] text-ink-soft">
+                {platform === 'linkedin' ? step.body : step.body.replace(/\bLinkedIn\b/g, p.displayName)}
+              </span>
+              {'copyUrl' in step && step.copyUrl ? (
+                <span className="mt-auto flex items-center gap-2 pl-3 pr-2 py-2 bg-band border border-rule rounded-[4px]">
+                  <span className="flex-1 min-w-0 break-all font-mono text-[12px] leading-[17px] text-ink">{ANTWORK_MCP_URL}</span>
+                  <CopyButton value={ANTWORK_MCP_URL} label={t.copy} copiedLabel={t.copied} />
+                </span>
+              ) : null}
+              {i === steps.length - 1 && groups ? (
+                <span className="mt-auto px-3 py-2 bg-band rounded-[4px] font-sans text-[12.5px] italic leading-[19px] text-ink">
+                  &ldquo;{groups.create[0]}&rdquo;
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+        {t.mobileTip(client) ? (
+          <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
+            <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
+            <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
+          </div>
+        ) : null}
+        {guide ? (
+          <div className="flex flex-col md:flex-row md:items-center gap-6 pt-2">
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={guide.poster}
+              src={walkthroughVideoSrc(guide.file)}
+              aria-label={guide.title}
+              className="w-full md:w-[320px] shrink-0 bg-ink border-[1.5px] border-ink rounded-[6px]"
+              style={{ aspectRatio: guide.aspect ?? 16 / 9 }}
+            >
+              {guide.captions
+                ? Object.entries(guide.captions).map(([lang, url]) => (
+                    <track key={lang} kind="captions" srcLang={lang} src={url} label={lang.toUpperCase()} default={lang === l} />
+                  ))
+                : null}
+            </video>
+            <div className="flex flex-col gap-1.5">
+              <span className="font-ibm-plex text-[18px] font-bold text-ink">{t.videoTitle(Math.round(guide.duration))}</span>
+              <span className="font-sans text-[14px] leading-[21px] text-ink-soft">{guide.note}</span>
             </div>
-          </section>
+          </div>
+        ) : null}
+      </Band2>
 
-          {/* The options. ChatGPT answers these queries by recommending an
-              automation tool or a custom build, so the page compares the three
-              honestly, including when an automation tool is the better fit.
-              Approaches, never named products' claims we cannot keep accurate. */}
-          <section id="options" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.optionsTitle(c.name, p.displayName)} />
-            <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[720px]">{leaf.native}</p>
-            <div className="overflow-x-auto -mx-1 px-1">
-              <table className="w-full min-w-[640px] border-separate border-spacing-0 border-[1.5px] border-ink rounded-[6px] overflow-hidden text-left">
-                <thead>
-                  <tr>
-                    <th className="w-[190px] bg-ink px-4 py-3" />
-                    {t.optionsCols.map((col, i) => (
-                      <th
-                        key={col}
-                        scope="col"
-                        className={cn('px-4 py-3 font-sans text-[13.5px] font-bold text-white', i === 0 ? 'bg-flame' : 'bg-ink')}
-                      >
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {t.optionsRows(c.name, p.displayName, platform === 'linkedin').map((row) => (
-                    <tr key={row[0]}>
-                      <th scope="row" className="px-4 py-3 bg-band border-t border-rule font-mono text-[11px] font-semibold tracking-[0.05em] uppercase text-[#8C857D] align-top">
-                        {row[0]}
-                      </th>
-                      {row.slice(1).map((cell, i) => (
-                        <td
-                          key={i}
-                          className={cn(
-                            'px-4 py-3 border-t border-rule font-sans text-[14px] leading-[21px] align-top',
-                            i === 0 ? 'bg-flame-tint font-semibold text-ink' : 'bg-paper text-ink-soft'
-                          )}
-                        >
+      {/* What to ask: three jobs, three prompts each, every one copyable. */}
+      <Band2 id="prompts" eyebrow={t.promptsEyebrow} title={t.promptsTitle(c.name)} sub={t.promptsSub(c.name)} alt>
+        {groups ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(['create', 'schedule', 'learn'] as const).map((g) => {
+              const Icon = { create: PenLine, schedule: CalendarClock, learn: ChartNoAxesColumn }[g]
+              return (
+                <div key={g} className="flex flex-col gap-2.5">
+                  <span className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink">
+                    <Icon aria-hidden="true" className="w-4 h-4 text-flame" strokeWidth={2} />
+                    {t.groupLabel[g]}
+                  </span>
+                  {groups[g].map((prompt) => (
+                    <div
+                      key={prompt}
+                      className="flex items-start gap-2.5 px-3.5 py-3 bg-paper border border-[#D8D3C9] rounded-[6px]"
+                    >
+                      <span className="flex-1 font-sans text-[14px] leading-[21px] text-ink">&ldquo;{prompt}&rdquo;</span>
+                      <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
+                    </div>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        ) : null}
+      </Band2>
+
+      {/* What the platform accepts: a pre-flight check, read from
+          platform-rules.json through the same accessors the publisher uses. */}
+      <Band2 id="accepts" eyebrow={t.acceptsEyebrow} title={t.acceptsTitle(p.displayName)} sub={t.acceptsSub(c.name)}>
+        <dl className="flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden">
+          {acceptsRows(p, t, isEs, platformAngle).map((row, i) => (
+            <div
+              key={row.label}
+              className={cn(
+                'grid grid-cols-1 md:grid-cols-[160px_minmax(0,340px)_minmax(0,1fr)] gap-1 md:gap-6 px-6 py-4 items-center',
+                i % 2 ? 'bg-band' : 'bg-paper',
+                i ? 'border-t border-rule' : ''
+              )}
+            >
+              <dt className="font-mono text-[12px] font-semibold tracking-[0.05em] text-[#8C857D]">{row.label}</dt>
+              <dd className="font-sans text-[15px] font-semibold text-ink">{row.value}</dd>
+              <dd className="font-sans text-[14px] leading-[21px] text-ink-soft">{row.note}</dd>
+            </div>
+          ))}
+        </dl>
+      </Band2>
+
+      {/* The options. ChatGPT answers these queries by recommending an
+          automation tool or a custom build, so the page compares the three
+          honestly, including when an automation tool is the better fit. */}
+      <Band2 id="options" eyebrow={t.optionsEyebrow} title={t.optionsTitle(c.name, p.displayName)} sub={t.optionsSub} alt>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[700px] border-separate border-spacing-0 border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper text-left">
+            <thead>
+              <tr>
+                <th className="w-[220px] bg-ink px-[18px] py-3.5" />
+                {t.optionsCols.map((col, i) => (
+                  <th
+                    key={col}
+                    scope="col"
+                    className={cn('px-[18px] py-3.5 font-sans text-[13.5px] font-bold text-white', i === 0 ? 'bg-flame' : 'bg-ink')}
+                  >
+                    {col}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {t.optionsRows(c.name, platform === 'linkedin').map((row) => (
+                <tr key={row[0]}>
+                  <th scope="row" className="px-[18px] py-[13px] bg-band border-t border-rule font-mono text-[11.5px] font-semibold tracking-[0.03em] text-[#8C857D] align-middle">
+                    {row[0]}
+                  </th>
+                  {row.slice(1).map((cell, i) => (
+                    <td
+                      key={i}
+                      className={cn(
+                        'px-[18px] py-[13px] border-t border-rule font-sans text-[14px] leading-[20px] align-middle',
+                        i === 0 ? 'bg-flame-tint font-semibold text-ink' : 'text-ink'
+                      )}
+                    >
+                      {i === 0 ? (
+                        <span className="flex items-center gap-2">
+                          <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0 text-ok" strokeWidth={2.5} />
                           {cell}
-                        </td>
-                      ))}
-                    </tr>
+                        </span>
+                      ) : (
+                        cell
+                      )}
+                    </td>
                   ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="font-sans text-[14px] leading-[23px] text-ink-soft max-w-[720px]">{t.optionsNote(c.name)}</p>
-          </section>
-
-          {/* What it does and does not do. The boundary is not hedging: being
-              summarised as a prospecting or DM tool wins a citation the product
-              then fails. */}
-          <section id="does" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.doesTitle(c.name, p.displayName)} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div className="flex flex-col gap-3 p-5 md:p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
-                <span className="font-ibm-plex text-[17px] font-bold text-ink">{t.canTitle}</span>
-                <ul className="flex flex-col gap-2.5">
-                  {t.canItems(platform).map((item) => (
-                    <li key={item} className="flex gap-2.5 font-sans text-[14.5px] leading-[22px] text-ink">
-                      <Check aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-ok" strokeWidth={2.5} />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="flex flex-col gap-3 p-5 md:p-6 bg-band border border-[#D8D3C9] rounded-[6px]">
-                <span className="font-ibm-plex text-[17px] font-bold text-ink">{t.cantTitle}</span>
-                <p className="font-sans text-[14.5px] leading-[23px] text-ink">{leaf.boundary}</p>
-              </div>
-            </div>
-          </section>
-
-          {/* FAQ */}
-          <section id="questions" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.faqTitle} />
-            <dl className="flex flex-col">
-              {faq.map((item) => (
-                <div
-                  key={item.question}
-                  className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-2 md:gap-10 py-5 border-b border-rule last:border-b-0"
-                >
-                  <dt className="font-sans text-[15px] font-semibold text-ink">{item.question}</dt>
-                  <dd className="font-sans text-[14.5px] leading-[24px] text-ink-soft">{item.answer}</dd>
-                </div>
+                </tr>
               ))}
-            </dl>
-          </section>
+            </tbody>
+          </table>
         </div>
-      </div>
+        <p className="font-sans text-[14px] leading-[22px] text-ink-soft">{t.optionsNote(c.name)}</p>
+      </Band2>
 
-      <OnwardLinks
-        label={t.keepGoing}
-        links={[
-          /* Up-link to the hub. Postiz's equivalent leaf pages have no path
-             back to their agent hub at all, which strands them one click from
-             the rest of the cluster. */
-          { href: '/automate', label: t.linkIndex },
-          { href: `/automate/${slug}`, label: t.linkHub(c.name) },
-          { href: '/docs/mcp', label: t.linkClientDocs },
-          { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName) },
-          { href: '/docs/skills', label: t.linkSkills },
-        ]}
-      />
+      {/* Can / cannot. The boundary is not hedging: being summarised as a
+          prospecting or DM tool wins a citation the product then fails. */}
+      <Band2 id="does" eyebrow={t.doesEyebrow} title={t.doesTitle(c.name, p.displayName)}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[
+            { title: t.canTitle, items: t.canItems(platform), ok: true },
+            { title: t.cantTitle, items: platformAngle.cannot ?? [leaf.boundary], ok: false },
+          ].map((col) => (
+            <div
+              key={col.title}
+              className={cn('flex flex-col gap-3.5 p-6 border border-[#D8D3C9] rounded-[6px]', col.ok ? 'bg-paper' : 'bg-band')}
+            >
+              <span className="font-ibm-plex text-[18px] font-bold text-ink">{col.title}</span>
+              <ul className="flex flex-col gap-2.5">
+                {col.items.map((item) => (
+                  <li key={item} className="flex gap-2.5 font-sans text-[14.5px] leading-[21px] text-ink">
+                    {col.ok ? (
+                      <Check aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-ok" strokeWidth={2.5} />
+                    ) : (
+                      <X aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-danger" strokeWidth={2.5} />
+                    )}
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Band2>
 
-      <ClosingCta
-        title={t.ctaTitle(c.name)}
-        body={t.ctaBody(p.displayName)}
-        button={t.ctaButton(c.name, p.displayName)}
-      />
+      {/* FAQ, as an accordion: the first answer open, the rest a tap away. */}
+      <Band2 id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name, p.displayName)} alt>
+        <div className="flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper">
+          {faq.map((item, i) => (
+            <details key={item.question} open={i === 0} className={cn('group px-6 py-[18px]', i ? 'border-t border-rule' : '')}>
+              <summary className="flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <span className="flex-1 font-sans text-[16px] font-semibold text-ink">{item.question}</span>
+                <Plus aria-hidden="true" className="w-[18px] h-[18px] shrink-0 text-ink group-open:hidden" strokeWidth={2} />
+                <Minus aria-hidden="true" className="w-[18px] h-[18px] shrink-0 text-ink hidden group-open:block" strokeWidth={2} />
+              </summary>
+              <p className="pt-2.5 font-sans text-[15px] leading-[24px] text-ink-soft">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </Band2>
+
+      {/* Keep going: the sibling pairs, and the same platform from the other
+          assistant. */}
+      <Band2 eyebrow={t.keepGoing} title={t.relatedTitle(c.name)}>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {related.map((r) => (
+            <li key={r.href}>
+              <Link
+                href={r.href}
+                className="flex flex-col gap-1 h-full px-[18px] py-4 bg-paper border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="flex-1 font-sans text-[15px] font-semibold text-ink">{r.title}</span>
+                  <ArrowUpRight aria-hidden="true" className="w-[15px] h-[15px] text-flame" strokeWidth={2} />
+                </span>
+                <span className="font-sans text-[13px] text-ink-muted">{r.sub}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="flex flex-wrap gap-x-5 gap-y-1.5 font-sans text-[13.5px] text-ink-soft">
+          {[
+            { href: '/automate', label: t.linkIndex },
+            { href: `/automate/${slug}`, label: t.linkHub(c.name) },
+            { href: '/docs/mcp', label: t.linkClientDocs },
+            { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName) },
+          ].map((lnk) => (
+            <Link key={lnk.href} href={lnk.href} className="underline decoration-rule underline-offset-4 hover:text-ink">
+              {lnk.label}
+            </Link>
+          ))}
+        </p>
+      </Band2>
+
+      {/* One action, full width, in ink. */}
+      <section className="bg-ink">
+        <div className={cn(GUTTER, 'flex flex-col items-center gap-[18px] py-16 md:py-[72px] text-center')}>
+          <h2 className="font-ibm-plex text-[28px] md:text-[38px] font-bold leading-tight tracking-[-0.01em] text-white">
+            {t.ctaTitle(p.displayName)}
+          </h2>
+          <p className="font-sans text-[16px] text-[#CFC8BD]">{t.ctaBody(client)}</p>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 px-6 py-3.5 bg-flame border-[1.5px] border-white rounded-[4px] font-sans text-[15px] font-semibold text-white hover:opacity-90 transition-opacity"
+          >
+            {t.ctaButton(c.name, p.displayName)}
+            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+          </Link>
+        </div>
+      </section>
 
       <LandingFooter />
 
       <StructuredData
         data={[
-          /* Built from the same steps the page renders, so it cannot drift.
-             Google retired HowTo rich results, so this is not here for a SERP
-             feature: it is here because it hands a crawler the setup as
-             discrete ordered steps rather than leaving it to infer them from
-             three styled list items. */
+          /* Built from the same steps the page renders, so it cannot drift. */
           {
             '@context': 'https://schema.org',
             '@type': 'HowTo',
             name: title,
             description: leaf.answer,
-            step: clientAngle.steps.map((step, i) => ({
+            step: steps.map((step, i) => ({
               '@type': 'HowToStep',
               position: i + 1,
               name: step.title,
@@ -531,8 +550,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             { name: title, url: `${siteConfig.url}${localePath}/automate/${slug}/${platform}` },
           ]),
           faqStructuredData(faq),
-          /* The date the copy was last checked against the product, which is
-             the freshness claim a setup guide actually makes. */
           {
             '@context': 'https://schema.org',
             '@type': 'WebPage',
@@ -552,83 +569,163 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-type SectionId = 'connect' | 'prompts' | 'accepts' | 'options' | 'does' | 'questions'
-
-/** The rail, in page order. Every section renders for every leaf. */
-const SECTION_IDS: SectionId[] = ['connect', 'prompts', 'accepts', 'options', 'does', 'questions']
+type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
 /**
- * A still of the post-card iframe: what the reader gets in the chat. Shown in
- * the hero as the proof, for clients that render Antwork's panels.
+ * One band of the page: full width, its own background, a mono eyebrow over a
+ * display title and an optional line under it. The design alternates paper and
+ * band so each question reads as its own block.
  */
-function PostCardStill({
-  t,
-  platformName,
-  textLimit,
-  sampleDraft,
-  isEs,
+function Band2({
+  id,
+  eyebrow,
+  title,
+  sub,
+  alt,
+  children,
 }: {
-  t: (typeof LABELS)['en'] | (typeof LABELS)['es']
-  platformName: string
-  textLimit: number
-  sampleDraft: string
-  isEs: boolean
+  id?: string
+  eyebrow: string
+  title: string
+  sub?: string | null
+  alt?: boolean
+  children: React.ReactNode
 }) {
-  const n = (v: number) => v.toLocaleString(isEs ? 'es-ES' : 'en-US')
   return (
-    <div className="flex flex-col gap-2.5">
-      <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
-        {t.renderedInChat}
-      </span>
-      <div className="bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_5px_0_0_theme(colors.lift)] overflow-hidden">
-        <div className="flex items-center gap-2.5 px-4 py-3 bg-band border-b border-[#D8D3C9]">
-          <span className="font-sans text-[13px] font-semibold text-ink">{t.draftLabel(platformName)}</span>
-          <span className="ml-auto font-mono text-[10.5px] text-ink-muted tabular-nums">
-            {n(sampleDraft.length)} / {n(textLimit)}
-          </span>
+    <section id={id} className={cn('border-t border-rule scroll-mt-20', alt ? 'bg-band' : 'bg-paper')}>
+      <div className={cn(GUTTER, 'flex flex-col gap-7 py-14 md:py-[72px]')}>
+        <div className="flex flex-col gap-2.5">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8C857D]">{eyebrow}</span>
+          <h2 className="font-ibm-plex text-[28px] md:text-[34px] font-bold leading-[1.15] tracking-[-0.01em] text-ink">
+            {title}
+          </h2>
+          {sub ? <p className="max-w-[760px] font-sans text-[16px] leading-[25px] text-ink-soft">{sub}</p> : null}
         </div>
-        <p className="px-4 py-4 font-sans text-[13.5px] leading-[23px] text-ink whitespace-pre-line">{sampleDraft}</p>
-        <div className="flex items-center gap-2.5 px-4 py-3 border-t border-rule">
-          <span className={raisedClass('primary', 'px-3.5 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold')}>
-            {t.publishBtn}
-          </span>
-          <span className={raisedClass('neutral', 'px-3.5 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold')}>
-            {t.scheduleBtn}
-          </span>
-          <span className="ml-auto font-mono text-[10.5px] text-ink-muted">{t.editInPlace}</span>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The proof in the hero: the conversation the reader will have, drawn with the
+ * real pieces (their ask, the tool call that reads their account, the post
+ * card with Edit and Schedule). Content comes from the pair, so ChatGPT pages
+ * show chatgpt.com and a TikTok page shows a video, not a photo grid.
+ */
+function ChatProof({
+  t,
+  client,
+  platform,
+  platformName,
+  prompt,
+  caption,
+}: {
+  t: Labels
+  client: string
+  platform: string
+  platformName: string
+  prompt: string
+  caption: string
+}) {
+  const reads = platform === 'instagram' || platform === 'facebook' || platform === 'x'
+  const tiles = platform === 'instagram' ? 3 : 1
+  return (
+    <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#F4F1EA] border-b border-rule">
+        {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
+          <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
+        ))}
+        <span className="ml-1 font-mono text-[11px] text-ink-muted">{client === 'chatgpt' ? 'chatgpt.com' : 'claude.ai'}</span>
+      </div>
+      <div className="flex flex-col gap-3.5 p-5">
+        <p className="self-end max-w-[85%] px-3.5 py-3 bg-[#F0EEE6] rounded-[12px] font-sans text-[13.5px] leading-[20px] text-ink">
+          {prompt}
+        </p>
+        <span className="self-start inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-band border border-rule rounded-[6px] font-mono text-[11px] text-ink-soft">
+          <BookOpen aria-hidden="true" className="w-3 h-3 text-ink-muted" strokeWidth={2} />
+          {reads ? t.toolRead(platformName) : t.toolCheck(platformName)}
+        </span>
+        <p className="font-sans text-[13.5px] leading-[20px] text-ink">{reads ? t.replyVoice : t.replyPlain}</p>
+        <div className="flex flex-col border border-[#D8D3C9] rounded-[8px] overflow-hidden">
+          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-rule">
+            <span className="w-[22px] h-[22px] rounded-full bg-flame" aria-hidden="true" />
+            <span className="font-sans text-[12.5px] font-semibold text-ink">@yourbrand · {platformName}</span>
+            <span className="ml-auto font-mono text-[10.5px] text-ink-muted">{t.cardWhen}</span>
+          </div>
+          <div className="flex gap-1 px-3 pt-2.5">
+            {platform === 'tiktok' ? (
+              <span className="flex-1 h-[120px] flex items-center justify-center rounded-[4px] bg-[#1E1C19]" aria-hidden="true">
+                <Play className="w-6 h-6 text-white" />
+              </span>
+            ) : (
+              Array.from({ length: tiles }).map((_, i) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className="flex-1 h-[92px] rounded-[4px]"
+                  style={{ background: ['#E9D8C4', '#D7C2A8', '#C8AE8E'][i] }}
+                />
+              ))
+            )}
+          </div>
+          <p className="px-3 pt-2.5 pb-1 font-sans text-[12.5px] leading-[18px] text-ink whitespace-pre-line">{caption}</p>
+          <div className="flex justify-end gap-2 px-3 py-2.5 border-t border-rule">
+            <span className="px-3 py-1.5 bg-paper border border-ink rounded-[4px] font-sans text-[12px] font-semibold text-ink">
+              {t.cardEdit}
+            </span>
+            <span className="px-3 py-1.5 bg-flame border border-ink rounded-[4px] font-sans text-[12px] font-semibold text-white">
+              {t.cardSchedule}
+            </span>
+          </div>
         </div>
       </div>
-      <p className="font-sans text-[12.5px] leading-[19px] text-ink-muted">{t.stillNote}</p>
     </div>
   )
 }
 
 /**
- * The rows of "What <platform> accepts", from the platform facts the page
- * already derives from platform-rules.json. Nothing here is typed by hand.
+ * The rows of "What <platform> accepts": the account requirement first, then
+ * every media type, items per post and the text limit, all derived from
+ * platform-rules.json. Nothing here is typed by hand.
  */
 function acceptsRows(
   p: ReturnType<typeof getPlatformFacts>,
-  t: (typeof LABELS)['en'] | (typeof LABELS)['es'],
-  isEs: boolean
+  t: Labels,
+  isEs: boolean,
+  angle: (typeof PLATFORM_ANGLE)[string]['en']
 ): { label: string; value: string; note: string }[] {
   const n = (v: number) => v.toLocaleString(isEs ? 'es-ES' : 'en-US')
-  const media = p.media.map((m) => ({
-    label: t.mediaLabel[m.type],
-    value: t.mediaValue(m.extensions, m.maxSize),
-    note: [m.ceiling, t.perPost(m.maxItems)].filter(Boolean).join(' · '),
-  }))
+  const account = angle.keyFacts?.[0]
   return [
-    ...media,
+    ...(account ? [{ label: t.accountLabel, value: account.title, note: angle.prerequisite ?? account.body }] : []),
+    ...p.media.map((m) => ({
+      label: t.mediaLabel[m.type],
+      value: t.mediaValue(m.extensions, m.maxSize),
+      note: [m.ceiling, t.perPost(m.maxItems)].filter(Boolean).join(' · '),
+    })),
     ...(p.maxTotalItems > 1
       ? [{ label: t.itemsLabel, value: t.itemsValue(p.maxTotalItems), note: p.canMixImageAndVideo ? t.canMix : t.cannotMix }]
       : []),
-    {
-      label: t.textLabel,
-      value: t.textValue(n(p.textLimit)),
-      note: p.weightedCounting ? t.weightedNote : t.plainNote,
-    },
+    { label: t.textLabel, value: t.textValue(n(p.textLimit)), note: p.weightedCounting ? t.weightedNote : t.plainNote },
   ]
+}
+
+/** The sibling leaves: this client on other platforms, then this platform from the other client. */
+function relatedLeaves(client: string, platform: string, l: AutomationLocale) {
+  const name = (id: string) => getClientFacts(id as McpClientId).name
+  const pname = (pl: string) => getPlatformFacts(pl as Platform, l).displayName
+  const sameClient = AUTOMATION_LEAF_PAGES.filter((x) => x.client === client && x.platform !== platform).map((x) => ({
+    href: `/automate/${automationSlug(x.client)}/${x.platform}`,
+    title: `${name(x.client)} × ${pname(x.platform)}`,
+    sub: PLATFORM_ANGLE[x.platform][l].keyFacts?.[0]?.title ?? '',
+  }))
+  const samePlatform = AUTOMATION_LEAF_PAGES.filter((x) => x.platform === platform && x.client !== client).map((x) => ({
+    href: `/automate/${automationSlug(x.client)}/${x.platform}`,
+    title: `${name(x.client)} × ${pname(x.platform)}`,
+    sub: LABELS[l].sameFrom(name(x.client)),
+  }))
+  return [...sameClient.slice(0, 3), ...samePlatform].slice(0, 4)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -637,6 +734,45 @@ function acceptsRows(
 
 const LABELS = {
   en: {
+    contextNote: (client: string, date: string) =>
+      client === 'claude-desktop'
+        ? `Updated ${date} · works in claude.ai, desktop and mobile`
+        : `Updated ${date}`,
+    fine: 'Free for 2 social accounts. No card, no API key.',
+    yesLine: (client: string) => (client === 'chatgpt' ? 'Yes, through an app.' : 'Yes, through a connector.'),
+    setupEyebrow: 'Set it up',
+    setupSub: (client: string, c: string, prerequisite?: string) =>
+      [
+        client === 'claude-desktop'
+          ? 'About two minutes, on a computer or in claude.ai in your phone browser.'
+          : `A few minutes, in ${c} on the web or the desktop app.`,
+        prerequisite,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    stepLabel: (i: number, n: number) => `Step ${i} of ${n}`,
+    videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
+    promptsEyebrow: 'What you can ask',
+    promptsSub: (c: string) =>
+      `Copy one into ${c} to try it. ${c} always shows you the post before anything is scheduled or published.`,
+    groupLabel: { create: 'Create', schedule: 'Schedule', learn: 'Learn' },
+    acceptsEyebrow: 'Before you post',
+    acceptsSub: (c: string) =>
+      `${c} checks these before it drafts, so a post does not fail at publish time. They come from the same rules Antwork's publisher enforces.`,
+    accountLabel: 'Account',
+    optionsEyebrow: 'Your options',
+    optionsSub: 'Each works. They differ in where the work happens and how much you set up.',
+    doesEyebrow: 'What it does',
+    faqEyebrow: 'Questions',
+    relatedTitle: (c: string) => `${c} with your other accounts`,
+    sameFrom: (c: string) => `Same thing, from ${c}`,
+    toolRead: (p: string) => `Read your last 15 ${p} posts`,
+    toolCheck: (p: string) => `Checked your connected ${p} account`,
+    replyVoice: "Here's a draft in the tone of your recent posts. It goes out only once you confirm.",
+    replyPlain: "Here's a draft. Nothing goes out until you confirm.",
+    cardWhen: 'THU 18:00',
+    cardEdit: 'Edit',
+    cardSchedule: 'Schedule for Thu 18:00',
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
     answers: (client: string): string[] =>
       client === 'chatgpt'
@@ -649,17 +785,15 @@ const LABELS = {
       title: 'You approve every post',
       body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.',
     },
-    setupTitle: (c: string, p: string) => `Connect ${c} to ${p}`,
+    setupTitle: (c: string, p: string, n: number) => `Connect ${c} to ${p} in ${n} steps`,
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
         ? 'On your phone? Add the connector once in claude.ai in your browser, not in the Claude app. After that it is there in the Claude app too.'
         : null,
     promptsTitle: (c: string) => `Things to ask ${c} once it is connected`,
-    promptsMeta: 'copy one to try it',
     copy: 'Copy',
     copied: 'Copied',
     acceptsTitle: (p: string) => `What ${p} accepts`,
-    acceptsMeta: 'checked before it drafts',
     mediaLabel: { image: 'Images', video: 'Video', gif: 'GIFs', document: 'Documents' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, up to ${size}`,
     perPost: (n: number) => (n === 1 ? 'one per post' : `up to ${n} per post`),
@@ -673,7 +807,7 @@ const LABELS = {
     plainNote: 'Hashtags and links count toward the limit.',
     optionsTitle: (c: string, p: string) => `Three ways to get ${c} posting to ${p}`,
     optionsCols: ['Antwork connector', 'An automation tool', 'Build your own'],
-    optionsRows: (c: string, _p: string, isLinkedin: boolean) => [
+    optionsRows: (c: string, isLinkedin: boolean) => [
       ['Where you ask', `In the ${c} chat`, 'In a workflow you build', 'In your own code'],
       ['Setup', 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
       [
@@ -698,7 +832,6 @@ const LABELS = {
       'Read how your own posts performed',
       'Draft the same idea for each of your other connected accounts',
     ],
-    stillNote: 'The post card, rendered inside the chat: edit it in place, then publish or schedule.',
     eyebrow: 'Automate',
     oneCommand: 'One command',
     onePaste: 'One value to paste',
@@ -724,12 +857,14 @@ const LABELS = {
     // than lorem: the panel is the product, so a hollow draft undersells it.
     // The proof in the hero, so it reads like a post a business would publish,
     // written to fit every platform's limit.
-    sampleDraft: (_p: string) =>
+    sampleDraft: () =>
       `Our autumn menu is in. Three new dishes, one returning favourite, and the pumpkin soup we have been testing since August.\n\nTables for Friday are open now.`,
     keepGoing: 'Keep going',
-    ctaTitle: (c: string) => `Never leave ${c} to post again.`,
-    ctaBody: (p: string) =>
-      `One command, one consent screen, and ${p} is something you can just ask for.`,
+    ctaTitle: (p: string) => `Your next ${p} post, from the chat.`,
+    ctaBody: (client: string) =>
+      client === 'chatgpt'
+        ? 'Free for 2 social accounts. Set up in a few minutes.'
+        : 'Free for 2 social accounts. Set up in about two minutes.',
     ctaButton: (c: string, p: string) => `Connect ${c} to ${p}`,
     /* The "native" block. This exists because of what the SERP for "<client>
        <platform> connector" actually contains: the top results are general
@@ -740,7 +875,7 @@ const LABELS = {
        you holding rather than making claims about any named competitor's
        product, which we cannot keep accurate. */
     updated: (d: string) => `Checked against the product on ${d}`,
-    faqTitle: 'Questions',
+    faqTitle: (c: string, p: string) => `${c} and ${p}, answered`,
     linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
     linkClientDocs: 'MCP server reference',
@@ -748,6 +883,45 @@ const LABELS = {
     linkSkills: 'Open-source agent skills',
   },
   es: {
+    contextNote: (client: string, date: string) =>
+      client === 'claude-desktop'
+        ? `Actualizado el ${date} · funciona en claude.ai, escritorio y móvil`
+        : `Actualizado el ${date}`,
+    fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
+    yesLine: (client: string) => (client === 'chatgpt' ? 'Sí, mediante una app.' : 'Sí, mediante un conector.'),
+    setupEyebrow: 'Configúralo',
+    setupSub: (client: string, c: string, prerequisite?: string) =>
+      [
+        client === 'claude-desktop'
+          ? 'Unos dos minutos, en el ordenador o en claude.ai desde el navegador del móvil.'
+          : `Unos minutos, en ${c} en la web o en la app de escritorio.`,
+        prerequisite,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    stepLabel: (i: number, n: number) => `Paso ${i} de ${n}`,
+    videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
+    promptsEyebrow: 'Qué puedes pedir',
+    promptsSub: (c: string) =>
+      `Copia uno en ${c} para probarlo. ${c} siempre te enseña la publicación antes de programar o publicar nada.`,
+    groupLabel: { create: 'Crear', schedule: 'Programar', learn: 'Aprender' },
+    acceptsEyebrow: 'Antes de publicar',
+    acceptsSub: (c: string) =>
+      `${c} comprueba esto antes de redactar, para que una publicación no falle al publicarse. Son las mismas reglas que aplica el publicador de Antwork.`,
+    accountLabel: 'Cuenta',
+    optionsEyebrow: 'Tus opciones',
+    optionsSub: 'Todas funcionan. Cambia dónde ocurre el trabajo y cuánto tienes que configurar.',
+    doesEyebrow: 'Qué hace',
+    faqEyebrow: 'Preguntas',
+    relatedTitle: (c: string) => `${c} con tus otras cuentas`,
+    sameFrom: (c: string) => `Lo mismo, desde ${c}`,
+    toolRead: (p: string) => `Leídas tus últimas 15 publicaciones de ${p}`,
+    toolCheck: (p: string) => `Comprobada tu cuenta conectada de ${p}`,
+    replyVoice: 'Aquí tienes un borrador con el tono de tus publicaciones recientes. Solo sale cuando lo confirmes.',
+    replyPlain: 'Aquí tienes un borrador. No sale nada hasta que lo confirmes.',
+    cardWhen: 'JUE 18:00',
+    cardEdit: 'Editar',
+    cardSchedule: 'Programar para el jue 18:00',
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
     answers: (client: string): string[] =>
       client === 'chatgpt'
@@ -760,17 +934,15 @@ const LABELS = {
       title: 'Apruebas cada publicación',
       body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.',
     },
-    setupTitle: (c: string, p: string) => `Conecta ${c} con ${p}`,
+    setupTitle: (c: string, p: string, n: number) => `Conecta ${c} con ${p} en ${n} pasos`,
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
         ? '¿Desde el móvil? Añade el conector una vez en claude.ai desde el navegador, no en la app de Claude. Después también está en la app de Claude.'
         : null,
     promptsTitle: (c: string) => `Qué pedirle a ${c} una vez conectado`,
-    promptsMeta: 'copia uno para probar',
     copy: 'Copiar',
     copied: 'Copiado',
     acceptsTitle: (p: string) => `Qué acepta ${p}`,
-    acceptsMeta: 'se comprueba antes de redactar',
     mediaLabel: { image: 'Imágenes', video: 'Vídeo', gif: 'GIFs', document: 'Documentos' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, hasta ${size}`,
     perPost: (n: number) => (n === 1 ? 'uno por publicación' : `hasta ${n} por publicación`),
@@ -784,7 +956,7 @@ const LABELS = {
     plainNote: 'Los hashtags y enlaces cuentan para el límite.',
     optionsTitle: (c: string, p: string) => `Tres formas de que ${c} publique en ${p}`,
     optionsCols: ['Conector de Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
-    optionsRows: (c: string, _p: string, isLinkedin: boolean) => [
+    optionsRows: (c: string, isLinkedin: boolean) => [
       ['Dónde lo pides', `En el chat de ${c}`, 'En un flujo que construyes', 'En tu propio código'],
       ['Configuración', 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
       [
@@ -809,7 +981,6 @@ const LABELS = {
       'Leer cómo rindieron tus propias publicaciones',
       'Redactar la misma idea para cada una de tus otras cuentas conectadas',
     ],
-    stillNote: 'La tarjeta de publicación, renderizada dentro del chat: la editas ahí mismo y luego publicas o programas.',
     eyebrow: 'Automatiza',
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',
@@ -831,15 +1002,17 @@ const LABELS = {
     publishBtn: 'Publicar',
     scheduleBtn: 'Programar',
     editInPlace: 'editar ahí mismo',
-    sampleDraft: (_p: string) =>
+    sampleDraft: () =>
       `Ya está aquí la carta de otoño. Tres platos nuevos, un clásico que vuelve y la crema de calabaza que llevamos probando desde agosto.\n\nYa puedes reservar mesa para el viernes.`,
     keepGoing: 'Sigue',
-    ctaTitle: (c: string) => `No vuelvas a salir de ${c} para publicar.`,
-    ctaBody: (p: string) =>
-      `Un comando, una pantalla de consentimiento, y ${p} pasa a ser algo que simplemente pides.`,
+    ctaTitle: (p: string) => `Tu próxima publicación de ${p}, desde el chat.`,
+    ctaBody: (client: string) =>
+      client === 'chatgpt'
+        ? 'Gratis para 2 cuentas sociales. Se configura en unos minutos.'
+        : 'Gratis para 2 cuentas sociales. Se configura en unos dos minutos.',
     ctaButton: (c: string, p: string) => `Conecta ${c} con ${p}`,
     updated: (d: string) => `Comprobado con el producto el ${d}`,
-    faqTitle: 'Preguntas',
+    faqTitle: (c: string, p: string) => `${c} y ${p}, respondido`,
     linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,
     linkClientDocs: 'Referencia del servidor MCP',

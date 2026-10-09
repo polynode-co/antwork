@@ -436,6 +436,14 @@ export interface PlatformAngle {
    * has a leaf page (`automation-linking.test.ts`).
    */
   keyFacts?: { title: string; body: string }[]
+  /**
+   * Prompts for a leaf page, grouped by the job: make a post, put it on the
+   * calendar, learn from what went out. Three each. Every one is something the
+   * tools actually do; `prompts` above stays the flat list the hubs show.
+   */
+  promptGroups?: { create: string[]; schedule: string[]; learn: string[] }
+  /** What the connector does not do on this platform, as a list for the leaf. */
+  cannot?: string[]
 }
 
 /**
@@ -998,6 +1006,29 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         { title: 'Your profile or a Company Page', body: 'Post as yourself, or as a Page you administer.' },
         { title: 'LinkedIn\'s official API', body: 'On scopes you approve on LinkedIn\'s own consent screen. No browser automation.' },
       ],
+      promptGroups: {
+        create: [
+          'Draft a LinkedIn post about what we shipped this week.',
+          'Turn these notes into a post for our Company Page.',
+          'Write three versions of this post with different opening lines.',
+        ],
+        schedule: [
+          'Schedule this post for Tuesday at 9am.',
+          'Plan two posts for next week and put them on the calendar.',
+          'Move Thursday\'s post to Friday morning.',
+        ],
+        learn: [
+          'Which of my recent LinkedIn posts got the most engagement?',
+          'How did last week\'s post do compared with my average?',
+          'What topics have worked best for me lately?',
+        ],
+      },
+      cannot: [
+        'Search or scrape profiles, or enrich leads',
+        'Send connection requests or direct messages',
+        'Read your feed or other people\'s posts',
+        'Post anything you have not approved',
+      ],
       prompts: [
         'Draft a LinkedIn post about what we shipped this week, in my voice, and show me before it goes out.',
         'Turn this PDF into a LinkedIn carousel post and schedule it for Tuesday morning.',
@@ -1033,6 +1064,29 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         { title: 'Tu perfil o una Página de empresa', body: 'Publica como tú o como una Página que administras.' },
         { title: 'La API oficial de LinkedIn', body: 'Con los permisos que apruebas en la propia pantalla de LinkedIn. Sin automatizar el navegador.' },
       ],
+      promptGroups: {
+        create: [
+          'Redacta una publicación de LinkedIn sobre lo que lanzamos esta semana.',
+          'Convierte estas notas en una publicación para nuestra Página de empresa.',
+          'Escribe tres versiones de esta publicación con aperturas distintas.',
+        ],
+        schedule: [
+          'Programa esta publicación para el martes a las 9.',
+          'Planifica dos publicaciones para la semana que viene y ponlas en el calendario.',
+          'Pasa la publicación del jueves al viernes por la mañana.',
+        ],
+        learn: [
+          '¿Cuál de mis publicaciones recientes de LinkedIn tuvo más interacción?',
+          '¿Cómo fue la publicación de la semana pasada frente a mi media?',
+          '¿Qué temas me han funcionado mejor últimamente?',
+        ],
+      },
+      cannot: [
+        'Buscar o extraer perfiles, o enriquecer leads',
+        'Enviar invitaciones o mensajes directos',
+        'Leer tu feed o las publicaciones de otras personas',
+        'Publicar nada que no hayas aprobado',
+      ],
       prompts: [
         'Redacta un post de LinkedIn sobre lo que lanzamos esta semana, con mi voz, y enséñamelo antes de publicarlo.',
         'Convierte este PDF en un carrusel de LinkedIn y prográmalo para el martes por la mañana.',
@@ -1066,6 +1120,29 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         { title: 'Your own X account', body: 'Posts go out as you, through X\'s official API.' },
         { title: 'Text, images or video', body: 'Each post is fitted to X\'s character limit before it goes.' },
       ],
+      promptGroups: {
+        create: [
+          'Write a post about this announcement that fits in one post.',
+          'Give me three versions of this post with different hooks.',
+          'Turn this LinkedIn post into something that works on X.',
+        ],
+        schedule: [
+          'Schedule this post for tomorrow at 8am.',
+          'Plan four posts for this week and put them on the calendar.',
+          'Move this afternoon\'s post to tomorrow morning.',
+        ],
+        learn: [
+          'Which of my recent posts on X got the most replies?',
+          'How did this week\'s posts do compared with last week?',
+          'What have my best-performing posts had in common?',
+        ],
+      },
+      cannot: [
+        'Read or send direct messages',
+        'Follow, like or repost on your behalf',
+        'Search or scrape other accounts',
+        'Post anything you have not approved',
+      ],
       prompts: [
         'Draft an X (Twitter) post about what we shipped this week and keep it inside the limit once the link is counted.',
         'Turn the opening of this blog post into something for X, in my voice, no hashtags.',
@@ -1096,6 +1173,29 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       keyFacts: [
         { title: 'Tu propia cuenta de X', body: 'Las publicaciones salen como tú, por la API oficial de X.' },
         { title: 'Texto, imágenes o vídeo', body: 'Cada publicación se ajusta al límite de caracteres de X antes de salir.' },
+      ],
+      promptGroups: {
+        create: [
+          'Escribe una publicación sobre este anuncio que quepa en un solo post.',
+          'Dame tres versiones de esta publicación con ganchos distintos.',
+          'Convierte esta publicación de LinkedIn en algo que funcione en X.',
+        ],
+        schedule: [
+          'Programa esta publicación para mañana a las 8.',
+          'Planifica cuatro publicaciones para esta semana y ponlas en el calendario.',
+          'Pasa la publicación de esta tarde a mañana por la mañana.',
+        ],
+        learn: [
+          '¿Cuál de mis publicaciones recientes en X tuvo más respuestas?',
+          '¿Cómo fueron las publicaciones de esta semana frente a la anterior?',
+          '¿Qué tienen en común mis publicaciones que mejor funcionaron?',
+        ],
+      },
+      cannot: [
+        'Leer o enviar mensajes directos',
+        'Seguir, dar me gusta o repostear en tu nombre',
+        'Buscar o extraer datos de otras cuentas',
+        'Publicar nada que no hayas aprobado',
       ],
       prompts: [
         'Redacta un post de X (Twitter) sobre lo que lanzamos esta semana y que quepa en el límite una vez contado el enlace.',
@@ -1130,6 +1230,30 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         { title: 'Facebook Pages only', body: 'Meta lets apps post to Pages you manage, not to personal profiles.' },
         { title: 'Text, images or a video', body: 'A post carries images or a video, not both at once.' },
       ],
+      promptGroups: {
+        create: [
+          'Write a post for our Page announcing the new opening hours.',
+          'Put these six product photos in one Facebook post with a short caption.',
+          'Rewrite my last Instagram caption as a longer Facebook post.',
+        ],
+        schedule: [
+          'Schedule this post on our Page for Thursday at noon.',
+          'Plan this week\'s Page posts and put them on the calendar.',
+          'Move Saturday\'s post to Sunday evening.',
+        ],
+        learn: [
+          'Which of our recent Page posts reached the most people?',
+          'How did last week\'s post do compared with our average?',
+          'What kind of post gets the most comments on our Page?',
+        ],
+      },
+      cannot: [
+        'Post to personal profiles or Groups (Meta does not allow it)',
+        'Use Messenger or Marketplace',
+        'Browse or scrape other Pages or people',
+        'Make or edit the photo or video for you',
+        'Post anything you have not approved',
+      ],
       prompts: [
         'Write a Facebook post about this announcement, long form, in my voice.',
         'Take these six product photos and put them in one Facebook post scheduled for Thursday.',
@@ -1160,6 +1284,30 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       keyFacts: [
         { title: 'Solo Páginas de Facebook', body: 'Meta deja que las apps publiquen en Páginas que gestionas, no en perfiles personales.' },
         { title: 'Texto, imágenes o un vídeo', body: 'Una publicación lleva imágenes o un vídeo, no las dos cosas a la vez.' },
+      ],
+      promptGroups: {
+        create: [
+          'Escribe una publicación para nuestra Página anunciando el nuevo horario.',
+          'Pon estas seis fotos de producto en una sola publicación de Facebook con un texto corto.',
+          'Convierte mi último pie de foto de Instagram en una publicación de Facebook más larga.',
+        ],
+        schedule: [
+          'Programa esta publicación en nuestra Página para el jueves a mediodía.',
+          'Planifica las publicaciones de la Página de esta semana y ponlas en el calendario.',
+          'Pasa la publicación del sábado al domingo por la tarde.',
+        ],
+        learn: [
+          '¿Cuál de nuestras publicaciones recientes de la Página llegó a más gente?',
+          '¿Cómo fue la publicación de la semana pasada frente a nuestra media?',
+          '¿Qué tipo de publicación recibe más comentarios en nuestra Página?',
+        ],
+      },
+      cannot: [
+        'Publicar en perfiles personales o en Grupos (Meta no lo permite)',
+        'Usar Messenger o Marketplace',
+        'Navegar o extraer datos de otras Páginas o personas',
+        'Crear o editar la foto o el vídeo por ti',
+        'Publicar nada que no hayas aprobado',
       ],
       prompts: [
         'Escribe un post de Facebook sobre este anuncio, en formato largo y con mi voz.',
@@ -1196,6 +1344,30 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         { title: 'Business or Creator account', body: 'Instagram lets apps publish only to professional accounts. Switching is free.' },
         { title: 'Posts, carousels and Reels', body: 'Photos and video, mixed in one carousel if you like.' },
       ],
+      promptGroups: {
+        create: [
+          'Write an Instagram caption for this photo in my usual voice.',
+          'Turn these five photos into a carousel and write the caption.',
+          'Rewrite this LinkedIn post for Instagram, shorter, with a hook.',
+        ],
+        schedule: [
+          'Schedule this Reel for Friday at 6pm.',
+          'Plan three posts for next week and put them on the calendar.',
+          'Move tomorrow\'s post to Sunday morning.',
+        ],
+        learn: [
+          'Which of my last ten posts did best, and why?',
+          'How did last week\'s carousel do compared with my average?',
+          'What should I post more of, based on what has worked?',
+        ],
+      },
+      cannot: [
+        'Post to personal Instagram accounts (Instagram does not allow any app to)',
+        'Read or send direct messages',
+        'Browse, follow, like or comment on other accounts',
+        'Make or edit the photo or video for you',
+        'Post anything you have not approved',
+      ],
       prompts: [
         'Draft an Instagram caption for this photo in my voice, with three hashtags at the end.',
         'Turn this carousel of five images into an Instagram post and schedule it for Saturday.',
@@ -1228,6 +1400,30 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       keyFacts: [
         { title: 'Cuenta de Empresa o Creador', body: 'Instagram solo deja publicar a apps en cuentas profesionales. Cambiar es gratis.' },
         { title: 'Posts, carruseles y Reels', body: 'Fotos y vídeo, mezclados en un mismo carrusel si quieres.' },
+      ],
+      promptGroups: {
+        create: [
+          'Escribe un pie de foto de Instagram para esta foto con mi voz de siempre.',
+          'Convierte estas cinco fotos en un carrusel y escribe el texto.',
+          'Adapta esta publicación de LinkedIn a Instagram, más corta y con gancho.',
+        ],
+        schedule: [
+          'Programa este Reel para el viernes a las 18:00.',
+          'Planifica tres publicaciones para la semana que viene y ponlas en el calendario.',
+          'Pasa la publicación de mañana al domingo por la mañana.',
+        ],
+        learn: [
+          '¿Cuál de mis últimas diez publicaciones funcionó mejor, y por qué?',
+          '¿Cómo fue el carrusel de la semana pasada frente a mi media?',
+          '¿De qué debería publicar más, según lo que ha funcionado?',
+        ],
+      },
+      cannot: [
+        'Publicar en cuentas personales de Instagram (Instagram no lo permite a ninguna app)',
+        'Leer o enviar mensajes directos',
+        'Navegar, seguir, dar me gusta o comentar en otras cuentas',
+        'Crear o editar la foto o el vídeo por ti',
+        'Publicar nada que no hayas aprobado',
       ],
       prompts: [
         'Redacta un pie de foto de Instagram para esta imagen con mi voz y tres hashtags al final.',
@@ -1318,6 +1514,30 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         { title: 'Video posts', body: 'One video per post. Claude or ChatGPT writes the caption and hook.' },
         { title: 'Public, through Direct Post', body: 'You choose who can see each post, as TikTok requires.' },
       ],
+      promptGroups: {
+        create: [
+          'Write a TikTok caption for this video with a hook in the first line.',
+          'Give me three opening hooks for this video and pick the strongest.',
+          'Write a short caption and five hashtags for this video.',
+        ],
+        schedule: [
+          'Schedule this TikTok for Friday evening.',
+          'Plan three TikToks for next week from these videos.',
+          'Move tomorrow\'s TikTok to Sunday.',
+        ],
+        learn: [
+          'How are my TikTok posts doing compared with last month?',
+          'Which of my recent TikToks got the most views?',
+          'Take the hook from my best TikTok and write three more like it.',
+        ],
+      },
+      cannot: [
+        'Make or edit the video for you',
+        'Browse the For You feed',
+        'Follow, like or comment on other accounts',
+        'Send direct messages',
+        'Post anything you have not approved',
+      ],
       prompts: [
         'Write a TikTok caption for this video in my voice, with a hook in the first line.',
         'Schedule this TikTok for Friday evening and tell me why that slot.',
@@ -1348,6 +1568,30 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       keyFacts: [
         { title: 'Publicaciones de vídeo', body: 'Un vídeo por publicación. El asistente escribe el texto y el gancho.' },
         { title: 'En público, con Direct Post', body: 'Tú eliges quién ve cada publicación, como exige TikTok.' },
+      ],
+      promptGroups: {
+        create: [
+          'Escribe el texto de este vídeo de TikTok con un gancho en la primera línea.',
+          'Dame tres ganchos de apertura para este vídeo y elige el mejor.',
+          'Escribe un texto corto y cinco hashtags para este vídeo.',
+        ],
+        schedule: [
+          'Programa este TikTok para el viernes por la tarde.',
+          'Planifica tres TikToks para la semana que viene con estos vídeos.',
+          'Pasa el TikTok de mañana al domingo.',
+        ],
+        learn: [
+          '¿Cómo van mis TikToks frente al mes pasado?',
+          '¿Cuál de mis TikToks recientes tuvo más visualizaciones?',
+          'Coge el gancho de mi mejor TikTok y escribe tres más parecidos.',
+        ],
+      },
+      cannot: [
+        'Crear o editar el vídeo por ti',
+        'Navegar por el feed Para ti',
+        'Seguir, dar me gusta o comentar en otras cuentas',
+        'Enviar mensajes directos',
+        'Publicar nada que no hayas aprobado',
       ],
       prompts: [
         'Escribe un pie de TikTok para este vídeo con mi voz y un gancho en la primera línea.',
@@ -1475,9 +1719,9 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
 /* Leaf copy — what depends on both halves of a pair                          */
 /* -------------------------------------------------------------------------- */
 
-const LEAF_UPDATED = '2026-09-28'
+const LEAF_UPDATED = '2026-10-09'
 /** Rewritten 2026-10-03 to match how the query is typed: "LinkedIn connector for Claude". */
-const LINKEDIN_LEAF_UPDATED = '2026-10-03'
+const LINKEDIN_LEAF_UPDATED = '2026-10-09'
 /** The Facebook and TikTok leaves, written and checked against the product 2026-10-09. */
 const LEAF_ADDED_UPDATED = '2026-10-09'
 

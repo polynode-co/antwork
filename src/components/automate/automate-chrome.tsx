@@ -140,6 +140,7 @@ export function AutomateHero({
   lede,
   chips,
   answers,
+  fine,
   mark,
   cta,
   aside,
@@ -154,6 +155,8 @@ export function AutomateHero({
    * the lede. The leaf pages use these; the mono `chips` stay for the hubs.
    */
   answers?: string[]
+  /** Small print under the actions: the price and the absence of keys. */
+  fine?: string
   /** Identity marker above the eyebrow — the client logo, or client × platform. */
   mark?: React.ReactNode
   /**
@@ -215,6 +218,7 @@ export function AutomateHero({
               )}
             </div>
           )}
+          {fine && <p className="-mt-2 font-sans text-[12.5px] text-ink-muted">{fine}</p>}
         </div>
         {aside && <div className="w-full lg:w-[420px] shrink-0">{aside}</div>}
       </>
