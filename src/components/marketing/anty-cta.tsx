@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
  * card already has, so the mascot never sits inside the copy.
  *
  * - `centered`: a page's final CTA. Anty carries a post along the top edge.
+ *   Capped at 1000px, the landing FAQ's column, so it never runs wider than
+ *   the content above it.
  * - `split`: the shorter text-and-button bar (`PageCta`). Anty waves from the
  *   top edge above the button, which is where the eye should land.
  */
@@ -67,7 +69,7 @@ export function AntyCta({
 
   return (
     <section className={cn('px-[18px] md:px-10 lg:px-20 pt-32 pb-20 md:pt-36 md:pb-24', className)}>
-      <div className="relative mx-auto max-w-[1120px]">
+      <div className="relative mx-auto max-w-[1000px]">
         <Anty
           pose="carrying"
           height={104}
