@@ -444,6 +444,12 @@ export interface PlatformAngle {
   promptGroups?: { create: string[]; schedule: string[]; learn: string[] }
   /** What the connector does not do on this platform, as a list for the leaf. */
   cannot?: string[]
+  /**
+   * The two lines on a hub's platform card: who you post as, and what a post
+   * can be. Short on purpose, and checked against platform-rules.json
+   * (Pinterest takes one image or video per Pin; YouTube and TikTok are video).
+   */
+  card: { who: string; posts: string }
 }
 
 /**
@@ -1034,6 +1040,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Read your feed or other people\'s posts',
         'Post anything you have not approved',
       ],
+      card: { who: 'Your profile or a Company Page', posts: 'Text, images, video and PDFs' },
       prompts: [
         'Draft a LinkedIn post about what we shipped this week, in my voice, and show me before it goes out.',
         'Turn this PDF into a LinkedIn carousel post and schedule it for Tuesday morning.',
@@ -1092,6 +1099,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Leer tu feed o las publicaciones de otras personas',
         'Publicar nada que no hayas aprobado',
       ],
+      card: { who: 'Tu perfil o una Página de empresa', posts: 'Texto, imágenes, vídeo y PDF' },
       prompts: [
         'Redacta un post de LinkedIn sobre lo que lanzamos esta semana, con mi voz, y enséñamelo antes de publicarlo.',
         'Convierte este PDF en un carrusel de LinkedIn y prográmalo para el martes por la mañana.',
@@ -1148,6 +1156,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Search or scrape other accounts',
         'Post anything you have not approved',
       ],
+      card: { who: 'Your own X account', posts: 'Text, images, GIFs or video' },
       prompts: [
         'Draft an X (Twitter) post about what we shipped this week and keep it inside the limit once the link is counted.',
         'Turn the opening of this blog post into something for X, in my voice, no hashtags.',
@@ -1202,6 +1211,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Buscar o extraer datos de otras cuentas',
         'Publicar nada que no hayas aprobado',
       ],
+      card: { who: 'Tu propia cuenta de X', posts: 'Texto, imágenes, GIF o vídeo' },
       prompts: [
         'Redacta un post de X (Twitter) sobre lo que lanzamos esta semana y que quepa en el límite una vez contado el enlace.',
         'Convierte la entradilla de este artículo en algo para X, con mi voz y sin hashtags.',
@@ -1259,6 +1269,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Make or edit the photo or video for you',
         'Post anything you have not approved',
       ],
+      card: { who: 'Facebook Pages only', posts: 'Text, images or a video' },
       prompts: [
         'Write a Facebook post about this announcement, long form, in my voice.',
         'Take these six product photos and put them in one Facebook post scheduled for Thursday.',
@@ -1314,6 +1325,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Crear o editar la foto o el vídeo por ti',
         'Publicar nada que no hayas aprobado',
       ],
+      card: { who: 'Solo Páginas de Facebook', posts: 'Texto, imágenes o un vídeo' },
       prompts: [
         'Escribe un post de Facebook sobre este anuncio, en formato largo y con mi voz.',
         'Coge estas seis fotos de producto y ponlas en una sola publicación de Facebook programada para el jueves.',
@@ -1373,6 +1385,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Make or edit the photo or video for you',
         'Post anything you have not approved',
       ],
+      card: { who: 'Business or Creator account', posts: 'Posts, carousels and Reels' },
       prompts: [
         'Draft an Instagram caption for this photo in my voice, with three hashtags at the end.',
         'Turn this carousel of five images into an Instagram post and schedule it for Saturday.',
@@ -1430,6 +1443,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Crear o editar la foto o el vídeo por ti',
         'Publicar nada que no hayas aprobado',
       ],
+      card: { who: 'Cuenta de Empresa o Creador', posts: 'Posts, carruseles y Reels' },
       prompts: [
         'Redacta un pie de foto de Instagram para esta imagen con mi voz y tres hashtags al final.',
         'Convierte este carrusel de cinco imágenes en una publicación de Instagram y prográmala para el sábado.',
@@ -1459,6 +1473,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Video ratios are 9:16, 1:1 and 4:5, matching Instagram exactly. A cut made for one reposts to the other without recutting, which is the usual reason to run them as a pair.',
         },
       ],
+      card: { who: 'Your Threads profile', posts: 'Text, photos and video' },
       prompts: [
         'Draft a Threads post introducing this set of screenshots, short, in my voice.',
         'Take the Instagram caption I just approved and rework it for Threads.',
@@ -1486,6 +1501,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Las proporciones de vídeo son 9:16, 1:1 y 4:5, exactamente las de Instagram. Un montaje hecho para una se republica en la otra sin recortar, que es la razón habitual para llevarlas en pareja.',
         },
       ],
+      card: { who: 'Tu perfil de Threads', posts: 'Texto, fotos y vídeo' },
       prompts: [
         'Redacta un post de Threads que presente estas capturas, corto y con mi voz.',
         'Coge el pie de Instagram que acabo de aprobar y adáptalo para Threads.',
@@ -1543,6 +1559,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Send direct messages',
         'Post anything you have not approved',
       ],
+      card: { who: 'Public, through Direct Post', posts: 'Video posts' },
       prompts: [
         'Write a TikTok caption for this video in my voice, with a hook in the first line.',
         'Schedule this TikTok for Friday evening and tell me why that slot.',
@@ -1598,6 +1615,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Enviar mensajes directos',
         'Publicar nada que no hayas aprobado',
       ],
+      card: { who: 'En público, con Direct Post', posts: 'Publicaciones de vídeo' },
       prompts: [
         'Escribe un pie de TikTok para este vídeo con mi voz y un gancho en la primera línea.',
         'Programa este TikTok para el viernes por la tarde y dime por qué esa franja.',
@@ -1627,6 +1645,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Up to 256 GB per video, roughly a thousand times what Instagram allows. Whatever came out of your editor goes up without a re-encode.',
         },
       ],
+      card: { who: 'Your channel', posts: 'Videos and Shorts' },
       prompts: [
         'Write the description for this YouTube Shorts video, and make the first line work as the title.',
         'Schedule this Short for Sunday morning and use my usual voice.',
@@ -1654,6 +1673,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Hasta 256 GB por vídeo, unas mil veces lo que permite Instagram. Lo que haya salido de tu editor sube sin recodificar.',
         },
       ],
+      card: { who: 'Tu canal', posts: 'Vídeos y Shorts' },
       prompts: [
         'Escribe la descripción de este vídeo de YouTube Shorts y haz que la primera línea funcione como título.',
         'Programa este Short para el domingo por la mañana con mi voz de siempre.',
@@ -1683,6 +1703,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Eight hundred characters, and Pinterest indexes them. The agent writes the description to be found later rather than to be read in the moment, which is the opposite of how it writes everywhere else.',
         },
       ],
+      card: { who: 'Your boards', posts: 'One image or video per Pin' },
       prompts: [
         'Write the description for this Pinterest pin so it gets found in search.',
         'Turn this infographic into a Pinterest pin and schedule it for next Tuesday.',
@@ -1710,6 +1731,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Ochocientos caracteres, y Pinterest los indexa. El agente escribe la descripción para que se encuentre después y no para que se lea en el momento, que es justo lo contrario de como escribe en el resto.',
         },
       ],
+      card: { who: 'Tus tableros', posts: 'Una imagen o vídeo por Pin' },
       prompts: [
         'Escribe la descripción de este pin de Pinterest para que se encuentre en búsquedas.',
         'Convierte esta infografía en un pin de Pinterest y prográmalo para el martes que viene.',
