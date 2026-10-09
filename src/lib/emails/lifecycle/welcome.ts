@@ -24,6 +24,7 @@ import {
   escapeHtml,
 } from '../../email-layout'
 import { surfaceColors } from '../../colors'
+import { CONNECT_PARAM, type ConnectPlatform } from '../../connections/connect-intent'
 import { shortSetupPromptLines } from '../../mcp-setup-prompt'
 import { LIQUID_IS_MCP, liquidFirstName, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
@@ -50,6 +51,22 @@ const CLIENTS: Array<{ slug: string; label: string; logo: string; height?: numbe
   { slug: 'openclaw', label: 'OpenClaw', logo: '/openclaw-logo.png' },
 ]
 
+/**
+ * Each links into that platform's OAuth screen: `/login` passes a signed-in
+ * reader straight on to `returnUrl` (and signs anyone else in first), `/home`
+ * forwards `?connect=`, and Connections starts the connect itself.
+ */
+const PLATFORMS: Array<{ slug: ConnectPlatform; label: string }> = [
+  { slug: 'linkedin', label: 'LinkedIn' },
+  { slug: 'x', label: 'X' },
+  { slug: 'instagram', label: 'Instagram' },
+  { slug: 'facebook', label: 'Facebook' },
+  { slug: 'threads', label: 'Threads' },
+  { slug: 'tiktok', label: 'TikTok' },
+  { slug: 'youtube', label: 'YouTube' },
+  { slug: 'pinterest', label: 'Pinterest' },
+]
+
 interface WelcomeCopy {
   subject: string
   preheader: string
@@ -67,6 +84,8 @@ interface WelcomeCopy {
   /** Primary action, per branch. Both land on `/home`, which opens Connections. */
   cta: string
   ctaMcp: string
+  /** Over the platform grid under the button. */
+  directLabel: string
   promptLabel: string
   /** Sits under the prompt block: what it is and where the long one lives. */
   promptNote: string
@@ -98,6 +117,7 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
     noCurve: 'That’s it. No learning curve.',
     cta: 'Connect your social accounts',
     ctaMcp: 'Connect a social account',
+    directLabel: 'Or go straight to one',
     promptLabel: 'Paste this into your AI',
     promptNote:
       'That is step two in one paste. Your AI reads it, adds Antwork and walks you through the sign-in. The longer version, with a one-click copy, is on your connections page.',
@@ -128,6 +148,7 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
     noCurve: 'Eso es todo. Sin curva de aprendizaje.',
     cta: 'Conecta tus redes sociales',
     ctaMcp: 'Conecta una red social',
+    directLabel: 'O ve directo a una',
     promptLabel: 'Pega esto en tu IA',
     promptNote:
       'Es el paso dos en un solo pegado. Tu IA lo lee, añade Antwork y te guía en el inicio de sesión. La versión larga, con copia en un clic, está en tu página de conexiones.',
@@ -181,6 +202,31 @@ function clientLinks(locale: 'en' | 'es'): string {
 </table>`
 }
 
+function platformHref(locale: 'en' | 'es', slug: ConnectPlatform): string {
+  const login = locale === 'es' ? 'https://antwork.io/es/login' : 'https://antwork.io/login'
+  const returnUrl = encodeURIComponent(`/home?${CONNECT_PARAM}=${slug}`)
+  return withUtm(`${login}?returnUrl=${returnUrl}`, { campaign: 'welcome', content: `connect-${slug}` })
+}
+
+/** The eight platforms, four to a row: logo over name, each cell a link. */
+function platformGrid(locale: 'en' | 'es'): string {
+  const cell = (p: (typeof PLATFORMS)[number]) => {
+    const href = escapeHtml(platformHref(locale, p.slug))
+    return `<td width="25%" align="center" valign="top" style="padding:10px 4px;">
+      <a href="${href}" style="text-decoration:none;color:${ink};">
+        <img src="https://antwork.io/email/platforms/${p.slug}.png" alt="" width="28" height="28" style="display:block;width:28px;height:28px;border:0;margin:0 auto 6px;" />
+        <span style="font-family:${SANS};font-size:12px;font-weight:500;color:${ink};">${p.label}</span>
+      </a>
+    </td>`
+  }
+  const rows = [PLATFORMS.slice(0, 4), PLATFORMS.slice(4)]
+    .map((row) => `<tr>${row.map(cell).join('')}</tr>`)
+    .join('\n')
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;border:1px solid ${rule};">
+  ${rows}
+</table>`
+}
+
 /**
  * Where both branches' buttons go. `/home` opens the workspace on Connections,
  * which is the one screen holding both remaining steps — the social grid and
@@ -225,6 +271,8 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
       emailButton(homeHref('connect-account'), copy.ctaMcp),
       emailButton(homeHref('connect-accounts'), copy.cta)
     ),
+    `<div style="margin:0 0 8px;">${emailMonoLabel(copy.directLabel)}</div>`,
+    platformGrid(locale),
     // Both only for someone who has not connected an AI yet. Handing an
     // MCP-first user a setup prompt, or a row of "connect your AI" links, is
     // telling them to do the thing that put them on this list.
@@ -260,6 +308,10 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
       `${copy.ctaMcp}: ${homeHref('connect-account')}`,
       `${copy.cta}: ${homeHref('connect-accounts')}`
     ),
+    '',
+    copy.directLabel,
+    '',
+    PLATFORMS.map((p) => `    ${p.label}: ${platformHref(locale, p.slug)}`).join('\n'),
     '',
     `{% unless ${LIQUID_IS_MCP} %}`,
     copy.promptLabel,

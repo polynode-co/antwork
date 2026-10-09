@@ -42,6 +42,7 @@ import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/ac
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
+import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
   markConnectStarted,
@@ -740,6 +741,24 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   useEffect(() => {
     useDifferentAccountRef.current = handleUseDifferentAccount;
   });
+
+  // `?connect=<platform>` (see `connect-intent.ts`): start that connect once,
+  // as soon as there is a user to take a token from. The param is stripped
+  // first, so coming Back from the provider's screen does not start it again.
+  const connectIntentRef = useRef(false);
+  useEffect(() => {
+    if (connectIntentRef.current || !user?.uid) return;
+    const platform = parseConnectIntent(searchParams.get(CONNECT_PARAM));
+    if (!platform) return;
+    connectIntentRef.current = true;
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete(CONNECT_PARAM);
+    const cleanSearch = cleanParams.toString();
+    window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
+    void handleConnect(platform);
+    // handleConnect is recreated every render; this is a once-per-mount trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, searchParams]);
 
   const resumeCheckout = async (accountId: string) => {
     if (!user) return;

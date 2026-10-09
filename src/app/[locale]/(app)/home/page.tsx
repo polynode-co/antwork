@@ -10,6 +10,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
+import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
 
 /**
  * /home is a redirect-only route that always navigates users to their workspace.
@@ -212,6 +213,10 @@ function HomeRedirectContent() {
           const platform = searchParams.get('platform');
           if (platform) forward.set('platform', platform);
         }
+        // `?connect=<platform>` from the welcome email: Connections starts that
+        // platform's OAuth once it has the user's token.
+        const connect = parseConnectIntent(searchParams.get(CONNECT_PARAM));
+        if (connect) forward.set(CONNECT_PARAM, connect);
         const query = forward.toString();
         // `?to=` lets a page outside the app link to a workspace page without
         // knowing the workspace id — the docs' "Get an API key" is the reason.
