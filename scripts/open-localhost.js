@@ -12,9 +12,16 @@
  *
  * So: scan the ports Next walks, and only accept a server that is actually
  * Next. If none is found, say so rather than opening a tab we know is wrong.
+ *
+ * "Actually Next" was still not enough: another project's `next dev` left on
+ * 3001 answered first while ours was still compiling on 3000, and got the tab.
+ * So when it can, the probe asks for this repo's IndexNow key file
+ * (`public/<key>.txt`, whose body is its own name), which no other app serves.
  */
 
+const fs = require('fs');
 const http = require('http');
+const path = require('path');
 const { exec } = require('child_process');
 
 const START_PORT = Number(process.env.PORT) || 3000;
@@ -62,13 +69,34 @@ function looksLikeNext(res) {
   return res.status < 400 && res.body.includes('/_next/');
 }
 
+// The IndexNow key file: a public `<key>.txt` whose content is `<key>`.
+const OWN_KEY = (() => {
+  try {
+    const dir = path.join(__dirname, '..', 'public');
+    return fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith('.txt'))
+      .map((f) => f.slice(0, -4))
+      .find((key) => fs.readFileSync(path.join(dir, `${key}.txt`), 'utf8').trim() === key);
+  } catch {
+    return undefined;
+  }
+})();
+
+/** Is the Next server on this port this repo's app, not another project's? */
+async function isThisApp(port) {
+  if (!OWN_KEY) return true; // no fingerprint available; fall back to "is Next"
+  const res = await probe(`http://localhost:${port}/${OWN_KEY}.txt`);
+  return Boolean(res) && res.status === 200 && res.body.trim() === OWN_KEY;
+}
+
 let warnedAboutPreferredPort = false;
 
 async function findNextPort() {
   for (let i = 0; i < PORT_SCAN_COUNT; i++) {
     const port = START_PORT + i;
     const res = await probe(`http://localhost:${port}/`);
-    if (looksLikeNext(res)) return port;
+    if (looksLikeNext(res) && (await isThisApp(port))) return port;
     if (res && i === 0 && !warnedAboutPreferredPort) {
       // Something is on the preferred port but it is not us. Worth naming once,
       // because it is why the dev server is about to land somewhere else. Once,
