@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
+import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
 import {
   automationSlug,
   clientFromSlug,
@@ -227,7 +228,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           href: '#connect',
           label: t.ctaButton(c.name, p.displayName),
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
-          hidePrimary: isHeroConnectClient(client),
+          hidePrimary: client === 'chatgpt',
+          action:
+            client === 'claude-desktop' ? (
+              <ConnectClaudeCta
+                label={t.ctaButton(c.name, p.displayName)}
+                copiedLabel={t.urlCopied}
+                surface="automate_leaf"
+              />
+            ) : undefined,
         }}
         // The setup sits beside the headline: it is the action, and everything
         // it needs (dialog, name, URL, sign-in) fits in one card. The chat
@@ -939,6 +948,7 @@ const LABELS = {
     promptsTitle: (c: string) => `Things to ask ${c} once it is connected`,
     copy: 'Copy',
     copied: 'Copied',
+    urlCopied: 'URL copied, paste it in Claude',
     acceptsTitle: (p: string) => `What ${p} accepts`,
     mediaLabel: { image: 'Images', video: 'Video', gif: 'GIFs', document: 'Documents' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, up to ${size}`,
@@ -1105,6 +1115,7 @@ const LABELS = {
     promptsTitle: (c: string) => `Qué pedirle a ${c} una vez conectado`,
     copy: 'Copiar',
     copied: 'Copiado',
+    urlCopied: 'URL copiada, pégala en Claude',
     acceptsTitle: (p: string) => `Qué acepta ${p}`,
     mediaLabel: { image: 'Imágenes', video: 'Vídeo', gif: 'GIFs', document: 'Documentos' } as Record<string, string>,
     mediaValue: (ext: string, size: string) => `${ext}, hasta ${size}`,
