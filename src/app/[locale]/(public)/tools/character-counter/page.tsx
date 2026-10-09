@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolCTA from '@/components/tools/tool-cta';
+import { ToolFooterAction } from '@/components/tools/tool-cta';
 import PlatformPages from '@/components/tools/platform-pages';
 import { platformsForTool } from '@/lib/cross-links';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
@@ -59,7 +59,13 @@ export default async function CharacterCounterPage({
   ];
 
   return (
-    <ToolLayout>
+    <ToolLayout
+      cta={{
+        title: t('cta.bottom.title'),
+        description: t('cta.bottom.description'),
+        action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
+      }}
+    >
       <section className="pt-32 md:pt-36 pb-10 px-4">
         <div className="container mx-auto">
           <ToolBreadcrumb
@@ -114,11 +120,6 @@ export default async function CharacterCounterPage({
 
       <PlatformPages locale={locale} platforms={platformsForTool('character-counter')} />
 
-      <ToolCTA
-        title={t('cta.bottom.title')}
-        description={t('cta.bottom.description')}
-        ctaText={t('cta.bottom.ctaText')}
-      />
 
       <RelatedTools currentTool="character-counter" />
     </ToolLayout>

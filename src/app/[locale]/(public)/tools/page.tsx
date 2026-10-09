@@ -8,7 +8,7 @@ import {
   ArrowUpRight, Calculator, Clock, Gauge, Hash, Image as ImageIcon, Target, Type, Zap,
 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolCTA from '@/components/tools/tool-cta';
+import { ToolFooterAction } from '@/components/tools/tool-cta';
 
 export const revalidate = 3600;
 
@@ -87,7 +87,13 @@ export default async function ToolsPage({
   const features = ['alwaysFree', 'fastModern', 'multiPlatform'] as const;
 
   return (
-    <ToolLayout>
+    <ToolLayout
+      cta={{
+        title: t('cta.title'),
+        description: t('cta.description'),
+        action: <ToolFooterAction label={t('cta.ctaText')} />,
+      }}
+    >
       {/* --------------------------------------------------------------- hero */}
       <section className="pt-32 md:pt-36 pb-12 px-4">
         <div className="container mx-auto">
@@ -203,11 +209,6 @@ export default async function ToolsPage({
         </div>
       </section>
 
-      <ToolCTA
-        title={t('cta.title')}
-        description={t('cta.description')}
-        ctaText={t('cta.ctaText')}
-      />
     </ToolLayout>
   );
 }

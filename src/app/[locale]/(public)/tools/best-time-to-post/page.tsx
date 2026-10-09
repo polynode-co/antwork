@@ -5,7 +5,7 @@ import { generatePageMetadata, faqStructuredData } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolCTA from '@/components/tools/tool-cta';
+import { ToolFooterAction } from '@/components/tools/tool-cta';
 import PlatformPages from '@/components/tools/platform-pages';
 import { platformsForTool } from '@/lib/cross-links';
 import RelatedTools from '@/components/tools/related-tools';
@@ -55,7 +55,13 @@ export default async function BestTimeToPostPage({
   const tips = tAbout.raw('tips.items') as { title: string; body: string }[];
 
   return (
-    <ToolLayout>
+    <ToolLayout
+      cta={{
+        title: t('cta.bottom.title'),
+        description: t('cta.bottom.description'),
+        action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
+      }}
+    >
       <StructuredData data={faqStructuredData(faqs)} />
 
       <BestTimeHub
@@ -149,11 +155,6 @@ export default async function BestTimeToPostPage({
 
       <PlatformPages locale={locale} platforms={platformsForTool('best-time-to-post')} />
 
-      <ToolCTA
-        title={t('cta.bottom.title')}
-        description={t('cta.bottom.description')}
-        ctaText={t('cta.bottom.ctaText')}
-      />
 
       <RelatedTools currentTool="best-time-to-post" />
     </ToolLayout>

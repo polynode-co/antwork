@@ -186,12 +186,6 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
               </section>
             )}
 
-            {/* Closing CTA — pulls the journal back to product. Shared with
-                every article, so the journal has one closing move, not two. */}
-            <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-20 md:pb-24">
-              <div className="max-w-[1280px] mx-auto">
-              </div>
-            </section>
           </>
         )}
       </main>

@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Minus, Plus, Check, ArrowRight, Infinity as InfinityIcon, Sparkles, Undo2, UserRound } from 'lucide-react';
+import { Minus, Plus, Check, Infinity as InfinityIcon, Sparkles, Undo2, UserRound } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
 import { Anty } from '@/components/brand/anty';
+import { StartLink } from '@/components/marketing/start-link';
 import { cn } from '@/lib/utils';
 import { FREE_ACCOUNT_ALLOWANCE, SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
@@ -290,13 +291,10 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
             )}
           </div>
 
-          <Link
-            href="/login"
+          <StartLink
+            label={labels.cta}
             className={raisedClass('primary', 'w-full justify-center gap-2 px-5 py-[15px] rounded-[4px] font-sans text-[16px] font-semibold')}
-          >
-            {labels.cta}
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          />
           <span className="font-sans text-[12.5px] text-[#8C857D] text-center">{labels.reassure}</span>
 
           <ul className="lg:hidden flex flex-col gap-2 pt-3.5 border-t border-[#D8D3C9]">

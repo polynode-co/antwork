@@ -8,7 +8,6 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import {
   AutomateHero,
   CardLink,
-  ClosingCta,
   ContextBar,
   GUTTER,
   OnwardLinks,
@@ -26,6 +25,8 @@ import {
   getPlatformMark,
   type AutomationLocale,
 } from '@/lib/automation-pages'
+import { StartLink } from '@/components/marketing/start-link'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 
 export const revalidate = 3600
 
@@ -205,9 +206,16 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         ]}
       />
 
-      <ClosingCta title={t.ctaTitle} body={t.ctaBody} button={t.ctaButton} />
-
-      <LandingFooter />
+      <LandingFooter
+        cta={{
+          title: t.ctaTitle,
+          description: t.ctaBody,
+          // Just the start button: the footer's "Connect your AI" points here.
+          action: (
+            <StartLink label={t.ctaButton} className={raisedButtonClass('primary', 'lg', 'justify-center self-start md:self-end')} />
+          ),
+        }}
+      />
 
       <StructuredData
         data={breadcrumbStructuredData([

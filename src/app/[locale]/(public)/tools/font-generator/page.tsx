@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolCTA from '@/components/tools/tool-cta';
+import { ToolFooterAction } from '@/components/tools/tool-cta';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
@@ -58,7 +58,13 @@ export default async function FontGeneratorPage({
   ];
 
   return (
-    <ToolLayout>
+    <ToolLayout
+      cta={{
+        title: t('cta.bottom.title'),
+        description: t('cta.bottom.description'),
+        action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
+      }}
+    >
       <section className="pt-32 md:pt-36 pb-10 px-4">
         <div className="container mx-auto">
           <ToolBreadcrumb
@@ -111,11 +117,6 @@ export default async function FontGeneratorPage({
 
       <ToolProse blocks={blocks} />
 
-      <ToolCTA
-        title={t('cta.bottom.title')}
-        description={t('cta.bottom.description')}
-        ctaText={t('cta.bottom.ctaText')}
-      />
 
       <RelatedTools currentTool="font-generator" />
     </ToolLayout>

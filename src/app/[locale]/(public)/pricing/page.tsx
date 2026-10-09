@@ -3,15 +3,12 @@
 import React from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { ArrowRight } from 'lucide-react';
-import { Link } from '@/i18n/routing';
 import { PriceList, PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
-import { raisedClass } from '@/components/ui/raised-button';
 import { Faq as HouseFaq } from '@/components/marketing/page-sections';
 
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
@@ -138,28 +135,9 @@ export default function PricingPage() {
           />
         </section>
 
-        <section className={`${GUTTER} border-t border-rule py-20 md:py-24`}>
-          <div className="max-w-[860px] mx-auto flex flex-col items-center gap-6 text-center">
-            <h2 className="font-ibm-plex font-bold text-ink text-[32px] md:text-[44px] leading-[1.08]">
-              {t('closing.headline')}
-            </h2>
-            <p className="font-sans text-[15px] md:text-[16px] text-ink-soft">
-              {t('closing.sub', { free: FREE_ACCOUNT_ALLOWANCE })}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Link href="/login" className={raisedClass('primary', 'gap-2.5 px-8 py-3.5 rounded-[4px] font-sans text-[15px] font-semibold')}>
-                {t('cta')}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link href="/docs" className={raisedClass('neutral', 'px-8 py-3.5 rounded-[4px] font-sans text-[15px] font-medium')}>
-                {t('closing.docs')}
-              </Link>
-            </div>
-          </div>
-        </section>
       </main>
 
-      <LandingFooter />
+      <LandingFooter cta={{ title: t('closing.headline'), description: t('closing.sub', { free: FREE_ACCOUNT_ALLOWANCE }) }} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import type { ToolLink } from '@/lib/cross-links'
 import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
+import { StartLink } from '@/components/marketing/start-link'
 
 /**
  * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
@@ -280,12 +281,7 @@ type T = (l: L) => string
  * pages use.
  */
 export function StartButton({ label }: { label: string }) {
-  return (
-    <Link href="/login" className={raisedButtonClass('primary', 'lg')}>
-      {label}
-      <ArrowRight className="h-4 w-4" aria-hidden />
-    </Link>
-  )
+  return <StartLink label={label} className={raisedButtonClass('primary', 'lg')} />
 }
 
 export function Spotlight({

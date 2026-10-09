@@ -5,7 +5,7 @@ import { generatePageMetadata, faqStructuredData } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { StructuredData } from '@/components/seo/structured-data';
 import ToolLayout from '@/components/tools/tool-layout';
-import ToolCTA from '@/components/tools/tool-cta';
+import { ToolFooterAction } from '@/components/tools/tool-cta';
 import PlatformPages from '@/components/tools/platform-pages';
 import RelatedTools from '@/components/tools/related-tools';
 import PlatformView from '@/components/tools/best-time-to-post/platform-view';
@@ -57,7 +57,13 @@ export default async function BestTimeToPostInstagramPage({
   const name = tPlatform('platforms.instagram');
 
   return (
-    <ToolLayout>
+    <ToolLayout
+      cta={{
+        title: t('cta.bottom.title'),
+        description: t('cta.bottom.description'),
+        action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
+      }}
+    >
       <StructuredData data={faqStructuredData(faqs)} />
 
       <PlatformView
@@ -146,11 +152,6 @@ export default async function BestTimeToPostInstagramPage({
 
       <PlatformPages locale={locale} platforms={['instagram']} />
 
-      <ToolCTA
-        title={t('cta.bottom.title')}
-        description={t('cta.bottom.description')}
-        ctaText={t('cta.bottom.ctaText')}
-      />
 
       <RelatedTools currentTool="best-time-to-post" />
     </ToolLayout>
