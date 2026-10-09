@@ -175,7 +175,7 @@ export function LandingFooter() {
     { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },
     { label: 'Cursor', href: '/automate/cursor', logo: '/cursor-logo.png', tone: 'gray' },
     { label: 'VS Code', href: '/automate/vscode', logo: '/vscode-logo.png', tone: 'gray' },
-    { label: 'Windsurf', href: '/automate/windsurf', logo: '/mcp-clients/windsurf-logo.png', tone: 'ink-strong' },
+    { label: 'Codex', href: '/automate/codex', logo: '/mcp-clients/codex-logo.png', tone: 'gray' },
     { label: 'Gemini CLI', href: '/automate/gemini-cli', logo: '/mcp-clients/gemini-logo.png', tone: 'gray' },
   ]
 

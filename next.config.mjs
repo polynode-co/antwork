@@ -326,15 +326,24 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/docs/mcp/:client(chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
+        source: '/docs/mcp/:client(chatgpt|claude-code|openclaw|cursor|vscode|gemini-cli)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/docs/mcp/:client(chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
+        source: '/:locale(en|es)/docs/mcp/:client(chatgpt|claude-code|openclaw|cursor|vscode|gemini-cli)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
+      // Windsurf -> Codex, 2026-10-09. Windsurf's hub was retired on demand:
+      // "windsurf mcp" fell from 260/mo to 20 (US, DataForSEO), while "codex mcp" holds
+      // ~1,600/mo. Windsurf still installs (MCP_CLIENTS, the
+      // install panel), so its URLs go to the server reference, not to a
+      // different app's page.
+      { source: '/docs/mcp/windsurf', destination: '/docs/mcp', permanent: true },
+      { source: '/:locale(en|es)/docs/mcp/windsurf', destination: '/:locale/docs/mcp', permanent: true },
+      { source: '/automate/windsurf/:platform*', destination: '/docs/mcp', permanent: true },
+      { source: '/:locale(en|es)/automate/windsurf/:platform*', destination: '/:locale/docs/mcp', permanent: true },
       // `/automate/<client>/<platform>` cut from the full cross product to the pairs with
       // search demand, 2026-09-08, and grown since (`AUTOMATION_LEAF_PAGES`
       // grown back on search demand, 2026-09-28 (`AUTOMATION_LEAF_PAGES`
@@ -356,13 +365,13 @@ const nextConfig = {
       // which was the point of the cut.
       {
         source:
-          '/automate/:client(claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
         source:
-          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
+          '/:locale(en|es)/automate/:client(claude-code|openclaw|cursor|vscode|codex|gemini-cli)/:platform(linkedin|x|instagram|threads|tiktok|youtube|facebook|pinterest)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },

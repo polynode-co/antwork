@@ -22,7 +22,7 @@ import { automationSlug, hasAutomationClient } from '@/lib/automation-pages'
  * because the surrounding copy differs per surface.
  */
 export function McpClientGrid({ exclude }: { exclude?: McpClientId }) {
-  // Every card links to its `/automate` page, so a client without one (Codex)
+  // Every card links to its `/automate` page, so a client without one (Windsurf)
   // stays out rather than linking to a 404.
   const clients = MCP_CLIENTS.filter((c) => hasAutomationClient(c.id) && c.id !== exclude)
 

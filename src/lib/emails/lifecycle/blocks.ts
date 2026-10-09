@@ -73,12 +73,7 @@ export const CLIENT_ROWS: LinkRow[] = [
   clientRow('claude-code', 'Claude Code', '/claude-code-bot-icon.png', 16),
   clientRow('claude-desktop', 'Claude Desktop', '/claude-logo.png'),
   clientRow('chatgpt', 'ChatGPT', '/mcp-clients/chatgpt-logo.png'),
-  // No /automate page for Codex: Connections' install picker has its command.
-  {
-    label: 'Codex',
-    logo: '/mcp-clients/codex-logo.png',
-    href: (_locale, campaign) => withUtm('https://antwork.io/home', { campaign, content: 'codex' }),
-  },
+  clientRow('codex', 'Codex', '/mcp-clients/codex-logo.png'),
   clientRow('cursor', 'Cursor', '/cursor-logo.png'),
   clientRow('vscode', 'VS Code', '/vscode-logo.png'),
   clientRow('gemini-cli', 'Gemini CLI', '/mcp-clients/gemini-logo.png'),
