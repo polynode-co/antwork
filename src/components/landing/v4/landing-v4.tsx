@@ -17,7 +17,6 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { LANDING_V4 } from './landing-v4-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
-import { AntyCta } from '@/components/marketing/anty-cta'
 
 /**
  * The landing page, as designed in antwork.pen ("Landing v4 — Proposal",
@@ -186,13 +185,6 @@ export function LandingV4({ locale }: { locale: string }) {
         </div>
       </section>
 
-      {/* Final CTA */}
-      <AntyCta
-        title={t(LANDING_V4.final.headline)}
-        description={t(LANDING_V4.final.sub)}
-        action={<StartButton label={t(LANDING_V4.start)} />}
-        fine={t(LANDING_V4.noCard)}
-      />
     </>
   )
 }

@@ -12,7 +12,6 @@ import remarkGfm from 'remark-gfm';
 import { remarkResponsiveIframes } from '@/lib/remark-responsive-iframes';
 import Image from 'next/image';
 import { RelatedPosts } from '@/components/blog/related-posts';
-import { BlogCta } from '@/components/blog/blog-cta';
 import { BlogBackLink } from '@/components/blog/blog-back-link';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
@@ -260,7 +259,6 @@ export default async function BlogPostPage({
 
           <RelatedPosts posts={relatedPosts} />
 
-          <BlogCta />
         </div>
       </article>
 

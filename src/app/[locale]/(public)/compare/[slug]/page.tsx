@@ -9,7 +9,6 @@ import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import Image from 'next/image';
-import { BlogCta } from '@/components/blog/blog-cta';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
 import { Link } from '@/i18n/routing';
@@ -294,7 +293,6 @@ export default async function ComparePostPage({
 
           <RelatedComparisons posts={otherComparisons} locale={locale} />
 
-          <BlogCta />
         </div>
       </article>
 

@@ -26,7 +26,6 @@ import {
   CardGrid,
   ProblemPromise,
   Faq,
-  PageCta,
 } from '@/components/marketing/page-sections'
 import { SolutionCrossLinks } from '@/components/solutions/solution-cross-links'
 
@@ -122,16 +121,8 @@ export function BusinessesSolution(p: BusinessesSolutionProps) {
           <SolutionCrossLinks current="businesses" locale={locale} />
         </Section>
 
-        <Section className="!pt-0">
-          <PageCta
-            title={p.cta.title}
-            description={p.cta.description}
-            button={p.cta.button}
-            onClick={go}
-          />
-        </Section>
       </main>
-      <LandingFooter />
+      <LandingFooter cta={{ title: p.cta.title, description: p.cta.description }} />
     </div>
   )
 }

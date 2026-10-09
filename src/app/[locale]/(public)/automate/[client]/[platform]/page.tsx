@@ -22,7 +22,6 @@ import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { Link } from '@/i18n/routing'
 import {
-  ArrowRight,
   ArrowUpRight,
   BookOpen,
   CalendarClock,
@@ -62,8 +61,6 @@ import {
   walkthroughVideoStructuredData,
 } from '@/components/video/walkthrough-video'
 import type { Platform } from '@/lib/platforms/common/text-validations'
-import { AntyCta } from '@/components/marketing/anty-cta'
-import { raisedClass } from '@/components/ui/raised-button'
 
 export const revalidate = 3600
 
@@ -586,18 +583,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </p>
       </Band2>
 
-      <AntyCta
-        title={t.ctaTitle(p.displayName)}
-        description={t.ctaBody(client)}
-        action={
-          <Link href="/login" className={raisedClass('primary', 'justify-center gap-2 px-6 py-3.5 rounded-[4px] font-sans text-[15px] font-semibold')}>
-            {t.ctaButton(c.name, p.displayName)}
-            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-          </Link>
-        }
-      />
 
-      <LandingFooter />
+      <LandingFooter cta={{ title: t.ctaTitle(p.displayName), description: t.ctaBody(client) }} />
 
       <StructuredData
         data={[

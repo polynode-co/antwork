@@ -47,8 +47,6 @@ import {
 import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
-import { AntyCta } from '@/components/marketing/anty-cta'
-import { raisedClass } from '@/components/ui/raised-button'
 
 export const revalidate = 3600
 
@@ -556,18 +554,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </p>
       </Band>
 
-      <AntyCta
-        title={t.ctaTitle(c.name)}
-        description={t.ctaBody(client)}
-        action={
-          <a href="#connect" className={raisedClass('primary', 'justify-center gap-2 px-6 py-3.5 rounded-[4px] font-sans text-[15px] font-semibold')}>
-            {t.connect(c.name)}
-            <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
-          </a>
-        }
-      />
 
-      <LandingFooter />
+      <LandingFooter cta={{ title: t.ctaTitle(c.name), description: t.ctaBody(client) }} />
 
       <StructuredData
         data={[

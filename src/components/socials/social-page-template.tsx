@@ -11,7 +11,6 @@ import type { ToolLink } from '@/lib/cross-links'
 import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
-import { AntyCta } from '@/components/marketing/anty-cta'
 
 /**
  * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
@@ -244,13 +243,6 @@ export function SocialPageTemplate({
         </div>
       </section>
 
-      {/* Final CTA */}
-      <AntyCta
-        title={t(c.final.headline)}
-        description={t(c.final.sub)}
-        action={<StartButton label={t(SOCIAL_COMMON.start)} />}
-        fine={t(SOCIAL_COMMON.reassure)}
-      />
 
       {/* Onward links: other platforms, and the agents that drive this one */}
       <section className="px-[18px] md:px-10 lg:px-20 py-10 border-b border-rule">
@@ -276,7 +268,7 @@ export function SocialPageTemplate({
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter cta={{ title: t(c.final.headline), description: t(c.final.sub) }} />
     </div>
   )
 }

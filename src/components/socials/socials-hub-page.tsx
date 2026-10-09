@@ -10,7 +10,6 @@ import { CARD, PEACH, Spotlight, StartButton } from './social-page-template'
 import { SOCIAL_COMMON, fill, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
-import { AntyCta } from '@/components/marketing/anty-cta'
 
 /**
  * The `/socials` hub, as designed in antwork.pen ("Page - Socials (hub) v3").
@@ -219,13 +218,6 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
         </div>
       </section>
 
-      {/* Final CTA */}
-      <AntyCta
-        title={t(HUB.final.headline)}
-        description={t(HUB.final.sub)}
-        action={<StartButton label={t(SOCIAL_COMMON.start)} />}
-        fine={t(SOCIAL_COMMON.reassure)}
-      />
 
       {/* Onward: the agents that drive these platforms, and the rest of the site */}
       <section className="px-[18px] md:px-10 lg:px-20 py-10 border-b border-rule">
@@ -248,7 +240,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter cta={{ title: t(HUB.final.headline), description: t(HUB.final.sub) }} />
     </div>
   )
 }

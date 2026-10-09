@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
-import { BlogCta } from '@/components/blog/blog-cta';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { BlogPost } from '@/lib/blog-shared';
@@ -191,7 +190,6 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                 every article, so the journal has one closing move, not two. */}
             <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-20 md:pb-24">
               <div className="max-w-[1280px] mx-auto">
-                <BlogCta />
               </div>
             </section>
           </>

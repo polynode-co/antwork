@@ -7195,16 +7195,6 @@
     "sidebarDescription": "Drafts, schedules, replies — all from inside the AI tool you already use.",
     "sidebarButton": "Install Antwork"
   },
-  "blogCta": {
-    "eyebrow": "READY WHEN YOU ARE",
-    "headline": "Two accounts free.\nStart in about a minute.",
-    "subhead": "Connect an account, point your agent at it, and let it post. No card, no trial clock, no plan to pick.",
-    "primary": "Start with 2 free accounts",
-    "secondary": "See the price list",
-    "proofNoCard": "No credit card",
-    "proofUnlimited": "Unlimited posts",
-    "proofCancel": "Cancel by disconnecting"
-  },
   "verifyEmailPage": {
     "verifying": "Verifying your email...",
     "signingIn": "Signing you in...",
@@ -7325,10 +7315,12 @@
       "watermark": "You've finally made it down here.",
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
-      "ctaLabel": "Connect your AI in two minutes",
       "startFree": "Start free",
-      "connectClaude": "Connect Claude",
-      "ctaFine": "Free for 2 social accounts. No card, no API key."
+      "ctaFine": "Free for 2 social accounts. No card, no API key.",
+      "ctaEyebrow": "Ready when you are",
+      "ctaTitle": "Your next week of posts is one message away.",
+      "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week.",
+      "connectAi": "Connect your AI"
     },
     "hero": {
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",

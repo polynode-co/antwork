@@ -15,7 +15,6 @@ import {
   CardGrid,
   Faq,
   RelatedLinks,
-  PageCta,
   type MarketingIconName,
 } from '@/components/marketing/page-sections'
 
@@ -89,11 +88,8 @@ export function WorkspacesFeature(p: WorkspacesFeatureProps) {
           />
         </Section>
 
-        <Section className="!pt-0">
-          <PageCta title={p.cta.title} description={p.cta.description} button={p.cta.button} onClick={go} />
-        </Section>
       </main>
-      <LandingFooter />
+      <LandingFooter cta={{ title: p.cta.title, description: p.cta.description }} />
     </div>
   )
 }

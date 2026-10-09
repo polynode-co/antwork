@@ -79,7 +79,13 @@ function WorksWithChip({ chip }: { chip: Chip }) {
 const SECTION_HEAD =
   'font-mono text-[10px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]'
 
-export function LandingFooter() {
+/**
+ * The page's closing call to action now opens the footer (2026-10-09, "CTA ×
+ * Footer — proposal B" in antwork.pen), so a page asks once instead of ending
+ * on a CTA section followed by a footer with its own buttons. A page with its
+ * own closing line passes it; everything else gets the landing's.
+ */
+export function LandingFooter({ cta }: { cta?: { title: string; description?: string } } = {}) {
   const t = useTranslations('aiNative.footer')
   const tHeader = useTranslations('aiNative.header')
 
@@ -213,7 +219,44 @@ export function LandingFooter() {
   return (
     <footer className="bg-band border-t border-[#D8D3C9]">
       <div className="px-4 md:px-10">
-        <div className="mx-auto w-full max-w-[1280px] pt-12 md:pt-16 pb-8 sm:pb-[72px] flex flex-col gap-8 md:gap-10">
+        <div className="mx-auto w-full max-w-[1280px] pt-12 md:pt-20 pb-8 md:pb-10 flex flex-col gap-8 md:gap-10">
+          {/* The closing CTA, straight on the footer's own ground: no card, so
+              nothing marks where the ask ends and the footer begins. */}
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-12">
+            <div className="flex flex-col gap-3 max-w-[760px]">
+              <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
+                {t('ctaEyebrow')}
+              </span>
+              <h2 className="font-ibm-plex font-bold text-ink text-[30px] md:text-[44px] leading-[1.1] tracking-[-0.015em]">
+                {cta?.title ?? t('ctaTitle')}
+              </h2>
+              <p className="font-sans text-[15px] md:text-[16px] leading-[1.55] text-ink-soft">
+                {cta?.description ?? t('ctaBody')}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 md:items-end shrink-0">
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <Link
+                  href={isAuthed ? '/home' : '/login'}
+                  className={raisedButtonClass('primary', 'lg', 'justify-center')}
+                >
+                  {isAuthed ? tHeader('goToApp') : t('startFree')}
+                  <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
+                </Link>
+                <Link href="/automate" className={raisedButtonClass('neutral', 'lg', 'justify-center')}>
+                  {t('connectAi')}
+                </Link>
+              </div>
+              <span className="font-sans text-[12.5px] text-[#8C857D] text-center md:text-right">{t('ctaFine')}</span>
+            </div>
+          </div>
+
+          {/* Anty walks the rule between the ask and the rest of the footer,
+              carrying a post. */}
+          <div className="relative h-[60px] md:h-[72px] border-b-[1.5px] border-ink" aria-hidden>
+            <Anty pose="carrying" height={56} className="absolute bottom-0 left-10 md:left-[120px] translate-y-[2px]" />
+          </div>
+
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-10">
             {/* Brand */}
             <div className="flex flex-col gap-3.5 md:max-w-[460px]">
@@ -249,27 +292,6 @@ export function LandingFooter() {
               </div>
             </div>
 
-            {/* The footer's own way in: the reader who scrolled this far has
-                read the page, so the next step sits here rather than only in
-                the header. */}
-            <div className="flex flex-col gap-2.5 md:items-end">
-              <span className="hidden md:block font-mono text-[10px] tracking-[1.4px] uppercase text-[#8C857D]">
-                {t('ctaLabel')}
-              </span>
-              <div className="grid grid-cols-2 md:flex gap-2.5">
-                <Link
-                  href={isAuthed ? '/home' : '/login'}
-                  className={raisedButtonClass('primary', 'md', 'justify-center')}
-                >
-                  {isAuthed ? tHeader('goToApp') : t('startFree')}
-                  <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
-                </Link>
-                <Link href="/automate/claude" className={raisedButtonClass('neutral', 'md', 'justify-center')}>
-                  {t('connectClaude')}
-                </Link>
-              </div>
-              <span className="font-sans text-[12px] text-ink-muted">{t('ctaFine')}</span>
-            </div>
           </div>
 
           <div className="w-full h-px bg-rule" />
@@ -329,16 +351,7 @@ export function LandingFooter() {
             the next line, the button pushed right by `ml-auto`. Above `sm` the
             copyright returns to `w-auto`, all three sit on one line, and the
             same `ml-auto` does the job `justify-between` used to. */}
-        <div className="relative mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center gap-x-4 gap-y-3">
-          {/* Anty walks the footer's last rule towards the app button,
-              carrying a post. From `sm` only: below it the bar wraps onto two
-              lines and there is no single rule to stand on. The main block's
-              `sm:pb-[72px]` is the clearance it walks in. */}
-          <Anty
-            pose="carrying"
-            height={56}
-            className="hidden sm:block absolute bottom-full right-[150px] translate-y-[2px]"
-          />
+        <div className="mx-auto w-full max-w-[1280px] py-[18px] flex flex-wrap items-center gap-x-4 gap-y-3">
           <span className="w-full sm:w-auto font-sans text-[12.5px] text-ink-muted">{t('copyright')}</span>
           <span className="hidden sm:block w-px h-3.5 bg-[#D8D3C9]" />
           {/* A bordered chip rather than a bare photo-and-label pair. The

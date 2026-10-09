@@ -45,7 +45,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
-import { AntyCta } from '@/components/marketing/anty-cta'
 
 export const ORANGE = '#FF6D1F'
 export const RULE = '#E5E2DC'
@@ -410,38 +409,5 @@ export function RelatedLinks({
         ))}
       </div>
     </div>
-  )
-}
-
-/** Closing bar: the `split` Anty card, in place of the ink strip it replaced. */
-export function PageCta({
-  title,
-  description,
-  button,
-  onClick,
-}: {
-  title: string
-  description: string
-  button: string
-  onClick: () => void
-}) {
-  return (
-    <AntyCta
-      variant="split"
-      title={title}
-      description={description}
-      action={
-        <button
-          onClick={onClick}
-          className={raisedClass(
-            'primary',
-            'shrink-0 justify-center gap-2.5 px-7 py-3.5 font-sans text-[15px] font-semibold'
-          )}
-        >
-          {button}
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      }
-    />
   )
 }

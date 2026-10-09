@@ -7195,16 +7195,6 @@
     "sidebarDescription": "Borradores, programación y respuestas — todo desde la herramienta de IA que ya usas.",
     "sidebarButton": "Instalar Antwork"
   },
-  "blogCta": {
-    "eyebrow": "CUANDO TÚ QUIERAS",
-    "headline": "Dos cuentas gratis.\nEmpieza en un minuto.",
-    "subhead": "Conecta una cuenta, apunta tu agente hacia ella y deja que publique. Sin tarjeta, sin cuenta atrás de prueba, sin plan que elegir.",
-    "primary": "Empieza con 2 cuentas gratis",
-    "secondary": "Ver la lista de precios",
-    "proofNoCard": "Sin tarjeta",
-    "proofUnlimited": "Posts ilimitados",
-    "proofCancel": "Cancela desconectando"
-  },
   "verifyEmailPage": {
     "verifying": "Verificando tu correo electrónico...",
     "signingIn": "Iniciando sesión...",
@@ -7325,10 +7315,12 @@
       "watermark": "Por fin has llegado hasta aquí.",
       "worksWithAi": "Funciona con tu IA",
       "postsTo": "Publica en",
-      "ctaLabel": "Conecta tu IA en dos minutos",
       "startFree": "Empieza gratis",
-      "connectClaude": "Conecta Claude",
-      "ctaFine": "Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API."
+      "ctaFine": "Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.",
+      "ctaEyebrow": "Cuando quieras",
+      "ctaTitle": "Tu próxima semana de posts está a un mensaje.",
+      "ctaBody": "Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana.",
+      "connectAi": "Conecta tu IA"
     },
     "hero": {
       "eyebrow": "REDES SOCIALES, CON TU IA",
