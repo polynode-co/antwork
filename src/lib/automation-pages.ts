@@ -461,7 +461,12 @@ export interface LeafAngle {
   title: string
   /** Meta description. Opens with the yes/no answer. */
   description: string
-  /** H1 in three parts; the middle one is set in the accent colour. */
+  /**
+   * H1 in three parts. Always "Post to <platform> from <client>" (es: "Publica
+   * en <platform> desde <client>"), so the seven pages read as one set; the
+   * query-shaped wording ("LinkedIn connector for Claude", "Connect ChatGPT to
+   * Instagram") lives in `title` and the hero eyebrow instead.
+   */
   h1: [string, string, string]
   /**
    * The line under the H1: what connecting this client to this platform gets
@@ -1736,7 +1741,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       title: 'LinkedIn Connector for Claude: Post to LinkedIn From Claude | Antwork',
       description:
         'Yes, Claude can post to LinkedIn. Antwork is a LinkedIn connector for Claude: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes to your profile or Company Page. No API key, no browser extension.',
-      h1: ['A LinkedIn connector for', 'Claude', 'that posts from the chat'],
+      h1: ['Post to LinkedIn from', 'Claude', ''],
       subhead:
         'Claude drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or Company Page once you approve. No copying drafts between tabs.',
       answer:
@@ -1806,7 +1811,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       title: 'Conector de LinkedIn para Claude: publica en LinkedIn desde Claude | Antwork',
       description:
         'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de LinkedIn para Claude: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica en tu perfil o tu Página de empresa. Sin clave de API ni extensión.',
-      h1: ['Un conector de LinkedIn para', 'Claude', 'que publica desde el chat'],
+      h1: ['Publica en LinkedIn desde', 'Claude', ''],
       subhead:
         'Claude redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o tu Página de empresa cuando la apruebas. Sin copiar borradores entre pestañas.',
       answer:
@@ -2173,7 +2178,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       title: 'Connect ChatGPT to Instagram and Post From the Chat | Antwork',
       description:
         'Yes, ChatGPT can post to Instagram. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Instagram professional account over OAuth, and ChatGPT writes captions, schedules and publishes. No API key.',
-      h1: ['Connect', 'ChatGPT', 'to Instagram and post from the chat'],
+      h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
@@ -2205,7 +2210,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       title: 'Conecta ChatGPT con Instagram y publica desde el chat | Antwork',
       description:
         'Sí, ChatGPT puede publicar en Instagram. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tu cuenta profesional de Instagram por OAuth y ChatGPT escribe, programa y publica. Sin clave de API.',
-      h1: ['Conecta', 'ChatGPT', 'con Instagram y publica desde el chat'],
+      h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
       answer:
