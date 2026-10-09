@@ -3,12 +3,12 @@
  *
  * Git is the only writer. The prd deploy calls `syncLifecycleEmails` with
  * `apply: true` once the new revision is serving (so the logos and links the
- * new copy points at already exist), and a nightly cron calls it with
- * `apply: false` to catch an edit made in PostHog's editor since.
+ * new copy points at already exist), which also overwrites any edit made in
+ * PostHog's editor since the last deploy.
  *
- * Shared by `scripts/sync-posthog-email-templates.mjs` and
- * `src/app/api/cron/posthog-email-drift/route.ts`, so it is written for Node's
- * built-in type stripping: erasable syntax only, no imports, no path aliases.
+ * Run by `scripts/sync-posthog-email-templates.mjs` in a bare `node:24` step,
+ * so it is written for Node's built-in type stripping: erasable syntax only,
+ * no imports, no path aliases.
  *
  * Why patching is safe here, when a hand-rolled PATCH of a design is not: every
  * one of these emails is ONE Unlayer `html` block holding the whole message.
@@ -198,7 +198,7 @@ export async function syncLifecycleEmails(
     try {
       results.push(await syncOne(api, email, apply))
     } catch (error) {
-      // error-reporting: log-only — returned as an `error` result; the deploy step prints it and the nightly cron turns it into the drift alert.
+      // error-reporting: log-only — returned as an `error` result, which the deploy step prints.
       results.push({
         key: email.key,
         status: 'error',

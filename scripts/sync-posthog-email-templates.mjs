@@ -6,7 +6,7 @@
  * `config/posthog/email-templates.json` (a unit test keeps that file current),
  * and this script is the half that reaches PostHog. Git is the only writer:
  * edit an email in PostHog's editor and the next deploy puts the repo's
- * version back, while the nightly drift check flags it in between.
+ * version back.
  *
  * Usage:
  *   node scripts/sync-posthog-email-templates.mjs           # check; exit 1 on drift
