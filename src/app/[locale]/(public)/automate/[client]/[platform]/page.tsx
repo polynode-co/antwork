@@ -180,7 +180,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             {leaf.h1[2] ? ` ${leaf.h1[2]}` : null}
           </>
         }
-        lede={platformAngle.lede}
+        lede={leaf.subhead}
         /* The intersection, drawn. This page exists because two things meet
            on it, and until now the only thing saying so was a mono line of
            slugs. */
@@ -456,6 +456,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           {/* Platform-only facts */}
           <section id="only" className="flex flex-col gap-5 scroll-mt-24">
             <SectionHead title={t.onlyTitle(p.displayName)} meta={t.onlyHere} />
+            {/* The platform's one-line lede, which used to sit under the H1. */}
+            <p className="max-w-[640px] font-sans text-[15px] leading-[24px] text-ink-soft">{platformAngle.lede}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {platformAngle.only.map((item) => (
                 <div

@@ -4,6 +4,7 @@ import {
   AUTOMATION_LEAF_PAGES,
   AUTOMATION_MATRIX,
   LEAF_ANGLE,
+  PLATFORM_ANGLE,
   automationClients,
   AUTOMATION_URL_SLUGS,
   automationClientsForPlatform,
@@ -293,6 +294,9 @@ describe('/automate link graph', () => {
           expect(entry[l].answer.length).toBeGreaterThan(200)
           expect(entry[l].faq.length).toBeGreaterThan(0)
           expect(entry[l].title).toContain('Antwork')
+          // The line under the H1 is about this pair, not shared platform trivia.
+          expect(entry[l].subhead.length).toBeGreaterThan(60)
+          expect(entry[l].subhead).not.toBe(PLATFORM_ANGLE[platform][l].lede)
         }
       }
     })

@@ -449,6 +449,14 @@ export interface LeafAngle {
   /** H1 in three parts; the middle one is set in the accent colour. */
   h1: [string, string, string]
   /**
+   * The line under the H1: what connecting this client to this platform gets
+   * you, in one sentence. Pair-specific on purpose. This slot used to show the
+   * platform's `lede` ("the only one that will not take a PNG"), which is the
+   * same trivia on every client's page and says nothing about why to connect;
+   * that line now opens the platform-facts section instead.
+   */
+  subhead: string
+  /**
    * The extractable answer: one self-contained paragraph that answers the query
    * this page is for, stated so it survives being lifted out of the page.
    *
@@ -1438,6 +1446,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, Claude can post to LinkedIn. Antwork is a LinkedIn connector for Claude: paste one URL, approve LinkedIn once over OAuth, and Claude drafts, schedules and publishes to your profile or Company Page. No API key, no browser extension.',
       h1: ['A LinkedIn connector for', 'Claude', 'that posts from the chat'],
+      subhead:
+        'Claude drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or Company Page once you approve. No copying drafts between tabs.',
       answer:
         `Yes. Claude can post to LinkedIn through Antwork, a Model Context Protocol (MCP) connector. ` +
         `You paste one URL into Claude's Add custom connector dialog, approve LinkedIn once on LinkedIn's own ` +
@@ -1506,6 +1516,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, Claude puede publicar en LinkedIn. Antwork es un conector de LinkedIn para Claude: pegas una URL, apruebas LinkedIn una vez por OAuth y Claude redacta, programa y publica en tu perfil o tu Página de empresa. Sin clave de API ni extensión.',
       h1: ['Un conector de LinkedIn para', 'Claude', 'que publica desde el chat'],
+      subhead:
+        'Claude redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o tu Página de empresa cuando la apruebas. Sin copiar borradores entre pestañas.',
       answer:
         `Sí. Claude puede publicar en LinkedIn a través de Antwork, un conector sobre Model Context Protocol ` +
         `(MCP). Pegas una URL en el diálogo Add custom connector de Claude, apruebas LinkedIn una vez en la ` +
@@ -1577,6 +1589,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, Claude can post to Instagram. Antwork connects Claude to your Instagram professional account over OAuth, so Claude writes captions, schedules and publishes from the chat. No API key, no browser extension.',
       h1: ['Post to Instagram from', 'Claude', ''],
+      subhead:
+        'Claude writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve, without leaving the chat.',
       answer:
         'Yes. Claude can post to Instagram through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen, and from then on Claude writes captions, schedules and publishes posts, carousels and Reels from inside the conversation. Antwork uses Instagram\'s official publishing API with the permissions you granted, so there is no password to share, no API key to paste and no browser extension driving your logged-in Instagram.',
       boundary:
@@ -1612,6 +1626,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, Claude puede publicar en Instagram. Antwork conecta Claude con tu cuenta profesional de Instagram por OAuth, así que Claude escribe pies de foto, programa y publica desde el chat. Sin clave de API ni extensión.',
       h1: ['Publica en Instagram desde', 'Claude', ''],
+      subhead:
+        'Claude escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas, sin salir del chat.',
       answer:
         'Sí. Claude puede publicar en Instagram a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram, y a partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles y Reels desde la conversación. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Instagram.',
       boundary:
@@ -1649,6 +1665,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, Claude can post to a Facebook Page. Antwork connects Claude to the Pages you manage over Facebook\'s own login, so Claude writes, schedules and publishes from the chat. No API key, no browser extension.',
       h1: ['Post to your Facebook Page from', 'Claude', ''],
+      subhead:
+        'Claude drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve.',
       answer:
         'Yes. Claude can post to a Facebook Page through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage, and from then on Claude writes, schedules and publishes Page posts with images or a video from inside the conversation. Antwork uses Meta\'s official Pages API with the permission you granted to post as those Pages, so there is no password to share, no API key to paste and no browser extension driving your logged-in Facebook.',
       boundary:
@@ -1684,6 +1702,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, Claude puede publicar en una Página de Facebook. Antwork conecta Claude con las Páginas que gestionas mediante el propio inicio de sesión de Facebook, así que Claude escribe, programa y publica desde el chat. Sin clave de API ni extensión.',
       h1: ['Publica en tu Página de Facebook desde', 'Claude', ''],
+      subhead:
+        'Claude redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas.',
       answer:
         'Sí. Claude puede publicar en una Página de Facebook a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas, y a partir de ahí Claude escribe, programa y publica posts de Página con imágenes o un vídeo desde la conversación. Antwork usa la API oficial de Páginas de Meta con el permiso que concediste para publicar como esas Páginas, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Facebook.',
       boundary:
@@ -1721,6 +1741,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, Claude can post to TikTok, and the posts can be public. Antwork is a TikTok-audited app: connect TikTok once over its own login and Claude writes captions, schedules and publishes your videos from the chat.',
       h1: ['Post to TikTok from', 'Claude', ''],
+      subhead:
+        'Claude writes the caption and the hook for your video, you choose who can see it, and it goes out now or on schedule from the chat, publicly, through TikTok\'s Direct Post API.',
       answer:
         'Yes. Claude can post to TikTok through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork uses TikTok\'s official Content Posting API as an app that has passed TikTok\'s audit, which matters here: TikTok restricts apps that have not passed it to private posts, so many do-it-yourself TikTok setups for Claude can only post videos that nobody else can see.',
       boundary:
@@ -1756,6 +1778,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, Claude puede publicar en TikTok, y en público. Antwork es una app auditada por TikTok: conecta TikTok una vez con su propio inicio de sesión y Claude escribe los textos, programa y publica tus vídeos desde el chat.',
       h1: ['Publica en TikTok desde', 'Claude', ''],
+      subhead:
+        'Claude escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo y sale ahora o programado desde el chat, en público, a través de la API Direct Post de TikTok.',
       answer:
         'Sí. Claude puede publicar en TikTok a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork usa la API oficial de publicación de TikTok como app que ha pasado la auditoría de TikTok, y eso importa: TikTok limita a las apps que no la han pasado a publicaciones privadas, así que muchas configuraciones caseras de TikTok para Claude solo pueden publicar vídeos que no ve nadie más.',
       boundary:
@@ -1793,6 +1817,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, ChatGPT can post to LinkedIn. Add Antwork as an app in ChatGPT\'s Developer mode, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
       h1: ['Post to LinkedIn from', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or a Page you manage once you approve.',
       answer:
         'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
       boundary:
@@ -1823,6 +1849,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, ChatGPT puede publicar en LinkedIn. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
       h1: ['Publica en LinkedIn desde', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o en una Página que gestionas cuando la apruebas.',
       answer:
         'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
       boundary:
@@ -1855,6 +1883,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, ChatGPT can post to Instagram. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Instagram professional account over OAuth, and ChatGPT writes captions, schedules and publishes. No API key.',
       h1: ['Connect', 'ChatGPT', 'to Instagram and post from the chat'],
+      subhead:
+        'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
         'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension.',
       boundary:
@@ -1885,6 +1915,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, ChatGPT puede publicar en Instagram. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tu cuenta profesional de Instagram por OAuth y ChatGPT escribe, programa y publica. Sin clave de API.',
       h1: ['Conecta', 'ChatGPT', 'con Instagram y publica desde el chat'],
+      subhead:
+        'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
       answer:
         'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador.',
       boundary:
@@ -1917,6 +1949,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Yes, ChatGPT can post to X. Add Antwork as an app in ChatGPT\'s Developer mode, approve X once over OAuth, and ChatGPT drafts, schedules and publishes posts from the chat, counted the way X counts them. No API key.',
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
       answer:
         'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
       boundary:
@@ -1947,6 +1981,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       description:
         'Sí, ChatGPT puede publicar en X. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba X una vez por OAuth y ChatGPT redacta, programa y publica desde el chat, contando como cuenta X. Sin clave de API.',
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',
       answer:
         'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
       boundary:
