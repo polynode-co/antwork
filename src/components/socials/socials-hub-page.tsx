@@ -10,6 +10,7 @@ import { CARD, PEACH, Spotlight, StartButton } from './social-page-template'
 import { SOCIAL_COMMON, fill, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
+import { AntyCta } from '@/components/marketing/anty-cta'
 
 /**
  * The `/socials` hub, as designed in antwork.pen ("Page - Socials (hub) v3").
@@ -219,14 +220,12 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
       </section>
 
       {/* Final CTA */}
-      <section className="bg-ink text-white px-[18px] md:px-10 lg:px-20 py-24 md:py-28">
-        <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
-          <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(HUB.final.headline)}</h2>
-          <p className="text-[17px] md:text-[19px] text-white/70">{t(HUB.final.sub)}</p>
-          <StartButton label={t(SOCIAL_COMMON.start)} onDark />
-          <span className="text-[14px] text-white/50">{t(SOCIAL_COMMON.reassure)}</span>
-        </div>
-      </section>
+      <AntyCta
+        title={t(HUB.final.headline)}
+        description={t(HUB.final.sub)}
+        action={<StartButton label={t(SOCIAL_COMMON.start)} />}
+        fine={t(SOCIAL_COMMON.reassure)}
+      />
 
       {/* Onward: the agents that drive these platforms, and the rest of the site */}
       <section className="px-[18px] md:px-10 lg:px-20 py-10 border-b border-rule">

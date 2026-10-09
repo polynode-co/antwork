@@ -11,6 +11,7 @@ import type { ToolLink } from '@/lib/cross-links'
 import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
 import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
+import { AntyCta } from '@/components/marketing/anty-cta'
 
 /**
  * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
@@ -244,14 +245,12 @@ export function SocialPageTemplate({
       </section>
 
       {/* Final CTA */}
-      <section className="bg-ink text-white px-[18px] md:px-10 lg:px-20 py-24 md:py-28">
-        <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
-          <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(c.final.headline)}</h2>
-          <p className="text-[17px] md:text-[19px] text-white/70">{t(c.final.sub)}</p>
-          <StartButton label={t(SOCIAL_COMMON.start)} onDark />
-          <span className="text-[14px] text-white/50">{t(SOCIAL_COMMON.reassure)}</span>
-        </div>
-      </section>
+      <AntyCta
+        title={t(c.final.headline)}
+        description={t(c.final.sub)}
+        action={<StartButton label={t(SOCIAL_COMMON.start)} />}
+        fine={t(SOCIAL_COMMON.reassure)}
+      />
 
       {/* Onward links: other platforms, and the agents that drive this one */}
       <section className="px-[18px] md:px-10 lg:px-20 py-10 border-b border-rule">
@@ -286,11 +285,11 @@ type T = (l: L) => string
 
 /**
  * The site's primary button (`raisedClass`), at the large size the marketing
- * pages use. `onDark` swaps the ink border for paper so it reads on an ink band.
+ * pages use.
  */
-export function StartButton({ label, onDark = false }: { label: string; onDark?: boolean }) {
+export function StartButton({ label }: { label: string }) {
   return (
-    <Link href="/login" className={raisedButtonClass('primary', 'lg', onDark ? 'border-paper' : undefined)}>
+    <Link href="/login" className={raisedButtonClass('primary', 'lg')}>
       {label}
       <ArrowRight className="h-4 w-4" aria-hidden />
     </Link>

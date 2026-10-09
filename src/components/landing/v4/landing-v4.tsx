@@ -17,6 +17,7 @@ import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { LANDING_V4 } from './landing-v4-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { AntyCta } from '@/components/marketing/anty-cta'
 
 /**
  * The landing page, as designed in antwork.pen ("Landing v4 — Proposal",
@@ -186,14 +187,12 @@ export function LandingV4({ locale }: { locale: string }) {
       </section>
 
       {/* Final CTA */}
-      <section className="bg-ink text-white px-[18px] md:px-10 lg:px-20 py-24 md:py-28">
-        <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-7 text-center">
-          <h2 className="font-ibm-plex font-bold text-[36px] md:text-[56px] leading-[1.05] tracking-[-0.02em]">{t(LANDING_V4.final.headline)}</h2>
-          <p className="text-[17px] md:text-[19px] text-white/70">{t(LANDING_V4.final.sub)}</p>
-          <StartButton label={t(LANDING_V4.start)} onDark />
-          <span className="text-[14px] text-white/50">{t(LANDING_V4.noCard)}</span>
-        </div>
-      </section>
+      <AntyCta
+        title={t(LANDING_V4.final.headline)}
+        description={t(LANDING_V4.final.sub)}
+        action={<StartButton label={t(LANDING_V4.start)} />}
+        fine={t(LANDING_V4.noCard)}
+      />
     </>
   )
 }

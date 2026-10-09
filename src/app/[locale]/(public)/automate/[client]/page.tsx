@@ -47,6 +47,8 @@ import {
 import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
+import { AntyCta } from '@/components/marketing/anty-cta'
+import { raisedClass } from '@/components/ui/raised-button'
 
 export const revalidate = 3600
 
@@ -554,21 +556,16 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </p>
       </Band>
 
-      <section className="bg-ink">
-        <div className={cn(GUTTER, 'flex flex-col items-center gap-[18px] py-16 md:py-[72px] text-center')}>
-          <h2 className="font-ibm-plex text-[28px] md:text-[38px] font-bold leading-tight tracking-[-0.01em] text-white">
-            {t.ctaTitle(c.name)}
-          </h2>
-          <p className="font-sans text-[16px] text-[#CFC8BD]">{t.ctaBody(client)}</p>
-          <a
-            href="#connect"
-            className="inline-flex items-center gap-2 px-6 py-3.5 bg-flame border-[1.5px] border-white rounded-[4px] font-sans text-[15px] font-semibold text-white hover:opacity-90 transition-opacity"
-          >
+      <AntyCta
+        title={t.ctaTitle(c.name)}
+        description={t.ctaBody(client)}
+        action={
+          <a href="#connect" className={raisedClass('primary', 'justify-center gap-2 px-6 py-3.5 rounded-[4px] font-sans text-[15px] font-semibold')}>
             {t.connect(c.name)}
             <ArrowRight aria-hidden="true" className="w-4 h-4" strokeWidth={2.5} />
           </a>
-        </div>
-      </section>
+        }
+      />
 
       <LandingFooter />
 

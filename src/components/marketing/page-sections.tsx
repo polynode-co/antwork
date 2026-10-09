@@ -45,6 +45,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
+import { AntyCta } from '@/components/marketing/anty-cta'
 
 export const ORANGE = '#FF6D1F'
 export const RULE = '#E5E2DC'
@@ -412,7 +413,7 @@ export function RelatedLinks({
   )
 }
 
-/** Ink closing bar — same device as the landing's contact strip. */
+/** Closing bar: the `split` Anty card, in place of the ink strip it replaced. */
 export function PageCta({
   title,
   description,
@@ -425,14 +426,11 @@ export function PageCta({
   onClick: () => void
 }) {
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 px-6 md:px-10 py-8 md:py-10 bg-[#1A1A1A] text-[#FDFCF9]">
-        <div className="flex flex-col gap-2 max-w-xl">
-          <h2 className="font-semibold text-[24px] md:text-[30px] leading-[1.15] tracking-[-0.015em]">
-            {title}
-          </h2>
-          <p className="font-sans text-[14.5px] leading-[1.6] text-[#FDFCF9]/75">{description}</p>
-        </div>
+    <AntyCta
+      variant="split"
+      title={title}
+      description={description}
+      action={
         <button
           onClick={onClick}
           className={raisedClass(
@@ -443,7 +441,7 @@ export function PageCta({
           {button}
           <ArrowRight className="w-4 h-4" />
         </button>
-      </div>
-    </div>
+      }
+    />
   )
 }
