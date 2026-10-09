@@ -4069,7 +4069,70 @@
         "daily": "Updates about once a day",
         "everyThreeDays": "Updates about every 3 days",
         "ended": "No longer updating — posts stop refreshing after 30 days"
-      }
+      },
+      "statusNotPublished": "Not published",
+      "postLabel": "The post",
+      "charactersOf": "{count} / {limit} characters",
+      "postedVia": "Drafted with your AI",
+      "whatHappened": "What happened",
+      "timelineFailed": "{platform} refused it",
+      "timelineFailedMeta": "Nothing was published",
+      "timelineFailedMetaCode": "HTTP {code} · nothing published",
+      "technicalDetails": "Technical details",
+      "retryNow": "Retry now",
+      "retrying": "Retrying…",
+      "retryQueued": "Queued. It goes out in about a minute.",
+      "retryFailed": "Could not retry this post.",
+      "reschedule": "Reschedule",
+      "reconnect": "Reconnect {platform}",
+      "contactSupport": "Contact support",
+      "ifItFailsAgain": "If it fails again",
+      "ifItFailsAgainBody": "Send us a note and we'll look at it. The post and the error come with your message.",
+      "supportSubject": "Post failed on {platform}",
+      "supportBody": "Post: {postId}\nPlatform: {platform}\nError: {error}\n\nWhat I was trying to do:\n",
+      "failure": {
+        "reconnect": {
+          "title": "{platform} needs you to reconnect",
+          "body": "Antwork lost permission to post to this {platform} account, so nothing went out. Reconnect it, then retry."
+        },
+        "fix": {
+          "title": "{platform} didn't accept this post",
+          "body": "Something in the post doesn't meet {platform}'s rules. Edit it and send it again."
+        },
+        "wait": {
+          "title": "{platform} asked us to slow down",
+          "body": "{platform} is limiting how often we can post right now. Nothing went out. Reschedule it for a bit later."
+        },
+        "ours": {
+          "title": "This post didn't go out",
+          "body": "This one is on our side: we hit our posting limit with {platform}, so nothing is wrong with your post and nothing was published. It resets daily, so reschedule it or retry later."
+        },
+        "retry": {
+          "title": "This post didn't go out",
+          "body": "{platform} didn't answer the way we expected, so nothing was published. This usually clears up; retry it now."
+        }
+      },
+      "basis": {
+        "impressions": "Impressions",
+        "views": "Views",
+        "reach": "Reach",
+        "reach_30d": "Reach, last 30 days"
+      },
+      "engagementRate": "Engagement",
+      "ofViews": "{pct} of {basis}",
+      "ofReachRate": "of {basis}",
+      "vsUsualUp": "{ratio}× your usual",
+      "vsUsualDown": "{pct}% below your usual",
+      "vsUsualSame": "About your usual",
+      "vsUsualNote": "vs. the median of your last {count} {platform} posts",
+      "staleValue": "Last read {date}. The latest read failed, so this may be out of date.",
+      "notMeasured": "Not measured yet",
+      "firstDays": "{basis} · first 7 days",
+      "dayShort": "D{n}",
+      "dayOneShare": "{pct}% of it came on the first day.",
+      "spanNote": "Covers {days} days: this post wasn't read in between.",
+      "noReading": "No reading this day",
+      "retryQuota": "You've used every post in this billing cycle, so this one wasn't retried."
     },
     "metrics": {
       "likes": "Likes",

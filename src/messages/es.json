@@ -4069,7 +4069,70 @@
         "daily": "Se actualiza una vez al día aproximadamente",
         "everyThreeDays": "Se actualiza cada 3 días aproximadamente",
         "ended": "Ya no se actualiza. Las publicaciones dejan de refrescarse a los 30 días"
-      }
+      },
+      "statusNotPublished": "No publicado",
+      "postLabel": "La publicación",
+      "charactersOf": "{count} / {limit} caracteres",
+      "postedVia": "Redactado con tu IA",
+      "whatHappened": "Qué pasó",
+      "timelineFailed": "{platform} la rechazó",
+      "timelineFailedMeta": "No se publicó nada",
+      "timelineFailedMetaCode": "HTTP {code} · no se publicó nada",
+      "technicalDetails": "Detalles técnicos",
+      "retryNow": "Reintentar ahora",
+      "retrying": "Reintentando…",
+      "retryQueued": "En cola. Sale en un minuto aproximadamente.",
+      "retryFailed": "No se pudo reintentar esta publicación.",
+      "reschedule": "Reprogramar",
+      "reconnect": "Reconectar {platform}",
+      "contactSupport": "Contactar con soporte",
+      "ifItFailsAgain": "Si vuelve a fallar",
+      "ifItFailsAgainBody": "Escríbenos y lo revisamos. La publicación y el error van incluidos en tu mensaje.",
+      "supportSubject": "Publicación fallida en {platform}",
+      "supportBody": "Publicación: {postId}\nPlataforma: {platform}\nError: {error}\n\nLo que intentaba hacer:\n",
+      "failure": {
+        "reconnect": {
+          "title": "{platform} necesita que vuelvas a conectar la cuenta",
+          "body": "Antwork perdió el permiso para publicar en esta cuenta de {platform}, así que no salió nada. Reconéctala y vuelve a intentarlo."
+        },
+        "fix": {
+          "title": "{platform} no aceptó esta publicación",
+          "body": "Algo en la publicación no cumple las reglas de {platform}. Edítala y envíala de nuevo."
+        },
+        "wait": {
+          "title": "{platform} nos pidió ir más despacio",
+          "body": "{platform} está limitando con qué frecuencia podemos publicar. No salió nada. Reprográmala para un poco más tarde."
+        },
+        "ours": {
+          "title": "Esta publicación no salió",
+          "body": "Esta vez es cosa nuestra: alcanzamos nuestro límite de publicación con {platform}, así que tu publicación está bien y no se publicó nada. Se reinicia cada día: reprográmala o reinténtalo más tarde."
+        },
+        "retry": {
+          "title": "Esta publicación no salió",
+          "body": "{platform} no respondió como esperábamos, así que no se publicó nada. Suele resolverse solo: reinténtalo ahora."
+        }
+      },
+      "basis": {
+        "impressions": "Impresiones",
+        "views": "Visualizaciones",
+        "reach": "Alcance",
+        "reach_30d": "Alcance, últimos 30 días"
+      },
+      "engagementRate": "Interacción",
+      "ofViews": "{pct} de {basis}",
+      "ofReachRate": "de {basis}",
+      "vsUsualUp": "{ratio}× lo habitual",
+      "vsUsualDown": "{pct}% por debajo de lo habitual",
+      "vsUsualSame": "En tu línea habitual",
+      "vsUsualNote": "frente a la mediana de tus últimas {count} publicaciones en {platform}",
+      "staleValue": "Última lectura {date}. La lectura más reciente falló, así que puede estar desactualizado.",
+      "notMeasured": "Aún sin medir",
+      "firstDays": "{basis} · primeros 7 días",
+      "dayShort": "D{n}",
+      "dayOneShare": "El {pct}% llegó el primer día.",
+      "spanNote": "Cubre {days} días: esta publicación no se leyó entre medias.",
+      "noReading": "Sin lectura este día",
+      "retryQuota": "Has usado todas las publicaciones de este ciclo de facturación, así que esta no se ha reintentado."
     },
     "metrics": {
       "likes": "Me gusta",

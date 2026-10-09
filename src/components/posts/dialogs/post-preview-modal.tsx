@@ -1,33 +1,16 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import Image from 'next/image'
 import { reportClientFailure } from '@/lib/client-failure';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
-import {
-  Heart,
-  MessageCircle,
-  Repeat2,
-  Bookmark,
-  ExternalLink,
-  Lightbulb,
-  Play,
-  AlertCircle,
-  Pencil,
-  Trash2,
-  MousePointerClick,
-  Users,
-  Film,
-  Copy,
-  X,
-} from 'lucide-react'
+import { ChevronRight, Copy, ExternalLink, Film, LifeBuoy, Pencil, Play, Repeat2, Trash2, X } from 'lucide-react'
 import {
   getPostPlatformAccounts,
   getPublishedUrl,
   getPostOverallStatus,
-  formatMetricNumber,
 } from '@/components/posts/shared/table-utils'
 import { getImageUrl } from '@/lib/image-utils'
 import { refreshCadence } from '@/lib/metrics/refresh-cadence'
@@ -42,6 +25,19 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations, useLocale } from 'next-intl'
 import { translatePlatformError } from '@/lib/error-translations'
 import { draftProposal } from '@/lib/posts/draft-proposal'
+import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
+import { buildMetricCells } from '@/lib/metrics/build-cells'
+import { capabilityVariantFor } from '@/lib/metrics/capabilities'
+import type { ReachDay } from '@/lib/metrics/post-reach-series'
+import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { weightedLength } from '@/lib/platforms/common/weighted-count'
+import { FailureBanner, primaryButtonClass, secondaryButtonClass } from './post-details/failure-banner'
+import { PerformanceBand } from './post-details/performance-band'
+import { ReachChart } from './post-details/reach-chart'
+import { Timeline, type TimelineEvent } from './post-details/timeline'
+
+/** Where "Contact support" goes until there is an in-app form. Same address the legal pages give. */
+const SUPPORT_EMAIL = 'iker.gonzalez@antwork.io'
 
 interface PostPreviewModalProps {
   post: ScheduledPost | null
@@ -126,21 +122,11 @@ function SectionMeta({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** One row of the timeline: dot, what happened, when. */
-// `value` is nullable because `stamp` now returns null for a timestamp it cannot
-// read. A row with no date is not worth drawing, and drawing one with a
-// stand-in date would put an invented fact next to three real ones.
-function TimelineRow({ label, value, active }: { label: string; value: string | null; active?: boolean }) {
-  if (!value) return null
-  return (
-    <div className="flex items-center gap-[11px]">
-      <span className={cn('w-[6px] h-[6px] shrink-0 rounded-full', active ? 'bg-flame' : 'bg-[#D8D3C9]')} />
-      <span className={cn('flex-1 min-w-0 font-sans text-[12.5px]', active ? 'font-semibold text-ink' : 'text-ink-soft')}>
-        {label}
-      </span>
-      <span className="font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap">{value}</span>
-    </div>
-  )
+
+interface PerformanceData {
+  series: ReachDay[]
+  usual: number | null
+  peers: number
 }
 
 export function PostPreviewModal({
@@ -163,9 +149,52 @@ export function PostPreviewModal({
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isRetrying, setIsRetrying] = useState(false)
+  const [showTechnical, setShowTechnical] = useState(false)
+  // Keyed by post so a reopened modal never shows the previous post's series
+  // while the new one loads.
+  const [loadedPerformance, setLoadedPerformance] = useState<{ postId: string; data: PerformanceData } | null>(null)
+  const performance = loadedPerformance && loadedPerformance.postId === post?.id ? loadedPerformance.data : null
 
   const canEdit = post ? canEditOrDeletePost(post) : false
   const canDelete = post ? canDeletePost(post) : false
+
+  const platformAccounts = useMemo(() => {
+    if (!post) return []
+    return getPostPlatformAccounts(post, socialAccounts)
+  }, [post, socialAccounts])
+
+  const computedStatus = useMemo(() => {
+    if (!post) return 'scheduled'
+    const overall = getPostOverallStatus(post)
+    return overall === 'success' ? 'published' : overall
+  }, [post])
+
+  // The day-by-day series and the account's usual reach. Only for the post's
+  // bound platform: the route reads that platform's snapshots, and an archived
+  // platform's row has no account to compare against.
+  const isPublished = computedStatus === 'published'
+  const showsBoundPlatform = !platformOverride || platformOverride === post?.platform
+  useEffect(() => {
+    if (!open || !post?.id || !isPublished || !showsBoundPlatform || !user) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(`/api/posts/${post.id}/performance`, { headers: { Authorization: `Bearer ${token}` } })
+        if (!res.ok) return
+        const data = (await res.json()) as PerformanceData
+        if (!cancelled) setLoadedPerformance({ postId: post.id, data })
+      } catch (error) {
+        // The band and chart render without it; only the comparison and the
+        // day-by-day bars are missing.
+        reportClientFailure(error, 'post_preview_modal.performance')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [open, post?.id, isPublished, showsBoundPlatform, user])
 
   const handleEdit = () => {
     if (!post || !canEdit) return
@@ -182,6 +211,40 @@ export function PostPreviewModal({
     if (!post) return
     onOpenChange(false)
     router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
+  }
+
+  const handleReconnect = () => {
+    onOpenChange(false)
+    router.push(`/workspace/${workspaceId}/connections`)
+  }
+
+  const handleRetry = async () => {
+    if (!post || !user) return
+    setIsRetrying(true)
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/retry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ postId: post.id }),
+      })
+      // error-reporting: log-only — a non-JSON body only loses the message
+      const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string }
+      if (response.ok) {
+        toast.success(tDetails('retryQueued'))
+        onOpenChange(false)
+        if (onUpdate) await onUpdate()
+      } else if (response.status === 429) {
+        toast.error(tDetails('retryQuota'))
+      } else {
+        toast.error(data.message || data.error || tDetails('retryFailed'))
+      }
+    } catch (error) {
+      reportClientFailure(error, 'post_preview_modal.retry')
+      toast.error(tDetails('retryFailed'))
+    } finally {
+      setIsRetrying(false)
+    }
   }
 
   const handleDelete = async (confirm?: { deleteFromPlatforms: string[] }) => {
@@ -217,17 +280,6 @@ export function PostPreviewModal({
     }
   }
 
-  const platformAccounts = useMemo(() => {
-    if (!post) return []
-    return getPostPlatformAccounts(post, socialAccounts)
-  }, [post, socialAccounts])
-
-  const computedStatus = useMemo(() => {
-    if (!post) return 'scheduled'
-    const overall = getPostOverallStatus(post)
-    return overall === 'success' ? 'published' : overall
-  }, [post])
-
   const contentText = post?.content.text || ''
 
   if (!post) return null
@@ -254,16 +306,17 @@ export function PostPreviewModal({
   const platformName = platform ? getPlatformDisplayName(platform) : ''
   const platformLogo = platform ? getPlatformLogo(platform) : null
   const publishedUrl = platform ? getPublishedUrl(post, platform, account) : null
+  const handle = account ? `@${(account.accountHandle || account.accountName).replace(/^@/, '')}` : null
 
-  // The one platform's failure, shown inline. There is no second account to
-  // collapse it against, so hiding it behind a chevron only costs a click.
   const boundStatus = platform
     ? post.platformStatus?.[platform as keyof typeof post.platformStatus]
     : undefined
-  const errorDetails =
+  const rawError =
     typeof boundStatus === 'object' && boundStatus !== null && 'status' in boundStatus && boundStatus.status === 'failed'
-      ? translatePlatformError(boundStatus as PlatformError, t)
+      ? (boundStatus as PlatformError)
       : null
+  const errorDetails = rawError ? translatePlatformError(rawError, t) : null
+  const kind = rawError ? failureKind(platform, rawError) : null
 
   const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[], clickedIndex: number) => {
     e.stopPropagation()
@@ -300,14 +353,19 @@ export function PostPreviewModal({
   // What the reader can expect next, from the cron's own age ladder.
   const cadence = refreshCadence(toDate(post.publishedAt))
 
-  // The dialog opens on a list where every row says "Post details", so the
-  // title is the post itself: its first line, which is the hook the user wrote.
+  // The dialog's accessible name is the post's first line, the hook the user wrote.
   const title = contentText.split('\n').map(l => l.trim()).find(Boolean) || tDetails('untitled')
 
-  const statusKey = `status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as
-    'statusDraft' | 'statusScheduled' | 'statusPublished' | 'statusFailed'
+  const statusKey =
+    computedStatus === 'failed' ? 'statusNotPublished'
+    : (`status${computedStatus.charAt(0).toUpperCase() + computedStatus.slice(1)}` as 'statusDraft' | 'statusScheduled' | 'statusPublished')
   const statusChipStyle =
-    computedStatus === 'published' ? 'bg-flame'
+    computedStatus === 'published' ? 'bg-[#E6F2E9] border-ok text-ok'
+    : computedStatus === 'failed' ? 'bg-[#FBEDEA] border-[#F0CFC9] text-danger'
+    : computedStatus === 'scheduled' ? 'bg-paper border-ink text-ink'
+    : 'bg-paper border-[#D8D3C9] text-ink-muted'
+  const statusDotStyle =
+    computedStatus === 'published' ? 'bg-ok'
     : computedStatus === 'failed' ? 'bg-danger'
     : computedStatus === 'scheduled' ? 'bg-ink'
     : 'bg-[#8C857D]'
@@ -336,73 +394,70 @@ export function PostPreviewModal({
     ? post.platformMetrics?.[platformOverride as keyof typeof post.platformMetrics]
     : (platform ? post.platformMetrics?.[platform as keyof typeof post.platformMetrics] : undefined) ||
       Object.values(post.platformMetrics || {})[0]
-  const metrics = metricsEntry?.metrics
-  const isPinterest = platform === 'pinterest'
-  const secondaryMetrics = metrics
-    ? [
-        ...(!isPinterest
-          ? [
-              { key: 'likes', icon: Heart, value: metrics.likes ?? 0, label: tDetails('metricsLikes') },
-              { key: 'comments', icon: MessageCircle, value: metrics.comments ?? 0, label: tDetails('metricsComments') },
-              { key: 'shares', icon: Repeat2, value: metrics.shares ?? 0, label: tDetails('metricsShares') },
-            ]
-          : []),
-        ...(metrics.saves != null ? [{ key: 'saves', icon: Bookmark, value: metrics.saves, label: tDetails('metricsSaves') }] : []),
-        ...(metrics.clicks != null ? [{ key: 'clicks', icon: MousePointerClick, value: metrics.clicks, label: tDetails('metricsClicks') }] : []),
-        ...(metrics.reach != null ? [{ key: 'reach', icon: Users, value: metrics.reach, label: tDetails('metricsReach') }] : []),
-        ...(metrics.bookmarks != null ? [{ key: 'bookmarks', icon: Bookmark, value: metrics.bookmarks, label: tDetails('metricsBookmarks') }] : []),
-      ]
-    : []
-  const impressions = metrics?.impressions ?? 0
-  const hasEngagement = secondaryMetrics.some(m => m.value > 0) || impressions > 0
-  const showPerformance = computedStatus === 'published'
+  // Cells, not raw counters: a field the platform cannot report is dropped, a
+  // carried-forward read is marked stale, and nothing unmeasured reads as 0.
+  const cells = buildMetricCells(
+    platform,
+    metricsEntry,
+    capabilityVariantFor(platform, account ?? undefined, {
+      impressions: metricsEntry?.metrics?.impressions,
+      reach: metricsEntry?.metrics?.reach,
+      basis: metricsEntry?.basis,
+    })
+  )
+  const basisLabel = tDetails(`basis.${cells.impressions.basis ?? 'impressions'}`)
+  const hasSeries = !!performance?.series.some((d) => d.value !== null)
+
+  const limit = PLATFORM_TEXT_LIMITS[platform as Platform]
+  const charCount = platform ? weightedLength(platform, contentText) : contentText.length
 
   const mediaUrls = post.content.mediaUrls || []
+
+  const timelineEvents: TimelineEvent[] = [
+    { key: 'created', label: post.createdVia === 'mcp' ? tDetails('postedVia') : tDetails('timelineCreated'), meta: stamp(post.createdAt) },
+    ...(computedStatus === 'draft'
+      ? proposal !== 'none'
+        ? [{ key: 'proposed', label: tDetails('timelineProposed'), meta: stamp(post.scheduledFor) }]
+        : []
+      : [{ key: 'scheduled', label: tDetails('timelineScheduled'), meta: stamp(post.scheduledFor), tone: computedStatus === 'scheduled' ? 'active' as const : 'done' as const }]),
+    ...(computedStatus === 'published'
+      ? [{ key: 'published', label: tDetails('timelinePublished'), meta: stamp(post.publishedAt || post.scheduledFor), tone: 'active' as const }]
+      : []),
+    ...(computedStatus === 'failed'
+      ? [{
+          key: 'failed',
+          label: tDetails('timelineFailed', { platform: platformName }),
+          meta: rawError?.statusCode ? tDetails('timelineFailedMetaCode', { code: rawError.statusCode }) : tDetails('timelineFailedMeta'),
+          tone: 'failed' as const,
+        }]
+      : []),
+    ...(computedStatus === 'published' && syncedStamp ? [{ key: 'synced', label: tDetails('timelineSynced'), meta: syncedStamp }] : []),
+  ]
+
+  const supportHref = rawError
+    ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(tDetails('supportSubject', { platform: platformName }))}&body=${encodeURIComponent(
+        tDetails('supportBody', { postId: post.id, platform: platformName, error: rawError.errorMessage })
+      )}`
+    : null
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'w-[880px] max-w-[calc(100vw-2rem)] sm:max-w-[880px] max-h-[90vh] overflow-y-auto',
-          'p-0 gap-0 bg-paper border-[1.5px] border-ink rounded-[4px]',
+          'w-[940px] max-w-[calc(100vw-2rem)] sm:max-w-[940px] max-h-[90vh] overflow-y-auto',
+          'p-0 gap-0 bg-paper border-[1.5px] border-ink rounded-[6px]',
           'shadow-[0_6px_0_0_theme(colors.lift)]',
           // DialogContent always appends its own close button. The design puts
-          // one in the header instead, so the built-in is hidden.
+          // one in the top bar instead, so the built-in is hidden.
           '[&>button]:hidden'
         )}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-[22px] py-[17px] border-b-[1.5px] border-ink">
-          <div className="flex flex-col items-start gap-[7px] min-w-0">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
-              {tDetails('eyebrow')}
-            </span>
-            <div className="flex items-center gap-[11px] min-w-0">
-              <DialogTitle className="font-ibm-plex text-[20px] font-bold leading-tight text-ink truncate max-w-[560px]">
-                {title}
-              </DialogTitle>
-              <span className={cn('shrink-0 flex items-center gap-[6px] px-[9px] py-1 rounded-[3px]', statusChipStyle)}>
-                <span className="w-[5px] h-[5px] rounded-full bg-white" />
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
-                  {tDetails(statusKey)}
-                </span>
-              </span>
-            </div>
-            <DialogDescription className="sr-only">{tDetails('title')}</DialogDescription>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label={tDetails('close')}
-            className="w-[31px] h-[31px] shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors"
-          >
-            <X className="w-[15px] h-[15px]" />
-          </button>
-        </div>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
+        <DialogDescription className="sr-only">{tDetails('title')}</DialogDescription>
 
-        {/* Identity — who posted it, when, and where to read it */}
-        <div className="flex flex-wrap items-center gap-3 px-[22px] py-[14px] bg-band border-b border-rule">
-          <span className="w-[34px] h-[34px] shrink-0 flex items-center justify-center overflow-hidden bg-paper border border-[#D8D3C9] rounded-[4px]">
+        {/* Top bar — who, what state, when */}
+        <div className="flex items-center gap-3.5 pl-6 pr-5 py-4">
+          <span className="w-[38px] h-[38px] shrink-0 flex items-center justify-center overflow-hidden bg-paper border border-[#D8D3C9] rounded-full">
             {account?.profileImageUrl && !avatarFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -426,92 +481,123 @@ export function PostPreviewModal({
               </span>
             )}
           </span>
-          <div className="flex-1 min-w-[140px] flex flex-col gap-[2px]">
-            <span className="font-sans text-[14px] font-semibold text-ink truncate">
-              {account
-                ? `@${(account.accountHandle || account.accountName).replace(/^@/, '')}`
-                : platformName || tDetails('noPlatforms')}
-            </span>
-            {whenLine && <span className="font-mono text-[10.5px] text-ink-muted">{whenLine}</span>}
+          <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-ibm-plex text-[15px] font-semibold text-ink truncate">
+                {handle || platformName || tDetails('noPlatforms')}
+              </span>
+              <span className={cn('shrink-0 flex items-center gap-[5px] px-[7px] py-[3px] border rounded-[3px]', statusChipStyle)}>
+                <span className={cn('w-1.5 h-1.5 rounded-full', statusDotStyle)} />
+                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em]">{tDetails(statusKey)}</span>
+              </span>
+            </div>
+            {whenLine && <span className="font-mono text-[11px] text-ink-muted truncate">{whenLine}</span>}
           </div>
           {publishedUrl && (
             <a
               href={publishedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 flex items-center gap-[7px] px-[13px] py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors"
+              className="shrink-0 hidden sm:flex items-center gap-1.5 px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[4px] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors"
             >
               {tDetails('viewOn', { platform: platformName })}
               <ExternalLink className="w-[13px] h-[13px]" />
             </a>
           )}
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label={tDetails('close')}
+            className="w-8 h-8 shrink-0 flex items-center justify-center bg-paper border border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors"
+          >
+            <X className="w-[15px] h-[15px]" />
+          </button>
         </div>
 
+        {/* The one thing to know about this post, full width */}
+        {kind && (
+          <div className="border-t-[1.5px] border-[#F0CFC9]">
+            <FailureBanner
+              kind={kind}
+              platformName={platformName}
+              advice={rawError ? usefulAdvice(rawError) : null}
+              canEdit={canEdit && isBoundPlatform}
+              retrying={isRetrying}
+              onRetry={handleRetry}
+              onEdit={handleEdit}
+              onReconnect={handleReconnect}
+            />
+          </div>
+        )}
+        {isPublished && (
+          <div className="border-t-[1.5px] border-ink">
+            <PerformanceBand
+              cells={cells}
+              platformName={platformName}
+              usual={performance?.usual ?? null}
+              peers={performance?.peers ?? 0}
+            />
+          </div>
+        )}
+        {!kind && !isPublished && <div className="border-t-[1.5px] border-ink" />}
+
         {/* Body */}
-        <div className="flex flex-col lg:flex-row gap-6 px-[22px] pt-[22px] pb-6">
-          {/* Left: what was posted */}
-          <div className="flex-1 min-w-0 flex flex-col gap-[22px]">
-            {/* Content */}
-            <div className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <SectionLabel>{tDetails('content')}</SectionLabel>
-                <SectionMeta>{tDetails('charactersCount', { count: contentText.length })}</SectionMeta>
+        <div className="flex flex-col lg:flex-row gap-7 px-6 pt-6 pb-[26px]">
+          {/* Left: the post as it reads on the platform */}
+          <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <SectionLabel>{tDetails('postLabel')}</SectionLabel>
+              <SectionMeta>
+                {limit ? tDetails('charactersOf', { count: charCount, limit }) : tDetails('charactersCount', { count: charCount })}
+              </SectionMeta>
+            </div>
+            <div className="flex flex-col gap-3 p-[18px] bg-paper border border-[#D8D3C9] rounded-[6px]">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 shrink-0 flex items-center justify-center overflow-hidden bg-ink rounded-full">
+                  {account?.profileImageUrl && !avatarFailed ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={account.profileImageUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="font-ibm-plex text-[13px] font-semibold text-white">
+                      {(account?.accountName || platformName || '?').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="font-sans text-[13.5px] font-semibold text-ink truncate">{account?.accountName || platformName}</span>
+                  {handle && <span className="font-sans text-[12.5px] text-ink-muted truncate">{handle}</span>}
+                </span>
+                {platformLogo && (
+                  <Image
+                    src={platformLogo}
+                    alt={platformName}
+                    width={16}
+                    height={16}
+                    className={cn('w-4 h-4 object-contain opacity-60', platformLogoNeedsInvert(platform) && 'brightness-0')}
+                  />
+                )}
               </div>
-              <div className="pl-4 py-0.5 border-l-2 border-flame">
-                <p className="font-sans text-[13.5px] leading-[22px] text-ink whitespace-pre-wrap break-words">
-                  {contentText}
-                </p>
-              </div>
+
+              <p className="font-sans text-[14px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{contentText}</p>
+
               {((post.content.hashtags && post.content.hashtags.length > 0) ||
                 (post.content.mentions && post.content.mentions.length > 0)) && (
-                <div className="flex flex-wrap gap-1.5 pl-4">
+                <div className="flex flex-wrap gap-1.5">
                   {post.content.hashtags?.map((tag, idx) => (
-                    <span
-                      key={`tag-${idx}`}
-                      className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft"
-                    >
+                    <span key={`tag-${idx}`} className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft">
                       #{tag}
                     </span>
                   ))}
                   {post.content.mentions?.map((mention, idx) => (
-                    <span
-                      key={`mention-${idx}`}
-                      className="px-2 py-0.5 bg-flame-tint border border-[#F7D6C1] rounded-[3px] font-mono text-[10.5px] text-flame"
-                    >
+                    <span key={`mention-${idx}`} className="px-2 py-0.5 bg-flame-tint border border-[#F7D6C1] rounded-[3px] font-mono text-[10.5px] text-flame">
                       @{mention}
                     </span>
                   ))}
                 </div>
               )}
-            </div>
 
-            {/* Why it failed */}
-            {errorDetails && (
-              <div className="flex flex-col gap-2.5">
-                <SectionLabel>{tDetails('failureLabel')}</SectionLabel>
-                <div className="flex flex-col gap-2 p-3.5 bg-[#FCEFEF] border border-[#F5C2C2] rounded-[4px]">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-danger" />
-                    <p className="font-sans text-[12.5px] leading-[18px] text-[#9B1C1C]">{errorDetails.errorMessage}</p>
-                  </div>
-                  {errorDetails.actionableAdvice && (
-                    <div className="flex items-start gap-2 pt-2 border-t border-[#F5C2C2]">
-                      <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#D97706]" />
-                      <p className="font-sans text-[12.5px] leading-[18px] text-[#92400E]">{errorDetails.actionableAdvice}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Media */}
-            {mediaUrls.length > 0 && (
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <SectionLabel>{tDetails('mediaLabel')}</SectionLabel>
-                  <SectionMeta>{tDetails('mediaCount', { count: mediaUrls.length })}</SectionMeta>
-                </div>
-                <div className="flex flex-wrap gap-[11px]">
+              {mediaUrls.length > 0 && (
+                <div className={cn('grid gap-1.5 overflow-hidden rounded-[6px]', mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
                   {mediaUrls.map((url, idx) => {
                     const hasVideoExt = /\.(mp4|mov|avi|webm)$/i.test(url)
                     const hasImageExt = /\.(jpg|jpeg|png|gif|webp)$/i.test(url)
@@ -525,7 +611,10 @@ export function PostPreviewModal({
                         type="button"
                         onClick={(e) => handleMediaClick(e, mediaUrls, idx)}
                         aria-label={tDetails('viewMedia', { index: idx + 1 })}
-                        className="w-[104px] h-[70px] shrink-0 relative flex items-center justify-center overflow-hidden bg-band border-[1.5px] border-[#D8D3C9] rounded-[4px] hover:border-ink transition-colors"
+                        className={cn(
+                          'relative flex items-center justify-center overflow-hidden bg-band border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors',
+                          mediaUrls.length === 1 ? 'max-h-[320px]' : 'aspect-[4/3]'
+                        )}
                       >
                         {isImage ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -539,25 +628,23 @@ export function PostPreviewModal({
                           <>
                             <video src={imageUrl} className="w-full h-full object-cover" muted preload="metadata" />
                             <span className="absolute inset-0 flex items-center justify-center bg-black/20">
-                              <span className="w-7 h-7 flex items-center justify-center bg-paper/95 rounded-full">
-                                <Play className="w-3.5 h-3.5 text-ink ml-0.5" />
+                              <span className="w-9 h-9 flex items-center justify-center bg-paper/95 rounded-full">
+                                <Play className="w-4 h-4 text-ink ml-0.5" />
                               </span>
                             </span>
                           </>
                         ) : (
-                          <span className="flex flex-col items-center gap-1">
+                          <span className="flex flex-col items-center gap-1 py-6">
                             <Film className="w-5 h-5 text-[#8C857D]" />
-                            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">
-                              {tDetails('mediaFile')}
-                            </span>
+                            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">{tDetails('mediaFile')}</span>
                           </span>
                         )}
                       </button>
                     )
                   })}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* The LinkedIn comment box was removed from this modal on
                 2026-09-03. The feature itself is intact and reachable — the
@@ -568,122 +655,72 @@ export function PostPreviewModal({
                 do not delete the routes or the tool yet. */}
           </div>
 
-          {/* Right: how it did, and when it happened */}
-          <div className="w-full lg:w-[308px] shrink-0 flex flex-col gap-5">
-            {showPerformance && (
-              <div className="bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
-                <div className="flex items-center justify-between gap-3 px-4 py-3 bg-band border-b-[1.5px] border-ink">
-                  <SectionLabel>{tDetails('performance')}</SectionLabel>
-                  {syncedStamp && (
-                    <SectionMeta>{tDetails('syncedAt', { time: syncedStamp })}</SectionMeta>
-                  )}
-                </div>
-                <div className="flex flex-col gap-4 p-[18px]">
-                  <div className="flex items-end gap-3">
-                    <span className="font-ibm-plex text-[38px] leading-[38px] font-bold text-ink tabular-nums">
-                      {formatMetricNumber(impressions)}
-                    </span>
-                    <div className="flex-1 min-w-0 flex flex-col gap-[2px]">
-                      <span className="font-sans text-[14px] font-semibold text-ink">
-                        {tDetails('metricsImpressions')}
-                      </span>
-                      {!hasEngagement && (
-                        <span className="font-sans text-[11.5px] leading-4 text-ink-muted">
-                          {tDetails('noEngagementYet', { platform: platformName })}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {secondaryMetrics.length > 0 && (
-                    <>
-                      <div className="w-full h-px bg-rule" />
-                      <div className="grid grid-cols-4 gap-y-4">
-                        {secondaryMetrics.map(({ key, icon: Icon, value, label }) => (
-                          <div
-                            key={key}
-                            className="flex flex-col gap-[5px] px-3 [&:nth-child(4n+1)]:pl-0 border-r border-rule [&:nth-child(4n)]:border-r-0 last:border-r-0"
-                          >
-                            <span className="flex items-center gap-1.5">
-                              <Icon className="w-3 h-3 shrink-0 text-[#8C857D]" />
-                              <span className="font-mono text-[9px] tracking-[0.06em] text-[#8C857D] truncate">{label}</span>
-                            </span>
-                            <span
-                              className={cn(
-                                'font-mono text-[16px] font-semibold tabular-nums',
-                                value > 0 ? 'text-ink' : 'text-[#D8D3C9]'
-                              )}
-                            >
-                              {formatMetricNumber(value)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-
-                  {!metrics && (
-                    <span className="font-sans text-[11.5px] leading-4 text-ink-muted">
-                      {tDetails('metricsComingSoon')}
-                    </span>
-                  )}
-
-                  {/*
-                    When these numbers will move next. The cron ticks 6-hourly but
-                    tiers by post age, so a flat "every 6 hours" would be true only
-                    for the first two days — this reads the same ladder the cron
-                    runs on. See `@/lib/metrics/refresh-cadence`.
-                  */}
-                  {cadence && (
-                    <span className="font-sans text-[11.5px] leading-4 text-ink-muted">
-                      {tDetails(`refreshCadence.${cadence}`)}
-                    </span>
-                  )}
-                </div>
-              </div>
+          {/* Right: how it went over time, and what happened when */}
+          <div className="w-full lg:w-[300px] shrink-0 flex flex-col gap-[22px]">
+            {isPublished && hasSeries && performance && <ReachChart days={performance.series} basisLabel={basisLabel} />}
+            {isPublished && (syncedStamp || cadence) && (
+              <p className="-mt-3 font-sans text-[11.5px] leading-[1.45] text-ink-muted">
+                {[syncedStamp && tDetails('syncedAt', { time: syncedStamp }), cadence && tDetails(`refreshCadence.${cadence}`)].filter(Boolean).join(' · ')}
+              </p>
+            )}
+            {isPublished && !metricsEntry && (
+              <p className="font-sans text-[11.5px] leading-4 text-ink-muted">{tDetails('metricsComingSoon')}</p>
             )}
 
-            {showPerformance && <div className="w-full h-px bg-rule" />}
-
-            <div className="flex flex-col gap-2.5">
-              <SectionLabel>{tDetails('timeline')}</SectionLabel>
-              <TimelineRow label={tDetails('timelineCreated')} value={stamp(post.createdAt)} />
-              {computedStatus === 'published' ? (
-                <TimelineRow
-                  label={tDetails('timelinePublished')}
-                  value={stamp(post.publishedAt || post.scheduledFor)}
-                  active
-                />
-              ) : computedStatus === 'draft' ? (
-                proposal !== 'none' && (
-                  <TimelineRow label={tDetails('timelineProposed')} value={stamp(post.scheduledFor)} />
-                )
-              ) : (
-                <TimelineRow
-                  label={tDetails('timelineScheduled')}
-                  value={stamp(post.scheduledFor)}
-                  active={computedStatus === 'scheduled'}
-                />
-              )}
+            <div className="flex flex-col gap-3">
+              <SectionLabel>{computedStatus === 'failed' ? tDetails('whatHappened') : tDetails('timeline')}</SectionLabel>
+              <Timeline events={timelineEvents} />
               {proposal === 'passed' && (
                 <p className="font-sans text-[12px] leading-[1.5] text-danger">{tDetails('proposalPassed')}</p>
               )}
-              {syncedStamp && (
-                <TimelineRow label={tDetails('timelineSynced')} value={syncedStamp} />
-              )}
             </div>
+
+            {rawError && (
+              <>
+                <div className="w-full h-px bg-rule" />
+                <div className="flex flex-col gap-2.5">
+                  <SectionLabel>{tDetails('ifItFailsAgain')}</SectionLabel>
+                  <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{tDetails('ifItFailsAgainBody')}</p>
+                  {supportHref && (
+                    <a href={supportHref} className="self-start flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-ink underline underline-offset-2 hover:text-flame">
+                      <LifeBuoy className="w-3.5 h-3.5 text-flame" />
+                      {tDetails('contactSupport')}
+                    </a>
+                  )}
+                </div>
+                <div className="flex flex-col bg-band border border-rule rounded-[4px]">
+                  <button
+                    type="button"
+                    onClick={() => setShowTechnical((v) => !v)}
+                    aria-expanded={showTechnical}
+                    className="flex items-center gap-2 px-3 py-2.5 text-left"
+                  >
+                    <ChevronRight className={cn('w-[13px] h-[13px] text-ink-muted transition-transform', showTechnical && 'rotate-90')} />
+                    <span className="flex-1 font-sans text-[12px] text-ink-muted">{tDetails('technicalDetails')}</span>
+                    <span className="font-mono text-[10.5px] text-ink-muted">
+                      {platformName}{rawError.statusCode ? ` ${rawError.statusCode}` : ''}
+                    </span>
+                  </button>
+                  {showTechnical && (
+                    <p className="px-3 pb-3 font-mono text-[11px] leading-[1.5] text-ink-soft break-words">
+                      {errorDetails?.errorMessage || rawError.errorMessage}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-[22px] py-[14px] bg-band border-t-[1.5px] border-ink">
-          <div className="flex items-center gap-[9px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 bg-band border-t-[1.5px] border-ink">
+          <div className="flex items-center">
             {canDelete && (
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirmation(true)}
                 disabled={isDeleting}
-                className="flex items-center gap-[7px] px-[13px] py-[9px] bg-paper border-[1.5px] border-danger rounded-[4px] font-sans text-[12.5px] font-semibold text-danger hover:bg-[#FCEFEF] transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-1 py-2 font-sans text-[12.5px] font-semibold text-danger hover:underline underline-offset-2 disabled:opacity-50"
               >
                 <Trash2 className="w-[13px] h-[13px]" />
                 {tDetails('delete')}
@@ -692,8 +729,9 @@ export function PostPreviewModal({
           </div>
           {/* Duplicate and "Post again" are the same act — the compose reuse
               flow — so only one of them is ever on screen. An editable post
-              gets Edit as its primary and Duplicate beside it; a published one
-              cannot be edited, and reusing it IS posting it again. */}
+              gets Edit beside Duplicate; a published one cannot be edited, and
+              reusing it IS posting it again. A failed post's Edit lives in its
+              banner, so the footer offers only Duplicate. */}
           <div className="flex items-center gap-[9px]">
             {/* Reuse copies the post into compose bound to its CURRENT account.
                 From an archived platform's row that would silently target a
@@ -701,29 +739,19 @@ export function PostPreviewModal({
                 offered there. */}
             {!isBoundPlatform ? null : canEdit ? (
               <>
-                <button
-                  type="button"
-                  onClick={handleReuse}
-                  className="flex items-center gap-[7px] px-[14px] py-[9px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-ink hover:bg-band transition-colors"
-                >
+                <button type="button" onClick={handleReuse} className={secondaryButtonClass}>
                   <Copy className="w-[13px] h-[13px]" />
                   {tDetails('duplicate')}
                 </button>
-                <button
-                  type="button"
-                  onClick={handleEdit}
-                  className="flex items-center gap-[7px] px-[15px] py-[9px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  <Pencil className="w-[13px] h-[13px]" />
-                  {tDetails('editPost')}
-                </button>
+                {!kind && (
+                  <button type="button" onClick={handleEdit} className={primaryButtonClass}>
+                    <Pencil className="w-[13px] h-[13px]" />
+                    {tDetails('editPost')}
+                  </button>
+                )}
               </>
             ) : (
-              <button
-                type="button"
-                onClick={handleReuse}
-                className="flex items-center gap-[7px] px-[15px] py-[9px] bg-flame border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
-              >
+              <button type="button" onClick={handleReuse} className={primaryButtonClass}>
                 <Repeat2 className="w-[13px] h-[13px]" />
                 {tDetails('postAgain')}
               </button>

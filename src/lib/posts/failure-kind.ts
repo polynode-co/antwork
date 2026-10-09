@@ -1,0 +1,49 @@
+import type { PlatformError } from '@/types/database';
+import { UNRECOGNISED_ADVICE } from '@/lib/platforms/common/error-parser';
+
+/**
+ * What a failed post needs from the person looking at it.
+ *
+ * The stored failure is `statusCode` + `errorMessage` + `actionableAdvice`, and
+ * the details modal used to print the first two verbatim ("X API error (402).
+ * Please try again or contact support if the issue persists.") with the advice
+ * underneath repeating it. This picks the one thing to do, which decides the
+ * banner's headline and its primary button.
+ *
+ *  - `reconnect` the account's authorisation is the problem
+ *  - `fix`       the platform rejected the content itself
+ *  - `wait`      a rate or quota limit; sending again now fails the same way
+ *  - `ours`      our side of the integration, not the user's post (X 402 is our
+ *                app's API usage cap)
+ *  - `retry`     transient or unknown; try again
+ */
+export type FailureKind = 'reconnect' | 'fix' | 'wait' | 'ours' | 'retry';
+
+export function failureKind(platform: string, error: Pick<PlatformError, 'statusCode' | 'errorMessage' | 'actionableAdvice'>): FailureKind {
+  const code = error.statusCode;
+  const message = (error.errorMessage || '').toLowerCase();
+  const advice = (error.actionableAdvice || '').toLowerCase();
+
+  if ((platform === 'x' || platform === 'twitter') && code === 402) return 'ours';
+
+  // The parser's advice already resolved the ambiguous cases (a Google quota
+  // arrives as 403 and must not read as an expired token), so it is read first.
+  if (advice.includes('quota') || advice.includes('limiting') || advice.includes('limit on how many')) return 'wait';
+  if (code === 429 || message.includes('rate limit')) return 'wait';
+
+  if (advice.includes('reconnect') || code === 401 || code === 403 || code === 410) return 'reconnect';
+
+  if (code === 400 || code === 413 || code === 422) return 'fix';
+  if (advice.includes('duplicate') || advice.includes('length requirements') || advice.includes('media files')) return 'fix';
+  // A preflight rejection stores its own message as the advice: it is our
+  // validation telling the user what to change.
+  if (code === undefined && error.actionableAdvice && error.actionableAdvice === error.errorMessage) return 'fix';
+
+  return 'retry';
+}
+
+/** The parser's advice, when it recognised the error. Its fallback says nothing a banner should repeat. */
+export function usefulAdvice(error: Pick<PlatformError, 'actionableAdvice'>): string | null {
+  const advice = error.actionableAdvice?.trim();
+  return advice && advice !== UNRECOGNISED_ADVICE ? advice : null;
+}

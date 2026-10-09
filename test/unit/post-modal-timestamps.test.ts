@@ -66,7 +66,7 @@ describe('post modal timestamp coercion', () => {
     // present and it was the PARSE that failed, so the guard passed and the
     // fabricated date rendered anyway.
     expect(SOURCE).toMatch(/const syncedStamp = stamp\(post\.metricsUpdatedAt\)/);
-    expect(SOURCE).toMatch(/\{syncedStamp && \(/);
+    expect(SOURCE).toMatch(/syncedStamp && /);
     expect(SOURCE).not.toMatch(/\{post\.metricsUpdatedAt && \(/);
   });
 });
