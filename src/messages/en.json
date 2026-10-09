@@ -4504,6 +4504,19 @@
       "suggested": "Suggested",
       "noOriginal": "(new text)",
       "textRemoved": "(text removed)"
+    },
+    "toRow": {
+      "to": "To",
+      "add": "Add",
+      "choose": "Choose accounts",
+      "chooseHint": "Pick where this post goes.",
+      "remove": "Remove {name}",
+      "search": "Search accounts",
+      "noMatch": "No account matches.",
+      "connectAnother": "Connect another account",
+      "moreAccounts": "{count, plural, one {# more account} other {# more accounts}}",
+      "needsMedia": "needs media",
+      "needsVideo": "needs a video"
     }
   },
   "dataDeletion": {

@@ -21,6 +21,7 @@ import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { ComposeActions } from './compose/compose-actions'
+import { ComposeToRow } from './compose/compose-to-row'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -1277,13 +1278,10 @@ export function ComposeCanvas({
             </div>
           )}
 
-          {/* Who this is going out as, above the thing being written.
-              It used to sit in the right rail under "publish post", which put
-              the account with the send button rather than with the draft — and
-              on a phone, where the rail is `hidden md:flex`, the only way to
-              see it at all was to open the schedule drawer. The account is a
-              property of what you are writing, so it belongs beside it. */}
-          {mode === 'compose' && (
+          {/* No accounts connected: ComposeActions owns that empty state and
+              its "go to socials" action. With accounts, the choice is the
+              first line of the editor card instead (ComposeToRow below). */}
+          {mode === 'compose' && socialAccounts.length === 0 && (
             <ComposeActions
               destinationOnly
               mode={mode}
@@ -1318,6 +1316,19 @@ export function ComposeCanvas({
                       {isUnscheduling ? tMedia('unscheduling') : tMedia('unscheduleToEdit')}
                     </button>
                   </div>
+                )}
+                {/* Who this goes out as is the "To" line of what you are
+                    writing, not a grid above it. */}
+                {mode === 'compose' && socialAccounts.length > 0 && (
+                  <ComposeToRow
+                    workspaceId={workspaceId}
+                    socialAccounts={socialAccounts}
+                    selectedIds={editPlatforms}
+                    platformValidations={platformValidations}
+                    disabled={isReadOnly}
+                    onAdd={handlePlatformAdd}
+                    onRemove={handlePlatformRemove}
+                  />
                 )}
                 {mode === 'compose' && !isReadOnly && editorNotice}
                 {/* Post Content */}

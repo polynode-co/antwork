@@ -4504,6 +4504,19 @@
       "scopeFollowing": "{account} usa el texto compartido. Escribe aquí para crearle una versión aparte.",
       "scopeTailored": "{account} tiene su propio texto.",
       "useSharedText": "Usar el texto compartido"
+    },
+    "toRow": {
+      "to": "Para",
+      "add": "Añadir",
+      "choose": "Elegir cuentas",
+      "chooseHint": "Elige dónde se publica.",
+      "remove": "Quitar {name}",
+      "search": "Buscar cuentas",
+      "noMatch": "Ninguna cuenta coincide.",
+      "connectAnother": "Conectar otra cuenta",
+      "moreAccounts": "{count, plural, one {# cuenta más} other {# cuentas más}}",
+      "needsMedia": "necesita imagen o vídeo",
+      "needsVideo": "necesita un vídeo"
     }
   },
   "dataDeletion": {
