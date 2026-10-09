@@ -1,6 +1,13 @@
-import { emailButton, emailSignature, emailSignatureText, emailText } from '../../email-layout'
+import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
+import { PLATFORM_ROWS, linkSection, linkSectionText } from './blocks'
 import { LIQUID_FIRST_NAME, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
+
+const CAMPAIGN = 'signed-up-never-connected'
+const LEAD = 'Your Antwork account has nothing to post to yet. Pick one, it opens that platform’s sign-in:'
+const LABEL = 'Connect a social account'
+const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
+const PREHEADER = 'One click on a platform below and your AI can post to it.'
 
 /**
  * Sent when someone creates an account and connects nothing within 24 hours.
@@ -14,38 +21,27 @@ export const signedUpNeverConnected: LifecycleEmail = {
   key: 'signed-up-never-connected',
   name: 'Activation — signed up, never connected',
   target: { kind: 'messaging_template', id: '01a03464-2128-0000-3000-cd12fe31202d' },
-  subject: 'One step left on your Antwork account',
-  preheader: 'Connecting one social account takes about thirty seconds.',
-  html: lifecycleHtml('Connecting one social account takes about thirty seconds.', [
-    emailText(`Hi ${LIQUID_FIRST_NAME},`),
-    emailText(
-      'You created an Antwork account but have not connected a social account yet, so there is nothing for it to post to.'
-    ),
-    emailText(
-      'That is the one step everything else depends on, and it takes about thirty seconds. Pick a platform, approve the permissions, done.'
-    ),
-    emailButton('https://antwork.io/home', 'Connect an account'),
-    emailText(
-      'Once one is connected, you can ask your AI for a post and it drafts in your own voice, learned from what that account has already published. No dashboard to learn.'
-    ),
-    emailText(
-      'And if something went wrong on the way, or you tried and it did not work, just hit reply and tell me what happened. I read every one myself.',
-      { last: true }
-    ),
-    emailSignature(),
-  ].join('')),
+  subject: 'Connect one account to start posting',
+  preheader: PREHEADER,
+  html: lifecycleHtml(
+    PREHEADER,
+    [
+      emailText(`Hi ${LIQUID_FIRST_NAME},`),
+      emailText(LEAD),
+      linkSection(LABEL, PLATFORM_ROWS, 'en', CAMPAIGN),
+      emailText(REPLY, { last: true }),
+      emailSignature(),
+    ].join('\n'),
+    { reason: 'You get this because you signed up for Antwork and have not connected an account.' }
+  ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,
     '',
-    'You created an Antwork account but have not connected a social account yet, so there is nothing for it to post to.',
+    LEAD,
     '',
-    'That is the one step everything else depends on, and it takes about thirty seconds. Pick a platform, approve the permissions, done.',
+    linkSectionText(LABEL, PLATFORM_ROWS, 'en', CAMPAIGN),
     '',
-    'https://antwork.io/home',
-    '',
-    'Once one is connected, you can ask your AI for a post and it drafts in your own voice, learned from what that account has already published. No dashboard to learn.',
-    '',
-    'And if something went wrong on the way, or you tried and it did not work, just hit reply and tell me what happened. I read every one myself.',
+    REPLY,
     '',
     emailSignatureText(),
   ].join('\n'),

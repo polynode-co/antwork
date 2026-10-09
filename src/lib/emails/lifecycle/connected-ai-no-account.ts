@@ -1,7 +1,16 @@
-import { emailButton, emailCode, emailSignature,
-  emailSignatureText, emailText } from '../../email-layout'
-import { LIQUID_FIRST_NAME, lifecycleHtml, withUtm } from './shell'
+import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
+import { PLATFORM_ROWS, linkSection, linkSectionText, promptSection, promptSectionText } from './blocks'
+import { LIQUID_FIRST_NAME, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
+
+const CAMPAIGN = 'connected-ai-no-account'
+const CLIENT = "{{ person.properties.mcp_client_name | default: 'Your AI' }}"
+const LEAD = `${CLIENT} is connected to Antwork, but your workspace has no social account, so it has nowhere to post. Pick one:`
+const LABEL = 'Connect a social account'
+const PROMPT_LABEL = 'Then paste this into your AI'
+const PROMPTS = ['Draft a LinkedIn post about what I shipped this week.']
+const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
+const PREHEADER = 'One click on a platform below and your AI can post to it.'
 
 /**
  * Sent when someone connects an AI client to a workspace that has no social
@@ -34,55 +43,30 @@ export const connectedAiNoAccount: LifecycleEmail = {
     id: '019feb7f-5751-0000-0407-e74ea5c187e0',
     actionId: 'email_no_account',
   },
-  subject: 'Your AI is connected. It has nowhere to post yet.',
-  preheader: 'One social account, about thirty seconds, and the rest already works.',
-  html: lifecycleHtml('One social account, about thirty seconds, and the rest already works.', [
-    emailText(`Hi ${LIQUID_FIRST_NAME},`),
-    emailText(
-      "You connected {{ person.properties.mcp_client_name | default: 'your AI' }} to Antwork, which is the fiddly half and it is done."
-    ),
-    emailText(
-      'There is no social account on your workspace yet though. So if you ask for a post, there is nothing for it to publish to, and you get an error instead of a draft. That is the only step left.'
-    ),
-    emailButton(
-      withUtm('https://antwork.io/home', {
-        campaign: 'connected-ai-no-account',
-        content: 'connect',
-      }),
-      'Connect an account'
-    ),
-    emailText(
-      'Pick a platform, approve the permissions, done. Then go back to your AI and ask it for something like:'
-    ),
-    emailCode('Draft a LinkedIn post about what I shipped this week.'),
-    emailText(
-      'It reads what that account has already published and drafts in that voice, so you start from something that already sounds like you and edit from there.'
-    ),
-    emailText(
-      'If you got as far as connecting your AI and then hit something confusing, hit reply and tell me what it was. I read every reply myself.',
-      { last: true }
-    ),
-    emailSignature(),
-  ].join('')),
+  subject: 'Your AI is connected. Give it an account to post to.',
+  preheader: PREHEADER,
+  html: lifecycleHtml(
+    PREHEADER,
+    [
+      emailText(`Hi ${LIQUID_FIRST_NAME},`),
+      emailText(LEAD),
+      linkSection(LABEL, PLATFORM_ROWS, 'en', CAMPAIGN),
+      promptSection(PROMPT_LABEL, PROMPTS),
+      emailText(REPLY, { last: true }),
+      emailSignature(),
+    ].join('\n'),
+    { reason: 'You get this because you connected an AI to Antwork but no social account.' }
+  ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,
     '',
-    "You connected {{ person.properties.mcp_client_name | default: 'your AI' }} to Antwork, which is the fiddly half and it is done.",
+    LEAD,
     '',
-    'There is no social account on your workspace yet though. So if you ask for a post, there is nothing for it to publish to, and you get an error instead of a draft. That is the only step left.',
+    linkSectionText(LABEL, PLATFORM_ROWS, 'en', CAMPAIGN),
     '',
-    `Connect an account: ${withUtm('https://antwork.io/home', {
-      campaign: 'connected-ai-no-account',
-      content: 'connect',
-    })}`,
+    promptSectionText(PROMPT_LABEL, PROMPTS),
     '',
-    'Pick a platform, approve the permissions, done. Then go back to your AI and ask it for something like:',
-    '',
-    '    Draft a LinkedIn post about what I shipped this week.',
-    '',
-    'It reads what that account has already published and drafts in that voice, so you start from something that already sounds like you and edit from there.',
-    '',
-    'If you got as far as connecting your AI and then hit something confusing, hit reply and tell me what it was. I read every reply myself.',
+    REPLY,
     '',
     emailSignatureText(),
   ].join('\n'),

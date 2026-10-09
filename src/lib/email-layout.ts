@@ -245,6 +245,8 @@ export interface EmailShellOptions {
    * message has to carry `{{ unsubscribe_url }}` itself.
    */
   unsubscribe?: { href: string; label: string };
+  /** One line above the copyright saying why this reader got the email. */
+  reason?: string;
   /**
    * What the copyright line says instead of the current year.
    *
@@ -277,20 +279,25 @@ export function emailBodyShell({
   body,
   footer,
   unsubscribe,
+  reason,
   year,
 }: EmailShellOptions): string {
   const yearLabel = year ?? new Date().getFullYear();
   const dot = `<span style="font-family:${MONO};font-size:10px;color:${rule};">·</span>`;
   const footerLink = (href: string, label: string) =>
     `<a href="${href}" style="font-family:${MONO};font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:${inkWarm};text-decoration:none;">${escapeHtml(label)}</a>`;
+  const reasonHtml = reason
+    ? `<p style="margin:0 0 6px;font-family:${SANS};font-size:12px;line-height:1.5;color:${inkMuted};">${reason}</p>`
+    : '';
   const footerHtml =
-    footer ??
+    reasonHtml +
+    (footer ??
     [
       emailMonoLabel(`© ${yearLabel} Antwork`),
       footerLink('https://antwork.io', 'antwork.io'),
       // The href is not escaped: it is a Liquid tag PostHog fills per recipient.
       ...(unsubscribe ? [footerLink(unsubscribe.href, unsubscribe.label)] : []),
-    ].join(` ${dot} `);
+    ].join(` ${dot} `));
 
   return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${GROUND};">${escapeHtml(preheader)}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${GROUND}" style="background-color:${GROUND};width:100%;">

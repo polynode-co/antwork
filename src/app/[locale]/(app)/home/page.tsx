@@ -17,7 +17,7 @@ import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-int
  * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
  */
 /** Workspace pages `/home?to=` may forward to. */
-const HOME_TARGETS = ['api-keys'] as const;
+const HOME_TARGETS = ['api-keys', 'posts'] as const;
 
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);

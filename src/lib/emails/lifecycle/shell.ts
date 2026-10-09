@@ -15,12 +15,13 @@ const LIQUID_YEAR = '{{ "now" | date: "%Y" }}'
 export function lifecycleHtml(
   preheader: string,
   body: string,
-  opts: { unsubscribeLabel?: string } = {}
+  opts: { unsubscribeLabel?: string; reason?: string } = {}
 ): string {
   return emailBodyShell({
     preheader,
     body,
     year: LIQUID_YEAR,
+    reason: opts.reason,
     ...(opts.unsubscribeLabel ? { unsubscribe: { href: LIQUID_UNSUBSCRIBE_URL, label: opts.unsubscribeLabel } } : {}),
   })
 }

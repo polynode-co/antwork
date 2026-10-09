@@ -755,6 +755,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         created_via: post.createdVia ?? 'unknown',
         trigger: post.publishTrigger ?? 'scheduled',
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
+        // The live post, so the first-post email can link straight to it.
+        published_url: result?.publishedUrl ?? null,
         // How far past its slot the post actually went out. A slow drift here is
         // invisible in the UI and is exactly the kind of thing users notice first.
         lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,

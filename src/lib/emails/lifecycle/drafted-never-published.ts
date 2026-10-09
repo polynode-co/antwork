@@ -1,6 +1,22 @@
-import { emailCode, emailSignature, emailSignatureText, emailText } from '../../email-layout'
-import { lifecycleHtml } from './shell'
+import { emailButtonSecondary, emailSignature, emailSignatureText, emailText } from '../../email-layout'
+import { promptSection, promptSectionText } from './blocks'
+import { LIQUID_FIRST_NAME, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
+
+const LEAD = 'Your draft has not gone out. Antwork never publishes without you, so tell your AI one of these:'
+const PROMPT_LABEL = 'Paste into your AI'
+const PROMPTS = [
+  'Publish my latest draft now.',
+  'Schedule my latest draft for tomorrow at 9am.',
+  'Make my latest draft shorter and drop the hashtags.',
+]
+const POSTS_URL = withUtm('https://antwork.io/home?to=posts', {
+  campaign: 'drafted-never-published',
+  content: 'open-drafts',
+})
+const CTA = 'Or open it in Antwork'
+const REPLY = 'Something stopping you? Reply and tell me, I read every one.'
+const PREHEADER = 'Publish, schedule or fix it in one sentence to your AI.'
 
 /**
  * Sent when someone drafts a post and does not publish or schedule it within
@@ -13,41 +29,30 @@ export const draftedNeverPublished: LifecycleEmail = {
   key: 'drafted-never-published',
   name: 'Activation — drafted, never published',
   target: { kind: 'messaging_template', id: '019feb8a-747b-0000-c687-d6d4185c57e0' },
-  subject: 'Your draft is still sitting there',
-  preheader: 'Antwork will never publish anything you did not ask it to.',
-  html: lifecycleHtml('Antwork will never publish anything you did not ask it to.', [
-    emailText('Hi,'),
-    emailText(
-      'You drafted something in Antwork a couple of days ago, but it has not gone out.'
-    ),
-    emailText(
-      'That part is deliberate. Antwork will never publish anything you did not explicitly ask it to, so it is waiting on you.'
-    ),
-    emailText('Whenever you are ready, either of these works:'),
-    emailCode('Publish it now.<br />Schedule it for tomorrow at 9am.'),
-    emailText(
-      'And if you are sitting on it because it is not quite right, just tell your AI what is off. Shorter, drop the hashtags is usually enough.'
-    ),
-    emailText('Was there something stopping you? I would genuinely like to know.', {
-      last: true,
-    }),
-    emailSignature(),
-  ].join('')),
+  subject: 'Your draft is ready when you are',
+  preheader: PREHEADER,
+  html: lifecycleHtml(
+    PREHEADER,
+    [
+      emailText(`Hi ${LIQUID_FIRST_NAME},`),
+      emailText(LEAD),
+      promptSection(PROMPT_LABEL, PROMPTS),
+      emailButtonSecondary(POSTS_URL, CTA),
+      emailText(REPLY, { last: true }),
+      emailSignature(),
+    ].join('\n'),
+    { reason: 'You get this because you have a draft in Antwork that has not been published.' }
+  ),
   text: [
-    'Hi,',
+    `Hi ${LIQUID_FIRST_NAME},`,
     '',
-    'You drafted something in Antwork a couple of days ago, but it has not gone out.',
+    LEAD,
     '',
-    'That part is deliberate. Antwork will never publish anything you did not explicitly ask it to, so it is waiting on you.',
+    promptSectionText(PROMPT_LABEL, PROMPTS),
     '',
-    'Whenever you are ready, either of these works:',
+    `${CTA}: ${POSTS_URL}`,
     '',
-    '    Publish it now.',
-    '    Schedule it for tomorrow at 9am.',
-    '',
-    'And if you are sitting on it because it is not quite right, just tell your AI what is off. Shorter, drop the hashtags is usually enough.',
-    '',
-    'Was there something stopping you? I would genuinely like to know.',
+    REPLY,
     '',
     emailSignatureText(),
   ].join('\n'),

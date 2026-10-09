@@ -1,6 +1,20 @@
-import { emailCode, emailSignature, emailSignatureText, emailText } from '../../email-layout'
-import { lifecycleHtml } from './shell'
+import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
+import { promptSection, promptSectionText } from './blocks'
+import { LIQUID_FIRST_NAME, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
+
+const CLIENT = "{{ person.properties.mcp_client_name | default: 'your AI' }}"
+const LEAD = `Your account is connected to ${CLIENT}. Paste any of these into it and see what you get:`
+const PROMPT_LABEL = 'Paste into your AI'
+/** Each works on a fresh workspace with one account and no history in Antwork. */
+const PROMPTS = [
+  'Look at my last 10 posts and tell me which one performed best and why.',
+  'Draft a LinkedIn post about what I shipped this week.',
+  'Plan three posts for next week and show me the drafts before scheduling anything.',
+]
+const NOTE = 'Nothing is published until you say so.'
+const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
+const PREHEADER = 'Three prompts that work on your account as it is.'
 
 /**
  * Sent when someone connects an AI client and has not drafted within three days.
@@ -13,44 +27,30 @@ export const connectedAiNoDraft: LifecycleEmail = {
   key: 'connected-ai-no-draft',
   name: 'Activation — connected AI, no draft yet',
   target: { kind: 'messaging_template', id: '019feb8a-2566-0000-23ae-4769a88b9a2e' },
-  subject: 'Did Antwork work for you?',
-  preheader: 'Did something break, or was it just not obvious what to do next?',
+  subject: 'Three things to ask your AI today',
+  preheader: PREHEADER,
   html: lifecycleHtml(
-    'Did something break, or was it just not obvious what to do next?',
+    PREHEADER,
     [
-      emailText('Hi,'),
-      emailText(
-        "You connected {{ person.properties.mcp_client_name | default: 'your AI' }} to Antwork a few days ago, but nothing has been drafted since."
-      ),
-      emailText(
-        'I built this thing, so I would rather ask than guess. Did something break, or was it just not obvious what to do next?'
-      ),
-      emailText('If it is the second one, the whole product is one sentence to your AI. Something like:'),
-      emailCode('Draft a LinkedIn post about what I shipped this week.'),
-      emailText(
-        'There is no dashboard to learn. It picks up your connected account and writes in your voice.'
-      ),
-      emailText(
-        'If it is the first one, just hit reply and tell me what happened. I read every reply myself.',
-        { last: true }
-      ),
+      emailText(`Hi ${LIQUID_FIRST_NAME},`),
+      emailText(LEAD),
+      promptSection(PROMPT_LABEL, PROMPTS),
+      emailText(NOTE),
+      emailText(REPLY, { last: true }),
       emailSignature(),
-    ].join('')
+    ].join('\n'),
+    { reason: 'You get this because you connected an AI to Antwork and have not drafted yet.' }
   ),
   text: [
-    'Hi,',
+    `Hi ${LIQUID_FIRST_NAME},`,
     '',
-    "You connected {{ person.properties.mcp_client_name | default: 'your AI' }} to Antwork a few days ago, but nothing has been drafted since.",
+    LEAD,
     '',
-    'I built this thing, so I would rather ask than guess. Did something break, or was it just not obvious what to do next?',
+    promptSectionText(PROMPT_LABEL, PROMPTS),
     '',
-    'If it is the second one, the whole product is one sentence to your AI. Something like:',
+    NOTE,
     '',
-    '    Draft a LinkedIn post about what I shipped this week.',
-    '',
-    'There is no dashboard to learn. It picks up your connected account and writes in your voice.',
-    '',
-    'If it is the first one, just hit reply and tell me what happened. I read every reply myself.',
+    REPLY,
     '',
     emailSignatureText(),
   ].join('\n'),

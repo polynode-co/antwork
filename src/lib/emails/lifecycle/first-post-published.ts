@@ -1,6 +1,29 @@
-import { emailCode, emailSignature, emailSignatureText, emailText } from '../../email-layout'
-import { lifecycleHtml } from './shell'
+import {
+  emailButton,
+  emailHeading,
+  emailSignature,
+  emailSignatureText,
+  emailText,
+} from '../../email-layout'
+import { promptSection, promptSectionText } from './blocks'
+import { LIQUID_FIRST_NAME, lifecycleHtml, withUtm } from './shell'
 import type { LifecycleEmail } from './types'
+
+/**
+ * The live post when the publish event carried its URL (`published_url`, since
+ * 2026-10-09), otherwise the posts list. Decided per send.
+ */
+const POSTS_URL = withUtm('https://antwork.io/home?to=posts', {
+  campaign: 'first-post-published',
+  content: 'view-post',
+})
+const POST_HREF = `{% if event.properties.published_url %}{{ event.properties.published_url }}{% else %}${POSTS_URL}{% endif %}`
+const HEADING = 'Your first post is live'
+const CTA = 'View your post'
+const PROMPT_LABEL = 'Next, paste this into your AI'
+const PROMPTS = ['Plan a week of posts about what I am working on, show me the calendar, then schedule them.']
+const REPLY = 'Anything off about that first one? Reply and tell me, I read every one.'
+const PREHEADER = 'See it live, then line up the next week in one prompt.'
 
 /**
  * Sent once, the first time someone publishes through Antwork.
@@ -12,39 +35,30 @@ export const firstPostPublished: LifecycleEmail = {
   key: 'first-post-published',
   name: 'Milestone — first post published',
   target: { kind: 'messaging_template', id: '019feb8a-a0c4-0000-fada-037ffa2c30e6' },
-  subject: 'Your first post went out',
-  preheader: 'The part that actually saves time is batching a week at once.',
+  subject: 'Your first post is live',
+  preheader: PREHEADER,
   html: lifecycleHtml(
-    'The part that actually saves time is batching a week at once.',
+    PREHEADER,
     [
-      emailText('Hi,'),
-      emailText(
-        'Your first post just went live through Antwork. I still get a small kick every time that happens, so thank you.'
-      ),
-      emailText('If you want the part that actually saves time, it is batching:'),
-      emailCode('Plan a week of posts about what I am working on, and schedule them.'),
-      emailText(
-        'It will space them sensibly and show you the calendar before anything goes out.'
-      ),
-      emailText(
-        'One thing. If anything about that first post was off, the timing, the voice, the formatting, I would really like to hear it. Early feedback is what I build from.',
-        { last: true }
-      ),
+      emailHeading(HEADING),
+      emailText(`Nice one, ${LIQUID_FIRST_NAME}.`),
+      emailButton(POST_HREF, CTA),
+      promptSection(PROMPT_LABEL, PROMPTS),
+      emailText(REPLY, { last: true }),
       emailSignature(),
-    ].join('')
+    ].join('\n'),
+    { reason: 'You get this because you published your first post with Antwork.' }
   ),
   text: [
-    'Hi,',
+    HEADING,
     '',
-    'Your first post just went live through Antwork. I still get a small kick every time that happens, so thank you.',
+    `Nice one, ${LIQUID_FIRST_NAME}.`,
     '',
-    'If you want the part that actually saves time, it is batching:',
+    `${CTA}: ${POST_HREF}`,
     '',
-    '    Plan a week of posts about what I am working on, and schedule them.',
+    promptSectionText(PROMPT_LABEL, PROMPTS),
     '',
-    'It will space them sensibly and show you the calendar before anything goes out.',
-    '',
-    'One thing. If anything about that first post was off, the timing, the voice, the formatting, I would really like to hear it. Early feedback is what I build from.',
+    REPLY,
     '',
     emailSignatureText(),
   ].join('\n'),
