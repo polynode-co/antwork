@@ -1,4 +1,5 @@
 import React from 'react'
+import { CopyButton } from '@/components/docs/copy-button'
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
 import { ArrowRight, Check } from 'lucide-react'
@@ -143,6 +144,7 @@ export function AutomateHero({
   fine,
   mark,
   cta,
+  install,
   aside,
 }: {
   eyebrow: string
@@ -168,7 +170,12 @@ export function AutomateHero({
    * in-page jump beside it.
    */
   cta?: { href: string; label: string; secondary?: { href: string; label: string } }
-  /** Optional right-hand column — the install block on a leaf. */
+  /**
+   * The install itself (a command, a value or a one-click button), in the
+   * left column above the actions, where the reader decides to act.
+   */
+  install?: React.ReactNode
+  /** Optional right-hand column: the proof. */
   aside?: React.ReactNode
 }) {
   return (
@@ -204,6 +211,7 @@ export function AutomateHero({
               ))}
             </ul>
           )}
+          {install && <div className="w-full max-w-[560px]">{install}</div>}
           {cta && (
             <div className="flex flex-wrap items-center gap-3">
               <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
@@ -409,10 +417,13 @@ export function CommandSlab({
   label,
   children,
   footnote,
+  copy,
 }: {
   label: string
   children: React.ReactNode
   footnote?: string
+  /** What Copy puts on the clipboard: the bare value, without the `$` prompt. */
+  copy?: { value: string; label: string; copiedLabel: string }
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -421,11 +432,20 @@ export function CommandSlab({
           <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
             {label}
           </span>
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className="w-[6px] h-[6px] rounded-full bg-[#D8D3C9]" />
-            <span className="w-[6px] h-[6px] rounded-full bg-[#D8D3C9]" />
-            <span className="w-[6px] h-[6px] rounded-full bg-flame" />
-          </span>
+          {copy ? (
+            <CopyButton
+              value={copy.value}
+              label={copy.label}
+              copiedLabel={copy.copiedLabel}
+              className="text-ink-soft hover:text-ink"
+            />
+          ) : (
+            <span className="flex gap-1.5" aria-hidden="true">
+              <span className="w-[6px] h-[6px] rounded-full bg-[#D8D3C9]" />
+              <span className="w-[6px] h-[6px] rounded-full bg-[#D8D3C9]" />
+              <span className="w-[6px] h-[6px] rounded-full bg-flame" />
+            </span>
+          )}
         </div>
         <pre className="px-4 py-3.5 bg-ink font-mono text-[12.5px] leading-[21px] text-paper whitespace-pre-wrap break-all">
           <code>{children}</code>
@@ -456,6 +476,8 @@ export interface InstallLabels {
   oneClick: string
   installButton: (client: string) => string
   deeplinkNote: string
+  copy: string
+  copied: string
 }
 
 export function InstallBlock({
@@ -491,7 +513,10 @@ export function InstallBlock({
   }
 
   return (
-    <CommandSlab label={facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}>
+    <CommandSlab
+      label={facts.installKind === 'command' ? labels.oneCommand : labels.onePaste}
+      copy={{ value: facts.install, label: labels.copy, copiedLabel: labels.copied }}
+    >
       {facts.installKind === 'command' ? <span className="text-flame">$ </span> : null}
       {facts.install}
     </CommandSlab>
@@ -539,7 +564,9 @@ export function OnwardLinks({
  * so those render as an <a>.
  */
 function CtaLink({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
-  if (href.startsWith('#')) {
+  // In-page jumps and app deeplinks (cursor://, vscode:) are plain anchors;
+  // the locale-aware Link would prefix them.
+  if (href.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
     return (
       <a href={href} className={className}>
         {children}

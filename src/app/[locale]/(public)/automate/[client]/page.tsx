@@ -174,17 +174,15 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         answers={t.answers(client, c.installKind, platformCount)}
         fine={t.fine}
         mark={<Mark mark={clientMark} label={c.name} size="lg" />}
-        cta={{ href: '#connect', label: t.connect(c.name), secondary: { href: '#platforms', label: t.pickPlatform } }}
-        aside={
-          panels ? (
-            <CampaignProof t={t} client={client} />
-          ) : (
-            <div className="flex flex-col gap-4">
-              <TerminalProof t={t} appName={c.name} />
-              <InstallBlock facts={c} labels={t} />
-            </div>
-          )
-        }
+        cta={{
+          // A one-click client's install IS the primary action, so the button
+          // opens the app rather than jumping to the steps.
+          href: c.installKind === 'deeplink' && c.deeplinkUrl ? c.deeplinkUrl : '#connect',
+          label: c.installKind === 'deeplink' ? t.installButton(c.name) : t.connect(c.name),
+          secondary: { href: '#platforms', label: t.pickPlatform },
+        }}
+        install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
+        aside={panels ? <CampaignProof t={t} client={client} appName={c.name} /> : <TerminalProof t={t} appName={c.name} />}
       />
 
       {/* The extractable answer: names every platform and the protocol, so it
@@ -647,7 +645,7 @@ function PanelCard({ title, body, children }: { title: string; body: string; chi
  * platform, each written for its account. What a single-platform page can't
  * show.
  */
-function CampaignProof({ t, client }: { t: Labels; client: string }) {
+function CampaignProof({ t, client, appName }: { t: Labels; client: string; appName: string }) {
   const cards = [
     { platform: 'Instagram', color: '#E1306C', glyph: '◎', photos: PROOF.carousel, text: t.campaign.instagram },
     { platform: 'LinkedIn', color: '#0A66C2', glyph: 'in', photos: [PROOF.single], text: t.campaign.linkedin },
@@ -659,7 +657,7 @@ function CampaignProof({ t, client }: { t: Labels; client: string }) {
         {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
           <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
         ))}
-        <span className="ml-1 font-mono text-[11px] text-ink-muted">{client === 'chatgpt' ? 'chatgpt.com' : 'claude.ai'}</span>
+        <span className="ml-1 font-mono text-[11px] text-ink-muted">{client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : appName}</span>
       </div>
       <div className="flex flex-col gap-3 p-5">
         <p className="self-end max-w-[85%] px-3.5 py-3 bg-[#F0EEE6] rounded-[12px] font-sans text-[13.5px] leading-[20px] text-ink">
