@@ -497,35 +497,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Band>
 
-      {/* For the technical reader: what the server is, and the three failures
-          that account for most support questions. Inherited from the
-          `/docs/mcp/<client>` pages this route replaced. */}
-      <Band eyebrow={t.techEyebrow} title={t.techTitle} alt={panels}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
-            <span className="font-ibm-plex text-[17px] font-bold text-ink mb-1">{t.serverTitle}</span>
-            <dl className="flex flex-col">
-              {t.serverRows.map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[110px_minmax(0,1fr)] gap-4 py-3 border-b border-rule last:border-b-0">
-                  <dt className="font-mono text-[11.5px] font-semibold text-[#8C857D]">{k}</dt>
-                  <dd className={cn('text-[13.5px] text-ink break-all', k === 'URL' ? 'font-mono' : 'font-sans')}>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="flex flex-col gap-3.5 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
-            <span className="font-ibm-plex text-[17px] font-bold text-ink">{t.troubleTitle}</span>
-            {t.trouble(c.name).map(([q, a]) => (
-              <span key={q} className="flex flex-col gap-[3px]">
-                <span className="font-sans text-[14px] font-semibold text-ink">{q}</span>
-                <span className="font-sans text-[13.5px] leading-[20px] text-ink-soft">{a}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </Band>
-
-      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)} alt={!panels}>
+      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)} alt={panels}>
         <div className="flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper">
           {faq.map((item, i) => (
             <details key={item.question} open={i === 0} className={cn('group px-6 py-[18px]', i ? 'border-t border-rule' : '')}>
@@ -538,10 +510,19 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </details>
           ))}
         </div>
+        {/* The server details and the fixes live in the docs, which rank for
+            them; this page's searches are all "connect <app> to <platform>". */}
+        <Link
+          href="/docs/mcp/troubleshooting"
+          className="inline-flex items-center gap-1.5 self-start mt-4 font-sans text-[14px] font-semibold text-ink hover:text-flame transition-colors"
+        >
+          {t.troubleLink}
+          <ArrowRight aria-hidden="true" className="w-[13px] h-[13px]" strokeWidth={2.5} />
+        </Link>
       </Band>
 
       {/* Other apps, each with its own mark and how it installs. */}
-      <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt={panels}>
+      <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt={!panels}>
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {otherApps.map((app) => (
             <li key={app.href}>
@@ -923,21 +904,7 @@ const LABELS = {
       ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
       ['Code needed', 'None', 'None', 'Yes'],
     ],
-    techEyebrow: 'For the technical',
-    techTitle: 'How the connection works',
-    serverTitle: 'The server',
-    serverRows: [
-      ['URL', ANTWORK_MCP_URL],
-      ['Transport', 'Streamable HTTP'],
-      ['Auth', 'OAuth 2.1, dynamic client registration and PKCE'],
-      ['API key', 'None'],
-    ] as const,
-    troubleTitle: 'If something does not work',
-    trouble: (c: string): [string, string][] => [
-      ["Antwork's tools do not appear", `Restart ${c} after adding it. Most apps only read their MCP setup when they start.`],
-      ['The consent screen keeps coming back', 'The session expired or the grant was revoked. Approve it once more; grants refresh on their own while you use them.'],
-      ['The tools answer but find no accounts', 'No social account is connected yet. Ask for the connection links, or connect one in the Antwork web app.'],
-    ],
+    troubleLink: 'Something not working? See troubleshooting',
     faqEyebrow: 'Questions',
     faqTitle: (c: string) => `${c} and social media, answered`,
     faqLead: (c: string) => `Can ${c} post to social media?`,
@@ -1133,21 +1100,7 @@ const LABELS = {
       ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
       ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],
     ],
-    techEyebrow: 'Para perfiles técnicos',
-    techTitle: 'Cómo funciona la conexión',
-    serverTitle: 'El servidor',
-    serverRows: [
-      ['URL', ANTWORK_MCP_URL],
-      ['Transporte', 'Streamable HTTP'],
-      ['Autenticación', 'OAuth 2.1, registro dinámico de cliente y PKCE'],
-      ['Clave de API', 'Ninguna'],
-    ] as const,
-    troubleTitle: 'Si algo no funciona',
-    trouble: (c: string): [string, string][] => [
-      ['No aparecen las herramientas de Antwork', `Reinicia ${c} después de añadirlo. La mayoría de apps solo leen su configuración MCP al arrancar.`],
-      ['La pantalla de consentimiento vuelve una y otra vez', 'La sesión caducó o se revocó el permiso. Apruébalo una vez más; los permisos se renuevan solos mientras lo usas.'],
-      ['Las herramientas responden pero no encuentran cuentas', 'Todavía no hay ninguna cuenta social conectada. Pide los enlaces de conexión o conecta una en la aplicación web de Antwork.'],
-    ],
+    troubleLink: '¿Algo no funciona? Consulta la solución de problemas',
     faqEyebrow: 'Preguntas',
     faqTitle: (c: string) => `${c} y las redes sociales, respondido`,
     faqLead: (c: string) => `¿Puede ${c} publicar en redes sociales?`,
