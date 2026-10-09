@@ -218,7 +218,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             client={client}
             platform={platform}
             platformName={p.displayName}
-            prompt={groups?.create[0] ?? platformAngle.prompts[0]}
+            prompt={t.heroPrompt(platform, p.displayName)}
             caption={sampleDraft}
           />
         }
@@ -388,7 +388,34 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           automation tool or a custom build, so the page compares the three
           honestly, including when an automation tool is the better fit. */}
       <Band2 id="options" eyebrow={t.optionsEyebrow} title={t.optionsTitle(c.name, p.displayName)} sub={t.optionsSub} alt>
-        <div className="overflow-x-auto">
+        {/* Phones get one card per option; the table needs a tablet's width. */}
+        <div className="md:hidden flex flex-col gap-3">
+          {t.optionsCols.map((col, ci) => (
+            <div
+              key={col}
+              className={cn(
+                'flex flex-col rounded-[6px] overflow-hidden border-[1.5px]',
+                ci === 0 ? 'border-ink bg-flame-tint' : 'border-[#D8D3C9] bg-paper'
+              )}
+            >
+              <span className={cn('px-4 py-3 font-sans text-[14px] font-bold', ci === 0 ? 'bg-flame text-white' : 'bg-ink text-white')}>
+                {col}
+              </span>
+              <dl className="flex flex-col">
+                {t.optionsRows(c.name, platform === 'linkedin').map((row) => (
+                  <div key={row[0]} className="flex flex-col gap-0.5 px-4 py-2.5 border-t border-rule first:border-t-0">
+                    <dt className="font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[#8C857D]">{row[0]}</dt>
+                    <dd className={cn('flex items-center gap-2 font-sans text-[14px] leading-[20px] text-ink', ci === 0 && 'font-semibold')}>
+                      {ci === 0 ? <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0 text-ok" strokeWidth={2.5} /> : null}
+                      {row[ci + 1]}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[700px] border-separate border-spacing-0 border-[1.5px] border-ink rounded-[6px] overflow-hidden bg-paper text-left">
             <thead>
               <tr>
@@ -618,7 +645,24 @@ const PROOF_PHOTOS = {
   carousel: ['/automate/proof/ig-1.jpg', '/automate/proof/ig-2.jpg', '/automate/proof/ig-3.jpg'],
   single: '/automate/proof/single.jpg',
   vertical: '/automate/proof/vertical.jpg',
+  avatar: '/automate/proof/avatar.jpg',
 } as const
+
+/**
+ * The account on the sample post. Made up on purpose, and a real-looking one
+ * rather than "@yourbrand": a placeholder reads as a template, a named
+ * neighbourhood restaurant reads as a post. LinkedIn and Facebook show a Page
+ * name, the others a handle.
+ */
+const PROOF_BRAND = {
+  name: 'Fennel Street Kitchen',
+  handle: (platform: string, platformName: string) =>
+    platform === 'linkedin' || platform === 'facebook'
+      ? `${platformName} Page`
+      : platform === 'x'
+        ? '@fennelstreet'
+        : '@fennelstreetkitchen',
+}
 
 /**
  * The proof in the hero: the conversation the reader will have, drawn with the
@@ -661,9 +705,12 @@ function ChatProof({
         <p className="font-sans text-[13.5px] leading-[20px] text-ink">{reads ? t.replyVoice : t.replyPlain}</p>
         <div className="flex flex-col border border-[#D8D3C9] rounded-[8px] overflow-hidden">
           <div className="flex items-center gap-2 px-3 py-2.5 border-b border-rule">
-            <span className="w-[22px] h-[22px] rounded-full bg-flame" aria-hidden="true" />
-            <span className="font-sans text-[12.5px] font-semibold text-ink">@yourbrand · {platformName}</span>
-            <span className="ml-auto font-mono text-[10.5px] text-ink-muted">{t.cardWhen}</span>
+            <Image src={PROOF_PHOTOS.avatar} alt="" width={22} height={22} className="w-[22px] h-[22px] rounded-full object-cover" />
+            <span className="min-w-0 truncate font-sans text-[12.5px] font-semibold text-ink">
+              {PROOF_BRAND.name}
+              <span className="hidden min-[400px]:inline font-normal text-ink-muted"> · {PROOF_BRAND.handle(platform, platformName)}</span>
+            </span>
+            <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-[10.5px] text-ink-muted">{t.cardWhen}</span>
           </div>
           {/* Real photos, matching the sample caption (a restaurant's autumn
               menu): a three-photo carousel on Instagram, one wide image where a
@@ -809,6 +856,13 @@ const LABELS = {
     replyPlain: "Here's a draft. Nothing goes out until you confirm.",
     cardWhen: 'THU 18:00',
     cardEdit: 'Edit',
+    // The ask in the hero chat, written to produce the draft shown under it.
+    heroPrompt: (platform: string, p: string) =>
+      platform === 'tiktok'
+        ? 'Write a TikTok caption for this video of our new autumn menu, in our usual voice.'
+        : platform === 'instagram'
+          ? 'Write a caption for these three photos of our autumn menu, in our usual voice.'
+          : `Write a ${p} post announcing our autumn menu, with this photo, in our usual voice.`,
     cardSchedule: 'Schedule for Thu 18:00',
     photoAlt: {
       carousel: ['Bowl of pumpkin soup', 'Roasted squash with burrata', 'Wild mushroom risotto'],
@@ -964,6 +1018,12 @@ const LABELS = {
     replyPlain: 'Aquí tienes un borrador. No sale nada hasta que lo confirmes.',
     cardWhen: 'JUE 18:00',
     cardEdit: 'Editar',
+    heroPrompt: (platform: string, p: string) =>
+      platform === 'tiktok'
+        ? 'Escribe el texto de este vídeo de TikTok sobre nuestra nueva carta de otoño, con nuestra voz de siempre.'
+        : platform === 'instagram'
+          ? 'Escribe el texto para estas tres fotos de nuestra carta de otoño, con nuestra voz de siempre.'
+          : `Escribe una publicación de ${p} anunciando nuestra carta de otoño, con esta foto, con nuestra voz de siempre.`,
     cardSchedule: 'Programar para el jue 18:00',
     photoAlt: {
       carousel: ['Cuenco de crema de calabaza', 'Calabaza asada con burrata', 'Risotto de setas'],

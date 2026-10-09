@@ -87,7 +87,7 @@ export function ContextBar({
           ))}
         </nav>
         {note && (
-          <span className="font-mono text-[10px] tracking-[0.09em] uppercase text-ink-muted whitespace-nowrap">
+          <span className="font-mono text-[10px] leading-[15px] tracking-[0.09em] uppercase text-ink-muted md:whitespace-nowrap">
             {note}
           </span>
         )}
