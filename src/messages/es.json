@@ -7716,7 +7716,6 @@
   "connections": {
     "title": "Conexiones",
     "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar.",
-    "chip": "Configuración · {done} de {total} listo",
     "docs": "Documentación MCP",
     "connect": "Conectar cuenta",
     "ai": {
@@ -7733,13 +7732,8 @@
       "pricingIncluded": "Todas las cuentas incluidas"
     },
     "setup": {
-      "label": "Configuración",
-      "ai": "Tu IA",
-      "accounts": "Cuentas sociales",
-      "waiting": "Esperando",
       "connected": "Conectada",
-      "notUsing": "Sin IA",
-      "accountsConnected": "{count, plural, =0 {ninguna aún} one {# conectada} other {# conectadas}}"
+      "notUsing": "Sin IA"
     },
     "activation": {
       "label": "Pon Antwork en marcha",

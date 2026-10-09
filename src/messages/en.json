@@ -7716,7 +7716,6 @@
   "connections": {
     "title": "Connections",
     "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to.",
-    "chip": "Setup · {done} of {total} done",
     "docs": "MCP docs",
     "connect": "Connect account",
     "ai": {
@@ -7733,13 +7732,8 @@
       "pricingIncluded": "All accounts included"
     },
     "setup": {
-      "label": "Setup",
-      "ai": "Your AI",
-      "accounts": "Social accounts",
-      "waiting": "Waiting",
       "connected": "Connected",
-      "notUsing": "Not using one",
-      "accountsConnected": "{count, plural, =0 {none yet} one {# connected} other {# connected}}"
+      "notUsing": "Not using one"
     },
     "activation": {
       "label": "Get Antwork running",

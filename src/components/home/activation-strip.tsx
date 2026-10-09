@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
  *
  * It lived on Connections as a side card until 2026-10-09. Home is the page
  * about how the workspace is doing, so "what is still missing" belongs there;
- * Connections keeps its own two-item `SetupStatus`, which is about that page.
+ * Connections keeps only its header badge and per-step pills.
  * Earlier attempts are why it stays this small: `SetupChecklist` floated over
  * every page (removed in b5e69730) and #1330's step-by-step flow took over
  * Connections itself (reverted in #1333).

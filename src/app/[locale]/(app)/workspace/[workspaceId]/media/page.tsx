@@ -21,6 +21,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
+import { Anty } from '@/components/brand/anty'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { PageShell } from '@/components/ui/app-page'
@@ -552,6 +553,7 @@ export default function MediaPage() {
         ) : filtered.length === 0 ? (
           <AppEmptyState
             icon={ImageIcon}
+            art={hasAnyMedia ? undefined : <Anty pose="carrying" height={120} />}
             title={hasAnyMedia ? tEmpty('noMatches') : tEmpty('noMedia')}
             description={
               hasAnyMedia ? tEmpty('noMatchesDescription') : tEmpty('noMediaDescription')

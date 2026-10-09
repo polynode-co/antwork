@@ -11,7 +11,6 @@ import { InstallPanel, useConnectedClientsPolling } from '@/components/onboardin
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
 import { StepCard, StepPill } from '@/components/connections/step-card'
-import { SetupStatus } from '@/components/connections/setup-status'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
 import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
@@ -291,7 +290,6 @@ export default function ConnectionsPage() {
   // reads it. Until 2026-09-24 this page wrote it, when an AI and an account
   // were both connected.
   const needsQuestionnaire = Boolean(userProfile) && !userProfile?.onboardingCompletedAt
-  const hasSocial = socialAccounts.length > 0
 
   if (loading || !currentWorkspace) {
     return (
@@ -305,8 +303,6 @@ export default function ConnectionsPage() {
     return <OnboardingQuestionnaire />
   }
 
-  const stepsDone = (aiSettled ? 1 : 0) + (hasSocial ? 1 : 0)
-
   return (
     <PageShell bleed>
       {/* Topbar. The rule runs the full width of the content area while the bar's
@@ -316,12 +312,6 @@ export default function ConnectionsPage() {
         <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 md:px-8 py-4 flex items-center justify-between gap-5">
           <div className="flex items-center gap-3.5 min-w-0">
             <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">{t('title')}</h1>
-            <span className="hidden sm:flex items-center gap-1.5 px-[9px] py-[5px] rounded-[3px] bg-band">
-              <span className="w-1.5 h-1.5 rounded-full bg-flame shrink-0" />
-              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] uppercase text-ink-muted whitespace-nowrap">
-                {t('chip', { done: stepsDone, total: 2 })}
-              </span>
-            </span>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -350,21 +340,12 @@ export default function ConnectionsPage() {
 
       <div ref={scrollerRef} className="flex-1 min-h-0 overflow-auto">
         <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 md:px-8 py-6 pb-8 flex flex-col gap-[22px]">
-          {/* The status card sits with the intro rather than above the steps: it
-              answers "what is still missing" before the reader commits to
-              reading either step. */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-12">
-            <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
-              {t('subtitle')}
-            </p>
-            {/* The five-step activation checklist lives on Home; this page
-                only reports the two things it owns. */}
-            <SetupStatus
-              aiConnected={aiConnected}
-              aiOptedOut={aiOptedOut}
-              accountCount={socialAccounts.length}
-            />
-          </div>
+          {/* No status card beside the intro: the header's setup badge and
+              each step's own pill already say what is missing, and the
+              five-step checklist lives on Home. */}
+          <p className="font-sans text-[14px] leading-[22px] text-ink-soft max-w-[640px]">
+            {t('subtitle')}
+          </p>
 
           <StepCard
             id="connect-ai"
