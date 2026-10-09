@@ -4413,7 +4413,8 @@
       "blocksPublishing": "Impide publicar",
       "worthKnowing": "Conviene saber",
       "tailorFor": "Adaptar para {platform}",
-      "editTailored": "Escrito aparte. Haz clic para editar su texto."
+      "editTailored": "Escrito aparte. Haz clic para editar su texto.",
+      "mediaCount": "{count, plural, one {# archivo} other {# archivos}}"
     },
     "postIdea": {
       "title": "Idea de Post",

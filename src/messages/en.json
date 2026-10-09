@@ -4397,7 +4397,8 @@
       "blocksPublishing": "Blocks publishing",
       "worthKnowing": "Worth knowing",
       "tailorFor": "Tailor for {platform}",
-      "editTailored": "Written separately. Click to edit its copy."
+      "editTailored": "Written separately. Click to edit its copy.",
+      "mediaCount": "{count} media"
     },
     "postIdea": {
       "title": "Post Idea",

@@ -19,6 +19,8 @@ import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
+import Image from 'next/image'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface ValidationBarProps {
@@ -74,28 +76,23 @@ interface PlatformValidation {
   overallValid: boolean
 }
 
-// Platform icon helper
-const getPlatformIcon = (platform: string): { icon: string; isImage: boolean; bgColor: string } => {
-  switch (platform.toLowerCase()) {
-    case 'linkedin':
-      return { icon: 'in', isImage: false, bgColor: 'bg-[#0A66C2]' }
-    case 'x':
-      return { icon: '𝕏', isImage: false, bgColor: 'bg-black' }
-    case 'facebook':
-      return { icon: 'f', isImage: false, bgColor: 'bg-[#1877F2]' }
-    case 'threads':
-      return { icon: '/threads-logo.webp', isImage: true, bgColor: 'bg-black' }
-    case 'youtube':
-      return { icon: '/youtube-logo.svg', isImage: true, bgColor: 'bg-paper' }
-    case 'instagram':
-      return { icon: '/instagram-logo.png', isImage: true, bgColor: 'bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]' }
-    case 'tiktok':
-      return { icon: '/tiktok-logo.svg', isImage: true, bgColor: 'bg-paper' }
-    case 'pinterest':
-      return { icon: '/pinterest-logo.svg', isImage: true, bgColor: 'bg-paper' }
-    default:
-      return { icon: '?', isImage: false, bgColor: 'bg-band0' }
-  }
+/**
+ * The platform's real logo, the same one the To row and the account list use.
+ * This was a hand-made badge per platform (an "in" on blue, an "f" on blue),
+ * which made the counter row the only place the logos looked different.
+ */
+function PlatformMark({ platform, label }: { platform: string; label?: string }) {
+  const logo = getPlatformLogo(platform.toLowerCase())
+  if (!logo) return null
+  return (
+    <Image
+      src={logo}
+      alt={label ?? ''}
+      width={12}
+      height={12}
+      className="w-[12px] h-[12px] object-contain shrink-0"
+    />
+  )
 }
 
 // Stable defaults to avoid infinite re-render loops from useMemo dependency changes
@@ -475,28 +472,11 @@ export function ValidationBar({
           )}
         >
           {platformIssues.map(({ validation, issues }) => {
-            const platformIcon = getPlatformIcon(validation.platformName)
             const blocks = issues.some((issue) => issue.tone === 'error')
             return (
               <div key={validation.platformId} className="flex flex-col gap-[5px]">
                 <span className="flex items-center gap-[7px]">
-                  <span className={cn(
-                    "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white shrink-0",
-                    platformIcon.bgColor
-                  )}>
-                    {platformIcon.isImage ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={platformIcon.icon}
-                        alt=""
-                        width={8}
-                        height={8}
-                        className="object-contain"
-                      />
-                    ) : (
-                      <span className="text-[6px] font-bold">{platformIcon.icon}</span>
-                    )}
-                  </span>
+                  <PlatformMark platform={validation.platformName} />
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
                     {validation.displayName}
                   </span>
@@ -551,7 +531,6 @@ export function ValidationBar({
         {/* Per-platform character counts */}
         <div className="flex items-center gap-3">
           {uniqueValidations.map((validation) => {
-            const platformIcon = getPlatformIcon(validation.platformName)
             const isOverLimit = validation.textCount > validation.textMax
             const isForked = forkedTexts[validation.platformId] !== undefined
             // Status, not a control. This row was briefly clickable — click a
@@ -563,23 +542,7 @@ export function ValidationBar({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="flex items-center gap-1.5">
-                      <div className={cn(
-                        "w-[14px] h-[14px] rounded-[3px] flex items-center justify-center text-white flex-shrink-0",
-                        platformIcon.bgColor
-                      )}>
-                        {platformIcon.isImage ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={platformIcon.icon}
-                            alt={validation.displayName}
-                            width={8}
-                            height={8}
-                            className="object-contain"
-                          />
-                        ) : (
-                          <span className="text-[6px] font-bold">{platformIcon.icon}</span>
-                        )}
-                      </div>
+                      <PlatformMark platform={validation.platformName} label={validation.displayName} />
                       {/* Tokens, not the Tailwind default palette. This row used
                           red-500 / amber-500 / emerald-500 / #333333, none of
                           which appear anywhere else in the workspace. */}
@@ -641,7 +604,7 @@ export function ValidationBar({
             "font-mono text-[10px]",
             mediaRuleUnmet ? "text-danger" : mediaCount > 0 ? "text-flame" : "text-ink-muted"
           )}>
-            {mediaCount} media
+            {t('mediaCount', { count: mediaCount })}
           </span>
         </div>
       </div>
