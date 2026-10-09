@@ -8607,6 +8607,86 @@
         "never": "No posts yet",
         "healthy": "Healthy"
       }
+    },
+    "pulse": {
+      "title": "Pulse · last {range} days",
+      "rangeLabel": "Time range",
+      "days": "{count} days",
+      "analytics": "Analytics",
+      "new": "New",
+      "delta": "{sign}{pct}%",
+      "ofDays": "{value} of {range}",
+      "tiles": {
+        "reached": "People reached",
+        "engagements": "Engagements",
+        "posts": "Posts published",
+        "daysPosted": "Days you posted"
+      },
+      "notes": {
+        "topPlatform": "{platform} is {share}% of it.",
+        "reachedBasis": "From posts published in this window.",
+        "medianRate": "A typical post gets {rate}% engagement.",
+        "engagementsBasis": "Likes, comments and shares.",
+        "busiest": "You post most on {day}s.",
+        "postsBasis": "Published, across all accounts.",
+        "daysBasis": "Showing up often matters more than volume."
+      }
+    },
+    "working": {
+      "title": "What's working",
+      "evidence": "{lift}× the engagement rate, across {n} posts.",
+      "learning": "Learning. {needed, plural, one {# more post with stats} other {# more posts with stats}} and this will show what works for you.",
+      "none": "No clear pattern in your last {rated} posts yet. Nothing stands out by time, format or length.",
+      "askAi": "Ask your AI which topics work",
+      "copied": "Prompt copied. Paste it into Claude or ChatGPT.",
+      "copyFailed": "Couldn't copy. Your browser blocked it.",
+      "aiPrompt": "Using Antwork's get_performance and get_post_context tools, look at my posts from the last 90 days and tell me which topics and angles get the most engagement on each account, with examples. Then suggest three posts I should write next.",
+      "patterns": {
+        "timeBand": {
+          "title": "Posting between {from} and {to}",
+          "cta": "Plan one in that window"
+        },
+        "weekday": {
+          "title": "Posting on {day}s",
+          "cta": "Plan one for {day}"
+        },
+        "video": {
+          "title": "Posts with a video",
+          "cta": "Add a video to the next one"
+        },
+        "image": {
+          "title": "Posts with an image",
+          "cta": "Add an image to the next one"
+        },
+        "textOnly": {
+          "title": "Text-only posts",
+          "cta": "Write a text-only post"
+        },
+        "short": {
+          "title": "Short posts (280 characters or less)",
+          "cta": "Keep the next one short"
+        },
+        "long": {
+          "title": "Longer posts",
+          "cta": "Write a longer one"
+        },
+        "number": {
+          "title": "Posts with a real number",
+          "cta": "Put a number in the next one"
+        },
+        "question": {
+          "title": "Posts that end with a question",
+          "cta": "End the next one with a question"
+        },
+        "noLink": {
+          "title": "Posts without a link",
+          "cta": "Leave the link out next time"
+        },
+        "link": {
+          "title": "Posts with a link",
+          "cta": "Add a link to the next one"
+        }
+      }
     }
   }
 }

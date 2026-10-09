@@ -27,6 +27,8 @@ import {
   type AccountState,
   type Need,
 } from '@/lib/home/overview'
+import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
+import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/insights-panels'
 import { cn } from '@/lib/utils'
 import type { SocialAccount } from '@/types/database'
 
@@ -58,6 +60,10 @@ export default function WorkspaceHomePage() {
   const needs = buildNeeds(socialAccounts, scheduledPosts, now)
   const upcoming = upcomingPosts(scheduledPosts, now)
   const rows = accountRows(socialAccounts, scheduledPosts, now)
+  const [range, setRange] = React.useState<PulseRange>(30)
+  const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
+  const pulse = buildPulse(perf, range, now)
+  const working = findPatterns(perf, now)
 
   if ((postsLoading || accountsLoading) && scheduledPosts.length === 0 && socialAccounts.length === 0) {
     return (
@@ -102,7 +108,16 @@ export default function WorkspaceHomePage() {
             <UpNextPanel posts={upcoming} accounts={socialAccounts} base={base} locale={locale} now={now} />
           </div>
 
-          {rows.length > 0 && <AccountsPanel rows={rows} base={base} locale={locale} />}
+          {socialAccounts.length > 0 && (
+            <PulseSection pulse={pulse} range={range} onRange={setRange} base={base} locale={locale} />
+          )}
+
+          {rows.length > 0 && (
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+              <AccountsPanel rows={rows} base={base} locale={locale} />
+              <WorkingPanel working={working} base={base} locale={locale} />
+            </div>
+          )}
         </div>
       </div>
     </PageShell>

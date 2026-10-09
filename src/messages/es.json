@@ -8607,6 +8607,86 @@
         "never": "Sin posts aún",
         "healthy": "Correcta"
       }
+    },
+    "pulse": {
+      "title": "Pulso · últimos {range} días",
+      "rangeLabel": "Periodo",
+      "days": "{count} días",
+      "analytics": "Analítica",
+      "new": "Nuevo",
+      "delta": "{sign}{pct}%",
+      "ofDays": "{value} de {range}",
+      "tiles": {
+        "reached": "Personas alcanzadas",
+        "engagements": "Interacciones",
+        "posts": "Posts publicados",
+        "daysPosted": "Días con publicación"
+      },
+      "notes": {
+        "topPlatform": "{platform} es el {share}%.",
+        "reachedBasis": "De los posts publicados en este periodo.",
+        "medianRate": "Un post típico logra un {rate}% de interacción.",
+        "engagementsBasis": "Me gusta, comentarios y compartidos.",
+        "busiest": "Publicas más los {day}.",
+        "postsBasis": "Publicados, en todas las cuentas.",
+        "daysBasis": "La constancia importa más que el volumen."
+      }
+    },
+    "working": {
+      "title": "Qué funciona",
+      "evidence": "{lift}× la tasa de interacción, en {n} posts.",
+      "learning": "Aprendiendo. Con {needed, plural, one {# post más con estadísticas} other {# posts más con estadísticas}} verás qué funciona para ti.",
+      "none": "Aún no hay un patrón claro en tus últimos {rated} posts. Nada destaca por hora, formato o longitud.",
+      "askAi": "Pregunta a tu IA qué temas funcionan",
+      "copied": "Prompt copiado. Pégalo en Claude o ChatGPT.",
+      "copyFailed": "No se pudo copiar. Tu navegador lo bloqueó.",
+      "aiPrompt": "Usando las herramientas get_performance y get_post_context de Antwork, revisa mis posts de los últimos 90 días y dime qué temas y enfoques consiguen más interacción en cada cuenta, con ejemplos. Después sugiéreme tres posts que debería escribir.",
+      "patterns": {
+        "timeBand": {
+          "title": "Publicar entre {from} y {to}",
+          "cta": "Planifica uno en esa franja"
+        },
+        "weekday": {
+          "title": "Publicar los {day}",
+          "cta": "Planifica uno para el {day}"
+        },
+        "video": {
+          "title": "Posts con vídeo",
+          "cta": "Añade un vídeo al siguiente"
+        },
+        "image": {
+          "title": "Posts con imagen",
+          "cta": "Añade una imagen al siguiente"
+        },
+        "textOnly": {
+          "title": "Posts solo de texto",
+          "cta": "Escribe uno solo de texto"
+        },
+        "short": {
+          "title": "Posts cortos (280 caracteres o menos)",
+          "cta": "Haz el siguiente corto"
+        },
+        "long": {
+          "title": "Posts más largos",
+          "cta": "Escribe uno más largo"
+        },
+        "number": {
+          "title": "Posts con una cifra real",
+          "cta": "Incluye una cifra en el siguiente"
+        },
+        "question": {
+          "title": "Posts que terminan en pregunta",
+          "cta": "Termina el siguiente con una pregunta"
+        },
+        "noLink": {
+          "title": "Posts sin enlace",
+          "cta": "Deja el enlace fuera la próxima vez"
+        },
+        "link": {
+          "title": "Posts con enlace",
+          "cta": "Añade un enlace al siguiente"
+        }
+      }
     }
   }
 }
