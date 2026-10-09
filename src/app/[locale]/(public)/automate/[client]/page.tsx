@@ -26,6 +26,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { AutomateHero, ContextBar, GUTTER, InstallBlock, Mark } from '@/components/automate/automate-chrome'
 import { CopyButton } from '@/components/docs/copy-button'
+import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
@@ -182,7 +183,18 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           secondary: { href: '#platforms', label: t.pickPlatform },
         }}
         install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
-        aside={panels ? <CampaignProof t={t} client={client} appName={c.name} /> : <TerminalProof t={t} appName={c.name} />}
+        aside={
+          isTerminalClient(client) ? (
+            <TerminalProof
+              client={client}
+              script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
+            />
+          ) : panels ? (
+            <CampaignProof t={t} client={client} appName={c.name} />
+          ) : (
+            <IdeTerminal t={t} appName={c.name} />
+          )
+        }
       />
 
       {/* The extractable answer: names every platform and the protocol, so it
@@ -702,8 +714,8 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
   )
 }
 
-/** The proof for terminal and IDE apps: the same campaign, as the text it is there. */
-function TerminalProof({ t, appName }: { t: Labels; appName: string }) {
+/** The proof for IDE apps (Cursor, VS Code): the same campaign, as the text it is there. */
+function IdeTerminal({ t, appName }: { t: Labels; appName: string }) {
   return (
     <div className="flex flex-col bg-[#1A1917] border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2.5 bg-[#262420]">
