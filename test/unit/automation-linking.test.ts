@@ -5,8 +5,11 @@ import {
   AUTOMATION_MATRIX,
   LEAF_ANGLE,
   automationClients,
+  AUTOMATION_URL_SLUGS,
   automationClientsForPlatform,
   automationPlatformsForClient,
+  automationSlug,
+  clientFromSlug,
   hasAutomationLeafPage,
 } from '@/lib/automation-pages'
 
@@ -84,7 +87,7 @@ describe('/automate link graph', () => {
         (m) => m[1]
       )
       expect(hrefs.length).toBeGreaterThan(0)
-      expect([...hrefs].sort()).toEqual([...automationClients()].sort())
+      expect([...hrefs].sort()).toEqual(automationClients().map(automationSlug).sort())
     })
 
     // Found by crawling the built site: the index had no contextual inbound
@@ -120,7 +123,8 @@ describe('/automate link graph', () => {
     })
 
     it('links up to its hub', () => {
-      expect(src).toContain('/automate/${client}`')
+      expect(src).toContain('/automate/${slug}`')
+      expect(src).toContain('automationSlug(client)')
     })
 
     it('still links to both parents', () => {
@@ -177,8 +181,8 @@ describe('/automate link graph', () => {
         expect(links.map((l) => l.client)).toContain(client)
         expect(links.map((l) => l.href)).toContain(
           hasAutomationLeafPage(client, platform)
-            ? `/automate/${client}/${platform}`
-            : `/automate/${client}`
+            ? `/automate/${automationSlug(client)}/${platform}`
+            : `/automate/${automationSlug(client)}`
         )
       }
     })
@@ -191,7 +195,7 @@ describe('/automate link graph', () => {
         expect(links.map((l) => l.platform)).toContain(platform)
         expect(links.map((l) => l.href)).toContain(
           hasAutomationLeafPage(client, platform)
-            ? `/automate/${client}/${platform}`
+            ? `/automate/${automationSlug(client)}/${platform}`
             : `/socials/${platform}`
         )
       }
@@ -210,7 +214,7 @@ describe('/automate link graph', () => {
         ]) {
           if (!twoSegment.test(href)) continue
           const [, , c, p] = href.split('/')
-          expect(hasAutomationLeafPage(c, p)).toBe(true)
+          expect(hasAutomationLeafPage(clientFromSlug(c) ?? '', p)).toBe(true)
         }
       }
     })
@@ -237,7 +241,7 @@ describe('/automate link graph', () => {
       expect(src).toContain('agents.map')
       const route = read(SOCIALS_HUB_ROUTE)
       expect(route).toContain('automationClients()')
-      expect(route).toContain('`/automate/${client}`')
+      expect(route).toContain('`/automate/${automationSlug(client)}`')
     })
 
     it('the socials hub carries the onward row', () => {
@@ -303,7 +307,7 @@ describe('/automate link graph', () => {
     it('is linked from the footer', () => {
       const footer = read(FOOTER)
       for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
-        expect(footer).toContain(`href: '/automate/${client}/${platform}'`)
+        expect(footer).toContain(`href: '/automate/${automationSlug(client)}/${platform}'`)
       }
     })
 
@@ -326,7 +330,7 @@ describe('/automate link graph', () => {
       const redirects = pairRedirects()
       expect(redirects.length).toBeGreaterThan(0)
       for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
-        const url = `/automate/${client}/${platform}`
+        const url = `/automate/${automationSlug(client)}/${platform}`
         expect(redirects.filter((r) => r.pattern.test(url))).toEqual([])
       }
     })
@@ -335,10 +339,70 @@ describe('/automate link graph', () => {
       const redirects = pairRedirects()
       for (const { client, platform } of AUTOMATION_MATRIX) {
         if (hasAutomationLeafPage(client, platform)) continue
-        const hits = redirects.filter((r) => r.pattern.test(`/automate/${client}/${platform}`))
+        const hits = redirects.filter((r) => r.pattern.test(`/automate/${automationSlug(client)}/${platform}`))
         expect(hits.length).toBe(1)
         expect(hits[0].permanent).toBe(true)
       }
+    })
+  })
+
+  /**
+   * `claude-desktop` is served at `/automate/claude` since 2026-10-09. The old
+   * URLs may still be linked from elsewhere, so every one must land on its
+   * successor in a single permanent hop, never on a page that 301s again.
+   */
+  describe('the claude-desktop -> claude rename', () => {
+    const cfg = read(NEXT_CONFIG)
+    const rules = [...cfg.matchAll(/source:\s*'([^']+)',\s*destination:\s*'([^']+)',\s*permanent:\s*(true|false)/g)].map(
+      (m) => ({
+        pattern: new RegExp(
+          '^' + m[1].replace(/:([a-z]+)\(([^)]*)\)/g, '(?<$1>$2)').replace(/\//g, '\\/') + '$'
+        ),
+        destination: m[2],
+        permanent: m[3] === 'true',
+      })
+    )
+    const resolve = (url: string) => {
+      const rule = rules.find((r) => r.pattern.test(url))
+      if (!rule) return null
+      const groups = url.match(rule.pattern)?.groups ?? {}
+      return {
+        to: rule.destination.replace(/:([a-z]+)/g, (_, k: string) => groups[k] ?? `:${k}`),
+        permanent: rule.permanent,
+      }
+    }
+
+    it('maps the id to its slug and back', () => {
+      expect(AUTOMATION_URL_SLUGS['claude-desktop']).toBe('claude')
+      expect(automationSlug('claude-desktop')).toBe('claude')
+      expect(clientFromSlug('claude')).toBe('claude-desktop')
+      expect(clientFromSlug('claude-code')).toBe('claude-code')
+      // The id is not a second address for the same page.
+      expect(clientFromSlug('claude-desktop')).toBeNull()
+    })
+
+    it('sends every old URL to its successor in one permanent hop', () => {
+      for (const locale of ['', '/es', '/en']) {
+        const hub = resolve(`${locale}/automate/claude-desktop`)
+        expect(hub).toEqual({ to: `${locale ? `/${locale.slice(1)}` : ''}/automate/claude`, permanent: true })
+        for (const { client, platform } of AUTOMATION_MATRIX) {
+          if (client !== 'claude-desktop') continue
+          const hop = resolve(`${locale}/automate/claude-desktop/${platform}`)
+          expect(hop?.permanent).toBe(true)
+          const prefix = locale ? `/${locale.slice(1)}` : ''
+          expect(hop?.to).toBe(
+            hasAutomationLeafPage(client, platform)
+              ? `${prefix}/automate/claude/${platform}`
+              : `${prefix}/automate/claude`
+          )
+          // The destination renders; it is not caught by another redirect.
+          expect(resolve(hop!.to)).toBeNull()
+        }
+      }
+    })
+
+    it('routes the docs alias straight to the new hub', () => {
+      expect(resolve('/docs/mcp/claude-desktop')).toEqual({ to: '/automate/claude', permanent: true })
     })
   })
 
@@ -347,7 +411,8 @@ describe('/automate link graph', () => {
 
     it('emits the hubs as well as the pages that survived', () => {
       expect(src).toContain('`/automate/${client}`')
-      expect(src).toContain('`/automate/${client}/${platform}`')
+      expect(src).toContain('`/automate/${slugOf(client)}/${platform}`')
+      expect(src).toContain('slugOf(p.client)')
     })
 
     it('derives the hubs from the parsed pairs', () => {

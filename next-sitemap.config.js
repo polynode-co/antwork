@@ -387,7 +387,22 @@ module.exports = {
         // pairs so a hub can never be advertised for a client with no pages —
         // the leaf breadcrumbs point at these, and before the route existed
         // that crumb named a URL that 404s.
-        const automationHubs = [...new Set(automationPairs.map((p) => p.client))];
+        // URL segment per client id, from AUTOMATION_URL_SLUGS (claude-desktop
+        // is served at /automate/claude). Advertising the id would list URLs
+        // that only 301.
+        const slugBlock =
+          (automationSrc.match(/AUTOMATION_URL_SLUGS[^=]*=\s*\{([^}]*)\}/) || [])[1] || '';
+        const urlSlugs = Object.fromEntries(
+          Array.from(slugBlock.matchAll(/'([a-z0-9-]+)':\s*'([a-z0-9-]+)'/g)).map((m) => [m[1], m[2]])
+        );
+        if (!urlSlugs['claude-desktop']) {
+          throw new Error(
+            'next-sitemap: AUTOMATION_URL_SLUGS no longer maps claude-desktop — ' +
+            'the sitemap would list /automate/claude-desktop URLs that 301.'
+          );
+        }
+        const slugOf = (client) => urlSlugs[client] || client;
+        const automationHubs = [...new Set(automationPairs.map((p) => slugOf(p.client)))];
         for (const locale of locales) {
           for (const client of automationHubs) {
             const base = `/automate/${client}`;
@@ -398,7 +413,7 @@ module.exports = {
             });
           }
           for (const { client, platform } of automationLeaves) {
-            const base = `/automate/${client}/${platform}`;
+            const base = `/automate/${slugOf(client)}/${platform}`;
             paths.push({
               loc: locale === 'en' ? base : `/${locale}${base}`,
               changefreq: 'monthly',

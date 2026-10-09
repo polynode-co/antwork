@@ -1,7 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { automationClients } from '@/lib/automation-pages';
+import { automationClients, automationSlug } from '@/lib/automation-pages';
 import { MCP_CLIENTS } from '@/lib/mcp-install';
 import { socialsHubMetadata, SocialsHubRoutePage } from '@/components/socials/social-route';
 
@@ -29,7 +29,7 @@ export default async function SocialsPage({
   const agents = automationClients().map((client) => ({
     client,
     name: MCP_CLIENTS.find((c) => c.id === client)?.name ?? client,
-    href: `/automate/${client}`,
+    href: `/automate/${automationSlug(client)}`,
   }));
 
   return <SocialsHubRoutePage locale={locale} agents={agents} />;

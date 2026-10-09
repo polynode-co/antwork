@@ -313,13 +313,25 @@ const nextConfig = {
       // new pages, silently, the moment someone adds one. These eight ids are
       // the only ones that ever existed, so anything else under `/docs/mcp/` is
       // either a real page or a genuine 404.
+      // claude-desktop's hub is /automate/claude (see the rename below); sent
+      // there directly rather than through a second hop.
       {
-        source: '/docs/mcp/:client(claude-desktop|chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
+        source: '/docs/mcp/claude-desktop',
+        destination: '/automate/claude',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/docs/mcp/claude-desktop',
+        destination: '/:locale/automate/claude',
+        permanent: true,
+      },
+      {
+        source: '/docs/mcp/:client(chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/docs/mcp/:client(claude-desktop|chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
+        source: '/:locale(en|es)/docs/mcp/:client(chatgpt|claude-code|openclaw|cursor|vscode|windsurf|gemini-cli)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
@@ -354,16 +366,47 @@ const nextConfig = {
         destination: '/:locale/automate/:client',
         permanent: true,
       },
-      // claude-desktop and chatgpt each exclude the pairs that keep a page.
+      // claude-desktop -> claude, 2026-10-09. The connector is the same in
+      // claude.ai, the desktop app and mobile, and people ask how to get
+      // "Claude" to post; the client id stays `claude-desktop` everywhere
+      // else (AUTOMATION_URL_SLUGS in src/lib/automation-pages.ts).
+      //
+      // Load-bearing: external links point at /automate/claude-desktop/... Each
+      // old URL goes to its successor in one hop, and Next keeps the query
+      // string, so a `utm_source` on those links still attributes.
+      //
+      // Leaf pairs move to their new leaf; every other platform goes straight
+      // to the new hub rather than chaining through the old one.
       {
-        source: '/automate/claude-desktop/:platform(x|threads|tiktok|youtube|facebook|pinterest)',
-        destination: '/automate/claude-desktop',
+        source: '/automate/claude-desktop',
+        destination: '/automate/claude',
         permanent: true,
       },
       {
-        source:
-          '/:locale(en|es)/automate/claude-desktop/:platform(x|threads|tiktok|youtube|facebook|pinterest)',
-        destination: '/:locale/automate/claude-desktop',
+        source: '/:locale(en|es)/automate/claude-desktop',
+        destination: '/:locale/automate/claude',
+        permanent: true,
+      },
+      {
+        source: '/automate/claude-desktop/:platform(linkedin|instagram|facebook|tiktok)',
+        destination: '/automate/claude/:platform',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/automate/claude-desktop/:platform(linkedin|instagram|facebook|tiktok)',
+        destination: '/:locale/automate/claude/:platform',
+        permanent: true,
+      },
+      // claude and chatgpt each exclude the pairs that keep a page. Redirects
+      // run before routing: a pair that gains a leaf MUST leave these groups.
+      {
+        source: '/automate/:client(claude|claude-desktop)/:platform(x|threads|youtube|pinterest)',
+        destination: '/automate/claude',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(x|threads|youtube|pinterest)',
+        destination: '/:locale/automate/claude',
         permanent: true,
       },
       {

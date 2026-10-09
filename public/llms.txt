@@ -19,7 +19,7 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
 - [Agent Skills](https://antwork.io/docs/skills): Open-source Claude Code skills that drive Antwork
 - [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
-- [Automate with Claude](https://antwork.io/automate/claude-desktop): Custom connector setup, and the panels Claude renders inline
+- [Automate with Claude](https://antwork.io/automate/claude): Custom connector setup, and the panels Claude renders inline
 - [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Developer-mode custom app, the longest setup of any client
 - [Automate with Claude Code](https://antwork.io/automate/claude-code): One command and /mcp, without leaving the terminal
 - [Automate with OpenClaw](https://antwork.io/automate/openclaw): One command, browser OAuth, and inline post cards
@@ -30,8 +30,10 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 
 Step-by-step guides for the most asked-for pairs:
 
-- [Connect LinkedIn to Claude](https://antwork.io/automate/claude-desktop/linkedin): Post to LinkedIn profiles and company pages from Claude, via OAuth, no API key
-- [Post to Instagram from Claude](https://antwork.io/automate/claude-desktop/instagram): Connect an Instagram account to Claude and publish from the chat
+- [Connect LinkedIn to Claude](https://antwork.io/automate/claude/linkedin): Post to LinkedIn profiles and company pages from Claude, via OAuth, no API key
+- [Post to Instagram from Claude](https://antwork.io/automate/claude/instagram): Connect an Instagram account to Claude and publish from the chat
+- [Post to a Facebook Page from Claude](https://antwork.io/automate/claude/facebook): Publish and schedule Facebook Page posts from Claude, via Facebook login, no API key
+- [Post to TikTok from Claude](https://antwork.io/automate/claude/tiktok): Publish TikTok videos from Claude, with the audience you choose, public included
 - [Post to LinkedIn from ChatGPT](https://antwork.io/automate/chatgpt/linkedin): What ChatGPT's own LinkedIn app does and doesn't do, and how to publish instead
 - [Connect ChatGPT to Instagram](https://antwork.io/automate/chatgpt/instagram): Draft and publish Instagram posts from ChatGPT
 - [Post to X (Twitter) from ChatGPT](https://antwork.io/automate/chatgpt/x): Draft, schedule and publish X posts from ChatGPT

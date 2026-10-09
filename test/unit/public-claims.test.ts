@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import retired from '../../content/blog/retired.json';
-import { AUTOMATION_LEAF_PAGES } from '@/lib/automation-pages';
+import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 
 /**
@@ -55,7 +55,7 @@ describe('llms files', () => {
 
   it('list every automate leaf page', () => {
     for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
-      expect(llms).toContain(`https://antwork.io/automate/${client}/${platform}`);
+      expect(llms).toContain(`https://antwork.io/automate/${automationSlug(client)}/${platform}`);
     }
   });
 

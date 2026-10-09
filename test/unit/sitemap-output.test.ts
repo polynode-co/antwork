@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { AUTOMATION_LEAF_PAGES } from '@/lib/automation-pages';
+import { AUTOMATION_LEAF_PAGES, automationSlug } from '@/lib/automation-pages';
 
 /**
  * What next-sitemap would emit in production.
@@ -40,11 +40,13 @@ describe('sitemap output (prd)', () => {
 
   it('includes the automate index, hubs and every indexable leaf in both locales', () => {
     expect(locs.has('/automate')).toBe(true);
-    expect(locs.has('/automate/claude-desktop')).toBe(true);
+    // claude-desktop is served at /automate/claude; the id URL only 301s.
+    expect(locs.has('/automate/claude')).toBe(true);
+    expect(locs.has('/automate/claude-desktop')).toBe(false);
     expect(locs.has('/automate/chatgpt')).toBe(true);
     for (const { client, platform } of AUTOMATION_LEAF_PAGES) {
-      expect(locs.has(`/automate/${client}/${platform}`)).toBe(true);
-      expect(locs.has(`/es/automate/${client}/${platform}`)).toBe(true);
+      expect(locs.has(`/automate/${automationSlug(client)}/${platform}`)).toBe(true);
+      expect(locs.has(`/es/automate/${automationSlug(client)}/${platform}`)).toBe(true);
     }
   });
 

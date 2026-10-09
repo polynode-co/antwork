@@ -21,6 +21,8 @@ import {
 } from '@/components/automate/automate-chrome'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
+  automationSlug,
+  clientFromSlug,
   PLATFORM_ANGLE,
   automationClients,
   automationPlatformsForClient,
@@ -67,7 +69,7 @@ export const dynamicParams = false
 const LOCALES: AutomationLocale[] = ['en', 'es']
 
 export async function generateStaticParams() {
-  return LOCALES.flatMap((locale) => automationClients().map((client) => ({ locale, client })))
+  return LOCALES.flatMap((locale) => automationClients().map((client) => ({ locale, client: automationSlug(client) })))
 }
 
 type PageParams = { locale: string; client: string }
@@ -77,7 +79,10 @@ export async function generateMetadata({
 }: {
   params: Promise<PageParams>
 }): Promise<Metadata> {
-  const { locale, client } = await params
+  const { locale, client: segment } = await params
+  // The URL carries the slug (`claude`); everything below keys on the client id.
+  const client = clientFromSlug(segment) ?? ''
+  const slug = automationSlug(client)
   setRequestLocale(locale)
   if (!hasAutomationClient(client)) return {}
 
@@ -104,13 +109,16 @@ export async function generateMetadata({
     title,
     description,
     type: 'docs',
-    path: `/automate/${client}`,
+    path: `/automate/${slug}`,
     noIndex: isDev,
   })
 }
 
 export default async function Page({ params }: { params: Promise<PageParams> }) {
-  const { locale, client } = await params
+  const { locale, client: segment } = await params
+  // The URL carries the slug (`claude`); everything below keys on the client id.
+  const client = clientFromSlug(segment) ?? ''
+  const slug = automationSlug(client)
   setRequestLocale(locale)
 
   if (!hasAutomationClient(client)) {
@@ -343,7 +351,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         data={breadcrumbStructuredData([
           { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
           { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
-          { name: title, url: `${siteConfig.url}${localePath}/automate/${client}` },
+          { name: title, url: `${siteConfig.url}${localePath}/automate/${slug}` },
         ])}
       />
     </div>

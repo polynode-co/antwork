@@ -130,8 +130,10 @@ export function LandingFooter() {
     {
       title: t('sections.guides'),
       links: [
-        { label: t('links.guides.claudeLinkedin'), href: '/automate/claude-desktop/linkedin' },
-        { label: t('links.guides.claudeInstagram'), href: '/automate/claude-desktop/instagram' },
+        { label: t('links.guides.claudeLinkedin'), href: '/automate/claude/linkedin' },
+        { label: t('links.guides.claudeInstagram'), href: '/automate/claude/instagram' },
+        { label: t('links.guides.claudeFacebook'), href: '/automate/claude/facebook' },
+        { label: t('links.guides.claudeTiktok'), href: '/automate/claude/tiktok' },
         { label: t('links.guides.chatgptLinkedin'), href: '/automate/chatgpt/linkedin' },
         { label: t('links.guides.chatgptInstagram'), href: '/automate/chatgpt/instagram' },
         { label: t('links.guides.chatgptX'), href: '/automate/chatgpt/x' },
@@ -167,7 +169,7 @@ export function LandingFooter() {
   // out of every page's bundle for eight links; automation-linking.test.ts
   // catches the drift that trade allows.
   const agents: Chip[] = [
-    { label: 'Claude', href: '/automate/claude-desktop', logo: '/mcp-clients/claude-logo.svg', tone: 'gray' },
+    { label: 'Claude', href: '/automate/claude', logo: '/mcp-clients/claude-logo.svg', tone: 'gray' },
     { label: 'ChatGPT', href: '/automate/chatgpt', logo: '/mcp-clients/chatgpt-logo.png', tone: 'gray' },
     { label: 'Claude Code', href: '/automate/claude-code', logo: '/claude-code-bot-icon.png', tone: 'gray' },
     { label: 'OpenClaw', href: '/automate/openclaw', logo: '/openclaw-logo.png', tone: 'gray' },

@@ -16,6 +16,7 @@ import {
 } from '@/components/automate/automate-chrome'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
+  automationSlug,
   CLIENT_ANGLE,
   automationClients,
   automationPlatformsForClient,
@@ -106,7 +107,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       installKind: facts.installKind,
       platforms: automationPlatformsForClient(id).length,
       rendersPanels: CLIENT_ANGLE[id][l].rendersPanels,
-      href: `/automate/${id}`,
+      href: `/automate/${automationSlug(id)}`,
     }
   })
 

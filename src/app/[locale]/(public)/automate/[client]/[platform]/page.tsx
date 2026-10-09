@@ -27,6 +27,8 @@ import { resolveClientAngle } from '@/lib/client-angle-server'
 import { Link } from '@/i18n/routing'
 import { Check, Info } from 'lucide-react'
 import {
+  automationSlug,
+  clientFromSlug,
   AUTOMATION_LEAF_PAGES,
   PLATFORM_ANGLE,
   getClientFacts,
@@ -76,7 +78,7 @@ const LOCALES: AutomationLocale[] = ['en', 'es']
 
 export async function generateStaticParams() {
   return LOCALES.flatMap((locale) =>
-    AUTOMATION_LEAF_PAGES.map(({ client, platform }) => ({ locale, client, platform }))
+    AUTOMATION_LEAF_PAGES.map(({ client, platform }) => ({ locale, client: automationSlug(client), platform }))
   )
 }
 
@@ -87,7 +89,10 @@ export async function generateMetadata({
 }: {
   params: Promise<PageParams>
 }): Promise<Metadata> {
-  const { locale, client, platform } = await params
+  const { locale, client: segment, platform } = await params
+  // The URL carries the slug (`claude`); everything below keys on the client id.
+  const client = clientFromSlug(segment) ?? ''
+  const slug = automationSlug(client)
   setRequestLocale(locale)
   if (!hasAutomationLeafPage(client, platform)) return {}
 
@@ -109,13 +114,16 @@ export async function generateMetadata({
     title,
     description,
     type: 'docs',
-    path: `/automate/${client}/${platform}`,
+    path: `/automate/${slug}/${platform}`,
     noIndex: isDev,
   })
 }
 
 export default async function Page({ params }: { params: Promise<PageParams> }) {
-  const { locale, client, platform } = await params
+  const { locale, client: segment, platform } = await params
+  // The URL carries the slug (`claude`); everything below keys on the client id.
+  const client = clientFromSlug(segment) ?? ''
+  const slug = automationSlug(client)
   setRequestLocale(locale)
 
   if (!hasAutomationLeafPage(client, platform)) {
@@ -156,7 +164,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         crumbs={[
           { label: 'Antwork', href: '/' },
           { label: t.eyebrow, href: '/automate' },
-          { label: c.name, href: `/automate/${client}` },
+          { label: c.name, href: `/automate/${slug}` },
           { label: p.displayName },
         ]}
       />
@@ -488,7 +496,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
              back to their agent hub at all, which strands them one click from
              the rest of the cluster. */
           { href: '/automate', label: t.linkIndex },
-          { href: `/automate/${client}`, label: t.linkHub(c.name) },
+          { href: `/automate/${slug}`, label: t.linkHub(c.name) },
           { href: '/docs/mcp', label: t.linkClientDocs },
           { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName) },
           { href: '/docs/skills', label: t.linkSkills },
@@ -525,8 +533,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           breadcrumbStructuredData([
             { name: 'Antwork', url: `${siteConfig.url}${localePath}` },
             { name: t.eyebrow, url: `${siteConfig.url}${localePath}/automate` },
-            { name: c.name, url: `${siteConfig.url}${localePath}/automate/${client}` },
-            { name: title, url: `${siteConfig.url}${localePath}/automate/${client}/${platform}` },
+            { name: c.name, url: `${siteConfig.url}${localePath}/automate/${slug}` },
+            { name: title, url: `${siteConfig.url}${localePath}/automate/${slug}/${platform}` },
           ]),
           faqStructuredData(faq),
           /* The date the copy was last checked against the product, which is
@@ -535,7 +543,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             '@context': 'https://schema.org',
             '@type': 'WebPage',
             name: leaf.title,
-            url: `${siteConfig.url}${localePath}/automate/${client}/${platform}`,
+            url: `${siteConfig.url}${localePath}/automate/${slug}/${platform}`,
             dateModified: leaf.updated,
             inLanguage: l,
           },

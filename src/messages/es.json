@@ -7298,6 +7298,8 @@
         "guides": {
           "claudeLinkedin": "Conecta LinkedIn con Claude",
           "claudeInstagram": "Conector de Instagram para Claude",
+          "claudeFacebook": "Conector de Facebook para Claude",
+          "claudeTiktok": "Conector de TikTok para Claude",
           "chatgptLinkedin": "Publica en LinkedIn desde ChatGPT",
           "chatgptInstagram": "Publica en Instagram desde ChatGPT",
           "chatgptX": "Publica en X desde ChatGPT"

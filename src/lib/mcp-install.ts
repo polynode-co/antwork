@@ -156,7 +156,9 @@ export const MCP_CLIENTS: McpClientMeta[] = [
       learnMoreUrl: 'https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp',
     },
     walkthrough: {
-      href: '/automate/claude-desktop',
+      // The URL slug is `claude` (AUTOMATION_URL_SLUGS); this module cannot
+      // import automation-pages, which imports it.
+      href: '/automate/claude',
       labelKey: 'aiNative.mcpInstall.claudeDesktop.walkthrough',
       media: CLAUDE_WALKTHROUGH,
     },

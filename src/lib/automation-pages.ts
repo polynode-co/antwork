@@ -20,7 +20,7 @@
  *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
  *   sitemap's hub list all derive from it, and it stays at the full 8x8.
  * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
- *   Five, all Claude or ChatGPT, every one chosen on measured search volume.
+ *   Seven, all Claude or ChatGPT, every one chosen on measured demand.
  *
  * Two rules keep what remains from turning into a thin-content farm:
  *
@@ -50,6 +50,42 @@ import { CHATGPT_WALKTHROUGH, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId 
 import { getPlatformConfig } from '@/components/socials/platform-data'
 
 export type AutomationLocale = 'en' | 'es'
+
+/**
+ * The URL segment for a client, where it differs from its id.
+ *
+ * `claude-desktop` is the id everywhere else (install flows, analytics, the
+ * MCP client list), but the connector it describes is the same one in
+ * claude.ai, the desktop app and the mobile apps, and people ask how to get
+ * "Claude" to post. The URL says what they ask; the id stays put so nothing
+ * outside this cluster moves. Claude Code is a different product with its own
+ * setup and keeps `/automate/claude-code`.
+ *
+ * Renamed 2026-10-09. `next.config.mjs` 301s every `/automate/claude-desktop`
+ * URL onto its `/automate/claude` successor, and `next-sitemap.config.js`
+ * reads this literal, so keep it a flat `'id': 'slug'` map.
+ */
+export const AUTOMATION_URL_SLUGS: Readonly<Record<string, string>> = {
+  'claude-desktop': 'claude',
+}
+
+/** The URL segment for a client id. */
+export function automationSlug(client: string): string {
+  return AUTOMATION_URL_SLUGS[client] ?? client
+}
+
+/**
+ * The client id a URL segment names, or null when it names none.
+ *
+ * An id that has a slug of its own is not routable under the id, so
+ * `/automate/claude-desktop` resolves to nothing here and is left to the
+ * redirect rather than rendering a duplicate of `/automate/claude`.
+ */
+export function clientFromSlug(slug: string): string | null {
+  const renamed = Object.entries(AUTOMATION_URL_SLUGS).find(([, s]) => s === slug)
+  if (renamed) return renamed[0]
+  return AUTOMATION_URL_SLUGS[slug] ? null : slug
+}
 
 /**
  * Which client can drive which platform. The full cross product, and true:
@@ -155,7 +191,7 @@ export function isAutomationPair(client: string, platform: string): boolean {
 /**
  * The pairs that get a URL of their own, at `/automate/<client>/<platform>`.
  *
- * Five, where the 8x8 matrix used to put 64. Each survives on measured demand
+ * Seven, where the 8x8 matrix used to put 64. Each survives on measured demand
  * rather than symmetry (DataForSEO, US, measured 2026-09-28; the trend is the
  * last five months where it moved):
  *
@@ -172,7 +208,20 @@ export function isAutomationPair(client: string, platform: string): boolean {
  *   is mostly OpenAI's own X account, so this page targets "post to X from
  *   ChatGPT" and has to earn it.
  *
- * Everything else measured at 10/mo or returned no data. The other 59 pairs 301
+ * Added 2026-10-09, measured on ChatGPT rather than Google, because ChatGPT is
+ * where this cluster's question gets asked:
+ *
+ * - claude-desktop x facebook — `claude facebook` 50/mo on Google, 17/mo AI
+ *   search volume (doubling since August). Asked "how can I get Claude to post
+ *   to my Facebook page", ChatGPT recommends two pair pages built exactly like
+ *   this one (dopost, Postiz): the format wins the citation, we had no page.
+ * - claude-desktop x tiktok — `claude tiktok` 40/mo, 1/mo AI. Thin on volume,
+ *   but asked the same question for TikTok, ChatGPT names no product at all and
+ *   warns that "unaudited integrations are restricted to private posting".
+ *   Antwork posts publicly through TikTok's Direct Post API, which is the
+ *   page's whole angle.
+ *
+ * Everything else measured at 10/mo or returned no data. The other 57 pairs 301
  * to their client hub (`next.config.mjs`), which answers the same question one
  * hop away and carries that client's install steps.
  *
@@ -183,6 +232,8 @@ export function isAutomationPair(client: string, platform: string): boolean {
 export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platform: Platform }> = [
   { client: 'claude-desktop', platform: 'linkedin' },
   { client: 'claude-desktop', platform: 'instagram' },
+  { client: 'claude-desktop', platform: 'facebook' },
+  { client: 'claude-desktop', platform: 'tiktok' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'instagram' },
   { client: 'chatgpt', platform: 'x' },
@@ -558,7 +609,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   },
   'claude-desktop': {
     en: {
-      lede: 'Claude connects to Antwork as a custom connector: one URL in the Add custom connector dialog, then a sign-in on Antwork\'s own consent page. The same connector works in Claude Desktop once you are signed in.',
+      lede: 'Claude connects to Antwork as a custom connector: one URL in the Add custom connector dialog, then a sign-in on Antwork\'s own consent page. Add it once in claude.ai and the same connector is there in the Claude desktop app and on your phone.',
       rendersPanels: true,
       setupMessages: 'aiNative.mcpInstall.claudeDesktop',
       steps: [],
@@ -582,8 +633,12 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           answer: 'No. Antwork\'s tools are set to ask for approval, and Claude shows you exactly what it will create before it does, with Allow once, Always allow or Decline. Drafts are saved as drafts; scheduling or publishing is a separate step you ask for.',
         },
         {
-          question: 'Does it work in Claude Desktop too?',
-          answer: 'Yes. A connector you add in claude.ai is available in Claude Desktop when you are signed in with the same account.',
+          question: 'Does it work in the Claude desktop and mobile apps?',
+          answer: 'Yes. A connector you add in claude.ai is available in the Claude desktop app and in Claude on iOS and Android when you are signed in with the same account. Adding it is easiest in claude.ai in a browser; after that, ask from whichever app you have open.',
+        },
+        {
+          question: 'Is this the same setup as Claude Code?',
+          answer: 'No. Claude Code adds Antwork with one terminal command instead of the connector dialog, and has its own guide under Claude Code. Everything on this page is for claude.ai and the Claude apps.',
         },
         {
           question: 'Do I need an API key?',
@@ -592,7 +647,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'Claude se conecta a Antwork como conector personalizado: una URL en el diálogo Add custom connector y un inicio de sesión en la página de consentimiento de Antwork. El mismo conector funciona en Claude Desktop una vez has iniciado sesión.',
+      lede: 'Claude se conecta a Antwork como conector personalizado: una URL en el diálogo Add custom connector y un inicio de sesión en la página de consentimiento de Antwork. Lo añades una vez en claude.ai y el mismo conector está en la app de escritorio de Claude y en tu móvil.',
       rendersPanels: true,
       setupMessages: 'aiNative.mcpInstall.claudeDesktop',
       steps: [],
@@ -616,8 +671,12 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           answer: 'No. Las herramientas de Antwork están configuradas para pedir aprobación, y Claude te enseña exactamente lo que va a crear antes de hacerlo, con Allow once, Always allow o Decline. Los borradores se guardan como borradores; programar o publicar es un paso aparte que tú pides.',
         },
         {
-          question: '¿Funciona también en Claude Desktop?',
-          answer: 'Sí. Un conector que añades en claude.ai está disponible en Claude Desktop cuando inicias sesión con la misma cuenta.',
+          question: '¿Funciona en las apps de escritorio y móvil de Claude?',
+          answer: 'Sí. Un conector que añades en claude.ai está disponible en la app de escritorio de Claude y en Claude para iOS y Android cuando inicias sesión con la misma cuenta. Es más fácil añadirlo en claude.ai desde el navegador; después, pide lo que quieras desde la app que tengas abierta.',
+        },
+        {
+          question: '¿Es la misma configuración que Claude Code?',
+          answer: 'No. Claude Code añade Antwork con un comando en la terminal en vez del diálogo de conectores, y tiene su propia guía en Claude Code. Todo lo de esta página es para claude.ai y las apps de Claude.',
         },
         {
           question: '¿Necesito una clave de API?',
@@ -1364,6 +1423,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
 const LEAF_UPDATED = '2026-09-28'
 /** Rewritten 2026-10-03 to match how the query is typed: "LinkedIn connector for Claude". */
 const LINKEDIN_LEAF_UPDATED = '2026-10-03'
+/** The Facebook and TikTok leaves, written and checked against the product 2026-10-09. */
+const LEAF_ADDED_UPDATED = '2026-10-09'
 
 /**
  * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
@@ -1580,6 +1641,150 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
       ],
       updated: LEAF_UPDATED,
+    },
+  },
+  'claude-desktop/facebook': {
+    en: {
+      title: 'Claude Facebook Connector: Post to Your Facebook Page From Claude | Antwork',
+      description:
+        'Yes, Claude can post to a Facebook Page. Antwork connects Claude to the Pages you manage over Facebook\'s own login, so Claude writes, schedules and publishes from the chat. No API key, no browser extension.',
+      h1: ['Post to your Facebook Page from', 'Claude', ''],
+      answer:
+        'Yes. Claude can post to a Facebook Page through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage, and from then on Claude writes, schedules and publishes Page posts with images or a video from inside the conversation. Antwork uses Meta\'s official Pages API with the permission you granted to post as those Pages, so there is no password to share, no API key to paste and no browser extension driving your logged-in Facebook.',
+      boundary:
+        'Antwork publishes and schedules to Facebook Pages you manage and reads the engagement on those Pages\' posts. It does not post to personal profiles or Groups, does not use Messenger or Marketplace, and does not browse or scrape other Pages or people.',
+      native:
+        'Claude does not post to Facebook on its own, and neither Anthropic nor Meta ships a Facebook connector for Claude. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no browser extension, no API key and no automation workflow to maintain.',
+      faq: [
+        {
+          question: 'Can Claude post to Facebook?',
+          answer:
+            'Yes, to a Facebook Page, through a connector. With Antwork connected, Claude drafts a post in the conversation, shows it to you, and schedules or publishes it to the Page you choose once you approve. Nothing goes out until you ask for it.',
+        },
+        {
+          question: 'Can Claude post to my personal Facebook profile?',
+          answer:
+            'No. Meta only lets third-party apps publish to Facebook Pages, not to personal profiles, and that applies to every tool built on its API. If you post as a business, a creator or a brand, a Page is what you connect.',
+        },
+        {
+          question: 'How do I connect Claude to Facebook?',
+          answer:
+            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Facebook. Facebook\'s own login opens; approve it and choose the Pages Claude may post to. The free Claude plan allows one custom connector.',
+        },
+        {
+          question: 'Can Claude post the same idea to Facebook and Instagram?',
+          answer:
+            'Yes. Connect both accounts, and Claude can draft one post per account from the same idea, each written for its platform, and schedule them together. Instagram is connected separately, with a Business or Creator account.',
+        },
+      ],
+      updated: LEAF_ADDED_UPDATED,
+    },
+    es: {
+      title: 'Conector de Facebook para Claude: publica en tu Página de Facebook desde Claude | Antwork',
+      description:
+        'Sí, Claude puede publicar en una Página de Facebook. Antwork conecta Claude con las Páginas que gestionas mediante el propio inicio de sesión de Facebook, así que Claude escribe, programa y publica desde el chat. Sin clave de API ni extensión.',
+      h1: ['Publica en tu Página de Facebook desde', 'Claude', ''],
+      answer:
+        'Sí. Claude puede publicar en una Página de Facebook a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas, y a partir de ahí Claude escribe, programa y publica posts de Página con imágenes o un vídeo desde la conversación. Antwork usa la API oficial de Páginas de Meta con el permiso que concediste para publicar como esas Páginas, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Facebook.',
+      boundary:
+        'Antwork publica y programa en las Páginas de Facebook que gestionas y lee el engagement de sus publicaciones. No publica en perfiles personales ni en Grupos, no usa Messenger ni Marketplace, y no navega ni extrae datos de otras Páginas o personas.',
+      native:
+        'Claude no publica en Facebook por sí solo, y ni Anthropic ni Meta ofrecen un conector de Facebook para Claude. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin extensión de navegador, sin clave de API y sin un flujo de automatización que mantener.',
+      faq: [
+        {
+          question: '¿Puede Claude publicar en Facebook?',
+          answer:
+            'Sí, en una Página de Facebook, mediante un conector. Con Antwork conectado, Claude redacta el post en la conversación, te lo enseña y lo programa o publica en la Página que elijas cuando lo apruebas. Nada sale hasta que lo pides.',
+        },
+        {
+          question: '¿Puede Claude publicar en mi perfil personal de Facebook?',
+          answer:
+            'No. Meta solo permite que apps de terceros publiquen en Páginas de Facebook, no en perfiles personales, y eso vale para cualquier herramienta construida sobre su API. Si publicas como negocio, creador o marca, lo que conectas es una Página.',
+        },
+        {
+          question: '¿Cómo conecto Claude a Facebook?',
+          answer:
+            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Facebook. Se abre el propio inicio de sesión de Facebook; apruébalo y elige las Páginas en las que Claude puede publicar. El plan gratuito de Claude permite un conector personalizado.',
+        },
+        {
+          question: '¿Puede Claude publicar la misma idea en Facebook e Instagram?',
+          answer:
+            'Sí. Conecta las dos cuentas y Claude puede redactar un post por cuenta a partir de la misma idea, cada uno escrito para su plataforma, y programarlos juntos. Instagram se conecta aparte, con una cuenta de Empresa o Creador.',
+        },
+      ],
+      updated: LEAF_ADDED_UPDATED,
+    },
+  },
+  'claude-desktop/tiktok': {
+    en: {
+      title: 'Claude TikTok Connector: Post to TikTok From Claude, Publicly | Antwork',
+      description:
+        'Yes, Claude can post to TikTok, and the posts can be public. Antwork is a TikTok-audited app: connect TikTok once over its own login and Claude writes captions, schedules and publishes your videos from the chat.',
+      h1: ['Post to TikTok from', 'Claude', ''],
+      answer:
+        'Yes. Claude can post to TikTok through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork uses TikTok\'s official Content Posting API as an app that has passed TikTok\'s audit, which matters here: TikTok restricts apps that have not passed it to private posts, so many do-it-yourself TikTok setups for Claude can only post videos that nobody else can see.',
+      boundary:
+        'Antwork publishes and schedules videos to your own TikTok account and reads the engagement on your own posts. It does not make or edit the video, browse the For You feed, follow, like or comment on other accounts, or send direct messages.',
+      native:
+        'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other. Because Antwork\'s TikTok app is audited, the audience options TikTok offers your account include public, not only private.',
+      faq: [
+        {
+          question: 'Can Claude post to TikTok?',
+          answer:
+            'Yes, through a connector. With Antwork connected, Claude writes the caption for a video you provide, shows you the post, and schedules or publishes it to your TikTok account once you approve. Nothing goes out until you ask for it.',
+        },
+        {
+          question: 'Will my TikTok posts be public?',
+          answer:
+            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it on the post Claude drafts before it goes out.',
+        },
+        {
+          question: 'Can Claude make the TikTok video for me?',
+          answer:
+            'No. Claude writes the caption, the hook and the hashtags; the video is yours. Attach it on the post Claude drafts, or pick one already in your Antwork media library.',
+        },
+        {
+          question: 'How do I set up Claude for TikTok?',
+          answer:
+            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect TikTok. TikTok\'s own login opens; approve it and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
+        },
+      ],
+      updated: LEAF_ADDED_UPDATED,
+    },
+    es: {
+      title: 'Conector de TikTok para Claude: publica en TikTok desde Claude, en público | Antwork',
+      description:
+        'Sí, Claude puede publicar en TikTok, y en público. Antwork es una app auditada por TikTok: conecta TikTok una vez con su propio inicio de sesión y Claude escribe los textos, programa y publica tus vídeos desde el chat.',
+      h1: ['Publica en TikTok desde', 'Claude', ''],
+      answer:
+        'Sí. Claude puede publicar en TikTok a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork usa la API oficial de publicación de TikTok como app que ha pasado la auditoría de TikTok, y eso importa: TikTok limita a las apps que no la han pasado a publicaciones privadas, así que muchas configuraciones caseras de TikTok para Claude solo pueden publicar vídeos que no ve nadie más.',
+      boundary:
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok y lee el engagement de tus propias publicaciones. No crea ni edita el vídeo, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos.',
+      native:
+        'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás. Como la app de TikTok de Antwork está auditada, las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública, no solo la privada.',
+      faq: [
+        {
+          question: '¿Puede Claude publicar en TikTok?',
+          answer:
+            'Sí, mediante un conector. Con Antwork conectado, Claude escribe el texto de un vídeo que tú aportas, te enseña la publicación y la programa o publica en tu cuenta de TikTok cuando la apruebas. Nada sale hasta que lo pides.',
+        },
+        {
+          question: '¿Serán públicas mis publicaciones de TikTok?',
+          answer:
+            'Pueden serlo. Antwork ha pasado la auditoría de TikTok, así que TikTok ofrece las mismas opciones de audiencia que te muestra en la app, incluida todo el mundo, y no solo privada. TikTok exige que elijas tú la audiencia en cada publicación, así que la eliges en la publicación que redacta Claude antes de que salga.',
+        },
+        {
+          question: '¿Puede Claude hacer el vídeo de TikTok por mí?',
+          answer:
+            'No. Claude escribe el texto, el gancho y los hashtags; el vídeo es tuyo. Adjúntalo en la publicación que redacta Claude o elige uno que ya tengas en tu biblioteca de medios de Antwork.',
+        },
+        {
+          question: '¿Cómo configuro Claude para TikTok?',
+          answer:
+            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte TikTok. Se abre el propio inicio de sesión de TikTok; apruébalo y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
+        },
+      ],
+      updated: LEAF_ADDED_UPDATED,
     },
   },
   'chatgpt/linkedin': {
@@ -1823,7 +2028,7 @@ export function automationPlatformsForClient(client: string): AutomationPlatform
     platform: pair.platform,
     displayName: getPlatformFacts(pair.platform).displayName,
     href: hasAutomationLeafPage(client, pair.platform)
-      ? `/automate/${client}/${pair.platform}`
+      ? `/automate/${automationSlug(client)}/${pair.platform}`
       : `/socials/${pair.platform}`,
   }))
 }
@@ -1854,8 +2059,8 @@ export function automationClientsForPlatform(platform: string): AutomationClient
       client: pair.client,
       name: meta.name,
       href: hasAutomationLeafPage(pair.client, platform)
-        ? `/automate/${pair.client}/${platform}`
-        : `/automate/${pair.client}`,
+        ? `/automate/${automationSlug(pair.client)}/${platform}`
+        : `/automate/${automationSlug(pair.client)}`,
     }
   })
 }

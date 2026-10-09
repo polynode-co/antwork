@@ -2,7 +2,7 @@ import Image from 'next/image'
 import { raisedCardClass } from '@/components/ui/raised-button'
 import { Link } from '@/i18n/routing'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
-import { hasAutomationClient } from '@/lib/automation-pages'
+import { automationSlug, hasAutomationClient } from '@/lib/automation-pages'
 
 /**
  * Client chooser on `/docs/mcp`, linking into `/automate/<client>`.
@@ -31,7 +31,7 @@ export function McpClientGrid({ exclude }: { exclude?: McpClientId }) {
       {clients.map((client) => (
         <li key={client.id}>
           <Link
-            href={`/automate/${client.id}`}
+            href={`/automate/${automationSlug(client.id)}`}
             className={raisedCardClass('group flex items-center gap-3 p-4 bg-[#FDFCF9]')}
           >
             {/* Decorative: the client name sits immediately beside it, so an alt
