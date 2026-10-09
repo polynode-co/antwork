@@ -7320,7 +7320,12 @@
       "ctaEyebrow": "Ready when you are",
       "ctaTitle": "Your next week of posts is one message away.",
       "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week.",
-      "connectAi": "Connect your AI"
+      "connectAi": "Connect your AI",
+      "game": {
+        "play": "Press space or tap to play",
+        "over": "Game over · {score}. Space or tap to retry",
+        "best": "Best {score}"
+      }
     },
     "hero": {
       "eyebrow": "SOCIAL MEDIA, INSIDE YOUR AI",

@@ -8,7 +8,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
-import { Anty } from '@/components/brand/anty'
+import { AntyRunner } from '@/components/landing/ai-native/anty-runner'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
 
@@ -252,10 +252,8 @@ export function LandingFooter({ cta }: { cta?: { title: string; description?: st
           </div>
 
           {/* Anty walks the rule between the ask and the rest of the footer,
-              carrying a post. */}
-          <div className="relative h-[60px] md:h-[72px] border-b-[1.5px] border-ink" aria-hidden>
-            <Anty pose="carrying" height={56} className="absolute bottom-0 left-10 md:left-[120px] translate-y-[2px]" />
-          </div>
+              carrying a post. Click it, tap it or tab to it: it is a game. */}
+          <AntyRunner />
 
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 md:gap-10">
             {/* Brand */}

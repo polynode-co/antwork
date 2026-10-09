@@ -7320,7 +7320,12 @@
       "ctaEyebrow": "Cuando quieras",
       "ctaTitle": "Tu próxima semana de posts está a un mensaje.",
       "ctaBody": "Conecta tus cuentas, cuéntale a tu IA qué viene y aprueba la semana.",
-      "connectAi": "Conecta tu IA"
+      "connectAi": "Conecta tu IA",
+      "game": {
+        "play": "Pulsa espacio o toca para jugar",
+        "over": "Fin · {score}. Espacio o toca para reintentar",
+        "best": "Récord {score}"
+      }
     },
     "hero": {
       "eyebrow": "REDES SOCIALES, CON TU IA",
