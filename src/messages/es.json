@@ -4089,7 +4089,6 @@
       "ifItFailsAgain": "Si vuelve a fallar",
       "ifItFailsAgainBody": "Escríbenos y lo revisamos. La publicación y el error van incluidos en tu mensaje.",
       "supportSubject": "Publicación fallida en {platform}",
-      "supportBody": "Publicación: {postId}\nPlataforma: {platform}\nError: {error}\n\nLo que intentaba hacer:\n",
       "failure": {
         "reconnect": {
           "title": "{platform} necesita que vuelvas a conectar la cuenta",
@@ -4132,7 +4131,14 @@
       "dayOneShare": "El {pct}% llegó el primer día.",
       "spanNote": "Cubre {days} días: esta publicación no se leyó entre medias.",
       "noReading": "Sin lectura este día",
-      "retryQuota": "Has usado todas las publicaciones de este ciclo de facturación, así que esta no se ha reintentado."
+      "retryQuota": "Has usado todas las publicaciones de este ciclo de facturación, así que esta no se ha reintentado.",
+      "supportPlaceholder": "¿Qué intentabas hacer? (opcional)",
+      "supportSend": "Enviar",
+      "supportSending": "Enviando…",
+      "supportSent": "Enviado. Te responderemos por email.",
+      "supportFailed": "No se pudo enviar. Inténtalo de nuevo en un minuto.",
+      "supportReplyTo": "Te responderemos a {email}",
+      "supportDetails": "Publicación: {postId}\nPlataforma: {platform}\nEspacio de trabajo: {workspaceId}\nError: {error}"
     },
     "metrics": {
       "likes": "Me gusta",

@@ -6,7 +6,7 @@ import { reportClientFailure } from '@/lib/client-failure';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
-import { ChevronRight, Copy, ExternalLink, Film, LifeBuoy, Pencil, Play, Repeat2, Trash2, X } from 'lucide-react'
+import { ChevronRight, Copy, ExternalLink, Film, Pencil, Play, Repeat2, Trash2, X } from 'lucide-react'
 import {
   getPostPlatformAccounts,
   getPublishedUrl,
@@ -35,9 +35,8 @@ import { FailureBanner, primaryButtonClass, secondaryButtonClass } from './post-
 import { PerformanceBand } from './post-details/performance-band'
 import { ReachChart } from './post-details/reach-chart'
 import { Timeline, type TimelineEvent } from './post-details/timeline'
+import { SupportNote } from './post-details/support-note'
 
-/** Where "Contact support" goes until there is an in-app form. Same address the legal pages give. */
-const SUPPORT_EMAIL = 'iker.gonzalez@antwork.io'
 
 interface PostPreviewModalProps {
   post: ScheduledPost | null
@@ -434,11 +433,6 @@ export function PostPreviewModal({
     ...(computedStatus === 'published' && syncedStamp ? [{ key: 'synced', label: tDetails('timelineSynced'), meta: syncedStamp }] : []),
   ]
 
-  const supportHref = rawError
-    ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(tDetails('supportSubject', { platform: platformName }))}&body=${encodeURIComponent(
-        tDetails('supportBody', { postId: post.id, platform: platformName, error: rawError.errorMessage })
-      )}`
-    : null
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -681,11 +675,18 @@ export function PostPreviewModal({
                 <div className="flex flex-col gap-2.5">
                   <SectionLabel>{tDetails('ifItFailsAgain')}</SectionLabel>
                   <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{tDetails('ifItFailsAgainBody')}</p>
-                  {supportHref && (
-                    <a href={supportHref} className="self-start flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-ink underline underline-offset-2 hover:text-flame">
-                      <LifeBuoy className="w-3.5 h-3.5 text-flame" />
-                      {tDetails('contactSupport')}
-                    </a>
+                  {user?.email && (
+                    <SupportNote
+                      name={user.displayName || user.email.split('@')[0]}
+                      email={user.email}
+                      subject={tDetails('supportSubject', { platform: platformName })}
+                      details={tDetails('supportDetails', {
+                        postId: post.id,
+                        platform: platformName,
+                        workspaceId,
+                        error: rawError.errorMessage,
+                      })}
+                    />
                   )}
                 </div>
                 <div className="flex flex-col bg-band border border-rule rounded-[4px]">
