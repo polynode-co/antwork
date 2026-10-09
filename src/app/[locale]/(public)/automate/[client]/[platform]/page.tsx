@@ -174,6 +174,18 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const related = relatedLeaves(client, platform, l)
   const answerBody = leaf.answer.replace(/^(Yes|Sí)\.\s*/, '')
 
+  const videoOnly = isHeroConnectClient(client) && !!guide
+  const proof = (
+    <ChatProof
+      t={t}
+      client={client}
+      platform={platform}
+      platformName={p.displayName}
+      prompt={t.heroPrompt(platform, p.displayName)}
+      caption={sampleDraft}
+    />
+  )
+
   return (
     // Header and footer are not decoration here: this page shipped without
     // either, which left it outside the site's link graph entirely.
@@ -197,7 +209,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.heroEyebrow(c.name, p.displayName)}
         title={title}
         lede={leaf.subhead}
-        answers={t.answers(client)}
         fine={t.fine}
         mark={
           <div className="flex items-center gap-3">
@@ -218,18 +229,39 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
           hidePrimary: isHeroConnectClient(client),
         }}
-        install={isHeroConnectClient(client) ? <HeroConnect client={client} locale={l} surface="automate_leaf" /> : undefined}
+        // The setup sits beside the headline: it is the action, and everything
+        // it needs (dialog, name, URL, sign-in) fits in one card. The chat
+        // proof moves to the band below, where it shows what the connection
+        // gets you once it is made.
         aside={
-          <ChatProof
-            t={t}
-            client={client}
-            platform={platform}
-            platformName={p.displayName}
-            prompt={t.heroPrompt(platform, p.displayName)}
-            caption={sampleDraft}
-          />
+          isHeroConnectClient(client) ? (
+            <HeroConnect client={client} locale={l} surface="automate_leaf" />
+          ) : (
+            proof
+          )
         }
       />
+
+      {isHeroConnectClient(client) ? (
+        <Band2 eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name, p.displayName)} alt>
+          <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
+            <div className="w-full lg:w-[440px] shrink-0">{proof}</div>
+            <ol className="flex-1 flex flex-col gap-5">
+              {t.inChatPoints(c.name).map((point, i) => (
+                <li key={point.title} className="flex gap-3.5">
+                  <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[12px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{point.title}</span>
+                    <span className="font-sans text-[14.5px] leading-[22px] text-ink-soft">{point.body}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Band2>
+      ) : null}
 
       {/* The extractable answer. An AI Overview or a ChatGPT answer lifts a
           passage and reuses it away from the page, so it names every entity it
@@ -272,9 +304,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       <Band2
         id="connect"
         eyebrow={t.setupEyebrow}
-        title={t.setupTitle(c.name, p.displayName, cardSteps.length)}
-        sub={t.setupSub(client, c.name, clientAngle.prerequisite)}
+        title={videoOnly ? t.videoBandTitle(c.name, p.displayName) : t.setupTitle(c.name, p.displayName, cardSteps.length)}
+        sub={videoOnly ? undefined : t.setupSub(client, c.name, clientAngle.prerequisite)}
       >
+        {/* The hero card carries the steps for Claude and ChatGPT, so here
+            the cards would be a second copy; the video stays. */}
+        {videoOnly ? null : (
         <ol className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', cardSteps.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
           {cardSteps.map((step, i) => (
             <li
@@ -310,7 +345,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </li>
           ))}
         </ol>
-        {t.mobileTip(client) ? (
+        )}
+        {t.mobileTip(client) && !isHeroConnectClient(client) ? (
           <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
             <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
             <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
@@ -325,7 +361,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               poster={guide.poster}
               src={walkthroughVideoSrc(guide.file)}
               aria-label={guide.title}
-              className="w-full md:w-[320px] shrink-0 bg-ink border-[1.5px] border-ink rounded-[6px]"
+              className={cn('w-full shrink-0 bg-ink border-[1.5px] border-ink rounded-[6px]', videoOnly ? 'md:w-[560px]' : 'md:w-[320px]')}
               style={{ aspectRatio: guide.aspect ?? 16 / 9 }}
             >
               {guide.captions
@@ -335,7 +371,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 : null}
             </video>
             <div className="flex flex-col gap-1.5">
-              <span className="font-ibm-plex text-[18px] font-bold text-ink">{t.videoTitle(Math.round(guide.duration))}</span>
+              <span className="font-ibm-plex text-[18px] font-bold text-ink">
+                {videoOnly ? t.videoLength(Math.round(guide.duration)) : t.videoTitle(Math.round(guide.duration))}
+              </span>
               <span className="font-sans text-[14px] leading-[21px] text-ink-soft">{guide.note}</span>
             </div>
           </div>
@@ -877,11 +915,16 @@ const LABELS = {
       vertical: 'A chef plating pumpkin soup',
     },
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
-    answers: (client: string): string[] =>
-      client === 'chatgpt'
-        ? ['Yes, through an app', 'A few minutes to set up', 'Works on a free ChatGPT account', 'Nothing posts without your OK']
-        : ['Yes, through a connector', 'About two minutes to set up', 'Free Claude plan works', 'Nothing posts without your OK'],
     watchSetup: 'Watch the setup',
+    inChatEyebrow: 'In the chat',
+    inChatTitle: (c: string, p: string) => `What posting to ${p} from ${c} looks like`,
+    inChatPoints: (c: string) => [
+      { title: 'You ask in plain words', body: `Tell ${c} what to post and attach the photo or video. No template, no form.` },
+      { title: 'It reads your recent posts first', body: 'The draft follows the voice and length of what the account already posts.' },
+      { title: 'You see it before anything goes out', body: 'Edit it in the chat, then schedule or publish. Nothing posts until you say so.' },
+    ],
+    videoBandTitle: (c: string, p: string) => `Watch ${c} connect to ${p}`,
+    videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
     seeSetup: 'See the setup',
     shortQuestion: (c: string, p: string) => `Can ${c} post to ${p}?`,
     approvalFact: {
@@ -1038,11 +1081,16 @@ const LABELS = {
       vertical: 'Un cocinero emplatando crema de calabaza',
     },
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
-    answers: (client: string): string[] =>
-      client === 'chatgpt'
-        ? ['Sí, mediante una app', 'Se configura en unos minutos', 'Funciona con una cuenta gratuita de ChatGPT', 'Nada se publica sin tu OK']
-        : ['Sí, mediante un conector', 'Unos dos minutos de configuración', 'Funciona con el plan gratuito de Claude', 'Nada se publica sin tu OK'],
     watchSetup: 'Ver la configuración',
+    inChatEyebrow: 'En el chat',
+    inChatTitle: (c: string, p: string) => `Así se publica en ${p} desde ${c}`,
+    inChatPoints: (c: string) => [
+      { title: 'Lo pides con tus palabras', body: `Dile a ${c} qué publicar y adjunta la foto o el vídeo. Sin plantillas ni formularios.` },
+      { title: 'Primero lee tus publicaciones recientes', body: 'El borrador sigue la voz y la extensión de lo que la cuenta ya publica.' },
+      { title: 'Lo ves antes de que salga', body: 'Edítalo en el chat y luego prográmalo o publícalo. Nada se publica hasta que lo dices.' },
+    ],
+    videoBandTitle: (c: string, p: string) => `Mira cómo se conecta ${c} con ${p}`,
+    videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,
     seeSetup: 'Ver los pasos',
     shortQuestion: (c: string, p: string) => `¿Puede ${c} publicar en ${p}?`,
     approvalFact: {

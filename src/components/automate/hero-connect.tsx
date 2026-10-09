@@ -110,7 +110,7 @@ export function HeroConnect({
   ]
 
   return (
-    <div className="flex flex-col bg-paper border-[1.5px] border-ink rounded-[6px] overflow-hidden">
+    <div className="flex flex-col bg-paper border-[1.5px] border-ink rounded-[8px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-band border-b border-[#D8D3C9]">
         <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-ink">{t.head(3)}</span>
         <span className="font-mono text-[10px] tracking-[0.08em] uppercase text-ink-muted">{c.time}</span>

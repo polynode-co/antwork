@@ -142,6 +142,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
   const rawSteps = clientAngle.guideSteps ?? clientAngle.steps
   const steps = rawSteps.length > 4 ? mergeAfterUrlStep(rawSteps, t.mergedUrlTitle) : rawSteps
+  const videoOnly = isHeroConnectClient(client) && !!clientAngle.video
 
   const faq = [
     { question: t.faqLead(c.name), answer: t.faqLeadAnswer(c.name, platformList) },
@@ -173,7 +174,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         eyebrow={t.heroEyebrow(c.name, panels)}
         title={title}
         lede={t.subhead(client, c.name, platformList)}
-        answers={t.answers(client, c.installKind, platformCount)}
         fine={t.fine}
         mark={<Mark mark={clientMark} label={c.name} size="lg" />}
         cta={{
@@ -184,15 +184,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           secondary: { href: '#platforms', label: t.pickPlatform },
           hidePrimary: isHeroConnectClient(client),
         }}
-        install={
+        install={c.installKind === 'command' ? <InstallBlock facts={c} labels={t} /> : undefined}
+        // Claude and ChatGPT: the setup card beside the headline, and the chat
+        // proof in the band below. The terminal apps keep their command on the
+        // left and their terminal on the right.
+        aside={
           isHeroConnectClient(client) ? (
             <HeroConnect client={client} locale={l} surface="automate_hub" />
-          ) : c.installKind === 'command' ? (
-            <InstallBlock facts={c} labels={t} />
-          ) : undefined
-        }
-        aside={
-          isTerminalClient(client) ? (
+          ) : isTerminalClient(client) ? (
             <TerminalProof
               client={client}
               script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
@@ -204,6 +203,29 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           )
         }
       />
+
+      {isHeroConnectClient(client) ? (
+        <Band eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name)}>
+          <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
+            <div className="w-full lg:w-[440px] shrink-0">
+              <CampaignProof t={t} client={client} appName={c.name} />
+            </div>
+            <ol className="flex-1 flex flex-col gap-5">
+              {t.inChatPoints(c.name).map((point, i) => (
+                <li key={point.title} className="flex gap-3.5">
+                  <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[12px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{point.title}</span>
+                    <span className="font-sans text-[14.5px] leading-[22px] text-ink-soft">{point.body}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Band>
+      ) : null}
 
       {/* The extractable answer: names every platform and the protocol, so it
           survives being lifted into an AI answer away from the page. */}
@@ -269,11 +291,14 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       <Band
         id="connect"
         eyebrow={t.setupEyebrow}
-        title={t.setupTitle(c.name, steps.length)}
-        sub={t.setupSub(client, c.name, clientAngle.prerequisite)}
+        title={videoOnly ? t.videoBandTitle(c.name) : t.setupTitle(c.name, steps.length)}
+        sub={videoOnly ? undefined : t.setupSub(client, c.name, clientAngle.prerequisite)}
         alt
       >
         {!guide ? <InstallBlock facts={c} labels={t} /> : null}
+        {/* The hero card carries Claude's and ChatGPT's steps; here they would
+            be a second copy, so only the video stays. */}
+        {videoOnly ? null : (
         <ol className={cn('grid grid-cols-1 md:grid-cols-2 gap-4', steps.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
           {steps.map((step, i) => (
             <li key={step.title} className="flex flex-col gap-3 p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
@@ -300,7 +325,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </li>
           ))}
         </ol>
-        {t.mobileTip(client) ? (
+        )}
+        {t.mobileTip(client) && !videoOnly ? (
           <div className="flex items-start gap-3 px-[18px] py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
             <Smartphone aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
             <p className="font-sans text-[14px] leading-[21px] text-ink">{t.mobileTip(client)}</p>
@@ -315,7 +341,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               poster={clientAngle.video.poster}
               src={walkthroughVideoSrc(clientAngle.video.file)}
               aria-label={clientAngle.video.title}
-              className="w-full md:w-[320px] shrink-0 bg-ink border-[1.5px] border-ink rounded-[6px]"
+              className={cn('w-full shrink-0 bg-ink border-[1.5px] border-ink rounded-[6px]', videoOnly ? 'md:w-[560px]' : 'md:w-[320px]')}
               style={{ aspectRatio: clientAngle.video.aspect ?? 16 / 9 }}
             >
               {clientAngle.video.captions
@@ -326,7 +352,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             </video>
             <div className="flex flex-col gap-1.5">
               <span className="font-ibm-plex text-[18px] font-bold text-ink">
-                {t.videoTitle(Math.round(clientAngle.video.duration))}
+                {videoOnly
+                  ? t.videoLength(Math.round(clientAngle.video.duration))
+                  : t.videoTitle(Math.round(clientAngle.video.duration))}
               </span>
               <span className="font-sans text-[14px] leading-[21px] text-ink-soft">{clientAngle.video.note}</span>
             </div>
@@ -773,24 +801,6 @@ const LABELS = {
       client === 'claude-desktop' || client === 'chatgpt'
         ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and nothing goes out until you approve it.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
-    answers: (client: string, kind: InstallKind, n: number): string[] => [
-      `${n} platforms, one connector`,
-      client === 'claude-desktop'
-        ? 'About two minutes to set up'
-        : client === 'chatgpt'
-          ? 'A few minutes to set up'
-          : kind === 'command'
-            ? 'One command to add'
-            : kind === 'deeplink'
-              ? 'One click to add'
-              : 'One config snippet',
-      client === 'claude-desktop'
-        ? 'Free Claude plan works'
-        : client === 'chatgpt'
-          ? 'Works on a free ChatGPT account'
-          : 'No API key, OAuth in the browser',
-      'Nothing posts without your OK',
-    ],
     fine: 'Free for 2 social accounts. No card, no API key.',
     connect: (c: string) => `Connect ${c}`,
     pickPlatform: 'Pick your platform',
@@ -839,6 +849,15 @@ const LABELS = {
         .join(' '),
     stepLabel: (i: number, n: number) => `Step ${i} of ${n}`,
     mergedUrlTitle: 'Paste the URL and authorize',
+    inChatEyebrow: 'In the chat',
+    inChatTitle: (c: string) => `What running social media from ${c} looks like`,
+    inChatPoints: (c: string) => [
+      { title: 'One ask, a post per account', body: `Tell ${c} the idea once. It writes a version for each account you name, in that account's style.` },
+      { title: 'It reads your recent posts first', body: 'Each draft follows the voice and length of what that account already posts.' },
+      { title: 'You review, then it schedules', body: 'Check each post in the chat, edit what you want, then schedule them together. Nothing goes out until you say so.' },
+    ],
+    videoBandTitle: (c: string) => `Watch ${c} connect to Antwork`,
+    videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
     yourAccounts: 'your accounts',
     copy: 'Copy',
     copied: 'Copied',
@@ -973,24 +992,6 @@ const LABELS = {
       client === 'claude-desktop' || client === 'chatgpt'
         ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y nada sale hasta que la apruebas.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
-    answers: (client: string, kind: InstallKind, n: number): string[] => [
-      `${n} plataformas, un conector`,
-      client === 'claude-desktop'
-        ? 'Unos dos minutos de configuración'
-        : client === 'chatgpt'
-          ? 'Se configura en unos minutos'
-          : kind === 'command'
-            ? 'Un comando para añadirlo'
-            : kind === 'deeplink'
-              ? 'Un clic para añadirlo'
-              : 'Un fragmento de configuración',
-      client === 'claude-desktop'
-        ? 'Funciona con el plan gratuito de Claude'
-        : client === 'chatgpt'
-          ? 'Funciona con una cuenta gratuita de ChatGPT'
-          : 'Sin clave de API, OAuth en el navegador',
-      'Nada se publica sin tu OK',
-    ],
     fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
     connect: (c: string) => `Conecta ${c}`,
     pickPlatform: 'Elige tu plataforma',
@@ -1039,6 +1040,15 @@ const LABELS = {
         .join(' '),
     stepLabel: (i: number, n: number) => `Paso ${i} de ${n}`,
     mergedUrlTitle: 'Pega la URL y autoriza',
+    inChatEyebrow: 'En el chat',
+    inChatTitle: (c: string) => `Así se gestionan tus redes desde ${c}`,
+    inChatPoints: (c: string) => [
+      { title: 'Una petición, una publicación por cuenta', body: `Cuéntale la idea a ${c} una vez. Escribe una versión para cada cuenta que nombres, con el estilo de esa cuenta.` },
+      { title: 'Primero lee tus publicaciones recientes', body: 'Cada borrador sigue la voz y la extensión de lo que esa cuenta ya publica.' },
+      { title: 'Lo revisas y luego lo programa', body: 'Revisa cada publicación en el chat, edita lo que quieras y prográmalas juntas. Nada sale hasta que lo dices.' },
+    ],
+    videoBandTitle: (c: string) => `Mira cómo se conecta ${c} con Antwork`,
+    videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,
     yourAccounts: 'tus cuentas',
     copy: 'Copiar',
     copied: 'Copiado',
