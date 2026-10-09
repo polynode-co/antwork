@@ -180,7 +180,7 @@ export function AntyRunner() {
           act()
         }
       }}
-      className="group relative h-[60px] md:h-[72px] border-b-[1.5px] border-ink cursor-pointer select-none outline-none focus-visible:bg-paper/60 touch-manipulation"
+      className="group relative h-[60px] md:h-[72px] border-b-[1.5px] border-ink cursor-pointer select-none outline-none touch-manipulation"
     >
       <div ref={antyRef} className="absolute bottom-0 left-10 md:left-[120px] will-change-transform">
         <Anty
