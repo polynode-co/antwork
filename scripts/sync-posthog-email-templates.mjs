@@ -38,7 +38,8 @@ const ARTIFACT = join(repoRoot, 'config/posthog/email-templates.json')
 
 const HOST = process.env.POSTHOG_HOST || 'https://eu.posthog.com'
 const PROJECT = process.env.POSTHOG_PROJECT_ID
-const KEY = process.env.POSTHOG_PERSONAL_API_KEY
+// The prd deploy passes the source-map key, which also carries the hog_flow scopes.
+const KEY = process.env.POSTHOG_PERSONAL_API_KEY || process.env.POSTHOG_CLI_API_KEY
 const apply = process.argv.includes('--apply')
 
 if (!KEY) {

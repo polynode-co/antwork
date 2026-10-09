@@ -17,8 +17,8 @@ export const dynamic = 'force-dynamic';
  *
  * Each mismatch is a `lifecycle_email_drift` warning, which
  * `google_logging_metric.lifecycle_email_drift` counts and an alert policy
- * emails on. A missing key is a skip, not a failure: the key is only mounted
- * once `posthog_email_sync_enabled` is on (see terraform/app/run.tf).
+ * emails on. A missing key (any env but prd) is a skip, not a failure. The
+ * key is the source-map one, which also carries `hog_flow:read`.
  */
 export async function GET() {
   try {
