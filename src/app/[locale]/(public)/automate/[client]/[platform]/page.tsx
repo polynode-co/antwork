@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
+import { InChatBand } from '@/components/automate/in-chat-points'
 import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
 import {
   automationSlug,
@@ -253,22 +254,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       {isHeroConnectClient(client) ? (
         <Band2 eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name, p.displayName)} alt>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
-            <div className="w-full lg:w-[440px] shrink-0">{proof}</div>
-            <ol className="flex-1 flex flex-col gap-5">
-              {t.inChatPoints(c.name).map((point, i) => (
-                <li key={point.title} className="flex gap-3.5">
-                  <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[12px] font-bold text-white">
-                    {i + 1}
-                  </span>
-                  <span className="flex flex-col gap-1">
-                    <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{point.title}</span>
-                    <span className="font-sans text-[14.5px] leading-[22px] text-ink-soft">{point.body}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <InChatBand
+            proof={proof}
+            tryLabel={t.tryLabel}
+            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts)}
+          />
         </Band2>
       ) : null}
 
@@ -927,10 +917,28 @@ const LABELS = {
     watchSetup: 'Watch the setup',
     inChatEyebrow: 'In the chat',
     inChatTitle: (c: string, p: string) => `What posting to ${p} from ${c} looks like`,
-    inChatPoints: (c: string) => [
-      { title: 'You ask in plain words', body: `Tell ${c} what to post and attach the photo or video. No template, no form.` },
-      { title: 'It reads your recent posts first', body: 'The draft follows the voice and length of what the account already posts.' },
-      { title: 'You see it before anything goes out', body: 'Edit it in the chat, then schedule or publish. Nothing posts until you say so.' },
+    tryLabel: 'Try',
+    inChatPoints: (c: string, p: string, posts: string) => [
+      {
+        title: 'Say what it is for, attach the media',
+        body: `If you have more than one ${p} account, name the one it is for, and attach the photo or video in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
+        example: `Post this to our ${p} account, with the photo I attached.`,
+      },
+      {
+        title: `${c} reads your recent posts first`,
+        body: 'Before writing, it reads the last 15 posts on that account and how each one performed, so the draft matches your tone, length and hashtag habits. Change it in plain words: shorter, warmer, no hashtags.',
+        example: 'Make it shorter and drop the hashtags.',
+      },
+      {
+        title: 'You choose when it goes out',
+        body: "Say publish now, or give a day and time. Scheduled posts sit in Antwork's calendar, where you can move or cancel them from the chat or the web app.",
+        example: 'Schedule it for Thursday at 6pm.',
+      },
+      {
+        title: 'Ask how it did',
+        body: `Antwork pulls each post's numbers from ${p} every few hours, so ${c} can tell you what worked and what to post next.`,
+        example: 'How did that post do compared with my last five?',
+      },
     ],
     videoBandTitle: (c: string, p: string) => `Watch ${c} connect to ${p}`,
     videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
@@ -1094,10 +1102,28 @@ const LABELS = {
     watchSetup: 'Ver la configuración',
     inChatEyebrow: 'En el chat',
     inChatTitle: (c: string, p: string) => `Así se publica en ${p} desde ${c}`,
-    inChatPoints: (c: string) => [
-      { title: 'Lo pides con tus palabras', body: `Dile a ${c} qué publicar y adjunta la foto o el vídeo. Sin plantillas ni formularios.` },
-      { title: 'Primero lee tus publicaciones recientes', body: 'El borrador sigue la voz y la extensión de lo que la cuenta ya publica.' },
-      { title: 'Lo ves antes de que salga', body: 'Edítalo en el chat y luego prográmalo o publícalo. Nada se publica hasta que lo dices.' },
+    tryLabel: 'Prueba',
+    inChatPoints: (c: string, p: string, posts: string) => [
+      {
+        title: 'Di para qué cuenta es y adjunta el contenido',
+        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta la foto o el vídeo en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
+        example: `Publica esto en nuestra cuenta de ${p}, con la foto que he adjuntado.`,
+      },
+      {
+        title: `${c} lee primero tus publicaciones recientes`,
+        body: 'Antes de escribir, lee las últimas 15 publicaciones de esa cuenta y cómo funcionó cada una, así que el borrador sigue tu tono, tu extensión y tu uso de hashtags. Cámbialo con tus palabras: más corto, más cercano, sin hashtags.',
+        example: 'Hazlo más corto y quita los hashtags.',
+      },
+      {
+        title: 'Tú decides cuándo sale',
+        body: 'Di publícalo ya, o da un día y una hora. Las publicaciones programadas quedan en el calendario de Antwork, donde puedes moverlas o cancelarlas desde el chat o la aplicación web.',
+        example: 'Prográmalo para el jueves a las 18:00.',
+      },
+      {
+        title: 'Pregunta cómo fue',
+        body: `Antwork trae los números de cada publicación desde ${p} cada pocas horas, así que ${c} puede decirte qué funcionó y qué publicar después.`,
+        example: '¿Qué tal funcionó comparado con mis últimas cinco?',
+      },
     ],
     videoBandTitle: (c: string, p: string) => `Mira cómo se conecta ${c} con ${p}`,
     videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,

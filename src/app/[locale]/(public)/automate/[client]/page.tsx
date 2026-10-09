@@ -28,6 +28,7 @@ import { AutomateHero, ContextBar, GUTTER, InstallBlock, Mark } from '@/componen
 import { CopyButton } from '@/components/docs/copy-button'
 import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
+import { InChatBand } from '@/components/automate/in-chat-points'
 import { ConnectClaudeCta } from '@/components/automate/connect-claude-cta'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
@@ -214,24 +215,11 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
       {isHeroConnectClient(client) ? (
         <Band eyebrow={t.inChatEyebrow} title={t.inChatTitle(c.name)}>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-14">
-            <div className="w-full lg:w-[440px] shrink-0">
-              <CampaignProof t={t} client={client} appName={c.name} />
-            </div>
-            <ol className="flex-1 flex flex-col gap-5">
-              {t.inChatPoints(c.name).map((point, i) => (
-                <li key={point.title} className="flex gap-3.5">
-                  <span className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full bg-ink font-mono text-[12px] font-bold text-white">
-                    {i + 1}
-                  </span>
-                  <span className="flex flex-col gap-1">
-                    <span className="font-ibm-plex text-[18px] font-bold leading-snug text-ink">{point.title}</span>
-                    <span className="font-sans text-[14.5px] leading-[22px] text-ink-soft">{point.body}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <InChatBand
+            proof={<CampaignProof t={t} client={client} appName={c.name} />}
+            tryLabel={t.tryLabel}
+            points={t.inChatPoints(c.name)}
+          />
         </Band>
       ) : null}
 
@@ -859,10 +847,28 @@ const LABELS = {
     mergedUrlTitle: 'Paste the URL and authorize',
     inChatEyebrow: 'In the chat',
     inChatTitle: (c: string) => `What running social media from ${c} looks like`,
+    tryLabel: 'Try',
     inChatPoints: (c: string) => [
-      { title: 'One ask, a post per account', body: `Tell ${c} the idea once. It writes a version for each account you name, in that account's style.` },
-      { title: 'It reads your recent posts first', body: 'Each draft follows the voice and length of what that account already posts.' },
-      { title: 'You review, then it schedules', body: 'Check each post in the chat, edit what you want, then schedule them together. Nothing goes out until you say so.' },
+      {
+        title: 'One message, a post per account',
+        body: `Name the accounts once. ${c} writes a separate version for each, in that platform's format and that account's voice, never one text pasted everywhere.`,
+        example: 'Announce our new opening hours on Instagram, LinkedIn and X.',
+      },
+      {
+        title: 'It reads each account first',
+        body: 'For every account it reads the last 15 posts and how they performed, so your LinkedIn draft sounds like your LinkedIn and your X draft like your X.',
+        example: 'Rewrite the X one so it sounds more like my last posts there.',
+      },
+      {
+        title: 'Review each, schedule together',
+        body: "Check every draft in the chat, change any of them in plain words, then schedule them for one time or several. They land in Antwork's calendar, where you can move or cancel them.",
+        example: 'Make the LinkedIn one longer, then schedule all three for Thursday at 6pm.',
+      },
+      {
+        title: 'See what worked, per account',
+        body: 'Each post\'s numbers come back from its platform every few hours, so you can compare accounts and ask what to post more of.',
+        example: 'Which of the three did best, and why?',
+      },
     ],
     videoBandTitle: (c: string) => `Watch ${c} connect to Antwork`,
     videoLength: (sec: number) => `The whole setup, in ${sec} seconds`,
@@ -1051,10 +1057,28 @@ const LABELS = {
     mergedUrlTitle: 'Pega la URL y autoriza',
     inChatEyebrow: 'En el chat',
     inChatTitle: (c: string) => `Así se gestionan tus redes desde ${c}`,
+    tryLabel: 'Prueba',
     inChatPoints: (c: string) => [
-      { title: 'Una petición, una publicación por cuenta', body: `Cuéntale la idea a ${c} una vez. Escribe una versión para cada cuenta que nombres, con el estilo de esa cuenta.` },
-      { title: 'Primero lee tus publicaciones recientes', body: 'Cada borrador sigue la voz y la extensión de lo que esa cuenta ya publica.' },
-      { title: 'Lo revisas y luego lo programa', body: 'Revisa cada publicación en el chat, edita lo que quieras y prográmalas juntas. Nada sale hasta que lo dices.' },
+      {
+        title: 'Un mensaje, una publicación por cuenta',
+        body: `Nombra las cuentas una vez. ${c} escribe una versión distinta para cada una, con el formato de esa plataforma y la voz de esa cuenta, nunca el mismo texto pegado en todas.`,
+        example: 'Anuncia nuestro nuevo horario en Instagram, LinkedIn y X.',
+      },
+      {
+        title: 'Primero lee cada cuenta',
+        body: 'De cada cuenta lee las últimas 15 publicaciones y cómo funcionaron, así que tu borrador de LinkedIn suena a tu LinkedIn y el de X a tu X.',
+        example: 'Reescribe la de X para que suene más a mis últimas publicaciones allí.',
+      },
+      {
+        title: 'Revisa cada una, prográmalas juntas',
+        body: 'Revisa cada borrador en el chat, cambia lo que quieras con tus palabras y prográmalos a una misma hora o a varias. Quedan en el calendario de Antwork, donde puedes moverlos o cancelarlos.',
+        example: 'Alarga la de LinkedIn y luego programa las tres para el jueves a las 18:00.',
+      },
+      {
+        title: 'Mira qué funcionó en cada cuenta',
+        body: 'Los números de cada publicación llegan desde su plataforma cada pocas horas, así que puedes comparar cuentas y preguntar de qué publicar más.',
+        example: '¿Cuál de las tres funcionó mejor, y por qué?',
+      },
     ],
     videoBandTitle: (c: string) => `Mira cómo se conecta ${c} con Antwork`,
     videoLength: (sec: number) => `Toda la configuración, en ${sec} segundos`,
