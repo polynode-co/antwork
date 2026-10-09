@@ -297,6 +297,8 @@ describe('/automate link graph', () => {
           // The line under the H1 is about this pair, not shared platform trivia.
           expect(entry[l].subhead.length).toBeGreaterThan(60)
           expect(entry[l].subhead).not.toBe(PLATFORM_ANGLE[platform][l].lede)
+          // The two facts beside the short answer.
+          expect(PLATFORM_ANGLE[platform][l].keyFacts?.length).toBe(2)
         }
       }
     })

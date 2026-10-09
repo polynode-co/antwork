@@ -429,6 +429,13 @@ export interface PlatformAngle {
    * between connectors, and the boundary just told them what this one won't do.
    */
   compareLink?: { label: string; href: string }
+  /**
+   * The two facts beside a leaf's short answer: who you can post as, and what
+   * a post can carry. The objections a reader brings to "can <client> post to
+   * <platform>", answered before they scroll. Present for every platform that
+   * has a leaf page (`automation-linking.test.ts`).
+   */
+  keyFacts?: { title: string; body: string }[]
 }
 
 /**
@@ -987,6 +994,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Three thousand characters is roughly 500 words, and LinkedIn is the one place where using them is not a mistake. The agent drafts to the length the format rewards instead of trimming everything to a hook.',
         },
       ],
+      keyFacts: [
+        { title: 'Your profile or a Company Page', body: 'Post as yourself, or as a Page you administer.' },
+        { title: 'LinkedIn\'s official API', body: 'On scopes you approve on LinkedIn\'s own consent screen. No browser automation.' },
+      ],
       prompts: [
         'Draft a LinkedIn post about what we shipped this week, in my voice, and show me before it goes out.',
         'Turn this PDF into a LinkedIn carousel post and schedule it for Tuesday morning.',
@@ -1018,6 +1029,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'Tres mil caracteres son unas 500 palabras, y LinkedIn es el único sitio donde usarlas no es un error. El agente redacta a la longitud que el formato premia en vez de recortarlo todo a un gancho.',
         },
       ],
+      keyFacts: [
+        { title: 'Tu perfil o una Página de empresa', body: 'Publica como tú o como una Página que administras.' },
+        { title: 'La API oficial de LinkedIn', body: 'Con los permisos que apruebas en la propia pantalla de LinkedIn. Sin automatizar el navegador.' },
+      ],
       prompts: [
         'Redacta un post de LinkedIn sobre lo que lanzamos esta semana, con mi voz, y enséñamelo antes de publicarlo.',
         'Convierte este PDF en un carrusel de LinkedIn y prográmalo para el martes por la mañana.',
@@ -1047,6 +1062,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'X accepts a document post up to 100 MB. Unlike LinkedIn it cannot ride alongside images, so a document here is the whole post or none of it.',
         },
       ],
+      keyFacts: [
+        { title: 'Your own X account', body: 'Posts go out as you, through X\'s official API.' },
+        { title: 'Text, images or video', body: 'Each post is fitted to X\'s character limit before it goes.' },
+      ],
       prompts: [
         'Draft an X (Twitter) post about what we shipped this week and keep it inside the limit once the link is counted.',
         'Turn the opening of this blog post into something for X, in my voice, no hashtags.',
@@ -1073,6 +1092,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           title: 'Acepta un PDF, pero solo',
           body: 'X admite publicaciones de documento de hasta 100 MB. A diferencia de LinkedIn, no puede ir junto a imágenes, así que aquí un documento es toda la publicación o nada.',
         },
+      ],
+      keyFacts: [
+        { title: 'Tu propia cuenta de X', body: 'Las publicaciones salen como tú, por la API oficial de X.' },
+        { title: 'Texto, imágenes o vídeo', body: 'Cada publicación se ajusta al límite de caracteres de X antes de salir.' },
       ],
       prompts: [
         'Redacta un post de X (Twitter) sobre lo que lanzamos esta semana y que quepa en el límite una vez contado el enlace.',
@@ -1103,6 +1126,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'A post can carry ten images. It cannot carry images and a video at once, so a mixed batch becomes two posts and the agent tells you which is which.',
         },
       ],
+      keyFacts: [
+        { title: 'Facebook Pages only', body: 'Meta lets apps post to Pages you manage, not to personal profiles.' },
+        { title: 'Text, images or a video', body: 'A post carries images or a video, not both at once.' },
+      ],
       prompts: [
         'Write a Facebook post about this announcement, long form, in my voice.',
         'Take these six product photos and put them in one Facebook post scheduled for Thursday.',
@@ -1129,6 +1156,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           title: 'Diez imágenes, o un vídeo',
           body: 'Una publicación puede llevar diez imágenes. No puede llevar imágenes y un vídeo a la vez, así que un lote mixto se convierte en dos publicaciones y el agente te dice cuál es cuál.',
         },
+      ],
+      keyFacts: [
+        { title: 'Solo Páginas de Facebook', body: 'Meta deja que las apps publiquen en Páginas que gestionas, no en perfiles personales.' },
+        { title: 'Texto, imágenes o un vídeo', body: 'Una publicación lleva imágenes o un vídeo, no las dos cosas a la vez.' },
       ],
       prompts: [
         'Escribe un post de Facebook sobre este anuncio, en formato largo y con mi voz.',
@@ -1161,6 +1192,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
       prerequisite:
         'Instagram needs a professional account (Business or Creator). Personal accounts cannot connect, but switching is free: in the Instagram app, Settings, then Account type and tools, then Switch to professional account, then Creator.',
+      keyFacts: [
+        { title: 'Business or Creator account', body: 'Instagram lets apps publish only to professional accounts. Switching is free.' },
+        { title: 'Posts, carousels and Reels', body: 'Photos and video, mixed in one carousel if you like.' },
+      ],
       prompts: [
         'Draft an Instagram caption for this photo in my voice, with three hashtags at the end.',
         'Turn this carousel of five images into an Instagram post and schedule it for Saturday.',
@@ -1190,6 +1225,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
       prerequisite:
         'Instagram necesita una cuenta profesional (empresa o creador). Las cuentas personales no pueden conectarse, pero cambiar es gratis: en la app de Instagram, Configuración, luego Tipo de cuenta y herramientas, luego Cambiar a cuenta profesional, luego Creador.',
+      keyFacts: [
+        { title: 'Cuenta de Empresa o Creador', body: 'Instagram solo deja publicar a apps en cuentas profesionales. Cambiar es gratis.' },
+        { title: 'Posts, carruseles y Reels', body: 'Fotos y vídeo, mezclados en un mismo carrusel si quieres.' },
+      ],
       prompts: [
         'Redacta un pie de foto de Instagram para esta imagen con mi voz y tres hashtags al final.',
         'Convierte este carrusel de cinco imágenes en una publicación de Instagram y prográmala para el sábado.',
@@ -1275,6 +1314,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'The caption runs to 2,200 characters, the same as Instagram. Most captions stay short, which is most of the reason a written hook does well here.',
         },
       ],
+      keyFacts: [
+        { title: 'Video posts', body: 'One video per post. Claude or ChatGPT writes the caption and hook.' },
+        { title: 'Public, through Direct Post', body: 'You choose who can see each post, as TikTok requires.' },
+      ],
       prompts: [
         'Write a TikTok caption for this video in my voice, with a hook in the first line.',
         'Schedule this TikTok for Friday evening and tell me why that slot.',
@@ -1301,6 +1344,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           title: 'Más pie del que parece',
           body: 'El pie llega a 2.200 caracteres, igual que Instagram. Casi nadie lo usa, que es buena parte de por qué aquí funciona un gancho escrito.',
         },
+      ],
+      keyFacts: [
+        { title: 'Publicaciones de vídeo', body: 'Un vídeo por publicación. El asistente escribe el texto y el gancho.' },
+        { title: 'En público, con Direct Post', body: 'Tú eliges quién ve cada publicación, como exige TikTok.' },
       ],
       prompts: [
         'Escribe un pie de TikTok para este vídeo con mi voz y un gancho en la primera línea.',

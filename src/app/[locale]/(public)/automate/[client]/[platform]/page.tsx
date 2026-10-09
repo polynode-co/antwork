@@ -25,7 +25,8 @@ import {
 import { cn } from '@/lib/utils'
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { Link } from '@/i18n/routing'
-import { Check, Info } from 'lucide-react'
+import { Check, Info, Smartphone } from 'lucide-react'
+import { CopyButton } from '@/components/docs/copy-button'
 import {
   automationSlug,
   clientFromSlug,
@@ -149,7 +150,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const guide = clientAngle.video?.chapters && clientAngle.guideSteps ? clientAngle.video : null
 
   const sampleDraft = t.sampleDraft(p.displayName)
-  const sectionIds = sectionIdsFor(clientAngle.rendersPanels)
   const clientMark = getClientMark(client)
   const platformMark = getPlatformMark(platform)
 
@@ -169,11 +169,13 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         ]}
       />
 
-      {/* Hero. Asymmetric on purpose: the headline carries the query this page
-          exists to answer, and the install line sits beside it rather than
-          below, because "one command" is the whole pitch. */}
+      {/* Hero. The H1 is the query, the subhead what the connection gets
+          you, the pills the yes/no answers a searcher arrives with, and the
+          right-hand side the proof: what the post actually looks like in the
+          chat. Built from the 2026-10-09 design ("Page - Automate (Claude ×
+          Instagram) v2" in antwork.pen). */}
       <AutomateHero
-        eyebrow={t.eyebrow}
+        eyebrow={t.heroEyebrow(c.name, p.displayName)}
         title={
           <>
             {leaf.h1[0]} <span className="text-flame">{leaf.h1[1]}</span>
@@ -181,9 +183,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </>
         }
         lede={leaf.subhead}
-        /* The intersection, drawn. This page exists because two things meet
-           on it, and until now the only thing saying so was a mono line of
-           slugs. */
+        answers={t.answers(client)}
         mark={
           <div className="flex items-center gap-3">
             <Mark mark={clientMark} label={c.name} size="lg" />
@@ -193,69 +193,66 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             <Mark mark={platformMark} label={p.displayName} size="lg" />
           </div>
         }
-        /* One action, and it names both sides. Two buttons here asked the
-           reader to choose between signing up and scrolling, which is not a
-           choice they arrived wanting to make — and "Connect your AI" restated
-           the category when the H1 directly above had already named the pair. */
-        cta={{ href: '/login', label: t.ctaButton(c.name, p.displayName) }}
+        cta={{
+          href: '/login',
+          label: t.ctaButton(c.name, p.displayName),
+          secondary: { href: '#connect', label: guide ? t.watchSetup : t.seeSetup },
+        }}
         aside={
-          <div className="flex flex-col gap-4">
+          clientAngle.rendersPanels ? (
+            <PostCardStill
+              t={t}
+              platformName={p.displayName}
+              textLimit={p.textLimit}
+              sampleDraft={sampleDraft}
+              isEs={isEs}
+            />
+          ) : (
             <InstallBlock facts={c} labels={t} />
-            <p className="font-sans text-[14px] leading-[23px] text-ink-soft">{clientAngle.lede}</p>
-            {/* The gates, client side then platform side, where there are
-                any. Cheaper to read here than to discover after following four
-                setup steps. */}
-            {[clientAngle.prerequisite, platformAngle.prerequisite]
-              .filter(Boolean)
-              .map((prerequisite) => (
-                <div
-                  key={prerequisite}
-                  className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]"
-                >
-                  <Info
-                    aria-hidden="true"
-                    className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame"
-                    strokeWidth={2}
-                  />
-                  <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">
-                    {prerequisite}
-                  </p>
-                </div>
-              ))}
-          </div>
+          )
         }
       />
 
-      {/* The extractable answer, and the first prose after the H1 on purpose.
-          An AI Overview lifts a passage and reuses it away from the page; a
-          passage that needs the surrounding sections to make sense cannot be
-          lifted, so this one repeats every entity it depends on by name and
-          carries no pronoun pointing outside itself. The boundary line under
-          it is not hedging — the sources currently cited for this query are
-          outreach and analytics products, and being summarised as one of those
-          would win a citation this product then fails. */}
-      <section className={cn(GUTTER, 'pt-9 md:pt-11')}>
-        <div className="max-w-[760px] flex flex-col gap-3.5 p-6 md:p-7 bg-band border border-rule border-l-[3px] border-l-flame rounded-[4px]">
-          <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-            {t.shortAnswer}
-          </span>
-          <p className="font-sans text-[16.5px] leading-[28px] text-ink">{leaf.answer}</p>
-          <p className="font-sans text-[14px] leading-[24px] text-ink-soft mt-1 pt-3.5 border-t border-rule">
-            {leaf.boundary}
-          </p>
-          {platformAngle.compareLink ? (
-            <Link
-              href={platformAngle.compareLink.href}
-              className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
-            >
-              {platformAngle.compareLink.label}
-            </Link>
-          ) : null}
-          {/* Visible, not only in the JSON-LD: a setup guide is only worth
-              following if it is current, and the reader cannot see a meta tag. */}
-          <span className="font-mono text-[10.5px] text-ink-muted">
-            {t.updated(formatUpdated(leaf.updated, l))}
-          </span>
+      {/* The extractable answer, and the first prose after the hero on
+          purpose. An AI Overview or a ChatGPT answer lifts a passage and reuses
+          it away from the page, so this one repeats every entity it depends on
+          by name and carries no pronoun pointing outside itself. The facts
+          beside it answer the objections that come with the query. */}
+      <section className={cn(GUTTER, 'pt-10 md:pt-12')}>
+        <div className="flex flex-col lg:flex-row gap-7 lg:gap-10 p-6 md:p-8 bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_4px_0_0_theme(colors.lift)]">
+          <div className="flex-1 min-w-0 flex flex-col gap-3">
+            <span className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
+              {t.shortAnswer}
+            </span>
+            <h2 className="font-ibm-plex text-[22px] md:text-[24px] font-bold leading-tight text-ink">
+              {t.shortQuestion(c.name, p.displayName)}
+            </h2>
+            <p className="font-sans text-[16px] leading-[27px] text-ink-soft">{leaf.answer}</p>
+            {platformAngle.compareLink ? (
+              <Link
+                href={platformAngle.compareLink.href}
+                className="font-sans text-[14px] leading-[22px] text-ink underline decoration-flame underline-offset-4 hover:text-flame transition-colors"
+              >
+                {platformAngle.compareLink.label}
+              </Link>
+            ) : null}
+            {/* Visible, not only in the JSON-LD: a setup guide is only worth
+                following if it is current, and the reader cannot see a meta tag. */}
+            <span className="font-mono text-[10.5px] text-ink-muted">
+              {t.updated(formatUpdated(leaf.updated, l))}
+            </span>
+          </div>
+          <ul className="lg:w-[340px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
+            {[...(platformAngle.keyFacts ?? []), t.approvalFact].map((fact) => (
+              <li key={fact.title} className="flex gap-3">
+                <Check aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-flame" strokeWidth={2.5} />
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-sans text-[14.5px] font-semibold text-ink">{fact.title}</span>
+                  <span className="font-sans text-[13.5px] leading-[21px] text-ink-soft">{fact.body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -274,7 +271,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </span>
           <span className="h-px bg-rule" />
           <nav className="flex flex-col gap-px">
-            {sectionIds.map((id, i) => (
+            {SECTION_IDS.map((id, i) => (
               <a
                 key={id}
                 href={`#${id}`}
@@ -291,12 +288,24 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           </nav>
         </aside>
 
-        <div className="flex flex-col gap-12 md:gap-14">
-          {/* Setup. A client with a recorded walkthrough gets the steps and
-              the video as one guide, the same one its hub carries: the list
-              follows playback and the player stays pinned. */}
+        <div className="flex flex-col gap-12 md:gap-16">
+          {/* Setup. The "how" intent, so it comes first. A client with a
+              recorded walkthrough gets the steps and the video as one guide:
+              the list follows playback and the player stays pinned. The gates
+              sit above it, cheaper to read here than to discover after step 3. */}
           <section id="connect" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.quickStart} />
+            <SectionHead title={t.setupTitle(c.name, p.displayName)} />
+            {[clientAngle.prerequisite, platformAngle.prerequisite]
+              .filter(Boolean)
+              .map((prerequisite) => (
+                <div
+                  key={prerequisite}
+                  className="flex items-start gap-[11px] px-4 py-3.5 bg-flame-tint border-l-[3px] border-flame rounded-[4px]"
+                >
+                  <Info aria-hidden="true" className="w-[15px] h-[15px] shrink-0 mt-[3px] text-flame" strokeWidth={2} />
+                  <p className="font-sans text-[13.5px] leading-[22px] text-ink-soft">{prerequisite}</p>
+                </div>
+              ))}
             {guide?.chapters && clientAngle.guideSteps ? (
               <SyncedStepsGuide
                 video={{ ...guide, chapters: guide.chapters.map((ch) => ch.start) }}
@@ -307,167 +316,152 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 labels={GUIDE_LABELS[l]}
               />
             ) : (
-              <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                {clientAngle.steps.map((step, i) => (
-                  <li
-                    key={step.title}
-                    className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
-                  >
-                    <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
-                    <span className="font-sans text-[14px] leading-[23px] text-ink-soft">
-                      {step.body}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <InstallBlock facts={c} labels={t} />
+                <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  {clientAngle.steps.map((step, i) => (
+                    <li key={step.title} className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]">
+                      <span className="font-mono text-[11px] font-semibold tracking-[0.11em] text-flame">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span className="font-sans text-[15px] font-semibold text-ink">{step.title}</span>
+                      <span className="font-sans text-[14px] leading-[23px] text-ink-soft">{step.body}</span>
+                    </li>
+                  ))}
+                </ol>
+              </>
             )}
+            {/* Visitors may be on a phone, and the connector
+                dialog lives in claude.ai, not the Claude app (an iPhone signup
+                took 17 minutes to find that out, 2026-10-09). */}
+            {t.mobileTip(client) ? (
+              <div className="flex items-start gap-3 px-4 py-3.5 bg-flame-tint border border-[#F2C9A8] rounded-[6px]">
+                <Smartphone aria-hidden="true" className="w-[17px] h-[17px] shrink-0 mt-[2px] text-flame" strokeWidth={2} />
+                <p className="font-sans text-[14px] leading-[22px] text-ink">{t.mobileTip(client)}</p>
+              </div>
+            ) : null}
           </section>
 
-          {/* Is it native? Placed second on purpose: it is the objection the
-              reader carries in from the results page, and everything below it
-              is wasted on someone still deciding whether this category of
-              thing exists. */}
-          <section id="native" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.nativeTitle(c.name, p.displayName)} />
-            <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[680px]">
-              {leaf.native} {t.nativeTail}
-            </p>
-            <ul className="flex flex-col">
-              {t.nativeRows(c.name, p.displayName).map((row) => (
+          {/* Prompts: what to do once it works. */}
+          <section id="prompts" className="flex flex-col gap-5 scroll-mt-24">
+            <SectionHead title={t.promptsTitle(c.name)} meta={t.promptsMeta} />
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {platformAngle.prompts.map((prompt) => (
                 <li
-                  key={row.approach}
-                  className={cn(
-                    'grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-2 md:gap-10 py-4 border-b border-rule last:border-b-0',
-                    'ours' in row && row.ours ? 'bg-flame-tint -mx-4 px-4 rounded-[4px]' : ''
-                  )}
+                  key={prompt}
+                  className="flex items-start gap-3 px-4 py-3.5 bg-paper border border-rule border-l-2 border-l-flame rounded-[4px]"
                 >
-                  <span className="flex items-center gap-2.5 font-sans text-[15px] font-semibold text-ink">
-                    {'ours' in row && row.ours ? (
-                      <Check
-                        aria-hidden="true"
-                        className="w-[15px] h-[15px] shrink-0 text-flame"
-                        strokeWidth={2.5}
-                      />
-                    ) : null}
-                    {row.approach}
-                  </span>
-                  <span className="font-sans text-[14.5px] leading-[24px] text-ink-soft">
-                    {row.shape}
-                  </span>
+                  <span className="flex-1 font-sans text-[14.5px] leading-[24px] text-ink">&ldquo;{prompt}&rdquo;</span>
+                  <CopyButton value={prompt} label={t.copy} copiedLabel={t.copied} iconOnly />
                 </li>
               ))}
             </ul>
           </section>
 
-          {/* Prompts */}
-          <section id="prompts" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.promptsTitle(p.displayName)} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {platformAngle.prompts.map((prompt) => (
-                <p
-                  key={prompt}
-                  className="px-4 py-3.5 bg-paper border border-rule border-l-2 border-l-flame rounded-[4px] font-sans text-[14.5px] leading-[24px] text-ink"
+          {/* What the platform accepts. The platform facts turned from trivia
+              into a pre-flight check, read from platform-rules.json through the
+              same accessors the publisher uses, so it cannot drift from what the
+              server enforces. The platform-only facts follow it. */}
+          <section id="accepts" className="flex flex-col gap-5 scroll-mt-24">
+            <SectionHead title={t.acceptsTitle(p.displayName)} meta={t.acceptsMeta} />
+            <p className="max-w-[680px] font-sans text-[15px] leading-[25px] text-ink-soft">{platformAngle.lede}</p>
+            <dl className="flex flex-col border-[1.5px] border-ink rounded-[6px] overflow-hidden">
+              {acceptsRows(p, t, isEs).map((row, i) => (
+                <div
+                  key={row.label}
+                  className={cn(
+                    'grid grid-cols-1 md:grid-cols-[150px_minmax(0,260px)_minmax(0,1fr)] gap-1 md:gap-6 px-5 py-4',
+                    i % 2 ? 'bg-band' : 'bg-paper',
+                    i ? 'border-t border-rule' : ''
+                  )}
                 >
-                  &ldquo;{prompt}&rdquo;
-                </p>
+                  <dt className="font-mono text-[11.5px] font-semibold tracking-[0.06em] uppercase text-[#8C857D] md:pt-0.5">
+                    {row.label}
+                  </dt>
+                  <dd className="font-sans text-[15px] font-semibold text-ink">{row.value}</dd>
+                  <dd className="font-sans text-[14px] leading-[22px] text-ink-soft">{row.note}</dd>
+                </div>
               ))}
-            </div>
-          </section>
-
-          {/* The differentiator. Shown rather than described: this is the one
-              claim no competitor can make, and five bullets did not carry it.
-              Rendered only where the client actually draws the iframes — in a
-              terminal or an IDE chat pane it would be describing something the
-              reader will never see. */}
-          {clientAngle.rendersPanels ? (
-            <section id="panels" className="flex flex-col gap-5 scroll-mt-24">
-              <SectionHead title={t.panelsTitle} />
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-8 lg:gap-10 items-start">
-                <div className="flex flex-col gap-4">
-                  <p className="font-sans text-[15px] leading-[26px] text-ink-soft">
-                    {t.panelsBody(c.name)}
-                  </p>
-                  <ul className="flex flex-col">
-                    {t.panels.map((panel, i) => (
-                      <li
-                        key={panel}
-                        className="flex gap-3.5 py-3 border-b border-rule last:border-b-0"
-                      >
-                        <span className="shrink-0 font-mono text-[10px] font-semibold text-flame pt-[5px] tabular-nums">
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
-                        <span className="font-sans text-[14.5px] leading-[23px] text-ink-soft">
-                          {panel}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* A still of the post-card iframe. Not a screenshot: a real
-                    render, so it stays honest when the panel changes. */}
-                <div className="flex flex-col gap-2.5">
-                  <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
-                    {t.renderedInChat}
-                  </span>
-                  <div className="bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
-                    <div className="flex items-center gap-2.5 px-4 py-3 bg-band border-b border-[#D8D3C9]">
-                      <span className="font-sans text-[13px] font-semibold text-ink">
-                        {t.draftLabel(p.displayName)}
-                      </span>
-                      <span className="ml-auto font-mono text-[10.5px] text-ink-muted tabular-nums">
-                        {sampleDraft.length.toLocaleString(isEs ? 'es-ES' : 'en-US')} /{' '}
-                        {p.textLimit.toLocaleString(isEs ? 'es-ES' : 'en-US')}
-                      </span>
-                    </div>
-                    <p className="px-4 py-4 font-sans text-[13.5px] leading-[23px] text-ink whitespace-pre-line">
-                      {sampleDraft}
-                    </p>
-                    <div className="flex items-center gap-2.5 px-4 py-3 border-t border-rule">
-                      <span
-                        className={raisedClass(
-                          'primary',
-                          'px-3.5 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold'
-                        )}
-                      >
-                        {t.publishBtn}
-                      </span>
-                      <span
-                        className={raisedClass(
-                          'neutral',
-                          'px-3.5 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold'
-                        )}
-                      >
-                        {t.scheduleBtn}
-                      </span>
-                      <span className="ml-auto font-mono text-[10.5px] text-ink-muted">
-                        {t.editInPlace}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
-          {/* Platform-only facts */}
-          <section id="only" className="flex flex-col gap-5 scroll-mt-24">
-            <SectionHead title={t.onlyTitle(p.displayName)} meta={t.onlyHere} />
-            {/* The platform's one-line lede, which used to sit under the H1. */}
-            <p className="max-w-[640px] font-sans text-[15px] leading-[24px] text-ink-soft">{platformAngle.lede}</p>
+            </dl>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {platformAngle.only.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]"
-                >
+                <div key={item.title} className="flex flex-col gap-2 p-5 bg-band border border-rule rounded-[4px]">
                   <h3 className="font-sans text-[15.5px] font-semibold text-ink">{item.title}</h3>
                   <p className="font-sans text-[14px] leading-[23px] text-ink-soft">{item.body}</p>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* The options. ChatGPT answers these queries by recommending an
+              automation tool or a custom build, so the page compares the three
+              honestly, including when an automation tool is the better fit.
+              Approaches, never named products' claims we cannot keep accurate. */}
+          <section id="options" className="flex flex-col gap-5 scroll-mt-24">
+            <SectionHead title={t.optionsTitle(c.name, p.displayName)} />
+            <p className="font-sans text-[15px] leading-[26px] text-ink-soft max-w-[720px]">{leaf.native}</p>
+            <div className="overflow-x-auto -mx-1 px-1">
+              <table className="w-full min-w-[640px] border-separate border-spacing-0 border-[1.5px] border-ink rounded-[6px] overflow-hidden text-left">
+                <thead>
+                  <tr>
+                    <th className="w-[190px] bg-ink px-4 py-3" />
+                    {t.optionsCols.map((col, i) => (
+                      <th
+                        key={col}
+                        scope="col"
+                        className={cn('px-4 py-3 font-sans text-[13.5px] font-bold text-white', i === 0 ? 'bg-flame' : 'bg-ink')}
+                      >
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {t.optionsRows(c.name, p.displayName, platform === 'linkedin').map((row) => (
+                    <tr key={row[0]}>
+                      <th scope="row" className="px-4 py-3 bg-band border-t border-rule font-mono text-[11px] font-semibold tracking-[0.05em] uppercase text-[#8C857D] align-top">
+                        {row[0]}
+                      </th>
+                      {row.slice(1).map((cell, i) => (
+                        <td
+                          key={i}
+                          className={cn(
+                            'px-4 py-3 border-t border-rule font-sans text-[14px] leading-[21px] align-top',
+                            i === 0 ? 'bg-flame-tint font-semibold text-ink' : 'bg-paper text-ink-soft'
+                          )}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="font-sans text-[14px] leading-[23px] text-ink-soft max-w-[720px]">{t.optionsNote(c.name)}</p>
+          </section>
+
+          {/* What it does and does not do. The boundary is not hedging: being
+              summarised as a prospecting or DM tool wins a citation the product
+              then fails. */}
+          <section id="does" className="flex flex-col gap-5 scroll-mt-24">
+            <SectionHead title={t.doesTitle(c.name, p.displayName)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="flex flex-col gap-3 p-5 md:p-6 bg-paper border border-[#D8D3C9] rounded-[6px]">
+                <span className="font-ibm-plex text-[17px] font-bold text-ink">{t.canTitle}</span>
+                <ul className="flex flex-col gap-2.5">
+                  {t.canItems(platform).map((item) => (
+                    <li key={item} className="flex gap-2.5 font-sans text-[14.5px] leading-[22px] text-ink">
+                      <Check aria-hidden="true" className="w-4 h-4 shrink-0 mt-[3px] text-ok" strokeWidth={2.5} />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col gap-3 p-5 md:p-6 bg-band border border-[#D8D3C9] rounded-[6px]">
+                <span className="font-ibm-plex text-[17px] font-bold text-ink">{t.cantTitle}</span>
+                <p className="font-sans text-[14.5px] leading-[23px] text-ink">{leaf.boundary}</p>
+              </div>
             </div>
           </section>
 
@@ -481,9 +475,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                   className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-2 md:gap-10 py-5 border-b border-rule last:border-b-0"
                 >
                   <dt className="font-sans text-[15px] font-semibold text-ink">{item.question}</dt>
-                  <dd className="font-sans text-[14.5px] leading-[24px] text-ink-soft">
-                    {item.answer}
-                  </dd>
+                  <dd className="font-sans text-[14.5px] leading-[24px] text-ink-soft">{item.answer}</dd>
                 </div>
               ))}
             </dl>
@@ -560,23 +552,84 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 /* Page-local pieces                                                           */
 /* -------------------------------------------------------------------------- */
 
-type SectionId = 'connect' | 'native' | 'prompts' | 'panels' | 'only' | 'questions'
+type SectionId = 'connect' | 'prompts' | 'accepts' | 'options' | 'does' | 'questions'
+
+/** The rail, in page order. Every section renders for every leaf. */
+const SECTION_IDS: SectionId[] = ['connect', 'prompts', 'accepts', 'options', 'does', 'questions']
 
 /**
- * The rail must list what the page actually renders. The panels section is
- * conditional, so a static list would number the rail wrong on every client
- * that does not render Antwork's iframes.
+ * A still of the post-card iframe: what the reader gets in the chat. Shown in
+ * the hero as the proof, for clients that render Antwork's panels.
  */
-function sectionIdsFor(rendersPanels: boolean): SectionId[] {
-  return rendersPanels
-    ? ['connect', 'native', 'prompts', 'panels', 'only', 'questions']
-    : ['connect', 'native', 'prompts', 'only', 'questions']
+function PostCardStill({
+  t,
+  platformName,
+  textLimit,
+  sampleDraft,
+  isEs,
+}: {
+  t: (typeof LABELS)['en'] | (typeof LABELS)['es']
+  platformName: string
+  textLimit: number
+  sampleDraft: string
+  isEs: boolean
+}) {
+  const n = (v: number) => v.toLocaleString(isEs ? 'es-ES' : 'en-US')
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className="font-mono text-[9px] font-semibold tracking-[0.12em] uppercase text-[#8C857D]">
+        {t.renderedInChat}
+      </span>
+      <div className="bg-paper border-[1.5px] border-ink rounded-[6px] shadow-[0_5px_0_0_theme(colors.lift)] overflow-hidden">
+        <div className="flex items-center gap-2.5 px-4 py-3 bg-band border-b border-[#D8D3C9]">
+          <span className="font-sans text-[13px] font-semibold text-ink">{t.draftLabel(platformName)}</span>
+          <span className="ml-auto font-mono text-[10.5px] text-ink-muted tabular-nums">
+            {n(sampleDraft.length)} / {n(textLimit)}
+          </span>
+        </div>
+        <p className="px-4 py-4 font-sans text-[13.5px] leading-[23px] text-ink whitespace-pre-line">{sampleDraft}</p>
+        <div className="flex items-center gap-2.5 px-4 py-3 border-t border-rule">
+          <span className={raisedClass('primary', 'px-3.5 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold')}>
+            {t.publishBtn}
+          </span>
+          <span className={raisedClass('neutral', 'px-3.5 py-[7px] rounded-[4px] font-sans text-[12.5px] font-semibold')}>
+            {t.scheduleBtn}
+          </span>
+          <span className="ml-auto font-mono text-[10.5px] text-ink-muted">{t.editInPlace}</span>
+        </div>
+      </div>
+      <p className="font-sans text-[12.5px] leading-[19px] text-ink-muted">{t.stillNote}</p>
+    </div>
+  )
 }
 
-
-
-
-
+/**
+ * The rows of "What <platform> accepts", from the platform facts the page
+ * already derives from platform-rules.json. Nothing here is typed by hand.
+ */
+function acceptsRows(
+  p: ReturnType<typeof getPlatformFacts>,
+  t: (typeof LABELS)['en'] | (typeof LABELS)['es'],
+  isEs: boolean
+): { label: string; value: string; note: string }[] {
+  const n = (v: number) => v.toLocaleString(isEs ? 'es-ES' : 'en-US')
+  const media = p.media.map((m) => ({
+    label: t.mediaLabel[m.type],
+    value: t.mediaValue(m.extensions, m.maxSize),
+    note: [m.ceiling, t.perPost(m.maxItems)].filter(Boolean).join(' · '),
+  }))
+  return [
+    ...media,
+    ...(p.maxTotalItems > 1
+      ? [{ label: t.itemsLabel, value: t.itemsValue(p.maxTotalItems), note: p.canMixImageAndVideo ? t.canMix : t.cannotMix }]
+      : []),
+    {
+      label: t.textLabel,
+      value: t.textValue(n(p.textLimit)),
+      note: p.weightedCounting ? t.weightedNote : t.plainNote,
+    },
+  ]
+}
 
 /* -------------------------------------------------------------------------- */
 /* Locale-static chrome                                                        */
@@ -584,6 +637,68 @@ function sectionIdsFor(rendersPanels: boolean): SectionId[] {
 
 const LABELS = {
   en: {
+    heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
+    answers: (client: string): string[] =>
+      client === 'chatgpt'
+        ? ['Yes, through an app', 'A few minutes to set up', 'Works on a free ChatGPT account', 'Nothing posts without your OK']
+        : ['Yes, through a connector', 'About two minutes to set up', 'Free Claude plan works', 'Nothing posts without your OK'],
+    watchSetup: 'Watch the setup',
+    seeSetup: 'See the setup',
+    shortQuestion: (c: string, p: string) => `Can ${c} post to ${p}?`,
+    approvalFact: {
+      title: 'You approve every post',
+      body: 'Drafting and publishing are separate steps. Nothing goes out until you say so.',
+    },
+    setupTitle: (c: string, p: string) => `Connect ${c} to ${p}`,
+    mobileTip: (client: string): string | null =>
+      client === 'claude-desktop'
+        ? 'On your phone? Add the connector once in claude.ai in your browser, not in the Claude app. After that it is there in the Claude app too.'
+        : null,
+    promptsTitle: (c: string) => `Things to ask ${c} once it is connected`,
+    promptsMeta: 'copy one to try it',
+    copy: 'Copy',
+    copied: 'Copied',
+    acceptsTitle: (p: string) => `What ${p} accepts`,
+    acceptsMeta: 'checked before it drafts',
+    mediaLabel: { image: 'Images', video: 'Video', gif: 'GIFs', document: 'Documents' } as Record<string, string>,
+    mediaValue: (ext: string, size: string) => `${ext}, up to ${size}`,
+    perPost: (n: number) => (n === 1 ? 'one per post' : `up to ${n} per post`),
+    itemsLabel: 'Per post',
+    itemsValue: (n: number) => `Up to ${n} items`,
+    canMix: 'Images and video can share one post.',
+    cannotMix: 'Images and video cannot share one post.',
+    textLabel: 'Text',
+    textValue: (n: string) => `Up to ${n} characters`,
+    weightedNote: 'Counted the way the platform counts: links and some characters weigh more than one.',
+    plainNote: 'Hashtags and links count toward the limit.',
+    optionsTitle: (c: string, p: string) => `Three ways to get ${c} posting to ${p}`,
+    optionsCols: ['Antwork connector', 'An automation tool', 'Build your own'],
+    optionsRows: (c: string, _p: string, isLinkedin: boolean) => [
+      ['Where you ask', `In the ${c} chat`, 'In a workflow you build', 'In your own code'],
+      ['Setup', 'Paste one URL, sign in', 'Design a scenario per task', 'Developer app, API access, hosting'],
+      [
+        'Writes in your voice',
+        isLinkedin ? 'From the posts you made through it' : 'Reads your recent posts',
+        'Only what you wire in',
+        'Only what you build',
+      ],
+      ['Schedules and publishes', 'Yes, from the chat', "On the workflow's trigger", 'If you build it'],
+      ['Shows the post first', 'Every time', 'Depends on the workflow', 'Depends on your build'],
+      ['Code needed', 'None', 'None', 'Yes'],
+    ],
+    optionsNote: (c: string) =>
+      `An automation tool is the better fit when a post should be triggered by something outside the chat, like a new row in a spreadsheet. If you want to ask ${c} and see the post, the connector is the shortest path.`,
+    doesTitle: (c: string, p: string) => `What ${c} can and cannot do on ${p}`,
+    canTitle: 'Can',
+    cantTitle: 'Cannot',
+    canItems: (platform: string): string[] => [
+      'Draft posts in the chat and show them to you before anything goes out',
+      ...(platform === 'linkedin' ? [] : ['Write in the voice of your recent posts on that account']),
+      'Publish now or schedule, and move or cancel what is scheduled',
+      'Read how your own posts performed',
+      'Draft the same idea for each of your other connected accounts',
+    ],
+    stillNote: 'The post card, rendered inside the chat: edit it in place, then publish or schedule.',
     eyebrow: 'Automate',
     oneCommand: 'One command',
     onePaste: 'One value to paste',
@@ -593,12 +708,11 @@ const LABELS = {
     shortAnswer: 'The short answer',
     railTitle: 'On this page',
     rail: {
-      connect: 'Connect',
-      native: 'Is it native?',
-      prompts: 'Prompts',
-      panels: 'Panels',
-      only: 'Only here',
-      limits: 'Limits',
+      connect: 'Set it up',
+      prompts: 'What to ask',
+      accepts: 'What it accepts',
+      options: 'Your options',
+      does: 'Can and cannot',
       questions: 'Questions',
     },
     renderedInChat: 'Rendered in the chat',
@@ -608,27 +722,15 @@ const LABELS = {
     editInPlace: 'edit in place',
     // Illustrative, and deliberately about a real thing that happened rather
     // than lorem: the panel is the product, so a hollow draft undersells it.
-    sampleDraft: (p: string) =>
-      `Shipped something small this week that fixed a big thing. Our token refresh ran daily but checked ${p} against a five minute expiry window, so it could only ever catch a token that happened to die inside those five minutes.\n\nIt never did. Accounts just went quiet.`,
-    onlyHere: 'Only here',
+    // The proof in the hero, so it reads like a post a business would publish,
+    // written to fit every platform's limit.
+    sampleDraft: (_p: string) =>
+      `Our autumn menu is in. Three new dishes, one returning favourite, and the pumpkin soup we have been testing since August.\n\nTables for Friday are open now.`,
     keepGoing: 'Keep going',
     ctaTitle: (c: string) => `Never leave ${c} to post again.`,
     ctaBody: (p: string) =>
       `One command, one consent screen, and ${p} is something you can just ask for.`,
     ctaButton: (c: string, p: string) => `Connect ${c} to ${p}`,
-    quickStart: 'Connect it',
-    promptsTitle: (p: string) => `What you can say once ${p} is connected`,
-    panelsTitle: 'You see it before it goes out',
-    panelsBody: (c: string) =>
-      `Antwork does not answer with a wall of text. It renders real, clickable panels inside ${c} — the same interface you would get in a dashboard, in the conversation you are already in. No other social tool does this.`,
-    panels: [
-      'A post card with the draft, editable in place, with the publish and schedule buttons on it',
-      'A month calendar of everything scheduled across every connected account',
-      'Your media library as a thumbnail grid you can attach from',
-      'A connections panel with a Connect button per platform',
-      'A table of recent posts you can click into',
-    ],
-    onlyTitle: (p: string) => `What is different about ${p}`,
     /* The "native" block. This exists because of what the SERP for "<client>
        <platform> connector" actually contains: the top results are general
        integration toolkits and workflow builders, and one of them ranks with a
@@ -637,37 +739,7 @@ const LABELS = {
        than another feature list. Deliberately says what each APPROACH leaves
        you holding rather than making claims about any named competitor's
        product, which we cannot keep accurate. */
-    nativeTitle: (c: string, p: string) => `Is there a native ${c} connector for ${p}?`,
-    nativeTail:
-      'These are the approaches you are actually choosing between, and they differ in what each one leaves you holding.',
     updated: (d: string) => `Checked against the product on ${d}`,
-    nativeRows: (c: string, p: string) => [
-      {
-        approach: 'An analytics connector',
-        shape: `Pulls ${p} numbers into the chat so you can ask about followers, impressions or ad spend in plain language. It reads. Publishing is not part of what it does.`,
-      },
-      {
-        approach: 'A prospecting or outreach server',
-        shape: `Profile lookup, enrichment and drafted messages, aimed at finding people rather than posting. These generally ask you to paste a vendor API key into the connector, so the vendor sits between ${c} and ${p} holding a key and whatever it gathered about the people you searched for.`,
-      },
-      {
-        approach: 'A general integration toolkit',
-        shape: `One MCP endpoint that fronts hundreds of apps. ${p} is one entry in a catalogue, and the tools you get are the generic ones that catalogue exposes.`,
-      },
-      {
-        approach: 'A workflow builder',
-        shape: `You build and maintain a flow, then trigger it. ${c} is a node inside the automation rather than the thing driving it, and every change means editing the flow.`,
-      },
-      {
-        approach: 'A browser extension',
-        shape: `Drives ${p} inside your own logged-in tab. Nothing to authorize, and nothing authorized either: it is your session being automated, which is the arrangement ${p}'s User Agreement is most explicit about.`,
-      },
-      {
-        approach: 'Antwork, a publishing connector',
-        shape: `Drafting, scheduling and publishing to ${p} are first-class tools, running against ${p}'s official API on scopes you granted, with the platform's real limits enforced server-side. ${c} drives them from the conversation. No vendor API key.`,
-        ours: true,
-      },
-    ],
     faqTitle: 'Questions',
     linkIndex: 'All agents',
     linkHub: (c: string) => `All platforms for ${c}`,
@@ -676,6 +748,68 @@ const LABELS = {
     linkSkills: 'Open-source agent skills',
   },
   es: {
+    heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
+    answers: (client: string): string[] =>
+      client === 'chatgpt'
+        ? ['Sí, mediante una app', 'Se configura en unos minutos', 'Funciona con una cuenta gratuita de ChatGPT', 'Nada se publica sin tu OK']
+        : ['Sí, mediante un conector', 'Unos dos minutos de configuración', 'Funciona con el plan gratuito de Claude', 'Nada se publica sin tu OK'],
+    watchSetup: 'Ver la configuración',
+    seeSetup: 'Ver los pasos',
+    shortQuestion: (c: string, p: string) => `¿Puede ${c} publicar en ${p}?`,
+    approvalFact: {
+      title: 'Apruebas cada publicación',
+      body: 'Redactar y publicar son pasos separados. Nada sale hasta que lo dices.',
+    },
+    setupTitle: (c: string, p: string) => `Conecta ${c} con ${p}`,
+    mobileTip: (client: string): string | null =>
+      client === 'claude-desktop'
+        ? '¿Desde el móvil? Añade el conector una vez en claude.ai desde el navegador, no en la app de Claude. Después también está en la app de Claude.'
+        : null,
+    promptsTitle: (c: string) => `Qué pedirle a ${c} una vez conectado`,
+    promptsMeta: 'copia uno para probar',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    acceptsTitle: (p: string) => `Qué acepta ${p}`,
+    acceptsMeta: 'se comprueba antes de redactar',
+    mediaLabel: { image: 'Imágenes', video: 'Vídeo', gif: 'GIFs', document: 'Documentos' } as Record<string, string>,
+    mediaValue: (ext: string, size: string) => `${ext}, hasta ${size}`,
+    perPost: (n: number) => (n === 1 ? 'uno por publicación' : `hasta ${n} por publicación`),
+    itemsLabel: 'Por publicación',
+    itemsValue: (n: number) => `Hasta ${n} elementos`,
+    canMix: 'Imágenes y vídeo pueden ir en la misma publicación.',
+    cannotMix: 'Imágenes y vídeo no pueden ir en la misma publicación.',
+    textLabel: 'Texto',
+    textValue: (n: string) => `Hasta ${n} caracteres`,
+    weightedNote: 'Contados como los cuenta la plataforma: los enlaces y algunos caracteres pesan más de uno.',
+    plainNote: 'Los hashtags y enlaces cuentan para el límite.',
+    optionsTitle: (c: string, p: string) => `Tres formas de que ${c} publique en ${p}`,
+    optionsCols: ['Conector de Antwork', 'Una herramienta de automatización', 'Hacerlo tú'],
+    optionsRows: (c: string, _p: string, isLinkedin: boolean) => [
+      ['Dónde lo pides', `En el chat de ${c}`, 'En un flujo que construyes', 'En tu propio código'],
+      ['Configuración', 'Pegar una URL e iniciar sesión', 'Diseñar un escenario por tarea', 'App de desarrollador, acceso a la API, hosting'],
+      [
+        'Escribe con tu voz',
+        isLinkedin ? 'A partir de lo que publicaste con él' : 'Lee tus publicaciones recientes',
+        'Solo lo que conectes',
+        'Solo lo que construyas',
+      ],
+      ['Programa y publica', 'Sí, desde el chat', 'Cuando se dispara el flujo', 'Si lo construyes'],
+      ['Te enseña la publicación antes', 'Siempre', 'Depende del flujo', 'Depende de lo que construyas'],
+      ['Código necesario', 'Ninguno', 'Ninguno', 'Sí'],
+    ],
+    optionsNote: (c: string) =>
+      `Una herramienta de automatización encaja mejor cuando la publicación debe dispararse por algo fuera del chat, como una fila nueva en una hoja de cálculo. Si quieres pedírselo a ${c} y ver la publicación, el conector es el camino más corto.`,
+    doesTitle: (c: string, p: string) => `Qué puede y qué no puede hacer ${c} en ${p}`,
+    canTitle: 'Puede',
+    cantTitle: 'No puede',
+    canItems: (platform: string): string[] => [
+      'Redactar publicaciones en el chat y enseñártelas antes de que salga nada',
+      ...(platform === 'linkedin' ? [] : ['Escribir con la voz de tus publicaciones recientes en esa cuenta']),
+      'Publicar ya o programar, y mover o cancelar lo programado',
+      'Leer cómo rindieron tus propias publicaciones',
+      'Redactar la misma idea para cada una de tus otras cuentas conectadas',
+    ],
+    stillNote: 'La tarjeta de publicación, renderizada dentro del chat: la editas ahí mismo y luego publicas o programas.',
     eyebrow: 'Automatiza',
     oneCommand: 'Un comando',
     onePaste: 'Un valor que pegar',
@@ -685,12 +819,11 @@ const LABELS = {
     shortAnswer: 'La respuesta corta',
     railTitle: 'En esta página',
     rail: {
-      connect: 'Conectar',
-      native: '¿Es nativo?',
-      prompts: 'Prompts',
-      panels: 'Paneles',
-      only: 'Solo aquí',
-      limits: 'Límites',
+      connect: 'Configúralo',
+      prompts: 'Qué pedir',
+      accepts: 'Qué acepta',
+      options: 'Tus opciones',
+      does: 'Puede y no puede',
       questions: 'Preguntas',
     },
     renderedInChat: 'Renderizado en el chat',
@@ -698,58 +831,14 @@ const LABELS = {
     publishBtn: 'Publicar',
     scheduleBtn: 'Programar',
     editInPlace: 'editar ahí mismo',
-    sampleDraft: (p: string) =>
-      `Esta semana lancé algo pequeño que arreglaba algo grande. Nuestro refresco de tokens corría a diario pero comprobaba ${p} contra una ventana de caducidad de cinco minutos, así que solo podía pillar un token que muriera justo dentro de esos cinco minutos.\n\nNunca pasó. Las cuentas simplemente se quedaban mudas.`,
-    onlyHere: 'Solo aquí',
+    sampleDraft: (_p: string) =>
+      `Ya está aquí la carta de otoño. Tres platos nuevos, un clásico que vuelve y la crema de calabaza que llevamos probando desde agosto.\n\nYa puedes reservar mesa para el viernes.`,
     keepGoing: 'Sigue',
     ctaTitle: (c: string) => `No vuelvas a salir de ${c} para publicar.`,
     ctaBody: (p: string) =>
       `Un comando, una pantalla de consentimiento, y ${p} pasa a ser algo que simplemente pides.`,
     ctaButton: (c: string, p: string) => `Conecta ${c} con ${p}`,
-    quickStart: 'Conéctalo',
-    promptsTitle: (p: string) => `Qué puedes pedir una vez conectado ${p}`,
-    panelsTitle: 'Lo ves antes de que salga',
-    panelsBody: (c: string) =>
-      `Antwork no responde con un muro de texto. Renderiza paneles reales en los que puedes hacer clic dentro de ${c}: la misma interfaz que tendrías en un panel de control, en la conversación en la que ya estás. Ninguna otra herramienta social hace esto.`,
-    panels: [
-      'Una tarjeta con el borrador, editable ahí mismo, con los botones de publicar y programar',
-      'Un calendario mensual con todo lo programado en todas las cuentas conectadas',
-      'Tu biblioteca de medios como cuadrícula desde la que adjuntar',
-      'Un panel de conexiones con un botón Conectar por plataforma',
-      'Una tabla de publicaciones recientes en la que puedes entrar',
-    ],
-    onlyTitle: (p: string) => `Qué tiene ${p} de distinto`,
-    nativeTitle: (c: string, p: string) => `¿Existe un conector nativo de ${c} para ${p}?`,
-    nativeTail:
-      'Estas son las opciones entre las que de verdad eliges, y se diferencian en lo que cada una te deja en las manos.',
     updated: (d: string) => `Comprobado con el producto el ${d}`,
-    nativeRows: (c: string, p: string) => [
-      {
-        approach: 'Un conector de analítica',
-        shape: `Trae los números de ${p} al chat para que preguntes por seguidores, impresiones o inversión en anuncios en lenguaje normal. Lee. Publicar no entra en lo que hace.`,
-      },
-      {
-        approach: 'Un servidor de prospección',
-        shape: `Búsqueda de perfiles, enriquecimiento y mensajes redactados, pensado para encontrar gente más que para publicar. Suelen pedirte pegar una clave de API del proveedor en el conector, así que el proveedor queda entre ${c} y ${p} con una clave y con lo que haya recopilado sobre las personas que buscaste.`,
-      },
-      {
-        approach: 'Un kit de integraciones genérico',
-        shape: `Un único endpoint MCP que da acceso a cientos de apps. ${p} es una entrada más del catálogo, y las herramientas que obtienes son las genéricas que ese catálogo expone.`,
-      },
-      {
-        approach: 'Un constructor de flujos',
-        shape: `Construyes y mantienes un flujo y luego lo disparas. ${c} es un nodo dentro de la automatización en vez de lo que la dirige, y cada cambio pasa por editar el flujo.`,
-      },
-      {
-        approach: 'Una extensión de navegador',
-        shape: `Maneja ${p} dentro de tu propia pestaña con la sesión abierta. No hay nada que autorizar, y nada autorizado tampoco: es tu sesión siendo automatizada, que es justo lo que el Acuerdo de Usuario de ${p} trata de forma más explícita.`,
-      },
-      {
-        approach: 'Antwork, un conector de publicación',
-        shape: `Redactar, programar y publicar en ${p} son herramientas de primera clase, contra la API oficial de ${p} y con los permisos que concediste, con los límites reales de la plataforma validados en el servidor. ${c} las maneja desde la conversación. Sin clave de API de terceros.`,
-        ours: true,
-      },
-    ],
     faqTitle: 'Preguntas',
     linkIndex: 'Todos los agentes',
     linkHub: (c: string) => `Todas las plataformas de ${c}`,

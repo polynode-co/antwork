@@ -1,7 +1,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { Link } from '@/i18n/routing'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { Band, SITE_BAND, SITE_COLUMN } from '@/components/ui/site-container'
 import { cn } from '@/lib/utils'
@@ -139,6 +139,7 @@ export function AutomateHero({
   title,
   lede,
   chips,
+  answers,
   mark,
   cta,
   aside,
@@ -147,6 +148,12 @@ export function AutomateHero({
   title: React.ReactNode
   lede: string
   chips?: Chip[]
+  /**
+   * Short yes/no answers to the questions a searcher arrives with ("does it
+   * work", "how long", "what does it cost"), shown as check-marked pills under
+   * the lede. The leaf pages use these; the mono `chips` stay for the hubs.
+   */
+  answers?: string[]
   /** Identity marker above the eyebrow — the client logo, or client × platform. */
   mark?: React.ReactNode
   /**
@@ -181,6 +188,19 @@ export function AutomateHero({
             </p>
           </div>
           {chips && chips.length > 0 && <ChipRow chips={chips} />}
+          {answers && answers.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {answers.map((a) => (
+                <li
+                  key={a}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-band border border-rule rounded-full font-sans text-[13px] font-medium text-ink"
+                >
+                  <Check aria-hidden="true" className="w-3.5 h-3.5 text-ok" strokeWidth={2.5} />
+                  {a}
+                </li>
+              ))}
+            </ul>
+          )}
           {cta && (
             <div className="flex flex-wrap items-center gap-3">
               <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
