@@ -1,4 +1,4 @@
-import { parseByteRange } from '@/lib/media/range'
+import { capByteRange, parseByteRange } from '@/lib/media/range'
 
 const SIZE = 1000
 
@@ -52,5 +52,16 @@ describe('parseByteRange', () => {
 
   it('ignores surrounding whitespace', () => {
     expect(parseByteRange('  bytes=0-9  ', SIZE)).toEqual({ start: 0, end: 9 })
+  })
+})
+
+describe('capByteRange', () => {
+  it('shortens a range longer than the cap', () => {
+    expect(capByteRange({ start: 0, end: 999 }, 100)).toEqual({ start: 0, end: 99 })
+    expect(capByteRange({ start: 500, end: 999 }, 100)).toEqual({ start: 500, end: 599 })
+  })
+
+  it('leaves a range within the cap alone', () => {
+    expect(capByteRange({ start: 10, end: 19 }, 100)).toEqual({ start: 10, end: 19 })
   })
 })

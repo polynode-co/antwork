@@ -49,3 +49,15 @@ export function parseByteRange(header: string | null, size: number): ByteRange |
 
   return { start, end }
 }
+
+/**
+ * Shorten a range to at most `maxBytes`.
+ *
+ * A media element opens with `bytes=0-`, which against a 100 MB video asks for
+ * all of it. A server may answer with fewer bytes than requested (the
+ * `Content-Range` says which), and the browser simply asks for the next piece,
+ * so capping each response keeps one video from holding the instance.
+ */
+export function capByteRange(range: ByteRange, maxBytes: number): ByteRange {
+  return { start: range.start, end: Math.min(range.end, range.start + maxBytes - 1) }
+}

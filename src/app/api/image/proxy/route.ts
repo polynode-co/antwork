@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeAdmin, getAdminStorage } from '@/lib/firebase-admin';
-import { parseByteRange } from '@/lib/media/range';
+import { Readable } from 'node:stream';
+import { capByteRange, parseByteRange } from '@/lib/media/range';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,19 @@ function isAllowedRedirectTarget(raw: string | null): raw is string {
 // In-memory cache for proxied files (survives across requests in the same server process)
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_CACHE_SIZE = 50; // Max cached files to prevent unbounded memory growth
+
+/**
+ * Files above this size are streamed from Storage, never held in memory.
+ * Buffering them failed: one large video, read whole into a
+ * 1 GiB instance and then cached, ran it out of memory (Cloud Run answered
+ * 503) or produced a response over Cloud Run's 32 MiB buffered-response limit
+ * (500). Fifty cached files of that size would never fit, so only images and
+ * short clips stay in the cache.
+ */
+const MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
+
+/** Most bytes one streamed range response carries; the player asks for the rest. */
+const MAX_RANGE_BYTES = 8 * 1024 * 1024;
 
 interface CacheEntry {
   buffer: Uint8Array;
@@ -58,41 +72,54 @@ function evictStaleEntries() {
   }
 }
 
-async function fetchAndCache(path: string): Promise<CacheEntry> {
-  const bucket = getAdminStorage().bucket();
-  const file = bucket.file(path);
+function contentTypeFor(path: string, declared: string | undefined): string {
+  if (declared) return declared;
+  const ext = path.split('.').pop()?.toLowerCase();
+  const mimeTypes: Record<string, string> = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'gif': 'image/gif',
+    'webp': 'image/webp',
+    'svg': 'image/svg+xml',
+    'mp4': 'video/mp4',
+    'mov': 'video/quicktime',
+    'avi': 'video/x-msvideo',
+    'webm': 'video/webm',
+    'mkv': 'video/x-matroska',
+    'pdf': 'application/pdf',
+  };
+  return mimeTypes[ext || ''] || 'application/octet-stream';
+}
 
-  const [exists] = await file.exists();
-  if (!exists) {
-    throw new Error('FILE_NOT_FOUND');
-  }
+interface StorageObject {
+  size: number;
+  contentType: string;
+}
 
-  const [fileBuffer] = await file.download();
-  const [metadata] = await file.getMetadata();
-  let contentType = metadata.contentType;
-
-  if (!contentType) {
-    const ext = path.split('.').pop()?.toLowerCase();
-    const mimeTypes: Record<string, string> = {
-      'jpg': 'image/jpeg',
-      'jpeg': 'image/jpeg',
-      'png': 'image/png',
-      'gif': 'image/gif',
-      'webp': 'image/webp',
-      'svg': 'image/svg+xml',
-      'mp4': 'video/mp4',
-      'mov': 'video/quicktime',
-      'avi': 'video/x-msvideo',
-      'webm': 'video/webm',
-      'mkv': 'video/x-matroska',
-      'pdf': 'application/pdf',
+/** Size and type, or null when the object does not exist. */
+async function statFile(path: string): Promise<StorageObject | null> {
+  const file = getAdminStorage().bucket().file(path);
+  try {
+    const [metadata] = await file.getMetadata();
+    return {
+      size: Number(metadata.size ?? 0),
+      contentType: contentTypeFor(path, metadata.contentType),
     };
-    contentType = mimeTypes[ext || ''] || 'application/octet-stream';
+  } catch (error) {
+    // error-reporting: log-only — a missing object is the 404 answer; anything
+    // else is rethrown to the route's handler.
+    if ((error as { code?: number }).code === 404) return null;
+    throw error;
   }
+}
+
+async function fetchAndCache(path: string, stat: StorageObject): Promise<CacheEntry> {
+  const [fileBuffer] = await getAdminStorage().bucket().file(path).download();
 
   const entry: CacheEntry = {
     buffer: new Uint8Array(fileBuffer),
-    contentType,
+    contentType: stat.contentType,
     timestamp: Date.now(),
   };
 
@@ -102,7 +129,7 @@ async function fetchAndCache(path: string): Promise<CacheEntry> {
   return entry;
 }
 
-async function getFile(path: string): Promise<CacheEntry> {
+async function getFile(path: string, stat: StorageObject): Promise<CacheEntry> {
   // Check cache first
   const cached = fileCache.get(path);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
@@ -115,7 +142,7 @@ async function getFile(path: string): Promise<CacheEntry> {
     return inflight;
   }
 
-  const promise = fetchAndCache(path).finally(() => {
+  const promise = fetchAndCache(path, stat).finally(() => {
     inflightRequests.delete(path);
   });
   inflightRequests.set(path, promise);
@@ -186,7 +213,19 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-      const entry = await getFile(path);
+      const cached = fileCache.get(path);
+      const stat = cached && Date.now() - cached.timestamp < CACHE_TTL_MS
+        ? { size: cached.buffer.byteLength, contentType: cached.contentType }
+        : await statFile(path);
+      if (!stat) {
+        throw new Error('FILE_NOT_FOUND');
+      }
+
+      if (stat.size > MAX_BUFFERED_BYTES) {
+        return streamFile(path, stat, request.headers.get('range'));
+      }
+
+      const entry = await getFile(path, stat);
       const size = entry.buffer.byteLength;
 
       // Range support is what makes a video render. Chrome asks for
@@ -265,4 +304,50 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * Serve a large object straight from Storage, one capped range at a time.
+ * Nothing is buffered: the Storage read stream is piped into the response.
+ */
+function streamFile(path: string, stat: StorageObject, rangeHeader: string | null): NextResponse {
+  const headers: Record<string, string> = {
+    'Content-Type': stat.contentType,
+    'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+    'Access-Control-Allow-Origin': '*',
+    'Accept-Ranges': 'bytes',
+  };
+
+  const parsed = parseByteRange(rangeHeader, stat.size);
+  if (parsed === 'unsatisfiable') {
+    return new NextResponse(null, {
+      status: 416,
+      headers: { ...headers, 'Content-Range': `bytes */${stat.size}` },
+    });
+  }
+
+  // Without a Range header the whole file is the answer, still streamed.
+  const range = parsed ? capByteRange(parsed, MAX_RANGE_BYTES) : { start: 0, end: stat.size - 1 };
+  const stream = getAdminStorage().bucket().file(path).createReadStream({
+    start: range.start,
+    end: range.end,
+    validation: false,
+  });
+  const body = Readable.toWeb(stream) as ReadableStream<Uint8Array>;
+  const length = range.end - range.start + 1;
+
+  if (!parsed) {
+    return new NextResponse(body, {
+      status: 200,
+      headers: { ...headers, 'Content-Length': String(length) },
+    });
+  }
+  return new NextResponse(body, {
+    status: 206,
+    headers: {
+      ...headers,
+      'Content-Range': `bytes ${range.start}-${range.end}/${stat.size}`,
+      'Content-Length': String(length),
+    },
+  });
 }
