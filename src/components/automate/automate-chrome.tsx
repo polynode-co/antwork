@@ -169,7 +169,13 @@ export function AutomateHero({
    * past four sections to a closing panel to do it. `secondary` is the quiet
    * in-page jump beside it.
    */
-  cta?: { href: string; label: string; secondary?: { href: string; label: string } }
+  cta?: {
+    href: string
+    label: string
+    secondary?: { href: string; label: string }
+    /** Replaces the primary link, for an action that needs the browser (Connect Claude). */
+    action?: React.ReactNode
+  }
   /**
    * The install itself (a command, a value or a one-click button), in the
    * left column above the actions, where the reader decides to act.
@@ -214,10 +220,12 @@ export function AutomateHero({
           {install && <div className="w-full max-w-[560px]">{install}</div>}
           {cta && (
             <div className="flex flex-wrap items-center gap-3">
-              <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
-                {cta.label}
-                <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
-              </CtaLink>
+              {cta.action ?? (
+                <CtaLink href={cta.href} className={raisedButtonClass('primary', 'md')}>
+                  {cta.label}
+                  <ArrowRight aria-hidden="true" className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                </CtaLink>
+              )}
               {cta.secondary && (
                 <a href={cta.secondary.href} className={raisedButtonClass('neutral', 'md')}>
                   {cta.secondary.label}
