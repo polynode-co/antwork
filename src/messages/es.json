@@ -4138,7 +4138,10 @@
       "supportSent": "Enviado. Te responderemos por email.",
       "supportFailed": "No se pudo enviar. Inténtalo de nuevo en un minuto.",
       "supportReplyTo": "Te responderemos a {email}",
-      "supportDetails": "Publicación: {postId}\nPlataforma: {platform}\nEspacio de trabajo: {workspaceId}\nError: {error}"
+      "supportDetails": "Publicación: {postId}\nPlataforma: {platform}\nEspacio de trabajo: {workspaceId}\nError: {error}",
+      "mediaPdf": "Documento PDF",
+      "mediaUnavailable": "No se pudo cargar la imagen",
+      "mediaVideoUnavailable": "No se pudo cargar el vídeo"
     },
     "metrics": {
       "likes": "Me gusta",

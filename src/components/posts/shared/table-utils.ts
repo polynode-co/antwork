@@ -16,10 +16,15 @@ const extractMediaPath = (url: string): string => {
     if (nestedPathMatch && nestedPathMatch[1]) {
       return decodeURIComponent(nestedPathMatch[1])
     }
-    return decoded
+    return stripQuery(decoded)
   }
-  return url
+  return stripQuery(url)
 }
+
+// A signed GCS URL (`…/image.png?GoogleAccessId=…`) or any CDN link with a
+// query string hides its extension from an end-anchored test the same way a
+// Firebase one does.
+const stripQuery = (url: string): string => url.split(/[?#]/)[0]
 
 // Helper function to detect if a media URL is a video
 export const isVideoUrl = (url: string): boolean => {

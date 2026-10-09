@@ -6,12 +6,15 @@ import { reportClientFailure } from '@/lib/client-failure';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
-import { ChevronRight, Copy, ExternalLink, Film, Pencil, Play, Repeat2, Trash2, X } from 'lucide-react'
+import { ChevronRight, Copy, ExternalLink, FileText, ImageOff, Pencil, Play, Repeat2, Trash2, X } from 'lucide-react'
 import {
   getPostPlatformAccounts,
   getPublishedUrl,
   getPostOverallStatus,
+  isPdfUrl,
+  isVideoUrl,
 } from '@/components/posts/shared/table-utils'
+import { seekToPosterFrame } from '@/lib/media/media-display'
 import { getImageUrl } from '@/lib/image-utils'
 import { refreshCadence } from '@/lib/metrics/refresh-cadence'
 import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
@@ -150,6 +153,10 @@ export function PostPreviewModal({
   const [isDeleting, setIsDeleting] = useState(false)
   const [isRetrying, setIsRetrying] = useState(false)
   const [showTechnical, setShowTechnical] = useState(false)
+  // Media that failed to load, by URL, so the tile can say so instead of
+  // collapsing to an empty box.
+  const [failedMedia, setFailedMedia] = useState<Set<string>>(() => new Set())
+  const markMediaFailed = (url: string) => setFailedMedia((prev) => (prev.has(url) ? prev : new Set(prev).add(url)))
   // Keyed by post so a reopened modal never shows the previous post's series
   // while the new one loads.
   const [loadedPerformance, setLoadedPerformance] = useState<{ postId: string; data: PerformanceData } | null>(null)
@@ -593,10 +600,15 @@ export function PostPreviewModal({
               {mediaUrls.length > 0 && (
                 <div className={cn('grid gap-1.5 overflow-hidden rounded-[6px]', mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
                   {mediaUrls.map((url, idx) => {
-                    const hasVideoExt = /\.(mp4|mov|avi|webm)$/i.test(url)
-                    const hasImageExt = /\.(jpg|jpeg|png|gif|webp)$/i.test(url)
-                    const isVideo = hasVideoExt || /video\//i.test(url)
-                    const isImage = !isVideo && (hasImageExt || url.includes('generated-image') || url.includes('firebasestorage'))
+                    // The shared helpers unwrap a Firebase object path, the
+                    // image proxy and a query string before reading the
+                    // extension. This used to test the raw URL with `$`, so a
+                    // Firebase video (`….mp4?alt=media&token=…`) failed the
+                    // video test, fell into "any firebasestorage URL is an
+                    // image", and was hidden by the <img> error handler.
+                    const isVideo = isVideoUrl(url)
+                    const isPdf = !isVideo && isPdfUrl(url)
+                    const failed = failedMedia.has(url)
                     const imageUrl = getImageUrl(url) || url
 
                     return (
@@ -610,17 +622,24 @@ export function PostPreviewModal({
                           mediaUrls.length === 1 ? 'max-h-[320px]' : 'aspect-[4/3]'
                         )}
                       >
-                        {isImage ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={imageUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                          />
+                        {failed || isPdf ? (
+                          <span className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
+                            {isPdf ? <FileText className="w-5 h-5 text-[#8C857D]" /> : <ImageOff className="w-5 h-5 text-[#8C857D]" />}
+                            <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink-muted">
+                              {isPdf ? tDetails('mediaPdf') : isVideo ? tDetails('mediaVideoUnavailable') : tDetails('mediaUnavailable')}
+                            </span>
+                          </span>
                         ) : isVideo ? (
                           <>
-                            <video src={imageUrl} className="w-full h-full object-cover" muted preload="metadata" />
+                            <video
+                              src={imageUrl}
+                              className="w-full h-full object-cover"
+                              muted
+                              playsInline
+                              preload="metadata"
+                              onLoadedMetadata={seekToPosterFrame}
+                              onError={() => markMediaFailed(url)}
+                            />
                             <span className="absolute inset-0 flex items-center justify-center bg-black/20">
                               <span className="w-9 h-9 flex items-center justify-center bg-paper/95 rounded-full">
                                 <Play className="w-4 h-4 text-ink ml-0.5" />
@@ -628,10 +647,16 @@ export function PostPreviewModal({
                             </span>
                           </>
                         ) : (
-                          <span className="flex flex-col items-center gap-1 py-6">
-                            <Film className="w-5 h-5 text-[#8C857D]" />
-                            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">{tDetails('mediaFile')}</span>
-                          </span>
+                          // Anything that is neither a video nor a PDF is tried
+                          // as an image, extension or not: plenty of CDN links
+                          // carry none. A load failure says so on the tile.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={imageUrl}
+                            alt=""
+                            className="w-full h-full object-cover"
+                            onError={() => markMediaFailed(url)}
+                          />
                         )}
                       </button>
                     )

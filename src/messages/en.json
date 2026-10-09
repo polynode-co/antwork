@@ -4138,7 +4138,10 @@
       "supportSent": "Sent. We'll reply by email.",
       "supportFailed": "That didn't send. Try again in a minute.",
       "supportReplyTo": "We'll reply to {email}",
-      "supportDetails": "Post: {postId}\nPlatform: {platform}\nWorkspace: {workspaceId}\nError: {error}"
+      "supportDetails": "Post: {postId}\nPlatform: {platform}\nWorkspace: {workspaceId}\nError: {error}",
+      "mediaPdf": "PDF document",
+      "mediaUnavailable": "Image couldn't load",
+      "mediaVideoUnavailable": "Video couldn't load"
     },
     "metrics": {
       "likes": "Likes",

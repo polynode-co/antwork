@@ -5,47 +5,13 @@ import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { isImageUrl, isPdfUrl, isVideoUrl } from '@/components/posts/shared/table-utils'
 
 interface MediaPreviewDialogProps {
   mediaUrls: string[]
   initialIndex?: number
   open: boolean
   onOpenChange: (open: boolean) => void
-}
-
-// Extract file path from Firebase Storage URL or use URL as-is
-const extractFilePath = (url: string): string => {
-  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-  if (pathMatch && pathMatch[1]) {
-    return decodeURIComponent(pathMatch[1])
-  }
-  const proxyMatch = url.match(/proxy\?url=(.+?)(&|$)/)
-  if (proxyMatch && proxyMatch[1]) {
-    const decoded = decodeURIComponent(proxyMatch[1])
-    const nestedPathMatch = decoded.match(/\/o\/(.+?)(\?|$)/)
-    if (nestedPathMatch && nestedPathMatch[1]) {
-      return decodeURIComponent(nestedPathMatch[1])
-    }
-    return decoded
-  }
-  return url
-}
-
-const isVideoUrl = (url: string): boolean => {
-  const path = extractFilePath(url)
-  const pathLower = path.toLowerCase()
-  return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(pathLower)
-}
-
-const isImageUrl = (url: string): boolean => {
-  const path = extractFilePath(url)
-  const pathLower = path.toLowerCase()
-  return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(pathLower)
-}
-
-const isPdfUrl = (url: string): boolean => {
-  const path = extractFilePath(url)
-  return /\.pdf$/i.test(path.toLowerCase())
 }
 
 // Handle image URL - check if it needs proxy
