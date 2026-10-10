@@ -8741,5 +8741,63 @@
         }
       }
     }
+  },
+  "workspaceSupport": {
+    "title": "Support",
+    "heading": "How can we help?",
+    "intro": "Most problems show up here first. If the checks below are green, write to us and we'll take it from there.",
+    "checks": {
+      "title": "Checked just now",
+      "checking": "Checking…",
+      "yourAi": "Your AI",
+      "aiConnected": "{client} is connected",
+      "lastUsed": "Last used {when}",
+      "notUsedYet": "Connected, not used yet",
+      "aiMissing": "No AI connected",
+      "aiMissingDetail": "Connect Claude, ChatGPT or another assistant to draft and schedule from a chat.",
+      "aiOptedOut": "Using the web app only",
+      "aiOptedOutDetail": "You chose not to connect an AI. You can still connect one from Connections.",
+      "connect": "Connect",
+      "noAccounts": "No social accounts connected",
+      "noAccountsDetail": "Posts need an account to go to.",
+      "accountsBroken": "{count, plural, one {# account needs} other {# accounts need}} reconnecting",
+      "reconnect": "Reconnect",
+      "accountsOk": "{count, plural, one {Your account can} other {All # accounts can}} publish",
+      "accountsOkDetail": "No expired or expiring connections.",
+      "failed": "{count, plural, one {# post failed} other {# posts failed}}",
+      "failedDetail": "Each one shows why it failed and what fixes it.",
+      "review": "Review",
+      "noFailed": "No failed posts",
+      "noFailedDetail": "Everything you sent went out."
+    },
+    "answers": {
+      "title": "Common answers",
+      "connectAi": {
+        "title": "Connect your AI",
+        "detail": "Claude, ChatGPT, Cursor and more, without an API key."
+      },
+      "didntPublish": {
+        "title": "A post didn't publish, or my AI lost access",
+        "detail": "What each error means, and reconnecting."
+      },
+      "platformRules": {
+        "title": "What each platform accepts",
+        "detail": "Media types, sizes and text limits for each platform."
+      },
+      "billing": {
+        "title": "Plans and billing",
+        "detail": "What's free, and what each extra account costs."
+      }
+    },
+    "message": {
+      "title": "Message us",
+      "lead": "A person reads every message and replies by email.",
+      "attached": "Sent with your message",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "aiOn": "AI connected",
+      "aiOff": "No AI connected",
+      "subject": "Support: {workspace}",
+      "placeholder": "What's going on? What did you expect to happen?"
+    }
   }
 }

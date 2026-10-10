@@ -8741,5 +8741,63 @@
         }
       }
     }
+  },
+  "workspaceSupport": {
+    "title": "Soporte",
+    "heading": "¿Cómo te ayudamos?",
+    "intro": "La mayoría de los problemas aparecen aquí primero. Si las comprobaciones están en verde, escríbenos y nos encargamos.",
+    "checks": {
+      "title": "Comprobado ahora mismo",
+      "checking": "Comprobando…",
+      "yourAi": "Tu IA",
+      "aiConnected": "{client} está conectado",
+      "lastUsed": "Último uso {when}",
+      "notUsedYet": "Conectado, aún sin usar",
+      "aiMissing": "No hay IA conectada",
+      "aiMissingDetail": "Conecta Claude, ChatGPT u otro asistente para redactar y programar desde un chat.",
+      "aiOptedOut": "Solo usas la app web",
+      "aiOptedOutDetail": "Elegiste no conectar una IA. Puedes conectarla desde Conexiones.",
+      "connect": "Conectar",
+      "noAccounts": "No hay cuentas sociales conectadas",
+      "noAccountsDetail": "Las publicaciones necesitan una cuenta de destino.",
+      "accountsBroken": "{count, plural, one {# cuenta necesita} other {# cuentas necesitan}} reconectarse",
+      "reconnect": "Reconectar",
+      "accountsOk": "{count, plural, one {Tu cuenta puede} other {Las # cuentas pueden}} publicar",
+      "accountsOkDetail": "Ninguna conexión caducada ni a punto de caducar.",
+      "failed": "{count, plural, one {# publicación falló} other {# publicaciones fallaron}}",
+      "failedDetail": "Cada una muestra por qué falló y cómo arreglarlo.",
+      "review": "Revisar",
+      "noFailed": "Ninguna publicación fallida",
+      "noFailedDetail": "Todo lo que enviaste se publicó."
+    },
+    "answers": {
+      "title": "Respuestas frecuentes",
+      "connectAi": {
+        "title": "Conecta tu IA",
+        "detail": "Claude, ChatGPT, Cursor y más, sin clave de API."
+      },
+      "didntPublish": {
+        "title": "Una publicación no salió, o mi IA perdió el acceso",
+        "detail": "Qué significa cada error, y cómo reconectar."
+      },
+      "platformRules": {
+        "title": "Qué acepta cada plataforma",
+        "detail": "Tipos de archivo, tamaños y límites de texto de cada plataforma."
+      },
+      "billing": {
+        "title": "Planes y facturación",
+        "detail": "Qué es gratis y cuánto cuesta cada cuenta extra."
+      }
+    },
+    "message": {
+      "title": "Escríbenos",
+      "lead": "Una persona lee cada mensaje y responde por email.",
+      "attached": "Se envía con tu mensaje",
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "aiOn": "IA conectada",
+      "aiOff": "Sin IA conectada",
+      "subject": "Soporte: {workspace}",
+      "placeholder": "¿Qué está pasando? ¿Qué esperabas que ocurriera?"
+    }
   }
 }

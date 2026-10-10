@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useTranslations } from "next-intl"
 import Image from "next/image"
-import { Calendar, ChartColumn, Check, ChevronsUpDown, FileText, House, Image as ImageIcon, PenSquare, Plus, Settings, Share2 } from 'lucide-react'
+import { Calendar, ChartColumn, Check, ChevronsUpDown, FileText, House, Image as ImageIcon, LifeBuoy, PenSquare, Plus, Settings, Share2 } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -405,6 +405,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // read as a step every user has to take — the product's pitch is connecting
     // your AI with no key at all. The page is reached from Settings → Developer.
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn, group: "setup" },
+    { key: "support", labelKey: "support", href: `/workspace/${wsId}/support`, match: "/support", icon: LifeBuoy, group: "setup" },
   ]
 
   // Counts come from context the sidebar already has — no request is added for
