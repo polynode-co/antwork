@@ -7840,6 +7840,7 @@
     "titleSignIn": "Inicia sesión para conectar {client}",
     "titleAllow": "Deja entrar a {client} en Antwork",
     "subtitleNew": "{client} podrá redactar, programar y publicar por ti, en las cuentas que conectes en el siguiente paso.",
+    "subtitleNoAccounts": "{client} podrá redactar, programar y publicar por ti, en las cuentas sociales que conectes a Antwork.",
     "subtitleSignIn": "¿Eres nuevo? Al iniciar sesión se crea tu cuenta de Antwork. Tarda unos segundos.",
     "subtitleExisting": "{client} podrá redactar, programar y publicar por ti, en las cuentas conectadas a tu espacio de trabajo.",
     "permissionsHead": "Qué puede hacer {client}",

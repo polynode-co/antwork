@@ -79,4 +79,15 @@ describe('first-account setup', () => {
     expect(consent).toContain('/home?${SETUP_PARAM}=')
     expect(consent).not.toContain('/setup/first-account')
   })
+
+  it('never opens the step tab on a touch device, and keeps One Tap off the consent page there', () => {
+    // On an iPhone (dev, 2026-10-10) the tab took over the connector's sign-in
+    // view and Claude never received the hand-back. One Tap covered the page.
+    const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+    const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
+    expect(consent).toContain('const offersSetupStep = needsFirstAccount && opensTabs')
+    expect(consent).toContain("action === 'approve' && offersSetupStep ? window.open(")
+    const oneTap = read('src/components/auth/google-one-tap.tsx')
+    expect(oneTap).toContain('isConsentRoute(window.location.pathname) && isTouchDevice()')
+  })
 })

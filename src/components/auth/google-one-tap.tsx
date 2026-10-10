@@ -10,6 +10,7 @@ import { reportHandledError } from '@/lib/error-reporting';
 import { classifyAuthFailure } from '@/lib/auth-error';
 import { getInAppBrowser } from '@/lib/in-app-browser';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { isTouchDevice } from '@/lib/touch-device';
 
 // The Web OAuth 2.0 client ID (NOT the Firebase web apiKey). Supplied per
 // environment via env var; One Tap stays inert until it's set.
@@ -44,6 +45,12 @@ function handlesSignedInStateItself(pathname: string): boolean {
   return SELF_HANDLING_ROUTES.some(
     (route) => normalised === route || normalised.startsWith(`${route}/`)
   );
+}
+
+function isConsentRoute(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length > 0 && LOCALES.includes(segments[0])) segments.shift();
+  return `/${segments.join('/')}` === '/oauth/consent';
 }
 
 interface CredentialResponse {
@@ -83,6 +90,9 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
     if (!ONE_TAP_CLIENT_ID || typeof window === 'undefined') return;
     // One Tap is blocked inside social-app webviews — don't even load GSI there.
     if (getInAppBrowser()) return;
+    // On a phone it is a sheet over the whole consent page, shown before the
+    // page has been read, and the page leads with its own Google button anyway.
+    if (isConsentRoute(window.location.pathname) && isTouchDevice()) return;
 
     const init = () => {
       const id = window.google?.accounts?.id;

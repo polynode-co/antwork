@@ -7841,6 +7841,7 @@
     "titleAllow": "Let {client} into Antwork",
     "subtitleSignIn": "New here? Signing in creates your Antwork account. It takes a few seconds.",
     "subtitleNew": "{client} will be able to draft, schedule and publish for you, on the accounts you connect in the next step.",
+    "subtitleNoAccounts": "{client} will be able to draft, schedule and publish for you, on the social accounts you connect to Antwork.",
     "subtitleExisting": "{client} will be able to draft, schedule and publish for you, on the accounts connected to your workspace.",
     "permissionsHead": "What {client} can do",
     "signedInAs": "Signed in as",

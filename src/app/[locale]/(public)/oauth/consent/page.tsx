@@ -12,6 +12,7 @@ import { isBillableAccount } from '@/lib/socials/billable-account'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { SETUP_PARAM } from '@/lib/connections/first-account-setup'
+import { isTouchDevice } from '@/lib/touch-device'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -173,6 +174,13 @@ export default function OAuthConsentPage() {
     }
   }, [user?.uid])
   const needsFirstAccount = hasAccounts === false
+  // The step is a second tab, which only works where tabs are real. On a phone
+  // it took over the connector's sign-in view and Claude never got the hand-back
+  // (see `touch-device.ts`), so there the page hands back exactly as it did
+  // before the step existed. Lazy, not an effect: nothing that reads it renders
+  // before auth resolves, which is client-side only.
+  const [opensTabs] = useState(() => !isTouchDevice())
+  const offersSetupStep = needsFirstAccount && opensTabs
 
   // This user's allowance, never the default: a comped account has no "first
   // N free", and saying so would be wrong. Signed out it is the default, which
@@ -302,7 +310,7 @@ export default function OAuthConsentPage() {
     // callback answers, the gesture is spent. It is pointed at the step only
     // once the approval has gone through, and closed if it does not.
     const setupTab =
-      action === 'approve' && needsFirstAccount ? window.open('about:blank', '_blank') : null
+      action === 'approve' && offersSetupStep ? window.open('about:blank', '_blank') : null
     const closeSetupTab = () => {
       try {
         setupTab?.close()
@@ -570,7 +578,7 @@ export default function OAuthConsentPage() {
   // The three-step strip says up front that connecting an account is part of
   // setup. Shown to anyone signing in, and to a signed-in account with nothing
   // connected; an account that already posts somewhere has no step 3.
-  const showSteps = !isAuthenticated || needsFirstAccount
+  const showSteps = isAuthenticated ? offersSetupStep : opensTabs
   const stepIndex = isAuthenticated ? 1 : 0
   const clientLabel = matchMcpClient(rawClientName)?.name || clientName
 
@@ -645,8 +653,10 @@ export default function OAuthConsentPage() {
           <div className="w-full flex flex-col items-center gap-2">
             <p className={EYEBROW}>
               {!isAuthenticated
-                ? t('stepEyebrowSignIn')
-                : needsFirstAccount
+                ? opensTabs
+                  ? t('stepEyebrowSignIn')
+                  : t('eyebrow')
+                : offersSetupStep
                   ? t('stepEyebrowAllow')
                   : t('eyebrow')}
             </p>
@@ -656,9 +666,11 @@ export default function OAuthConsentPage() {
             <p className="w-full text-[14px] sm:text-[14.5px] leading-[1.55] text-ink-soft text-center">
               {!isAuthenticated
                 ? t('subtitleSignIn')
-                : needsFirstAccount
+                : offersSetupStep
                   ? t('subtitleNew', { client: clientLabel })
-                  : t('subtitleExisting', { client: clientLabel })}
+                  : needsFirstAccount
+                    ? t('subtitleNoAccounts', { client: clientLabel })
+                    : t('subtitleExisting', { client: clientLabel })}
             </p>
           </div>
         </div>
@@ -753,7 +765,7 @@ export default function OAuthConsentPage() {
               </div>
             )}
 
-            {needsFirstAccount && (
+            {offersSetupStep && (
               <div className="px-5 sm:px-9 pb-[22px]">
                 <div className={`flex items-center gap-3 bg-band border ${BORDER_STRONG} rounded-[4px] px-3.5 py-3`}>
                   <div className="flex items-center -space-x-1.5 shrink-0" aria-hidden>
