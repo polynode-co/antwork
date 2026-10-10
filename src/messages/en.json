@@ -1827,6 +1827,11 @@
           "title": "Connecting your AI",
           "items": [
             {
+              "id": "chatgpt-setup-prompt",
+              "title": "ChatGPT: I pasted the setup prompt and nothing connected",
+              "body": "The setup prompt is for agents that can change their own setup, like Claude Code, Codex or Cursor. ChatGPT can't: it connects only through its own settings. On chatgpt.com in a browser (not the phone app), open Settings → Security and login and switch on Developer mode, then open Plugins, click +, choose Create app, then Create MCP App, and paste `{url}` into Connection. The ChatGPT setup guide shows each step in a short video."
+            },
+            {
               "id": "chatgpt-no-plus-button",
               "title": "ChatGPT: there's no + on the Plugins page",
               "body": "The + only appears once Developer mode is on. In ChatGPT open Settings → Security and login and switch on Developer mode. OpenAI offers it on the web, not in the ChatGPT phone apps, so do this on chatgpt.com from a computer; on a work account your admin may have to allow it. Then open Plugins, click +, choose Create app, then Create MCP App."
@@ -2042,7 +2047,8 @@
         "metaDescription": "Fixes for connecting ChatGPT, Claude, Codex and Gemini CLI to Antwork, signing in, connecting social accounts and publishing.",
         "title": "Troubleshooting",
         "subtitle": "What you see when connecting your AI, signing in, connecting accounts or publishing goes wrong, and how to fix it.",
-        "breadcrumbCurrent": "Troubleshooting"
+        "breadcrumbCurrent": "Troubleshooting",
+        "chatgptCta": "Using ChatGPT? Follow the setup guide"
       }
     }
   },
@@ -7539,9 +7545,9 @@
       "stalledBodyGeminiCli": "Gemini CLI usually stalls for one of two reasons. The server was added without --scope user, so it was saved nowhere (run the command below again, it is safe to repeat). Or the folder is not trusted, and Gemini disables MCP servers there. Then start gemini, trust the folder, and run /mcp auth antwork. Antwork keeps listening, and this panel updates the moment it connects."
     },
     "setupPrompt": {
-      "eyebrow": "ANY OTHER AI",
-      "title": "Don't see your AI? Let it set itself up.",
-      "body": "Copy this prompt into any MCP-compatible agent. It installs <url></url>, walks you through the sign-in, and verifies the connection before it reports back.",
+      "eyebrow": "AI NOT IN THE LIST",
+      "title": "Using a coding agent we don't list? Let it set itself up.",
+      "body": "For agents that can edit their own setup, like Claude Code, Codex or Cursor: copy this prompt into the agent. It installs <url></url>, walks you through the sign-in, and verifies the connection before it reports back. ChatGPT and Claude can't set themselves up this way. Pick them above.",
       "copy": "Copy setup prompt",
       "copied": "Copied — paste it into your AI",
       "preview": "Read the prompt",

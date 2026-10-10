@@ -39,6 +39,24 @@ export const AI_TOOLS = [
 export type AiTool = (typeof AI_TOOLS)[number]
 
 /**
+ * The install steps an AI-tools answer points at, so Connections can open them
+ * straight away. Without it a ChatGPT user on 2026-10-10 skipped the ChatGPT
+ * tile, copied the generic setup prompt (which ChatGPT cannot act on) and left
+ * for the troubleshooting page. Unmapped answers (`other`, `none`) open nothing.
+ */
+export const AI_TOOL_CLIENT: Partial<Record<AiTool, string>> = {
+  claude: 'claude-desktop',
+  chatgpt: 'chatgpt',
+  cursor: 'cursor',
+  copilot: 'vscode',
+  gemini: 'gemini-cli',
+}
+
+/** Session-scoped handoff from the questionnaire to Connections' install panel.
+ *  A per-viewer convenience: if storage is blocked, nothing opens, as before. */
+export const ONBOARDING_AI_CLIENT_KEY = 'antwork:onboarding-ai-client'
+
+/**
  * Social networks the user is active on. Several.
  *
  * Deliberately wider than what Antwork can publish to: `bluesky` and `reddit`

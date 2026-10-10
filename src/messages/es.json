@@ -1827,6 +1827,11 @@
           "title": "Conectar tu IA",
           "items": [
             {
+              "id": "chatgpt-setup-prompt",
+              "title": "ChatGPT: pegué el prompt de configuración y no se conectó",
+              "body": "El prompt de configuración es para agentes que pueden cambiar su propia configuración, como Claude Code, Codex o Cursor. ChatGPT no puede: solo se conecta desde sus propios ajustes. En chatgpt.com desde el navegador (no la app del móvil), abre Ajustes → Seguridad e inicio de sesión y activa el Modo Desarrollador; después abre Plugins, pulsa +, elige Create app y luego Create MCP App, y pega `{url}` en Connection. La guía de configuración de ChatGPT muestra cada paso en un vídeo corto."
+            },
+            {
               "id": "chatgpt-no-plus-button",
               "title": "ChatGPT: no hay + en la página de Plugins",
               "body": "El + solo aparece con el Modo Desarrollador activado. En ChatGPT abre Ajustes → Seguridad e inicio de sesión y activa el Modo Desarrollador. OpenAI lo ofrece en la web, no en las apps móviles de ChatGPT, así que hazlo en chatgpt.com desde un ordenador; en una cuenta de empresa puede que tu administrador tenga que permitirlo. Después abre Plugins, pulsa +, elige Create app y luego Create MCP App."
@@ -2042,7 +2047,8 @@
         "metaDescription": "Soluciones para conectar ChatGPT, Claude, Codex y Gemini CLI a Antwork, iniciar sesión, conectar cuentas sociales y publicar.",
         "title": "Solución de problemas",
         "subtitle": "Lo que ves cuando falla conectar tu IA, iniciar sesión, conectar cuentas o publicar, y cómo solucionarlo.",
-        "breadcrumbCurrent": "Solución de problemas"
+        "breadcrumbCurrent": "Solución de problemas",
+        "chatgptCta": "¿Usas ChatGPT? Sigue la guía de configuración"
       }
     }
   },
@@ -7539,9 +7545,9 @@
       "stalledBodyGeminiCli": "Gemini CLI suele quedarse parado por uno de dos motivos. El servidor se añadió sin --scope user y no se guardó en ningún sitio (vuelve a ejecutar el comando de abajo, no pasa nada por repetirlo). O la carpeta no es de confianza y Gemini desactiva ahí los servidores MCP. Después inicia gemini, confía en la carpeta y ejecuta /mcp auth antwork. Antwork sigue escuchando y este panel se actualiza en cuanto conecte."
     },
     "setupPrompt": {
-      "eyebrow": "CUALQUIER OTRA IA",
-      "title": "¿No ves tu IA? Deja que se configure sola.",
-      "body": "Copia este prompt en cualquier agente compatible con MCP. Instala <url></url>, te guía en el inicio de sesión y verifica la conexión antes de darte el resultado.",
+      "eyebrow": "TU IA NO ESTÁ EN LA LISTA",
+      "title": "¿Usas un agente de código que no aparece? Deja que se configure solo.",
+      "body": "Para agentes que pueden editar su propia configuración, como Claude Code, Codex o Cursor: copia este prompt en el agente. Instala <url></url>, te guía en el inicio de sesión y comprueba la conexión antes de confirmarla. ChatGPT y Claude no pueden configurarse así. Elígelos arriba.",
       "copy": "Copiar prompt de configuración",
       "copied": "Copiado — pégalo en tu IA",
       "preview": "Leer el prompt",

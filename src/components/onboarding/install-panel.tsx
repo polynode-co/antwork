@@ -13,6 +13,17 @@ import { FirstPromptCard } from './first-prompt-card'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
 import { Link } from '@/i18n/routing'
+import { ONBOARDING_AI_CLIENT_KEY } from '@/lib/onboarding-questionnaire'
+
+/** The AI the user named in the onboarding questionnaire, if they just did. */
+function storedOnboardingClient(): string | null {
+  try {
+    return window.sessionStorage.getItem(ONBOARDING_AI_CLIENT_KEY)
+  } catch {
+    // error-reporting: log-only — storage blocked; open nothing, as before.
+    return null
+  }
+}
 
 export interface ConnectedClient {
   clientId: string
@@ -85,11 +96,18 @@ export function InstallPanel({
   hideFirstPrompt = false,
 }: InstallPanelProps) {
   const t = useTranslations('aiNative.installPanel')
-  const [selectedId, setSelectedId] = useState<string | null>(
-    preselectedClientId && MCP_CLIENTS.some((c) => c.id === preselectedClientId)
-      ? preselectedClientId
-      : null
-  )
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    const wanted = preselectedClientId ?? (mode === 'authenticated' ? storedOnboardingClient() : null)
+    return wanted && MCP_CLIENTS.some((c) => c.id === wanted) ? wanted : null
+  })
+  // The questionnaire's handoff opens the steps once, not on every visit.
+  useEffect(() => {
+    try {
+      window.sessionStorage.removeItem(ONBOARDING_AI_CLIENT_KEY)
+    } catch {
+      // error-reporting: log-only — storage blocked; nothing was stored either.
+    }
+  }, [])
 
   const { user, userProfile, refreshUserProfile } = useAuth()
 

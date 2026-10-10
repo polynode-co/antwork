@@ -110,6 +110,10 @@ export default async function McpTroubleshootingPage({
       locale={locale}
       title={p('title')}
       subtitle={p('subtitle')}
+      // A reader can land here mid-way through connecting ChatGPT, straight from
+      // Connections. Its setup guide, with the walkthrough video, is the likely
+      // fix, so it is the first thing on the page.
+      heroCta={{ href: locale === 'es' ? '/es/automate/chatgpt' : '/automate/chatgpt', label: p('chatgptCta') }}
       tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}
       sections={sections}
       showContact

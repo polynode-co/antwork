@@ -8,9 +8,11 @@ import { useAuth } from '@/components/auth/auth-context'
 import { cn } from '@/lib/utils'
 import {
   ACTIVE_SOCIALS,
+  AI_TOOL_CLIENT,
   AI_TOOLS,
   FOUND_VIA,
   FOUND_VIA_OTHER_MAX,
+  ONBOARDING_AI_CLIENT_KEY,
   type ActiveSocial,
   type AiTool,
   type FoundVia,
@@ -120,6 +122,17 @@ export function OnboardingQuestionnaire() {
           }),
         })
         if (!res.ok) throw new Error(`onboarding ${res.status}`)
+        // Hand the first AI they named to Connections, which opens its install
+        // steps. Only on a real answer: a skip opens nothing.
+        const client = outcome === 'completed' ? aiTools.map((a) => AI_TOOL_CLIENT[a]).find(Boolean) : undefined
+        if (client) {
+          try {
+            window.sessionStorage.setItem(ONBOARDING_AI_CLIENT_KEY, client)
+          } catch {
+            // error-reporting: log-only — storage blocked; the panel simply
+            // opens with nothing selected, as it did before.
+          }
+        }
         // Connections replaces this once the profile carries the stamp.
         await refreshUserProfile()
       } catch {

@@ -74,7 +74,9 @@ export function SetupPromptCard({ className }: { className?: string }) {
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className={raisedButtonClass('primary', 'md', 'self-start')}
+          // Neutral, not primary: the orange button read as the main way to
+          // connect, and a ChatGPT user took it on 2026-10-10. The grid is.
+          className={raisedButtonClass('neutral', 'md', 'self-start')}
         >
           {copied ? (
             <Check className="w-3.5 h-3.5" />
