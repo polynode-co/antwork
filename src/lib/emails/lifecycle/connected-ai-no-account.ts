@@ -18,11 +18,12 @@ const PREHEADER = 'One click on a platform below and your AI can post to it.'
  * account, and still has none an hour later.
  *
  * An hour, not the three days the workflow waits for a first draft: since
- * 2026-10-10 the workflow sends it from an early branch (`wait_for_account`, then `has_account_early`
- * for people who already had accounts) sends it. Phones never see the consent
- * page's first-account step, which opens in a second tab that broke the
- * connector's sign-in there, so for them this email is that step. Before that,
- * it went out only after the three-day draft wait, via `has_account`.
+ * 2026-10-10 an early branch sends it (`wait_for_account`, then
+ * `has_account_early` to skip people who already had accounts). Phones never
+ * see the consent page's first-account step, which opens in a second tab
+ * that broke the connector's sign-in there, so for them this email is that
+ * step. Before that, it went out only after the three-day draft wait, via
+ * `has_account`.
  *
  * The gap between the two workflows that already exist. "Signed up, never
  * connected" waits a day for any sign of life and counts `ai_client_connected`
