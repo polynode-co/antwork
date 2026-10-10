@@ -4,12 +4,13 @@ seoTitle: "Model Context Protocol for Social Media"
 shortTitle: "Model Context Protocol for social media"
 description: "Learn how to manage your entire social media workflow directly from your IDE using Claude Code MCP integrations, Cursor AI, and autonomous agents."
 date: "2026-04-18"
+updated: "2026-10-10"
 author: "Iker G."
 tags: ["MCP", "Claude Code", "Cursor AI", "Social Media Automation", "AI Agents"]
 image: /blog/model-context-protocol-for-social-media-claude-cursor.png
 tldr:
   - "The Model Context Protocol (MCP) allows developers to manage social media workflows entirely from the terminal or IDE."
-  - "Connecting tools to your Claude Code MCP config file enables AI agents to draft, schedule, and publish posts autonomously."
+  - "Adding a social media MCP server to Claude Code with one command lets your AI draft, schedule and publish posts, with nothing published until you ask."
   - "Antwork's MCP-first architecture provides secure OAuth 2.0 access, allowing AI to draft in the voice an account is already publishing in."
   - "Integrating MCP servers for Cursor AI eliminates context switching, letting you build in public without leaving your codebase."
 published: true
@@ -56,9 +57,9 @@ Managing your presence directly from your IDE solves this problem. When you use 
 
 ## Setting Up Your Claude Code MCP Environment
 
-Anthropic's Claude Code brings the power of Claude 3.7 directly to your command line, and configuring it to handle your social media pipeline is incredibly straightforward. 
+Anthropic's Claude Code brings Claude to your command line, and pointing it at your social media accounts takes one command.
 
-To give Claude access to your social media accounts via Antwork, you simply need to update your Claude Code MCP config file. This JSON file tells your local agent where the MCP server is located and how to authenticate. Once the server is added, your terminal becomes a fully-fledged social media control center.
+To give Claude access to your social media accounts via Antwork, you add Antwork as a remote MCP server. Claude Code stores where the server lives, and you sign in with OAuth the first time you use it, so there is no API key to paste. Once the server is added, your terminal can draft, schedule and publish.
 
 The quickest way to add Antwork is one command, then `/mcp` to sign in:
 
@@ -66,9 +67,9 @@ The quickest way to add Antwork is one command, then `/mcp` to sign in:
 claude mcp add antwork --transport http https://api.antwork.io/mcp
 ```
 
-If you ever need to verify which tools are currently active and available to your agent, checking your Claude Code MCP list will display all connected servers and their specific capabilities—such as drafting campaigns, generating AI images, or scheduling posts.
+If you ever need to verify which tools are currently active and available to your agent, running `/mcp` in Claude Code lists every connected server and its tools, such as drafting a campaign, attaching media or scheduling a post.
 
-For developers running complex browser automations or scraping their own documentation for content ideas, combining your social workflow with a Claude Code MCP Playwright integration allows your AI to gather visual context from your web app and immediately attach those screenshots to your social media updates.
+For developers running complex browser automations or scraping their own documentation for content ideas, you can run a browser MCP server such as Playwright next to Antwork, take screenshots of your web app and attach them to the post you are drafting.
 
 ## Integrating MCP Servers for Cursor AI
 
@@ -76,7 +77,7 @@ If you prefer a graphical IDE over the terminal, Cursor AI offers an equally pow
 
 Finding the right MCP servers for Cursor AI used to require building custom middleware, but platforms like Antwork provide out-of-the-box support. Once connected, you can highlight a block of code, open the Cursor chat, and type:
 
-<TryPrompt label="Then ask" prompt="Draft a LinkedIn post explaining this new caching logic, use my brand voice, and schedule it for tomorrow morning." hint="Nothing is published until you say so." />
+<TryPrompt label="Then ask" prompt="Draft a LinkedIn post explaining this new caching logic in the style of my recent posts, and schedule it for tomorrow morning." hint="Nothing is published until you say so." />
 
 The AI will handle the [end-to-end content creation process](/blog/best-ai-social-media-content-management-tools-2026), adapting the technical depth for LinkedIn while perhaps writing a punchier version for X.
 
@@ -84,24 +85,24 @@ The AI will handle the [end-to-end content creation process](/blog/best-ai-socia
 
 Connecting the protocol is only the first step; the real magic happens when your AI actually understands your brand. Audiences are quick to ignore cookie-cutter AI generated social media. To build real authority, your content must sound authentically like you.
 
-This is where Antwork’s unique architecture shines. As the only social media tool AI agents can use natively, it doesn't just pass text to an API. It reads the account's recent published posts before drafting, which is where the target audience, the value proposition and the tone of voice are already on show. Furthermore, it builds platform-specific voice profiles by analyzing your past successful posts.
+This is where Antwork's approach differs. It doesn't just pass text to an API: before drafting, your AI reads that account's recent published posts and their engagement, which is where the target audience, the value proposition and the tone of voice are already on show. There is no voice profile to fill in, and each account is read on its own, so your LinkedIn and your X keep their own voice.
 
-When you ask Claude or Cursor to publish an update, Antwork ensures the resulting content perfectly matches your unique writing style, automatically adapting the formatting for LinkedIn, X, YouTube, Facebook, Threads, Instagram, TikTok, and Pinterest. 
+When you ask Claude or Cursor to publish an update, the draft starts from how that account already writes, and Antwork checks it against each platform's rules (character limits, required media) for LinkedIn, X, YouTube, Facebook, Threads, Instagram, TikTok and Pinterest.
 
-### AI Image and Campaign Generation
+### Campaigns and media
 
-A complete social media strategy requires more than just text. Through MCP, you can instruct your agent to generate multi-post content plans from a single theme. You can also trigger AI image generation without leaving your workflow, instructing the agent to create and attach on-brand visuals to your scheduled posts.
+A complete social media strategy requires more than just text. Through MCP, you can ask your agent for a campaign: one post per account, each written for that account, scheduled together. You can attach images, video and PDFs from your media library to any draft without leaving your workflow.
 
 ## Security and Authentication in the MCP Ecosystem
 
 When granting AI agents autonomous access to your social channels, Model Context Protocol security is a top priority. You do not want a rogue script or a hallucinating agent to accidentally publish internal secrets or delete your content history.
 
-Antwork secures your workflow using strict OAuth 2.0 authentication. This provides scoped, token-based access for your AI tools. Your agent only receives permission to draft and schedule content—it cannot access your personal social media passwords or perform unauthorized account changes. This secure boundary allows you to trust your AI agent with your brand's public face.
+Antwork connects with OAuth, so your AI gets scoped, revocable access and never sees your social media passwords. Every post is created as a draft first, and it is only scheduled or published when you ask for that step, so a draft can be reviewed before anything goes out.
 
 ## The Future of Social Media is Agentic
 
-The transition from passive software tools to proactive AI agents is accelerating. You no longer need to manually log into a dashboard, format images, and click "schedule" for every single network. By combining the Model Context Protocol with a platform engineered specifically for AI agents, you can automate your entire content pipeline through natural conversation.
+The transition from passive software tools to proactive AI agents is accelerating. You no longer need to manually log into a dashboard, format images, and click "schedule" for every single network. By combining the Model Context Protocol with a platform built for AI agents, you can run your content pipeline through conversation and still approve every post.
 
 Whether you are a solo indie hacker sharing your journey or a technical team scaling your developer relations, the terminal is the new marketing dashboard. 
 
-Ready to manage your audience growth directly from Claude Code and Cursor? **[Try It Free for 7 Days](https://antwork.io)** and experience the first MCP-native social media management platform built for the AI era.
+Ready to manage your social media directly from Claude Code and Cursor? **[Start free](https://antwork.io)**: your first two social accounts are free, with no card and no API key.

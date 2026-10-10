@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { classifyAuthFailure } from '@/lib/auth-error';
+import { safeReturnPath } from '@/lib/safe-return-url';
 
 type Phase = 'completing' | 'needEmail' | 'error' | 'resent';
 
@@ -59,12 +60,8 @@ function FinishContent() {
     };
 
     if (returnUrl) {
-      const decoded = decodeURIComponent(returnUrl);
-      if (decoded.startsWith('http://') || decoded.startsWith('https://')) {
-        window.location.href = appendWebsite(decoded);
-        return;
-      }
-      router.push(appendWebsite(decoded));
+      // Same-origin only: see safe-return-url.ts for the open redirect this closes.
+      router.push(appendWebsite(safeReturnPath(returnUrl, window.location.origin)));
       return;
     }
 

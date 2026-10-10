@@ -120,7 +120,7 @@ export function LandingHeader() {
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => {
               const current = isCurrent(link.href)
               return (
@@ -143,7 +143,7 @@ export function LandingHeader() {
           </nav>
 
           {/* Desktop actions */}
-          <div className="hidden md:flex items-center gap-3 shrink-0">
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
             {/* Dropped once scrolled: the compact bar is for getting back to
                 what you were reading, and language is a once-per-visit choice. */}
             {!scrolled && (
@@ -268,7 +268,7 @@ export function LandingHeader() {
 
           {/* Mobile actions — the CTA stays out of the menu, because it is the
               one thing someone might have come to press. */}
-          <div className="flex md:hidden items-center gap-2.5 shrink-0">
+          <div className="flex lg:hidden items-center gap-2.5 shrink-0">
             <Link
               href={isAuthed ? '/home' : loginHref}
               className={raisedClass('primary', 'px-[13px] py-2 text-[13px] font-semibold')}
@@ -291,7 +291,7 @@ export function LandingHeader() {
       {/* Mobile menu */}
       <div
         className={cn(
-          'md:hidden overflow-hidden transition-[max-height] duration-300 ease-out',
+          'lg:hidden overflow-hidden transition-[max-height] duration-300 ease-out',
           open ? 'max-h-[640px] border-t border-[#D8D3C9]' : 'max-h-0'
         )}
       >

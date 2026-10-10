@@ -18,6 +18,7 @@ import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { requiresEmailVerification } from '@/lib/email-verification';
 import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode } from '@/lib/auth-error';
+import { safeReturnPath } from '@/lib/safe-return-url';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -472,20 +473,10 @@ function AuthPageContent() {
     const websiteParam = searchParams.get('website');
 
     if (returnUrl) {
-      const decodedUrl = decodeURIComponent(returnUrl);
-      if (decodedUrl.startsWith('http://') || decodedUrl.startsWith('https://')) {
-        if (websiteParam) {
-          const separator = decodedUrl.includes('?') ? '&' : '?';
-          window.location.href = `${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`;
-        } else {
-          window.location.href = decodedUrl;
-        }
-      } else if (websiteParam) {
-        const separator = decodedUrl.includes('?') ? '&' : '?';
-        router.push(`${decodedUrl}${separator}website=${encodeURIComponent(websiteParam)}`);
-      } else {
-        router.push(decodedUrl);
-      }
+      // Same-origin only: see safe-return-url.ts for the open redirect this closes.
+      const path = safeReturnPath(returnUrl, window.location.origin);
+      const separator = path.includes('?') ? '&' : '?';
+      router.push(websiteParam ? `${path}${separator}website=${encodeURIComponent(websiteParam)}` : path);
     } else if (websiteParam) {
       router.push(`/home?website=${encodeURIComponent(websiteParam)}`);
     } else {
