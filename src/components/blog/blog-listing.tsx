@@ -1,17 +1,19 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { BlogCard } from '@/components/blog/blog-card';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { BlogPost } from '@/lib/blog-shared';
-import { raisedClass } from '@/components/ui/raised-button';
-import { DotGrid } from '@/components/marketing/page-sections';
+import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
 
 interface BlogListingProps {
   featured: BlogPost | null;
+  /** Hand-picked guides beside the featured post, page 1 only. */
+  startHere?: BlogPost[];
   posts: BlogPost[];
   totalPosts: number;
   page: number;
@@ -36,7 +38,7 @@ function buildPageItems(current: number, total: number): (number | 'ellipsis')[]
   return items;
 }
 
-export function BlogListing({ featured, posts, totalPosts, page, totalPages, title, subtitle }: BlogListingProps) {
+export function BlogListing({ featured, startHere = [], posts, totalPosts, page, totalPages, title, subtitle }: BlogListingProps) {
   const t = useTranslations('blogListing');
   const pageItems = buildPageItems(page, totalPages);
   const hasPrev = page > 1;
@@ -49,19 +51,13 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
       <LandingHeader />
 
       <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 flex flex-col items-center gap-6 pt-20 md:pt-28 pb-12 md:pb-16">
-          <DotGrid />
-          <div className="relative flex items-center gap-3">
-            <span className="w-6 h-px bg-flame" aria-hidden />
-            <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-flame uppercase">
-              {t('label')}
-            </span>
-          </div>
-          <h1 className="font-sans font-bold text-ink text-center text-[34px] sm:text-[44px] md:text-[54px] lg:text-[60px] leading-[1.08] tracking-[-0.035em] max-w-[1100px] whitespace-pre-line relative">
+        {/* Hero, left-aligned like the compare hub (Pencil "Hub - Blog (redesign)"). */}
+        <section className="mx-auto w-full max-w-[calc(1200px+2.25rem)] md:max-w-[calc(1200px+5rem)] px-[18px] md:px-10 flex flex-col gap-4 md:gap-5 pt-12 md:pt-20 pb-7 md:pb-10">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-flame">{t('label')}</span>
+          <h1 className="font-ibm-plex font-semibold text-ink text-[32px] sm:text-[44px] lg:text-[56px] leading-[1.05] tracking-[-0.025em] max-w-[900px] whitespace-pre-line">
             {title ?? t('title')}
           </h1>
-          <p className="relative font-sans text-ink-soft text-center text-[15px] md:text-[17px] leading-[1.6] max-w-[640px]">
+          <p className="font-sans text-ink-soft text-[15px] md:text-[17px] leading-[1.55] max-w-[640px]">
             {subtitle ?? t('subtitle')}
           </p>
         </section>
@@ -75,18 +71,17 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
         ) : (
           <>
             {featured && (
-              <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-16 md:pb-20">
-                <div className="max-w-[1280px] mx-auto">
-                  <BlogCard post={featured} featured />
-                </div>
+              <section className="mx-auto w-full max-w-[calc(1200px+2.25rem)] md:max-w-[calc(1200px+5rem)] px-[18px] md:px-10 pb-8 md:pb-16 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+                <FeaturedPost post={featured} />
+                {startHere.length > 0 && <StartHere posts={startHere} />}
               </section>
             )}
 
             {posts.length > 0 && (
-              <section className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10 pb-16 md:pb-20">
-                <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
+              <section className="bg-band border-t border-rule-strong">
+                <div className="mx-auto w-full max-w-[calc(1200px+2.25rem)] md:max-w-[calc(1200px+5rem)] px-[18px] md:px-10 pt-8 md:pt-14 pb-12 md:pb-16 flex flex-col gap-6 md:gap-8">
                   <div className="flex items-end justify-between gap-4">
-                    <h2 className="font-sans font-bold text-[24px] md:text-[27px] text-ink tracking-[-0.02em]">
+                    <h2 className="font-ibm-plex font-semibold text-[24px] md:text-[32px] text-ink tracking-[-0.02em]">
                       {t('latestPosts')}
                     </h2>
                     <span className="font-sans text-[12px] text-ink-muted">
@@ -95,7 +90,16 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                         : t('postCount', { count: totalPosts })}
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* Phones: a list with the cover as a thumbnail, so a screen
+                      shows four posts instead of one cover. */}
+                  <ul className="flex flex-col md:hidden">
+                    {posts.map((post) => (
+                      <li key={post.slug} className="border-b border-rule last:border-b-0">
+                        <PostRow post={post} />
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
                     {posts.map((post) => (
                       <BlogCard key={post.slug} post={post} />
                     ))}
@@ -125,7 +129,7 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
                         </span>
                       )}
 
-                      <ol className="flex items-center gap-1 mx-2">
+                      <ol className="hidden sm:flex items-center gap-1 mx-2">
                         {pageItems.map((item, i) => {
                           if (item === 'ellipsis') {
                             return (
@@ -192,5 +196,85 @@ export function BlogListing({ featured, posts, totalPosts, page, totalPages, tit
 
       <LandingFooter />
     </div>
+  );
+}
+
+function Eyebrow({ post }: { post: BlogPost }) {
+  const tag = post.tags[0];
+  return (
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-flame">
+      {tag ? `${tag} · ${post.readingTime}` : post.readingTime}
+    </span>
+  );
+}
+
+/** The newest post. Its cover is contained, not cropped: covers are often
+ *  text-heavy art ("Product of the Day"), and `object-cover` cut them mid-word. */
+function FeaturedPost({ post }: { post: BlogPost }) {
+  const t = useTranslations('blogListing');
+  const href = `/blog/${post.slug}`;
+  return (
+    <article className={raisedCardClass('group flex flex-col overflow-hidden')}>
+      <Link href={href} className="relative block h-[190px] sm:h-[300px] lg:h-[380px] bg-band border-b-[1.5px] border-ink">
+        {post.image && <Image src={post.image} alt={post.title} fill priority className="object-contain" sizes="(min-width: 1024px) 800px, 100vw" />}
+      </Link>
+      <div className="flex flex-col gap-2.5 px-4 sm:px-6 pt-4 sm:pt-5 pb-5 sm:pb-6">
+        <div className="flex items-center gap-2.5">
+          <span className="px-1.5 py-0.5 rounded-[3px] bg-flame font-mono text-[9.5px] font-bold uppercase tracking-[0.08em] text-white">
+            {t('latestBadge')}
+          </span>
+          <Eyebrow post={post} />
+        </div>
+        <h2 className="font-ibm-plex font-semibold text-[21px] sm:text-[30px] leading-[1.2] tracking-[-0.015em]">
+          <Link href={href} className="group-hover:text-flame transition-colors">{post.title}</Link>
+        </h2>
+        <p className="hidden sm:block font-sans text-[15px] leading-[1.55] text-ink-soft line-clamp-2">{post.description}</p>
+        <span className="font-mono text-[11.5px] text-ink-muted">{post.dateLabel}</span>
+      </div>
+    </article>
+  );
+}
+
+function StartHere({ posts }: { posts: BlogPost[] }) {
+  const t = useTranslations('blogListing');
+  return (
+    <aside className="flex flex-col gap-3.5 -mx-[18px] px-[18px] py-6 bg-band border-y border-rule-strong lg:m-0 lg:p-0 lg:bg-transparent lg:border-0">
+      <div className="flex items-center justify-between pb-2.5 border-b-[1.5px] border-ink">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.13em]">{t('startHere')}</span>
+        <span className="hidden lg:inline font-sans text-[12px] text-ink-muted">{t('startHereHint')}</span>
+      </div>
+      <ol className="flex flex-col gap-3.5">
+        {posts.map((post, i) => (
+          <li key={post.slug} className="pb-3.5 border-b border-rule last:border-b-0">
+            <Link href={`/blog/${post.slug}`} className="group flex gap-3.5">
+              <span className="relative shrink-0 w-[72px] h-[54px] lg:w-[88px] lg:h-[66px] overflow-hidden rounded-[3px] border border-rule-strong bg-shell">
+                {post.image && <Image src={post.image} alt="" fill className="object-cover" sizes="88px" />}
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="font-mono text-[11px] font-bold text-flame">{String(i + 1).padStart(2, '0')}</span>
+                <span className="font-sans text-[14px] lg:text-[14.5px] font-semibold leading-[1.3] group-hover:text-flame transition-colors">
+                  {post.shortTitle ?? post.title}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  );
+}
+
+function PostRow({ post }: { post: BlogPost }) {
+  return (
+    <Link href={`/blog/${post.slug}`} className="group flex gap-3 py-4">
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Eyebrow post={post} />
+        <span className="font-ibm-plex font-semibold text-[15px] leading-[1.3] group-hover:text-flame transition-colors">{post.title}</span>
+        <span className="font-mono text-[11px] text-ink-muted">{post.dateLabel}</span>
+      </span>
+      <span className="relative shrink-0 w-24 h-[72px] overflow-hidden rounded-[3px] border border-rule-strong bg-shell">
+        {post.image && <Image src={post.image} alt="" fill className="object-cover" sizes="96px" />}
+      </span>
+    </Link>
   );
 }

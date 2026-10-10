@@ -7242,17 +7242,19 @@
   },
   "blogListing": {
     "label": "Blog",
-    "title": "Construyendo el futuro\nde las redes sociales",
-    "subtitle": "Artículos sobre agentes de IA, arquitectura de APIs y escalado de contenido en redes sociales.",
+    "title": "Gestionar redes sociales desde tu IA, por escrito.",
+    "subtitle": "Guías sobre MCP y agentes de IA, estrategia social que funciona y notas de construir Antwork en público.",
     "noPosts": "Aún no hay publicaciones. ¡Vuelve pronto!",
     "latestPosts": "Últimos posts",
     "postCount": "{count} posts",
-    "featured": "DESTACADO",
     "pageOf": "Página {page} de {totalPages}",
     "previous": "Anterior",
     "next": "Siguiente",
     "goToPage": "Ir a la página {page}",
-    "paginationLabel": "Paginación del blog"
+    "paginationLabel": "Paginación del blog",
+    "latestBadge": "Lo último",
+    "startHere": "Empieza aquí",
+    "startHereHint": "¿Nuevo en redes gestionadas con IA?"
   },
   "blogPost": {
     "relatedPosts": "Sigue leyendo",

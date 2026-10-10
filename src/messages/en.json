@@ -7242,17 +7242,19 @@
   },
   "blogListing": {
     "label": "Blog",
-    "title": "Engineering the future\nof social media",
-    "subtitle": "Insights on AI agents, API architecture, and scaling content across platforms.",
+    "title": "Running social media from your AI, written down.",
+    "subtitle": "Guides on MCP and AI agents, social strategy that holds up, and notes from building Antwork in public.",
     "noPosts": "No posts yet. Check back soon!",
     "latestPosts": "Latest posts",
     "postCount": "{count} posts",
-    "featured": "FEATURED",
     "pageOf": "Page {page} of {totalPages}",
     "previous": "Previous",
     "next": "Next",
     "goToPage": "Go to page {page}",
-    "paginationLabel": "Blog pagination"
+    "paginationLabel": "Blog pagination",
+    "latestBadge": "Latest",
+    "startHere": "Start here",
+    "startHereHint": "New to AI-run social?"
   },
   "blogPost": {
     "relatedPosts": "Keep reading",

@@ -3,11 +3,13 @@ import { setRequestLocale } from 'next-intl/server';
 import { getAllPosts } from '@/lib/blog';
 import { generatePageMetadata } from '@/lib/seo';
 import { BlogListing } from '@/components/blog/blog-listing';
+import { START_HERE } from '@/lib/blog-start-here';
 
 // Use ISR for caching with dynamic rendering for locale headers
 export const revalidate = 3600; // Cache for 1 hour with on-demand revalidation
 
 const POSTS_PER_PAGE = 9;
+
 
 function parsePage(raw: string | string[] | undefined): number {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -74,8 +76,17 @@ export default async function BlogPage({
   const start = (page - 1) * POSTS_PER_PAGE;
   const pagePosts = rest.slice(start, start + POSTS_PER_PAGE);
 
+  // A slug that isn't a live post in this locale simply drops out.
+  const startHere =
+    page === 1
+      ? (START_HERE[locale === 'es' ? 'es' : 'en']
+          .map((slug) => allPosts.find((p) => p.slug === slug))
+          .filter((p): p is NonNullable<typeof p> => Boolean(p) && p !== featured))
+      : [];
+
   return (
     <BlogListing
+      startHere={startHere}
       featured={page === 1 ? featured : null}
       posts={pagePosts}
       totalPosts={allPosts.length}
