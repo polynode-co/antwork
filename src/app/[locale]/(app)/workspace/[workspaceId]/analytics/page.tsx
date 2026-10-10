@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Share2 } from 'lucide-react'
 import { PageShell } from '@/components/ui/app-page'
 import { AppEmptyState } from '@/components/ui/app-surface'
+import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -285,6 +286,7 @@ export default function AnalyticsPage() {
       {data && platforms.length === 0 && state !== 'error' && !firstRunStep && (
         <AppEmptyState
           icon={Share2}
+          art={<Anty pose="carrying" height={120} />}
           title={t('empty.noPublished')}
           description={t('empty.noPublishedBody')}
         />
