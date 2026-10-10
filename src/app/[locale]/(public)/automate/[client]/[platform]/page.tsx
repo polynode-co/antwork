@@ -77,7 +77,7 @@ export const dynamicParams = false
  * "connect Claude to LinkedIn" or "post to Instagram from ChatGPT", which
  * neither `/docs/mcp/<client>` nor `/socials/<platform>` answers.
  *
- * Five pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
+ * Ten pairs, not the old cross product. `AUTOMATION_LEAF_PAGES` carries the
  * search volume that justifies each one and the reason the rest became
  * redirects to their client hub; `LEAF_ANGLE` carries what each page says,
  * because the answer to "can ChatGPT post to LinkedIn" is not the answer to
@@ -255,7 +255,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <InChatBand
             proof={proof}
             tryLabel={t.tryLabel}
-            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts)}
+            points={t.inChatPoints(c.name, p.displayName, platformAngle.card.posts, p.media.every((m) => m.type === 'video'))}
           />
         </Band2>
       ) : null}
@@ -721,7 +721,7 @@ function ChatProof({
   prompt: string
   caption: string
 }) {
-  const reads = platform === 'instagram' || platform === 'facebook' || platform === 'x'
+  const reads = platform === 'instagram' || platform === 'facebook' || platform === 'x' || platform === 'youtube'
   return (
     <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2.5 bg-[#F4F1EA] border-b border-rule">
@@ -757,6 +757,15 @@ function ChatProof({
             {platform === 'tiktok' ? (
               <span className="relative block mx-auto w-[150px] aspect-[9/16] overflow-hidden rounded-[4px] bg-ink">
                 <Image src={PROOF_PHOTOS.vertical} alt={t.photoAlt.vertical} fill priority sizes="150px" className="object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/15" aria-hidden="true">
+                  <span className="w-10 h-10 flex items-center justify-center rounded-full bg-white/90">
+                    <Play className="w-4 h-4 text-ink ml-0.5" />
+                  </span>
+                </span>
+              </span>
+            ) : platform === 'youtube' ? (
+              <span className="relative block flex-1 aspect-video overflow-hidden rounded-[4px] bg-ink">
+                <Image src={PROOF_PHOTOS.single} alt={t.photoAlt.single} fill priority sizes="400px" className="object-cover" />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/15" aria-hidden="true">
                   <span className="w-10 h-10 flex items-center justify-center rounded-full bg-white/90">
                     <Play className="w-4 h-4 text-ink ml-0.5" />
@@ -896,7 +905,9 @@ const LABELS = {
     heroPrompt: (platform: string, p: string) =>
       platform === 'tiktok'
         ? 'Write a TikTok caption for this video of our new autumn menu, in our usual voice.'
-        : platform === 'instagram'
+        : platform === 'youtube'
+          ? 'Write the title and description for this video of our autumn menu, in our usual voice.'
+          : platform === 'instagram'
           ? 'Write a caption for these three photos of our autumn menu, in our usual voice.'
           : `Write a ${p} post announcing our autumn menu, with this photo, in our usual voice.`,
     cardSchedule: 'Schedule for Thu 18:00',
@@ -910,11 +921,11 @@ const LABELS = {
     inChatEyebrow: 'In the chat',
     inChatTitle: (c: string, p: string) => `What posting to ${p} from ${c} looks like`,
     tryLabel: 'Try',
-    inChatPoints: (c: string, p: string, posts: string) => [
+    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
       {
         title: 'Say what it is for, attach the media',
-        body: `If you have more than one ${p} account, name the one it is for, and attach the photo or video in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
-        example: `Post this to our ${p} account, with the photo I attached.`,
+        body: `If you have more than one ${p} account, name the one it is for, and attach the ${videoOnly ? 'video' : 'photo or video'} in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
+        example: `Post this to our ${p} account, with the ${videoOnly ? 'video' : 'photo'} I attached.`,
       },
       {
         title: `${c} reads your recent posts first`,
@@ -1081,7 +1092,9 @@ const LABELS = {
     heroPrompt: (platform: string, p: string) =>
       platform === 'tiktok'
         ? 'Escribe el texto de este vídeo de TikTok sobre nuestra nueva carta de otoño, con nuestra voz de siempre.'
-        : platform === 'instagram'
+        : platform === 'youtube'
+          ? 'Escribe el título y la descripción de este vídeo de nuestra carta de otoño, con nuestra voz de siempre.'
+          : platform === 'instagram'
           ? 'Escribe el texto para estas tres fotos de nuestra carta de otoño, con nuestra voz de siempre.'
           : `Escribe una publicación de ${p} anunciando nuestra carta de otoño, con esta foto, con nuestra voz de siempre.`,
     cardSchedule: 'Programar para el jue 18:00',
@@ -1095,11 +1108,11 @@ const LABELS = {
     inChatEyebrow: 'En el chat',
     inChatTitle: (c: string, p: string) => `Así se publica en ${p} desde ${c}`,
     tryLabel: 'Prueba',
-    inChatPoints: (c: string, p: string, posts: string) => [
+    inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
       {
         title: 'Di para qué cuenta es y adjunta el contenido',
-        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta la foto o el vídeo en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
-        example: `Publica esto en nuestra cuenta de ${p}, con la foto que he adjuntado.`,
+        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta ${videoOnly ? 'el vídeo' : 'la foto o el vídeo'} en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
+        example: `Publica esto en nuestra cuenta de ${p}, con ${videoOnly ? 'el vídeo' : 'la foto'} que he adjuntado.`,
       },
       {
         title: `${c} lee primero tus publicaciones recientes`,

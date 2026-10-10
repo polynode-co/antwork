@@ -20,7 +20,7 @@
  *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
  *   sitemap's hub list all derive from it, and it stays at the full 8x8.
  * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
- *   Seven, all Claude or ChatGPT, every one chosen on measured demand.
+ *   Ten, all Claude or ChatGPT, every one chosen on measured demand.
  *
  * Two rules keep what remains from turning into a thin-content farm:
  *
@@ -191,7 +191,7 @@ export function isAutomationPair(client: string, platform: string): boolean {
 /**
  * The pairs that get a URL of their own, at `/automate/<client>/<platform>`.
  *
- * Seven, where the 8x8 matrix used to put 64. Each survives on measured demand
+ * Ten, where the 8x8 matrix used to put 64. Each survives on measured demand
  * rather than symmetry (DataForSEO, US, measured 2026-09-28; the trend is the
  * last five months where it moved):
  *
@@ -221,7 +221,35 @@ export function isAutomationPair(client: string, platform: string): boolean {
  *   Antwork posts publicly through TikTok's Direct Post API, which is the
  *   page's whole angle.
  *
- * Everything else measured at 10/mo or returned no data. The other 57 pairs 301
+ * Added 2026-10-10 (DataForSEO, US, pulled 2026-10-10; Google is Google Ads
+ * monthly volume, AI is DataForSEO's AI search volume estimate). Each one's
+ * angle is what ChatGPT itself answers when asked the pair's question, because
+ * that answer is the competitor:
+ *
+ * - chatgpt x facebook — `chatgpt facebook` 170/mo on Google (KD low), 142/mo
+ *   AI in September 2026 (77 in August, so roughly doubling); `facebook mcp`
+ *   averages 260/mo but has run 590/mo every month since May 2026. Asked "How
+ *   can I get ChatGPT to post to my Facebook page?" (2026-10-10, web search
+ *   forced), ChatGPT names no posting product at all, only Meta Business
+ *   Suite, Zapier and Make. The page's angle: there is a direct way.
+ * - claude-desktop x youtube — `youtube mcp` 320/mo average, 480/mo since
+ *   June; `claude youtube` 390/mo on Google (ambiguous intent, much of it is
+ *   about summarising videos) and 60/mo AI in September (14 in June). Asked
+ *   "Is there a YouTube MCP server that can upload videos from Claude?",
+ *   ChatGPT cites only self-hosted GitHub projects and says you need your own
+ *   Google Cloud project, YouTube Data API and OAuth client. Angle: Antwork is
+ *   hosted, YouTube connects with Google's own sign-in, and because Antwork's
+ *   Google project passed YouTube's API compliance audit, public uploads stay
+ *   public.
+ * - claude-desktop x x — `twitter mcp` 170/mo average (320 in July). `claude
+ *   twitter` 590/mo and `claude x` 880/mo look bigger but are mostly people
+ *   looking for Claude's (Anthropic's) own X account, so they are not counted
+ *   as demand for this page; AI `claude twitter` is 15/mo. ChatGPT names no
+ *   product for posting to X from Claude. Thin, and here because the
+ *   `twitter mcp` query names the job and the sibling `chatgpt/x` leaf already
+ *   carries the X facts.
+ *
+ * Everything else measured at 10/mo or returned no data. The other 54 pairs 301
  * to their client hub (`next.config.mjs`), which answers the same question one
  * hop away and carries that client's install steps.
  *
@@ -234,9 +262,12 @@ export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platfor
   { client: 'claude-desktop', platform: 'instagram' },
   { client: 'claude-desktop', platform: 'facebook' },
   { client: 'claude-desktop', platform: 'tiktok' },
+  { client: 'claude-desktop', platform: 'youtube' },
+  { client: 'claude-desktop', platform: 'x' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'instagram' },
   { client: 'chatgpt', platform: 'x' },
+  { client: 'chatgpt', platform: 'facebook' },
 ]
 
 export function hasAutomationLeafPage(client: string, platform: string): boolean {
@@ -469,7 +500,7 @@ export interface LeafAngle {
   description: string
   /**
    * H1 in three parts. Always "Post to <platform> from <client>" (es: "Publica
-   * en <platform> desde <client>"), so the seven pages read as one set; the
+   * en <platform> desde <client>"), so the ten pages read as one set; the
    * query-shaped wording ("LinkedIn connector for Claude", "Connect ChatGPT to
    * Instagram") lives in `title` and the hero eyebrow instead.
    */
@@ -1630,20 +1661,48 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       only: [
         {
           title: 'The first hundred characters are the title',
-          body: 'YouTube takes the opening 100 characters of the body as the video title. It is the only platform Antwork posts to that derives a second field out of your text, so the agent writes that first line to stand on its own.',
+          body: 'Unless you give the video a title of its own, YouTube takes the opening 100 characters of the description as the title. It is the only platform Antwork posts to that derives a second field out of your text, so the agent writes that first line to stand on its own, or sets the title separately when you ask.',
         },
         {
-          title: 'Three minutes, and that is a hard stop',
-          body: 'Shorts ends at three minutes, the shortest runtime ceiling of anything here. Past that it is not a Short, and Antwork will not pretend otherwise.',
+          title: 'A Short and a long video are the same upload',
+          body: 'YouTube has no Shorts switch in its API. It files a vertical video of three minutes or less as a Short and anything else as a regular video, so Antwork uploads both the same way, landscape 16:9 or vertical 9:16, up to 4K.',
         },
         {
-          title: 'Vertical or nothing',
-          body: '9:16 is the only ratio accepted. A landscape or square cut is refused outright, which is the usual reason a video that posted to TikTok will not come here unchanged.',
+          title: 'The upload cap is ours, not YouTube\'s',
+          body: 'YouTube takes files far larger than Antwork does. Antwork caps a video at 1 GB because the upload has to finish inside one request on our servers; that covers a half-hour 1080p export with room to spare.',
         },
         {
-          title: 'The file size is effectively unlimited',
-          body: 'Up to 256 GB per video, roughly a thousand times what Instagram allows. Whatever came out of your editor goes up without a re-encode.',
+          title: 'Public means public',
+          body: 'YouTube forces every upload from an unaudited API project to private. Antwork\'s project passed YouTube\'s API compliance audit, so a video you publish as public is public, and you can still pick unlisted or private per video.',
         },
+      ],
+      keyFacts: [
+        { title: 'Your YouTube channel', body: 'Connected with Google\'s own sign-in. No Google Cloud project of your own.' },
+        { title: 'One video per post', body: 'Public, unlisted or private, up to 1 GB, Short or long.' },
+      ],
+      promptGroups: {
+        create: [
+          'Write a title and description for this video, with the title under 100 characters.',
+          'Give me three title options for this video and pick the strongest.',
+          'Write the description for this Short and add three hashtags.',
+        ],
+        schedule: [
+          'Schedule this video for Sunday at 10am as public.',
+          'Upload this one as unlisted so I can check it first.',
+          'Plan two YouTube uploads for next week from these videos.',
+        ],
+        learn: [
+          'How many views did my last five YouTube videos get?',
+          'Which of my recent videos got the most likes?',
+          'Take the title from my best video and write three more like it.',
+        ],
+      },
+      cannot: [
+        'Make or edit the video for you',
+        'Set custom thumbnails or manage playlists',
+        'Reply to or moderate comments',
+        'Browse or scrape other channels',
+        'Post anything you have not approved',
       ],
       card: { who: 'Your channel', posts: 'Videos and Shorts' },
       prompts: [
@@ -1658,20 +1717,48 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       only: [
         {
           title: 'Los primeros cien caracteres son el título',
-          body: 'YouTube toma los primeros 100 caracteres del cuerpo como título del vídeo. Es la única plataforma donde publica Antwork que deriva un segundo campo de tu texto, así que el agente escribe esa primera línea para que se sostenga sola.',
+          body: 'Si no le pones un título propio al vídeo, YouTube toma los primeros 100 caracteres de la descripción como título. Es la única plataforma donde publica Antwork que deriva un segundo campo de tu texto, así que el agente escribe esa primera línea para que se sostenga sola, o pone el título aparte cuando se lo pides.',
         },
         {
-          title: 'Tres minutos, y es un corte duro',
-          body: 'Shorts termina a los tres minutos, el tope de duración más corto de todo lo de aquí. Por encima de eso no es un Short, y Antwork no va a fingir lo contrario.',
+          title: 'Un Short y un vídeo largo se suben igual',
+          body: 'La API de YouTube no tiene un interruptor de Shorts. YouTube clasifica como Short un vídeo vertical de tres minutos o menos y todo lo demás como vídeo normal, así que Antwork sube los dos de la misma forma, en horizontal 16:9 o vertical 9:16, hasta 4K.',
         },
         {
-          title: 'Vertical o nada',
-          body: '9:16 es la única proporción admitida. Un montaje apaisado o cuadrado se rechaza sin más, que es la razón habitual de que un vídeo que entró en TikTok no venga aquí sin tocarlo.',
+          title: 'El límite de subida es nuestro, no de YouTube',
+          body: 'YouTube acepta archivos mucho más grandes que Antwork. Antwork limita cada vídeo a 1 GB porque la subida tiene que terminar dentro de una sola petición en nuestros servidores; eso da para media hora en 1080p con margen.',
         },
         {
-          title: 'El tamaño de archivo es prácticamente ilimitado',
-          body: 'Hasta 256 GB por vídeo, unas mil veces lo que permite Instagram. Lo que haya salido de tu editor sube sin recodificar.',
+          title: 'Público significa público',
+          body: 'YouTube deja en privado todo lo que sube un proyecto de API sin auditar. El proyecto de Antwork pasó la auditoría de cumplimiento de la API de YouTube, así que un vídeo que publicas como público es público, y puedes elegir oculto o privado en cada vídeo.',
         },
+      ],
+      keyFacts: [
+        { title: 'Tu canal de YouTube', body: 'Se conecta con el propio inicio de sesión de Google. Sin proyecto propio en Google Cloud.' },
+        { title: 'Un vídeo por publicación', body: 'Público, oculto o privado, hasta 1 GB, Short o largo.' },
+      ],
+      promptGroups: {
+        create: [
+          'Escribe un título y una descripción para este vídeo, con el título por debajo de 100 caracteres.',
+          'Dame tres opciones de título para este vídeo y elige la mejor.',
+          'Escribe la descripción de este Short y añade tres hashtags.',
+        ],
+        schedule: [
+          'Programa este vídeo para el domingo a las 10:00 como público.',
+          'Súbelo como oculto para que pueda revisarlo antes.',
+          'Planifica dos subidas a YouTube para la semana que viene con estos vídeos.',
+        ],
+        learn: [
+          '¿Cuántas visualizaciones tuvieron mis últimos cinco vídeos de YouTube?',
+          '¿Cuál de mis vídeos recientes tuvo más me gusta?',
+          'Coge el título de mi mejor vídeo y escribe tres más parecidos.',
+        ],
+      },
+      cannot: [
+        'Crear o editar el vídeo por ti',
+        'Poner miniaturas personalizadas o gestionar listas de reproducción',
+        'Responder o moderar comentarios',
+        'Navegar ni extraer datos de otros canales',
+        'Publicar nada que no hayas aprobado',
       ],
       card: { who: 'Tu canal', posts: 'Vídeos y Shorts' },
       prompts: [
@@ -1751,6 +1838,8 @@ const LEAF_UPDATED = '2026-10-09'
 const LINKEDIN_LEAF_UPDATED = '2026-10-09'
 /** The Facebook and TikTok leaves, written and checked against the product 2026-10-09. */
 const LEAF_ADDED_UPDATED = '2026-10-09'
+/** The ChatGPT x Facebook, Claude x YouTube and Claude x X leaves, written and checked against the product 2026-10-10. */
+const LEAF_OCT10_UPDATED = '2026-10-10'
 
 /**
  * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
@@ -2129,6 +2218,168 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_ADDED_UPDATED,
     },
   },
+  'claude-desktop/youtube': {
+    en: {
+      title: 'YouTube MCP for Claude: Upload Videos to YouTube From Claude | Antwork',
+      description:
+        'Yes, Claude can upload to YouTube. Antwork is a hosted YouTube connector for Claude: sign in with Google once, no Google Cloud project or API key, and public uploads stay public.',
+      h1: ['Post to YouTube from', 'Claude', ''],
+      subhead:
+        'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
+      answer:
+        'Yes. Claude can upload videos to YouTube through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your YouTube channel once on Google\'s own sign-in screen, and from then on Claude writes the title and description, then publishes or schedules your video from inside the conversation, as public, unlisted or private. There is no Google Cloud project to create, no YouTube Data API to enable and no OAuth client to configure, because Antwork runs the server. Antwork\'s Google project has passed YouTube\'s API compliance audit, which matters here: YouTube locks uploads from unaudited projects to private, so a video you publish as public through Antwork is actually public.',
+      boundary:
+        'Antwork uploads and schedules videos to your own YouTube channel and reads the views and likes on them. It does not make or edit the video, set custom thumbnails, manage playlists, reply to comments, or browse and scrape other channels.',
+      native:
+        'Claude does not upload to YouTube on its own. The YouTube MCP servers on GitHub are self-hosted: you run the server, create a Google Cloud project, enable the YouTube Data API and set up your own OAuth client, and YouTube keeps an unaudited project\'s uploads private. Antwork is hosted instead: you add it from Claude\'s connector settings, sign in with Google, and its tools appear like any other.',
+      faq: [
+        {
+          question: 'Can Claude upload videos to YouTube?',
+          answer:
+            'Yes, through a connector. With Antwork connected, Claude writes the title and description for a video you provide, shows you the post, and uploads it to your channel now or at the time you choose once you approve. Nothing goes out until you ask for it.',
+        },
+        {
+          question: 'Do I need my own Google Cloud project or YouTube API key?',
+          answer:
+            'No. Self-hosted YouTube MCP servers need both, plus an OAuth client you configure. Antwork already runs an audited Google project, so you only sign in with the Google account that owns your channel and approve the upload permission.',
+        },
+        {
+          question: 'Will my YouTube uploads be public?',
+          answer:
+            'Yes, when you choose public. Antwork has passed YouTube\'s API compliance audit, so YouTube honours the visibility you pick. You can also upload as unlisted or private, per video.',
+        },
+        {
+          question: 'Can Claude post YouTube Shorts?',
+          answer:
+            'Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any video of three minutes or less. Videos can be up to 1 GB, which is Antwork\'s limit rather than YouTube\'s.',
+        },
+        {
+          question: 'Can Claude make the video for me?',
+          answer:
+            'No. Claude writes the title, the description and the hashtags; the video is yours. Attach it on the post Claude drafts, or pick one already in your Antwork media library.',
+        },
+      ],
+      updated: LEAF_OCT10_UPDATED,
+    },
+    es: {
+      title: 'MCP de YouTube para Claude: sube vídeos a YouTube desde Claude | Antwork',
+      description:
+        'Sí, Claude puede subir vídeos a YouTube. Antwork es un conector de YouTube alojado para Claude: inicias sesión con Google una vez, sin proyecto de Google Cloud ni clave de API, y lo público sale público.',
+      h1: ['Publica en YouTube desde', 'Claude', ''],
+      subhead:
+        'Claude escribe el título y la descripción de tu vídeo, tú eliges si es público, oculto o privado, y se sube a tu canal ahora o programado cuando lo apruebas.',
+      answer:
+        'Sí. Claude puede subir vídeos a YouTube a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu canal de YouTube una vez en la propia pantalla de inicio de sesión de Google, y a partir de ahí Claude escribe el título y la descripción y publica o programa tu vídeo desde la conversación, como público, oculto o privado. No hay que crear un proyecto de Google Cloud, ni activar la API de datos de YouTube, ni configurar un cliente OAuth, porque el servidor lo pone Antwork. El proyecto de Google de Antwork ha pasado la auditoría de cumplimiento de la API de YouTube, y eso importa: YouTube deja en privado lo que suben los proyectos sin auditar, así que un vídeo que publicas como público a través de Antwork es público de verdad.',
+      boundary:
+        'Antwork sube y programa vídeos en tu propio canal de YouTube y lee sus visualizaciones y me gusta. No crea ni edita el vídeo, no pone miniaturas personalizadas, no gestiona listas de reproducción, no responde comentarios y no navega ni extrae datos de otros canales.',
+      native:
+        'Claude no sube vídeos a YouTube por sí solo. Los servidores MCP de YouTube que hay en GitHub son para alojar tú: ejecutas el servidor, creas un proyecto de Google Cloud, activas la API de datos de YouTube y configuras tu propio cliente OAuth, y YouTube deja en privado lo que sube un proyecto sin auditar. Antwork, en cambio, está alojado: lo añades desde los ajustes de conectores de Claude, inicias sesión con Google y sus herramientas aparecen como las demás.',
+      faq: [
+        {
+          question: '¿Puede Claude subir vídeos a YouTube?',
+          answer:
+            'Sí, mediante un conector. Con Antwork conectado, Claude escribe el título y la descripción de un vídeo que tú aportas, te enseña la publicación y la sube a tu canal ahora o a la hora que elijas cuando la apruebas. Nada sale hasta que lo pides.',
+        },
+        {
+          question: '¿Necesito mi propio proyecto de Google Cloud o una clave de la API de YouTube?',
+          answer:
+            'No. Los servidores MCP de YouTube autoalojados necesitan las dos cosas, además de un cliente OAuth que configuras tú. Antwork ya tiene un proyecto de Google auditado, así que solo inicias sesión con la cuenta de Google de tu canal y apruebas el permiso de subida.',
+        },
+        {
+          question: '¿Serán públicos mis vídeos de YouTube?',
+          answer:
+            'Sí, si eliges público. Antwork ha pasado la auditoría de cumplimiento de la API de YouTube, así que YouTube respeta la visibilidad que eliges. También puedes subirlos como ocultos o privados, vídeo a vídeo.',
+        },
+        {
+          question: '¿Puede Claude publicar YouTube Shorts?',
+          answer:
+            'Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo de tres minutos o menos. Los vídeos pueden pesar hasta 1 GB, que es un límite de Antwork y no de YouTube.',
+        },
+        {
+          question: '¿Puede Claude hacer el vídeo por mí?',
+          answer:
+            'No. Claude escribe el título, la descripción y los hashtags; el vídeo es tuyo. Adjúntalo en la publicación que redacta Claude o elige uno que ya tengas en tu biblioteca de medios de Antwork.',
+        },
+      ],
+      updated: LEAF_OCT10_UPDATED,
+    },
+  },
+  'claude-desktop/x': {
+    en: {
+      title: 'Twitter MCP for Claude: Post to X (Twitter) From Claude | Antwork',
+      description:
+        'Yes, Claude can post to X. Antwork is a hosted X connector for Claude: approve X once over OAuth, and Claude drafts, schedules and publishes from the chat, counted the way X counts. No developer account, no API key.',
+      h1: ['Post to X (Twitter) from', 'Claude', ''],
+      subhead:
+        'Claude drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
+      answer:
+        'Yes. Claude can post to X (formerly Twitter) through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on Claude reads your recent posts on X, drafts new ones in that voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. There is no X developer account to apply for, no API key to paste and no browser extension driving your logged-in x.com.',
+      boundary:
+        'Antwork publishes and schedules single posts to your own X account and reads the engagement on your own posts. It does not post threads, follow, like, repost or reply on your behalf, read your direct messages, or search and scrape other accounts.',
+      native:
+        'Claude does not post to X on its own, and Anthropic does not ship an X connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no developer account, no API key and no browser extension.',
+      faq: [
+        {
+          question: 'Can Claude post to X (Twitter)?',
+          answer:
+            'Yes, through a connector. With Antwork connected, Claude drafts the post in the conversation, shows it to you, and publishes it or schedules it for later once you approve. Nothing goes out until you ask for it.',
+        },
+        {
+          question: 'Will Claude get the X character count right?',
+          answer:
+            'Yes, because Antwork checks it rather than Claude guessing. X weighs characters instead of counting them: links count as a fixed length however long they are, and characters outside the Latin range count double. Antwork counts the way X\'s server does, so a draft that fits is a draft that posts.',
+        },
+        {
+          question: 'Can Claude post a thread on X?',
+          answer:
+            'Not as a thread. Antwork publishes each post on its own, up to X\'s 280-character limit. Claude can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.',
+        },
+        {
+          question: 'Is this an official Anthropic or X product?',
+          answer:
+            'No. Antwork is an independent product. It connects to Claude as a custom connector, the way Anthropic supports, and to X through X\'s official API with a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
+        },
+      ],
+      updated: LEAF_OCT10_UPDATED,
+    },
+    es: {
+      title: 'MCP de Twitter para Claude: publica en X (Twitter) desde Claude | Antwork',
+      description:
+        'Sí, Claude puede publicar en X. Antwork es un conector de X alojado para Claude: apruebas X una vez por OAuth y Claude redacta, programa y publica desde el chat, contando como cuenta X. Sin cuenta de desarrollador ni clave de API.',
+      h1: ['Publica en X (Twitter) desde', 'Claude', ''],
+      subhead:
+        'Claude redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',
+      answer:
+        'Sí. Claude puede publicar en X (antes Twitter) a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí Claude lee tus publicaciones recientes en X, redacta nuevas con esa voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. No hay que pedir una cuenta de desarrollador de X, ni pegar una clave de API, ni dejar que una extensión de navegador maneje tu sesión de x.com.',
+      boundary:
+        'Antwork publica y programa publicaciones sueltas en tu propia cuenta de X y lee el engagement de tus propias publicaciones. No publica hilos, no sigue, no da me gusta, no republica ni responde en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
+      native:
+        'Claude no publica en X por sí solo, y Anthropic no ofrece un conector de X. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin cuenta de desarrollador, sin clave de API y sin extensión de navegador.',
+      faq: [
+        {
+          question: '¿Puede Claude publicar en X (Twitter)?',
+          answer:
+            'Sí, mediante un conector. Con Antwork conectado, Claude redacta la publicación en la conversación, te la enseña y la publica o la programa para más tarde cuando la apruebas. Nada sale hasta que lo pides.',
+        },
+        {
+          question: '¿Contará bien Claude los caracteres de X?',
+          answer:
+            'Sí, porque lo comprueba Antwork en vez de que Claude lo adivine. X pondera los caracteres en lugar de contarlos: los enlaces cuentan una longitud fija sea cual sea su tamaño y los caracteres fuera del alfabeto latino cuentan doble. Antwork cuenta como el servidor de X, así que un borrador que cabe es un borrador que se publica.',
+        },
+        {
+          question: '¿Puede Claude publicar un hilo en X?',
+          answer:
+            'Como hilo, no. Antwork publica cada post por separado, hasta el límite de 280 caracteres de X. Claude puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.',
+        },
+        {
+          question: '¿Es un producto oficial de Anthropic o de X?',
+          answer:
+            'No. Antwork es un producto independiente. Se conecta a Claude como conector personalizado, de la forma que admite Anthropic, y a X mediante la API oficial de X con un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
+        },
+      ],
+      updated: LEAF_OCT10_UPDATED,
+    },
+  },
   'chatgpt/linkedin': {
     en: {
       title: 'ChatGPT LinkedIn Integration: Post to LinkedIn From ChatGPT | Antwork',
@@ -2325,6 +2576,82 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
       ],
       updated: LEAF_UPDATED,
+    },
+  },
+  'chatgpt/facebook': {
+    en: {
+      title: 'ChatGPT Facebook Integration: Post to Your Facebook Page From ChatGPT | Antwork',
+      description:
+        'Yes, ChatGPT can post to a Facebook Page directly, with no Zapier or Make workflow. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Pages over Facebook\'s own login, and ChatGPT writes, schedules and publishes.',
+      h1: ['Post to your Facebook Page from', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve. No workflow to build.',
+      answer:
+        'Yes. ChatGPT can post to a Facebook Page directly through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, connect Facebook once on Facebook\'s own login screen and pick the Pages you manage. From then on ChatGPT reads your recent Page posts, writes new ones in that voice, and schedules or publishes them with images or a video from inside the conversation, through Meta\'s official Pages API. There is no Zapier or Make scenario to build, no copying drafts into Meta Business Suite, no API key and no browser extension.',
+      boundary:
+        'Antwork publishes and schedules to Facebook Pages you manage and reads the engagement on those Pages\' posts. It does not post to personal profiles or Groups, does not use Messenger or Marketplace, and does not browse or scrape other Pages or people.',
+      native:
+        'ChatGPT does not post to Facebook on its own. The usual answers are a scheduler you copy the draft into, like Meta Business Suite, or a Zapier or Make workflow you build and maintain. ChatGPT can also add apps over MCP in Developer mode, and Antwork is one built for publishing: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
+      faq: [
+        {
+          question: 'Can ChatGPT post to Facebook?',
+          answer:
+            'Yes, to a Facebook Page, when you connect an app. With Antwork connected, ChatGPT drafts a post in the conversation, shows it to you, and schedules or publishes it to the Page you choose once you approve. ChatGPT also asks for your permission before an app writes anything.',
+        },
+        {
+          question: 'Can ChatGPT post to my personal Facebook profile?',
+          answer:
+            'No. Meta only lets third-party apps publish to Facebook Pages, not to personal profiles, and that applies to every tool built on its API. If you post as a business, a creator or a brand, a Page is what you connect.',
+        },
+        {
+          question: 'Do I need Meta Business Suite, Zapier or Make?',
+          answer:
+            'Not to post from ChatGPT. Meta Business Suite schedules Page posts, but you write or paste them there yourself. Zapier and Make can post to a Page from a workflow you design, which suits posts triggered by something outside the chat. With Antwork, ChatGPT itself drafts, schedules and publishes, and you approve each post in the conversation.',
+        },
+        {
+          question: 'How do I connect ChatGPT to Facebook?',
+          answer:
+            'Turn on Developer mode in ChatGPT (Settings, then Security and login), open Plugins, press + and create an app with Antwork\'s server URL, then sign in to Antwork. Ask ChatGPT to connect Facebook; Facebook\'s own login opens, and you choose the Pages ChatGPT may post to. There is no API key at any point.',
+        },
+      ],
+      updated: LEAF_OCT10_UPDATED,
+    },
+    es: {
+      title: 'ChatGPT y Facebook: publica en tu Página de Facebook desde ChatGPT | Antwork',
+      description:
+        'Sí, ChatGPT puede publicar directamente en una Página de Facebook, sin flujos de Zapier ni Make. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tus Páginas con el inicio de sesión de Facebook y ChatGPT escribe, programa y publica.',
+      h1: ['Publica en tu Página de Facebook desde', 'ChatGPT', ''],
+      subhead:
+        'ChatGPT redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas. Sin flujos que montar.',
+      answer:
+        'Sí. ChatGPT puede publicar directamente en una Página de Facebook a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork, conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook y eliges las Páginas que gestionas. A partir de ahí ChatGPT lee las publicaciones recientes de tu Página, escribe nuevas con esa voz y las programa o publica con imágenes o un vídeo desde la conversación, mediante la API oficial de Páginas de Meta. No hay que montar un escenario en Zapier o Make, ni copiar borradores en Meta Business Suite, ni pegar una clave de API, ni instalar una extensión de navegador.',
+      boundary:
+        'Antwork publica y programa en las Páginas de Facebook que gestionas y lee el engagement de sus publicaciones. No publica en perfiles personales ni en Grupos, no usa Messenger ni Marketplace, y no navega ni extrae datos de otras Páginas o personas.',
+      native:
+        'ChatGPT no publica en Facebook por sí solo. Las respuestas habituales son un programador donde pegas el borrador, como Meta Business Suite, o un flujo de Zapier o Make que montas y mantienes tú. ChatGPT también puede añadir apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
+      faq: [
+        {
+          question: '¿Puede ChatGPT publicar en Facebook?',
+          answer:
+            'Sí, en una Página de Facebook, si conectas una app. Con Antwork conectado, ChatGPT redacta el post en la conversación, te lo enseña y lo programa o publica en la Página que elijas cuando lo apruebas. Además, ChatGPT te pide permiso antes de que una app escriba nada.',
+        },
+        {
+          question: '¿Puede ChatGPT publicar en mi perfil personal de Facebook?',
+          answer:
+            'No. Meta solo permite que apps de terceros publiquen en Páginas de Facebook, no en perfiles personales, y eso vale para cualquier herramienta construida sobre su API. Si publicas como negocio, creador o marca, lo que conectas es una Página.',
+        },
+        {
+          question: '¿Necesito Meta Business Suite, Zapier o Make?',
+          answer:
+            'Para publicar desde ChatGPT, no. Meta Business Suite programa posts de Página, pero los escribes o pegas tú allí. Zapier y Make pueden publicar en una Página desde un flujo que diseñas, algo útil cuando la publicación la dispara algo fuera del chat. Con Antwork es el propio ChatGPT quien redacta, programa y publica, y tú apruebas cada post en la conversación.',
+        },
+        {
+          question: '¿Cómo conecto ChatGPT con Facebook?',
+          answer:
+            'Activa el Modo Desarrollador en ChatGPT (Ajustes, luego Seguridad e inicio de sesión), abre Plugins, pulsa + y crea una app con la URL del servidor de Antwork; después inicia sesión en Antwork. Pídele a ChatGPT que conecte Facebook: se abre el propio inicio de sesión de Facebook y eliges las Páginas en las que ChatGPT puede publicar. En ningún momento hay una clave de API.',
+        },
+      ],
+      updated: LEAF_OCT10_UPDATED,
     },
   },
 }

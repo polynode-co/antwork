@@ -7323,9 +7323,12 @@
           "claudeInstagram": "Publica en Instagram desde Claude",
           "claudeFacebook": "Publica en Facebook desde Claude",
           "claudeTiktok": "Publica en TikTok desde Claude",
+          "claudeYoutube": "Publica en YouTube desde Claude",
+          "claudeX": "Publica en X desde Claude",
           "chatgptLinkedin": "Publica en LinkedIn desde ChatGPT",
           "chatgptInstagram": "Publica en Instagram desde ChatGPT",
-          "chatgptX": "Publica en X desde ChatGPT"
+          "chatgptX": "Publica en X desde ChatGPT",
+          "chatgptFacebook": "Publica en Facebook desde ChatGPT"
         },
         "linkedinMcpServers": "Servidores MCP de LinkedIn",
         "hootsuiteAlternatives": "Alternativas a Hootsuite",

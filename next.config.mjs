@@ -346,7 +346,7 @@ const nextConfig = {
       { source: '/:locale(en|es)/automate/windsurf/:platform*', destination: '/:locale/docs/mcp', permanent: true },
       // `/automate/<client>/<platform>` cut from the full cross product to the pairs with
       // search demand, 2026-09-08, and grown since (`AUTOMATION_LEAF_PAGES`
-      // grown back on search demand, 2026-09-28 (`AUTOMATION_LEAF_PAGES`
+      // grown back on search demand, 2026-09-28, then 7 and 10 in
       // in src/lib/automation-pages.ts carries the numbers).
       //
       // The cross product split real, commercial demand for queries like "connect claude to
@@ -397,34 +397,34 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: '/automate/claude-desktop/:platform(linkedin|instagram|facebook|tiktok)',
+        source: '/automate/claude-desktop/:platform(linkedin|instagram|facebook|tiktok|youtube|x)',
         destination: '/automate/claude/:platform',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/claude-desktop/:platform(linkedin|instagram|facebook|tiktok)',
+        source: '/:locale(en|es)/automate/claude-desktop/:platform(linkedin|instagram|facebook|tiktok|youtube|x)',
         destination: '/:locale/automate/claude/:platform',
         permanent: true,
       },
       // claude and chatgpt each exclude the pairs that keep a page. Redirects
       // run before routing: a pair that gains a leaf MUST leave these groups.
       {
-        source: '/automate/:client(claude|claude-desktop)/:platform(x|threads|youtube|pinterest)',
+        source: '/automate/:client(claude|claude-desktop)/:platform(threads|pinterest)',
         destination: '/automate/claude',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(x|threads|youtube|pinterest)',
+        source: '/:locale(en|es)/automate/:client(claude|claude-desktop)/:platform(threads|pinterest)',
         destination: '/:locale/automate/claude',
         permanent: true,
       },
       {
-        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|facebook|pinterest)',
+        source: '/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest)',
         destination: '/automate/chatgpt',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|facebook|pinterest)',
+        source: '/:locale(en|es)/automate/chatgpt/:platform(threads|tiktok|youtube|pinterest)',
         destination: '/:locale/automate/chatgpt',
         permanent: true,
       },

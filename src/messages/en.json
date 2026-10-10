@@ -7323,9 +7323,12 @@
           "claudeInstagram": "Post to Instagram from Claude",
           "claudeFacebook": "Post to Facebook from Claude",
           "claudeTiktok": "Post to TikTok from Claude",
+          "claudeYoutube": "Post to YouTube from Claude",
+          "claudeX": "Post to X from Claude",
           "chatgptLinkedin": "Post to LinkedIn from ChatGPT",
           "chatgptInstagram": "Post to Instagram from ChatGPT",
-          "chatgptX": "Post to X from ChatGPT"
+          "chatgptX": "Post to X from ChatGPT",
+          "chatgptFacebook": "Post to Facebook from ChatGPT"
         },
         "linkedinMcpServers": "LinkedIn MCP servers",
         "hootsuiteAlternatives": "Hootsuite alternatives",
