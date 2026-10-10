@@ -244,6 +244,26 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         : {}),
     });
 
+    // A connection is only worth something once it posts, so the success toast
+    // points there. Facebook, Threads and Instagram use the wrong-account
+    // options above instead: for them, "is this the right account?" matters more.
+    const readyToPostOptions = {
+      duration: 8000,
+      description: tToasts('readyToPost'),
+      action: {
+        label: tToasts('writePost'),
+        onClick: () => router.push(`/workspace/${workspaceId}/compose`),
+      },
+    };
+
+    // The generic `<platform>_auth_failed`: the provider's leg failed and
+    // nothing was saved, so the one useful move is to go again.
+    const tryAgainOptions = (platform: Parameters<typeof handleConnect>[0]) => ({
+      duration: 10000,
+      description: tToasts('connectFailedDescription', { platform: signInName(platform) ?? platform }),
+      action: { label: tToasts('tryAgain'), onClick: () => handleConnect(platform) },
+    });
+
     const success = searchParams.get('success');
     const error = searchParams.get('error');
     const notice = searchParams.get('notice');
@@ -318,10 +338,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
       switch (success) {
         case 'x_connected':
-          toast.success(tConnectedToasts('x'));
+          toast.success(tConnectedToasts('x'), readyToPostOptions);
           break;
         case 'linkedin_connected':
-          toast.success(tConnectedToasts('linkedin'));
+          toast.success(tConnectedToasts('linkedin'), readyToPostOptions);
           break;
         case 'facebook_connected':
           toast.success(tConnectedToasts('facebook'), wrongAccountToastOptions('facebook'));
@@ -330,16 +350,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           toast.success(tConnectedToasts('threads'), wrongAccountToastOptions('threads'));
           break;
         case 'youtube_connected':
-          toast.success(tConnectedToasts('youtube'));
+          toast.success(tConnectedToasts('youtube'), readyToPostOptions);
           break;
         case 'instagram_connected':
           toast.success(tConnectedToasts('instagram'), wrongAccountToastOptions('instagram'));
           break;
         case 'tiktok_connected':
-          toast.success(tConnectedToasts('tiktok'));
+          toast.success(tConnectedToasts('tiktok'), readyToPostOptions);
           break;
         case 'pinterest_connected':
-          toast.success(tConnectedToasts('pinterest'));
+          toast.success(tConnectedToasts('pinterest'), readyToPostOptions);
           break;
         // A card was already on file, so the connection went through without a
         // checkout. Says so explicitly: a silent charge the user was never told
@@ -359,7 +379,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           toast.success(tConnectedToasts('billingStarted'));
           break;
         default:
-          toast.success(tConnectedToasts('default'));
+          toast.success(tConnectedToasts('default'), readyToPostOptions);
       }
       loadSocialAccounts();
     } else if (error) {
@@ -431,14 +451,14 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             toast.error(tErrorToasts('accountBillingUnavailable'));
             break;
           case 'x_auth_failed':
-            toast.error(tFailedToasts('x'));
+            toast.error(tFailedToasts('x'), tryAgainOptions('x'));
             break;
           case 'linkedin_auth_failed':
-            toast.error(tFailedToasts('linkedin'));
+            toast.error(tFailedToasts('linkedin'), tryAgainOptions('linkedin'));
             break;
           case 'facebook_connection_failed':
           case 'facebook_auth_failed':
-            toast.error(tFailedToasts('facebook'));
+            toast.error(tFailedToasts('facebook'), tryAgainOptions('facebook'));
             break;
           case 'facebook_invalid_scope':
             toast.error(tErrorToasts('facebookInvalidScope'));
@@ -447,10 +467,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             toast.error(tErrorToasts('facebookUserDenied'));
             break;
           case 'threads_auth_failed':
-            toast.error(tFailedToasts('threads'));
+            toast.error(tFailedToasts('threads'), tryAgainOptions('threads'));
             break;
           case 'youtube_auth_failed':
-            toast.error(tFailedToasts('youtube'));
+            toast.error(tFailedToasts('youtube'), tryAgainOptions('youtube'));
             break;
           case 'youtube_config_missing':
             toast.error(tConfigToasts('youtube'));
@@ -462,19 +482,19 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             toast.error(tErrorToasts('noChannelFound'));
             break;
           case 'tiktok_auth_failed':
-            toast.error(tFailedToasts('tiktok'));
+            toast.error(tFailedToasts('tiktok'), tryAgainOptions('tiktok'));
             break;
           case 'tiktok_config_missing':
             toast.error(tConfigToasts('tiktok'));
             break;
           case 'pinterest_auth_failed':
-            toast.error(tFailedToasts('pinterest'));
+            toast.error(tFailedToasts('pinterest'), tryAgainOptions('pinterest'));
             break;
           case 'pinterest_config_missing':
             toast.error(tConfigToasts('pinterest'));
             break;
           case 'instagram_auth_failed':
-            toast.error(tFailedToasts('instagram'));
+            toast.error(tFailedToasts('instagram'), tryAgainOptions('instagram'));
             break;
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });

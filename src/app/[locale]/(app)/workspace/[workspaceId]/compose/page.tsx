@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
-import { useParams, useSearchParams } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -16,6 +16,8 @@ import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
 import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
+import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
+import { shortPlatformName } from '@/lib/posts/publish-outcome'
 import { Save, X } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import {
@@ -109,6 +111,19 @@ export default function ComposePage() {
   const { user } = useAuth()
 
   const tToasts = useTranslations('compose.toasts')
+  const tOutcome = useTranslations('compose.toasts.outcome')
+  const router = useRouter()
+  // The failed-publish toast's Retry. Same endpoint the posts list uses.
+  const retryPost = useCallback(async (postId: string) => {
+    if (!user) return false
+    const token = await user.getIdToken()
+    const res = await fetch('/api/posts/retry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ postId }),
+    })
+    return res.ok
+  }, [user])
   const tUnsaved = useTranslations('compose.unsavedChanges')
   const tCompose = useTranslations('compose.editor')
   
@@ -1517,6 +1532,10 @@ export default function ComposePage() {
     // is now a leftover. For a campaign that is every one of its drafts, not
     // just the one `draftId` names — deleting only that one leaves the other
     // targets sitting in the list as drafts of a post that already went out.
+    // Read before the form state below is cleared.
+    const goesOutAt = isScheduled && scheduledDate && scheduledTime
+      ? new Date(`${scheduledDate}T${scheduledTime}`)
+      : null
     const sourceIds = campaignEdit
       ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
       : (draftId ? [draftId] : [])
@@ -1569,37 +1588,67 @@ export default function ComposePage() {
     // What actually happened, per account.
     //
     // Publishing is asynchronous — every post goes out through a Cloud Task,
-    // "post now" included — so what this can honestly report is that the posts
-    // were accepted and queued, plus any account the server refused. The
-    // publish outcome itself lands in the posts list, which already surfaces a
-    // failure with a retry.
+    // "post now" included — so the request can only report what was accepted
+    // and which accounts the server refused. For "post now" the outcome toast
+    // then follows the queued posts until the worker reports (see
+    // `watchPublishOutcomes`); a scheduled post's outcome is hours away and
+    // lands in the posts list.
     const posts = result?.posts ?? []
     const queued = posts.filter(p => p.status === 'queued')
     const rejected = posts.filter(p => p.status !== 'queued')
+    const accounts = socialAccountsRef.current
 
-    if (posts.length > 1 || rejected.length > 0) {
+    if (rejected.length > 0) {
       const named = rejected
-        .map(p => accountLabel(p.accountId, socialAccountsRef.current))
+        .map(p => accountLabel(p.accountId, accounts))
         .filter(Boolean)
         .join(', ')
-      if (rejected.length === 0) {
-        toast.success(tToasts(isScheduled ? 'campaignScheduled' : 'campaignQueued', { count: queued.length }))
-      } else {
-        toast.warning(
-          tToasts(isScheduled ? 'campaignScheduledPartial' : 'campaignQueuedPartial', {
-            count: queued.length,
-            total: posts.length,
-            accounts: named,
-          })
-        )
-      }
+      toast.warning(
+        tToasts(isScheduled ? 'campaignScheduledPartial' : 'campaignQueuedPartial', {
+          count: queued.length,
+          total: posts.length,
+        }),
+        { description: tOutcome('notSentTo', { accounts: named }), duration: 12000 }
+      )
+    }
+
+    if (!isScheduled) {
+      watchPublishOutcomes(
+        queued
+          .filter(p => p.postId)
+          .map(p => ({
+            postId: p.postId!,
+            platform: p.platform ?? accounts.find(a => a.id === p.accountId)?.platform ?? '',
+            account: accountLabel(p.accountId, accounts),
+          })),
+        { t: tOutcome, workspaceId, navigate: (path) => router.push(path), retry: retryPost }
+      )
       return
     }
 
-    // Show success toast notification
-    toast.success(isScheduled ? tToasts('postScheduledSuccessfully') : tToasts('postPublishedSuccessfully'))
+    if (rejected.length > 0 || queued.length === 0) return
+    const first = queued[0]
+    const when = goesOutAt && !Number.isNaN(goesOutAt.getTime())
+      ? goesOutAt.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      : null
+    toast.success(
+      queued.length > 1 ? tToasts('campaignScheduled', { count: queued.length }) : tOutcome('scheduled'),
+      {
+        description: when
+          ? queued.length > 1
+            ? tOutcome('scheduledManyDescription', { when })
+            : tOutcome('scheduledDescription', {
+                when,
+                platform: shortPlatformName(first.platform ?? ''),
+                account: accountLabel(first.accountId, accounts) || shortPlatformName(first.platform ?? ''),
+              })
+          : null,
+        duration: 8000,
+        action: { label: tOutcome('viewCalendar'), onClick: () => router.push(`/workspace/${workspaceId}/calendar`) },
+      }
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftId, campaignEdit, clearPersistedState, refreshPosts, tToasts])
+  }, [draftId, campaignEdit, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, retryPost])
 
 
   // The effect that used to live here stripped TikTok and YouTube from the
@@ -1944,7 +1993,7 @@ export default function ComposePage() {
         return account?.platform || 'x'
       })
       console.error('Post error details:', { errorMessage, platformNames, content: content.substring(0, 50) })
-      toast.error(tToasts('failedToPost', { error: errorMessage }))
+      toast.error(tOutcome('sendFailed'), { description: errorMessage, duration: 12000 })
     } finally {
       setIsPublishing(false)
     }
@@ -2109,7 +2158,7 @@ export default function ComposePage() {
         return account?.platform || 'x'
       })
       console.error('Schedule error details:', { errorMessage, platformNames, scheduledDate, scheduledTime })
-      toast.error(tToasts('failedToSchedulePost', { error: errorMessage }))
+      toast.error(tOutcome('scheduleFailed'), { description: errorMessage, duration: 12000 })
     } finally {
       setIsSaving(false)
     }
