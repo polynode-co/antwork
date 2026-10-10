@@ -123,6 +123,15 @@ function FirstAccountStep() {
     else markFirstAccountSetup(client)
   }, [client, connected])
 
+  // On Claude Desktop the app takes focus back after the sign-in and this tab
+  // sits behind it in the browser, so the tab's title is what has to say
+  // there is a step left. It changes once the account is connected.
+  useEffect(() => {
+    document.title = connected
+      ? t('tabTitle.connected', { client })
+      : t('tabTitle.pick', { client })
+  }, [client, connected, t])
+
   const viewTracked = useRef<string | null>(null)
   useEffect(() => {
     const key = connected ?? 'pick'

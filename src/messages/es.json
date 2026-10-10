@@ -8906,6 +8906,10 @@
   },
   "firstAccount": {
     "yourAi": "tu IA",
+    "tabTitle": {
+      "pick": "Último paso: elige dónde publica {client} · Antwork",
+      "connected": "Conectada · vuelve a {client} · Antwork"
+    },
     "steps": {
       "account": "Cuenta",
       "allow": "IA conectada",

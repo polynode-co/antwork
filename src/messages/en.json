@@ -8906,6 +8906,10 @@
   },
   "firstAccount": {
     "yourAi": "your AI",
+    "tabTitle": {
+      "pick": "Last step: pick where {client} posts · Antwork",
+      "connected": "Connected · go back to {client} · Antwork"
+    },
     "steps": {
       "account": "Account",
       "allow": "AI connected",
