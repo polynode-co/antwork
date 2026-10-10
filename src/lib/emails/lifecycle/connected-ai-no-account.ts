@@ -15,13 +15,20 @@ const PREHEADER = 'One click on a platform below and your AI can post to it.'
 
 /**
  * Sent when someone connects an AI client to a workspace that has no social
- * account, and still has none a day later.
+ * account, and still has none an hour later.
+ *
+ * An hour, not the three days the workflow waits for a first draft: since
+ * 2026-10-10 the workflow sends it from an early branch (`wait_for_account`, then `has_account_early`
+ * for people who already had accounts) sends it. Phones never see the consent
+ * page's first-account step, which opens in a second tab that broke the
+ * connector's sign-in there, so for them this email is that step. Before that,
+ * it went out only after the three-day draft wait, via `has_account`.
  *
  * The gap between the two workflows that already exist. "Signed up, never
  * connected" waits a day for any sign of life and counts `ai_client_connected`
  * as one, so this group exits it having connected nothing they can post to.
- * "Connected AI, never drafted" then picks them up three days later and tells
- * them it "picks up your connected account and writes in your voice", which is
+ * "Connected AI, never drafted" then picked them up three days later and told
+ * them it "picks up your connected account and writes in your voice", which was
  * advice that cannot work for a workspace with no account. So the people whose
  * activation is furthest along on the hard half get the one message that
  * assumes they already did the easy half.
