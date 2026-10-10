@@ -284,6 +284,8 @@ describe('picker selection past the allowance', () => {
     expect(resolveSelectionBilling).not.toHaveBeenCalled()
     const update = writes.find((w) => w.id === 'live-3')
     expect(update!.fields.isActive).toBe(true)
-    expect(update!.fields.billingState).toBeUndefined()
+    // Re-stamped, not left alone: an `abandoned` or `released` document
+    // reconnected inside the allowance must come back billable.
+    expect(update!.fields.billingState).toBe('billable')
   })
 })

@@ -6,7 +6,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
@@ -211,6 +211,7 @@ export async function GET(request: NextRequest) {
       await adminDb.collection('social_accounts').doc(accountDocId).update({
         ...accountData,
         connectedAt: Timestamp.now(),
+        ...reconnectedAccountBillingFields(),
       });
     } else {
       // Check social account limit before creating new account

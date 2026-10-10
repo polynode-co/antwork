@@ -8,7 +8,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
@@ -251,6 +251,7 @@ export async function GET(request: NextRequest) {
         ...accountData,
         expiresAt: expiresAt, // Explicitly set to ensure correct value
         connectedAt: Timestamp.now(),
+        ...reconnectedAccountBillingFields(),
       };
       
       await adminDb.collection('social_accounts').doc(accountDocId).update(updatePayload);

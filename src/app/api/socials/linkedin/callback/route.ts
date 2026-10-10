@@ -7,7 +7,7 @@ import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
@@ -387,6 +387,7 @@ export async function GET(request: NextRequest) {
           await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
             ...accountData,
             connectedAt: Timestamp.now(),
+            ...reconnectedAccountBillingFields(),
           });
         } else {
           // This branch had NO limit check. `linkedin/select` enforced one, but

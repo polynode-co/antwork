@@ -110,8 +110,10 @@ describe('account checkout wiring', () => {
       // One decision, used by both branches, rather than a flag that only one
       // of them reads.
       expect(source).toMatch(/const parking = pendingPayment && !/)
+      // The update branch marks a free reconnect billable; the create branch
+      // already carries `newAccountBillingFields()` before this spread.
+      expect(source).toContain('parking ? parkedAccountBillingFields() : reconnectedAccountBillingFields()')
       expect(source).toContain('parking ? parkedAccountBillingFields() : {}')
-      expect(source.match(/parking \? parkedAccountBillingFields\(\) : \{\}/g)).toHaveLength(2)
       // The old literal is what made the two branches diverge in the first
       // place; the helper is the only thing that should name the state.
       expect(source).not.toContain("billingState: 'pending_payment' as const")

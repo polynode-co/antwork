@@ -16,6 +16,7 @@ import {
   isBillableAccount,
   newAccountBillingFields,
   parkedAccountBillingFields,
+  reconnectedAccountBillingFields,
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
@@ -469,7 +470,7 @@ export async function GET(request: NextRequest) {
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: Timestamp.now(),
-          ...(parking ? parkedAccountBillingFields() : {}),
+          ...(parking ? parkedAccountBillingFields() : reconnectedAccountBillingFields()),
         });
         if (parking) {
           pendingAccountIds.push(updateDocId);

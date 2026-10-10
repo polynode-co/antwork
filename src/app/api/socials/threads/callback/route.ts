@@ -11,7 +11,7 @@ import {
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics';
 import { isSocialAccountLimitReached } from '@/lib/quota-helpers';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import {
   AccountCheckoutNeeded,
@@ -482,6 +482,7 @@ async function saveThreadsAccount(
     await db.collection('social_accounts').doc(updateDocId).update({
       ...threadsAccount,
       connectedAt: Timestamp.fromDate(new Date()), // Update to current date on reconnection
+      ...reconnectedAccountBillingFields(),
     });
   }
 

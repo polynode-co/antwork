@@ -36,6 +36,28 @@ export function newAccountBillingFields() {
 }
 
 /**
+ * The billing fields for a reconnect that the allowance check let through for
+ * free.
+ *
+ * The update branch of every connect path used to write the platform payload
+ * and nothing else, so a document the user had released, or abandoned a
+ * checkout on, came back with `isActive: true` and its old `billingState`.
+ * `abandoned` then refused to publish ("payment was never completed") on an
+ * account the user had just connected inside their free allowance, and
+ * `released` published while occupying no slot.
+ *
+ * Only for the free path: `gateReconnect` / `reconnectRequiresPayment` has
+ * already said this connection fits, and a payable one is written by
+ * `provisionPaidAccount` or parked with `parkedAccountBillingFields` instead.
+ * Writing `billable` onto an account that was already billable is a no-op.
+ */
+export function reconnectedAccountBillingFields() {
+  return {
+    billingState: 'billable' as const,
+  };
+}
+
+/**
  * The billing fields for an account connected but not yet paid for.
  *
  * `isActive: false` and `pending_payment` together keep it inert: `accountUsable`

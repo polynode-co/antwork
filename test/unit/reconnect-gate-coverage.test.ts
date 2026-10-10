@@ -60,6 +60,24 @@ describe('reconnect gate coverage', () => {
   )
 
   it.each([...CALLBACKS, ...PICKERS].map(([p, s]) => [p, s]))(
+    '%s marks a free reconnect billable',
+    (_platform, source) => {
+      // The gate decides the reconnect fits the allowance; the write has to
+      // say so. Without this an `abandoned` account came back active and then
+      // refused to publish, and a `released` one published from no slot.
+      expect(source).toContain('reconnectedAccountBillingFields()')
+    }
+  )
+
+  it('instagram never switches off the other Instagram accounts', () => {
+    // Business Login returns one account per consent, so a sweep of "accounts
+    // this login did not return" is every other Instagram account the user
+    // owns, in every workspace. They kept their paid slot while dark.
+    const instagram = read(`${DIR}/instagram/callback/route.ts`)
+    expect(instagram).not.toMatch(/isActive:\s*false/)
+  })
+
+  it.each([...CALLBACKS, ...PICKERS].map(([p, s]) => [p, s]))(
     '%s decides membership with the shared predicate, never isActive',
     (_platform, source) => {
       // `isActive` is what the count and the gate disagreed about: a paid

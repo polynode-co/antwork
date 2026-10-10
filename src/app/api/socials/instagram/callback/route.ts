@@ -10,7 +10,7 @@ import {
   redirectWithConnectFailure,
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics';
-import { newAccountBillingFields } from '@/lib/socials/account-billing';
+import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
 import { accountLimitErrorCode } from '@/lib/quota-helpers';
@@ -244,9 +244,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Store Instagram accounts
-    const currentInstagramIds = instagramAccounts.map(acc => acc.id);
-
     // Re-auth target: when reconnecting a specific account, update that exact doc
     // even if Instagram returns a different account id (so posts don't orphan).
     const reauthTarget = await resolveReauthTargetDoc(adminDb, {
@@ -334,6 +331,7 @@ export async function GET(request: NextRequest) {
         await adminDb.collection('social_accounts').doc(updateDocId).update({
           ...accountData,
           connectedAt: Timestamp.now(),
+          ...reconnectedAccountBillingFields(),
         });
       } else {
         // Check social account limit before creating new account
@@ -382,23 +380,15 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Deactivate Instagram accounts that are no longer available
-    const allInstagramQuery = await adminDb
-      .collection('social_accounts')
-      .where('ownerId', '==', userId)
-      .where('platform', '==', 'instagram')
-      .get();
-
-    for (const accountDoc of allInstagramQuery.docs) {
-      const accountData = accountDoc.data();
-      if (!currentInstagramIds.includes(accountData.accountId)) {
-        // Account no longer available - mark as inactive
-        await accountDoc.ref.update({
-          isActive: false,
-          lastSyncAt: Timestamp.now(),
-        });
-      }
-    }
+    // No "deactivate the accounts this login didn't return" sweep. It came from
+    // the Facebook-login era, when one consent listed every Instagram account
+    // behind the user's Pages. Business Login returns exactly ONE account, so
+    // the sweep switched off every other Instagram account the user owned, in
+    // every workspace, each time they connected one. The switched-off account
+    // stayed billable, so it went on holding a free slot while showing as
+    // disconnected: on 2026-10-10 a user with one visible account
+    // was sent to checkout for their second, and every post scheduled on the
+    // account they connected first would have failed.
 
     // Update workspace settings to mark Instagram as connected
     await adminDb.collection('workspaces').doc(workspaceId).update({
