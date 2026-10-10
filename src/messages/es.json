@@ -4626,7 +4626,13 @@
       "previewSub": "Cómo verá cada cuenta este post.",
       "previewOk": "Lista para publicarse en esta cuenta.",
       "previewBlocked": "Esta cuenta aún no puede publicarse. Se omitirá si no la corriges.",
-      "backToEditing": "Volver a editar"
+      "backToEditing": "Volver a editar",
+      "addMediaTitle": "Añadir medio",
+      "addMediaSub": "Una imagen, un vídeo o un PDF.",
+      "fromPhone": "Subir desde este móvil",
+      "fromPhoneSub": "Cámara o fotos",
+      "fromLibrary": "Elegir de tu biblioteca",
+      "fromLibrarySub": "Archivos que ya están en este espacio"
     }
   },
   "dataDeletion": {

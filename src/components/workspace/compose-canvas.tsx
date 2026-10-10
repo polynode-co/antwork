@@ -21,7 +21,8 @@ import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { ComposeActions } from './compose/compose-actions'
-import { MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
+import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
+import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
 import { ComposeToRow } from './compose/compose-to-row'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -153,6 +154,9 @@ interface ComposeCanvasProps {
   // Rendered inside the editor card, above the text. The compose page uses it
   // for the "your AI drafts here, not this box" hint while the draft is empty.
   editorNotice?: React.ReactNode
+  /** Phone preview sheet, opened from the page header's Preview button. */
+  mobilePreviewOpen?: boolean
+  onMobilePreviewOpenChange?: (open: boolean) => void
   // Platform change callback (used by review page to sync platform selection for autosave)
   onPlatformsChange?: (platforms: string[]) => void
   // Platforms passed from parent (used in review mode to sync with parent state)
@@ -384,6 +388,8 @@ export function ComposeCanvas({
   platforms: platformsProp,
   forceReadOnly = false,
   editorNotice,
+  mobilePreviewOpen,
+  onMobilePreviewOpenChange,
   onUnschedule,
   isUnscheduling = false,
 }: ComposeCanvasProps) {
@@ -507,7 +513,10 @@ export function ComposeCanvas({
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   // Phone Compose sheets ("Compose — mobile flow" in antwork.pen).
   const [scheduleSheetOpen, setScheduleSheetOpen] = React.useState(false)
-  const [previewSheetOpen, setPreviewSheetOpen] = React.useState(false)
+  const [localPreviewOpen, setLocalPreviewOpen] = React.useState(false)
+  const previewSheetOpen = mobilePreviewOpen ?? localPreviewOpen
+  const setPreviewSheetOpen = onMobilePreviewOpenChange ?? setLocalPreviewOpen
+  const [addMediaSheetOpen, setAddMediaSheetOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
@@ -1064,6 +1073,37 @@ export function ComposeCanvas({
     )
   }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls])
 
+  // On a phone, Add media opens a sheet like Schedule does; desktop keeps
+  // the picker dialog. The sheet's "library" row opens that same dialog.
+  const openAddMedia = React.useCallback(() => {
+    if (isMobileDevice && mode === 'compose') setAddMediaSheetOpen(true)
+    else setMediaSelectionDialogOpen(true)
+  }, [isMobileDevice, mode])
+
+  const uploadPhoneFiles = React.useCallback(
+    async (files: File[]) => {
+      const media: MediaFile[] = await Promise.all(
+        files.map(async (file) => {
+          const type: MediaFile['type'] = file.type.startsWith('video/')
+            ? 'video'
+            : file.type === 'application/pdf'
+              ? 'pdf'
+              : file.type.startsWith('image/')
+                ? 'image'
+                : 'other'
+          return {
+            file,
+            preview: URL.createObjectURL(file),
+            type,
+            durationSeconds: type === 'video' ? await readVideoDurationFromFile(file) : undefined,
+          }
+        })
+      )
+      await uploadAndAttach(media)
+    },
+    [uploadAndAttach]
+  )
+
   const mobileBlocked = React.useMemo(
     // Nothing written yet is not "blocked": every platform rejects an empty
     // post, and a red alert over a blank editor read as an error before the
@@ -1258,7 +1298,7 @@ export function ComposeCanvas({
           The cap is px, not `max-w-7xl`: this app sets `html { font-size: 14px }`,
           so every rem utility renders at 7/8 of its name and `max-w-7xl` was
           really 1120px, not 1280. */}
-      <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-28")}>
+      <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-44")}>
         <div className="flex flex-col px-0 gap-4 min-w-0">
           {/* The title and Save draft moved to the page topbar, which spans both
               columns. On a phone the rail is gone, so schedule, publish and
@@ -1297,8 +1337,11 @@ export function ComposeCanvas({
               mode === 'compose' &&
                 // Hover/active variants too: a tap fires them on touch screens and
                 // they outrank the plain `shadow-none`, which left the desktop
-                // lift line under an edge-to-edge editor.
-                'max-md:-mx-4 max-md:-mt-3 max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:hover:shadow-none max-md:active:shadow-none max-md:hover:translate-y-0 max-md:active:translate-y-0 max-md:[&_textarea]:!min-h-[calc(100dvh-400px)]'
+                // lift line under an edge-to-edge editor. The min-height leaves
+                // room for the AI hint row, and the column's `pb-44` clears the
+                // fixed bar (Preview + buttons), so Add media and the counters
+                // are never stuck under it on a short phone.
+                'max-md:-mx-4 max-md:-mt-3 max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:hover:shadow-none max-md:active:shadow-none max-md:hover:translate-y-0 max-md:active:translate-y-0 max-md:[&_textarea]:!min-h-[calc(100dvh-470px)]'
             )}
           >
             <CardContent className="p-0 flex flex-col min-w-0">
@@ -1409,7 +1452,7 @@ export function ComposeCanvas({
                     setSelectedMediaIndex(index)
                     setMediaPreviewOpen(true)
                   }}
-                  onAddMedia={() => setMediaSelectionDialogOpen(true)}
+                  onAddMedia={openAddMedia}
                   isEditing={true}
                   alwaysShow={true}
                 />
@@ -1532,7 +1575,6 @@ export function ComposeCanvas({
             accounts={socialAccounts}
             blocked={mobileBlocked}
             isPosting={isPosting}
-            onPreview={() => setPreviewSheetOpen(true)}
             onSchedule={
               onSchedule
                 ? () => {
@@ -1542,7 +1584,7 @@ export function ComposeCanvas({
                 : undefined
             }
             onPostNow={onPostNow}
-            onAddMedia={() => setMediaSelectionDialogOpen(true)}
+            onAddMedia={openAddMedia}
           />
           {onSchedule && onScheduledDateChange && onScheduledTimeChange && (
             <MobileScheduleSheet
@@ -1559,6 +1601,13 @@ export function ComposeCanvas({
               }}
             />
           )}
+          <MobileAddMediaSheet
+            open={addMediaSheetOpen}
+            onOpenChange={setAddMediaSheetOpen}
+            accept={COMPOSE_ACCEPT_TYPES}
+            onFiles={(files) => void uploadPhoneFiles(files)}
+            onLibrary={() => setMediaSelectionDialogOpen(true)}
+          />
           <MobilePreviewSheet
             open={previewSheetOpen}
             onOpenChange={setPreviewSheetOpen}

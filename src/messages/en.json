@@ -4626,7 +4626,13 @@
       "previewSub": "How each account will show this post.",
       "previewOk": "Ready to go out on this account.",
       "previewBlocked": "This account can't go out yet. It will be skipped unless you fix it.",
-      "backToEditing": "Back to editing"
+      "backToEditing": "Back to editing",
+      "addMediaTitle": "Add media",
+      "addMediaSub": "An image, a video or a PDF.",
+      "fromPhone": "Upload from this phone",
+      "fromPhoneSub": "Camera or photo library",
+      "fromLibrary": "Choose from your library",
+      "fromLibrarySub": "Files already in this workspace"
     }
   },
   "dataDeletion": {

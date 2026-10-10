@@ -46,6 +46,7 @@ import { activation } from '@/lib/analytics'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
+import { MobilePreviewButton } from '@/components/workspace/compose/mobile-compose'
 
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
@@ -248,6 +249,8 @@ export default function ComposePage() {
   const socialAccountsRef = React.useRef(socialAccounts)
   socialAccountsRef.current = socialAccounts
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>(persistedState?.publishMode || 'now')
+  // The phone preview sheet lives in ComposeCanvas; its button is in this header.
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false)
   const [scheduledDate, setScheduledDate] = useState(persistedState?.scheduledDate || '')
   const [scheduledTime, setScheduledTime] = useState(persistedState?.scheduledTime || '')
   // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
@@ -2212,6 +2215,11 @@ export default function ComposePage() {
             </span>
           </span>
         </div>
+        <div className="flex items-center gap-2 shrink-0">
+        <MobilePreviewButton
+          onClick={() => setMobilePreviewOpen(true)}
+          disabled={!selectedPlatforms || selectedPlatforms.length === 0}
+        />
         <button
           onClick={handleSaveDraft}
           disabled={isSaving || !content.trim()}
@@ -2219,6 +2227,7 @@ export default function ComposePage() {
         >
           {isSaving ? tCompose('saving') : tCompose('saveDraft')}
         </button>
+        </div>
           </div>
         </div>
       </div>
@@ -2257,6 +2266,8 @@ export default function ComposePage() {
               showDraftSelection={showDraftSelection}
               onSaveDraft={handleSaveDraft}
               isSavingDraft={isSaving}
+              mobilePreviewOpen={mobilePreviewOpen}
+              onMobilePreviewOpenChange={setMobilePreviewOpen}
               onPostNow={handlePostNow}
               isPosting={isPublishing}
               onSchedule={handleSchedule}

@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertTriangle, CalendarClock, Check, CheckCircle2, Eye, ImagePlus, Send, Timer } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Check, CheckCircle2, Eye, Images, ImagePlus, Send, Smartphone, Timer } from 'lucide-react'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { raisedClass } from '@/components/ui/raised-button'
 import { ComposePreviewCard } from '@/components/workspace/compose/compose-preview-card'
@@ -80,7 +80,6 @@ export function MobileComposeBar({
   accounts,
   blocked,
   isPosting,
-  onPreview,
   onSchedule,
   onPostNow,
   onAddMedia,
@@ -89,7 +88,6 @@ export function MobileComposeBar({
   accounts: SocialAccount[]
   blocked: BlockedTarget[]
   isPosting: boolean
-  onPreview: () => void
   onSchedule?: () => void
   onPostNow?: () => void
   onAddMedia: () => void
@@ -116,20 +114,9 @@ export function MobileComposeBar({
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
-      <div className="flex items-center justify-between gap-3 min-h-[28px]">
-        <span className="font-sans text-[12px] text-ink-muted truncate">
-          {blocked.length > 0 && sendable.length > 0 ? t('partialNote', { count: blocked.length }) : ''}
-        </span>
-        <button
-          type="button"
-          onClick={onPreview}
-          disabled={!hasTargets}
-          className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] border border-[#D8D3C9] bg-paper font-sans text-[12.5px] font-semibold text-ink disabled:opacity-40"
-        >
-          <Eye className="w-3.5 h-3.5" aria-hidden />
-          {t('preview')}
-        </button>
-      </div>
+      {blocked.length > 0 && sendable.length > 0 && (
+        <span className="font-sans text-[12px] text-ink-muted">{t('partialNote', { count: blocked.length })}</span>
+      )}
       <div className="flex gap-2.5">
         {mediaFix ? (
           <button
@@ -405,6 +392,95 @@ export function MobilePreviewSheet({
             className={raisedClass('neutral', 'w-full justify-center py-3.5 font-sans text-[15px] font-semibold')}
           >
             {t('backToEditing')}
+          </button>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+/** Phone header button, beside Save draft ("Compose — mobile flow"). */
+export function MobilePreviewButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
+  const t = useTranslations('compose.mobile')
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={t('preview')}
+      className="md:hidden flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] border-ink bg-paper text-ink shadow-[0_2px_0_0_theme(colors.lift)] disabled:opacity-40"
+    >
+      <Eye className="w-[17px] h-[17px]" />
+    </button>
+  )
+}
+
+/**
+ * Add media as a sheet, like Schedule: straight to the phone's picker (which
+ * offers the camera and the photo library), or the workspace library.
+ */
+export function MobileAddMediaSheet({
+  open,
+  onOpenChange,
+  accept,
+  onFiles,
+  onLibrary,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  accept: string
+  onFiles: (files: File[]) => void
+  onLibrary: () => void
+}) {
+  const t = useTranslations('compose.mobile')
+  const row =
+    'flex w-full items-center gap-3.5 px-3.5 py-3.5 rounded-[6px] border-[1.5px] border-ink bg-paper text-left shadow-[0_2px_0_0_theme(colors.lift)]'
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className={SHEET}>
+        <div className="flex flex-col gap-3 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col gap-1">
+            <DrawerTitle className="font-ibm-plex text-[19px] font-bold text-ink">{t('addMediaTitle')}</DrawerTitle>
+            <DrawerDescription className="font-sans text-[12.5px] text-ink-soft">{t('addMediaSub')}</DrawerDescription>
+          </div>
+          <label className={cn(row, 'cursor-pointer')}>
+            <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-[8px] bg-flame-tint">
+              <Smartphone className="w-5 h-5 text-flame" aria-hidden />
+            </span>
+            <span className="flex flex-col">
+              <span className="font-sans text-[15px] font-semibold text-ink">{t('fromPhone')}</span>
+              <span className="font-sans text-[12.5px] text-ink-muted">{t('fromPhoneSub')}</span>
+            </span>
+            <input
+              type="file"
+              multiple
+              accept={accept}
+              className="sr-only"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                e.target.value = ''
+                if (files.length) {
+                  onOpenChange(false)
+                  onFiles(files)
+                }
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className={row}
+            onClick={() => {
+              onOpenChange(false)
+              onLibrary()
+            }}
+          >
+            <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-[8px] bg-band">
+              <Images className="w-5 h-5 text-ink" aria-hidden />
+            </span>
+            <span className="flex flex-col">
+              <span className="font-sans text-[15px] font-semibold text-ink">{t('fromLibrary')}</span>
+              <span className="font-sans text-[12.5px] text-ink-muted">{t('fromLibrarySub')}</span>
+            </span>
           </button>
         </div>
       </DrawerContent>
