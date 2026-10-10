@@ -8646,7 +8646,7 @@
       "col": {
         "account": "Account",
         "lastPost": "Last post",
-        "reach": "Reach · 30 days",
+        "reach": "Views · 30 days",
         "status": "Status"
       },
       "state": {
@@ -8667,7 +8667,7 @@
       "delta": "{sign}{pct}%",
       "ofDays": "{value} of {range}",
       "tiles": {
-        "reached": "People reached",
+        "reached": "Views",
         "engagements": "Engagements",
         "posts": "Posts published",
         "daysPosted": "Days you posted"

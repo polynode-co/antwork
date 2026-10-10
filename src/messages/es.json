@@ -8646,7 +8646,7 @@
       "col": {
         "account": "Cuenta",
         "lastPost": "Último post",
-        "reach": "Alcance · 30 días",
+        "reach": "Visualizaciones · 30 días",
         "status": "Estado"
       },
       "state": {
@@ -8667,7 +8667,7 @@
       "delta": "{sign}{pct}%",
       "ofDays": "{value} de {range}",
       "tiles": {
-        "reached": "Personas alcanzadas",
+        "reached": "Visualizaciones",
         "engagements": "Interacciones",
         "posts": "Posts publicados",
         "daysPosted": "Días con publicación"
