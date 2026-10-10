@@ -90,4 +90,25 @@ describe('first-account setup', () => {
     const oneTap = read('src/components/auth/google-one-tap.tsx')
     expect(oneTap).toContain('isConsentRoute(window.location.pathname) && isTouchDevice()')
   })
+
+  it('carries an account picker to the step', () => {
+    expect(
+      firstAccountPath('Claude', undefined, undefined, { select: 'linkedin', sessionId: 's1' })
+    ).toBe('/setup/first-account?client=Claude&select=linkedin&sessionId=s1')
+  })
+
+  it('marks every connect that starts from a chat link, and only those', () => {
+    // A `get_connection_urls` link skips our pages on the way out, so the
+    // connect route is the one place that can say where the user came from.
+    const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+    for (const p of ['facebook', 'instagram', 'linkedin', 'pinterest', 'threads', 'tiktok', 'x', 'youtube']) {
+      expect(read(`src/app/api/socials/${p}/connect/route.ts`)).toMatch(
+        /return markConnectOrigin\(NextResponse\.redirect\(authUrl(\.toString\(\))?\), surface\)/
+      )
+    }
+    const connections = read('src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx')
+    // Mid-flow the picker is forwarded, never opened behind the full app.
+    expect(connections).toContain('if (inFinishFlow) return')
+    expect(connections).toContain('clearMcpConnectOrigin()')
+  })
 })

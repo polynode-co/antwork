@@ -35,6 +35,8 @@ import {
   firstAccountPath,
   readFirstAccountSetup,
 } from '@/lib/connections/first-account-setup'
+import { clearMcpConnectOrigin, readMcpConnectOrigin } from '@/lib/socials/connect-origin'
+import { matchMcpClient } from '@/lib/mcp-install'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 
@@ -78,6 +80,14 @@ export default function ConnectionsPage() {
    * see `pending-picker.ts`. Without it the picker opened and vanished in the
    * same second, and the user was left on Connections with nothing connected.
    */
+  // Where a connect that comes back here should finish, read once on arrival:
+  // the consent page's first-account step, or a link an AI handed out in chat.
+  // Both end on the step's "go back to <client>" screen rather than here. See
+  // the forwarding effect further down.
+  const [setupClient] = useState(() => readFirstAccountSetup())
+  const [fromMcpLink] = useState(() => readMcpConnectOrigin())
+  const inFinishFlow = Boolean(setupClient) || fromMcpLink
+
   const [picker, setPicker] = useState<{
     platform: PickerPlatform
     sessionId: string
@@ -105,6 +115,8 @@ export default function ConnectionsPage() {
   const sessionIdParam = searchParams.get('sessionId')
   useEffect(() => {
     if (!isPickerPlatform(selectParam) || !sessionIdParam) return
+    // Mid-flow, the picker opens on the step instead (forwarded below).
+    if (inFinishFlow) return
     holdPendingPicker(selectParam, sessionIdParam)
     // The round trip came back with an outcome, so it was not abandoned.
     // `SocialsTab` would otherwise find no `success`/`error` and say it was.
@@ -115,7 +127,7 @@ export default function ConnectionsPage() {
     // navigation mid-poll is churn for no gain — `SocialsTab` clears its own
     // `success` / `error` params the same way.
     clearPickerParams()
-  }, [selectParam, sessionIdParam, clearPickerParams])
+  }, [selectParam, sessionIdParam, clearPickerParams, inFinishFlow])
 
   /**
    * Connected. Hand off to the `?success=` channel `SocialsTab` already owns:
@@ -292,44 +304,72 @@ export default function ConnectionsPage() {
   }, [loading, currentWorkspace])
 
   /**
-   * The consent page's first-account step started this connect, and every
-   * OAuth callback lands here. Send the success back to the step, which says
-   * what to ask the AI next, and a cancelled checkout back to its list; any
-   * other error stays here, where SocialsTab explains it.
+   * A connect in a finish flow comes back here, because every OAuth callback
+   * does, and goes on to the step instead:
    *
-   * `searchParams` still holds `success` on this render even after SocialsTab,
-   * a child whose effect ran first, has stripped it from the address bar. The
-   * picker platforms arrive the same way, via `handlePickerConnected`.
+   * - success → the "connected, go back to <client>" screen;
+   * - `select` (LinkedIn, Facebook, YouTube) → the step, which opens the
+   *   picker itself, so the full app never flashes up behind it;
+   * - a cancelled checkout → the step's list, with a note.
+   *
+   * Any other error stays here, where SocialsTab explains it. `searchParams`
+   * still holds `success` on this render even after SocialsTab, a child whose
+   * effect ran first, has stripped it from the address bar.
+   *
+   * The client to name: the step's own, or for a chat link (whose token does
+   * not say which AI sent it) the user's most recently active AI client, once
+   * the poll has answered. `undefined` while that is still loading.
    */
-  const [setupClient] = useState(() => readFirstAccountSetup())
+  const tFirst = useTranslations('firstAccount')
+  const finishClient: string | null | undefined = setupClient
+    ? setupClient
+    : !fromMcpLink
+      ? null
+      : connectedClients === null
+        ? undefined
+        : (() => {
+            const latest = [...connectedClients].sort((a, b) =>
+              (b.lastActiveAt ?? '').localeCompare(a.lastActiveAt ?? '')
+            )[0]
+            return latest
+              ? matchMcpClient(latest.clientName)?.name || latest.clientName
+              : tFirst('yourAi')
+          })()
   const successParam = searchParams.get('success')
   const errorParam = searchParams.get('error')
   useEffect(() => {
-    if (!setupClient) return
+    if (!finishClient) return
     const platform = connectedPlatformFromSuccess(successParam)
     if (platform) {
-      router.replace(firstAccountPath(setupClient, platform))
+      clearMcpConnectOrigin()
+      router.replace(firstAccountPath(finishClient, platform))
+      return
+    }
+    if (isPickerPlatform(selectParam) && sessionIdParam) {
+      // The round trip came back with an outcome, so it was not abandoned.
+      clearPendingConnect()
+      router.replace(firstAccountPath(finishClient, undefined, undefined, { select: selectParam, sessionId: sessionIdParam }))
       return
     }
     // A third account reaches Stripe from the step, and a Cancel there lands
     // here. Nothing went wrong, so it goes back to the list it came from;
     // SocialsTab, a child, has already counted the abandoned checkout.
     if (errorParam === 'account_billing_cancelled') {
-      router.replace(firstAccountPath(setupClient, undefined, 'checkout_cancelled'))
+      router.replace(firstAccountPath(finishClient, undefined, 'checkout_cancelled'))
     }
-  }, [setupClient, successParam, errorParam, router])
+  }, [finishClient, successParam, errorParam, selectParam, sessionIdParam, router])
 
   // A new account answers three questions before it sees this page — see
   // `OnboardingQuestionnaire`. The questionnaire owns the stamp; this page only
   // reads it. Until 2026-09-24 this page wrote it, when an AI and an account
   // were both connected.
   //
-  // Not while the first-account step is mid-connect, though: a picker platform
+  // Not mid finish flow, though (the step, or a chat link): a picker platform
   // (LinkedIn, Facebook, YouTube) comes back here to choose its account, and
   // the questionnaire in front of it would stall the step. It is asked on the
   // next visit instead.
   const needsQuestionnaire =
-    Boolean(userProfile) && !userProfile?.onboardingCompletedAt && !setupClient
+    Boolean(userProfile) && !userProfile?.onboardingCompletedAt && !inFinishFlow
 
   if (loading || !currentWorkspace) {
     return (

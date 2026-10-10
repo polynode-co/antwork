@@ -8905,6 +8905,7 @@
     }
   },
   "firstAccount": {
+    "yourAi": "your AI",
     "steps": {
       "account": "Account",
       "allow": "AI connected",

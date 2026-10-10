@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin'
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth'
 import { signConnectState } from '@/lib/socials/oauth-state'
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics'
+import { markConnectOrigin } from '@/lib/socials/connect-origin'
 
 function base64UrlEncode(buffer: ArrayBuffer): string {
   const bytes = Buffer.from(buffer)
@@ -101,6 +102,6 @@ export async function GET(request: NextRequest) {
     surface,
   })
 
-  return NextResponse.redirect(authUrl)
+  return markConnectOrigin(NextResponse.redirect(authUrl), surface)
 }
 

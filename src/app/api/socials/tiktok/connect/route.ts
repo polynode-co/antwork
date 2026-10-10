@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
+import { markConnectOrigin } from '@/lib/socials/connect-origin';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -86,6 +87,6 @@ export async function GET(request: NextRequest) {
     surface,
   });
 
-  return NextResponse.redirect(authUrl);
+  return markConnectOrigin(NextResponse.redirect(authUrl), surface);
 }
 

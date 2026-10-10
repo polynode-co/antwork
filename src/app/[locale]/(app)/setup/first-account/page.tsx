@@ -11,6 +11,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useSubscription } from '@/hooks/use-subscription'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { AccountPickerModal, isPickerPlatform } from '@/components/connections/account-picker-modal'
 import { useRouter } from '@/i18n/routing'
 import { db } from '@/lib/firebase'
 import { trackEvent } from '@/lib/analytics'
@@ -99,9 +100,18 @@ function FirstAccountStep() {
   const { socialAccounts } = useSocialAccounts()
   const { subscription } = useSubscription()
 
-  const client = parseSetupClient(searchParams.get('client')) ?? 'Claude'
+  const client = parseSetupClient(searchParams.get('client')) ?? t('yourAi')
   const connected = parseConnectIntent(searchParams.get('connected'))
   const checkoutCancelled = !connected && searchParams.get('notice') === 'checkout_cancelled'
+  // LinkedIn, Facebook and YouTube come back needing an account picked.
+  // Connections forwards that here, so the picker opens over the step and not
+  // over the full app (see the forwarding effect on Connections).
+  const selectParam = searchParams.get('select')
+  const sessionIdParam = searchParams.get('sessionId')
+  const picker =
+    !connected && isPickerPlatform(selectParam) && sessionIdParam
+      ? { platform: selectParam, sessionId: sessionIdParam }
+      : null
   const clientMeta = matchMcpClient(client)
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [copied, setCopied] = useState(false)
@@ -345,6 +355,14 @@ function FirstAccountStep() {
           </>
         )}
       </div>
+      {picker && (
+        <AccountPickerModal
+          platform={picker.platform}
+          sessionId={picker.sessionId}
+          onClose={() => router.replace(firstAccountPath(client))}
+          onConnected={(platform) => router.replace(firstAccountPath(client, platform))}
+        />
+      )}
     </div>
   )
 }

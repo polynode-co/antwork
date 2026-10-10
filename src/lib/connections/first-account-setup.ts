@@ -52,11 +52,17 @@ export type FirstAccountNotice = 'checkout_cancelled'
 export function firstAccountPath(
   client: string,
   connected?: string,
-  notice?: FirstAccountNotice
+  notice?: FirstAccountNotice,
+  /** An account picker to open on arrival (LinkedIn, Facebook, YouTube). */
+  picker?: { select: string; sessionId: string }
 ): string {
   const params = new URLSearchParams({ client })
   if (connected) params.set('connected', connected)
   if (notice) params.set('notice', notice)
+  if (picker) {
+    params.set('select', picker.select)
+    params.set('sessionId', picker.sessionId)
+  }
   return `${FIRST_ACCOUNT_PATH}?${params.toString()}`
 }
 

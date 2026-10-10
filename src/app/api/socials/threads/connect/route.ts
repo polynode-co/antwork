@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
+import { markConnectOrigin } from '@/lib/socials/connect-origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,7 +95,7 @@ export async function GET(request: NextRequest) {
       surface,
     });
 
-    return NextResponse.redirect(authUrl.toString());
+    return markConnectOrigin(NextResponse.redirect(authUrl.toString()), surface);
 
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.threads.connect', {

@@ -4,6 +4,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
+import { markConnectOrigin } from '@/lib/socials/connect-origin';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -128,6 +129,6 @@ export async function GET(request: NextRequest) {
     switchAccount,
   });
 
-  return NextResponse.redirect(authUrl);
+  return markConnectOrigin(NextResponse.redirect(authUrl), surface);
 }
 
