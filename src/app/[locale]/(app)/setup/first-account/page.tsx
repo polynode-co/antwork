@@ -21,6 +21,7 @@ import { isBillableAccount } from '@/lib/socials/billable-account'
 import { markConnectStarted } from '@/lib/connections/pending-connect'
 import { parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
 import {
+  SETUP_PARAM,
   clearFirstAccountSetup,
   firstAccountPath,
   markFirstAccountSetup,
@@ -93,8 +94,8 @@ function FirstAccountStep() {
   const tPlatforms = useTranslations('firstAccount.platforms')
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { user } = useAuth()
-  const { currentWorkspace, loading } = useWorkspace()
+  const { user, userProfile } = useAuth()
+  const { currentWorkspace, workspaces, setCurrentWorkspace, loading } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const { subscription } = useSubscription()
 
@@ -143,6 +144,20 @@ function FirstAccountStep() {
     }
   }, [user?.uid, connected, socialAccounts.length])
   const freeLeft = billable === null ? null : includedRemaining(billable, allowance)
+
+  // This route is outside `/workspace/<id>`, so nothing else selects one. /home
+  // does on its way here, but a reload or a link straight to the step arrives
+  // with none and would spin forever. Pick the last-used workspace, else
+  // the first; with none at all, /home is what creates one, so go back through it.
+  useEffect(() => {
+    if (loading || currentWorkspace) return
+    if (workspaces.length === 0) {
+      router.replace(`/home?${SETUP_PARAM}=${encodeURIComponent(client)}`)
+      return
+    }
+    const last = workspaces.find((w) => w.id === userProfile?.lastWorkspaceId)
+    void setCurrentWorkspace(last ?? workspaces[0])
+  }, [loading, currentWorkspace, workspaces, userProfile?.lastWorkspaceId, setCurrentWorkspace, router, client])
 
   const startConnect = async (platform: ConnectPlatform) => {
     if (!user || !currentWorkspace || starting) return
