@@ -8,9 +8,9 @@ import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-b
 import { useParams, useRouter } from 'next/navigation'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
-import { UserMenu } from '@/components/navigation/user-menu'
+import { MobileTabBar } from '@/components/navigation/mobile-nav'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -99,19 +99,12 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
             content. SidebarInset is already `flex flex-col`, so a `flex-1`
             child fills it exactly. */}
         <SidebarInset className="bg-paper min-h-0 h-full overflow-hidden">
-          {/* The only chrome on mobile, since the rail is desktop-only: this
-              bar carries the sidebar opener (the sidebar becomes an off-canvas
-              Sheet under 768px) and the account menu. The trigger has to live
-              here rather than in the (app) layout, which renders outside
-              SidebarProvider, so useSidebar() would throw there. */}
-          <div className="md:hidden sticky top-0 z-20 flex items-center gap-2 h-14 px-3 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-            <SidebarTrigger className="h-9 w-9 shrink-0 text-[#1A1A1A]" />
-            <span className="flex-1 min-w-0 font-sans text-[14px] font-semibold text-[#1A1A1A] truncate">
-              {workspace.name}
-            </span>
-            <UserMenu />
-          </div>
           {children}
+          {/* Phone chrome (below `md`): the bottom tab bar from "Workspace —
+              mobile" in antwork.pen. Inside SidebarProvider because its More
+              sheet opens the sidebar's off-canvas panel for workspace
+              switching and settings. */}
+          <MobileTabBar workspaceId={workspaceId} />
         </SidebarInset>
       </SidebarProvider>
     </WorkspaceErrorBoundary>

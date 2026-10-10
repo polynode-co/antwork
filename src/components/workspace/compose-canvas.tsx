@@ -1245,7 +1245,7 @@ export function ComposeCanvas({
           The cap is px, not `max-w-7xl`: this app sets `html { font-size: 14px }`,
           so every rem utility renders at 7/8 of its name and `max-w-7xl` was
           really 1120px, not 1280. */}
-      <div className="flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide">
+      <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-28")}>
         <div className="flex flex-col px-0 gap-4 min-w-0">
           {/* The title and Save draft moved to the page topbar, which spans both
               columns — the draft's state belongs to the page, not to the half
@@ -1253,28 +1253,29 @@ export function ComposeCanvas({
               the rail is a drawer on small screens, so these are the only way
               to reach schedule and publish there. */}
           {mode === 'compose' && isMobileDevice && (
-            <div className="flex items-center justify-end">
-              <div className="flex items-center gap-2">
-                {onSchedule && (
-                  <button
-                    onClick={() => setMobileDrawerOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 border border-rule bg-paper text-ink-soft hover:border-ink hover:text-ink font-sans text-[12px] font-medium transition-colors"
-                  >
-                    <CalendarClock className="w-3.5 h-3.5" />
-{tCompose('schedule')}
-                  </button>
-                )}
-                {onPostNow && (
-                  <button
-                    onClick={onPostNow}
-                    disabled={isPosting}
-                    className={raisedClass('primary', 'gap-1.5 px-3.5 py-1.5 font-sans text-[12px] font-semibold')}
-                  >
-                    <Send className="w-3.5 h-3.5" />
-{tCompose('publish')}
-                  </button>
-                )}
-              </div>
+            // Phone: Schedule / Publish in a bar fixed to the bottom, in thumb
+            // reach ("Workspace — mobile" in antwork.pen). The tab bar steps
+            // aside on Compose, so this is the bottom of the screen.
+            <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
+              {onSchedule && (
+                <button
+                  onClick={() => setMobileDrawerOpen(true)}
+                  className={raisedClass('neutral', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold')}
+                >
+                  <CalendarClock className="w-4 h-4" />
+                  {tCompose('schedule')}
+                </button>
+              )}
+              {onPostNow && (
+                <button
+                  onClick={onPostNow}
+                  disabled={isPosting}
+                  className={raisedClass('primary', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold')}
+                >
+                  <Send className="w-4 h-4" />
+                  {tCompose('publish')}
+                </button>
+              )}
             </div>
           )}
 

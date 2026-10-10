@@ -69,12 +69,12 @@ function KpiCard({
   note?: string
 }) {
   return (
-    <div className="flex flex-1 flex-col gap-[9px] rounded-[4px] border-[1.5px] border-ink bg-paper p-[17px] shadow-[0_3px_0_0_theme(colors.lift)]">
+    <div className="flex flex-1 min-w-0 flex-col gap-[9px] rounded-[4px] border-[1.5px] border-ink bg-paper p-3.5 sm:p-[17px] shadow-[0_3px_0_0_theme(colors.lift)]">
       <span className="font-mono text-[9px] font-semibold tracking-[0.133em] text-[#8C857D]">
         {label}
       </span>
       <div className="flex w-full flex-wrap items-end gap-2.5">
-        <span className="font-sans text-[30px] font-bold leading-[30px] tracking-[-0.02em] text-ink tabular-nums">
+        <span className="font-sans text-[24px] leading-[24px] sm:text-[30px] sm:leading-[30px] font-bold tracking-[-0.02em] text-ink tabular-nums">
           {value}
         </span>
         <DeltaBadge delta={delta} />
@@ -115,7 +115,7 @@ export function KpiRow({
     : undefined
 
   return (
-    <div className="flex w-full flex-col gap-4 lg:flex-row">
+    <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:flex lg:flex-row">
       <KpiCard
         label={t('impressions')}
         value={formatCount(totals.impressions)}

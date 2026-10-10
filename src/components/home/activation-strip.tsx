@@ -131,7 +131,28 @@ export function ActivationStrip({ accountCount }: { accountCount: number }) {
         </span>
       </div>
 
-      <ol className="grid grid-cols-1 sm:grid-cols-5">
+      {/* Phone: progress as five segments, then only the step to do next.
+          Five stacked rows of mostly struck-through steps pushed everything
+          that needs the user below the fold. */}
+      <div className="sm:hidden flex flex-col">
+        <div className="flex gap-1 px-[18px] pt-3.5 pb-1" aria-hidden>
+          {ACTIVATION_STEPS.map((step) => (
+            <span key={step} className={cn('h-[5px] flex-1 rounded-full', progress.done[step] ? 'bg-flame' : 'bg-rule')} />
+          ))}
+        </div>
+        {progress.next && (
+          <ol>
+            <StepCell
+              step={progress.next}
+              progress={progress}
+              doneLabel={t('done')}
+              workspaceId={currentWorkspace?.id}
+            />
+          </ol>
+        )}
+      </div>
+
+      <ol className="hidden sm:grid sm:grid-cols-5">
         {ACTIVATION_STEPS.map((step) => (
           <StepCell
             key={step}

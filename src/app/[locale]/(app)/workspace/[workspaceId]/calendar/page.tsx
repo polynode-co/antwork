@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState, useCallback } from 'react'
+import React, { useMemo, useState, useCallback, useEffect } from 'react'
 import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import {
@@ -234,6 +234,11 @@ export default function WorkspaceCalendar() {
   
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<CalendarView>('month')
+  // A month grid is unreadable at phone width (each cell ~50px), so a phone
+  // opens on the list. Read once on mount: a later switch is the user's.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) setViewMode('list')
+  }, [])
 
   // Get workspace-specific data and exclude drafts (memoized to prevent infinite loops)
   const allWorkspacePosts = useMemo(() => {

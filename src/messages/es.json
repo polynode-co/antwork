@@ -150,7 +150,9 @@
     },
     "accountCount": "{count, plural, =0 {sin cuentas} one {# cuenta} other {# cuentas}}",
     "account": "Cuenta",
-    "apiKeys": "Claves de API"
+    "apiKeys": "Claves de API",
+    "more": "Más",
+    "switchOrSettings": "Cambia de espacio o abre sus ajustes"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",

@@ -1,0 +1,184 @@
+'use client'
+
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import {
+  Calendar,
+  ChartColumn,
+  ChevronsUpDown,
+  FileText,
+  House,
+  Image as ImageIcon,
+  LifeBuoy,
+  Menu,
+  Plus,
+  Share2,
+  type LucideIcon,
+} from 'lucide-react'
+import { Link } from '@/i18n/routing'
+import { useSafePathname } from '@/hooks/use-safe-pathname'
+import { useSidebar } from '@/components/ui/sidebar'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { UserMenu } from '@/components/navigation/user-menu'
+import { cn } from '@/lib/utils'
+
+/**
+ * The workspace on a phone (below `md`), from "Workspace — mobile" in
+ * antwork.pen (2026-10-10): a bottom tab bar — Home, Posts, Compose on the
+ * centre button, Calendar, More. Each page's own header is the top bar (it
+ * already carries the title and the page's main action), so there is no
+ * second one; the account menu lives in the More sheet. The
+ * desktop sidebar is not rendered as a rail here; it survives only as the
+ * off-canvas panel the More sheet opens to switch workspace or reach its
+ * settings, so that logic is not duplicated.
+ */
+
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support'
+
+const TITLE_KEYS: Record<Section, string> = {
+  home: 'home',
+  posts: 'posts',
+  compose: 'compose',
+  calendar: 'calendar',
+  analytics: 'analytics',
+  connections: 'connections',
+  media: 'media',
+  support: 'support',
+}
+
+function sectionOf(pathname: string | null): Section | null {
+  const seg = pathname?.match(/\/workspace\/[^/]+\/([^/?#]+)/)?.[1]
+  if (seg === 'socials') return 'connections'
+  return seg && seg in TITLE_KEYS ? (seg as Section) : null
+}
+
+export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
+  const t = useTranslations('navigation')
+  const section = sectionOf(useSafePathname())
+  const [moreOpen, setMoreOpen] = useState(false)
+  const base = `/workspace/${workspaceId}`
+
+  // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
+  if (section === 'compose') return null
+
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support']
+  const moreActive = section !== null && moreSections.includes(section)
+
+  return (
+    <>
+      <nav
+        aria-label={t('workspace')}
+        className="md:hidden shrink-0 flex items-start justify-around px-2 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink"
+      >
+        <Tab href={`${base}/home`} icon={House} label={t('home')} active={section === 'home'} />
+        <Tab href={`${base}/posts`} icon={FileText} label={t('posts')} active={section === 'posts'} />
+        <Link
+          href={`${base}/compose` as never}
+          aria-label={t('compose')}
+          className="-mt-1 flex w-[52px] h-[52px] shrink-0 items-center justify-center rounded-full bg-flame border-[1.5px] border-ink shadow-[0_3px_0_0_theme(colors.lift)] text-white active:translate-y-[1px]"
+        >
+          <Plus className="w-6 h-6" strokeWidth={2.5} />
+        </Link>
+        <Tab href={`${base}/calendar`} icon={Calendar} label={t('calendar')} active={section === 'calendar'} />
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          className={cn('flex w-16 flex-col items-center gap-1 py-1', moreActive ? 'text-ink' : 'text-ink-muted')}
+        >
+          <Menu className="w-[22px] h-[22px]" />
+          <span className="font-sans text-[11px] font-semibold">{t('more')}</span>
+        </button>
+      </nav>
+      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} base={base} section={section} />
+    </>
+  )
+}
+
+function Tab({ href, icon: Icon, label, active }: { href: string; icon: LucideIcon; label: string; active: boolean }) {
+  return (
+    <Link
+      href={href as never}
+      aria-current={active ? 'page' : undefined}
+      className={cn('flex w-16 flex-col items-center gap-1 py-1', active ? 'text-ink' : 'text-ink-muted')}
+    >
+      <Icon className="w-[22px] h-[22px]" />
+      <span className="font-sans text-[11px] font-semibold">{label}</span>
+    </Link>
+  )
+}
+
+function MoreSheet({
+  open,
+  onOpenChange,
+  base,
+  section,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  base: string
+  section: Section | null
+}) {
+  const t = useTranslations('navigation')
+  const { setOpenMobile } = useSidebar()
+  const items: Array<{ key: Section; icon: LucideIcon }> = [
+    { key: 'analytics', icon: ChartColumn },
+    { key: 'connections', icon: Share2 },
+    { key: 'media', icon: ImageIcon },
+    { key: 'support', icon: LifeBuoy },
+  ]
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="p-0 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink rounded-t-[20px] [&>button]:hidden"
+      >
+        <SheetTitle className="sr-only">{t('more')}</SheetTitle>
+        <SheetDescription className="sr-only">{t('workspace')}</SheetDescription>
+        <div className="flex justify-center pt-2.5 pb-2">
+          <span className="w-10 h-[5px] rounded-full bg-[#D8D3C9]" aria-hidden />
+        </div>
+        <div className="flex flex-col gap-1.5 px-4">
+          {/* The sidebar panel already owns switching workspace and opening its
+              settings, so this hands over to it rather than rebuilding both. */}
+          <button
+            type="button"
+            onClick={() => {
+              onOpenChange(false)
+              setOpenMobile(true)
+            }}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-[6px] bg-band border border-rule text-left"
+          >
+            <span className="flex-1 min-w-0 flex flex-col">
+              <span className="font-sans text-[14px] font-semibold text-ink">{t('workspace')}</span>
+              <span className="font-sans text-[12px] text-ink-muted">{t('switchOrSettings')}</span>
+            </span>
+            <ChevronsUpDown className="w-4 h-4 text-ink-muted" />
+          </button>
+          <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-[6px] border border-rule">
+            <span className="font-sans text-[14px] font-semibold text-ink">{t('account')}</span>
+            <UserMenu />
+          </div>
+          <ul className="flex flex-col">
+            {items.map(({ key, icon: Icon }) => (
+              <li key={key}>
+                <Link
+                  href={`${base}/${key}` as never}
+                  onClick={() => onOpenChange(false)}
+                  aria-current={section === key ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold',
+                    section === key ? 'text-flame' : 'text-ink'
+                  )}
+                >
+                  <Icon className="w-[19px] h-[19px]" />
+                  {t(TITLE_KEYS[key])}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
