@@ -227,8 +227,24 @@ export const activation = {
     trackEvent(EVENTS.AI_WALKTHROUGH_PLAYED, { client_id: clientId })
   },
 
-  aiFirstPromptCopied: (clientId: string) => {
-    trackEvent(EVENTS.AI_FIRST_PROMPT_COPIED, { client_id: clientId })
+  /**
+   * `surface` says which card: the install panel's, shown in the session a
+   * client connects, or the setup-complete one, shown once an AI and an
+   * account are both connected and nothing is drafted. `action` is `open_app`
+   * when the copy came from the card's "Open <client>" link.
+   */
+  aiFirstPromptCopied: (
+    clientId: string,
+    extra: { surface: 'install_panel' | 'setup_complete'; platform?: string; action?: 'copy' | 'open_app' } = {
+      surface: 'install_panel',
+    },
+  ) => {
+    trackEvent(EVENTS.AI_FIRST_PROMPT_COPIED, {
+      client_id: clientId,
+      surface: extra.surface,
+      action: extra.action ?? 'copy',
+      ...(extra.platform ? { platform: extra.platform } : {}),
+    })
   },
 
   activationChecklistOpened: (step: string, stepsDone: number) => {

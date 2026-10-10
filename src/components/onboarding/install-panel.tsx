@@ -66,6 +66,13 @@ export interface InstallPanelProps {
    * stalled warning all say things a generic pill cannot.
    */
   hideIdleStatus?: boolean
+  /**
+   * Drop the first-prompt card under "Connected". For a host that shows its
+   * own, account-aware prompt instead: Connections renders
+   * `SetupCompletePrompt` once an account is connected too, and two prompts
+   * on one screen ask the reader to choose between them.
+   */
+  hideFirstPrompt?: boolean
 }
 
 export function InstallPanel({
@@ -75,6 +82,7 @@ export function InstallPanel({
   gridClassName = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
   hideHeader = false,
   hideIdleStatus = false,
+  hideFirstPrompt = false,
 }: InstallPanelProps) {
   const t = useTranslations('aiNative.installPanel')
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -181,6 +189,7 @@ export function InstallPanel({
           attempt={attempt}
           onContinue={onContinue}
           hideIdle={hideIdleStatus}
+          hideFirstPrompt={hideFirstPrompt}
         />
       )}
 
@@ -643,11 +652,13 @@ function ConnectionStatus({
   attempt,
   onContinue,
   hideIdle,
+  hideFirstPrompt,
 }: {
   fresh: ConnectedClient[]
   attempt: InstallAttempt | null
   onContinue?: () => void
   hideIdle?: boolean
+  hideFirstPrompt?: boolean
 }) {
   const t = useTranslations('aiNative.installPanel')
   const [stalled, setStalled] = useState(false)
@@ -777,10 +788,12 @@ function ConnectionStatus({
           </button>
         )}
       </div>
-      <FirstPromptCard
-        clientId={firstMeta?.id ?? 'other'}
-        clientName={firstMeta?.name ?? first.clientName}
-      />
+      {!hideFirstPrompt && (
+        <FirstPromptCard
+          clientId={firstMeta?.id ?? 'other'}
+          clientName={firstMeta?.name ?? first.clientName}
+        />
+      )}
     </div>
   )
 }

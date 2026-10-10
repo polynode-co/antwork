@@ -2,7 +2,7 @@
 
 import type React from 'react'
 import Image from 'next/image'
-import { Link } from '@/i18n/routing'
+import { Link, usePathname } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { ArrowRight } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { AntyRunner } from '@/components/landing/ai-native/anty-runner'
+import { loginHrefFor } from '@/lib/connections/automate-intent'
 
 type FooterLink = { label: string; href: string; external?: boolean; more?: boolean }
 
@@ -107,6 +108,7 @@ export function LandingFooter({
   // about.
   const { user, loading } = useAuth()
   const isAuthed = !loading && !!user
+  const loginHref = loginHrefFor(usePathname())
 
   // Six columns from the 2026-10-09 design ("Footer - Desktop v2" /
   // "Footer - Mobile v2" in antwork.pen). `wide` columns span both mobile
@@ -248,7 +250,7 @@ export function LandingFooter({
               {cta?.action ?? (
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <Link
-                    href={isAuthed ? '/home' : '/login'}
+                    href={isAuthed ? '/home' : loginHref}
                     className={raisedButtonClass('primary', 'lg', 'justify-center')}
                   >
                     {isAuthed ? tHeader('goToApp') : t('startFree')}
@@ -403,7 +405,7 @@ export function LandingFooter({
             something can answer the question. */}
         <div className="ml-auto flex items-center gap-2.5">
           <LanguageSwitcher />
-          <Link href={isAuthed ? '/home' : '/login'} className={raisedButtonClass('neutral', 'sm')}>
+          <Link href={isAuthed ? '/home' : loginHref} className={raisedButtonClass('neutral', 'sm')}>
             {isAuthed ? tHeader('goToApp') : t('signIn')}
             <ArrowRight className="w-[13px] h-[13px]" />
           </Link>

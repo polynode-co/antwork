@@ -8,6 +8,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useSubscription } from '@/hooks/use-subscription'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent'
 
 /**
  * Provisions a workspace and drops the user into it.
@@ -110,7 +111,17 @@ export default function NewWorkspacePage() {
         // and no posts, so every number on the dashboard would be a dash —
         // which is exactly what new sign-ups landed on. Connections is
         // the only page with something on it for them to do.
-        window.location.href = `/workspace/${workspaceId}/connections`
+        //
+        // `?connect=<platform>`, forwarded by /home, rides along so Connections
+        // starts that platform's connect (see `connect-intent.ts`). Read off
+        // `window.location` rather than `useSearchParams`, which would need a
+        // Suspense boundary for one value read once.
+        const connect = parseConnectIntent(
+          new URLSearchParams(window.location.search).get(CONNECT_PARAM)
+        )
+        window.location.href = `/workspace/${workspaceId}/connections${
+          connect ? `?${CONNECT_PARAM}=${connect}` : ''
+        }`
       } catch (error) {
         // Reported: this is first-run onboarding. The user is stuck at the door
         // and the toast below cannot say why.

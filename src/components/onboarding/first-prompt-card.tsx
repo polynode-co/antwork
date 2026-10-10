@@ -27,7 +27,7 @@ export function FirstPromptCard({ clientId, clientName }: { clientId: string; cl
       // prompt stays on screen to select by hand.
       return
     }
-    activation.aiFirstPromptCopied(clientId)
+    activation.aiFirstPromptCopied(clientId, { surface: 'install_panel' })
     setCopied(true)
     setTimeout(() => setCopied(false), 2400)
   }

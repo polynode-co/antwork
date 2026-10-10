@@ -14,6 +14,7 @@ import { StepCard, StepPill } from '@/components/connections/step-card'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
 import { AccountBillingBar } from '@/components/connections/account-billing-bar'
 import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
+import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import {
@@ -48,7 +49,7 @@ import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 export default function ConnectionsPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  const { currentWorkspace, workspaces, loading } = useWorkspace()
+  const { currentWorkspace, workspaces, loading, scheduledPosts } = useWorkspace()
   const { userProfile } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('connections')
@@ -347,6 +348,10 @@ export default function ConnectionsPage() {
             {t('subtitle')}
           </p>
 
+          {/* Setup is done and nothing is drafted: the next step is in the
+              AI, so say what to ask it, above the steps that are finished. */}
+          <SetupCompletePrompt accounts={socialAccounts} />
+
           <StepCard
             id="connect-ai"
             step={1}
@@ -374,7 +379,14 @@ export default function ConnectionsPage() {
                 there is nowhere to move them on to. */}
             {/* `hideIdleStatus`: the step head above carries the LISTENING pill,
                 and the panel was repeating it a few pixels lower. */}
-            <InstallPanel mode="authenticated" hideHeader hideIdleStatus />
+            {/* `hideFirstPrompt` once an account exists: the setup-complete
+                card above carries a prompt for that account instead. */}
+            <InstallPanel
+              mode="authenticated"
+              hideHeader
+              hideIdleStatus
+              hideFirstPrompt={socialAccounts.length > 0 && scheduledPosts.length === 0}
+            />
           </StepCard>
 
           <StepCard

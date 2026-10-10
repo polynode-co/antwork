@@ -7792,6 +7792,15 @@
       "afterPublish": "Tras publicar",
       "waitingForMetrics": "En menos de 6 h"
     },
+    "setupComplete": {
+      "eyebrow": "Todo listo",
+      "title": "Pide tus primeros borradores para {platform}",
+      "body": "Pégalo en {client}. Lee tus últimas publicaciones de {platform}, redacta tres con tu estilo y te consulta antes de programar nada.",
+      "prompt": "Lee mis últimas publicaciones de {platform} y redacta las 3 siguientes con el mismo estilo. Enséñame primero los borradores y después programa para esta semana los que apruebe.",
+      "copy": "Copiar prompt",
+      "copied": "Copiado",
+      "open": "Abrir {client}"
+    },
     "billing": {
       "included": "{count, plural, one {# cuenta conectada} other {# cuentas conectadas}}. Todas incluidas en tu cuenta.",
       "within": "Tus primeras {free} cuentas son gratis. Te quedan {remaining}, después {price} $ al mes cada una.",

@@ -162,7 +162,12 @@ function HomeRedirectContent() {
       // genuinely having no workspace at all.
       if (workspaces.length === 0) {
         console.log('[Home] No workspaces found, redirecting to onboarding');
-        router.replace('/workspace/new');
+        // A brand-new signup is exactly who arrives with `?connect=` from an
+        // /automate page, so the intent has to survive workspace creation too.
+        const firstConnect = parseConnectIntent(searchParams.get(CONNECT_PARAM));
+        router.replace(
+          firstConnect ? `/workspace/new?${CONNECT_PARAM}=${firstConnect}` : '/workspace/new'
+        );
         return;
       }
 

@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { raisedClass } from '@/components/ui/raised-button'
 import { useScrolled } from './use-scrolled'
+import { loginHrefFor } from '@/lib/connections/automate-intent'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +50,9 @@ export function LandingHeader() {
     !href.includes('#') && (pathname === href || pathname.startsWith(`${href}/`))
 
   const isAuthed = !loading && !!user
+  // On an /automate/<client>/<platform> page, signing up carries the platform
+  // through to its connect. See `automate-intent.ts`.
+  const loginHref = loginHrefFor(pathname)
   const displayName = userProfile?.displayName || user?.displayName || 'User'
   const userEmail = user?.email || ''
   const avatarUrl = userProfile?.photoURL || user?.photoURL || ''
@@ -237,7 +241,7 @@ export function LandingHeader() {
             ) : (
               <>
                 <Link
-                  href="/login"
+                  href={loginHref}
                   className={cn(
                     'px-1 font-sans font-semibold text-ink hover:text-flame transition-colors',
                     scrolled ? 'text-[13px]' : 'text-[14px] py-[9px]'
@@ -246,7 +250,7 @@ export function LandingHeader() {
                   {t('signIn')}
                 </Link>
                 <Link
-                  href="/login"
+                  href={loginHref}
                   className={raisedClass(
                     'primary',
                     cn(
@@ -266,7 +270,7 @@ export function LandingHeader() {
               one thing someone might have come to press. */}
           <div className="flex md:hidden items-center gap-2.5 shrink-0">
             <Link
-              href={isAuthed ? '/home' : '/login'}
+              href={isAuthed ? '/home' : loginHref}
               className={raisedClass('primary', 'px-[13px] py-2 text-[13px] font-semibold')}
             >
               {isAuthed ? t('goToApp') : t('startFree')}
@@ -355,7 +359,7 @@ export function LandingHeader() {
             </>
           ) : (
             <Link
-              href="/login"
+              href={loginHref}
               onClick={() => setOpen(false)}
               className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-3 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[15px] font-semibold text-ink"
             >

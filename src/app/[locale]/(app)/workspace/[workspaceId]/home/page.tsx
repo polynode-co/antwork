@@ -29,6 +29,7 @@ import {
 import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
 import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/insights-panels'
 import { ActivationStrip } from '@/components/home/activation-strip'
+import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
 import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
@@ -107,6 +108,8 @@ export default function WorkspaceHomePage() {
               </p>
             </div>
           </div>
+
+          <SetupCompletePrompt accounts={socialAccounts} />
 
           <ActivationStrip accountCount={socialAccounts.length} />
 
