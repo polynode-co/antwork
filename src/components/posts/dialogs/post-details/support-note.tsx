@@ -103,7 +103,7 @@ export function SupportNote({
         placeholder={t('supportPlaceholder')}
         className="w-full resize-none px-3 py-2 bg-paper border border-[#D8D3C9] rounded-[4px] font-sans text-[12.5px] leading-[1.45] text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink"
       />
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 [&>button]:justify-center">
         <span className="font-sans text-[11px] text-ink-muted truncate">{t('supportReplyTo', { email })}</span>
         <button type="button" onClick={send} disabled={state === 'sending'} className={primaryButtonClass}>
           <Send className="w-[13px] h-[13px]" />

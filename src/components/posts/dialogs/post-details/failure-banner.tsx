@@ -69,7 +69,7 @@ export function FailureBanner({
     : [edit, retry]
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-4 px-6 py-[18px] bg-[#FBEDEA] border-b-[1.5px] border-[#F0CFC9]">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-[18px] bg-[#FBEDEA] border-b-[1.5px] border-[#F0CFC9]">
       <span className="w-10 h-10 shrink-0 flex items-center justify-center bg-paper border-[1.5px] border-danger rounded-full">
         <AlertTriangle className="w-[18px] h-[18px] text-danger" />
       </span>
@@ -79,7 +79,7 @@ export function FailureBanner({
         </p>
         <p className="font-sans text-[13px] leading-[1.45] text-ink-soft">{body}</p>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+      <div className="flex shrink-0 flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 [&>button]:justify-center">{actions}</div>
     </div>
   )
 }

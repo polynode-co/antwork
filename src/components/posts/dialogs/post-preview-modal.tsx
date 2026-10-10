@@ -445,9 +445,14 @@ export function PostPreviewModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'w-[940px] max-w-[calc(100vw-2rem)] sm:max-w-[940px] max-h-[90vh] overflow-y-auto',
-          'p-0 gap-0 bg-paper border-[1.5px] border-ink rounded-[6px]',
-          'shadow-[0_6px_0_0_theme(colors.lift)]',
+          // A column: the top bar and the footer stay put and only the body
+          // scrolls, so Retry / Post again / Delete are always one tap away.
+          'flex flex-col overflow-hidden p-0 gap-0 bg-paper',
+          // Phone: the whole screen, no frame. `dvh` so the footer clears the
+          // mobile browser's toolbar instead of sitting under it.
+          'max-sm:inset-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:w-full max-sm:max-w-none max-sm:h-[100dvh] max-sm:rounded-none max-sm:border-0',
+          // From `sm`: the framed card, as designed.
+          'sm:w-[940px] sm:max-w-[min(940px,calc(100vw-2rem))] sm:max-h-[90vh] sm:border-[1.5px] sm:border-ink sm:rounded-[6px] sm:shadow-[0_6px_0_0_theme(colors.lift)]',
           // DialogContent always appends its own close button. The design puts
           // one in the top bar instead, so the built-in is hidden.
           '[&>button]:hidden'
@@ -457,7 +462,7 @@ export function PostPreviewModal({
         <DialogDescription className="sr-only">{tDetails('title')}</DialogDescription>
 
         {/* Top bar — who, what state, when */}
-        <div className="flex items-center gap-3.5 pl-6 pr-5 py-4">
+        <div className="shrink-0 flex items-center gap-3 sm:gap-3.5 pl-4 pr-3 sm:pl-6 sm:pr-5 py-3 sm:py-4">
           <span className="w-[38px] h-[38px] shrink-0 flex items-center justify-center overflow-hidden bg-paper border border-[#D8D3C9] rounded-full">
             {account?.profileImageUrl && !avatarFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -515,231 +520,233 @@ export function PostPreviewModal({
           </button>
         </div>
 
-        {/* The one thing to know about this post, full width */}
-        {kind && (
-          <div className="border-t-[1.5px] border-[#F0CFC9]">
-            <FailureBanner
-              kind={kind}
-              platformName={platformName}
-              advice={rawError ? usefulAdvice(rawError) : null}
-              canEdit={canEdit && isBoundPlatform}
-              retrying={isRetrying}
-              onRetry={handleRetry}
-              onEdit={handleEdit}
-              onReconnect={handleReconnect}
-            />
-          </div>
-        )}
-        {isPublished && (
-          <div className="border-t-[1.5px] border-ink">
-            <PerformanceBand
-              cells={cells}
-              platformName={platformName}
-              usual={performance?.usual ?? null}
-              peers={performance?.peers ?? 0}
-            />
-          </div>
-        )}
-        {!kind && !isPublished && <div className="border-t-[1.5px] border-ink" />}
-
-        {/* Body */}
-        <div className="flex flex-col lg:flex-row gap-7 px-6 pt-6 pb-[26px]">
-          {/* Left: the post as it reads on the platform */}
-          <div className="flex-1 min-w-0 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <SectionLabel>{tDetails('postLabel')}</SectionLabel>
-              <SectionMeta>
-                {limit ? tDetails('charactersOf', { count: charCount, limit }) : tDetails('charactersCount', { count: charCount })}
-              </SectionMeta>
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {/* The one thing to know about this post, full width */}
+          {kind && (
+            <div className="border-t-[1.5px] border-[#F0CFC9]">
+              <FailureBanner
+                kind={kind}
+                platformName={platformName}
+                advice={rawError ? usefulAdvice(rawError) : null}
+                canEdit={canEdit && isBoundPlatform}
+                retrying={isRetrying}
+                onRetry={handleRetry}
+                onEdit={handleEdit}
+                onReconnect={handleReconnect}
+              />
             </div>
-            <div className="flex flex-col gap-3 p-[18px] bg-paper border border-[#D8D3C9] rounded-[6px]">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 shrink-0 flex items-center justify-center overflow-hidden bg-ink rounded-full">
-                  {account?.profileImageUrl && !avatarFailed ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={account.profileImageUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span className="font-ibm-plex text-[13px] font-semibold text-white">
-                      {(account?.accountName || platformName || '?').charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </span>
-                <span className="flex-1 min-w-0 flex flex-col">
-                  <span className="font-sans text-[13.5px] font-semibold text-ink truncate">{account?.accountName || platformName}</span>
-                  {handle && <span className="font-sans text-[12.5px] text-ink-muted truncate">{handle}</span>}
-                </span>
-                {platformLogo && (
-                  <Image
-                    src={platformLogo}
-                    alt={platformName}
-                    width={16}
-                    height={16}
-                    className={cn('w-4 h-4 object-contain opacity-60', platformLogoNeedsInvert(platform) && 'brightness-0')}
-                  />
-                )}
+          )}
+          {isPublished && (
+            <div className="border-t-[1.5px] border-ink">
+              <PerformanceBand
+                cells={cells}
+                platformName={platformName}
+                usual={performance?.usual ?? null}
+                peers={performance?.peers ?? 0}
+              />
+            </div>
+          )}
+          {!kind && !isPublished && <div className="border-t-[1.5px] border-ink" />}
+
+          {/* Body */}
+          <div className="flex flex-col lg:flex-row gap-7 px-4 sm:px-6 pt-5 sm:pt-6 pb-[26px]">
+            {/* Left: the post as it reads on the platform */}
+            <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <SectionLabel>{tDetails('postLabel')}</SectionLabel>
+                <SectionMeta>
+                  {limit ? tDetails('charactersOf', { count: charCount, limit }) : tDetails('charactersCount', { count: charCount })}
+                </SectionMeta>
               </div>
-
-              <p className="font-sans text-[14px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{contentText}</p>
-
-              {((post.content.hashtags && post.content.hashtags.length > 0) ||
-                (post.content.mentions && post.content.mentions.length > 0)) && (
-                <div className="flex flex-wrap gap-1.5">
-                  {post.content.hashtags?.map((tag, idx) => (
-                    <span key={`tag-${idx}`} className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft">
-                      #{tag}
-                    </span>
-                  ))}
-                  {post.content.mentions?.map((mention, idx) => (
-                    <span key={`mention-${idx}`} className="px-2 py-0.5 bg-flame-tint border border-[#F7D6C1] rounded-[3px] font-mono text-[10.5px] text-flame">
-                      @{mention}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {mediaUrls.length > 0 && (
-                <div className={cn('grid gap-1.5 overflow-hidden rounded-[6px]', mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
-                  {mediaUrls.map((url, idx) => {
-                    // The shared helpers unwrap a Firebase object path, the
-                    // image proxy and a query string before reading the
-                    // extension. This used to test the raw URL with `$`, so a
-                    // Firebase video (`….mp4?alt=media&token=…`) failed the
-                    // video test, fell into "any firebasestorage URL is an
-                    // image", and was hidden by the <img> error handler.
-                    const isVideo = isVideoUrl(url)
-                    const isPdf = !isVideo && isPdfUrl(url)
-                    const failed = failedMedia.has(url)
-                    const imageUrl = getImageUrl(url) || url
-
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={(e) => handleMediaClick(e, mediaUrls, idx)}
-                        aria-label={tDetails('viewMedia', { index: idx + 1 })}
-                        className={cn(
-                          'relative flex items-center justify-center overflow-hidden bg-band border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors',
-                          mediaUrls.length === 1 ? 'max-h-[320px]' : 'aspect-[4/3]'
-                        )}
-                      >
-                        {failed || isPdf ? (
-                          <span className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
-                            {isPdf ? <FileText className="w-5 h-5 text-[#8C857D]" /> : <ImageOff className="w-5 h-5 text-[#8C857D]" />}
-                            <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink-muted">
-                              {isPdf ? tDetails('mediaPdf') : isVideo ? tDetails('mediaVideoUnavailable') : tDetails('mediaUnavailable')}
-                            </span>
-                          </span>
-                        ) : isVideo ? (
-                          <>
-                            <video
-                              src={imageUrl}
-                              className="w-full h-full object-cover"
-                              muted
-                              playsInline
-                              preload="metadata"
-                              onLoadedMetadata={seekToPosterFrame}
-                              onError={() => markMediaFailed(url)}
-                            />
-                            <span className="absolute inset-0 flex items-center justify-center bg-black/20">
-                              <span className="w-9 h-9 flex items-center justify-center bg-paper/95 rounded-full">
-                                <Play className="w-4 h-4 text-ink ml-0.5" />
-                              </span>
-                            </span>
-                          </>
-                        ) : (
-                          // Anything that is neither a video nor a PDF is tried
-                          // as an image, extension or not: plenty of CDN links
-                          // carry none. A load failure says so on the tile.
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={imageUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                            onError={() => markMediaFailed(url)}
-                          />
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* The LinkedIn comment box was removed from this modal on
-                2026-09-03. The feature itself is intact and reachable — the
-                `comment_post` MCP tool, `/api/posts/comment` and
-                `/api/internal/.../comment-post` all still work — because the
-                the published ChatGPT app keeps its tool list, and changing it
-                is a separate change. Removing the rest is tracked separately;
-                do not delete the routes or the tool yet. */}
-          </div>
-
-          {/* Right: how it went over time, and what happened when */}
-          <div className="w-full lg:w-[300px] shrink-0 flex flex-col gap-[22px]">
-            {isPublished && hasSeries && performance && <ReachChart days={performance.series} basisLabel={basisLabel} />}
-            {isPublished && (syncedStamp || cadence) && (
-              <p className="-mt-3 font-sans text-[11.5px] leading-[1.45] text-ink-muted">
-                {[syncedStamp && tDetails('syncedAt', { time: syncedStamp }), cadence && tDetails(`refreshCadence.${cadence}`)].filter(Boolean).join(' · ')}
-              </p>
-            )}
-            {isPublished && !metricsEntry && (
-              <p className="font-sans text-[11.5px] leading-4 text-ink-muted">{tDetails('metricsComingSoon')}</p>
-            )}
-
-            <div className="flex flex-col gap-3">
-              <SectionLabel>{computedStatus === 'failed' ? tDetails('whatHappened') : tDetails('timeline')}</SectionLabel>
-              <Timeline events={timelineEvents} />
-              {proposal === 'passed' && (
-                <p className="font-sans text-[12px] leading-[1.5] text-danger">{tDetails('proposalPassed')}</p>
-              )}
-            </div>
-
-            {rawError && (
-              <>
-                <div className="w-full h-px bg-rule" />
-                <div className="flex flex-col gap-2.5">
-                  <SectionLabel>{tDetails('ifItFailsAgain')}</SectionLabel>
-                  <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{tDetails('ifItFailsAgainBody')}</p>
-                  {user?.email && (
-                    <SupportNote
-                      name={user.displayName || user.email.split('@')[0]}
-                      email={user.email}
-                      subject={tDetails('supportSubject', { platform: platformName })}
-                      details={tDetails('supportDetails', {
-                        postId: post.id,
-                        platform: platformName,
-                        workspaceId,
-                        error: rawError.errorMessage,
-                      })}
+              <div className="flex flex-col gap-3 p-[18px] bg-paper border border-[#D8D3C9] rounded-[6px]">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 shrink-0 flex items-center justify-center overflow-hidden bg-ink rounded-full">
+                    {account?.profileImageUrl && !avatarFailed ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={account.profileImageUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    ) : (
+                      <span className="font-ibm-plex text-[13px] font-semibold text-white">
+                        {(account?.accountName || platformName || '?').charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex-1 min-w-0 flex flex-col">
+                    <span className="font-sans text-[13.5px] font-semibold text-ink truncate">{account?.accountName || platformName}</span>
+                    {handle && <span className="font-sans text-[12.5px] text-ink-muted truncate">{handle}</span>}
+                  </span>
+                  {platformLogo && (
+                    <Image
+                      src={platformLogo}
+                      alt={platformName}
+                      width={16}
+                      height={16}
+                      className={cn('w-4 h-4 object-contain opacity-60', platformLogoNeedsInvert(platform) && 'brightness-0')}
                     />
                   )}
                 </div>
-                <div className="flex flex-col bg-band border border-rule rounded-[4px]">
-                  <button
-                    type="button"
-                    onClick={() => setShowTechnical((v) => !v)}
-                    aria-expanded={showTechnical}
-                    className="flex items-center gap-2 px-3 py-2.5 text-left"
-                  >
-                    <ChevronRight className={cn('w-[13px] h-[13px] text-ink-muted transition-transform', showTechnical && 'rotate-90')} />
-                    <span className="flex-1 font-sans text-[12px] text-ink-muted">{tDetails('technicalDetails')}</span>
-                    <span className="font-mono text-[10.5px] text-ink-muted">
-                      {platformName}{rawError.statusCode ? ` ${rawError.statusCode}` : ''}
-                    </span>
-                  </button>
-                  {showTechnical && (
-                    <p className="px-3 pb-3 font-mono text-[11px] leading-[1.5] text-ink-soft break-words">
-                      {errorDetails?.errorMessage || rawError.errorMessage}
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
+
+                <p className="font-sans text-[14px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{contentText}</p>
+
+                {((post.content.hashtags && post.content.hashtags.length > 0) ||
+                  (post.content.mentions && post.content.mentions.length > 0)) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {post.content.hashtags?.map((tag, idx) => (
+                      <span key={`tag-${idx}`} className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft">
+                        #{tag}
+                      </span>
+                    ))}
+                    {post.content.mentions?.map((mention, idx) => (
+                      <span key={`mention-${idx}`} className="px-2 py-0.5 bg-flame-tint border border-[#F7D6C1] rounded-[3px] font-mono text-[10.5px] text-flame">
+                        @{mention}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {mediaUrls.length > 0 && (
+                  <div className={cn('grid gap-1.5 overflow-hidden rounded-[6px]', mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
+                    {mediaUrls.map((url, idx) => {
+                      // The shared helpers unwrap a Firebase object path, the
+                      // image proxy and a query string before reading the
+                      // extension. This used to test the raw URL with `$`, so a
+                      // Firebase video (`….mp4?alt=media&token=…`) failed the
+                      // video test, fell into "any firebasestorage URL is an
+                      // image", and was hidden by the <img> error handler.
+                      const isVideo = isVideoUrl(url)
+                      const isPdf = !isVideo && isPdfUrl(url)
+                      const failed = failedMedia.has(url)
+                      const imageUrl = getImageUrl(url) || url
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={(e) => handleMediaClick(e, mediaUrls, idx)}
+                          aria-label={tDetails('viewMedia', { index: idx + 1 })}
+                          className={cn(
+                            'relative flex items-center justify-center overflow-hidden bg-band border border-[#D8D3C9] rounded-[6px] hover:border-ink transition-colors',
+                            mediaUrls.length === 1 ? 'max-h-[320px]' : 'aspect-[4/3]'
+                          )}
+                        >
+                          {failed || isPdf ? (
+                            <span className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
+                              {isPdf ? <FileText className="w-5 h-5 text-[#8C857D]" /> : <ImageOff className="w-5 h-5 text-[#8C857D]" />}
+                              <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink-muted">
+                                {isPdf ? tDetails('mediaPdf') : isVideo ? tDetails('mediaVideoUnavailable') : tDetails('mediaUnavailable')}
+                              </span>
+                            </span>
+                          ) : isVideo ? (
+                            <>
+                              <video
+                                src={imageUrl}
+                                className="w-full h-full object-cover"
+                                muted
+                                playsInline
+                                preload="metadata"
+                                onLoadedMetadata={seekToPosterFrame}
+                                onError={() => markMediaFailed(url)}
+                              />
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                                <span className="w-9 h-9 flex items-center justify-center bg-paper/95 rounded-full">
+                                  <Play className="w-4 h-4 text-ink ml-0.5" />
+                                </span>
+                              </span>
+                            </>
+                          ) : (
+                            // Anything that is neither a video nor a PDF is tried
+                            // as an image, extension or not: plenty of CDN links
+                            // carry none. A load failure says so on the tile.
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={imageUrl}
+                              alt=""
+                              className="w-full h-full object-cover"
+                              onError={() => markMediaFailed(url)}
+                            />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* The LinkedIn comment box was removed from this modal on
+                  2026-09-03. The feature itself is intact and reachable — the
+                  `comment_post` MCP tool, `/api/posts/comment` and
+                  `/api/internal/.../comment-post` all still work — because the
+                  the published ChatGPT app keeps its tool list, and changing it
+                  is a separate change. Removing the rest is tracked separately;
+                  do not delete the routes or the tool yet. */}
+            </div>
+
+            {/* Right: how it went over time, and what happened when */}
+            <div className="w-full lg:w-[300px] shrink-0 flex flex-col gap-[22px]">
+              {isPublished && hasSeries && performance && <ReachChart days={performance.series} basisLabel={basisLabel} />}
+              {isPublished && (syncedStamp || cadence) && (
+                <p className="-mt-3 font-sans text-[11.5px] leading-[1.45] text-ink-muted">
+                  {[syncedStamp && tDetails('syncedAt', { time: syncedStamp }), cadence && tDetails(`refreshCadence.${cadence}`)].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              {isPublished && !metricsEntry && (
+                <p className="font-sans text-[11.5px] leading-4 text-ink-muted">{tDetails('metricsComingSoon')}</p>
+              )}
+
+              <div className="flex flex-col gap-3">
+                <SectionLabel>{computedStatus === 'failed' ? tDetails('whatHappened') : tDetails('timeline')}</SectionLabel>
+                <Timeline events={timelineEvents} />
+                {proposal === 'passed' && (
+                  <p className="font-sans text-[12px] leading-[1.5] text-danger">{tDetails('proposalPassed')}</p>
+                )}
+              </div>
+
+              {rawError && (
+                <>
+                  <div className="w-full h-px bg-rule" />
+                  <div className="flex flex-col gap-2.5">
+                    <SectionLabel>{tDetails('ifItFailsAgain')}</SectionLabel>
+                    <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{tDetails('ifItFailsAgainBody')}</p>
+                    {user?.email && (
+                      <SupportNote
+                        name={user.displayName || user.email.split('@')[0]}
+                        email={user.email}
+                        subject={tDetails('supportSubject', { platform: platformName })}
+                        details={tDetails('supportDetails', {
+                          postId: post.id,
+                          platform: platformName,
+                          workspaceId,
+                          error: rawError.errorMessage,
+                        })}
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-col bg-band border border-rule rounded-[4px]">
+                    <button
+                      type="button"
+                      onClick={() => setShowTechnical((v) => !v)}
+                      aria-expanded={showTechnical}
+                      className="flex items-center gap-2 px-3 py-2.5 text-left"
+                    >
+                      <ChevronRight className={cn('w-[13px] h-[13px] text-ink-muted transition-transform', showTechnical && 'rotate-90')} />
+                      <span className="flex-1 font-sans text-[12px] text-ink-muted">{tDetails('technicalDetails')}</span>
+                      <span className="font-mono text-[10.5px] text-ink-muted">
+                        {platformName}{rawError.statusCode ? ` ${rawError.statusCode}` : ''}
+                      </span>
+                    </button>
+                    {showTechnical && (
+                      <p className="px-3 pb-3 font-mono text-[11px] leading-[1.5] text-ink-soft break-words">
+                        {errorDetails?.errorMessage || rawError.errorMessage}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 bg-band border-t-[1.5px] border-ink">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 bg-band border-t-[1.5px] border-ink">
           <div className="flex items-center">
             {canDelete && (
               <button

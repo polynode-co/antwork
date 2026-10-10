@@ -75,7 +75,7 @@ export function PerformanceBand({
 
   return (
     <div className="flex flex-col md:flex-row bg-band border-b-[1.5px] border-ink">
-      <div className="md:w-[270px] shrink-0 flex flex-col gap-1.5 px-6 py-[18px] border-b md:border-b-0 md:border-r border-rule">
+      <div className="md:w-[270px] shrink-0 flex flex-col gap-1.5 px-4 sm:px-6 py-[18px] border-b md:border-b-0 md:border-r border-rule">
         <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">{basisLabel}</span>
         <div className="flex flex-wrap items-end gap-2.5">
           <span
@@ -105,7 +105,7 @@ export function PerformanceBand({
         </span>
       </div>
 
-      <div className="flex-1 grid grid-cols-3 sm:grid-cols-5 gap-y-4 px-6 py-[18px]">
+      <div className="flex-1 grid grid-cols-3 sm:grid-cols-5 gap-y-4 px-4 sm:px-6 py-[18px]">
         {tiles.map(({ field, labelKey }) => {
           const cell = cells[field]
           return (
