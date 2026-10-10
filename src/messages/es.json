@@ -4435,7 +4435,8 @@
         "education": "Educación",
         "scienceTechnology": "Ciencia y tecnología",
         "nonprofitsActivism": "ONG y activismo"
-      }
+      },
+      "tiktokPostingAs": "Publicando en TikTok como {nickname}"
     },
     "sidebar": {
       "preview": "Vista Previa",
@@ -4486,7 +4487,8 @@
       "worthKnowing": "Conviene saber",
       "tailorFor": "Adaptar para {platform}",
       "editTailored": "Escrito aparte. Haz clic para editar su texto.",
-      "mediaCount": "{count, plural, one {# archivo} other {# archivos}}"
+      "mediaCount": "{count, plural, one {# archivo} other {# archivos}}",
+      "tiktokVideoTooLong": "Este vídeo dura {actual}. TikTok permite a esta cuenta publicar vídeos de hasta {max}. Recórtalo o elige uno más corto."
     },
     "postIdea": {
       "title": "Idea de Post",

@@ -430,6 +430,20 @@ export function ComposeCanvas({
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [composeSidebarCollapsed, setComposeSidebarCollapsed] = React.useState(false)
+  // Each selected TikTok creator's video-length cap, from TikTok's creator
+  // info. The sidebar learns it; the validation bar enforces it.
+  const [tiktokMaxDurations, setTiktokMaxDurations] = React.useState<Record<string, number>>({})
+  const handleTiktokMaxDuration = React.useCallback((accountId: string, maxSec: number | null) => {
+    setTiktokMaxDurations(prev => {
+      if (maxSec === null) {
+        if (!(accountId in prev)) return prev
+        const next = { ...prev }
+        delete next[accountId]
+        return next
+      }
+      return prev[accountId] === maxSec ? prev : { ...prev, [accountId]: maxSec }
+    })
+  }, [])
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false)
   const isMobileDevice = useIsMobile()
   const [localUserTags, setLocalUserTags] = React.useState<UserTag[]>(displayPost?.content?.userTags || [])
@@ -1516,6 +1530,7 @@ export function ComposeCanvas({
                   onPlatformValidationsChange={setPlatformValidations}
                   pinterestBoardIds={pinterestBoardIds}
                   tiktokConfigs={tiktokConfigs}
+                  tiktokMaxDurationSec={tiktokMaxDurations}
                   youtubeConfigs={youtubeConfigs}
                   forkedTexts={forkedTexts}
                   onTailor={isReadOnly ? undefined : handleTailor}
@@ -1575,6 +1590,7 @@ export function ComposeCanvas({
           onPinterestPinTitleChange={onPinterestPinTitleChange}
           tiktokConfigs={tiktokConfigs}
           onTiktokConfigChange={onTiktokConfigChange}
+          onTiktokMaxDurationChange={handleTiktokMaxDuration}
           instagramReelConfigs={instagramReelConfigs}
           onInstagramReelConfigChange={onInstagramReelConfigChange}
           instagramFacebookPostConfigs={instagramFacebookPostConfigs}
@@ -1727,6 +1743,7 @@ export function ComposeCanvas({
                   onPinterestPinTitleChange={onPinterestPinTitleChange}
                   tiktokConfigs={tiktokConfigs}
                   onTiktokConfigChange={onTiktokConfigChange}
+                  onTiktokMaxDurationChange={handleTiktokMaxDuration}
                   instagramReelConfigs={instagramReelConfigs}
                   onInstagramReelConfigChange={onInstagramReelConfigChange}
                   instagramFacebookPostConfigs={instagramFacebookPostConfigs}

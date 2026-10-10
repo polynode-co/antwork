@@ -83,6 +83,7 @@ interface ComposeSidebarProps {
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
+  onTiktokMaxDurationChange?: (accountId: string, maxSec: number | null) => void
   // Instagram Reel configuration props
   instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
@@ -157,6 +158,7 @@ export function ComposeSidebar({
   onPinterestPinTitleChange,
   tiktokConfigs,
   onTiktokConfigChange,
+  onTiktokMaxDurationChange,
   instagramReelConfigs,
   onInstagramReelConfigChange,
   instagramFacebookPostConfigs,
@@ -555,6 +557,7 @@ export function ComposeSidebar({
               onPinterestPinTitleChange={onPinterestPinTitleChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={onTiktokConfigChange}
+              onTiktokMaxDurationChange={onTiktokMaxDurationChange}
               instagramReelConfigs={instagramReelConfigs}
               onInstagramReelConfigChange={onInstagramReelConfigChange}
               instagramFacebookPostConfigs={instagramFacebookPostConfigs}

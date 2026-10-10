@@ -102,6 +102,8 @@ interface ComposeActionsProps {
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
+  /** The creator's longest allowed video, reported once creator info loads. */
+  onTiktokMaxDurationChange?: (accountId: string, maxSec: number | null) => void
   // Instagram Reel configuration props
   instagramReelConfigs?: Record<string, { postToGrid?: boolean }> // accountId -> config
   onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
@@ -169,6 +171,7 @@ export function ComposeActions({
   // TikTok configuration props
   tiktokConfigs = {},
   onTiktokConfigChange,
+  onTiktokMaxDurationChange,
   // Instagram Reel configuration props
   instagramReelConfigs = {},
   onInstagramReelConfigChange,
@@ -316,7 +319,9 @@ export function ComposeActions({
           }))
           return
         }
-        setTiktokCreatorInfo(prev => ({ ...prev, [accountId]: body as TikTokCreatorInfo }))
+        const info = body as TikTokCreatorInfo
+        setTiktokCreatorInfo(prev => ({ ...prev, [accountId]: info }))
+        onTiktokMaxDurationChange?.(accountId, info.maxVideoPostDurationSec)
       } catch {
         // error-reporting: log-only — a failed fetch leaves the picker empty
         // with the message below, which is the whole outcome.
@@ -326,7 +331,7 @@ export function ComposeActions({
         setTiktokInfoLoading(prev => ({ ...prev, [accountId]: false }))
       }
     },
-    [user, workspaceId, t]
+    [user, workspaceId, t, onTiktokMaxDurationChange]
   )
 
   // Fetch as soon as a TikTok account is selected. No other platform does this
@@ -1371,6 +1376,27 @@ export function ComposeActions({
                       account={account}
                       sectionLabel={t('publishingOptions')}
                     />
+
+                    {/* TikTok's sharing guidelines: show the creator's current
+                        nickname, from creator info rather than the name saved
+                        at connect time, so they see which account posts. */}
+                    {creatorInfo?.nickname && (
+                      <div className="flex items-center gap-2.5">
+                        {creatorInfo.avatarUrl && (
+                          // A signed, short-lived TikTok CDN URL: not a host
+                          // next/image is configured for, and not worth caching.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={creatorInfo.avatarUrl}
+                            alt=""
+                            className="h-7 w-7 shrink-0 rounded-full border border-rule object-cover"
+                          />
+                        )}
+                        <span className="font-sans text-[13px] text-ink">
+                          {t('tiktokPostingAs', { nickname: creatorInfo.nickname })}
+                        </span>
+                      </div>
+                    )}
 
                     <PlatformOptionField label={t('whoCanSeeThis')} hint={privacyHint}>
                       <Select

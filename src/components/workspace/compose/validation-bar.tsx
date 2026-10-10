@@ -22,6 +22,7 @@ import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useVideoDurations } from '@/hooks/use-video-durations'
 
 interface ValidationBarProps {
   text?: string // Legacy prop name
@@ -36,6 +37,12 @@ interface ValidationBarProps {
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
+  /**
+   * Longest video each TikTok creator may post, in seconds (accountId -> cap),
+   * from TikTok's creator info. TikTok's sharing guidelines require a video over
+   * the cap to be stopped here, before Post, not refused after it.
+   */
+  tiktokMaxDurationSec?: Record<string, number>
   // YouTube's derived-title notice is only true while the title IS derived.
   youtubeConfigs?: Record<string, YouTubePostConfig> // accountId -> config
   /**
@@ -100,6 +107,7 @@ const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
+const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
 const STABLE_EMPTY_YOUTUBE_CONFIGS: Record<string, YouTubePostConfig> = {}
 
 export function ValidationBar({
@@ -113,6 +121,7 @@ export function ValidationBar({
   className,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
+  tiktokMaxDurationSec = STABLE_EMPTY_DURATION_CAPS,
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
   onTailor,
@@ -121,6 +130,12 @@ export function ValidationBar({
 
   // Use content if provided, otherwise fall back to text
   const textToValidate = content ?? text ?? ''
+
+  // Only measured when a TikTok cap is known, so nothing loads otherwise.
+  const videoDurations = useVideoDurations(
+    Object.keys(tiktokMaxDurationSec).length > 0 ? mediaUrls : [],
+  )
+  const longestVideoSec = Math.max(0, ...Object.values(videoDurations))
 
   // Helper to check if image media is present
   const hasImageMedia = React.useCallback((urls: string[]): boolean => {
@@ -316,6 +331,15 @@ export function ValidationBar({
         configError = t('tiktokBrandedNotPrivate')
       }
 
+      const maxSec = tiktokMaxDurationSec[platformId]
+      if (platformName === 'tiktok' && maxSec && longestVideoSec > maxSec) {
+        configValid = false
+        configError = t('tiktokVideoTooLong', {
+          max: formatDuration(maxSec),
+          actual: formatDuration(longestVideoSec),
+        })
+      }
+
       // Advisory only — deliberately not folded into overallValid.
       //
       // Suppressed once the account has a title of its own, because the notice
@@ -357,7 +381,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, youtubeConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 
@@ -610,4 +634,10 @@ export function ValidationBar({
       </div>
     </div>
   )
+}
+
+/** 600 -> "10:00", 59.6 -> "1:00". */
+function formatDuration(totalSec: number): string {
+  const whole = Math.ceil(totalSec)
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }

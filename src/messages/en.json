@@ -4398,7 +4398,8 @@
         "education": "Education",
         "scienceTechnology": "Science & Technology",
         "nonprofitsActivism": "Nonprofits & Activism"
-      }
+      },
+      "tiktokPostingAs": "Posting to TikTok as {nickname}"
     },
     "sidebar": {
       "preview": "Preview",
@@ -4470,7 +4471,8 @@
       "worthKnowing": "Worth knowing",
       "tailorFor": "Tailor for {platform}",
       "editTailored": "Written separately. Click to edit its copy.",
-      "mediaCount": "{count} media"
+      "mediaCount": "{count} media",
+      "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one."
     },
     "postIdea": {
       "title": "Post Idea",
