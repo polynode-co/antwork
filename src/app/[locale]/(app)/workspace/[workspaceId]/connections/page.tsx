@@ -86,6 +86,16 @@ export default function ConnectionsPage() {
   // the forwarding effect further down.
   const [setupClient] = useState(() => readFirstAccountSetup())
   const [fromMcpLink] = useState(() => readMcpConnectOrigin())
+  // The outcome as it arrived. SocialsTab strips `success` from the address bar
+  // as soon as it has toasted, and `useSearchParams` follows that, so anything
+  // that waits (the chat-link flow waits for the AI client's name) would find it
+  // gone. On 2026-10-10 a Facebook connect from a Claude link landed here and
+  // stayed, exactly that way.
+  const [arrival] = useState(() => {
+    if (typeof window === 'undefined') return { success: null, error: null }
+    const q = new URLSearchParams(window.location.search)
+    return { success: q.get('success'), error: q.get('error') }
+  })
   const inFinishFlow = Boolean(setupClient) || fromMcpLink
 
   const [picker, setPicker] = useState<{
@@ -321,22 +331,30 @@ export default function ConnectionsPage() {
    * the poll has answered. `undefined` while that is still loading.
    */
   const tFirst = useTranslations('firstAccount')
+  // Never wait on the poll for long: if it is slow or fails, name no client
+  // rather than leave the user here.
+  const [clientWaitOver, setClientWaitOver] = useState(false)
+  useEffect(() => {
+    if (!fromMcpLink || setupClient) return
+    const timer = window.setTimeout(() => setClientWaitOver(true), 2500)
+    return () => window.clearTimeout(timer)
+  }, [fromMcpLink, setupClient])
+  const latestClient = connectedClients?.length
+    ? [...connectedClients].sort((a, b) =>
+        (b.lastActiveAt ?? '').localeCompare(a.lastActiveAt ?? '')
+      )[0]
+    : undefined
   const finishClient: string | null | undefined = setupClient
     ? setupClient
     : !fromMcpLink
       ? null
-      : connectedClients === null
-        ? undefined
-        : (() => {
-            const latest = [...connectedClients].sort((a, b) =>
-              (b.lastActiveAt ?? '').localeCompare(a.lastActiveAt ?? '')
-            )[0]
-            return latest
-              ? matchMcpClient(latest.clientName)?.name || latest.clientName
-              : tFirst('yourAi')
-          })()
-  const successParam = searchParams.get('success')
-  const errorParam = searchParams.get('error')
+      : latestClient
+        ? matchMcpClient(latestClient.clientName)?.name || latestClient.clientName
+        : connectedClients !== null || clientWaitOver
+          ? tFirst('yourAi')
+          : undefined
+  const successParam = searchParams.get('success') ?? arrival.success
+  const errorParam = searchParams.get('error') ?? arrival.error
   useEffect(() => {
     if (!finishClient) return
     const platform = connectedPlatformFromSuccess(successParam)

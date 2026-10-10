@@ -111,4 +111,16 @@ describe('first-account setup', () => {
     expect(connections).toContain('if (inFinishFlow) return')
     expect(connections).toContain('clearMcpConnectOrigin()')
   })
+
+  it('reads the outcome as it arrived, not after SocialsTab strips it', () => {
+    // The chat-link flow waits for the AI client's name; by then SocialsTab had
+    // removed `success` from the URL and the redirect never fired (2026-10-10).
+    const connections = readFileSync(
+      join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx'),
+      'utf8'
+    )
+    expect(connections).toContain("searchParams.get('success') ?? arrival.success")
+    expect(connections).toContain('setClientWaitOver(true), 2500')
+  })
 })
+
