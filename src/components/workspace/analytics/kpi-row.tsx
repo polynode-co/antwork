@@ -60,13 +60,11 @@ function KpiCard({
   value,
   delta,
   compare,
-  note,
 }: {
   label: string
   value: string
   delta: Delta | null
   compare: string
-  note?: string
 }) {
   return (
     <div className="flex flex-1 min-w-0 flex-col gap-[9px] rounded-[4px] border-[1.5px] border-ink bg-paper p-3.5 sm:p-[17px] shadow-[0_3px_0_0_theme(colors.lift)]">
@@ -80,9 +78,6 @@ function KpiCard({
         <DeltaBadge delta={delta} />
       </div>
       <span className="font-sans text-[11px] text-ink-muted">{compare}</span>
-      {note && (
-        <span className="font-sans text-[11px] leading-[1.45] text-[#B3261E]">{note}</span>
-      )}
     </div>
   )
 }
@@ -90,13 +85,10 @@ function KpiCard({
 /**
  * The four headline numbers.
  *
- * Impressions and the rate derived from them are workspace-wide SUMS across
- * platforms, and `ReachBasis` spans impressions, views, reach and a 30-day
- * window — so on a multi-platform workspace that total is adding quantities
- * that do not mean the same thing. It is shown regardless, because a headline
- * is what this row is for, with the mixed basis named underneath rather than
- * left for the reader to discover. Engagements and posts sum cleanly and carry
- * no such note.
+ * "Views" is the workspace-wide sum of each platform's reach-family number
+ * (LinkedIn and X impressions, Instagram views, Facebook reach). They are not
+ * the same measurement, but one plain label reads better than a caveat under
+ * every headline, so the page calls them all views.
  */
 export function KpiRow({
   totals,
@@ -109,11 +101,6 @@ export function KpiRow({
 }) {
   const t = useTranslations('analytics.kpi')
 
-  const mixed = totals.bases.length > 1
-  const mixedNote = mixed
-    ? t('mixedBasis', { bases: totals.bases.map((b) => t(`basis.${b}`)).join(', ') })
-    : undefined
-
   return (
     <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:flex lg:flex-row">
       <KpiCard
@@ -121,7 +108,6 @@ export function KpiRow({
         value={formatCount(totals.impressions)}
         delta={deltas.impressions}
         compare={compareLabel}
-        note={mixedNote}
       />
       <KpiCard
         label={t('engagements')}
@@ -134,7 +120,6 @@ export function KpiRow({
         value={formatRate(totals.rate)}
         delta={deltas.rate}
         compare={compareLabel}
-        note={mixedNote}
       />
       <KpiCard
         label={t('posts')}

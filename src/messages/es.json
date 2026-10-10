@@ -2471,7 +2471,7 @@
       "engRate": "% inter.",
       "viewLive": "Ver en la plataforma",
       "subtitle": "POR TASA DE INTERACCIÓN",
-      "impr": "IMPR",
+      "impr": "VISTAS",
       "eng": "INT",
       "untitled": "(sin texto)",
       "unattributed": "Sin atribuir",
@@ -2977,25 +2977,18 @@
     },
     "syncedAt": "Actualizado {at}",
     "kpi": {
-      "impressions": "IMPRESIONES",
+      "impressions": "VISUALIZACIONES",
       "engagements": "INTERACCIONES",
       "rate": "TASA DE INTERACCIÓN",
       "posts": "PUBLICACIONES",
-      "compare": "frente al periodo anterior",
-      "mixedBasis": "Suma {bases}, métricas que cada plataforma cuenta de forma distinta. Abajo tienes el detalle por plataforma.",
-      "basis": {
-        "impressions": "impresiones",
-        "views": "visualizaciones",
-        "reach": "alcance",
-        "reach_30d": "alcance de 30 días"
-      }
+      "compare": "frente al periodo anterior"
     },
     "daily": {
-      "title": "Impresiones por día",
+      "title": "Visualizaciones por día",
       "subtitle": "Las barras marcan los días que publicaste. Los días planos son los que no.",
       "published": "Publicado",
       "noPost": "Sin publicar",
-      "tooltip": "{impressions} impresiones de {posts, plural, =1 {1 publicación} other {# publicaciones}}",
+      "tooltip": "{impressions} visualizaciones de {posts, plural, =1 {1 publicación} other {# publicaciones}}",
       "noPostThatDay": "Nada publicado"
     },
     "donut": {
@@ -3036,13 +3029,12 @@
     "engagementSeries": {
       "title": "Interacción obtenida",
       "subtitle": "Lo que llegó cada día, no lo que una publicación ha acumulado en total.",
-      "subtitleMixed": "Lo que llegó cada día. El alcance abarca varias plataformas, así que solo se suma la interacción.",
       "measured": "Medido",
       "spanned": "Varios días",
       "unmeasured": "Sin medir",
       "tooltip": "{engagement} de interacción en {posts} publicación(es)",
       "tooltipSpanned": "{engagement} de interacción en {posts} publicación(es), abarcando {days} días",
-      "reach": "{reach} {basis}",
+      "reach": "{reach} visualizaciones",
       "notMeasured": "No se tomó ninguna lectura este día",
       "empty": "Aún no hay lecturas de interacción en este periodo. Una publicación aparece desde su primera lectura tras publicarse.",
       "partial": "Parcial: no se pudo leer un contador este día"

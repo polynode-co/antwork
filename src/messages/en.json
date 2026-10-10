@@ -2471,7 +2471,7 @@
       "engRate": "eng %",
       "viewLive": "View on platform",
       "subtitle": "BY ENGAGEMENT RATE",
-      "impr": "IMPR",
+      "impr": "VIEWS",
       "eng": "ENG",
       "untitled": "(no text)",
       "unattributed": "Unattributed",
@@ -2977,25 +2977,18 @@
     },
     "syncedAt": "Synced {at}",
     "kpi": {
-      "impressions": "IMPRESSIONS",
+      "impressions": "VIEWS",
       "engagements": "ENGAGEMENTS",
       "rate": "ENGAGEMENT RATE",
       "posts": "POSTS PUBLISHED",
-      "compare": "vs the preceding window",
-      "mixedBasis": "Sums {bases}, which platforms count differently. Per-platform figures are below.",
-      "basis": {
-        "impressions": "impressions",
-        "views": "views",
-        "reach": "reach",
-        "reach_30d": "30-day reach"
-      }
+      "compare": "vs the preceding window"
     },
     "daily": {
-      "title": "Impressions by day",
+      "title": "Views by day",
       "subtitle": "Bars show days you published. Flat days are days you did not.",
       "published": "Published",
       "noPost": "No post",
-      "tooltip": "{impressions} impressions from {posts, plural, =1 {1 post} other {# posts}}",
+      "tooltip": "{impressions} views from {posts, plural, =1 {1 post} other {# posts}}",
       "noPostThatDay": "Nothing published"
     },
     "donut": {
@@ -3036,13 +3029,12 @@
     "engagementSeries": {
       "title": "Engagement earned",
       "subtitle": "What arrived each day, not what a post has earned in total.",
-      "subtitleMixed": "What arrived each day. Reach spans several platforms, so only engagement is totalled.",
       "measured": "Measured",
       "spanned": "Multi-day",
       "unmeasured": "Not measured",
       "tooltip": "{engagement} engagement across {posts} post(s)",
       "tooltipSpanned": "{engagement} engagement across {posts} post(s), covering {days} days",
-      "reach": "{reach} {basis}",
+      "reach": "{reach} views",
       "notMeasured": "No reading taken this day",
       "empty": "No engagement readings in this window yet. A post appears from its first reading after publishing.",
       "partial": "Partial: a counter could not be read this day"

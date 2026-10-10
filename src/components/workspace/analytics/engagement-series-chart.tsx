@@ -35,13 +35,6 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
     [series]
   )
 
-  // A window that mixes reach bases cannot show one reach number, so the
-  // subtitle says which metric the bars are. Engagement always sums.
-  const bases = React.useMemo(
-    () => Array.from(new Set(series.map((d) => d.reachBasis).filter(Boolean))) as string[],
-    [series]
-  )
-
   const measuredDays = series.filter((d) => d.engagement !== null).length
   const ticks = React.useMemo(() => buildTicks(series.map((d) => d.date)), [series])
 
@@ -50,9 +43,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h3 className="font-sans text-[15px] font-semibold text-ink">{t('title')}</h3>
-          <p className="font-sans text-[12px] text-ink-muted">
-            {bases.length > 1 ? t('subtitleMixed') : t('subtitle')}
-          </p>
+          <p className="font-sans text-[12px] text-ink-muted">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-3.5">
           {[
@@ -119,7 +110,7 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
                       </div>
                       {value !== null && day.impressions !== null && (
                         <div className="font-sans text-[11px] text-ink-muted">
-                          {t('reach', { reach: day.impressions, basis: day.reachBasis ?? '' })}
+                          {t('reach', { reach: day.impressions })}
                         </div>
                       )}
                       {day.degraded && (
