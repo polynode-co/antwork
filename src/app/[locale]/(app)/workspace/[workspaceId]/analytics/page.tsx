@@ -20,7 +20,6 @@ import { PlatformDonut } from '@/components/workspace/analytics/platform-donut'
 import { TopPostsPanel } from '@/components/workspace/analytics/top-posts-panel'
 import { SlotHeatmapPanel } from '@/components/workspace/analytics/slot-heatmap'
 import {
-  buildDailySeries,
   buildSlotHeatmap,
   kpiDeltas,
   rowsInSlot,
@@ -29,6 +28,7 @@ import {
 } from '@/lib/metrics/analytics-summary'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
 import type { EngagementDay } from '@/lib/metrics/engagement-series'
+import type { ImpressionsDay } from '@/lib/metrics/daily-impressions'
 import { EngagementSeriesChart } from '@/components/workspace/analytics/engagement-series-chart'
 
 /**
@@ -36,7 +36,10 @@ import { EngagementSeriesChart } from '@/components/workspace/analytics/engageme
  * series. The series is optional on the type because the route degrades to an
  * empty one rather than failing the page when its snapshot query cannot run.
  */
-type AnalyticsResponse = WorkspacePerformance & { engagementSeries?: EngagementDay[] }
+type AnalyticsResponse = WorkspacePerformance & {
+  engagementSeries?: EngagementDay[]
+  impressionsSeries?: ImpressionsDay[]
+}
 
 /**
  * Workspace analytics.
@@ -153,10 +156,6 @@ export default function AnalyticsPage() {
         ? kpiDeltas(kpis, data?.previous ? summariseKpis(data.previous) : null)
         : null,
     [kpis, data],
-  )
-  const dailySeries = React.useMemo(
-    () => (data ? buildDailySeries(data.rows, data.window) : []),
-    [data],
   )
   const heatmap = React.useMemo(
     () => (data ? buildSlotHeatmap(data.rows) : null),
@@ -300,12 +299,11 @@ export default function AnalyticsPage() {
               things in it: with the donut here too, three items competed for
               the width and the row overflowed the page. */}
           <div className="flex w-full flex-col gap-4 lg:flex-row">
-            {/* Engagement EARNED per day. The sibling chart plots lifetime
-                impressions against each post's PUBLISH date, which answers a
-                different question and is the only one the product could answer
-                until the snapshot series existed. */}
+            {/* Both are what was EARNED each day: engagement from the snapshot
+                series, impressions from the platform where it has a daily
+                figure (LinkedIn profiles) and the snapshot estimate elsewhere. */}
             <EngagementSeriesChart series={data?.engagementSeries ?? []} />
-            <DailyImpressionsChart series={dailySeries} />
+            <DailyImpressionsChart series={data?.impressionsSeries ?? []} />
           </div>
 
           {/* Top posts takes what is left after the two fixed-width panels,

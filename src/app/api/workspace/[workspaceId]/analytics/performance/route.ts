@@ -4,6 +4,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { buildEngagementSeries } from '@/lib/metrics/engagement-series';
+import { buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
+import { loadPlatformDaily } from '@/lib/metrics/platform-daily';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,12 +86,34 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     // Never fatal. The lifetime numbers above are the page's primary content
     // and predate this by months; a snapshot query that fails should cost the
     // one chart, not the whole page.
+    // Platform-reported daily impressions first (LinkedIn profiles), so the
+    // snapshot estimate below can leave those accounts out rather than count
+    // them twice. Also never fatal: a failure here only drops the accounts
+    // back to the estimate.
+    const days = utcDays(from, to);
+    let platformDaily: Awaited<ReturnType<typeof loadPlatformDaily>> = {
+      series: [],
+      exactAccountIds: new Set(),
+    };
+    try {
+      platformDaily = await loadPlatformDaily(
+        workspaceId,
+        { fromKey: days[0], toKey: days[days.length - 1] },
+        { platform, accountId },
+      );
+    } catch (dailyError) {
+      // error-reporting: log-only — the chart falls back to the estimate for
+      // every account, which is what it showed before this source existed
+      console.warn('[analytics] platform daily impressions unavailable:', dailyError);
+    }
+
     let engagementSeries: Awaited<ReturnType<typeof buildEngagementSeries>> = [];
     try {
       engagementSeries = await buildEngagementSeries(
         workspaceId,
         { from, to },
         { platform, accountId },
+        { exactReachAccountIds: platformDaily.exactAccountIds },
       );
     } catch (seriesError) {
       // error-reporting: log-only — a degraded chart on an otherwise complete
@@ -98,7 +122,14 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       console.warn('[analytics] engagement series unavailable:', seriesError);
     }
 
-    return NextResponse.json({ ...performance, engagementSeries });
+    const impressionsSeries = buildDailyImpressions({
+      days,
+      engagementSeries,
+      platformDaily: platformDaily.series,
+      publishedAt: performance.rows.map((row) => row.publishedAt),
+    });
+
+    return NextResponse.json({ ...performance, engagementSeries, impressionsSeries });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.analytics.performance', {
       distinctId: userId,

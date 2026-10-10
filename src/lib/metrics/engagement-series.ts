@@ -3,13 +3,12 @@ import { getAdminDb } from '@/lib/firebase-admin';
 /**
  * Engagement EARNED per day, from the per-post snapshot series.
  *
- * The analytics page's existing daily chart is not this. `buildDailySeries`
- * attributes a post's entire lifetime impressions to the day it was PUBLISHED,
- * because the only numbers it had were lifetime totals — a publish-date
- * histogram, not a time series. Its own comment says as much: "the counters are
- * lifetime totals and cannot be split across days."
+ * The analytics page's impressions chart once attributed a post's entire
+ * lifetime impressions to the day it was PUBLISHED, because the only numbers it
+ * had were lifetime totals — a publish-date histogram, not a time series. It now
+ * plots this series' `estimatedReach` (see `daily-impressions.ts`).
  *
- * They can now. `post_metric_snapshots` holds one cumulative reading per
+ * `post_metric_snapshots` holds one cumulative reading per
  * (post, platform, day), so the difference between consecutive readings is what
  * that post actually earned in between. That is the chart people expect from an
  * analytics page and the product has never had.
@@ -67,10 +66,23 @@ export interface EngagementDay {
    * keeps producing, so the bar is marked rather than silently short.
    */
   degraded: boolean;
+  /**
+   * Reach earned this day by posts OUTSIDE `exactReachAccountIds`, summed
+   * across bases. Null when none of them were observed.
+   *
+   * The "Impressions by day" chart's estimate, for accounts whose platform has
+   * no daily figure of its own. Summed across bases like the KPI row's total,
+   * which the chart labels the same way; `impressions` above keeps the
+   * one-basis rule for the engagement chart.
+   */
+  estimatedReach: number | null;
+  /** Widest span among the readings in `estimatedReach`; 0 when there are none. */
+  estimatedSpanDays: number;
 }
 
 interface SnapshotDoc {
   postId?: string;
+  accountId?: string;
   platform?: string;
   date?: string;
   /**
@@ -109,8 +121,10 @@ function daysBetween(a: string, b: string): number {
 export async function buildEngagementSeries(
   workspaceId: string,
   window: { from: Date; to: Date },
-  filters: { platform?: string; accountId?: string } = {}
+  filters: { platform?: string; accountId?: string } = {},
+  options: { exactReachAccountIds?: ReadonlySet<string> } = {}
 ): Promise<EngagementDay[]> {
+  const exact = options.exactReachAccountIds ?? new Set<string>();
   const db = getAdminDb();
 
   const fromKey = dayKey(window.from);
@@ -153,6 +167,8 @@ export async function buildEngagementSeries(
     spanDays: number;
     posts: Set<string>;
     degraded: boolean;
+    estimatedReach: number | null;
+    estimatedSpanDays: number;
   }
   const byDay = new Map<string, DayAccumulator>();
 
@@ -217,6 +233,8 @@ export async function buildEngagementSeries(
         spanDays: 1,
         posts: new Set<string>(),
         degraded: false,
+        estimatedReach: null,
+        estimatedSpanDays: 0,
       };
       if (partial) acc.degraded = true;
       if (parts.length > 0) {
@@ -224,6 +242,10 @@ export async function buildEngagementSeries(
       }
       if (reach !== null) {
         acc.reachByBasis.set(basis, (acc.reachByBasis.get(basis) ?? 0) + reach);
+        if (!today.accountId || !exact.has(today.accountId)) {
+          acc.estimatedReach = (acc.estimatedReach ?? 0) + reach;
+          acc.estimatedSpanDays = Math.max(acc.estimatedSpanDays, span);
+        }
       }
       acc.spanDays = Math.max(acc.spanDays, span);
       // Posts that actually EARNED something, not posts that merely had a
@@ -257,6 +279,8 @@ export async function buildEngagementSeries(
       spanDays: acc?.spanDays ?? 0,
       posts: acc?.posts.size ?? 0,
       degraded: acc?.degraded ?? false,
+      estimatedReach: acc?.estimatedReach ?? null,
+      estimatedSpanDays: acc?.estimatedSpanDays ?? 0,
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
     guard += 1;

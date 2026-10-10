@@ -1,5 +1,4 @@
 import {
-  buildDailySeries,
   formatRate,
   rowsInSlot,
   buildSlotHeatmap,
@@ -111,48 +110,6 @@ describe('kpiDeltas', () => {
   it('refuses a percentage against a zero baseline', () => {
     const zero = summariseKpis([platform({ totals: { impressions: 0 } })])
     expect(kpiDeltas(current, zero).impressions).toBeNull()
-  })
-})
-
-describe('buildDailySeries', () => {
-  it('emits the empty days too', () => {
-    // The gaps are the message: "you did not post here". The chart this
-    // replaces smoothed them into a flat line near zero.
-    const series = buildDailySeries(
-      [row({ publishedAt: new Date(2026, 7, 3, 10).toISOString() })],
-      { from: new Date(2026, 7, 1).toISOString(), to: new Date(2026, 7, 5).toISOString() }
-    )
-    expect(series).toHaveLength(5)
-    expect(series.map((d) => d.posts)).toEqual([0, 0, 1, 0, 0])
-  })
-
-  it('counts only measured impressions', () => {
-    const series = buildDailySeries(
-      [
-        row({
-          publishedAt: new Date(2026, 7, 1, 9).toISOString(),
-          metrics: {
-            impressions: { state: 'measured', value: 400 },
-          } as unknown as PerformanceRow['metrics'],
-        }),
-        row({
-          publishedAt: new Date(2026, 7, 1, 11).toISOString(),
-          metrics: {
-            impressions: { state: 'unsupported' },
-          } as unknown as PerformanceRow['metrics'],
-        }),
-      ],
-      { from: new Date(2026, 7, 1).toISOString(), to: new Date(2026, 7, 1).toISOString() }
-    )
-    expect(series[0]).toEqual({ date: '2026-08-01', impressions: 400, posts: 2 })
-  })
-
-  it('cannot run away on a malformed window', () => {
-    const series = buildDailySeries([], {
-      from: new Date(2020, 0, 1).toISOString(),
-      to: new Date(2030, 0, 1).toISOString(),
-    })
-    expect(series.length).toBeLessThanOrEqual(400)
   })
 })
 

@@ -3,30 +3,39 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import type { DayBucket } from '@/lib/metrics/analytics-summary'
+import type { ImpressionsDay } from '@/lib/metrics/daily-impressions'
 import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
 import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
 
 /**
- * Impressions per day, with the empty days drawn as empty days.
+ * Impressions EARNED per day, in UTC.
  *
- * The chart this replaces plotted a 7-day rolling AVERAGE, which turned a
- * sparse publishing history into a smooth line hovering near zero — the origin
- * of the notorious 0.6 on the y-axis. Here a day you did not publish is a flat
- * grey stub, which is both the honest rendering and the actionable one.
+ * This chart used to put each post's lifetime impressions on the day it was
+ * published, so a post that kept earning for a week was one bar and then
+ * nothing, and the chart disagreed with LinkedIn's own daily view on every day
+ * but the publish one. Each bar is now what arrived that day: LinkedIn's own
+ * figure for LinkedIn profiles, the snapshot estimate for everything else (see
+ * `buildDailyImpressions`).
+ *
+ * Publishing days are a dot under the bar rather than the bar's colour, since a
+ * day's impressions mostly come from earlier posts.
+ *
+ *   exact       platform figure, solid
+ *   estimated   from post readings, faded; a reading spanning several days is
+ *               booked on the day it was taken and says so in the tooltip
+ *   unmeasured  a stub at the axis, never a zero
  */
-
-export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
+export function DailyImpressionsChart({ series }: { series: ImpressionsDay[] }) {
   const t = useTranslations('analytics.daily')
-
   const [hovered, setHovered] = React.useState<string | null>(null)
 
   const peak = React.useMemo(
-    () => series.reduce((max, day) => Math.max(max, day.impressions), 0),
+    () => series.reduce((max, day) => Math.max(max, day.impressions ?? 0), 0),
     [series]
   )
 
   const ticks = React.useMemo(() => buildTicks(series.map((d) => d.date)), [series])
+  const anyEstimated = series.some((d) => d.source === 'estimated' || d.source === 'mixed')
 
   return (
     <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
@@ -36,28 +45,25 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
           <p className="font-sans text-[12px] text-ink-muted">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-3.5">
-          {[
-            { key: 'published', className: 'bg-flame' },
-            { key: 'noPost', className: 'bg-rule' },
-          ].map((item) => (
-            <span key={item.key} className="flex items-center gap-1.5">
-              <span className={cn('h-[9px] w-[9px] rounded-[2px]', item.className)} />
-              <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">
-                {t(item.key)}
-              </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-[6px] w-[6px] rounded-full bg-ink" />
+            <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">{t('published')}</span>
+          </span>
+          {anyEstimated && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-[9px] w-[9px] rounded-[2px] bg-flame opacity-40" />
+              <span className="font-mono text-[9px] tracking-[0.067em] text-ink-muted">{t('estimated')}</span>
             </span>
-          ))}
+          )}
         </div>
       </div>
 
       <div className="flex min-h-[120px] flex-1 items-end" style={{ gap: `${gapFor(series.length)}px` }}>
         {series.map((day, index) => {
-          // A published day with zero measured impressions still gets a visible
-          // stub, so "posted, nothing measurable" is distinguishable from
-          // "did not post".
-          const ratio = peak > 0 ? day.impressions / peak : 0
-          const height = day.posts > 0 ? Math.max(ratio * 100, 4) : 3
-
+          const value = day.impressions
+          const ratio = peak > 0 && value !== null ? value / peak : 0
+          const height = value === null ? 3 : Math.max(ratio * 100, 2)
+          const estimated = day.source === 'estimated'
           const active = hovered === day.date
 
           return (
@@ -77,16 +83,29 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
                     })}
                   </div>
                   <div className="font-sans text-[11px] text-ink-muted">
-                    {day.posts === 0
-                      ? t('noPostThatDay')
-                      : t('tooltip', { impressions: day.impressions, posts: day.posts })}
+                    {value === null ? t('notMeasured') : t('tooltip', { impressions: value })}
                   </div>
+                  {day.source && (
+                    <div className="font-sans text-[11px] text-ink-muted">
+                      {day.source === 'platform'
+                        ? t('sourcePlatform')
+                        : day.spanDays > 1
+                          ? t('sourceSpanned', { days: day.spanDays })
+                          : t(day.source === 'mixed' ? 'sourceMixed' : 'sourceEstimated')}
+                    </div>
+                  )}
+                  {day.published > 0 && (
+                    <div className="font-sans text-[11px] text-ink-muted">
+                      {t('publishedThatDay', { posts: day.published })}
+                    </div>
+                  )}
                 </ChartTooltip>
               )}
               <div
                 className={cn(
                   'w-full rounded-t-[3px] transition-opacity',
-                  day.posts > 0 ? 'bg-flame' : 'bg-rule',
+                  value === null ? 'bg-rule' : 'bg-flame',
+                  estimated && 'opacity-40',
                   active && 'opacity-80'
                 )}
                 style={{ height: `${height}%` }}
@@ -94,6 +113,19 @@ export function DailyImpressionsChart({ series }: { series: DayBucket[] }) {
             </div>
           )
         })}
+      </div>
+
+      {/* Publishing days, one dot per day that had a post, under its bar. */}
+      <div className="relative -mt-[12px] h-[6px]">
+        {series.map((day, index) =>
+          day.published > 0 ? (
+            <span
+              key={day.date}
+              className="absolute h-[6px] w-[6px] -translate-x-1/2 rounded-full bg-ink"
+              style={{ left: `${((index + 0.5) / series.length) * 100}%` }}
+            />
+          ) : null
+        )}
       </div>
 
       {/* Absolutely positioned, NOT one flex cell per day.

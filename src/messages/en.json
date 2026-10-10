@@ -2984,12 +2984,17 @@
       "compare": "vs the preceding window"
     },
     "daily": {
-      "title": "Views by day",
-      "subtitle": "Bars show days you published. Flat days are days you did not.",
+      "title": "Impressions by day",
+      "subtitle": "Impressions earned each day, in UTC. LinkedIn profiles use LinkedIn's own daily figures.",
       "published": "Published",
-      "noPost": "No post",
-      "tooltip": "{impressions} views from {posts, plural, =1 {1 post} other {# posts}}",
-      "noPostThatDay": "Nothing published"
+      "estimated": "Estimated",
+      "tooltip": "{impressions} impressions",
+      "notMeasured": "Not measured",
+      "sourcePlatform": "From LinkedIn",
+      "sourceEstimated": "Estimated from post readings",
+      "sourceMixed": "LinkedIn plus estimated",
+      "sourceSpanned": "Estimated; one reading covering {days} days",
+      "publishedThatDay": "{posts, plural, =1 {1 post} other {# posts}} published"
     },
     "donut": {
       "title": "Engagement by platform",

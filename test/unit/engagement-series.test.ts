@@ -155,3 +155,29 @@ describe('buildEngagementSeries', () => {
     ]);
   });
 });
+
+describe('buildEngagementSeries estimatedReach', () => {
+  it('leaves out accounts whose daily figure comes from the platform', async () => {
+    rows = [
+      snap({ postId: 'li', accountId: 'profile', date: '2026-08-10', impressions: 100 }),
+      snap({ postId: 'li', accountId: 'profile', date: '2026-08-11', impressions: 180 }),
+      snap({ postId: 'ig', accountId: 'insta', platform: 'instagram', reachBasis: 'views', date: '2026-08-10', impressions: 50 }),
+      snap({ postId: 'ig', accountId: 'insta', platform: 'instagram', reachBasis: 'views', date: '2026-08-11', impressions: 70 }),
+    ];
+    const series = await buildEngagementSeries('ws1', window, {}, { exactReachAccountIds: new Set(['profile']) });
+    // Only Instagram's 20 is estimated; LinkedIn's 80 is LinkedIn's to report.
+    expect(day(series, '2026-08-11').estimatedReach).toBe(20);
+    expect(day(series, '2026-08-11').estimatedSpanDays).toBe(1);
+    // The engagement chart's one-basis rule is untouched.
+    expect(day(series, '2026-08-11').impressions).toBeNull();
+  });
+
+  it('is null on a day nothing outside the exact accounts was read', async () => {
+    rows = [
+      snap({ accountId: 'profile', date: '2026-08-10', impressions: 100 }),
+      snap({ accountId: 'profile', date: '2026-08-11', impressions: 180 }),
+    ];
+    const series = await buildEngagementSeries('ws1', window, {}, { exactReachAccountIds: new Set(['profile']) });
+    expect(day(series, '2026-08-11').estimatedReach).toBeNull();
+  });
+});

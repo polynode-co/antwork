@@ -112,67 +112,6 @@ export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDe
   };
 }
 
-export interface DayBucket {
-  /** Local calendar day, YYYY-MM-DD. */
-  date: string;
-  impressions: number;
-  posts: number;
-}
-
-function localDayKey(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/**
- * One bucket per day in the window, including the days with nothing in them.
- *
- * The empty days are the point. The chart this replaces plotted a 7-day rolling
- * AVERAGE, which turned a sparse publishing history into a smooth line hovering
- * near zero; showing the gaps as gaps says "you did not post here", which is
- * the actionable reading.
- *
- * Impressions are attributed to the day a post was PUBLISHED, not the day they
- * accrued — the counters are lifetime totals and cannot be split across days.
- */
-export function buildDailySeries(
-  rows: PerformanceRow[],
-  window: { from: string; to: string }
-): DayBucket[] {
-  const byDay = new Map<string, { impressions: number; posts: number }>();
-
-  for (const row of rows) {
-    if (!row.publishedAt) continue;
-    const key = localDayKey(new Date(row.publishedAt));
-    const bucket = byDay.get(key) ?? { impressions: 0, posts: 0 };
-    bucket.posts += 1;
-    const cell = row.metrics.impressions ?? row.metrics.reach;
-    if (cell?.state === 'measured' && typeof cell.value === 'number') {
-      bucket.impressions += cell.value;
-    }
-    byDay.set(key, bucket);
-  }
-
-  const out: DayBucket[] = [];
-  const cursor = new Date(window.from);
-  const end = new Date(window.to);
-  // Normalised to local midnight so a window boundary mid-day does not emit a
-  // partial extra bucket.
-  cursor.setHours(0, 0, 0, 0);
-  end.setHours(0, 0, 0, 0);
-
-  // A malformed window would otherwise spin forever.
-  let guard = 0;
-  while (cursor <= end && guard < 400) {
-    const key = localDayKey(cursor);
-    const bucket = byDay.get(key);
-    out.push({ date: key, impressions: bucket?.impressions ?? 0, posts: bucket?.posts ?? 0 });
-    cursor.setDate(cursor.getDate() + 1);
-    guard += 1;
-  }
-  return out;
-}
-
 /**
  * Four-hour bands covering the whole clock.
  *

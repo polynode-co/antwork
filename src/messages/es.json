@@ -2984,12 +2984,17 @@
       "compare": "frente al periodo anterior"
     },
     "daily": {
-      "title": "Visualizaciones por día",
-      "subtitle": "Las barras marcan los días que publicaste. Los días planos son los que no.",
+      "title": "Impresiones por día",
+      "subtitle": "Impresiones obtenidas cada día, en UTC. Los perfiles de LinkedIn usan las cifras diarias del propio LinkedIn.",
       "published": "Publicado",
-      "noPost": "Sin publicar",
-      "tooltip": "{impressions} visualizaciones de {posts, plural, =1 {1 publicación} other {# publicaciones}}",
-      "noPostThatDay": "Nada publicado"
+      "estimated": "Estimado",
+      "tooltip": "{impressions} impresiones",
+      "notMeasured": "Sin medir",
+      "sourcePlatform": "Según LinkedIn",
+      "sourceEstimated": "Estimado a partir de las lecturas de las publicaciones",
+      "sourceMixed": "LinkedIn más estimación",
+      "sourceSpanned": "Estimado; una lectura que cubre {days} días",
+      "publishedThatDay": "{posts, plural, =1 {Se publicó 1 publicación} other {Se publicaron # publicaciones}}"
     },
     "donut": {
       "title": "Interacción por plataforma",
