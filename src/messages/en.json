@@ -7331,6 +7331,7 @@
           "chatgptFacebook": "Post to Facebook from ChatGPT"
         },
         "linkedinMcpServers": "LinkedIn MCP servers",
+        "socialMediaMcpServers": "Social media MCP servers",
         "hootsuiteAlternatives": "Hootsuite alternatives",
         "bufferAlternatives": "Buffer alternatives",
         "bestTimeToPost": "Best time to post",

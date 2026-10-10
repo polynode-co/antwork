@@ -181,12 +181,15 @@ export function LandingFooter({
     // Its own column: these sat under Company, which they are not. The three
     // by name are the comparisons with measured demand: `linkedin mcp`
     // 2,400/mo (KD 2), `hootsuite alternatives` 880/mo (KD 20), `buffer
-    // alternatives` 390/mo (KD 1), DataForSEO US, 2026-10-05.
+    // alternatives` 390/mo (KD 1), DataForSEO US, 2026-10-05. Social media MCP
+    // servers covers `metricool mcp` 720-1,300/mo and `buffer mcp` 480-720/mo
+    // (2026-10-10), the vendor terms AI assistants answer from listicles.
     {
       title: t('sections.compare'),
       links: [
         { label: t('links.compare'), href: '/compare' },
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
+        { label: t('links.socialMediaMcpServers'), href: '/compare/social-media-mcp-servers' },
         { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
         { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
       ],

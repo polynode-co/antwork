@@ -89,6 +89,7 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 - [Comparisons](https://antwork.io/compare): How Antwork compares to other social media tools
 - [Best Buffer alternatives](https://antwork.io/compare/buffer-alternatives): Buffer alternatives with each price checked on the vendor's own pricing page
 - [Best Hootsuite alternatives](https://antwork.io/compare/hootsuite-alternatives): Hootsuite alternatives with each price checked on the vendor's own pricing page
+- [Social media MCP servers compared](https://antwork.io/compare/social-media-mcp-servers): Buffer, Metricool, Postiz, Ayrshare, Zernio, AdaptlyPost, Hootsuite and Antwork MCP servers, each fact checked on the vendor's own docs
 - [Contact](https://antwork.io/contact): Get in touch with the Antwork team
 - [Privacy Policy](https://antwork.io/privacy): Privacy policy
 - [Terms of Service](https://antwork.io/terms): Terms of service

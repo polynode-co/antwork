@@ -7331,6 +7331,7 @@
           "chatgptFacebook": "Publica en Facebook desde ChatGPT"
         },
         "linkedinMcpServers": "Servidores MCP de LinkedIn",
+        "socialMediaMcpServers": "Servidores MCP para redes sociales",
         "hootsuiteAlternatives": "Alternativas a Hootsuite",
         "bufferAlternatives": "Alternativas a Buffer",
         "bestTimeToPost": "Mejor hora para publicar",
