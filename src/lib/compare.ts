@@ -66,8 +66,8 @@ export const COMPETITOR_BILLING: readonly CompetitorBilling[] = [
     slug: 'antwork-vs-metricool',
     name: 'Metricool',
     billing: {
-      en: 'Per brand count, €16–29/mo (to 10 brands), €43–130 (to 50)',
-      es: 'Por número de marcas, 16–29 €/mes (hasta 10), 43–130 € (hasta 50)',
+      en: 'Per brand count, €16–29/mo (to 10 brands), €43–130 (to 50), billed yearly',
+      es: 'Por número de marcas, 16–29 €/mes (hasta 10), 43–130 € (hasta 50), pago anual',
     },
     source: 'https://metricool.com/pricing/',
   },
