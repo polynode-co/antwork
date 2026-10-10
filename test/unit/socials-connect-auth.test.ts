@@ -125,3 +125,44 @@ describe('resolveConnectPrincipal', () => {
     expect(await run('workspaceId=w1&userId=u1&token=abc')).toMatchObject({ ok: false, status: 403 })
   })
 })
+
+/**
+ * An MCP connect link clicked after its 5-minute token expired used to answer
+ * with a bare JSON "Sign-in required". It now sends the user to sign in and on
+ * to the connections page, where Connect works again.
+ */
+describe('connectAuthFailureResponse', () => {
+  beforeEach(() => {
+    jest.resetModules()
+    jest.doMock('@/lib/mcp-connect-token', () => ({ verifyMcpConnectToken: jest.fn() }))
+    jest.doMock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn() }))
+    jest.doMock('@/lib/firebase-admin', () => ({ verifyIdToken: jest.fn() }))
+    process.env.APP_URL = 'https://antwork.io'
+  })
+
+  const respond = async (status: 400 | 401 | 403, qs: string) => {
+    const { connectAuthFailureResponse } = await import('@/lib/socials/connect-auth')
+    return connectAuthFailureResponse({ ok: false, status, error: 'x' }, new URLSearchParams(qs))
+  }
+
+  it('sends an expired MCP link to sign-in, then the workspace connections page', async () => {
+    const res = await respond(401, 'workspaceId=abc123&userId=u1&mcpToken=expired')
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe(
+      'https://antwork.io/login?returnUrl=%2Fworkspace%2Fabc123%2Fconnections'
+    )
+  })
+
+  it('never builds a redirect from a workspace id that could carry a path or host', async () => {
+    for (const wid of ['..%2F..%2Fevil', 'https://evil.com', 'a/b', 'a?b']) {
+      const res = await respond(401, `workspaceId=${wid}`)
+      expect(res.status).toBe(401)
+      expect(res.headers.get('location')).toBeNull()
+    }
+  })
+
+  it('keeps 400 and 403 as JSON, with nothing to recover to', async () => {
+    expect((await respond(403, 'workspaceId=abc123')).status).toBe(403)
+    expect((await respond(400, '')).status).toBe(400)
+  })
+})

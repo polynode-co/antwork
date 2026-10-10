@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import { verifyIdToken } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -72,4 +73,35 @@ export async function resolveConnectPrincipal(
   }
 
   return { ok: true, principal: { userId: uid, workspaceId, surface: 'web' } };
+}
+
+/** Firestore auto-ids, and nothing that could carry a path or a host. */
+const WORKSPACE_ID = /^[A-Za-z0-9]{1,40}$/;
+
+/**
+ * The response for a refused connect.
+ *
+ * A 401 is someone who is simply not signed in here. One way to get
+ * one is an MCP connect link opened after its 5-minute token expired: the
+ * panel stays in the chat, so the link is still there to click, and the route
+ * used to answer it with a bare JSON "Sign-in required" page and no way on.
+ * Send them to sign in and land on the workspace's connections page instead,
+ * where the same Connect button works. The workspace id is only used to build
+ * a path on our own host, and that page checks membership itself.
+ *
+ * 400 and 403 stay JSON: a malformed link or a workspace the user is not in
+ * has nothing to recover to.
+ */
+export function connectAuthFailureResponse(
+  auth: Extract<ConnectAuthResult, { ok: false }>,
+  searchParams: URLSearchParams
+): NextResponse {
+  const workspaceId = searchParams.get('workspaceId');
+  if (auth.status === 401 && workspaceId && WORKSPACE_ID.test(workspaceId)) {
+    const returnUrl = `/workspace/${workspaceId}/connections`;
+    return NextResponse.redirect(
+      `${process.env.APP_URL}/login?returnUrl=${encodeURIComponent(returnUrl)}`
+    );
+  }
+  return NextResponse.json({ error: auth.error }, { status: auth.status });
 }

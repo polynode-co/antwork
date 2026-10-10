@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { resolveConnectPrincipal } from '@/lib/socials/connect-auth';
+import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const auth = await resolveConnectPrincipal(searchParams);
     if (!auth.ok) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+      return connectAuthFailureResponse(auth, searchParams);
     }
     const { userId, workspaceId, surface } = auth.principal;
     const onboarding = searchParams.get('onboarding') === 'true';
