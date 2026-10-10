@@ -4578,7 +4578,8 @@
       "scopeShared": "Este texto se publica en las {count} cuentas. Abre una cuenta arriba para escribirle una versión aparte.",
       "scopeFollowing": "{account} usa el texto compartido. Escribe aquí para crearle una versión aparte.",
       "scopeTailored": "{account} tiene su propio texto.",
-      "useSharedText": "Usar el texto compartido"
+      "useSharedText": "Usar el texto compartido",
+      "close": "Cerrar"
     },
     "toRow": {
       "to": "Para",

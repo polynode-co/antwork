@@ -199,15 +199,30 @@ export function FirstRunBanner({ surface, className }: { surface: FirstRunSurfac
     <div
       role="status"
       className={cn(
-        'flex flex-col gap-3 border-b border-[#D8D3C9] bg-band px-4 py-3.5 sm:px-8 md:flex-row md:items-center md:justify-between',
+        'flex flex-col gap-3 border-b border-[#D8D3C9] bg-band px-4 py-2.5 md:py-3.5 sm:px-8 md:flex-row md:items-center md:justify-between',
         className
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-flame" aria-hidden />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="font-sans text-[13px] font-semibold text-ink">{t(`surfaces.${surface}`)}</p>
-          <p className="font-sans text-[12.5px] leading-[1.5] text-ink-muted">{t(`steps.${step}`)}</p>
+          <p className="font-sans text-[13px] font-semibold text-ink">
+            {t(`surfaces.${surface}`)}
+            {/* Phone: one line, the action as a link. The full explanation and
+                a raised button took a third of the screen above the editor. */}
+            {step !== 'prompt' && action && (
+              <button
+                type="button"
+                onClick={action.go}
+                className="md:hidden ml-1.5 font-semibold text-flame underline underline-offset-2"
+              >
+                {action.label}
+              </button>
+            )}
+          </p>
+          <p className={cn('font-sans text-[12.5px] leading-[1.5] text-ink-muted', step !== 'prompt' && action && 'hidden md:block')}>
+            {t(`steps.${step}`)}
+          </p>
         </div>
       </div>
       {step === 'prompt' ? (
@@ -216,7 +231,7 @@ export function FirstRunBanner({ surface, className }: { surface: FirstRunSurfac
         <RaisedButton
           variant="primary"
           onClick={action.go}
-          className="shrink-0 self-start px-4 py-2 font-sans text-[13px] font-semibold md:self-auto"
+          className="hidden md:inline-flex shrink-0 self-start px-4 py-2 font-sans text-[13px] font-semibold md:self-auto"
         >
           {action.label}
         </RaisedButton>

@@ -16,7 +16,7 @@ import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
 import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
-import { Save } from 'lucide-react'
+import { Save, X } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import {
   campaignSiblings,
@@ -2187,6 +2187,16 @@ export default function ComposePage() {
         <div className="md:mr-[calc(448px+1.5rem)]">
           <div className="mx-auto w-full max-w-[1280px] flex items-center justify-between gap-5 py-[18px]">
         <div className="flex items-center gap-3.5 min-w-0">
+          {/* Phone only: the tab bar steps aside on Compose, so this is the
+              way back out ("Compose — mobile flow" in antwork.pen). */}
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign(`/workspace/${workspaceId}/home`))}
+            aria-label={tCompose('close')}
+            className="md:hidden -ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] text-ink hover:bg-band"
+          >
+            <X className="h-[22px] w-[22px]" />
+          </button>
           <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">
             {tCompose('composeTitle')}
           </h1>

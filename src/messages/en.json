@@ -4562,7 +4562,8 @@
       "scopeShared": "This text goes to all {count} accounts. Open an account above to write a separate version for it.",
       "scopeFollowing": "{account} is using the shared text. Type here to write a separate version just for it.",
       "scopeTailored": "{account} has its own copy.",
-      "useSharedText": "Use the shared text instead"
+      "useSharedText": "Use the shared text instead",
+      "close": "Close"
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",

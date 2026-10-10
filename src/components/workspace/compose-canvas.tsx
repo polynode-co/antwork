@@ -1288,7 +1288,19 @@ export function ComposeCanvas({
             />
           )}
 
-          <Card className={raisedCardClass('bg-paper rounded-[4px] overflow-hidden')}>
+          {/* Phone: the editor runs edge to edge and grows to the bottom bar,
+              as in "Compose — mobile flow"; a framed card inside the page's
+              gutter left a band of empty page under it. */}
+          <Card
+            className={cn(
+              raisedCardClass('bg-paper rounded-[4px] overflow-hidden'),
+              mode === 'compose' &&
+                // Hover/active variants too: a tap fires them on touch screens and
+                // they outrank the plain `shadow-none`, which left the desktop
+                // lift line under an edge-to-edge editor.
+                'max-md:-mx-4 max-md:-mt-3 max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:hover:shadow-none max-md:active:shadow-none max-md:hover:translate-y-0 max-md:active:translate-y-0 max-md:[&_textarea]:!min-h-[calc(100dvh-400px)]'
+            )}
+          >
             <CardContent className="p-0 flex flex-col min-w-0">
               <div className="flex flex-col min-w-0">
                 {/* Scheduled post banner */}
