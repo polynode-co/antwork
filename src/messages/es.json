@@ -7758,38 +7758,33 @@
   },
   "oauthConsent": {
     "eyebrow": "Solicitud de autorización",
-    "title": "Autorizar {client}",
-    "subtitle": "Podrá actuar sobre tu espacio de Antwork con los permisos siguientes.",
-    "permissions": "Permisos",
     "permissionsCount": "{count} solicitados",
     "goesPublic": "Se publica",
     "scopes": {
       "read": {
         "label": "Lectura",
-        "description": "Tus publicaciones, cuentas conectadas y analíticas."
+        "short": "Publicaciones, cuentas, analíticas"
       },
       "write": {
         "label": "Escritura",
-        "description": "Crear y editar borradores. No publica."
+        "short": "Solo borradores, nunca publica"
       },
       "publish": {
         "label": "Publicación",
-        "description": "Publicar y programar en tus cuentas sociales reales."
+        "short": "Publica en tus cuentas reales"
       },
       "media": {
         "label": "Multimedia",
-        "description": "Subir y eliminar archivos de tu biblioteca."
+        "short": "Tu biblioteca de medios"
       },
       "unknown": {
         "description": "Permiso personalizado solicitado por la aplicación."
       }
     },
-    "authorizingAs": "Autorizas como",
     "switchAccount": "Cambiar de cuenta",
     "switching": "Cambiando…",
     "userFallback": "Usuario",
     "deny": "Denegar",
-    "authorize": "Autorizar",
     "authorizing": "Autorizando",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revócalo cuando quieras en Ajustes → Aplicaciones conectadas.",
@@ -7800,7 +7795,6 @@
     "firstPromptExample": "Redacta una publicación sobre el proyecto en el que estoy trabajando ahora mismo",
     "copyPrompt": "Copiar prompt",
     "copiedPrompt": "Copiado",
-    "signInToContinue": "Inicia sesión para continuar",
     "emailPlaceholder": "Correo electrónico",
     "sendLink": "Enviarme un enlace de acceso",
     "sendingLink": "Enviando enlace",
@@ -7809,8 +7803,6 @@
     "useDifferentEmail": "Usar otro correo",
     "or": "o",
     "continueWithGoogle": "Continuar con Google",
-    "newToAntwork": "¿Nuevo en Antwork?",
-    "createAccount": "Crear una cuenta",
     "errorGeneric": "Algo ha salido mal",
     "errorAuthFailed": "No se pudo completar la autorización",
     "errorNoRedirect": "No se recibió ninguna URI de redirección",
@@ -7837,7 +7829,26 @@
       "causeLabel": "Qué hacer",
       "cause": "Vuelve a iniciar la conexión desde {client}. Antwork mostrará esta pantalla una vez más y podrás aprobarla al instante."
     },
-    "productEmailsNote": "De vez en cuando te enviaremos novedades del producto. Puedes darte de baja cuando quieras."
+    "productEmailsNote": "De vez en cuando te enviaremos novedades del producto. Puedes darte de baja cuando quieras.",
+    "steps": {
+      "account": "Cuenta",
+      "allow": "Permitir {client}",
+      "pick": "Dónde publica"
+    },
+    "stepEyebrowSignIn": "Paso 1 de 3 · Inicia sesión",
+    "stepEyebrowAllow": "Paso 2 de 3 · Autorización",
+    "titleSignIn": "Inicia sesión para conectar {client}",
+    "titleAllow": "Deja entrar a {client} en Antwork",
+    "subtitleNew": "{client} podrá redactar, programar y publicar por ti, en las cuentas que conectes en el siguiente paso.",
+    "subtitleSignIn": "¿Eres nuevo? Al iniciar sesión se crea tu cuenta de Antwork. Tarda unos segundos.",
+    "subtitleExisting": "{client} podrá redactar, programar y publicar por ti, en las cuentas conectadas a tu espacio de trabajo.",
+    "permissionsHead": "Qué puede hacer {client}",
+    "signedInAs": "Sesión iniciada como",
+    "nextLabel": "Siguiente · se abre en otra pestaña",
+    "nextBody": "Conecta la cuenta en la que publicará {client}. Las {free} primeras son gratis.",
+    "nextBodyIncluded": "Conecta la cuenta en la que publicará {client}.",
+    "allow": "Permitir {client}",
+    "freeNote": "Empezar es gratis. Tus {free} primeras cuentas sociales son gratis."
   },
   "connections": {
     "title": "Conexiones",
@@ -8890,6 +8901,69 @@
       "aiOff": "Sin IA conectada",
       "subject": "Soporte: {workspace}",
       "placeholder": "¿Qué está pasando? ¿Qué esperabas que ocurriera?"
+    }
+  },
+  "firstAccount": {
+    "steps": {
+      "account": "Cuenta",
+      "allow": "IA conectada",
+      "pick": "Dónde publica"
+    },
+    "pick": {
+      "eyebrow": "{client} está conectado · último paso",
+      "title": "¿Dónde debe publicar {client}?",
+      "body": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione. Tus {free} primeras cuentas son gratis.",
+      "bodyIncluded": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione.",
+      "later": "Puedes añadir más cuando quieras en Conexiones.",
+      "skip": "Ahora no",
+      "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí."
+    },
+    "connected": {
+      "meta": "{platform} · conectada",
+      "eyebrow": "Todo listo",
+      "title": "Ahora vuelve a {client}",
+      "body": "{client} ya puede redactar y publicar en {handle}. Pídele algo así:",
+      "tryLabel": "Prueba esto en {client}",
+      "prompt": "Redacta una publicación de {platform} sobre lo que estoy haciendo esta semana, con el tono de mis publicaciones recientes.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "addAnother": "Añadir otra cuenta",
+      "freeLeft": "{count, plural, one {# gratis más} other {# gratis más}}",
+      "close": "Ya puedes cerrar esta pestaña."
+    },
+    "platforms": {
+      "instagram": {
+        "name": "Instagram",
+        "hint": "Cuenta de empresa o de creador"
+      },
+      "facebook": {
+        "name": "Facebook",
+        "hint": "Una página que gestionas"
+      },
+      "linkedin": {
+        "name": "LinkedIn",
+        "hint": "Perfil o página de empresa"
+      },
+      "tiktok": {
+        "name": "TikTok",
+        "hint": "Tu cuenta"
+      },
+      "x": {
+        "name": "X",
+        "hint": "Tu perfil"
+      },
+      "youtube": {
+        "name": "YouTube",
+        "hint": "Tu canal"
+      },
+      "threads": {
+        "name": "Threads",
+        "hint": "Tu perfil"
+      },
+      "pinterest": {
+        "name": "Pinterest",
+        "hint": "Tus tableros"
+      }
     }
   }
 }

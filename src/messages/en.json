@@ -7758,38 +7758,33 @@
   },
   "oauthConsent": {
     "eyebrow": "Authorization request",
-    "title": "Authorize {client}",
-    "subtitle": "It will be able to act on your Antwork workspace with the permissions below.",
-    "permissions": "Permissions",
     "permissionsCount": "{count} requested",
     "goesPublic": "Goes public",
     "scopes": {
       "read": {
         "label": "Read",
-        "description": "Your posts, connected accounts and analytics."
+        "short": "Posts, accounts, analytics"
       },
       "write": {
         "label": "Write",
-        "description": "Create and edit drafts. Does not publish."
+        "short": "Drafts only, never publishes"
       },
       "publish": {
         "label": "Publish",
-        "description": "Post and schedule to your live social accounts."
+        "short": "Posts to your live accounts"
       },
       "media": {
         "label": "Media",
-        "description": "Upload and delete items in your media library."
+        "short": "Your media library"
       },
       "unknown": {
         "description": "Custom scope requested by the application."
       }
     },
-    "authorizingAs": "Authorizing as",
     "switchAccount": "Switch account",
     "switching": "Switching…",
     "userFallback": "User",
     "deny": "Deny",
-    "authorize": "Authorize",
     "authorizing": "Authorizing",
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revoke any time from Settings → Connected apps.",
@@ -7800,7 +7795,6 @@
     "firstPromptExample": "Draft a post about the project I'm working on right now",
     "copyPrompt": "Copy prompt",
     "copiedPrompt": "Copied",
-    "signInToContinue": "Sign in to continue",
     "emailPlaceholder": "Email",
     "sendLink": "Email me a sign-in link",
     "sendingLink": "Sending link",
@@ -7809,8 +7803,6 @@
     "useDifferentEmail": "Use a different email",
     "or": "or",
     "continueWithGoogle": "Continue with Google",
-    "newToAntwork": "New to Antwork?",
-    "createAccount": "Create an account",
     "errorGeneric": "Something went wrong",
     "errorAuthFailed": "Authorization failed",
     "errorNoRedirect": "No redirect URI received",
@@ -7837,7 +7829,26 @@
       "causeLabel": "What to do",
       "cause": "Start the connection again from {client}. Antwork will show this screen once more, and you can approve it right away."
     },
-    "productEmailsNote": "We'll occasionally email you product updates. Unsubscribe anytime."
+    "productEmailsNote": "We'll occasionally email you product updates. Unsubscribe anytime.",
+    "steps": {
+      "account": "Account",
+      "allow": "Allow {client}",
+      "pick": "Pick where it posts"
+    },
+    "stepEyebrowSignIn": "Step 1 of 3 · Sign in",
+    "stepEyebrowAllow": "Step 2 of 3 · Authorization",
+    "titleSignIn": "Sign in to connect {client}",
+    "titleAllow": "Let {client} into Antwork",
+    "subtitleSignIn": "New here? Signing in creates your Antwork account. It takes a few seconds.",
+    "subtitleNew": "{client} will be able to draft, schedule and publish for you, on the accounts you connect in the next step.",
+    "subtitleExisting": "{client} will be able to draft, schedule and publish for you, on the accounts connected to your workspace.",
+    "permissionsHead": "What {client} can do",
+    "signedInAs": "Signed in as",
+    "nextLabel": "Next · opens in a new tab",
+    "nextBody": "Connect the account {client} will post to. Your first {free} are free.",
+    "nextBodyIncluded": "Connect the account {client} will post to.",
+    "allow": "Allow {client}",
+    "freeNote": "Free to start. Your first {free} social accounts are free."
   },
   "connections": {
     "title": "Connections",
@@ -8890,6 +8901,69 @@
       "aiOff": "No AI connected",
       "subject": "Support: {workspace}",
       "placeholder": "What's going on? What did you expect to happen?"
+    }
+  },
+  "firstAccount": {
+    "steps": {
+      "account": "Account",
+      "allow": "AI connected",
+      "pick": "Pick where it posts"
+    },
+    "pick": {
+      "eyebrow": "{client} is connected · last step",
+      "title": "Where should {client} post?",
+      "body": "Connect one account now, so the first thing you ask {client} works. Your first {free} accounts are free.",
+      "bodyIncluded": "Connect one account now, so the first thing you ask {client} works.",
+      "later": "You can add more any time in Connections.",
+      "skip": "Skip for now",
+      "tip": "Each platform opens its own sign-in, then brings you back here."
+    },
+    "connected": {
+      "meta": "{platform} · connected",
+      "eyebrow": "All set",
+      "title": "Now go back to {client}",
+      "body": "{client} can draft and post to {handle} now. Ask it something like this:",
+      "tryLabel": "Try this in {client}",
+      "prompt": "Draft a {platform} post about what I'm working on this week, in the voice of my recent posts.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "addAnother": "Add another account",
+      "freeLeft": "{count, plural, one {# more free} other {# more free}}",
+      "close": "You can close this tab."
+    },
+    "platforms": {
+      "instagram": {
+        "name": "Instagram",
+        "hint": "Business or Creator account"
+      },
+      "facebook": {
+        "name": "Facebook",
+        "hint": "A Page you manage"
+      },
+      "linkedin": {
+        "name": "LinkedIn",
+        "hint": "Profile or company page"
+      },
+      "tiktok": {
+        "name": "TikTok",
+        "hint": "Your account"
+      },
+      "x": {
+        "name": "X",
+        "hint": "Your profile"
+      },
+      "youtube": {
+        "name": "YouTube",
+        "hint": "Your channel"
+      },
+      "threads": {
+        "name": "Threads",
+        "hint": "Your profile"
+      },
+      "pinterest": {
+        "name": "Pinterest",
+        "hint": "Your boards"
+      }
     }
   }
 }

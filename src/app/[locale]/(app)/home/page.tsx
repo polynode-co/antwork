@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
+import { SETUP_PARAM, firstAccountPath, parseSetupClient } from '@/lib/connections/first-account-setup';
 
 /**
  * /home is a redirect-only route that always navigates users to their workspace.
@@ -165,9 +166,14 @@ function HomeRedirectContent() {
         // A brand-new signup is exactly who arrives with `?connect=` from an
         // /automate page, so the intent has to survive workspace creation too.
         const firstConnect = parseConnectIntent(searchParams.get(CONNECT_PARAM));
-        router.replace(
-          firstConnect ? `/workspace/new?${CONNECT_PARAM}=${firstConnect}` : '/workspace/new'
-        );
+        // Likewise the first-account step the consent page opened: a signup
+        // seconds old can get here before its workspace exists.
+        const firstSetup = parseSetupClient(searchParams.get(SETUP_PARAM));
+        const carry = new URLSearchParams();
+        if (firstConnect) carry.set(CONNECT_PARAM, firstConnect);
+        if (firstSetup) carry.set(SETUP_PARAM, firstSetup);
+        const carried = carry.toString();
+        router.replace(carried ? `/workspace/new?${carried}` : '/workspace/new');
         return;
       }
 
@@ -222,6 +228,14 @@ function HomeRedirectContent() {
         const connect = parseConnectIntent(searchParams.get(CONNECT_PARAM));
         if (connect) forward.set(CONNECT_PARAM, connect);
         const query = forward.toString();
+        // `?setup=<client>`: the consent page opened this tab for an account
+        // with nothing to post to. Forwarded only now, after the subscription
+        // above is settled, so AuthGuard does not bounce the step back here.
+        const setupClient = parseSetupClient(searchParams.get(SETUP_PARAM));
+        if (setupClient) {
+          router.replace(firstAccountPath(setupClient));
+          return;
+        }
         // `?to=` lets a page outside the app link to a workspace page without
         // knowing the workspace id — the docs' "Get an API key" is the reason.
         // An allowlist, not a path: this must never become an open redirect.

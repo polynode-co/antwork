@@ -30,6 +30,11 @@ import {
   releasePendingPicker,
 } from '@/lib/connections/pending-picker'
 import { clearPendingConnect } from '@/lib/connections/pending-connect'
+import {
+  connectedPlatformFromSuccess,
+  firstAccountPath,
+  readFirstAccountSetup,
+} from '@/lib/connections/first-account-setup'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Check, Loader, Plus } from 'lucide-react'
 
@@ -286,11 +291,34 @@ export default function ConnectionsPage() {
     // deps are what flips that early return.
   }, [loading, currentWorkspace])
 
+  /**
+   * The consent page's first-account step started this connect, and every
+   * OAuth callback lands here. Send the success back to the step, which says
+   * what to ask the AI next; an error stays here, where SocialsTab explains it.
+   *
+   * `searchParams` still holds `success` on this render even after SocialsTab,
+   * a child whose effect ran first, has stripped it from the address bar. The
+   * picker platforms arrive the same way, via `handlePickerConnected`.
+   */
+  const [setupClient] = useState(() => readFirstAccountSetup())
+  const successParam = searchParams.get('success')
+  useEffect(() => {
+    if (!setupClient) return
+    const platform = connectedPlatformFromSuccess(successParam)
+    if (platform) router.replace(firstAccountPath(setupClient, platform))
+  }, [setupClient, successParam, router])
+
   // A new account answers three questions before it sees this page — see
   // `OnboardingQuestionnaire`. The questionnaire owns the stamp; this page only
   // reads it. Until 2026-09-24 this page wrote it, when an AI and an account
   // were both connected.
-  const needsQuestionnaire = Boolean(userProfile) && !userProfile?.onboardingCompletedAt
+  //
+  // Not while the first-account step is mid-connect, though: a picker platform
+  // (LinkedIn, Facebook, YouTube) comes back here to choose its account, and
+  // the questionnaire in front of it would stall the step. It is asked on the
+  // next visit instead.
+  const needsQuestionnaire =
+    Boolean(userProfile) && !userProfile?.onboardingCompletedAt && !setupClient
 
   if (loading || !currentWorkspace) {
     return (

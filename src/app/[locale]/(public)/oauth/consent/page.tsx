@@ -5,7 +5,13 @@ import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { Link } from '@/i18n/routing'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { collection, getDocs, query, where } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { isBillableAccount } from '@/lib/socials/billable-account'
+import { useSubscription } from '@/hooks/use-subscription'
+import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
+import { SETUP_PARAM } from '@/lib/connections/first-account-setup'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedButtonClass } from '@/components/ui/raised-button'
@@ -15,7 +21,7 @@ import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
 import { type FoundVia } from '@/lib/onboarding-questionnaire'
 import { FoundViaSelect } from '@/components/onboarding/found-via-select'
-import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, ShieldCheck, Mail, Loader2, Copy, Unlink } from 'lucide-react'
+import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift } from 'lucide-react'
 
 interface ScopeInfo {
   /** Message key under `oauthConsent.scopes` for the label and description. */
@@ -139,6 +145,40 @@ export default function OAuthConsentPage() {
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
+  const locale = useLocale()
+
+  /**
+   * Whether this account has anything for the AI to post to.
+   *
+   * `null` until known, and the step is only offered on a definite `false`:
+   * the cost of a wrong yes is a tab nobody needed. Billable-or-live accounts
+   * count, the same rule as the allowance, so a disconnected one does not.
+   * See `first-account-setup.ts` for why the step is a tab.
+   */
+  const [hasAccounts, setHasAccounts] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!user?.uid) return
+    let cancelled = false
+    getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
+      .then((snap) => {
+        if (!cancelled) setHasAccounts(snap.docs.some((d) => isBillableAccount(d.data())))
+      })
+      .catch(() => {
+        // error-reporting: log-only — unknown reads as "has accounts", which
+        // only means the step is not offered; Allow works the same.
+        if (!cancelled) setHasAccounts(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.uid])
+  const needsFirstAccount = hasAccounts === false
+
+  // This user's allowance, never the default: a comped account has no "first
+  // N free", and saying so would be wrong. Signed out it is the default, which
+  // is what a reader with no account yet gets.
+  const { subscription } = useSubscription()
+  const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
 
   // Inline sign-in state. We send a passwordless magic link whose continue URL
   // is this exact consent page (code/client_id preserved), so clicking it
@@ -258,6 +298,19 @@ export default function OAuthConsentPage() {
     setSubmitting(true)
     setError(null)
 
+    // Opened now, inside the click, or the browser blocks it: by the time the
+    // callback answers, the gesture is spent. It is pointed at the step only
+    // once the approval has gone through, and closed if it does not.
+    const setupTab =
+      action === 'approve' && needsFirstAccount ? window.open('about:blank', '_blank') : null
+    const closeSetupTab = () => {
+      try {
+        setupTab?.close()
+      } catch {
+        // error-reporting: log-only — a tab the user already closed.
+      }
+    }
+
     // Capture the decision here, before the network call. This is the last
     // step of the MCP funnel the browser can see — everything after it happens
     // in agent-service, so a user who reaches this screen and backs out is
@@ -331,6 +384,7 @@ export default function OAuthConsentPage() {
             expiryTracked.current = true
             trackEvent(EVENTS.MCP_CONSENT_EXPIRED, { client_name: clientName, detected_by: 'callback' })
           }
+          closeSetupTab()
           setCodeExpired(true)
           setSubmitting(false)
           return
@@ -342,6 +396,14 @@ export default function OAuthConsentPage() {
       const data = await response.json()
       if (data.redirect_uri) {
         redirected.current = true
+        if (setupTab) {
+          // Through /home, which settles a seconds-old account before
+          // forwarding `setup` (see `first-account-setup.ts`).
+          const prefix = locale === 'en' ? '' : `/${locale}`
+          setupTab.location.href = `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(
+            matchMcpClient(rawClientName)?.name || clientName
+          )}`
+        }
         window.location.href = data.redirect_uri
         // For non-http redirects (custom protocols, localhost callbacks),
         // the browser stays on this page after opening the external app.
@@ -355,6 +417,7 @@ export default function OAuthConsentPage() {
       }
     } catch (err) {
       decisionInFlight.current = false
+      closeSetupTab()
       reportHandledError(err, 'oauth_consent_page.authorize');
       setError(err instanceof Error ? err.message : t('errorGeneric'))
       setSubmitting(false)
@@ -504,37 +567,74 @@ export default function OAuthConsentPage() {
     )
   }
 
+  // The three-step strip says up front that connecting an account is part of
+  // setup. Shown to anyone signing in, and to a signed-in account with nothing
+  // connected; an account that already posts somewhere has no step 3.
+  const showSteps = !isAuthenticated || needsFirstAccount
+  const stepIndex = isAuthenticated ? 1 : 0
+  const clientLabel = matchMcpClient(rawClientName)?.name || clientName
+
   return (
-    <div className="min-h-screen bg-paper flex flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]">
+    <div className="min-h-screen bg-band flex flex-col items-center justify-center px-4 py-6 sm:py-12">
+      <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
+        {showSteps && (
+          <div className={`flex items-center gap-2.5 px-5 sm:px-7 py-3 bg-band border-b ${BORDER_STRONG}`}>
+            {[t('steps.account'), t('steps.allow', { client: clientLabel }), t('steps.pick')].map((label, i) => {
+              const state = i < stepIndex ? 'done' : i === stepIndex ? 'active' : 'todo'
+              return (
+                <div key={label} className={`flex items-center gap-2.5 ${i < 2 ? 'flex-1' : ''}`}>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={`w-[18px] h-[18px] rounded-full flex items-center justify-center ${
+                        state === 'done' ? 'bg-ok' : state === 'active' ? 'bg-flame' : `bg-paper border ${BORDER_STRONG}`
+                      }`}
+                    >
+                      {state === 'done' ? (
+                        <Check className="w-[11px] h-[11px] text-white" strokeWidth={3} />
+                      ) : (
+                        <span className={`font-mono text-[10px] font-bold ${state === 'active' ? 'text-white' : LABEL}`}>
+                          {i + 1}
+                        </span>
+                      )}
+                    </span>
+                    {/* Only the current step is named on a phone. */}
+                    <span
+                      className={`font-mono text-[10px] font-semibold uppercase tracking-[0.1em] ${
+                        state === 'active' ? 'text-ink' : `${LABEL} hidden sm:inline`
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </span>
+                  {i < 2 && <span className={`flex-1 h-px ${state === 'done' ? 'bg-ok' : 'bg-rule-strong'}`} />}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
         {/* Head: the pairing lockup, then who is asking for what */}
-        <div className="flex flex-col items-center gap-[18px] px-9 pt-[34px] pb-[26px]">
+        <div className="flex flex-col items-center gap-4 px-5 sm:px-9 pt-7 pb-5">
           <div className="flex items-center gap-[13px]">
-            {/* Antwork */}
             <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center">
-              <Image src="/logo.svg" alt="Antwork" width={22} height={22} priority />
+              <Image src="/logo.svg" alt="Antwork" width={24} height={24} priority />
             </div>
-
-            {/* The handshake */}
             <div className="flex items-center gap-1" aria-hidden>
-              <span className="w-[3px] h-[3px] rounded-full bg-flame" />
-              <span className="w-[3px] h-[3px] rounded-full bg-flame" />
-              <span className="w-[3px] h-[3px] rounded-full bg-flame" />
-              <span className="w-[3px] h-[3px] rounded-full bg-flame" />
+              {[0, 1, 2, 3].map((d) => (
+                <span key={d} className="w-[3px] h-[3px] rounded-full bg-flame" />
+              ))}
             </div>
-
-            {/* Whoever is asking */}
             <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center overflow-hidden">
               {showClientLogo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={clientLogoUrl}
                   alt={clientName}
-                  width={22}
-                  height={22}
+                  width={24}
+                  height={24}
                   referrerPolicy="no-referrer"
                   onError={() => setLogoFailed(true)}
-                  className="w-[22px] h-[22px] object-contain"
+                  className="w-6 h-6 object-contain"
                 />
               ) : (
                 <span className="font-ibm-plex text-[20px] font-bold text-ink">{clientInitial}</span>
@@ -542,28 +642,37 @@ export default function OAuthConsentPage() {
             </div>
           </div>
 
-          <div className="w-full flex flex-col items-center gap-[9px]">
-            <p className={EYEBROW}>{t('eyebrow')}</p>
-            <h1 className="w-full font-ibm-plex text-[30px] leading-[33px] font-bold text-ink text-center">
-              {t('title', { client: clientName })}
+          <div className="w-full flex flex-col items-center gap-2">
+            <p className={EYEBROW}>
+              {!isAuthenticated
+                ? t('stepEyebrowSignIn')
+                : needsFirstAccount
+                  ? t('stepEyebrowAllow')
+                  : t('eyebrow')}
+            </p>
+            <h1 className="w-full font-ibm-plex text-[25px] sm:text-[30px] leading-[1.1] font-bold text-ink text-center">
+              {isAuthenticated ? t('titleAllow', { client: clientLabel }) : t('titleSignIn', { client: clientLabel })}
             </h1>
-            <p className="w-full text-[14.5px] leading-[22px] text-ink-soft text-center">
-              {t('subtitle')}
+            <p className="w-full text-[14px] sm:text-[14.5px] leading-[1.55] text-ink-soft text-center">
+              {!isAuthenticated
+                ? t('subtitleSignIn')
+                : needsFirstAccount
+                  ? t('subtitleNew', { client: clientLabel })
+                  : t('subtitleExisting', { client: clientLabel })}
             </p>
           </div>
         </div>
 
-        {/* Permissions. The list always closes with a rule, wherever the
-            tinted publish row happens to land in the requested order. */}
-        <div className="px-9">
-          <div className="flex items-center justify-between pb-3">
-            <p className={EYEBROW}>{t('permissions')}</p>
+        {/* Permissions, as tiles. Publish keeps its tint and tag: it is the one
+            that leaves the building. */}
+        <div className="px-5 sm:px-9 pb-5">
+          <div className="flex items-center justify-between pb-2.5">
+            <p className={EYEBROW}>{t('permissionsHead', { client: clientLabel })}</p>
             <p className="font-mono text-[10px] uppercase tracking-[0.09em] text-ink-muted">
               {t('permissionsCount', { count: scopes.length })}
             </p>
           </div>
-
-          <ul className="border-b border-rule">
+          <ul className="grid grid-cols-2 gap-2.5">
             {scopes.map((s) => {
               const info = SCOPE_INFO[s]
               const Icon = info?.icon ?? Shield
@@ -571,33 +680,31 @@ export default function OAuthConsentPage() {
               return (
                 <li
                   key={s}
-                  className={
-                    isOutward
-                      ? 'flex items-start gap-3 p-[13px] bg-flame-tint border-l-2 border-flame rounded-[3px]'
-                      : 'flex items-start gap-3 py-[13px] border-t border-rule'
-                  }
+                  title={`scope:${s}`}
+                  className={`flex items-start gap-2.5 p-[11px] rounded-[3px] ${
+                    isOutward ? 'bg-flame-tint border-l-2 border-flame' : 'bg-paper border border-rule'
+                  }`}
                 >
                   <span
-                    className={`flex-shrink-0 w-7 h-7 flex items-center justify-center bg-paper border rounded-[3px] ${
+                    className={`flex-shrink-0 w-[26px] h-[26px] flex items-center justify-center bg-paper border rounded-[3px] ${
                       isOutward ? 'border-flame' : BORDER_STRONG
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 text-flame" />
+                    <Icon className="w-[13px] h-[13px] text-flame" />
                   </span>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center gap-[9px] flex-wrap">
-                      <p className="text-[14.5px] font-semibold text-ink">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-x-[7px] flex-wrap">
+                      <p className="text-[13.5px] font-semibold text-ink">
                         {info ? t(`scopes.${info.key}.label`) : s}
                       </p>
-                      <span className="font-mono text-[11px] text-ink-muted">scope:{s}</span>
                       {isOutward && (
-                        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.11em] text-flame">
+                        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.1em] text-flame">
                           {t('goesPublic')}
                         </span>
                       )}
                     </div>
-                    <p className="text-[13px] leading-5 text-ink-soft">
-                      {info ? t(`scopes.${info.key}.description`) : t('scopes.unknown.description')}
+                    <p className="text-[12px] leading-[1.4] text-ink-soft">
+                      {info ? t(`scopes.${info.key}.short`) : t('scopes.unknown.description')}
                     </p>
                   </div>
                 </li>
@@ -608,37 +715,32 @@ export default function OAuthConsentPage() {
 
         {isAuthenticated && user ? (
           <>
-            <div className="px-9 pt-6 pb-7 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className={EYEBROW}>{t('authorizingAs')}</p>
-                <button
-                  type="button"
-                  onClick={handleSwitchAccount}
-                  disabled={switching || submitting}
-                  className="flex items-center gap-1.5 text-[12.5px] font-semibold text-flame hover:text-ink transition-colors disabled:opacity-50"
-                >
-                  {switching ? t('switching') : t('switchAccount')}
-                  {!switching && <ArrowRight className="w-3 h-3" />}
-                </button>
-              </div>
-              <div className={`flex items-center gap-3 bg-band border-[1.5px] ${BORDER_STRONG} rounded-[4px] pl-3 pr-3.5 py-3`}>
-                <div className="w-[34px] h-[34px] flex-shrink-0 bg-flame-tint border border-flame rounded-[3px] flex items-center justify-center">
-                  <span className="font-ibm-plex text-[15px] font-bold text-flame">
+            <div className="px-5 sm:px-9 pb-4">
+              <div className={`flex items-center gap-2.5 bg-band border ${BORDER_STRONG} rounded-[4px] px-3 py-[9px]`}>
+                <div className="w-7 h-7 flex-shrink-0 bg-flame-tint border border-flame rounded-[3px] flex items-center justify-center">
+                  <span className="font-ibm-plex text-[13px] font-bold text-flame">
                     {(user.displayName || user.email || '?')[0].toUpperCase()}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-semibold text-ink truncate">
-                    {user.displayName || t('userFallback')}
+                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#8C857D]">
+                    {t('signedInAs')}
                   </p>
-                  <p className="font-mono text-[11.5px] text-ink-muted truncate">{user.email}</p>
+                  <p className="font-mono text-[12px] text-ink truncate">{user.email || user.displayName || t('userFallback')}</p>
                 </div>
-                <ShieldCheck className={`w-[15px] h-[15px] flex-shrink-0 ${LABEL}`} aria-hidden />
+                <button
+                  type="button"
+                  onClick={handleSwitchAccount}
+                  disabled={switching || submitting}
+                  className="text-[12.5px] font-semibold text-flame hover:text-ink transition-colors disabled:opacity-50"
+                >
+                  {switching ? t('switching') : t('switchAccount')}
+                </button>
               </div>
             </div>
 
             {asksSource && (
-              <div className="px-9 pb-6">
+              <div className="px-5 sm:px-9 pb-[18px]">
                 <FoundViaSelect
                   value={foundVia}
                   other={foundViaOther}
@@ -646,24 +748,51 @@ export default function OAuthConsentPage() {
                   onOtherChange={setFoundViaOther}
                   disabled={submitting}
                   labelClassName={`${EYEBROW} block`}
-                  fieldClassName={`w-full h-11 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`}
+                  fieldClassName={`w-full h-10 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[13.5px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`}
                 />
               </div>
             )}
 
+            {needsFirstAccount && (
+              <div className="px-5 sm:px-9 pb-[22px]">
+                <div className={`flex items-center gap-3 bg-band border ${BORDER_STRONG} rounded-[4px] px-3.5 py-3`}>
+                  <div className="flex items-center -space-x-1.5 shrink-0" aria-hidden>
+                    {['/instagram-logo.png', '/facebook-logo.svg', '/linkedin-logo.svg', '/tiktok-logo.svg'].map((src) => (
+                      <span
+                        key={src}
+                        className={`w-6 h-6 rounded-full bg-paper border ${BORDER_STRONG} flex items-center justify-center`}
+                      >
+                        <Image src={src} alt="" width={13} height={13} className="w-[13px] h-[13px] object-contain" />
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-[#8C857D]">
+                      {t('nextLabel')}
+                    </p>
+                    <p className="text-[12.5px] leading-[1.45] text-ink">
+                      {allowance === null
+                        ? t('nextBodyIncluded', { client: clientLabel })
+                        : t('nextBody', { client: clientLabel, free: allowance })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {error && (
-              <div className="px-9 pb-4">
+              <div className="px-5 sm:px-9 pb-4">
                 <div className="px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] rounded-[3px] text-[12.5px] text-danger">
                   {error}
                 </div>
               </div>
             )}
 
-            <div className={`flex items-center gap-3 px-9 pt-[18px] pb-5 bg-band border-t-[1.5px] ${BORDER_STRONG} rounded-b-[3px]`}>
+            <div className={`flex items-center gap-3 px-5 sm:px-9 pt-[18px] pb-5 bg-band border-t-[1.5px] ${BORDER_STRONG}`}>
               <button
                 onClick={() => handleAction('deny')}
                 disabled={submitting}
-                className={raisedButtonClass('neutral', 'md', 'flex-1 justify-center')}
+                className={raisedButtonClass('neutral', 'md', 'w-[110px] sm:w-[140px] justify-center')}
               >
                 {t('deny')}
               </button>
@@ -679,7 +808,7 @@ export default function OAuthConsentPage() {
                   </>
                 ) : (
                   <>
-                    {t('authorize')}
+                    {t('allow', { client: clientLabel })}
                     <ArrowRight className="w-[15px] h-[15px]" />
                   </>
                 )}
@@ -687,8 +816,28 @@ export default function OAuthConsentPage() {
             </div>
           </>
         ) : (
-          <div className={`px-9 pt-6 pb-8 mt-6 bg-band border-t-[1.5px] ${BORDER_STRONG} rounded-b-[3px]`}>
-            <p className={`${EYEBROW} mb-3`}>{t('signInToContinue')}</p>
+          <div className={`flex flex-col gap-3 px-5 sm:px-9 pt-5 pb-6 bg-band border-t-[1.5px] ${BORDER_STRONG}`}>
+            {/* Google first: it is one click. */}
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={signingIn}
+              className={raisedButtonClass('neutral', 'md', 'w-full justify-center gap-2.5')}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden>
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+              </svg>
+              {t('continueWithGoogle')}
+            </button>
+
+            <div className="flex items-center gap-3">
+              <span className="flex-1 h-px bg-rule-strong" />
+              <span className={EYEBROW}>{t('or')}</span>
+              <span className="flex-1 h-px bg-rule-strong" />
+            </div>
 
             {linkSent ? (
               <div className="flex flex-col items-center gap-3 text-center px-4 py-5 bg-paper border border-[#BBE3C9] rounded-[4px]">
@@ -711,7 +860,7 @@ export default function OAuthConsentPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSendLink} className="space-y-3">
+              <form onSubmit={handleSendLink} className="flex flex-col sm:flex-row gap-2.5">
                 <input
                   type="email"
                   required
@@ -720,19 +869,12 @@ export default function OAuthConsentPage() {
                   value={signInEmail}
                   onChange={(e) => setSignInEmail(e.target.value)}
                   disabled={signingIn}
-                  className={`w-full h-11 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`}
+                  className={`w-full sm:flex-1 min-w-0 h-11 shrink-0 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`}
                 />
-
-                {signInError && (
-                  <div className="px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] rounded-[3px] text-[12.5px] text-danger">
-                    {signInError}
-                  </div>
-                )}
-
                 <button
                   type="submit"
                   disabled={signingIn || !signInEmail}
-                  className={raisedButtonClass('primary', 'md', 'w-full justify-center')}
+                  className={raisedButtonClass('primary', 'md', 'justify-center whitespace-nowrap')}
                 >
                   {signingIn ? (
                     <>
@@ -749,39 +891,17 @@ export default function OAuthConsentPage() {
               </form>
             )}
 
-            <div className="flex items-center gap-3 my-4">
-              <span className="flex-1 h-px bg-rule" />
-              <span className={EYEBROW}>{t('or')}</span>
-              <span className="flex-1 h-px bg-rule" />
-            </div>
+            {signInError && (
+              <div className="px-3 py-2 border border-[#F5C2C2] bg-[#FDF2F2] rounded-[3px] text-[12.5px] text-danger">
+                {signInError}
+              </div>
+            )}
 
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={signingIn}
-              className={raisedButtonClass('neutral', 'md', 'w-full justify-center gap-2.5')}
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden>
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-              {t('continueWithGoogle')}
-            </button>
-
-            <p className="text-center text-[12.5px] text-ink-muted mt-5">
-              {t('newToAntwork')}{' '}
-              <a
-                href="/login"
-                target="_blank"
-                rel="noreferrer"
-                className="text-flame font-semibold hover:underline"
-              >
-                {t('createAccount')} →
-              </a>
+            <p className="flex items-center justify-center gap-2 pt-1 text-center text-[12.5px] text-ink-muted">
+              <Gift className="w-[13px] h-[13px] text-ok shrink-0" aria-hidden />
+              {t('freeNote', { free: allowance ?? 0 })}
             </p>
-            <p className="text-center text-[11.5px] leading-[1.5] text-ink-muted mt-3">
+            <p className="text-center text-[11.5px] leading-[1.5] text-ink-muted">
               {t('productEmailsNote')}
             </p>
           </div>
@@ -789,7 +909,7 @@ export default function OAuthConsentPage() {
       </div>
 
       {/* Trust line */}
-      <div className="w-full max-w-[520px] mt-7 flex flex-col items-center gap-[7px]">
+      <div className="w-full max-w-[520px] mt-6 flex flex-col items-center gap-[7px]">
         <div className="flex items-center gap-[9px]">
           <Lock className={`w-[11px] h-[11px] ${LABEL}`} aria-hidden />
           <p className={`font-mono text-[10px] uppercase tracking-[0.09em] ${LABEL}`}>

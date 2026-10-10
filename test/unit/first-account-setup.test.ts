@@ -1,0 +1,79 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import {
+  FIRST_ACCOUNT_SETUP_TTL_MS,
+  clearFirstAccountSetup,
+  connectedPlatformFromSuccess,
+  firstAccountPath,
+  markFirstAccountSetup,
+  parseSetupClient,
+  readFirstAccountSetup,
+} from '@/lib/connections/first-account-setup'
+
+// The helper reads `window.sessionStorage`; jsdom is not installed here, so a
+// minimal in-memory one stands in for the tab.
+const store = new Map<string, string>()
+const sessionStorage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, v),
+  removeItem: (k: string) => void store.delete(k),
+  clear: () => store.clear(),
+}
+;(globalThis as unknown as { window: unknown }).window = { sessionStorage }
+
+describe('first-account setup', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('accepts client names and refuses anything else from the URL', () => {
+    expect(parseSetupClient('Claude')).toBe('Claude')
+    expect(parseSetupClient('  ChatGPT ')).toBe('ChatGPT')
+    expect(parseSetupClient('Claude Code (antwork)')).toBe('Claude Code (antwork)')
+    expect(parseSetupClient('<script>')).toBeNull()
+    expect(parseSetupClient('https://evil.example')).toBeNull()
+    expect(parseSetupClient('x'.repeat(41))).toBeNull()
+    expect(parseSetupClient('')).toBeNull()
+    expect(parseSetupClient(null)).toBeNull()
+  })
+
+  it('builds the step path, with the connected platform when there is one', () => {
+    expect(firstAccountPath('Claude')).toBe('/setup/first-account?client=Claude')
+    expect(firstAccountPath('Claude Code', 'instagram')).toBe(
+      '/setup/first-account?client=Claude+Code&connected=instagram'
+    )
+  })
+
+  it('remembers the client for this tab until it goes stale or is cleared', () => {
+    const t0 = 1_000_000
+    markFirstAccountSetup('Claude', t0)
+    expect(readFirstAccountSetup(t0 + 60_000)).toBe('Claude')
+    expect(readFirstAccountSetup(t0 + FIRST_ACCOUNT_SETUP_TTL_MS + 1)).toBeNull()
+    clearFirstAccountSetup()
+    expect(readFirstAccountSetup(t0 + 60_000)).toBeNull()
+  })
+
+  it('treats a corrupt marker as absent', () => {
+    sessionStorage.setItem('antwork:first-account-setup', '{not json')
+    expect(readFirstAccountSetup()).toBeNull()
+  })
+
+  it('reads the platform out of an OAuth success param', () => {
+    expect(connectedPlatformFromSuccess('instagram_connected')).toBe('instagram')
+    expect(connectedPlatformFromSuccess('linkedin_connected')).toBe('linkedin')
+    expect(connectedPlatformFromSuccess('connect_duplicate')).toBeNull()
+    expect(connectedPlatformFromSuccess(null)).toBeNull()
+  })
+
+  it('is forwarded by /home only after the account is settled, and by /workspace/new', () => {
+    // Opening the step directly would let AuthGuard bounce a seconds-old
+    // account to /home, which then drops it. Both hops must carry `setup`.
+    const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+    const home = read('src/app/[locale]/(app)/home/page.tsx')
+    expect(home.indexOf('activate-free-plan')).toBeLessThan(home.indexOf('router.replace(firstAccountPath('))
+    expect(home).toContain('carry.set(SETUP_PARAM')
+    expect(read('src/app/[locale]/(app)/workspace/new/page.tsx')).toContain('firstAccountPath(setupClient)')
+    // The consent page opens the tab through /home, never the step itself.
+    const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
+    expect(consent).toContain('/home?${SETUP_PARAM}=')
+    expect(consent).not.toContain('/setup/first-account')
+  })
+})

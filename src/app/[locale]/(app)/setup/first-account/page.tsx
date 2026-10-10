@@ -1,0 +1,332 @@
+'use client'
+
+import { Suspense, useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { collection, getDocs, query, where } from 'firebase/firestore'
+import { ArrowUpRight, Check, Copy, Plus } from 'lucide-react'
+import { useAuth } from '@/components/auth/auth-context'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { useSubscription } from '@/hooks/use-subscription'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { useRouter } from '@/i18n/routing'
+import { db } from '@/lib/firebase'
+import { trackEvent } from '@/lib/analytics'
+import { EVENTS } from '@/lib/events'
+import { matchMcpClient } from '@/lib/mcp-install'
+import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
+import { isBillableAccount } from '@/lib/socials/billable-account'
+import { markConnectStarted } from '@/lib/connections/pending-connect'
+import { parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
+import {
+  clearFirstAccountSetup,
+  firstAccountPath,
+  markFirstAccountSetup,
+  parseSetupClient,
+} from '@/lib/connections/first-account-setup'
+
+/**
+ * "Where should <client> post?" — the tab the consent page opens for an account
+ * with nothing to post to. See `first-account-setup.ts` for why it is a tab.
+ *
+ * Two states on one route: the platform list, and `?connected=<platform>`,
+ * which Connections sends a successful OAuth back to. Pencil: "Connect step —
+ * Pick where Claude posts" and "Connect step — Connected, back to Claude".
+ */
+
+/** The order the step lists networks in, Instagram first. */
+const PLATFORMS: { id: ConnectPlatform; logo: string }[] = [
+  { id: 'instagram', logo: '/instagram-logo.png' },
+  { id: 'facebook', logo: '/facebook-logo.svg' },
+  { id: 'linkedin', logo: '/linkedin-logo.svg' },
+  { id: 'tiktok', logo: '/tiktok-logo.svg' },
+  { id: 'x', logo: '/x-logo.svg' },
+  { id: 'youtube', logo: '/youtube-logo.svg' },
+  { id: 'threads', logo: '/threads-logo.webp' },
+  { id: 'pinterest', logo: '/pinterest-logo.svg' },
+]
+
+const LOGO = Object.fromEntries(PLATFORMS.map((p) => [p.id, p.logo])) as Record<ConnectPlatform, string>
+
+const EYEBROW = 'font-mono text-[10px] font-semibold uppercase tracking-[0.14em]'
+
+function Stepper({ done }: { done: boolean }) {
+  const t = useTranslations('firstAccount')
+  const steps = [t('steps.account'), t('steps.allow'), t('steps.pick')]
+  return (
+    <div
+      className={`flex items-center gap-2.5 px-5 sm:px-7 py-3 border-b border-rule-strong ${done ? 'bg-[#E8F3EC]' : 'bg-band'}`}
+    >
+      {steps.map((label, i) => {
+        const active = !done && i === 2
+        return (
+          <div key={label} className={`flex items-center gap-2.5 ${i < 2 ? 'flex-1' : ''}`}>
+            <span className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={`w-[18px] h-[18px] rounded-full flex items-center justify-center ${active ? 'bg-flame' : 'bg-ok'}`}
+              >
+                {active ? (
+                  <span className="font-mono text-[10px] font-bold text-white">3</span>
+                ) : (
+                  <Check className="w-[11px] h-[11px] text-white" strokeWidth={3} />
+                )}
+              </span>
+              {/* Only the current step is named on a phone; three labels do not fit. */}
+              <span
+                className={`${EYEBROW} tracking-[0.1em] ${active ? 'text-ink' : done ? 'text-ok' : 'text-[#8C857D]'} ${active || (done && i === 2) ? '' : 'hidden sm:inline'}`}
+              >
+                {label}
+              </span>
+            </span>
+            {i < 2 && <span className="flex-1 h-px bg-ok" />}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function FirstAccountStep() {
+  const t = useTranslations('firstAccount')
+  const tPlatforms = useTranslations('firstAccount.platforms')
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const { user } = useAuth()
+  const { currentWorkspace, loading } = useWorkspace()
+  const { socialAccounts } = useSocialAccounts()
+  const { subscription } = useSubscription()
+
+  const client = parseSetupClient(searchParams.get('client')) ?? 'Claude'
+  const connected = parseConnectIntent(searchParams.get('connected'))
+  const clientMeta = matchMcpClient(client)
+  const [starting, setStarting] = useState<ConnectPlatform | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  // Re-armed on every visit to the list, so a second "Add another account"
+  // comes back here too. The connected screen is the end: it clears it.
+  useEffect(() => {
+    if (connected) clearFirstAccountSetup()
+    else markFirstAccountSetup(client)
+  }, [client, connected])
+
+  const viewTracked = useRef<string | null>(null)
+  useEffect(() => {
+    const key = connected ?? 'pick'
+    if (viewTracked.current === key) return
+    viewTracked.current = key
+    trackEvent(EVENTS.FIRST_ACCOUNT_STEP_VIEWED, {
+      client_name: client,
+      state: connected ? 'connected' : 'pick',
+      ...(connected ? { platform: connected } : {}),
+    })
+  }, [client, connected])
+
+  // How many free accounts are left, owner-wide, for "N more free". Same rule
+  // the picker prices with; the server is still the authority on the charge.
+  const allowance = normalizeAccountAllowance(subscription?.accountAllowance)
+  const [billable, setBillable] = useState<number | null>(null)
+  useEffect(() => {
+    if (!user?.uid || !connected) return
+    let cancelled = false
+    void getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
+      .then((snap) => {
+        if (!cancelled) setBillable(snap.docs.filter((d) => isBillableAccount(d.data())).length)
+      })
+      .catch(() => {
+        // error-reporting: log-only — this only words a hint; without it the
+        // "more free" tag is simply not shown.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.uid, connected, socialAccounts.length])
+  const freeLeft = billable === null ? null : includedRemaining(billable, allowance)
+
+  const startConnect = async (platform: ConnectPlatform) => {
+    if (!user || !currentWorkspace || starting) return
+    setStarting(platform)
+    trackEvent(EVENTS.FIRST_ACCOUNT_PLATFORM_CHOSEN, { client_name: client, platform })
+    markFirstAccountSetup(client)
+    // The same start SocialsTab makes: the route authenticates the initiator by
+    // ID token and never trusts the query-string userId.
+    const url = new URL(`/api/socials/${platform}/connect`, window.location.origin)
+    url.searchParams.set('workspaceId', currentWorkspace.id)
+    url.searchParams.set('userId', user.uid)
+    url.searchParams.set('token', await user.getIdToken())
+    markConnectStarted(platform)
+    window.location.assign(url.toString())
+  }
+
+  const skip = () => {
+    trackEvent(EVENTS.FIRST_ACCOUNT_SKIPPED, { client_name: client })
+    clearFirstAccountSetup()
+    router.push('/home')
+  }
+
+  if (loading || !currentWorkspace) return <BrandedLoading />
+
+  const platformName = connected ? tPlatforms(`${connected}.name`) : ''
+  const account = connected
+    ? [...socialAccounts]
+        .filter((a) => a.platform === connected)
+        .sort((a, b) => b.connectedAt.getTime() - a.connectedAt.getTime())[0]
+    : undefined
+  const handle = account?.accountHandle || account?.accountName || platformName
+  const prompt = t('connected.prompt', { platform: platformName })
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // error-reporting: log-only — clipboard permission denied; the prompt is
+      // on screen to select by hand.
+    }
+  }
+
+  const card = 'w-full max-w-[560px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden'
+  const title = 'font-ibm-plex text-[25px] sm:text-[30px] leading-[1.1] font-bold text-ink text-center'
+  const sub = 'text-[14px] sm:text-[14.5px] leading-[1.55] text-ink-soft text-center'
+
+  return (
+    <div className="h-svh overflow-auto bg-band">
+      <div className="min-h-full flex flex-col items-center justify-center gap-5 px-4 py-6 sm:py-12">
+        {connected ? (
+          <div className={card}>
+            <Stepper done />
+            <div className="flex flex-col items-center gap-4 px-5 sm:px-9 pt-7 pb-5">
+              <div className="flex items-center gap-3 pl-2.5 pr-4 py-2.5 bg-paper border-[1.5px] border-ok rounded-[4px] max-w-full">
+                <Image src={LOGO[connected]} alt={platformName} width={30} height={30} className="w-[30px] h-[30px] shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[14.5px] font-semibold text-ink truncate">{handle}</p>
+                  <p className={`${EYEBROW} text-[9px] tracking-[0.1em] text-ok`}>
+                    {t('connected.meta', { platform: platformName })}
+                  </p>
+                </div>
+                <span className="w-5 h-5 rounded-full bg-ok flex items-center justify-center shrink-0">
+                  <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                </span>
+              </div>
+              <div className="w-full flex flex-col items-center gap-2">
+                <p className={`${EYEBROW} text-ok`}>{t('connected.eyebrow')}</p>
+                <h1 className={title}>{t('connected.title', { client })}</h1>
+                <p className={sub}>{t('connected.body', { client, handle })}</p>
+              </div>
+            </div>
+            <div className="px-5 sm:px-9 pb-6">
+              <div className="flex flex-col gap-2.5 px-4 py-3.5 bg-band border border-rule-strong rounded-[4px]">
+                <div className="flex items-center justify-between gap-3">
+                  <p className={`${EYEBROW} text-[#8C857D]`}>{t('connected.tryLabel', { client })}</p>
+                  <button
+                    type="button"
+                    onClick={copyPrompt}
+                    className="flex items-center gap-1.5 h-7 px-2.5 bg-paper border border-rule-strong rounded-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted hover:border-ink hover:text-ink transition-colors"
+                  >
+                    {copied ? <Check className="w-3 h-3 text-ok" strokeWidth={2.5} /> : <Copy className="w-3 h-3" />}
+                    {copied ? t('connected.copied') : t('connected.copy')}
+                  </button>
+                </div>
+                <p className="font-mono text-[12.5px] leading-[1.55] text-ink">&ldquo;{prompt}&rdquo;</p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
+              <button
+                type="button"
+                onClick={() => router.replace(firstAccountPath(client))}
+                className="flex items-center gap-1.5 text-[13px] font-semibold text-flame hover:text-ink transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {t('connected.addAnother')}
+                {freeLeft !== null && freeLeft > 0 && Number.isFinite(freeLeft) && (
+                  <span className={`${EYEBROW} text-[9px] tracking-[0.1em] text-ok ml-1`}>
+                    {t('connected.freeLeft', { count: freeLeft })}
+                  </span>
+                )}
+              </button>
+              <p className="text-[12.5px] text-ink-muted">{t('connected.close')}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className={card}>
+              <Stepper done={false} />
+              <div className="flex flex-col items-center gap-4 px-5 sm:px-9 pt-7 pb-5">
+                <div className="flex items-center gap-[13px]" aria-hidden>
+                  <span className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center">
+                    <Image src="/logo.svg" alt="" width={24} height={24} />
+                  </span>
+                  <span className="w-[22px] h-[22px] rounded-full bg-ok flex items-center justify-center">
+                    <Check className="w-[13px] h-[13px] text-white" strokeWidth={3} />
+                  </span>
+                  <span className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center overflow-hidden">
+                    {clientMeta?.logo ? (
+                      <Image src={clientMeta.logo} alt="" width={24} height={24} className="w-6 h-6 object-contain" />
+                    ) : (
+                      <span className="font-ibm-plex text-[20px] font-bold text-ink">{client[0]?.toUpperCase()}</span>
+                    )}
+                  </span>
+                </div>
+                <div className="w-full flex flex-col items-center gap-2">
+                  <p className={`${EYEBROW} text-ok`}>{t('pick.eyebrow', { client })}</p>
+                  <h1 className={title}>{t('pick.title', { client })}</h1>
+                  <p className={sub}>{allowance === null
+                      ? t('pick.bodyIncluded', { client })
+                      : t('pick.body', { client, free: allowance })}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 px-5 sm:px-9 pb-6">
+                {PLATFORMS.map(({ id, logo }) => {
+                  const lead = id === 'instagram'
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => startConnect(id)}
+                      disabled={starting !== null}
+                      className={`group flex items-center gap-3 px-3 py-2.5 text-left bg-paper rounded-[4px] transition-colors disabled:opacity-60 ${
+                        lead
+                          ? 'border-[1.5px] border-ink shadow-[0_2px_0_0_theme(colors.lift)]'
+                          : 'border border-rule-strong hover:border-ink'
+                      }`}
+                    >
+                      <Image src={logo} alt="" width={24} height={24} className="w-6 h-6 shrink-0 object-contain" />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[14px] font-semibold text-ink">{tPlatforms(`${id}.name`)}</span>
+                        <span className="block text-[11.5px] leading-[1.35] text-ink-muted">{tPlatforms(`${id}.hint`)}</span>
+                      </span>
+                      <ArrowUpRight
+                        className={`w-[15px] h-[15px] shrink-0 ${starting === id ? 'animate-pulse text-flame' : lead ? 'text-flame' : 'text-[#8C857D] group-hover:text-ink'}`}
+                      />
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
+                <p className="text-[12.5px] text-ink-muted text-center sm:text-left">{t('pick.later')}</p>
+                <button
+                  type="button"
+                  onClick={skip}
+                  className="text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-ink transition-colors"
+                >
+                  {t('pick.skip')}
+                </button>
+              </div>
+            </div>
+            <p className="max-w-[560px] text-center text-[12.5px] text-ink-muted">{t('pick.tip')}</p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function FirstAccountPage() {
+  return (
+    <Suspense fallback={<BrandedLoading />}>
+      <FirstAccountStep />
+    </Suspense>
+  )
+}

@@ -9,6 +9,7 @@ import { useSubscription } from '@/hooks/use-subscription'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent'
+import { SETUP_PARAM, firstAccountPath, parseSetupClient } from '@/lib/connections/first-account-setup'
 
 /**
  * Provisions a workspace and drops the user into it.
@@ -116,9 +117,15 @@ export default function NewWorkspacePage() {
         // starts that platform's connect (see `connect-intent.ts`). Read off
         // `window.location` rather than `useSearchParams`, which would need a
         // Suspense boundary for one value read once.
-        const connect = parseConnectIntent(
-          new URLSearchParams(window.location.search).get(CONNECT_PARAM)
-        )
+        const search = new URLSearchParams(window.location.search)
+        // The consent page's first-account step, forwarded by /home: the
+        // workspace exists now, so the step can run.
+        const setupClient = parseSetupClient(search.get(SETUP_PARAM))
+        if (setupClient) {
+          window.location.assign(firstAccountPath(setupClient))
+          return
+        }
+        const connect = parseConnectIntent(search.get(CONNECT_PARAM))
         window.location.href = `/workspace/${workspaceId}/connections${
           connect ? `?${CONNECT_PARAM}=${connect}` : ''
         }`

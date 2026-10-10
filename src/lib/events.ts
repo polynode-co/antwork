@@ -64,6 +64,14 @@ export const EVENTS = {
   // this instead of filing an $exception, and shows a restart screen. Its
   // volume is the size of the slow-sign-in hole in the activation funnel.
   MCP_CONSENT_EXPIRED: 'mcp_consent_expired',
+  // The first-account step the consent page opens for an account with nothing
+  // to post to (see `first-account-setup.ts`). `state` is `pick` or
+  // `connected`; the connect itself is `social_account_connected`, server-side.
+  // Viewed(pick) → platform_chosen → viewed(connected) is the funnel; skipped
+  // is the deliberate exit, and the gap is the tabs closed without a word.
+  FIRST_ACCOUNT_STEP_VIEWED: 'first_account_step_viewed',
+  FIRST_ACCOUNT_PLATFORM_CHOSEN: 'first_account_platform_chosen',
+  FIRST_ACCOUNT_SKIPPED: 'first_account_skipped',
   // The step before consent, and the only one we could not see.
   //
   // Every install path ends by handing the user to a third party — claude.ai's
