@@ -1,9 +1,9 @@
 import { Metadata } from 'next';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, COMPETITOR_BILLING } from '@/lib/compare';
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { generatePageMetadata } from '@/lib/seo';
-import { CompareCard } from '@/components/compare/compare-card';
+import { CompareCard, compareKind } from '@/components/compare/compare-card';
 import { Link } from '@/i18n/routing';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
@@ -54,6 +54,8 @@ export default async function ComparePage({
   setRequestLocale(locale);
 
   const posts = await getAllComparePosts(locale);
+  const t = await getTranslations('comparePost');
+  const kindLabels = { headToHead: t('kindHeadToHead'), alternatives: t('kindAlternatives') };
 
   const isEs = locale === 'es';
 
@@ -202,7 +204,7 @@ export default async function ComparePage({
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {posts.map((post) => (
-                  <CompareCard key={post.slug} post={post} />
+                  <CompareCard key={post.slug} post={post} kind={compareKind(post, kindLabels)} />
                 ))}
               </div>
             )}

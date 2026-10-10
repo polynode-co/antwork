@@ -1,62 +1,51 @@
-'use client';
-
-import { CompareVisual } from '@/components/compare/compare-visual';
+import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { ComparePost } from '@/lib/compare';
+import { ARTICLE_CONTAINER } from '@/components/blog/article-chrome';
+import { CompareCard, compareKind } from '@/components/compare/compare-card';
+import { cn } from '@/lib/utils';
 
-export function RelatedComparisons({ posts, locale = 'en' }: { posts: ComparePost[]; locale?: string }) {
+/** "Keep comparing" (Pencil `UhOvz`; mobile swipe row `k4tyW`). */
+export function RelatedComparisons({
+  posts,
+  labels,
+}: {
+  posts: ComparePost[];
+  labels: { title: string; all: string; headToHead: string; alternatives: string };
+}) {
   if (posts.length === 0) return null;
-
-  const title = locale === 'es' ? 'Otras comparativas' : 'Other comparisons';
-  const viewAll = locale === 'es' ? 'Ver todas' : 'View all';
+  const shown = posts.slice(0, 4);
 
   return (
-    <section className="mt-20 md:mt-24 flex flex-col gap-8">
-      <div className="flex items-end justify-between gap-4">
-        <h2 className="font-semibold text-[28px] md:text-[32px] tracking-[-0.02em] text-[#1A1A1A]">
-          {title}
-        </h2>
-        <Link
-          href="/compare"
-          className="font-sans text-[12px] font-semibold text-[#FF6D1F] hover:text-[#FF6D1F]/80"
-        >
-          {viewAll} →
-        </Link>
-      </div>
+    <section className="pt-8 md:pt-6 pb-10 md:pb-[88px]">
+      <div className={cn(ARTICLE_CONTAINER, 'flex flex-col gap-3.5 md:gap-6 pr-0 md:pr-10')}>
+        <div className="flex items-end justify-between gap-4 pr-4 md:pr-0">
+          <h2 className="font-ibm-plex font-bold text-[22px] md:text-[28px] text-ink">{labels.title}</h2>
+          <Link
+            href="/compare"
+            className="hidden md:inline-flex items-center gap-1 font-sans text-[14px] font-semibold text-flame hover:text-ink transition-colors"
+          >
+            {labels.all}
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+          </Link>
+        </div>
 
-      <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
-        {posts.map((post) => {
-          const primaryTag = post.tags[0];
-          const dateLabel = new Date(post.date).toLocaleDateString(
-            locale === 'es' ? 'es-ES' : 'en-US',
-            { month: 'short', day: 'numeric' }
-          );
-
-          return (
-            <Link
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {shown.map((post) => (
+            <CompareCard key={post.slug} post={post} kind={compareKind(post, labels)} />
+          ))}
+        </div>
+        <div className="md:hidden flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory pr-4">
+          {shown.map((post) => (
+            <CompareCard
               key={post.slug}
-              href={`/compare/${post.slug}`}
-              className="group flex flex-col w-[300px] flex-shrink-0 bg-[#FDFCF9] border border-[#E5E2DC] hover:border-[#FF6D1F] transition-colors overflow-hidden"
-            >
-              {/* Mini VS header — cream pillarbox */}
-              <div className="flex items-center justify-center gap-4 h-[120px] bg-[#FAF7F1] border-b border-[#E5E2DC]">
-                <CompareVisual post={post} size="sm" />
-              </div>
-
-              <div className="flex flex-col flex-1 px-5 py-5 gap-2.5">
-                <span className="font-sans text-[10px] font-bold tracking-[0.22em] text-[#FF6D1F] uppercase">
-                  {primaryTag ? `${primaryTag}  ·  ${post.readingTime}` : post.readingTime}
-                </span>
-                <h3 className="text-[17px] font-semibold text-[#1A1A1A] leading-[1.2] tracking-[-0.012em] line-clamp-3 group-hover:text-[#FF6D1F] transition-colors">
-                  {post.title}
-                </h3>
-                <span className="font-sans text-[11.5px] text-[#777777] mt-auto">
-                  {dateLabel}
-                </span>
-              </div>
-            </Link>
-          );
-        })}
+              post={post}
+              kind={compareKind(post, labels)}
+              compact
+              className="w-[260px] shrink-0 snap-start"
+            />
+          ))}
+        </div>
       </div>
     </section>
   );

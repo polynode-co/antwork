@@ -1,35 +1,26 @@
-'use client';
-
 import { Link } from '@/i18n/routing';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { raisedCardClass, raisedClass } from '@/components/ui/raised-button';
+import { Anty } from '@/components/brand/anty';
+import { raisedButtonClass } from '@/components/ui/raised-button';
 
 /**
- * The one lifted surface in the article column, because it holds the one
- * action. Was a rounded cream box with a `#FFD9C2` border and a plain rounded
- * orange button — two shapes and a tint that exist nowhere else on the site.
+ * The article CTA card (Pencil `CTA Card` in the right rail of `X7gD6` /
+ * `cqnnu`, inline after the article on mobile). The one lifted surface in an
+ * article, because it holds the one action; Anty carries the brief.
  */
 export function CtaSidebar() {
   const t = useTranslations('blogPost');
   return (
-    <div className={raisedCardClass('flex flex-col gap-3 p-5')}>
-      <h3 className="font-sans font-bold text-[16px] text-ink leading-[1.3] tracking-[-0.01em]">
-        {t('sidebarTitle')}
-      </h3>
-      <p className="font-sans text-[13px] text-ink-soft leading-[1.5]">
-        {t('sidebarDescription')}
-      </p>
-      <Link
-        href="/#install"
-        className={raisedClass(
-          'primary',
-          'justify-center gap-2 mt-1 px-4 py-2.5 font-sans text-[13px] font-semibold'
-        )}
-      >
+    <div className="flex flex-col gap-3 border-[1.5px] border-ink rounded-[4px] bg-band px-5 py-[22px] shadow-[0_4px_0_0_theme(colors.lift)]">
+      <Anty pose="carrying" height={96} />
+      <h3 className="font-ibm-plex font-bold text-[19px] leading-[1.25] text-ink">{t('sidebarTitle')}</h3>
+      <p className="font-sans text-[14px] leading-[1.5] text-ink-soft">{t('sidebarDescription')}</p>
+      <Link href="/login" className={raisedButtonClass('primary', 'md', 'justify-center')}>
         {t('sidebarButton')}
-        <ArrowRight className="w-3.5 h-3.5" />
+        <ArrowRight className="w-3.5 h-3.5" aria-hidden />
       </Link>
+      <p className="font-sans text-[12px] leading-[1.4] text-ink-muted text-center">{t('sidebarFine')}</p>
     </div>
   );
 }

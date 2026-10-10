@@ -1,24 +1,26 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
-import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale } from '@/lib/blog';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, formatPostDateShort, drawableCover } from '@/lib/blog';
 import { isNoindexPost } from '@/lib/blog-retired';
 import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
-import { mdxComponents } from '@/components/blog/mdx-components';
+import { createMdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { remarkResponsiveIframes } from '@/lib/remark-responsive-iframes';
 import Image from 'next/image';
 import { RelatedPosts } from '@/components/blog/related-posts';
-import { BlogBackLink } from '@/components/blog/blog-back-link';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
-import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
+import { BlogTableOfContents, ReadingProgressBar } from '@/components/blog/blog-table-of-contents';
 import { BlogTldr } from '@/components/blog/blog-tldr';
+import { ArticleByline, ArticleContextBar, AuthorCard, ARTICLE_CONTAINER, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
-import { Link } from '@/i18n/routing';
+import { rehypeCompareTables } from '@/lib/rehype-compare-tables';
+import { shortTitleOf } from '@/lib/article-content';
+import { cn } from '@/lib/utils';
 
 // Allow dynamic params so that non-existent locale+slug combos get a proper 404
 // instead of a hard crash (blog posts don't have 1:1 locale translations)
@@ -134,19 +136,12 @@ export default async function BlogPostPage({
   }
 
   const post = getPostBySlug(slug, locale);
-  const relatedPosts = await getRelatedPosts(slug, locale, 8);
-  const dateLabel = new Date(post.date).toLocaleDateString(
-    locale === 'es' ? 'es-ES' : 'en-US',
-    { year: 'numeric', month: 'long', day: 'numeric' }
-  );
-  const updatedLabel = post.updated
-    ? new Date(post.updated).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : null;
-  const primaryTag = post.tags[0];
+  const relatedPosts = await getRelatedPosts(slug, locale, 3);
+  const t = await getTranslations('blogPost');
+  const tc = await getTranslations('comparePost');
+  const cover = drawableCover(post.image);
+  const published = post.dateLabel;
+  const updated = post.updated && post.updated !== post.date ? formatPostDateShort(post.updated, locale) : null;
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/blog/${slug}`;
@@ -168,98 +163,130 @@ export default async function BlogPostPage({
     ]),
   ];
 
+  const components = createMdxComponents('blog', {
+    ours: tc('ours'),
+    vendorDocs: tc('vendorDocs'),
+    limits: tc('limits'),
+  });
+
   return (
     <div className="bg-paper text-ink min-h-screen">
       <StructuredData data={structuredData} />
       <LandingHeader />
+      <ReadingProgressBar />
 
-      <article className="pb-20">
-        <div className="mx-auto w-full max-w-[calc(1280px+5rem)] px-[18px] md:px-10">
-          {/* Back link */}
-          <div className="pt-10">
-            <BlogBackLink />
-          </div>
+      <ArticleContextBar
+        crumbs={[
+          { label: t('crumbBlog'), href: '/blog' },
+          ...(post.tags[0] ? [{ label: post.tags[0] }] : []),
+          { label: shortTitleOf(post) },
+        ]}
+        meta={t('published', { date: published })}
+      />
 
-          {/* Editorial header — matches the journal voice */}
-          <header className="flex flex-col gap-5 pt-10 md:pt-14 pb-12 md:pb-16 max-w-[860px]">
-            {primaryTag && (
-              <div className="flex items-center gap-2.5">
-                <span className="w-6 h-px bg-flame" aria-hidden />
-                <span className="font-sans text-[11px] font-bold tracking-[0.25em] text-flame uppercase">
-                  {primaryTag}
-                  {'  ·  '}{post.readingTime}
-                </span>
-              </div>
-            )}
-
-            <h1 className="font-sans font-bold text-ink text-[34px] sm:text-[40px] md:text-[44px] leading-[1.1] tracking-[-0.03em]">
-              {post.title}
-            </h1>
-
-            {post.description && (
-              <p className="font-sans text-ink-soft text-[18px] md:text-[19px] leading-[1.5]">
-                {post.description}
-              </p>
-            )}
-
-            <div className="flex items-center gap-3 pt-3 font-sans text-[14px]">
-              <Image
-                src="/profile-croped.jpg"
-                alt="Iker G."
-                width={32}
-                height={32}
-                className="object-cover object-top w-8 h-8 border-[1.5px] border-ink"
-              />
-              <Link
-                href="https://www.linkedin.com/in/ikgonzal/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-ink hover:text-flame transition-colors"
-              >
-                Iker G.
-              </Link>
-              <span className="w-3 h-px bg-rule" aria-hidden />
-              <time dateTime={post.date} className="text-ink-muted">{dateLabel}</time>
-              {/* Visible, not only in JSON-LD: a reader (or an answer engine
-                  quoting the page) should see how current the figures are. */}
-              {updatedLabel && (
-                <>
-                  <span className="w-3 h-px bg-rule" aria-hidden />
-                  <span className="text-ink-muted">
-                    {locale === 'es' ? 'Actualizado' : 'Updated'}{' '}
-                    <time dateTime={post.updated}>{updatedLabel}</time>
-                  </span>
-                </>
+      <article>
+        {/* Hero (Pencil `zziZE`): copy left, the post's own cover right. No
+            cover, no frame: the copy takes the width. */}
+        <header className={cn(ARTICLE_CONTAINER, 'pt-5 pb-6 md:pt-16 md:pb-12')}>
+          <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-14">
+            <div className={cn('flex flex-col gap-3.5 md:gap-5 min-w-0 flex-1', !cover && 'max-w-[860px]')}>
+              {post.tags.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {post.tags.slice(0, 4).map((tag, i) => (
+                    <li
+                      key={tag}
+                      className={cn(
+                        'rounded-[3px] border px-2 py-1 font-mono text-[10.5px] font-semibold leading-none tracking-[1px] uppercase',
+                        i === 0 ? 'border-flame bg-flame-tint text-flame' : 'border-rule-strong bg-band text-ink-soft',
+                        i === 3 && 'hidden md:block'
+                      )}
+                    >
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
               )}
+              <h1 className="font-ibm-plex font-bold text-ink text-[32px] sm:text-[40px] lg:text-[50px] leading-[1.1] lg:leading-[1.08] tracking-[-0.6px] lg:tracking-[-1px] text-balance">
+                {post.title}
+              </h1>
+              {post.description && (
+                <p className="font-sans text-[16px] md:text-[19px] leading-[1.5] text-ink-soft">{post.description}</p>
+              )}
+              <ArticleByline
+                author={BYLINE_AUTHOR}
+                role={t('authorRole')}
+                dates={
+                  <>
+                    {/* Visible, not only in JSON-LD: a reader (or an answer
+                        engine quoting the page) should see how current it is. */}
+                    <time dateTime={post.date}>{published}</time>
+                    {updated && ` · ${t('updated', { date: updated })}`}
+                  </>
+                }
+                compactDates={<time dateTime={post.date}>{published}</time>}
+              />
             </div>
-          </header>
-
-          {/* Two-column layout */}
-          <div className="flex gap-12 lg:gap-16">
-            <aside className="hidden lg:block w-[260px] shrink-0">
-              <div className="sticky top-24 space-y-8">
-                <BlogTableOfContents />
-                <CtaSidebar />
-              </div>
-            </aside>
-
-            <div className="flex-1 min-w-0 max-w-[760px]">
-              {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
-
-              {/* Post content — `prose` reset; mdxComponents owns the cream styling. */}
-              <div className="max-w-none">
-                <MDXRemote
-                  source={post.content}
-                  components={mdxComponents}
-                  options={{ mdxOptions: { remarkPlugins: [remarkGfm, remarkResponsiveIframes], rehypePlugins: [rehypeSlug] } }}
+            {cover && (
+              <div className="relative w-full lg:w-[560px] shrink-0 aspect-[16/9] border-[1.5px] border-ink rounded-[4px] overflow-hidden bg-band shadow-[0_4px_0_0_theme(colors.lift)]">
+                <Image
+                  src={cover}
+                  alt={post.title}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 560px, 100vw"
+                  className="object-cover"
                 />
               </div>
+            )}
+          </div>
+        </header>
+
+        {/* Article (Pencil `cqnnu`): TOC with reading progress, the reading
+            column, the CTA rail. */}
+        <div className={cn(ARTICLE_CONTAINER, 'flex gap-14 pt-2 md:pt-10 pb-10 md:pb-[72px]')}>
+          <aside className="hidden xl:block w-[200px] shrink-0">
+            <div className="sticky top-28">
+              <BlogTableOfContents label={t('inThisGuide')} progress />
+            </div>
+          </aside>
+
+          <div className="flex-1 min-w-0" data-article-body>
+            {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
+            <div className="xl:hidden mb-6">
+              <BlogTableOfContents label={t('inThisGuide')} variant="dropdown" />
+            </div>
+
+            <div className="[&>*:first-child]:mt-0">
+              <MDXRemote
+                source={post.content}
+                components={components}
+                options={{
+                  mdxOptions: {
+                    remarkPlugins: [remarkGfm, remarkResponsiveIframes],
+                    rehypePlugins: [
+                      rehypeSlug,
+                      rehypeCompareTables({ ours: tc('ours'), source: tc('source'), docs: tc('docs') }),
+                    ],
+                  },
+                }}
+              />
+            </div>
+
+            <AuthorCard title={t('writtenBy', { name: BYLINE_AUTHOR })} bio={t('authorBio')} />
+
+            <div className="lg:hidden mt-10">
+              <CtaSidebar />
             </div>
           </div>
 
-          <RelatedPosts posts={relatedPosts} />
-
+          <aside className="hidden lg:block w-[280px] shrink-0">
+            <div className="sticky top-28">
+              <CtaSidebar />
+            </div>
+          </aside>
         </div>
+
+        <RelatedPosts posts={relatedPosts} />
       </article>
 
       <LandingFooter />

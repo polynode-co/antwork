@@ -49,6 +49,19 @@ export function postExistsInLocale(slug: string, locale: string = 'en'): boolean
   return fs.existsSync(fullPath);
 }
 
+/**
+ * The post's cover if it can actually be drawn: a remote URL, or a file that
+ * exists under `public/`. One post (es/gestor-redes-sociales-ia-2026) names a
+ * cover that was never committed, and the template frames the cover, so a
+ * missing file would be an empty ink box. Display only: metadata and JSON-LD
+ * keep the front matter value.
+ */
+export function drawableCover(image?: string): string | undefined {
+  if (!image) return undefined;
+  if (/^https?:\/\//.test(image)) return image;
+  return fs.existsSync(path.join(process.cwd(), 'public', image)) ? image : undefined;
+}
+
 // Get related posts by tag overlap, filling remaining slots with recent posts
 export async function getRelatedPosts(
   currentSlug: string,
@@ -78,6 +91,7 @@ export async function getRelatedPosts(
   // Strip content to avoid shipping MDX to the client
   return scored.slice(0, maxPosts).map(({ post }) => ({
     ...post,
+    image: drawableCover(post.image),
     content: '',
   }));
 }
@@ -100,6 +114,7 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     slug,
     title: data.title,
     seoTitle: data.seoTitle,
+    shortTitle: data.shortTitle,
     description: data.description,
     date: data.date,
     updated: data.updated,

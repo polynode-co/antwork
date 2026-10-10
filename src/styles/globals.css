@@ -990,3 +990,138 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
+
+/*
+ * Compare tables (Pencil `UL0HX` desktop, `ulQff` mobile). The classes are
+ * added by `src/lib/rehype-compare-tables.ts`; the th/td base styles live in
+ * `mdx-components.tsx`. Below 640px the same <table> restacks into one card
+ * per row, labelled from each cell's `data-label`, and `.cmp-collapsed` (set
+ * by `CompareTableShell`) hides every card after the second.
+ */
+@layer components {
+  .cmp-table .cmp-name {
+    font-family: var(--font-ibm-plex-sans), sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  /* The underline goes on the name, not the link: a link's underline runs
+     under every in-flow box inside it, the Source label included. */
+  .cmp-table td:first-child a { text-decoration: none; }
+  .cmp-table .cmp-name {
+    text-decoration: underline;
+    text-decoration-color: theme('colors.flame.DEFAULT / 40%');
+    text-underline-offset: 3px;
+  }
+  .cmp-table .cmp-ours .cmp-name { text-decoration: none; }
+  .cmp-table .cmp-src {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: theme('colors.ink.warm');
+    text-decoration: none;
+  }
+  .cmp-table .cmp-src-ours { display: none; }
+  .cmp-table .cmp-ours { background: theme('colors.flame.tint'); }
+  .cmp-table .cmp-ours td:first-child a { color: theme('colors.ink.DEFAULT'); text-decoration: none; }
+  .cmp-table .cmp-chip,
+  .cmp-table .cmp-na {
+    display: inline-block;
+    padding: 3px 7px;
+    border-radius: 3px;
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 10.5px;
+    line-height: 1.2;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .cmp-table .cmp-chip {
+    margin-top: 6px;
+    background: theme('colors.ink.DEFAULT');
+    color: #fff;
+  }
+  .cmp-table .cmp-na {
+    background: theme('colors.band');
+    border: 1px solid theme('colors.rule.strong');
+    color: theme('colors.ink.warm');
+  }
+  /* block + fit-content, not table: the cell inherits border-collapse, and a
+     collapsed table box drops its padding. */
+  .cmp-table td:first-child .cmp-chip { display: block; width: fit-content; }
+
+  @media (max-width: 639px) {
+    .cmp-table-wrap {
+      border: 0 !important;
+      background: transparent !important;
+      overflow: visible !important;
+      border-radius: 0 !important;
+    }
+    .cmp-table,
+    .cmp-table tbody { display: block; width: 100%; min-width: 0 !important; }
+    .cmp-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .cmp-table tr {
+      display: block;
+      margin-bottom: 12px;
+      background: #fff;
+      border: 1px solid theme('colors.rule.strong');
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .cmp-table tr.cmp-ours {
+      background: theme('colors.flame.tint');
+      border-color: theme('colors.ink.DEFAULT');
+    }
+    .cmp-table td {
+      display: flex !important;
+      gap: 12px;
+      padding: 9px 14px !important;
+      border: 0 !important;
+      border-top: 1px solid theme('colors.rule.DEFAULT') !important;
+      font-size: 13.5px;
+    }
+    .cmp-table td::before {
+      content: attr(data-label);
+      flex: 0 0 96px;
+      padding-top: 2px;
+      font-family: var(--font-jetbrains-mono), monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: theme('colors.ink.warm');
+    }
+    .cmp-table .cmp-val { flex: 1; min-width: 0; }
+    .cmp-table td:first-child {
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px !important;
+      border-top: 0 !important;
+    }
+    .cmp-table td:first-child::before { display: none; }
+    .cmp-table td:first-child a {
+      display: contents;
+      color: theme('colors.ink.DEFAULT');
+      text-decoration: none;
+    }
+    .cmp-table td:first-child .cmp-name { order: 0; font-size: 17px; font-weight: 700; text-decoration: none; }
+    .cmp-table td:first-child .cmp-chip { order: 1; display: inline-block; margin: 0; padding: 2px 6px; font-size: 10px; }
+    .cmp-table td:first-child .cmp-src,
+    .cmp-table .cmp-ours td:first-child .cmp-src-ours {
+      order: 2;
+      display: inline;
+      margin: 0 0 0 auto;
+      font-size: 11px;
+      color: theme('colors.flame.DEFAULT');
+    }
+    .cmp-table .cmp-ours td:first-child .cmp-src:not(.cmp-src-ours) { display: none; }
+    .cmp-collapsed .cmp-table tbody tr:nth-child(n + 3) { display: none; }
+  }
+}

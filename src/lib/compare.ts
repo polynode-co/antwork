@@ -90,6 +90,30 @@ export interface ComparePost {
   faqs?: { question: string; answer: string }[];
   /** A narrated walkthrough shown under the TL;DR. */
   video?: WalkthroughVideo;
+  /*
+   * Optional fields for the v2 template (Pencil `R0CZK`). Every one falls back
+   * to nothing: a page without them renders single-column with no card.
+   */
+  /** Breadcrumb / card name, e.g. "Social media MCP servers". */
+  shortTitle?: string;
+  /** Middle breadcrumb, e.g. "MCP servers". Falls back to the first tag. */
+  category?: string;
+  /** "Short answer · pick by job" card in the hero. */
+  shortAnswer?: { job: string; pick: string; ours?: boolean }[];
+  /** Small print under the short-answer card. */
+  disclosure?: string;
+  /** "How we checked" card in the right rail. */
+  methodology?: string[];
+  /** The `##` heading whose section (the main table) is lifted into the
+   *  full-width band above the article. */
+  tableHeading?: string;
+  /** "8" + "servers": the eyebrow count and the mobile "Show the other N". */
+  itemCount?: number;
+  itemNoun?: string;
+  /** FAQ headline; defaults to "Frequently asked questions". */
+  faqTitle?: string;
+  /** Adds "every cell links to the vendor's own page" to the context bar. */
+  cellsLinked?: boolean;
   published: boolean;
   readingTime: string;
   content: string;
@@ -156,6 +180,16 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     tldr: data.tldr || [],
     faqs: data.faqs || [],
     video: data.video,
+    shortTitle: data.shortTitle,
+    category: data.category,
+    shortAnswer: Array.isArray(data.shortAnswer) ? data.shortAnswer : undefined,
+    disclosure: data.disclosure,
+    methodology: Array.isArray(data.methodology) ? data.methodology : undefined,
+    tableHeading: data.tableHeading,
+    itemCount: typeof data.itemCount === 'number' ? data.itemCount : undefined,
+    itemNoun: data.itemNoun,
+    faqTitle: data.faqTitle,
+    cellsLinked: data.cellsLinked === true,
     published: data.published ?? true,
     readingTime: stats.text,
     content,

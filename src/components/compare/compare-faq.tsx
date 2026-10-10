@@ -1,33 +1,31 @@
 import { FaqSection } from '@/components/marketing/faq-section';
+import { ARTICLE_CONTAINER } from '@/components/blog/article-chrome';
+import { cn } from '@/lib/utils';
 
 /**
- * Compare-page FAQ.
+ * Compare-page FAQ (Pencil `ArGse`): a full-width band holding the site's one
+ * FAQ accordion, first answer open. `data-toc-label` puts it in the article's
+ * table of contents as "FAQ" rather than its full headline.
  *
- * Localised by prop rather than by `useTranslations`: this renders inside a
- * server page that already has the locale in hand, and the two strings here
- * never justified a namespace of their own.
+ * No "Still stuck? Talk to us" link: the footer right under it carries the
+ * page's closing call to action.
  */
 export function CompareFaq({
   faqs,
-  locale = 'en',
+  title,
+  tocLabel,
 }: {
   faqs: { question: string; answer: string }[];
-  locale?: string;
+  title: string;
+  tocLabel: string;
 }) {
   if (!faqs || faqs.length === 0) return null;
 
-  const es = locale === 'es';
-
   return (
-    <div className="mt-16 md:mt-20">
-      <FaqSection
-        title={es ? 'Preguntas frecuentes' : 'Frequently asked questions'}
-        items={faqs}
-        link={{
-          label: es ? '¿Sigues con dudas? Habla con nosotros' : 'Still stuck? Talk to us',
-          href: '/contact',
-        }}
-      />
-    </div>
+    <section id="faq" data-toc-label={tocLabel} className="scroll-mt-24 bg-band border-y border-rule">
+      <div className={cn(ARTICLE_CONTAINER, 'py-10 md:py-[72px]')}>
+        <FaqSection title={title} items={faqs} link={null} />
+      </div>
+    </section>
   );
 }

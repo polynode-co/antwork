@@ -1,6 +1,7 @@
 ---
 title: "The Ultimate Guide to Model Context Protocol (MCP) for Social Media: Managing Your Workflow from Claude Code and Cursor"
 seoTitle: "Model Context Protocol for Social Media"
+shortTitle: "Model Context Protocol for social media"
 description: "Learn how to manage your entire social media workflow directly from your IDE using Claude Code MCP integrations, Cursor AI, and autonomous agents."
 date: "2026-04-18"
 author: "Iker G."
@@ -59,6 +60,12 @@ Anthropic's Claude Code brings the power of Claude 3.7 directly to your command 
 
 To give Claude access to your social media accounts via Antwork, you simply need to update your Claude Code MCP config file. This JSON file tells your local agent where the MCP server is located and how to authenticate. Once the server is added, your terminal becomes a fully-fledged social media control center.
 
+The quickest way to add Antwork is one command, then `/mcp` to sign in:
+
+```bash
+claude mcp add antwork --transport http https://api.antwork.io/mcp
+```
+
 If you ever need to verify which tools are currently active and available to your agent, checking your Claude Code MCP list will display all connected servers and their specific capabilities—such as drafting campaigns, generating AI images, or scheduling posts.
 
 For developers running complex browser automations or scraping their own documentation for content ideas, combining your social workflow with a Claude Code MCP Playwright integration allows your AI to gather visual context from your web app and immediately attach those screenshots to your social media updates.
@@ -67,7 +74,9 @@ For developers running complex browser automations or scraping their own documen
 
 If you prefer a graphical IDE over the terminal, Cursor AI offers an equally powerful environment for agentic workflows. By adding Cursor AI MCP servers to your workspace, you enable the IDE's built-in AI to interact with external APIs natively.
 
-Finding the right MCP servers for Cursor AI used to require building custom middleware, but platforms like Antwork provide out-of-the-box support. Once connected, you can highlight a block of code, open the Cursor chat, and type: *"Draft a LinkedIn post explaining this new caching logic, use my brand voice, and schedule it for tomorrow morning."*
+Finding the right MCP servers for Cursor AI used to require building custom middleware, but platforms like Antwork provide out-of-the-box support. Once connected, you can highlight a block of code, open the Cursor chat, and type:
+
+<TryPrompt label="Then ask" prompt="Draft a LinkedIn post explaining this new caching logic, use my brand voice, and schedule it for tomorrow morning." hint="Nothing is published until you say so." />
 
 The AI will handle the [end-to-end content creation process](/blog/best-ai-social-media-content-management-tools-2026), adapting the technical depth for LinkedIn while perhaps writing a punchier version for X.
 

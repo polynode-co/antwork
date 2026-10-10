@@ -8,6 +8,8 @@ export interface BlogPost {
   slug: string;
   title: string;
   seoTitle?: string; // Optional shorter title for SEO (used in <title> tag if present)
+  /** Breadcrumb name; falls back to the title before its colon. */
+  shortTitle?: string;
   description: string;
   date: string;
   /** When the content was last materially revised (new data, rewritten sections). Feeds `dateModified`. */

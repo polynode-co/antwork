@@ -1,25 +1,38 @@
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getAllComparePosts, getComparePostBySlug, comparePostExistsInLocale } from '@/lib/compare';
 import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, localeAlternates, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
-import { mdxComponents } from '@/components/blog/mdx-components';
+import { createMdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
-import Image from 'next/image';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents } from '@/components/blog/blog-table-of-contents';
-import { Link } from '@/i18n/routing';
-import { BlogTldr } from '@/components/blog/blog-tldr';
+import { ArticleByline, ArticleContextBar, ARTICLE_CONTAINER, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
 import { RelatedComparisons } from '@/components/compare/related-comparisons';
+import { compareKind } from '@/components/compare/compare-card';
 import { CompareFaq } from '@/components/compare/compare-faq';
-import { CompareVisual } from '@/components/compare/compare-visual';
+import { ShortAnswerCard } from '@/components/compare/short-answer-card';
+import { KeyTakeaways } from '@/components/compare/key-takeaways';
+import { CompareTableShell } from '@/components/compare/compare-table-shell';
+import { MethodologyCard } from '@/components/compare/methodology-card';
 import { WalkthroughVideoPlayer, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
-import { ArrowLeft } from 'lucide-react';
+import { formatPostDateShort } from '@/lib/blog-shared';
+import { rehypeCompareTables } from '@/lib/rehype-compare-tables';
+import {
+  countTableRows,
+  hasNotStatedCell,
+  readingMinutes,
+  shortTitleOf,
+  slugifyHeading,
+  splitSection,
+  vendorBlockNames,
+} from '@/lib/article-content';
+import { cn } from '@/lib/utils';
 
 export const dynamicParams = true;
 
@@ -120,21 +133,11 @@ export default async function ComparePostPage({
   const post = getComparePostBySlug(slug, locale);
   const allPosts = await getAllComparePosts(locale);
   const otherComparisons = allPosts.filter(p => p.slug !== slug);
+  const t = await getTranslations('comparePost');
+  const tb = await getTranslations('blogPost');
 
-  const backLabel = locale === 'es' ? 'Volver a comparativas' : 'Back to comparisons';
-  const eyebrow = locale === 'es' ? 'COMPARATIVA' : 'COMPARISON';
-  const dateLabel = new Date(post.date).toLocaleDateString(
-    locale === 'es' ? 'es-ES' : 'en-US',
-    { year: 'numeric', month: 'long', day: 'numeric' }
-  );
-  const competitorName = post.competitor || 'Competitor';
-  const updatedLabel = post.updated && post.updated !== post.date
-    ? new Date(post.updated).toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : null;
+  const published = formatPostDateShort(post.date, locale);
+  const updated = post.updated && post.updated !== post.date ? formatPostDateShort(post.updated, locale) : null;
 
   const localePath = locale === 'en' ? '' : `/${locale}`;
   const canonicalUrl = `${siteConfig.url}${localePath}/compare/${slug}`;
@@ -158,146 +161,187 @@ export default async function ComparePostPage({
     ...(post.video ? [walkthroughVideoStructuredData(post.video, siteConfig.url, locale)] : []),
   ];
 
+  // The main table, lifted into its own full-width band (Pencil `UL0HX`)
+  // when the post names its section; otherwise the body renders whole.
+  const lifted = post.tableHeading ? splitSection(post.content, post.tableHeading) : null;
+  const articleSource = lifted ? `${lifted.before}\n${lifted.after}` : post.content;
+  const tableRows = lifted ? countTableRows(lifted.section) : 0;
+
+  const kindLabels = { headToHead: t('kindHeadToHead'), alternatives: t('kindAlternatives') };
+  const mdxLabels = { ours: t('ours'), vendorDocs: t('vendorDocs'), limits: t('limits') };
+  const components = createMdxComponents('compare', mdxLabels);
+  const mdxOptions = {
+    mdxOptions: {
+      remarkPlugins: [remarkGfm],
+      rehypePlugins: [
+        rehypeSlug,
+        rehypeCompareTables({ ours: t('ours'), source: t('source'), docs: t('docs') }),
+      ],
+    },
+  };
+  // In the table band, the closing note under the table is small print.
+  const tableComponents = {
+    ...components,
+    p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
+      <p className="font-sans text-[13.5px] leading-[1.5] text-ink-muted mb-3" {...props} />
+    ),
+  };
+
+  const vendors = vendorBlockNames(post.content);
+  const anchors = Object.fromEntries(
+    (post.shortAnswer ?? []).filter((p) => vendors.has(p.pick)).map((p) => [p.pick, slugifyHeading(p.pick)])
+  );
+
+  const eyebrowParts = [
+    t('eyebrow'),
+    ...(post.itemCount && post.itemNoun ? [t('items', { count: post.itemCount, noun: post.itemNoun })] : []),
+  ];
+  const minRead = t('minRead', { count: readingMinutes(post.readingTime) });
+  const remaining = tableRows - 2;
+
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+    <div className="bg-paper text-ink min-h-screen">
       <StructuredData data={structuredData} />
       <LandingHeader />
 
-      <article className="pb-20">
-        {/* Wider than the blog: comparisons are table-first, and a seven-column
-            table in a 760px column was cut off with the scrollbar hidden. The
-            content column is one width for everything in it (960px, enough for
-            the widest table), since mixed widths read as a layout bug. */}
-        <div className="mx-auto w-full max-w-[calc(1440px+5rem)] px-[18px] md:px-10">
-          {/* Back link */}
-          <div className="pt-10">
-            <Link
-              href="/compare"
-              className="inline-flex items-center gap-2 font-sans text-[13px] text-[#777777] hover:text-[#FF6D1F] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {backLabel}
-            </Link>
-          </div>
+      <ArticleContextBar
+        crumbs={[
+          { label: t('crumb'), href: '/compare' },
+          { label: compareKind(post, kindLabels) },
+          { label: shortTitleOf(post) },
+        ].filter((c) => c.label)}
+        meta={
+          <>
+            {t('updatedOn', { date: updated ?? published })}
+            {post.cellsLinked && ` · ${t('everyCellLinks')}`}
+          </>
+        }
+      />
 
-          {/* Editorial header */}
-          <header className="flex flex-col gap-5 pt-10 md:pt-14 pb-10 md:pb-12 max-w-[860px]">
-            <h1 className="font-semibold text-[#1A1A1A] text-[40px] sm:text-[52px] md:text-[64px] leading-[1.04] tracking-[-0.025em]">
-              {post.title}
-            </h1>
-
-            {post.description && (
-              <p className="text-[#555555] text-[19px] md:text-[22px] leading-[1.5]">
-                {post.description}
-              </p>
-            )}
-
-            <div className="flex items-center gap-3 pt-3 font-sans text-[14px]">
-              <Image
-                src="/profile-croped.jpg"
-                alt="Iker G."
-                width={32}
-                height={32}
-                className="rounded-full object-cover object-top w-8 h-8"
-              />
-              <Link
-                href="https://www.linkedin.com/in/ikgonzal/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
-              >
-                Iker G.
-              </Link>
-              <span className="text-[#CCCCCC]">·</span>
-              <time dateTime={post.date} className="text-[#777777]">{dateLabel}</time>
-              {updatedLabel && (
-                <>
-                  <span className="text-[#CCCCCC]">·</span>
-                  <span className="text-[#777777]">
-                    {locale === 'es' ? 'Actualizado ' : 'Updated '}
-                    <time dateTime={post.updated}>{updatedLabel}</time>
-                  </span>
-                </>
+      <article>
+        {/* Hero (Pencil `ABBLr`): copy left, the short answer right. Without a
+            `shortAnswer` the copy simply takes the width. */}
+        <header className={cn(ARTICLE_CONTAINER, 'pt-7 pb-6 md:pt-16 md:pb-14')}>
+          <div className="flex flex-col lg:flex-row gap-6 lg:gap-16">
+            <div className={cn('flex flex-col gap-3.5 md:gap-[22px] min-w-0 flex-1', !post.shortAnswer && 'max-w-[860px]')}>
+              <span className="font-mono text-[11px] md:text-[12px] font-semibold tracking-[1.3px] md:tracking-[1.4px] uppercase text-flame">
+                {eyebrowParts.join(' · ')}
+                <span className="hidden md:inline">{` · ${minRead}`}</span>
+              </span>
+              <h1 className="font-ibm-plex font-bold text-ink text-[32px] sm:text-[42px] lg:text-[54px] leading-[1.08] lg:leading-[1.06] tracking-[-0.6px] lg:tracking-[-1px] text-balance">
+                {post.title}
+              </h1>
+              {post.description && (
+                <p className="font-sans text-[16px] md:text-[19px] leading-[1.5] text-ink-soft">{post.description}</p>
               )}
+              <ArticleByline
+                author={BYLINE_AUTHOR}
+                role={tb('authorRole')}
+                dates={
+                  <>
+                    {tb('published', { date: published })}
+                    {updated && ` · ${tb('updated', { date: updated })}`}
+                  </>
+                }
+                compactDates={updated ? tb('updated', { date: updated }) : published}
+              />
             </div>
-          </header>
+            {post.shortAnswer && post.shortAnswer.length > 0 && (
+              <ShortAnswerCard
+                label={t('shortAnswer')}
+                picks={post.shortAnswer}
+                disclosure={post.disclosure}
+                anchors={anchors}
+              />
+            )}
+          </div>
+        </header>
 
-          {/* VS Banner — cream pillarbox, mirrors compare-card visual. A roundup
-              has no single competitor, so it gets its label instead. */}
-          {post.competitor ? (
-            <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
-              <div className="flex items-center gap-3 md:gap-4">
-                <Image
-                  src="/logo.svg"
-                  alt="Antwork"
-                  width={64}
-                  height={64}
-                  className="w-14 h-14 md:w-16 md:h-16"
-                />
-                <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
-                  Antwork
-                </span>
-              </div>
-              <span className="font-semibold text-[20px] md:text-[24px] text-[#777777]">vs</span>
-              <div className="flex items-center gap-3 md:gap-4">
-                <div className="w-14 h-14 md:w-16 md:h-16 flex items-center justify-center">
-                  {post.competitorLogo ? (
-                    <Image
-                      src={post.competitorLogo}
-                      alt={competitorName}
-                      width={36}
-                      height={36}
-                      className="object-contain"
-                    />
-                  ) : (
-                    <span className="font-semibold text-[24px] md:text-[26px] text-[#777777]">
-                      {competitorName.charAt(0)}
+        {post.tldr && post.tldr.length > 0 && <KeyTakeaways items={post.tldr} label={t('keyTakeaways')} />}
+
+        <div className={cn(ARTICLE_CONTAINER, 'xl:hidden pt-4 pb-2')}>
+          <BlogTableOfContents variant="dropdown" />
+        </div>
+
+        {lifted && post.tableHeading && (
+          <section className={cn(ARTICLE_CONTAINER, 'pt-6 md:pt-[72px] pb-2 md:pb-6')}>
+            <div className="flex flex-col gap-2.5 mb-3.5 md:mb-0">
+              <span className="font-mono text-[11px] md:text-[12px] font-semibold tracking-[1.3px] uppercase text-ink-warm">
+                <span className="sm:hidden">{t('theTableCards')}</span>
+                <span className="hidden sm:inline">{t('theTable')}</span>
+              </span>
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                <h2
+                  id={slugifyHeading(post.tableHeading)}
+                  className="scroll-mt-28 font-ibm-plex font-bold text-ink text-[24px] md:text-[36px] leading-[1.15] tracking-[-0.5px]"
+                >
+                  {post.tableHeading}
+                </h2>
+                {hasNotStatedCell(lifted.section) && (
+                  <span className="hidden sm:flex items-center gap-4 pb-1.5 font-sans text-[13px] text-ink-muted">
+                    <span className="rounded-[3px] border border-rule-strong bg-band px-[7px] py-[3px] font-mono text-[10.5px] tracking-[0.6px] uppercase text-ink-warm">
+                      {t('notStated')}
                     </span>
-                  )}
-                </div>
-                <span className="font-semibold text-[18px] md:text-[20px] text-[#1A1A1A] tracking-[-0.012em]">
-                  {competitorName}
-                </span>
+                    {t('notStatedLegend')}
+                  </span>
+                )}
               </div>
             </div>
-          ) : (
-            <div className="flex items-center justify-center gap-6 md:gap-10 h-[140px] md:h-[160px] mb-12 md:mb-14 bg-[#FAF7F1] border-y border-[#E5E2DC]">
-              <CompareVisual post={post} size="lg" />
+            <CompareTableShell
+              rows={tableRows}
+              showLabel={
+                post.itemNoun
+                  ? t('showOther', { count: remaining, noun: post.itemNoun })
+                  : t('showMore', { count: remaining })
+              }
+              hideLabel={t('showFewer')}
+            >
+              <MDXRemote source={lifted.section} components={tableComponents} options={mdxOptions} />
+            </CompareTableShell>
+          </section>
+        )}
+
+        {/* Article (Pencil `X7gD6`): TOC, reading column, rail. The TOC rail
+            needs 1280px; below that it is the dropdown above. */}
+        <div className={cn(ARTICLE_CONTAINER, 'flex gap-14 pt-6 md:pt-14 pb-10 md:pb-[72px]')}>
+          <aside className="hidden xl:block w-[200px] shrink-0">
+            <div className="sticky top-28 pt-1">
+              <BlogTableOfContents />
             </div>
-          )}
+          </aside>
 
-          {/* Two-column layout */}
-          <div className="flex gap-12 lg:gap-16">
-            <aside className="hidden lg:block w-[260px] shrink-0">
-              <div className="sticky top-24 space-y-8">
-                <BlogTableOfContents />
-                <CtaSidebar />
-              </div>
-            </aside>
+          <div className="flex-1 min-w-0" data-article-body>
+            {post.video && <WalkthroughVideoPlayer video={post.video} locale={locale} />}
+            <div className="[&>h2:first-child]:mt-0 [&>*:first-child]:mt-0">
+              <MDXRemote source={articleSource} components={components} options={mdxOptions} />
+            </div>
 
-            <div className="flex-1 min-w-0 max-w-[960px]">
-              {post.tldr && post.tldr.length > 0 && <BlogTldr items={post.tldr} />}
-              {post.video && <WalkthroughVideoPlayer video={post.video} locale={locale} />}
-
-              <div className="max-w-none">
-                <MDXRemote
-                  source={post.content}
-                  components={mdxComponents}
-                  options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }}
-                />
-              </div>
-
-              <CompareFaq faqs={post.faqs || []} locale={locale} />
+            <div className="lg:hidden mt-10">
+              <CtaSidebar />
             </div>
           </div>
 
-          <RelatedComparisons posts={otherComparisons} locale={locale} />
-
+          <aside className="hidden lg:block w-[280px] shrink-0">
+            <div className="sticky top-28 flex flex-col gap-4">
+              <CtaSidebar />
+              {post.methodology && <MethodologyCard label={t('howWeChecked')} items={post.methodology} />}
+            </div>
+          </aside>
         </div>
+
+        <CompareFaq faqs={post.faqs || []} title={post.faqTitle ?? t('faqTitle')} tocLabel={t('faqToc')} />
+
+        <RelatedComparisons
+          posts={otherComparisons}
+          labels={{
+            title: t('keepComparing'),
+            all: t('allComparisons'),
+            ...kindLabels,
+          }}
+        />
       </article>
 
       <LandingFooter />
     </div>
   );
 }
-

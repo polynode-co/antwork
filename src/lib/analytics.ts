@@ -231,11 +231,13 @@ export const activation = {
    * `surface` says which card: the install panel's, shown in the session a
    * client connects, or the setup-complete one, shown once an AI and an
    * account are both connected and nothing is drafted. `action` is `open_app`
-   * when the copy came from the card's "Open <client>" link.
+   * when the copy came from the card's "Open <client>" link. `blog` and
+   * `compare` are the "Try it in your AI" callouts in articles, where no
+   * client is known yet, so they pass `any` as the client.
    */
   aiFirstPromptCopied: (
     clientId: string,
-    extra: { surface: 'install_panel' | 'setup_complete'; platform?: string; action?: 'copy' | 'open_app' } = {
+    extra: { surface: 'install_panel' | 'setup_complete' | 'blog' | 'compare'; platform?: string; action?: 'copy' | 'open_app' } = {
       surface: 'install_panel',
     },
   ) => {

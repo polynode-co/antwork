@@ -6,6 +6,32 @@ date: "2026-10-10"
 updated: "2026-10-10"
 author: "Iker G."
 tags: ["MCP redes sociales", "MCP", "Claude", "ChatGPT", "Buffer MCP", "Metricool MCP"]
+shortTitle: "Servidores MCP para redes sociales"
+category: "Servidores MCP"
+itemCount: 8
+itemNoun: "servidores"
+tableHeading: "Los 8 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP para redes sociales: preguntas frecuentes"
+shortAnswer:
+  - job: "Analítica e investigación de competidores"
+    pick: "Metricool"
+  - job: "Autoalojar una herramienta open source"
+    pick: "Postiz"
+  - job: "Construir sobre una API para desarrolladores"
+    pick: "Ayrshare"
+  - job: "La lista de redes más amplia"
+    pick: "Zernio"
+  - job: "Tu equipo ya trabaja en ella"
+    pick: "Hootsuite"
+  - job: "Borradores que parten de tus propios posts"
+    pick: "Antwork"
+    ours: true
+disclosure: "Construimos Antwork, uno de los ocho. Aparece con sus límites, y cuando otra herramienta es mejor para una tarea, esta página lo dice."
+methodology:
+  - "Solo la documentación y los precios de cada proveedor"
+  - "Comprobado el 10 de octubre de 2026"
+  - "No indicado = la página del proveedor no lo dice"
 tldr:
   - "Ocho herramientas de redes sociales tienen ya un servidor MCP alojado que puedes conectar a Claude o ChatGPT: Buffer, Metricool, Postiz, Ayrshare, Zernio, AdaptlyPost, Hootsuite y Antwork."
   - "Lo primero que las separa es cómo inicias sesión. Buffer, Metricool, Postiz, Zernio, AdaptlyPost, Hootsuite y Antwork permiten OAuth. Ayrshare pide una API key, y su propia documentación dice que los conectores personales de claude.ai no pueden autenticarse en su servidor."
@@ -31,10 +57,6 @@ published: true
 **Casi todas las herramientas de redes sociales tienen ya un servidor MCP.** Eso significa que puedes conectarlas a Claude o ChatGPT y pedir una publicación en lenguaje natural en lugar de abrir un panel. Pero no son intercambiables: inician sesión de forma distinta, publican en redes distintas y meten el MCP en planes muy diferentes.
 
 Esta página compara los ocho servidores alojados que aparecen cuando alguien pregunta a un asistente de IA cuál usar. Una sola fuente por dato: **la documentación o la página de precios del propio proveedor**, enlazada en cada fila. Todo se revisó el **10 de octubre de 2026**. Si solo te interesa LinkedIn, fuimos más a fondo en [servidores MCP de LinkedIn comparados](/es/compare/linkedin-mcp-servers).
-
-<Callout type="info">
-Transparencia: construimos Antwork, uno de los ocho. Aparece con sus límites, y cuando otra herramienta es mejor para una tarea, esta página lo dice.
-</Callout>
 
 ## Elige por tarea
 
@@ -62,21 +84,55 @@ Transparencia: construimos Antwork, uno de los ocho. Aparece con sus límites, y
 
 ## Uno por uno
 
-**Antwork** (el nuestro). Un servidor alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión y conectas tus cuentas sociales una vez, sin API key en ningún momento. Publica en LinkedIn (perfiles y páginas de empresa), X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest, con imágenes, vídeo y carruseles PDF en LinkedIn. Cada publicación entra primero como borrador; programar y publicar son pasos aparte que tú pides. Antes de redactar, tu IA lee los posts recientes de esa cuenta y su engagement, así que no hay un perfil de voz que rellenar. Funciona en Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex y Gemini CLI. **Límites:** ocho redes, así que nada de Bluesky, Reddit ni Mastodon. Sin bandeja de entrada social, sin mensajes directos, sin investigación de competidores, sin anuncios y sin opción de autoalojarlo. A partir de unas diez cuentas, el precio escalonado de Zernio (3 $ desde la cuenta 11) sale más barato que los 5 $ fijos de Antwork.
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
 
-**Buffer.** La documentación para desarrolladores de Buffer da el servidor en `https://mcp.buffer.com/mcp`, conectado con OAuth y sin API key, en Claude web, Claude Desktop y Claude Code. Su guía de agosto de 2026 enumera lo que hace: ver las publicaciones programadas de todos los canales, redactar y programar nuevas, reescribir un post para otra red, editar la cola y guardar ideas. Dice que el MCP funciona en todos los canales que Buffer admite y que Buffer tiene MCP para ChatGPT, Perplexity, Cursor, Raycast y n8n. Su página del MCP añade que tu asistente puede consultar tus insights de Buffer y que el acceso por MCP está incluido en todos los planes, también en Free.
+Un servidor alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión y conectas tus cuentas sociales una vez, sin API key en ningún momento. Publica en LinkedIn (perfiles y páginas de empresa), X, Instagram, páginas de Facebook, Threads, TikTok, YouTube y Pinterest, con imágenes, vídeo y carruseles PDF en LinkedIn. Cada publicación entra primero como borrador; programar y publicar son pasos aparte que tú pides. Antes de redactar, tu IA lee los posts recientes de esa cuenta y su engagement, así que no hay un perfil de voz que rellenar. Funciona en Claude, ChatGPT, Claude Code, Cursor, VS Code, Windsurf, Codex y Gemini CLI.
 
-**Metricool.** La herramienta de analítica más fuerte de la lista. Su MCP oficial en `https://ai.metricool.com/mcp` puede gestionar marcas, ver y descargar métricas e informes, ver, crear y publicar posts en cualquier red conectada. Su FAQ es igual de clara sobre lo que no hace: los mensajes de la bandeja, los comentarios, los Smartlinks, las reseñas de Google Business Profile, las autolistas, los archivos de Canva o Drive y la gestión de campañas de anuncios no están disponibles por MCP, y de las plataformas de anuncios solo da la analítica. Su centro de ayuda indica que el MCP funciona en cualquier plan de Metricool, incluido Free, con los límites de Free intactos: no más de 20 publicaciones programadas y 30 días de analítica. En ChatGPT es una app verificada que encuentras en la sección Apps. Una advertencia honesta del propio Metricool: los permisos dan acceso completo a tu cuenta, "similar to logging in directly" (como si iniciaras sesión directamente).
+<Limits>Ocho redes, así que nada de Bluesky, Reddit ni Mastodon. Sin bandeja de entrada social, sin mensajes directos, sin investigación de competidores, sin anuncios y sin opción de autoalojarlo. A partir de unas diez cuentas, el precio escalonado de Zernio (3 $ desde la cuenta 11) sale más barato que los 5 $ fijos de Antwork.</Limits>
 
-**Postiz.** La opción open source, AGPL-3.0 en GitHub, con el servidor MCP integrado en el backend, así que una instalación autoalojada también lo tiene. El endpoint alojado es `https://mcp.postiz.com/mcp`. Su página del MCP dice que se autentica con OAuth, sin API key; la clave solo hace falta para la CLI de Postiz y algunos conectores. También se añade con un clic desde el directorio de Claude. Sus 13 herramientas programan, guardan borradores y publican, listan posts y generan imágenes, vídeos y clips a partir de vídeos largos de YouTube. Su documentación dice que los comentarios no se pueden leer ni responder por MCP; el conector del directorio de Claude cubre publicación, programación y analítica. Todos los planes alojados incluyen el MCP, desde 29 $ al mes.
+</Vendor>
 
-**Ayrshare.** Ante todo, una API para desarrolladores. Su MCP en `https://api.ayrshare.com/mcp` expone 33 herramientas para publicaciones, analítica, comentarios, mensajes directos y perfiles por cliente, con los mismos límites y cuotas que la API REST. Se autentica con una API key estática, y su página de configuración dice sin rodeos que los conectores personales de claude.ai no pueden autenticarse, así que te remite a Claude Code, Cursor, VS Code o n8n. También indica que las operaciones con X necesitan tus propias credenciales OAuth 1.0a. Los planes de API de pago empiezan en 149 $ al mes; no indica qué plan incluye el MCP.
+<Vendor name="Buffer" docs="https://developers.buffer.com/guides/integrations/claude.html">
 
-**Zernio.** La lista de redes más amplia. Su blog sobre el MCP enumera 15 redes sociales y además plataformas de anuncios, con herramientas para programar, gestionar colas, leer analítica con el mismo formato en todas las redes y promocionar posts. Su página de configuración para Cursor dice que el servidor se autentica con OAuth 2.1, con API keys para entornos sin navegador. Cobra por cuenta conectada: dos gratis, y luego 6 $, 3 $ y 1 $ por cuenta según creces, y el MCP no tiene coste aparte.
+La documentación para desarrolladores de Buffer da el servidor en `https://mcp.buffer.com/mcp`, conectado con OAuth y sin API key, en Claude web, Claude Desktop y Claude Code. Su guía de agosto de 2026 enumera lo que hace: ver las publicaciones programadas de todos los canales, redactar y programar nuevas, reescribir un post para otra red, editar la cola y guardar ideas. Dice que el MCP funciona en todos los canales que Buffer admite y que Buffer tiene MCP para ChatGPT, Perplexity, Cursor, Raycast y n8n. Su página del MCP añade que tu asistente puede consultar tus insights de Buffer y que el acceso por MCP está incluido en todos los planes, también en Free.
 
-**AdaptlyPost.** Un servidor alojado en `https://mcp.adaptlypost.com/mcp` con OAuth o un token de API `adaptly_`. Su documentación enumera 31 herramientas: publicación, programación masiva, series recurrentes, analítica y textos e imágenes con IA, que gastan créditos de IA. Cita como clientes Claude Code, Cursor, Claude Desktop, Windsurf y Codex. No indica qué plan incluye el MCP; los planes empiezan en 19 $ al mes.
+</Vendor>
 
-**Hootsuite.** Cuatro servidores, uno por producto: Perch para publicación, analítica y planificador, Nest para la bandeja de entrada, Lumen para escucha social e inteligencia competitiva y Parliament para employee advocacy. Inicias sesión con tu espacio de Hootsuite y necesitas acceso al producto correspondiente. Es el único de la lista con escucha social por MCP. Los planes empiezan en 99 $ por usuario al mes, y la página no dice cuáles incluyen el MCP.
+<Vendor name="Metricool" docs="https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/">
+
+La herramienta de analítica más fuerte de la lista. Su MCP oficial en `https://ai.metricool.com/mcp` puede gestionar marcas, ver y descargar métricas e informes, ver, crear y publicar posts en cualquier red conectada. Su FAQ es igual de clara sobre lo que no hace: los mensajes de la bandeja, los comentarios, los Smartlinks, las reseñas de Google Business Profile, las autolistas, los archivos de Canva o Drive y la gestión de campañas de anuncios no están disponibles por MCP, y de las plataformas de anuncios solo da la analítica. Su centro de ayuda indica que el MCP funciona en cualquier plan de Metricool, incluido Free, con los límites de Free intactos: no más de 20 publicaciones programadas y 30 días de analítica. En ChatGPT es una app verificada que encuentras en la sección Apps. Una advertencia honesta del propio Metricool: los permisos dan acceso completo a tu cuenta, "similar to logging in directly" (como si iniciaras sesión directamente).
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://postiz.com/mcp">
+
+La opción open source, AGPL-3.0 en GitHub, con el servidor MCP integrado en el backend, así que una instalación autoalojada también lo tiene. El endpoint alojado es `https://mcp.postiz.com/mcp`. Su página del MCP dice que se autentica con OAuth, sin API key; la clave solo hace falta para la CLI de Postiz y algunos conectores. También se añade con un clic desde el directorio de Claude. Sus 13 herramientas programan, guardan borradores y publican, listan posts y generan imágenes, vídeos y clips a partir de vídeos largos de YouTube. Su documentación dice que los comentarios no se pueden leer ni responder por MCP; el conector del directorio de Claude cubre publicación, programación y analítica. Todos los planes alojados incluyen el MCP, desde 29 $ al mes.
+
+</Vendor>
+
+<Vendor name="Ayrshare" docs="https://www.ayrshare.com/docs/additional/mcp-action-server">
+
+Ante todo, una API para desarrolladores. Su MCP en `https://api.ayrshare.com/mcp` expone 33 herramientas para publicaciones, analítica, comentarios, mensajes directos y perfiles por cliente, con los mismos límites y cuotas que la API REST. Se autentica con una API key estática, y su página de configuración dice sin rodeos que los conectores personales de claude.ai no pueden autenticarse, así que te remite a Claude Code, Cursor, VS Code o n8n. También indica que las operaciones con X necesitan tus propias credenciales OAuth 1.0a. Los planes de API de pago empiezan en 149 $ al mes; no indica qué plan incluye el MCP.
+
+</Vendor>
+
+<Vendor name="Zernio" docs="https://zernio.com/blog/social-media-mcp">
+
+La lista de redes más amplia. Su blog sobre el MCP enumera 15 redes sociales y además plataformas de anuncios, con herramientas para programar, gestionar colas, leer analítica con el mismo formato en todas las redes y promocionar posts. Su página de configuración para Cursor dice que el servidor se autentica con OAuth 2.1, con API keys para entornos sin navegador. Cobra por cuenta conectada: dos gratis, y luego 6 $, 3 $ y 1 $ por cuenta según creces, y el MCP no tiene coste aparte.
+
+</Vendor>
+
+<Vendor name="AdaptlyPost" docs="https://adaptlypost.com/en/features/agents/docs">
+
+Un servidor alojado en `https://mcp.adaptlypost.com/mcp` con OAuth o un token de API `adaptly_`. Su documentación enumera 31 herramientas: publicación, programación masiva, series recurrentes, analítica y textos e imágenes con IA, que gastan créditos de IA. Cita como clientes Claude Code, Cursor, Claude Desktop, Windsurf y Codex. No indica qué plan incluye el MCP; los planes empiezan en 19 $ al mes.
+
+</Vendor>
+
+<Vendor name="Hootsuite" docs="https://www.hootsuite.com/integrations/mcp">
+
+Cuatro servidores, uno por producto: Perch para publicación, analítica y planificador, Nest para la bandeja de entrada, Lumen para escucha social e inteligencia competitiva y Parliament para employee advocacy. Inicias sesión con tu espacio de Hootsuite y necesitas acceso al producto correspondiente. Es el único de la lista con escucha social por MCP. Los planes empiezan en 99 $ por usuario al mes, y la página no dice cuáles incluyen el MCP.
+
+</Vendor>
 
 ## Cómo conectar un servidor MCP de redes sociales
 
@@ -87,7 +143,9 @@ Los pasos son los mismos para cualquier servidor alojado con OAuth. Aquí van co
 - **Claude Code:** `claude mcp add antwork --transport http https://api.antwork.io/mcp`, y luego `/mcp` para iniciar sesión.
 - **Cursor, VS Code, Windsurf:** añade la URL como servidor MCP remoto en los ajustes MCP del editor.
 
-Después pide algo concreto: *"Redacta el post de lanzamiento de esta semana para LinkedIn y X, cada uno con el estilo de los últimos posts de esa cuenta, y prográmalos para el martes a las 9."*
+Después pide algo concreto:
+
+<TryPrompt prompt="Redacta el post de lanzamiento de esta semana para LinkedIn y X, cada uno con el estilo de los últimos posts de esa cuenta, y prográmalos para el martes a las 9." />
 
 ## Antes de dar permiso de publicación a una IA
 
