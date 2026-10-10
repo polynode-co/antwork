@@ -117,14 +117,12 @@ service cloud.firestore {
       // Allow owner to read their own social accounts (important for onboarding flow)
       allow read: if isAuthenticated() && 
         request.auth.uid == resource.data.ownerId;
-      
-      // Allow owner to update/delete their own social accounts
-      allow write: if isAuthenticated() && 
-        request.auth.uid == resource.data.ownerId;
-      
-      // Allow creation if user is the owner
-      allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId;
+
+      // Server only (Admin SDK). Every create, update and delete goes through an
+      // API route: connect callbacks, disconnect, billing, token refresh. A
+      // client write let an owner set `billingState: 'active'` on an unpaid
+      // account and publish without paying, or invent an account outright.
+      allow write: if false;
     }
 
     // Media collection

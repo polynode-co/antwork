@@ -429,14 +429,23 @@ describe('posts', () => {
 });
 
 describe('social_accounts', () => {
-  it('lets the owner read and write their account', async () => {
+  it('lets the owner read their account', async () => {
     await assertSucceeds(
       getDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'))
     );
-    await assertSucceeds(
+  });
+
+  // Writes are server-only. An owner who could write their own account could
+  // mark an unpaid one `billingState: 'active'` and publish for free.
+  it('denies the owner writing their own account', async () => {
+    await assertFails(
       updateDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'), {
-        isActive: false,
+        billingState: 'active',
+        isActive: true,
       })
+    );
+    await assertFails(
+      deleteDoc(doc(asUser(env, OWNER), 'social_accounts/acct_1'))
     );
   });
 
@@ -460,8 +469,8 @@ describe('social_accounts', () => {
     );
   });
 
-  it('lets a user create an account they own, but not one for someone else', async () => {
-    await assertSucceeds(
+  it('denies creating an account from the client, even one you own', async () => {
+    await assertFails(
       setDoc(doc(asUser(env, MEMBER), 'social_accounts/acct_mine'), {
         ownerId: MEMBER,
         workspaceId: WS,
