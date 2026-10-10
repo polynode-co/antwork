@@ -4,7 +4,7 @@ import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { reportHandledError } from '@/lib/error-reporting';
 import { reportClientFailure } from '@/lib/client-failure'
-import { FileText, Clock, Pencil, Send, CalendarClock } from 'lucide-react'
+import { FileText, Clock, Pencil } from 'lucide-react'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,7 @@ import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { ComposeActions } from './compose/compose-actions'
+import { MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
 import { ComposeToRow } from './compose/compose-to-row'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -316,8 +317,7 @@ function EditorScopeNotice({
 export function ComposeCanvas({
   workspaceId,
   reviewPosts,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  scheduledPosts: _scheduledPosts,
+  scheduledPosts,
   socialAccounts,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentView: _currentView,
@@ -389,7 +389,6 @@ export function ComposeCanvas({
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
-  const tCompose = useTranslations('compose.editor')
 
 
   // Derive read-only state from review decision or forced (scheduled posts)
@@ -506,6 +505,9 @@ export function ComposeCanvas({
 
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
+  // Phone Compose sheets ("Compose — mobile flow" in antwork.pen).
+  const [scheduleSheetOpen, setScheduleSheetOpen] = React.useState(false)
+  const [previewSheetOpen, setPreviewSheetOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
@@ -1062,6 +1064,17 @@ export function ComposeCanvas({
     )
   }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls])
 
+  const mobileBlocked = React.useMemo(
+    // Nothing written yet is not "blocked": every platform rejects an empty
+    // post, and a red alert over a blank editor read as an error before the
+    // user had typed a word.
+    () =>
+      editContent.trim() || currentMediaUrls.length > 0
+        ? blockedTargets(editPlatforms, socialAccounts, platformValidations, currentMediaUrls.length)
+        : [],
+    [editContent, editPlatforms, socialAccounts, platformValidations, currentMediaUrls.length]
+  )
+
   // Track previous media state to detect removals (using currentMediaUrls for accurate tracking)
   const prevMediaRef = React.useRef<{ urls: string[] }>({ urls: [] })
 
@@ -1248,35 +1261,12 @@ export function ComposeCanvas({
       <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-28")}>
         <div className="flex flex-col px-0 gap-4 min-w-0">
           {/* The title and Save draft moved to the page topbar, which spans both
-              columns — the draft's state belongs to the page, not to the half
-              of it holding the editor. What stays here is the mobile-only path:
-              the rail is a drawer on small screens, so these are the only way
-              to reach schedule and publish there. */}
+              columns. On a phone the rail is gone, so schedule, publish and
+              preview live in MobileComposeBar at the bottom of the screen. */}
           {mode === 'compose' && isMobileDevice && (
-            // Phone: Schedule / Publish in a bar fixed to the bottom, in thumb
-            // reach ("Workspace — mobile" in antwork.pen). The tab bar steps
-            // aside on Compose, so this is the bottom of the screen.
-            <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
-              {onSchedule && (
-                <button
-                  onClick={() => setMobileDrawerOpen(true)}
-                  className={raisedClass('neutral', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold')}
-                >
-                  <CalendarClock className="w-4 h-4" />
-                  {tCompose('schedule')}
-                </button>
-              )}
-              {onPostNow && (
-                <button
-                  onClick={onPostNow}
-                  disabled={isPosting}
-                  className={raisedClass('primary', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold')}
-                >
-                  <Send className="w-4 h-4" />
-                  {tCompose('publish')}
-                </button>
-              )}
-            </div>
+            // Phone: the account that cannot go out, said above the editor,
+            // with the way out in the bottom bar ("Compose — mobile flow").
+            <MobileBlockedAlert blocked={mobileBlocked} />
           )}
 
           {/* No accounts connected: ComposeActions owns that empty state and
@@ -1523,8 +1513,63 @@ export function ComposeCanvas({
         />
       )}
 
-      {/* Mobile Schedule Drawer */}
-      {isMobileDevice && displayPost && (
+      {mode === 'compose' && isMobileDevice && (
+        <>
+          <MobileComposeBar
+            editPlatforms={editPlatforms}
+            accounts={socialAccounts}
+            blocked={mobileBlocked}
+            isPosting={isPosting}
+            onPreview={() => setPreviewSheetOpen(true)}
+            onSchedule={
+              onSchedule
+                ? () => {
+                    onPublishModeChange?.('schedule')
+                    setScheduleSheetOpen(true)
+                  }
+                : undefined
+            }
+            onPostNow={onPostNow}
+            onAddMedia={() => setMediaSelectionDialogOpen(true)}
+          />
+          {onSchedule && onScheduledDateChange && onScheduledTimeChange && (
+            <MobileScheduleSheet
+              open={scheduleSheetOpen}
+              onOpenChange={setScheduleSheetOpen}
+              posts={scheduledPosts}
+              scheduledDate={scheduledDate ?? ''}
+              scheduledTime={scheduledTime ?? ''}
+              onDateChange={onScheduledDateChange}
+              onTimeChange={onScheduledTimeChange}
+              onSchedule={async () => {
+                await onSchedule()
+                setScheduleSheetOpen(false)
+              }}
+            />
+          )}
+          <MobilePreviewSheet
+            open={previewSheetOpen}
+            onOpenChange={setPreviewSheetOpen}
+            previewPost={
+              draftPost || displayPost
+                ? ({
+                    ...(draftPost || displayPost)!,
+                    content: { ...(draftPost || displayPost)!.content, text: editContent, mediaUrls: currentMediaUrls },
+                  } as ScheduledPost)
+                : null
+            }
+            accounts={editPlatforms
+              .map((id) => socialAccounts.find((a) => a.id === id))
+              .filter((a): a is SocialAccount => Boolean(a))}
+            forkedTexts={forkedTexts}
+            blocked={mobileBlocked}
+          />
+        </>
+      )}
+
+      {/* Mobile Schedule Drawer: review and edit modes. Compose has the
+          sheets above. */}
+      {isMobileDevice && displayPost && mode !== 'compose' && (
         <>
           {/* Bottom drawer with schedule content */}
           <Drawer open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
@@ -1602,7 +1647,7 @@ export function ComposeCanvas({
                   showAvailablePlatforms={showAvailablePlatforms}
                   onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-                  isContentValid={mode === 'compose' ? isContentValid : true}
+                  isContentValid={true}
                   platformValidations={platformValidations}
                   reviewDecision={reviewDecision}
                   onApprove={onApprove}

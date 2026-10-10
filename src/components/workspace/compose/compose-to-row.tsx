@@ -9,6 +9,9 @@ import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { AccountAvatar } from '@/components/workspace/account-avatar'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
+import { raisedClass } from '@/components/ui/raised-button'
+import { useIsMobile } from '@/hooks/use-mobile'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -44,6 +47,7 @@ export function ComposeToRow({
 }) {
   const t = useTranslations('compose.toRow')
   const [open, setOpen] = React.useState(false)
+  const isMobile = useIsMobile()
   const [query, setQuery] = React.useState('')
 
   const selected = selectedIds
@@ -68,6 +72,70 @@ export function ComposeToRow({
     : socialAccounts
 
   const toggle = (id: string) => (selectedIds.includes(id) ? onRemove(id) : onAdd(id))
+
+  // One list, two containers: a popover under the "+" on desktop, a bottom
+  // drawer on a phone ("Compose — mobile flow" in antwork.pen).
+  const pickerBody = (
+    <>
+    <label className="flex items-center gap-2 px-3 py-[10px] border-b border-rule">
+      <Search className="w-[14px] h-[14px] text-ink-muted shrink-0" aria-hidden />
+      <input
+        autoFocus
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder={t('search')}
+        className="flex-1 min-w-0 bg-transparent outline-none font-sans text-[13px] text-ink placeholder:text-ink-faint"
+      />
+    </label>
+    <ul className="max-h-[320px] overflow-y-auto p-[6px]" role="listbox" aria-multiselectable>
+      {listed.length === 0 && (
+        <li className="px-2 py-3 font-sans text-[12px] text-ink-muted">{t('noMatch')}</li>
+      )}
+      {listed.map(account => {
+        const isOn = selectedIds.includes(account.id)
+        const requirement = requirementFor(account)
+        return (
+          <li key={account.id}>
+            <button
+              type="button"
+              role="option"
+              aria-selected={isOn}
+              onClick={() => toggle(account.id)}
+              className="w-full flex items-center gap-[10px] px-2 py-[7px] rounded-[3px] text-left hover:bg-band transition-colors"
+            >
+              <span
+                className={cn(
+                  'w-4 h-4 shrink-0 flex items-center justify-center rounded-[3px] border-[1.5px]',
+                  isOn ? 'bg-ink border-ink' : 'bg-paper border-[#D8D3C9]'
+                )}
+              >
+                {isOn && <Check className="w-[11px] h-[11px] text-white" strokeWidth={3} aria-hidden />}
+              </span>
+              <AccountAvatar account={account} size={26} />
+              <span className="flex flex-col min-w-0">
+                <span className="font-sans text-[13px] font-semibold text-ink truncate">
+                  {nameOf(account)}
+                </span>
+                <span className="font-sans text-[11px] text-ink-muted truncate">
+                  {getPlatformDisplayName(account.platform)}
+                  {requirement ? ` · ${requirement}` : ''}
+                </span>
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+    <Link
+      href={`/workspace/${workspaceId}/connections`}
+      className="flex items-center gap-[6px] px-3 py-[10px] border-t border-rule bg-band font-sans text-[12px] font-semibold text-ink-soft hover:text-ink"
+    >
+      <Plus className="w-[12px] h-[12px]" aria-hidden />
+      {t('connectAnother')}
+    </Link>
+    </>
+  )
+
 
   return (
     <div className="flex items-center gap-2 flex-wrap px-4 py-[10px] border-b border-rule min-w-0">
@@ -113,7 +181,48 @@ export function ComposeToRow({
         )
       })}
 
-      {!disabled && (
+      {!disabled && isMobile && (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className={cn(
+              'inline-flex items-center gap-[5px] h-[30px] pl-2 pr-[10px] rounded-full border transition-colors',
+              'font-sans text-[12px] font-semibold',
+              selected.length === 0 ? 'border-ink text-ink bg-flame-tint' : 'border-[#D8D3C9] text-ink-soft'
+            )}
+          >
+            <Plus className="w-[12px] h-[12px]" aria-hidden />
+            {selected.length === 0 ? t('choose') : t('add')}
+          </button>
+          <Drawer
+            open={open}
+            onOpenChange={(next) => {
+              setOpen(next)
+              if (!next) setQuery('')
+            }}
+          >
+            <DrawerContent className="max-h-[88dvh] bg-paper border-t-[1.5px] border-ink rounded-t-[20px]">
+              <div className="flex flex-col gap-1 px-4 pt-3 pb-2">
+                <DrawerTitle className="font-ibm-plex text-[19px] font-bold text-ink">{t('sheetTitle')}</DrawerTitle>
+                <DrawerDescription className="font-sans text-[12.5px] text-ink-soft">{t('sheetSub')}</DrawerDescription>
+              </div>
+              <div className="flex flex-col min-h-0 overflow-y-auto [&_ul]:max-h-none">{pickerBody}</div>
+              <div className="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-rule">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className={raisedClass('primary', 'w-full justify-center py-3.5 font-sans text-[15px] font-semibold')}
+                >
+                  {t('done', { count: selected.length })}
+                </button>
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </>
+      )}
+
+      {!disabled && !isMobile && (
         <Popover
           open={open}
           onOpenChange={next => {
@@ -141,62 +250,7 @@ export function ComposeToRow({
             sideOffset={6}
             className="w-[300px] p-0 bg-paper text-ink rounded-[4px] border-[1.5px] border-ink shadow-[0_4px_0_0_theme(colors.lift)] overflow-hidden"
           >
-            <label className="flex items-center gap-2 px-3 py-[10px] border-b border-rule">
-              <Search className="w-[14px] h-[14px] text-ink-muted shrink-0" aria-hidden />
-              <input
-                autoFocus
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder={t('search')}
-                className="flex-1 min-w-0 bg-transparent outline-none font-sans text-[13px] text-ink placeholder:text-ink-faint"
-              />
-            </label>
-            <ul className="max-h-[320px] overflow-y-auto p-[6px]" role="listbox" aria-multiselectable>
-              {listed.length === 0 && (
-                <li className="px-2 py-3 font-sans text-[12px] text-ink-muted">{t('noMatch')}</li>
-              )}
-              {listed.map(account => {
-                const isOn = selectedIds.includes(account.id)
-                const requirement = requirementFor(account)
-                return (
-                  <li key={account.id}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isOn}
-                      onClick={() => toggle(account.id)}
-                      className="w-full flex items-center gap-[10px] px-2 py-[7px] rounded-[3px] text-left hover:bg-band transition-colors"
-                    >
-                      <span
-                        className={cn(
-                          'w-4 h-4 shrink-0 flex items-center justify-center rounded-[3px] border-[1.5px]',
-                          isOn ? 'bg-ink border-ink' : 'bg-paper border-[#D8D3C9]'
-                        )}
-                      >
-                        {isOn && <Check className="w-[11px] h-[11px] text-white" strokeWidth={3} aria-hidden />}
-                      </span>
-                      <AccountAvatar account={account} size={26} />
-                      <span className="flex flex-col min-w-0">
-                        <span className="font-sans text-[13px] font-semibold text-ink truncate">
-                          {nameOf(account)}
-                        </span>
-                        <span className="font-sans text-[11px] text-ink-muted truncate">
-                          {getPlatformDisplayName(account.platform)}
-                          {requirement ? ` · ${requirement}` : ''}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            <Link
-              href={`/workspace/${workspaceId}/connections`}
-              className="flex items-center gap-[6px] px-3 py-[10px] border-t border-rule bg-band font-sans text-[12px] font-semibold text-ink-soft hover:text-ink"
-            >
-              <Plus className="w-[12px] h-[12px]" aria-hidden />
-              {t('connectAnother')}
-            </Link>
+            {pickerBody}
           </PopoverContent>
         </Popover>
       )}
