@@ -1,36 +1,83 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount } from '@/types/database';
-import { fetchLinkedInMemberDailyImpressions } from '@/lib/platforms/linkedin/member-daily';
+import type { PlatformDaily } from '@/lib/platforms/common/daily';
+import {
+  fetchLinkedInMemberDailyImpressions,
+  fetchLinkedInOrgDailyImpressions,
+} from '@/lib/platforms/linkedin/member-daily';
+import { fetchFacebookPageDailyViews } from '@/lib/platforms/facebook/daily';
+import { fetchInstagramDailyReach } from '@/lib/platforms/instagram/daily';
+import { fetchPinterestDailyImpressions } from '@/lib/platforms/pinterest/daily';
 
 /**
- * Daily impressions straight from the platform, for the accounts that have one.
+ * Daily figures straight from the platform, for the accounts that have one.
  *
- * Today that is LinkedIn personal profiles only. The accounts that answered
- * are returned in `exactAccountIds` so the snapshot estimate leaves them out —
- * counting a profile from both sources would double it. An account whose
- * read fails is simply not in the set, and falls back to the estimate.
+ *   linkedin   profiles: impressions (member `me` finder)
+ *              pages:    impressions (organizationalEntityShareStatistics)
+ *   facebook   page views (`page_media_view`)
+ *   instagram  reach (its daily views series does not exist)
+ *   pinterest  impressions, last 90 days
  *
- * Cached per (account, window) for a few hours in this instance's memory.
- * LinkedIn's figure for a finished day does not change, and the analytics page
- * re-renders on every filter change; without the cache each click is another
- * LinkedIn call per profile.
+ * Not here, and estimated from snapshots instead: Threads (its account-level
+ * `views` counts PROFILE views, not post views), TikTok and X (no daily
+ * account figure on our API access), YouTube (needs the YouTube Analytics
+ * scope, which a channel may not have granted).
+ *
+ * `exactFrom` maps each account that answered to the first day it answered
+ * for. The snapshot estimate leaves that account out from that day on, so it
+ * is never counted twice, and still covers the days the platform cannot
+ * reach back to. An account whose read fails is not in the map and falls back
+ * to the estimate entirely.
+ *
+ * Cached per (account, window) for a few hours in this instance's memory: a
+ * finished day's figure does not change, and the page refetches on every
+ * filter change.
  */
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000;
 const CACHE_MAX = 500;
-const cache = new Map<string, { at: number; series: Map<string, number> }>();
+const cache = new Map<string, { at: number; daily: PlatformDaily }>();
+
+const SUPPORTED = ['linkedin', 'facebook', 'instagram', 'pinterest'] as const;
+
+type Fetcher = (account: SocialAccount, window: { fromKey: string; toKey: string }) => Promise<PlatformDaily>;
+
+function fetcherFor(account: SocialAccount): Fetcher | null {
+  switch (account.platform) {
+    case 'linkedin':
+      return account.accountType === 'organization'
+        ? fetchLinkedInOrgDailyImpressions
+        : fetchLinkedInMemberDailyImpressions;
+    case 'facebook':
+      return fetchFacebookPageDailyViews;
+    case 'instagram':
+      return fetchInstagramDailyReach;
+    case 'pinterest':
+      return fetchPinterestDailyImpressions;
+    default:
+      return null;
+  }
+}
+
+export interface PlatformDailyResult {
+  /** One entry per account that answered, with its platform. */
+  series: Array<{ platform: string; series: Map<string, number> }>;
+  exactFrom: Map<string, string>;
+}
 
 export async function loadPlatformDaily(
   workspaceId: string,
   window: { fromKey: string; toKey: string },
   filters: { platform?: string; accountId?: string } = {}
-): Promise<{ series: Array<Map<string, number>>; exactAccountIds: Set<string> }> {
-  const empty = { series: [], exactAccountIds: new Set<string>() };
-  if (filters.platform && filters.platform !== 'linkedin' && !filters.accountId) return empty;
+): Promise<PlatformDailyResult> {
+  const empty: PlatformDailyResult = { series: [], exactFrom: new Map() };
+  const platforms = filters.platform && !filters.accountId
+    ? SUPPORTED.filter((p) => p === filters.platform)
+    : [...SUPPORTED];
+  if (platforms.length === 0) return empty;
 
   const snap = await getAdminDb()
     .collection('social_accounts')
     .where('workspaceId', '==', workspaceId)
-    .where('platform', '==', 'linkedin')
     .where('isActive', '==', true)
     .get();
 
@@ -39,28 +86,35 @@ export async function loadPlatformDaily(
       const data = doc.data();
       return { id: doc.id, ...data, expiresAt: data.expiresAt?.toDate?.() } as SocialAccount;
     })
-    .filter((a) => a.accountType !== 'organization')
+    .filter((a) => (platforms as readonly string[]).includes(a.platform))
     .filter((a) => !filters.accountId || a.id === filters.accountId);
 
   const results = await Promise.all(
     accounts.map(async (account) => {
+      const fetcher = fetcherFor(account);
+      if (!fetcher) return null;
       const key = `${account.id}:${window.fromKey}:${window.toKey}`;
       const hit = cache.get(key);
-      if (hit && Date.now() - hit.at < CACHE_TTL_MS) return { id: account.id, series: hit.series };
+      if (hit && Date.now() - hit.at < CACHE_TTL_MS) return { account, daily: hit.daily };
       try {
-        const series = await fetchLinkedInMemberDailyImpressions(account, window);
+        const daily = await fetcher(account, window);
         if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-        cache.set(key, { at: Date.now(), series });
-        return { id: account.id, series };
+        cache.set(key, { at: Date.now(), daily });
+        return { account, daily };
       } catch (error) {
-        // error-reporting: log-only — a revoked token or missing scope; this
-        // account falls back to the snapshot estimate on the same chart
-        console.warn(`[analytics] LinkedIn daily impressions unavailable for ${account.id}:`, error);
+        // error-reporting: log-only — a revoked token or missing permission;
+        // this account falls back to the snapshot estimate on the same chart
+        console.warn(`[analytics] ${account.platform} daily figures unavailable for ${account.id}:`, error);
         return null;
       }
     })
   );
 
-  const ok = results.filter((r): r is { id: string; series: Map<string, number> } => r !== null);
-  return { series: ok.map((r) => r.series), exactAccountIds: new Set(ok.map((r) => r.id)) };
+  const out: PlatformDailyResult = { series: [], exactFrom: new Map() };
+  for (const r of results) {
+    if (!r) continue;
+    out.series.push({ platform: r.account.platform, series: r.daily.series });
+    out.exactFrom.set(r.account.id, r.daily.fromKey);
+  }
+  return out;
 }

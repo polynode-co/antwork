@@ -13,8 +13,9 @@ import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
  * This chart used to put each post's lifetime impressions on the day it was
  * published, so a post that kept earning for a week was one bar and then
  * nothing, and the chart disagreed with LinkedIn's own daily view on every day
- * but the publish one. Each bar is now what arrived that day: LinkedIn's own
- * figure for LinkedIn profiles, the snapshot estimate for everything else (see
+ * but the publish one. Each bar is now what arrived that day: the platform's own
+ * daily figure where it has one (LinkedIn, Facebook, Instagram reach,
+ * Pinterest), the snapshot estimate for everything else (see
  * `buildDailyImpressions`).
  *
  * Publishing days are a dot under the bar rather than the bar's colour, since a
@@ -36,6 +37,16 @@ export function DailyImpressionsChart({ series }: { series: ImpressionsDay[] }) 
 
   const ticks = React.useMemo(() => buildTicks(series.map((d) => d.date)), [series])
   const anyEstimated = series.some((d) => d.source === 'estimated' || d.source === 'mixed')
+
+  // Brand names are not translated; Instagram's figure is reach, and says so.
+  const platformNames = (platforms: string[]) =>
+    platforms
+      .map((p) =>
+        p === 'instagram'
+          ? t('instagramReach')
+          : ({ linkedin: 'LinkedIn', facebook: 'Facebook', pinterest: 'Pinterest' } as Record<string, string>)[p] ?? p
+      )
+      .join(', ')
 
   return (
     <div className="flex h-full min-h-[280px] min-w-0 flex-1 flex-col gap-[18px] rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_3px_0_0_theme(colors.lift)]">
@@ -88,10 +99,12 @@ export function DailyImpressionsChart({ series }: { series: ImpressionsDay[] }) 
                   {day.source && (
                     <div className="font-sans text-[11px] text-ink-muted">
                       {day.source === 'platform'
-                        ? t('sourcePlatform')
-                        : day.spanDays > 1
-                          ? t('sourceSpanned', { days: day.spanDays })
-                          : t(day.source === 'mixed' ? 'sourceMixed' : 'sourceEstimated')}
+                        ? t('sourcePlatform', { platforms: platformNames(day.platforms) })
+                        : day.source === 'mixed'
+                          ? t('sourceMixed', { platforms: platformNames(day.platforms) })
+                          : day.spanDays > 1
+                            ? t('sourceSpanned', { days: day.spanDays })
+                            : t('sourceEstimated')}
                     </div>
                   )}
                   {day.published > 0 && (

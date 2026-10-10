@@ -24,7 +24,7 @@ describe('fetchLinkedInMemberDailyImpressions', () => {
     const url = String(fetchMock.mock.calls[0][0]);
     expect(url).toContain('q=me&queryType=IMPRESSION&aggregation=DAILY');
     expect(url).toContain('dateRange=(start:(day:4,month:10,year:2026),end:(day:1,month:11,year:2026))');
-    expect([...out]).toEqual([
+    expect([...out.series]).toEqual([
       ['2026-10-04', 556],
       ['2026-10-05', 0],
     ]);

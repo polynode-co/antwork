@@ -2984,17 +2984,18 @@
       "compare": "frente al periodo anterior"
     },
     "daily": {
-      "title": "Impresiones por día",
-      "subtitle": "Impresiones obtenidas cada día, en UTC. Los perfiles de LinkedIn usan las cifras diarias del propio LinkedIn.",
+      "title": "Visualizaciones por día",
+      "subtitle": "Visualizaciones obtenidas cada día, en UTC, con las cifras diarias de cada plataforma cuando las tiene: LinkedIn, Facebook, Instagram (alcance) y Pinterest.",
       "published": "Publicado",
       "estimated": "Estimado",
-      "tooltip": "{impressions} impresiones",
+      "tooltip": "{impressions} visualizaciones",
       "notMeasured": "Sin medir",
-      "sourcePlatform": "Según LinkedIn",
+      "sourcePlatform": "Según {platforms}",
       "sourceEstimated": "Estimado a partir de las lecturas de las publicaciones",
-      "sourceMixed": "LinkedIn más estimación",
+      "sourceMixed": "{platforms} más estimación",
       "sourceSpanned": "Estimado; una lectura que cubre {days} días",
-      "publishedThatDay": "{posts, plural, =1 {Se publicó 1 publicación} other {Se publicaron # publicaciones}}"
+      "publishedThatDay": "{posts, plural, =1 {Se publicó 1 publicación} other {Se publicaron # publicaciones}}",
+      "instagramReach": "Instagram (alcance)"
     },
     "donut": {
       "title": "Interacción por plataforma",

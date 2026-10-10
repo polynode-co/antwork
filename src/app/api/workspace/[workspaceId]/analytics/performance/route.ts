@@ -86,14 +86,14 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     // Never fatal. The lifetime numbers above are the page's primary content
     // and predate this by months; a snapshot query that fails should cost the
     // one chart, not the whole page.
-    // Platform-reported daily impressions first (LinkedIn profiles), so the
+    // Platform-reported daily figures first (see platform-daily.ts), so the
     // snapshot estimate below can leave those accounts out rather than count
     // them twice. Also never fatal: a failure here only drops the accounts
     // back to the estimate.
     const days = utcDays(from, to);
     let platformDaily: Awaited<ReturnType<typeof loadPlatformDaily>> = {
       series: [],
-      exactAccountIds: new Set(),
+      exactFrom: new Map(),
     };
     try {
       platformDaily = await loadPlatformDaily(
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
         workspaceId,
         { from, to },
         { platform, accountId },
-        { exactReachAccountIds: platformDaily.exactAccountIds },
+        { exactReachFrom: platformDaily.exactFrom },
       );
     } catch (seriesError) {
       // error-reporting: log-only — a degraded chart on an otherwise complete

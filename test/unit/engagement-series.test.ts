@@ -164,7 +164,7 @@ describe('buildEngagementSeries estimatedReach', () => {
       snap({ postId: 'ig', accountId: 'insta', platform: 'instagram', reachBasis: 'views', date: '2026-08-10', impressions: 50 }),
       snap({ postId: 'ig', accountId: 'insta', platform: 'instagram', reachBasis: 'views', date: '2026-08-11', impressions: 70 }),
     ];
-    const series = await buildEngagementSeries('ws1', window, {}, { exactReachAccountIds: new Set(['profile']) });
+    const series = await buildEngagementSeries('ws1', window, {}, { exactReachFrom: new Map([['profile', '2026-08-01']]) });
     // Only Instagram's 20 is estimated; LinkedIn's 80 is LinkedIn's to report.
     expect(day(series, '2026-08-11').estimatedReach).toBe(20);
     expect(day(series, '2026-08-11').estimatedSpanDays).toBe(1);
@@ -177,7 +177,18 @@ describe('buildEngagementSeries estimatedReach', () => {
       snap({ accountId: 'profile', date: '2026-08-10', impressions: 100 }),
       snap({ accountId: 'profile', date: '2026-08-11', impressions: 180 }),
     ];
-    const series = await buildEngagementSeries('ws1', window, {}, { exactReachAccountIds: new Set(['profile']) });
+    const series = await buildEngagementSeries('ws1', window, {}, { exactReachFrom: new Map([['profile', '2026-08-01']]) });
     expect(day(series, '2026-08-11').estimatedReach).toBeNull();
+  });
+
+  it('still estimates the days before a platform can reach back to', async () => {
+    rows = [
+      snap({ accountId: 'pins', date: '2026-08-10', impressions: 100 }),
+      snap({ accountId: 'pins', date: '2026-08-11', impressions: 130 }),
+      snap({ accountId: 'pins', date: '2026-08-12', impressions: 150 }),
+    ];
+    const series = await buildEngagementSeries('ws1', window, {}, { exactReachFrom: new Map([['pins', '2026-08-12']]) });
+    expect(day(series, '2026-08-11').estimatedReach).toBe(30);
+    expect(day(series, '2026-08-12').estimatedReach).toBeNull();
   });
 });

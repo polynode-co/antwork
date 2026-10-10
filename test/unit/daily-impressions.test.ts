@@ -32,11 +32,12 @@ describe('buildDailyImpressions', () => {
     const out = buildDailyImpressions({
       days,
       engagementSeries: [],
-      platformDaily: [linkedin],
+      platformDaily: [{ platform: 'linkedin', series: linkedin }],
       publishedAt: ['2026-10-04T09:00:00Z'],
     });
     expect(out.map((d) => d.impressions)).toEqual([556, 378, 114]);
     expect(out.map((d) => d.source)).toEqual(['platform', 'platform', 'platform']);
+    expect(out[0].platforms).toEqual(['linkedin']);
     expect(out.map((d) => d.published)).toEqual([1, 0, 0]);
   });
 
@@ -44,10 +45,10 @@ describe('buildDailyImpressions', () => {
     const out = buildDailyImpressions({
       days,
       engagementSeries: [eday('2026-10-05', { estimatedReach: 40, estimatedSpanDays: 3 })],
-      platformDaily: [new Map([['2026-10-05', 100]])],
+      platformDaily: [{ platform: 'facebook', series: new Map([['2026-10-05', 100]]) }],
       publishedAt: [],
     });
-    expect(out[1]).toMatchObject({ impressions: 140, source: 'mixed', spanDays: 3 });
+    expect(out[1]).toMatchObject({ impressions: 140, source: 'mixed', spanDays: 3, platforms: ['facebook'] });
   });
 
   it('leaves an unmeasured day null, never zero', () => {
@@ -59,7 +60,7 @@ describe('buildDailyImpressions', () => {
     const out = buildDailyImpressions({
       days,
       engagementSeries: [],
-      platformDaily: [new Map([['2026-10-04', 0]])],
+      platformDaily: [{ platform: 'pinterest', series: new Map([['2026-10-04', 0]]) }],
       publishedAt: [],
     });
     expect(out[0]).toMatchObject({ impressions: 0, source: 'platform' });

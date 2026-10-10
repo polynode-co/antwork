@@ -11,9 +11,10 @@ import type { EngagementDay } from './engagement-series';
  *
  * Two sources, and each day says which it came from:
  *
- *  - **platform** — LinkedIn personal profiles, from LinkedIn's own daily
- *    figure (`fetchLinkedInMemberDailyImpressions`). Exact, every day, every
- *    post the member made, Antwork or not. This is the number LinkedIn shows.
+ *  - **platform** — the platform's own daily account figure, for LinkedIn
+ *    (profiles and pages), Facebook Pages, Instagram (reach) and Pinterest
+ *    (`platform-daily.ts`). Every post the account made, Antwork or not; the
+ *    number each platform's own insights shows.
  *  - **estimated** — everything else, from the per-post snapshot series: the
  *    rise in a post's cumulative count between two readings. Older posts are
  *    read every few days, so one reading can carry several days
@@ -28,6 +29,8 @@ export interface ImpressionsDay {
   impressions: number | null;
   /** Where the number came from. Null when nothing was measured. */
   source: 'platform' | 'estimated' | 'mixed' | null;
+  /** Platforms whose own daily figure is in `impressions`, e.g. ['linkedin']. */
+  platforms: string[];
   /** Days the widest estimated reading covers; 1 or 0 for a clean day. */
   spanDays: number;
   /** Posts published this UTC day, in the analytics window's cohort. */
@@ -39,7 +42,7 @@ export function buildDailyImpressions(input: {
   days: string[];
   /** Empty when the snapshot read failed; the platform figures still plot. */
   engagementSeries: EngagementDay[];
-  platformDaily: Array<Map<string, number>>;
+  platformDaily: Array<{ platform: string; series: Map<string, number> }>;
   publishedAt: Array<string | null>;
 }): ImpressionsDay[] {
   const published = new Map<string, number>();
@@ -53,9 +56,12 @@ export function buildDailyImpressions(input: {
 
   return input.days.map((date) => {
     let platform: number | null = null;
-    for (const series of input.platformDaily) {
-      const value = series.get(date);
-      if (typeof value === 'number') platform = (platform ?? 0) + value;
+    const platforms = new Set<string>();
+    for (const source of input.platformDaily) {
+      const value = source.series.get(date);
+      if (typeof value !== 'number') continue;
+      platform = (platform ?? 0) + value;
+      platforms.add(source.platform);
     }
     const day = byDate.get(date);
     const estimated = day?.estimatedReach ?? null;
@@ -75,6 +81,7 @@ export function buildDailyImpressions(input: {
       date,
       impressions,
       source,
+      platforms: [...platforms].sort(),
       spanDays: estimated !== null ? (day?.estimatedSpanDays ?? 1) : 0,
       published: published.get(date) ?? 0,
     };

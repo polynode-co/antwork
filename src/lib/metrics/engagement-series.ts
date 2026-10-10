@@ -67,8 +67,9 @@ export interface EngagementDay {
    */
   degraded: boolean;
   /**
-   * Reach earned this day by posts OUTSIDE `exactReachAccountIds`, summed
-   * across bases. Null when none of them were observed.
+   * Reach earned this day by posts whose account has no platform figure for
+   * the day (see `exactReachFrom`), summed across bases. Null when none of
+   * them were observed.
    *
    * The "Impressions by day" chart's estimate, for accounts whose platform has
    * no daily figure of its own. Summed across bases like the KPI row's total,
@@ -122,9 +123,12 @@ export async function buildEngagementSeries(
   workspaceId: string,
   window: { from: Date; to: Date },
   filters: { platform?: string; accountId?: string } = {},
-  options: { exactReachAccountIds?: ReadonlySet<string> } = {}
+  options: {
+    /** Account → first day its platform reports its own daily figure. */
+    exactReachFrom?: ReadonlyMap<string, string>;
+  } = {}
 ): Promise<EngagementDay[]> {
-  const exact = options.exactReachAccountIds ?? new Set<string>();
+  const exactFrom = options.exactReachFrom ?? new Map<string, string>();
   const db = getAdminDb();
 
   const fromKey = dayKey(window.from);
@@ -242,7 +246,8 @@ export async function buildEngagementSeries(
       }
       if (reach !== null) {
         acc.reachByBasis.set(basis, (acc.reachByBasis.get(basis) ?? 0) + reach);
-        if (!today.accountId || !exact.has(today.accountId)) {
+        const coveredFrom = today.accountId ? exactFrom.get(today.accountId) : undefined;
+        if (coveredFrom === undefined || today.date! < coveredFrom) {
           acc.estimatedReach = (acc.estimatedReach ?? 0) + reach;
           acc.estimatedSpanDays = Math.max(acc.estimatedSpanDays, span);
         }

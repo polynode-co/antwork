@@ -2984,17 +2984,18 @@
       "compare": "vs the preceding window"
     },
     "daily": {
-      "title": "Impressions by day",
-      "subtitle": "Impressions earned each day, in UTC. LinkedIn profiles use LinkedIn's own daily figures.",
+      "title": "Views by day",
+      "subtitle": "Views earned each day, in UTC, from each platform's own daily figures where it has one: LinkedIn, Facebook, Instagram (reach) and Pinterest.",
       "published": "Published",
       "estimated": "Estimated",
-      "tooltip": "{impressions} impressions",
+      "tooltip": "{impressions} views",
       "notMeasured": "Not measured",
-      "sourcePlatform": "From LinkedIn",
+      "sourcePlatform": "From {platforms}",
       "sourceEstimated": "Estimated from post readings",
-      "sourceMixed": "LinkedIn plus estimated",
+      "sourceMixed": "{platforms} plus estimated",
       "sourceSpanned": "Estimated; one reading covering {days} days",
-      "publishedThatDay": "{posts, plural, =1 {1 post} other {# posts}} published"
+      "publishedThatDay": "{posts, plural, =1 {1 post} other {# posts}} published",
+      "instagramReach": "Instagram (reach)"
     },
     "donut": {
       "title": "Engagement by platform",
