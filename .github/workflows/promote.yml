@@ -2,7 +2,9 @@ name: promote
 
 # Promotes dev to main (production) by fast-forward, the only supported way to release.
 #
-# Release rhythm: this runs on its own on a schedule (below).
+# Release rhythm: a scheduled job dispatches this regularly
+# (in the infrastructure repository). It is not a
+# GitHub `schedule:` because GitHub may delay or drop scheduled runs
 # A hotfix doesn't wait: merge it to dev, then run this by hand
 # (Actions -> promote, type "promote"). That ships everything else on dev with it, so hold
 # a risky PR unmerged until it's ready to go out.
@@ -20,11 +22,6 @@ name: promote
 # only match the main branch.
 
 on:
-  schedule:
-    # Cron is UTC and Madrid shifts between UTC+1 and UTC+2, so both hours are listed and the
-    # gate below keeps only one of them a day.
-    - cron: '0 0 * * *'
-    - cron: '0 0 * * *'
   workflow_dispatch:
     inputs:
       confirm:
@@ -45,29 +42,16 @@ jobs:
 
     steps:
       - name: Check the confirmation
-        if: github.event_name == 'workflow_dispatch' && inputs.confirm != 'promote'
+        if: inputs.confirm != 'promote'
         run: |
           echo "::error::Type 'promote' to confirm. This deploys dev to production."
           exit 1
 
-      - name: Keep only one run a day
-        if: github.event_name == 'schedule'
-        run: |
-          # Keep the listed hour that matches the schedule.
-          OFFSET=$(TZ=Europe/Madrid date +%z | cut -c2-3)
-          WANT="0 0 * * *"
-          if [ "${{ github.event.schedule }}" != "$WANT" ]; then
-            echo "::notice::Not the release hour on this schedule; skipping."
-            echo "SKIP=true" >> "$GITHUB_ENV"
-          fi
-
       - uses: actions/checkout@v7
-        if: env.SKIP != 'true'
         with:
           fetch-depth: 0 # real history, to test ancestry
 
       - name: Verify main can fast-forward to dev
-        if: env.SKIP != 'true'
         run: |
           git fetch origin dev main
           DEV=$(git rev-parse origin/dev)
@@ -103,7 +87,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fast-forward main
-        if: env.SKIP != 'true' && env.ALREADY_LEVEL == 'false'
+        if: env.ALREADY_LEVEL == 'false'
         run: |
           # A plain push is fast-forward only; git rejects anything else. Never --force: it would
           # rewrite production history.
@@ -111,7 +95,7 @@ jobs:
           echo "::notice::main is now at $(git rev-parse origin/dev). The prd Cloud Build triggers fire on this push."
 
       - name: Record the release
-        if: env.SKIP != 'true' && env.ALREADY_LEVEL == 'false'
+        if: env.ALREADY_LEVEL == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
