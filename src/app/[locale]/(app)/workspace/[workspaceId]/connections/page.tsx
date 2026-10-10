@@ -294,7 +294,8 @@ export default function ConnectionsPage() {
   /**
    * The consent page's first-account step started this connect, and every
    * OAuth callback lands here. Send the success back to the step, which says
-   * what to ask the AI next; an error stays here, where SocialsTab explains it.
+   * what to ask the AI next, and a cancelled checkout back to its list; any
+   * other error stays here, where SocialsTab explains it.
    *
    * `searchParams` still holds `success` on this render even after SocialsTab,
    * a child whose effect ran first, has stripped it from the address bar. The
@@ -302,11 +303,21 @@ export default function ConnectionsPage() {
    */
   const [setupClient] = useState(() => readFirstAccountSetup())
   const successParam = searchParams.get('success')
+  const errorParam = searchParams.get('error')
   useEffect(() => {
     if (!setupClient) return
     const platform = connectedPlatformFromSuccess(successParam)
-    if (platform) router.replace(firstAccountPath(setupClient, platform))
-  }, [setupClient, successParam, router])
+    if (platform) {
+      router.replace(firstAccountPath(setupClient, platform))
+      return
+    }
+    // A third account reaches Stripe from the step, and a Cancel there lands
+    // here. Nothing went wrong, so it goes back to the list it came from;
+    // SocialsTab, a child, has already counted the abandoned checkout.
+    if (errorParam === 'account_billing_cancelled') {
+      router.replace(firstAccountPath(setupClient, undefined, 'checkout_cancelled'))
+    }
+  }, [setupClient, successParam, errorParam, router])
 
   // A new account answers three questions before it sees this page — see
   // `OnboardingQuestionnaire`. The questionnaire owns the stamp; this page only

@@ -101,6 +101,7 @@ function FirstAccountStep() {
 
   const client = parseSetupClient(searchParams.get('client')) ?? 'Claude'
   const connected = parseConnectIntent(searchParams.get('connected'))
+  const checkoutCancelled = !connected && searchParams.get('notice') === 'checkout_cancelled'
   const clientMeta = matchMcpClient(client)
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [copied, setCopied] = useState(false)
@@ -292,6 +293,16 @@ function FirstAccountStep() {
                       : t('pick.body', { client, free: allowance })}</p>
                 </div>
               </div>
+              {checkoutCancelled && (
+                <div className="px-5 sm:px-9 pb-4">
+                  <p
+                    role="status"
+                    className="px-3.5 py-2.5 bg-band border border-rule-strong rounded-[4px] text-[12.5px] leading-[1.5] text-ink-soft"
+                  >
+                    {t('pick.checkoutCancelled')}
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 px-5 sm:px-9 pb-6">
                 {PLATFORMS.map(({ id, logo }) => {
                   const lead = id === 'instagram'

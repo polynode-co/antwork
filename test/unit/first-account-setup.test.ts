@@ -40,6 +40,9 @@ describe('first-account setup', () => {
     expect(firstAccountPath('Claude Code', 'instagram')).toBe(
       '/setup/first-account?client=Claude+Code&connected=instagram'
     )
+    expect(firstAccountPath('Claude', undefined, 'checkout_cancelled')).toBe(
+      '/setup/first-account?client=Claude&notice=checkout_cancelled'
+    )
   })
 
   it('remembers the client for this tab until it goes stale or is cleared', () => {

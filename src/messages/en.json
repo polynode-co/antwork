@@ -8916,7 +8916,8 @@
       "bodyIncluded": "Connect one account now, so the first thing you ask {client} works.",
       "later": "You can add more any time in Connections.",
       "skip": "Skip for now",
-      "tip": "Each platform opens its own sign-in, then brings you back here."
+      "tip": "Each platform opens its own sign-in, then brings you back here.",
+      "checkoutCancelled": "Checkout cancelled, so that account wasn't added and nothing was charged. Pick another, or come back to it later."
     },
     "connected": {
       "meta": "{platform} · connected",

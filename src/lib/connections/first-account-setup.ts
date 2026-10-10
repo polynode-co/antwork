@@ -46,9 +46,17 @@ export function parseSetupClient(value: string | null | undefined): string | nul
   return /^[\p{L}\p{N} ._()'-]+$/u.test(name) ? name : null
 }
 
-export function firstAccountPath(client: string, connected?: string): string {
+/** What the step says on arrival; only a cancelled checkout so far. */
+export type FirstAccountNotice = 'checkout_cancelled'
+
+export function firstAccountPath(
+  client: string,
+  connected?: string,
+  notice?: FirstAccountNotice
+): string {
   const params = new URLSearchParams({ client })
   if (connected) params.set('connected', connected)
+  if (notice) params.set('notice', notice)
   return `${FIRST_ACCOUNT_PATH}?${params.toString()}`
 }
 

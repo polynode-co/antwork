@@ -8916,7 +8916,8 @@
       "bodyIncluded": "Conecta una cuenta ahora para que lo primero que le pidas a {client} funcione.",
       "later": "Puedes añadir más cuando quieras en Conexiones.",
       "skip": "Ahora no",
-      "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí."
+      "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí.",
+      "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde."
     },
     "connected": {
       "meta": "{platform} · conectada",
