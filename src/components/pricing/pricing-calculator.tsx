@@ -134,10 +134,13 @@ export function PricingCalculator({ labels }: { labels: PricingCalculatorLabels 
   const isFree = total === 0;
   const clamp = (n: number) => Math.min(SELF_SERVE_ACCOUNT_CEILING, Math.max(1, n));
 
+  // `ph-no-rageclick`: tapping a stepper five times fast is how you get from 2
+  // to 7 accounts, not frustration. Six rage clicks on 2026-10-09 were these
+  // two buttons and nothing else.
   const stepBtn = (primary: boolean) =>
     raisedClass(
       primary ? 'primary' : 'neutral',
-      'w-[52px] h-[52px] shrink-0 justify-center rounded-[4px] p-0 disabled:opacity-40 disabled:pointer-events-none'
+      'ph-no-rageclick w-[52px] h-[52px] shrink-0 justify-center rounded-[4px] p-0 disabled:opacity-40 disabled:pointer-events-none'
     );
 
   return (

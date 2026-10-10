@@ -23,6 +23,21 @@ const INJECTED_SCRIPT_PROPERTY = new RegExp(
 )
 
 /**
+ * Globals only injected scripts reference. Same rule as the property list
+ * above: add a name only after confirming it appears nowhere in `src/` or our
+ * dependencies, and the same test walks `src/` for every entry.
+ */
+export const INJECTED_SCRIPT_GLOBALS = ['EmptyRanges'] as const
+
+/**
+ * One of those names as an engine's ReferenceError: WebKit's `Can't find
+ * variable: X` and Chromium's `X is not defined`.
+ */
+const INJECTED_SCRIPT_GLOBAL = new RegExp(
+  `^(?:Can't find variable: (?:${INJECTED_SCRIPT_GLOBALS.join('|')})$|(?:${INJECTED_SCRIPT_GLOBALS.join('|')}) is not defined$)`
+)
+
+/**
  * The `before_send` hook, shared by every `posthog.init` in the app.
  *
  * Two inits exist: the normal one in `posthog-provider.tsx`, and a minimal
@@ -223,6 +238,21 @@ export function createBeforeSend(appEnv: string) {
           !(e?.stacktrace?.frames ?? []).some((f) => (f?.filename ?? '').includes('/_next/'))
       )
       if (isInjectedScriptTypeError) return null
+
+      // Drop the uncaught ReferenceError for a global that only an injected
+      // script uses. `EmptyRanges` arrived five times in the same millisecond
+      // from one iOS Safari 26.6 visitor on /workspace/new (2026-10-09), with
+      // no frames at all, and the name is in neither our source nor
+      // node_modules. Same three gates as the TypeError above: an explicit
+      // name list, uncaught only, and no frame from our bundle.
+      const isInjectedScriptReferenceError = list.some(
+        (e) =>
+          e?.type === 'ReferenceError' &&
+          e?.mechanism?.handled !== true &&
+          INJECTED_SCRIPT_GLOBAL.test(e?.value ?? '') &&
+          !(e?.stacktrace?.frames ?? []).some((f) => (f?.filename ?? '').includes('/_next/'))
+      )
+      if (isInjectedScriptReferenceError) return null
     }
 
     // Tag automated traffic, do NOT drop it. See automation-detection.ts for

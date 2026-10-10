@@ -180,7 +180,9 @@ export function AntyRunner() {
           act()
         }
       }}
-      className="group relative h-[60px] md:h-[72px] border-b-[1.5px] border-ink cursor-pointer select-none outline-none touch-manipulation"
+      // `ph-no-rageclick`: the game is played by tapping fast, so PostHog
+      // filed rounds of it as rage clicks (3 on 2026-10-09).
+      className="ph-no-rageclick group relative h-[60px] md:h-[72px] border-b-[1.5px] border-ink cursor-pointer select-none outline-none touch-manipulation"
     >
       <div ref={antyRef} className="absolute bottom-0 left-10 md:left-[120px] will-change-transform">
         <Anty

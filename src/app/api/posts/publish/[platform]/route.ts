@@ -19,6 +19,7 @@ import {
   wasRecognised,
   isPreflightRejection,
   googleQuotaKind,
+  isTikTokUnauditedClient,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -579,9 +580,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         (errMsgLower.includes('media') && (errMsgLower.includes('too small') || errMsgLower.includes('invalid format')));
       const isTikTokRateLimit = platform === 'tiktok' &&
         (errMsgLower.includes('spam_risk') || errMsgLower.includes('too_many_posts') || errMsgLower.includes('too many posts'));
+      // A 403 TikTok gives an unaudited client, not about the user's token. Without the
+      // exclusion it reads as `token_invalid` and tells them to reconnect.
+      const isTikTokUnaudited = platform === 'tiktok' && isTikTokUnauditedClient(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && quotaKind === null;
+        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && quotaKind === null;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it

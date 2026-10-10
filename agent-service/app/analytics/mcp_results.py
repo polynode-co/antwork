@@ -105,14 +105,16 @@ _EXPECTED_CODES = frozenset(
 # an iframe-internal tool called from chat
 # (`upload_media_inline`), a signed-in-elsewhere user (`get_connection_urls`),
 # and two tools telling the model which argument to pass next
-# (`get_post_context`, and the since-removed `refresh_post_metrics`). Do NOT add a pattern here
+# (`get_post_context`, and the since-removed `refresh_post_metrics`), and
+# `get_post_context` asked for a platform the workspace has no account on
+# (2026-10-09). Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
     r"(not found|is required|no fields to update|invalid |must be|"
     r"do not have permission|cannot be empty|access denied|"
     r"did not send|cannot be called|\bneeds an? |provide at least|"
-    r"no antwork account found)",
+    r"no antwork account found|no active \w+ account)",
     re.IGNORECASE,
 )
 

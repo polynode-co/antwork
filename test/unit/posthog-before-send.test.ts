@@ -3,7 +3,7 @@ import path from 'path'
 
 import type { CaptureResult } from 'posthog-js'
 
-import { createBeforeSend, INJECTED_SCRIPT_PROPERTIES } from '@/lib/posthog-before-send'
+import { createBeforeSend, INJECTED_SCRIPT_GLOBALS, INJECTED_SCRIPT_PROPERTIES } from '@/lib/posthog-before-send'
 import { detectAutomation } from '@/lib/automation-detection'
 import { detectInternalVisitor } from '@/lib/internal-visitor'
 
@@ -289,6 +289,52 @@ describe('createBeforeSend', () => {
     expect(result).not.toBeNull()
   })
 
+  it('drops the frameless injected ReferenceError (WebKit wording)', () => {
+    const result = beforeSend(
+      exception([
+        {
+          type: 'ReferenceError',
+          value: "Can't find variable: EmptyRanges",
+          mechanism: { handled: false },
+          stacktrace: { frames: [] },
+        },
+      ])
+    )
+    expect(result).toBeNull()
+  })
+
+  it('drops it on the Chromium wording too', () => {
+    const result = beforeSend(
+      exception([
+        { type: 'ReferenceError', value: 'EmptyRanges is not defined', mechanism: { handled: false } },
+      ])
+    )
+    expect(result).toBeNull()
+  })
+
+  it('keeps an injected-global ReferenceError that has a frame in our bundle', () => {
+    const result = beforeSend(
+      exception([
+        {
+          type: 'ReferenceError',
+          value: "Can't find variable: EmptyRanges",
+          mechanism: { handled: false },
+          stacktrace: { frames: [{ filename: 'https://antwork.io/_next/static/chunks/app.js' }] },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
+  it('keeps a ReferenceError for any other global', () => {
+    const result = beforeSend(
+      exception([
+        { type: 'ReferenceError', value: "Can't find variable: EmptyRangesX", mechanism: { handled: false } },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
   it('lists only names that appear nowhere else in src/', () => {
     // The whole justification for dropping these is that no code of ours reads
     // them. Walk src/ so adding one we do use fails here, not silently in prd.
@@ -302,7 +348,9 @@ describe('createBeforeSend', () => {
     const offenders = walk(root).filter(
       (file) =>
         file !== self &&
-        INJECTED_SCRIPT_PROPERTIES.some((name) => fs.readFileSync(file, 'utf8').includes(name))
+        [...INJECTED_SCRIPT_PROPERTIES, ...INJECTED_SCRIPT_GLOBALS].some((name) =>
+          fs.readFileSync(file, 'utf8').includes(name)
+        )
     )
     expect(offenders).toEqual([])
   })

@@ -358,6 +358,8 @@ class TestFailureClass:
             "`get_post_context` needs a `platform`. This workspace has 2 active "
             "account(s) across: linkedin, x.",
             "Provide at least one post_id: a post ID string or a list of post ID strings.",
+            # get_post_context — a platform with no connected account (2026-10-09).
+            "No active instagram account in this workspace.",
         ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": message})

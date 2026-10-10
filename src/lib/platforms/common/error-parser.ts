@@ -117,6 +117,19 @@ export function googleQuotaKind(errorMessage: string): GoogleQuotaKind | null {
 /**
  * Parse error and generate actionable advice based on platform and error type
  */
+/**
+ * TikTok refusing a public Direct Post from the app:
+ * `unaudited_client_can_only_post_to_private_accounts`, HTTP 403.
+ *
+ * The 403 used to land in the auth branch, so the user was told to reconnect
+ * a healthy account, even on a post whose creator_info had offered
+ * PUBLIC_TO_EVERYONE. Reconnecting changes nothing: the refusal is about the
+ * app, not their token.
+ */
+export function isTikTokUnauditedClient(message: string): boolean {
+  return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
+}
+
 export function parsePlatformError(
   error: unknown,
   platform: string,
@@ -157,6 +170,10 @@ export function parsePlatformError(
   }
   else if (quotaKind === 'rate') {
     actionableAdvice = `${platform} is briefly limiting how fast we can send requests. This usually clears within a minute and the post will be retried automatically.`;
+  }
+  // Before the 403 auth branch, for the reason on `isTikTokUnauditedClient`.
+  else if (platform === 'tiktok' && isTikTokUnauditedClient(errorMessage)) {
+    actionableAdvice = 'TikTok only lets Antwork post to private TikTok accounts for now. Your connection is fine. Make the account private in TikTok, or post this video directly on TikTok.';
   }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
