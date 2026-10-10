@@ -1104,6 +1104,52 @@ export function ComposeCanvas({
     [uploadAndAttach]
   )
 
+  // Phone: grow the textarea so whatever sits under it (media, counters)
+  // ends exactly on top of the fixed bottom bar. A fixed CSS height could not
+  // be right both with and without the AI hint row above the editor. The value
+  // goes into a CSS variable because the textarea's own inline min-height is
+  // rewritten by its autosize on every render.
+  const editorCardRef = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const card = editorCardRef.current
+    if (!card || !isMobileDevice || mode !== 'compose') return
+    const fit = () => {
+      const ta = card.querySelector('textarea')
+      const bar = document.querySelector('[data-mobile-compose-bar]')
+      if (!ta || !bar) return
+      const scroller = card.closest('.overflow-y-auto') as HTMLElement | null
+      const scrollTop = scroller?.scrollTop ?? 0
+      const taTop = ta.getBoundingClientRect().top + scrollTop
+      const below = card.getBoundingClientRect().bottom - ta.getBoundingClientRect().bottom
+      const target = Math.floor(bar.getBoundingClientRect().top - taTop - below)
+      card.style.setProperty('--compose-editor-min', `${Math.max(140, target)}px`)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(card)
+    // The column too: the AI hint row above the card comes and goes without
+    // resizing the card, only moving it, and a moved card needs a refit.
+    if (card.parentElement) ro.observe(card.parentElement)
+    // And the scroll area: the page header settling (web fonts) moves the
+    // card down without resizing it or its column.
+    const scrollArea = card.closest('.overflow-y-auto')
+    if (scrollArea) ro.observe(scrollArea)
+    const bar = document.querySelector('[data-mobile-compose-bar]')
+    if (bar) ro.observe(bar)
+    let raf = 0
+    const fitSoon = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(fit)
+    }
+    void document.fonts?.ready.then(fitSoon)
+    window.addEventListener('resize', fitSoon)
+    return () => {
+      ro.disconnect()
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', fitSoon)
+    }
+  }, [isMobileDevice, mode])
+
   const mobileBlocked = React.useMemo(
     // Nothing written yet is not "blocked": every platform rejects an empty
     // post, and a red alert over a blank editor read as an error before the
@@ -1298,7 +1344,7 @@ export function ComposeCanvas({
           The cap is px, not `max-w-7xl`: this app sets `html { font-size: 14px }`,
           so every rem utility renders at 7/8 of its name and `max-w-7xl` was
           really 1120px, not 1280. */}
-      <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-44")}>
+      <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-24")}>
         <div className="flex flex-col px-0 gap-4 min-w-0">
           {/* The title and Save draft moved to the page topbar, which spans both
               columns. On a phone the rail is gone, so schedule, publish and
@@ -1332,16 +1378,16 @@ export function ComposeCanvas({
               as in "Compose — mobile flow"; a framed card inside the page's
               gutter left a band of empty page under it. */}
           <Card
+            ref={editorCardRef}
             className={cn(
               raisedCardClass('bg-paper rounded-[4px] overflow-hidden'),
               mode === 'compose' &&
                 // Hover/active variants too: a tap fires them on touch screens and
                 // they outrank the plain `shadow-none`, which left the desktop
-                // lift line under an edge-to-edge editor. The min-height leaves
-                // room for the AI hint row, and the column's `pb-44` clears the
-                // fixed bar (Preview + buttons), so Add media and the counters
-                // are never stuck under it on a short phone.
-                'max-md:-mx-4 max-md:-mt-3 max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:hover:shadow-none max-md:active:shadow-none max-md:hover:translate-y-0 max-md:active:translate-y-0 max-md:[&_textarea]:!min-h-[calc(100dvh-470px)]'
+                // lift line under an edge-to-edge editor. The textarea's
+                // min-height is measured (useFillToBar below) so media and the
+                // counters always sit directly on the bottom bar.
+                'max-md:-mx-4 max-md:-mt-3 max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:hover:shadow-none max-md:active:shadow-none max-md:hover:translate-y-0 max-md:active:translate-y-0 max-md:[&_textarea]:!min-h-[var(--compose-editor-min,140px)]'
             )}
           >
             <CardContent className="p-0 flex flex-col min-w-0">

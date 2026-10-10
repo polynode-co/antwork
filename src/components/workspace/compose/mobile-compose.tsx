@@ -113,7 +113,7 @@ export function MobileComposeBar({
         : t('post')
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
+    <div data-mobile-compose-bar className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
       {blocked.length > 0 && sendable.length > 0 && (
         <span className="font-sans text-[12px] text-ink-muted">{t('partialNote', { count: blocked.length })}</span>
       )}
