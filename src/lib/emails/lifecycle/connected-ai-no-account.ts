@@ -8,7 +8,8 @@ const CLIENT = "{{ person.properties.mcp_client_name | default: 'Your AI' }}"
 const LEAD = `${CLIENT} is connected to Antwork, but your workspace has no social account, so it has nowhere to post. Pick one:`
 const LABEL = 'Connect a social account'
 const PROMPT_LABEL = 'Then paste this into your AI'
-const PROMPTS = ['Draft a LinkedIn post about what I shipped this week.']
+// No platform here: they have not connected one yet, and the list above offers eight.
+const PROMPTS = ['Draft my next post in my voice from my recent posts, about what I am working on this week.']
 const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
 const PREHEADER = 'One click on a platform below and your AI can post to it.'
 

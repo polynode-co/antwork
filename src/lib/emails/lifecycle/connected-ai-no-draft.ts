@@ -1,16 +1,27 @@
 import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { promptSection, promptSectionText } from './blocks'
-import { LIQUID_FIRST_NAME, lifecycleHtml } from './shell'
+import { LIQUID_FIRST_NAME, lifecycleHtml, liquidPlatformName } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CLIENT = "{{ person.properties.mcp_client_name | default: 'your AI' }}"
 const LEAD = `Your account is connected to ${CLIENT}. Paste any of these into it and see what you get:`
 const PROMPT_LABEL = 'Paste into your AI'
+/**
+ * The platform they last connected, or "social" for someone with no
+ * `last_connected_platform` yet ("my last 10 social posts" still reads). It
+ * for Instagram.
+ *
+ * `promptSection` escapes its prompts, which would turn the Liquid's quotes
+ * into entities, so the prompts carry a plain slot and the Liquid goes in after.
+ */
+const SLOT = 'PLATFORMNAMESLOT'
+const PLATFORM = liquidPlatformName('person.properties.last_connected_platform', 'social')
+const fill = (rendered: string) => rendered.split(SLOT).join(PLATFORM)
 /** Each works on a fresh workspace with one account and no history in Antwork. */
 const PROMPTS = [
-  'Look at my last 10 posts and tell me which one performed best and why.',
-  'Draft a LinkedIn post about what I shipped this week.',
-  'Plan three posts for next week and show me the drafts before scheduling anything.',
+  `Look at my last 10 ${SLOT} posts and tell me which one performed best and why.`,
+  `Draft my next ${SLOT} post in my voice from my recent posts, about what I am working on this week.`,
+  `Plan three ${SLOT} posts for next week and show me the drafts before scheduling anything.`,
 ]
 const NOTE = 'Nothing is published until you say so.'
 const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
@@ -40,7 +51,7 @@ export const connectedAiNoDraft: LifecycleEmail = {
     [
       emailText(`Hi ${LIQUID_FIRST_NAME},`),
       emailText(LEAD),
-      promptSection(PROMPT_LABEL, PROMPTS),
+      fill(promptSection(PROMPT_LABEL, PROMPTS)),
       emailText(NOTE),
       emailText(REPLY, { last: true }),
       emailSignature(),
@@ -52,7 +63,7 @@ export const connectedAiNoDraft: LifecycleEmail = {
     '',
     LEAD,
     '',
-    promptSectionText(PROMPT_LABEL, PROMPTS),
+    fill(promptSectionText(PROMPT_LABEL, PROMPTS)),
     '',
     NOTE,
     '',

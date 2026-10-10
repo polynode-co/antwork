@@ -7659,7 +7659,7 @@
     "firstPrompt": {
       "eyebrow": "Try this first",
       "title": "Paste this into {name}",
-      "prompt": "Connect my LinkedIn to Antwork if it isn't connected yet. Then read my recent LinkedIn posts and draft one new post in the same style about something I'm working on this week. Ask me what that is first, and keep it as a draft.",
+      "prompt": "Connect one of my social accounts to Antwork if none is connected yet. Then read my recent posts on it and draft one new post in the same style about something I'm working on this week. Ask me what that is first, and keep it as a draft.",
       "copy": "Copy prompt",
       "copied": "Copied"
     }
@@ -7705,7 +7705,7 @@
     "authorizedTitle": "Connection live.",
     "authorizedBody": "<name>{client}</name> can now talk to your Antwork workspace. You can close this tab and head back to the app.",
     "firstPromptLabel": "Try this first",
-    "firstPromptExample": "Draft a LinkedIn post about the project I'm working on right now",
+    "firstPromptExample": "Draft a post about the project I'm working on right now",
     "copyPrompt": "Copy prompt",
     "copiedPrompt": "Copied",
     "signInToContinue": "Sign in to continue",

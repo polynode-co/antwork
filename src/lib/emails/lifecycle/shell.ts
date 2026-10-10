@@ -44,17 +44,27 @@ export const LIQUID_UNSUBSCRIBE_URL = '{{ unsubscribe_url }}'
  * subject, sentence, button — which is exactly the kind of repetition that was
  * unmaintainable while it lived in a textarea.
  */
-export const LIQUID_PLATFORM_NAME = [
-  "{{ event.properties.platform",
-  "| replace: 'linkedin', 'LinkedIn'",
-  "| replace: 'tiktok', 'TikTok'",
-  "| replace: 'youtube', 'YouTube'",
-  "| replace: 'instagram', 'Instagram'",
-  "| replace: 'threads', 'Threads'",
-  "| replace: 'facebook', 'Facebook'",
-  "| replace: 'pinterest', 'Pinterest'",
-  "| replace: 'x', 'X' }}",
-].join(' ')
+export const LIQUID_PLATFORM_NAME = liquidPlatformName('event.properties.platform')
+
+/**
+ * The same replace chain over any Liquid expression, with an optional
+ * fallback for a person who has no platform yet. The fallback goes through
+ * the chain too, so it must contain none of the slugs (`x` included).
+ */
+export function liquidPlatformName(expression: string, fallback?: string): string {
+  return [
+    `{{ ${expression}`,
+    ...(fallback ? [`| default: '${fallback}'`] : []),
+    "| replace: 'linkedin', 'LinkedIn'",
+    "| replace: 'tiktok', 'TikTok'",
+    "| replace: 'youtube', 'YouTube'",
+    "| replace: 'instagram', 'Instagram'",
+    "| replace: 'threads', 'Threads'",
+    "| replace: 'facebook', 'Facebook'",
+    "| replace: 'pinterest', 'Pinterest'",
+    "| replace: 'x', 'X' }}",
+  ].join(' ')
+}
 
 /**
  * The recipient's first name, or a fallback in their own language.

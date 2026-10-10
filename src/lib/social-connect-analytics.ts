@@ -176,22 +176,24 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
         ...(ctx.accountCount !== undefined ? { account_count: ctx.accountCount } : {}),
         ...(socialCount !== null ? { social_count_after: socialCount } : {}),
       },
-      socialCount !== null || billableAccounts !== null
-        ? {
-            set: {
-              ...(socialCount !== null ? { social_count: socialCount } : {}),
-              // Keeps the tier current for people who never trigger a
-              // allowance, never see a checkout.
-              ...(billableAccounts !== null
-                ? {
-                    billing_model: 'usage',
-                    billable_accounts: billableAccounts,
-                    is_paying: isPayingForAccounts(billableAccounts, allowance),
-                  }
-                : {}),
-            },
-          }
-        : undefined
+      {
+        set: {
+          // What the activation email names in its prompts ("my last 10
+          // Instagram posts"). The slug; the email's Liquid turns it into a name.
+          last_connected_platform: ctx.platform,
+          ...(socialCount !== null ? { social_count: socialCount } : {}),
+          // Keeps the tier current for people who never trigger a billing event at all:
+          // connect two accounts, stay inside the
+          // allowance, never see a checkout.
+          ...(billableAccounts !== null
+            ? {
+                billing_model: 'usage',
+                billable_accounts: billableAccounts,
+                is_paying: isPayingForAccounts(billableAccounts, allowance),
+              }
+            : {}),
+        },
+      }
     )
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;

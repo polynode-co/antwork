@@ -7659,7 +7659,7 @@
     "firstPrompt": {
       "eyebrow": "Prueba esto primero",
       "title": "Pega esto en {name}",
-      "prompt": "Conecta mi LinkedIn a Antwork si aún no está conectado. Después lee mis últimas publicaciones de LinkedIn y redacta una nueva con el mismo estilo sobre algo en lo que esté trabajando esta semana. Pregúntame primero qué es y déjala como borrador.",
+      "prompt": "Conecta una de mis redes sociales a Antwork si aún no hay ninguna conectada. Después lee mis últimas publicaciones en ella y redacta una nueva con el mismo estilo sobre algo en lo que esté trabajando esta semana. Pregúntame primero qué es y déjala como borrador.",
       "copy": "Copiar prompt",
       "copied": "Copiado"
     }
@@ -7705,7 +7705,7 @@
     "authorizedTitle": "Conexión activa.",
     "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
     "firstPromptLabel": "Prueba esto primero",
-    "firstPromptExample": "Redacta una publicación de LinkedIn sobre el proyecto en el que estoy trabajando ahora mismo",
+    "firstPromptExample": "Redacta una publicación sobre el proyecto en el que estoy trabajando ahora mismo",
     "copyPrompt": "Copiar prompt",
     "copiedPrompt": "Copiado",
     "signInToContinue": "Inicia sesión para continuar",
