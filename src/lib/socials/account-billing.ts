@@ -89,11 +89,21 @@ export function parkedAccountBillingFields() {
  * token modules, and must leave `billingState` alone — the slot is still the
  * user's, the posts still reference the doc, and a reconnect must not look like
  * a new provision.
+ *
+ * DISCARDS THE STORED OAUTH TOKENS, as an abandoned checkout does. Nothing reads
+ * a released account's tokens: publish, metrics, token refresh, health checks,
+ * comments and post fetches all skip `isActive: false`. The one exception was
+ * deleting a published post from the platform after disconnecting, which now
+ * fails as "could not delete on the platform". Tokens should not outlive the
+ * connection.
  */
 export function releasedAccountFields() {
   return {
     isActive: false,
     billingState: 'released' as const,
+    accessToken: FieldValue.delete(),
+    refreshToken: FieldValue.delete(),
+    mainAccessToken: FieldValue.delete(),
     updatedAt: Timestamp.now(),
   };
 }

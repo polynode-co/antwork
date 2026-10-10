@@ -69,14 +69,19 @@ describe('giving it back records the truth, and drops the tokens', () => {
     expect(line).toContain("'abandoned'");
   });
 
-  it('abandonedAccountFields is the one that discards the credentials', () => {
-    // The whole reason this branch exists rather than reusing the release
-    // path: holding an unpaid user's platform tokens.
-    const billing = stripComments(read('src/lib/socials/account-billing.ts'));
-    const fn = billing.slice(billing.indexOf('export function abandonedAccountFields'));
-    const body = fn.slice(0, fn.indexOf('\n}'));
-    expect(body).toContain('accessToken');
-  });
+  it.each(['abandonedAccountFields', 'releasedAccountFields'] as const)(
+    '%s discards every stored credential',
+    async (name) => {
+      // Abandoned for the unpaid case; released because a disconnect kept
+      // tokens nothing reads any more.
+      const billing = await import('@/lib/socials/account-billing')
+      const { FieldValue } = await import('firebase-admin/firestore')
+      const fields = billing[name]() as Record<string, unknown>
+      for (const key of ['accessToken', 'refreshToken', 'mainAccessToken']) {
+        expect([key, fields[key]]).toEqual([key, FieldValue.delete()])
+      }
+    },
+  )
 });
 
 describe('both locales ship the new strings', () => {
