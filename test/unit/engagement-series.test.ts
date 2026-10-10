@@ -192,3 +192,41 @@ describe('buildEngagementSeries estimatedReach', () => {
     expect(day(series, '2026-08-12').estimatedReach).toBeNull();
   });
 });
+
+describe('buildEngagementSeries partial and exact engagement', () => {
+  it('does not mark a day partial for counters the platform does not have', async () => {
+    // Pinterest snapshots carry no likes, comments or shares at all.
+    const pin = (over: Row): Row => ({ postId: 'pin', platform: 'pinterest', workspaceId: 'ws1', impressions: 0, saves: 0, ...over });
+    rows = [pin({ date: '2026-08-10', impressions: 10 }), pin({ date: '2026-08-11', impressions: 30 })];
+    const d = day(await run(), '2026-08-11');
+    expect(d.degraded).toBe(false);
+    expect(d.engagement).toBeNull();
+  });
+
+  it('still marks a day partial when a counter failed to read', async () => {
+    rows = [
+      snap({ date: '2026-08-10', likes: 10, comments: 2 }),
+      snap({ date: '2026-08-11', likes: 12, comments: 2, degradedFields: ['comments'] }),
+    ];
+    const d = day(await run(), '2026-08-11');
+    expect(d.degraded).toBe(true);
+    expect(d.estimatedDegraded).toBe(true);
+    expect(d.engagement).toBe(2);
+  });
+
+  it('leaves accounts with a platform engagement figure out of the estimate', async () => {
+    rows = [
+      snap({ postId: 'li', accountId: 'profile', date: '2026-08-10', likes: 1 }),
+      snap({ postId: 'li', accountId: 'profile', date: '2026-08-11', likes: 5, degradedFields: ['comments'] }),
+      snap({ postId: 'ig', accountId: 'insta', platform: 'instagram', date: '2026-08-10', likes: 2 }),
+      snap({ postId: 'ig', accountId: 'insta', platform: 'instagram', date: '2026-08-11', likes: 5 }),
+    ];
+    const series = await buildEngagementSeries('ws1', window, {}, { exactEngagementFrom: new Map([['profile', '2026-08-01']]) });
+    const d = day(series, '2026-08-11');
+    expect(d.engagement).toBe(7);
+    expect(d.estimatedEngagement).toBe(3);
+    expect(d.estimatedPosts).toBe(1);
+    // LinkedIn's failed comment read is LinkedIn's problem to report, not the estimate's.
+    expect(d.estimatedDegraded).toBe(false);
+  });
+});

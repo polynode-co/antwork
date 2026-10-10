@@ -56,6 +56,7 @@ describe('fetchFacebookPageDailyViews', () => {
       ok({
         data: [
           {
+            name: 'page_media_view',
             values: [
               { value: 9, end_time: '2026-10-04T07:00:00+0000' },
               { value: 3, end_time: '2026-10-05T07:00:00+0000' },
@@ -67,7 +68,7 @@ describe('fetchFacebookPageDailyViews', () => {
     );
     const out = await fetchFacebookPageDailyViews(account(), { fromKey: '2026-10-04', toKey: '2026-10-05' });
     const url = String(fetchMock.mock.calls[0][0]);
-    expect(url).toContain('/123/insights?metric=page_media_view&period=day&since=2026-10-03&until=2026-10-07');
+    expect(url).toContain('/123/insights?metric=page_media_view,page_post_engagements&period=day&since=2026-10-03&until=2026-10-07');
     expect([...out.series]).toEqual([
       ['2026-10-04', 3],
       ['2026-10-05', 5],
@@ -78,6 +79,49 @@ describe('fetchFacebookPageDailyViews', () => {
     const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async () => ok({ data: [] }));
     await fetchFacebookPageDailyViews(account(), { fromKey: '2026-01-01', toKey: '2026-06-30' });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('daily engagement from the same reads', () => {
+  it('Facebook: page_post_engagements, by Meta day', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () =>
+      ok({
+        data: [
+          { name: 'page_media_view', values: [{ value: 40, end_time: '2026-10-05T07:00:00+0000' }] },
+          { name: 'page_post_engagements', values: [{ value: 6, end_time: '2026-10-05T07:00:00+0000' }] },
+        ],
+      })
+    );
+    const out = await fetchFacebookPageDailyViews(account(), { fromKey: '2026-10-04', toKey: '2026-10-04' });
+    expect(out.series.get('2026-10-04')).toBe(40);
+    expect(out.engagement?.get('2026-10-04')).toBe(6);
+  });
+
+  it('Pinterest: saves, and only saves', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async () =>
+      ok({ all: { daily_metrics: [{ date: '2026-10-04', metrics: { IMPRESSION: 17, SAVE: 2, ENGAGEMENT: 30 } }] } })
+    );
+    const out = await fetchPinterestDailyImpressions(account(), { fromKey: '2000-01-01', toKey: '2099-01-01' });
+    expect(String(fetchMock.mock.calls[0][0])).toContain('metric_types=IMPRESSION,SAVE');
+    expect(out.engagement?.get('2026-10-04')).toBe(2);
+  });
+
+  it('LinkedIn pages: likes + comments + shares, not LinkedIn’s engagement rate', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () =>
+      ok({
+        elements: [
+          {
+            timeRange: { start: Date.parse('2026-10-04T00:00:00Z') },
+            totalShareStatistics: { impressionCount: 31, likeCount: 4, commentCount: 1, shareCount: 2, clickCount: 9, engagement: 0.5 },
+          },
+        ],
+      })
+    );
+    const out = await fetchLinkedInOrgDailyImpressions(account({ accountType: 'organization' } as Partial<SocialAccount>), {
+      fromKey: '2026-10-04',
+      toKey: '2026-10-04',
+    });
+    expect(out.engagement?.get('2026-10-04')).toBe(7);
   });
 });
 

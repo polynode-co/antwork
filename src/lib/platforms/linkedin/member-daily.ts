@@ -5,7 +5,8 @@ import { MetricsUnavailableError } from '../common/metrics-fetch';
 import { clampFrom, type PlatformDaily } from '../common/daily';
 
 /**
- * Impressions a LinkedIn member earned on each UTC day, across ALL their posts.
+ * Impressions a LinkedIn member earned on each UTC day, across ALL their posts,
+ * plus their reactions + comments + reshares as `engagement`.
  *
  * This is the number LinkedIn's own Content analytics chart plots ("Daily data
  * is recorded in UTC"), and the only source of it: LinkedIn does not serve
@@ -28,6 +29,43 @@ export async function fetchLinkedInMemberDailyImpressions(
     throw new MetricsUnavailableError('linkedin', 401, 'no access token');
   }
 
+  // Engagement is three more series of the same finder. Best-effort: if any
+  // of them is refused, the impressions still stand and the engagement chart
+  // estimates this account instead.
+  const token = account.accessToken;
+  const optional = (type: 'REACTION' | 'COMMENT' | 'RESHARE') =>
+    memberDailySeries(token, type, window).catch((error: unknown) => {
+      // error-reporting: log-only — this account falls back to the estimate
+      console.warn(`LinkedIn member daily ${type} unavailable:`, error);
+      return null;
+    });
+  const [series, ...parts] = await Promise.all([
+    memberDailySeries(token, 'IMPRESSION', window),
+    optional('REACTION'),
+    optional('COMMENT'),
+    optional('RESHARE'),
+  ]);
+
+  let engagement: Map<string, number> | undefined;
+  if (parts.every((part): part is Map<string, number> => part !== null)) {
+    engagement = new Map();
+    for (const part of parts) {
+      for (const [key, count] of part) engagement.set(key, (engagement.get(key) ?? 0) + count);
+    }
+  }
+  return { series, engagement, fromKey: window.fromKey };
+}
+
+/**
+ * One `memberCreatorPostAnalytics` daily series. Reactions, comments and
+ * reshares come back in the same shape as impressions (verified on prd
+ * 2026-10-10).
+ */
+async function memberDailySeries(
+  accessToken: string,
+  queryType: 'IMPRESSION' | 'REACTION' | 'COMMENT' | 'RESHARE',
+  window: { fromKey: string; toKey: string }
+): Promise<Map<string, number>> {
   // `end` is exclusive, so the day after `toKey` makes the window inclusive.
   const end = new Date(`${window.toKey}T00:00:00Z`);
   end.setUTCDate(end.getUTCDate() + 1);
@@ -35,18 +73,18 @@ export async function fetchLinkedInMemberDailyImpressions(
   const part = (d: Date) => `(day:${d.getUTCDate()},month:${d.getUTCMonth() + 1},year:${d.getUTCFullYear()})`;
 
   const url =
-    'https://api.linkedin.com/rest/memberCreatorPostAnalytics?q=me&queryType=IMPRESSION&aggregation=DAILY' +
+    `https://api.linkedin.com/rest/memberCreatorPostAnalytics?q=me&queryType=${queryType}&aggregation=DAILY` +
     `&dateRange=(start:${part(start)},end:${part(end)})`;
 
   const res = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${account.accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
       'X-Restli-Protocol-Version': '2.0.0',
       'LinkedIn-Version': '202601',
     },
   });
   if (!res.ok) {
-    throw new MetricsUnavailableError('linkedin', res.status, 'member daily impressions');
+    throw new MetricsUnavailableError('linkedin', res.status, `member daily ${queryType.toLowerCase()}`);
   }
 
   const data = (await res.json()) as {
@@ -59,11 +97,12 @@ export async function fetchLinkedInMemberDailyImpressions(
     const key = `${s.year}-${String(s.month).padStart(2, '0')}-${String(s.day).padStart(2, '0')}`;
     out.set(key, (out.get(key) ?? 0) + el.count);
   }
-  return { series: out, fromKey: window.fromKey };
+  return out;
 }
 
 /**
- * Impressions a LinkedIn Page's posts earned each UTC day.
+ * Impressions a LinkedIn Page's posts earned each UTC day, and their likes +
+ * comments + shares from the same response.
  *
  * `organizationalEntityShareStatistics` with a DAY time interval, the page-level
  * equivalent of the member `me` finder. The interval may span at most 14 months
@@ -96,16 +135,28 @@ export async function fetchLinkedInOrgDailyImpressions(
   if (!res.ok) throw new MetricsUnavailableError('linkedin', res.status, 'page daily impressions');
 
   const data = (await res.json()) as {
-    elements?: Array<{ timeRange?: { start?: number }; totalShareStatistics?: { impressionCount?: number } }>;
+    elements?: Array<{
+      timeRange?: { start?: number };
+      totalShareStatistics?: {
+        impressionCount?: number;
+        likeCount?: number;
+        commentCount?: number;
+        shareCount?: number;
+      };
+    }>;
   };
   const series = new Map<string, number>();
+  const engagement = new Map<string, number>();
   for (const el of data.elements ?? []) {
     const at = el.timeRange?.start;
-    const count = el.totalShareStatistics?.impressionCount;
-    if (typeof at !== 'number' || typeof count !== 'number') continue;
-    series.set(new Date(at).toISOString().split('T')[0], count);
+    const stats = el.totalShareStatistics;
+    if (typeof at !== 'number' || !stats) continue;
+    const key = new Date(at).toISOString().split('T')[0];
+    if (typeof stats.impressionCount === 'number') series.set(key, stats.impressionCount);
+    // Not LinkedIn's own `engagement`, which is a rate and counts clicks.
+    engagement.set(key, (stats.likeCount ?? 0) + (stats.commentCount ?? 0) + (stats.shareCount ?? 0));
   }
-  return { series, fromKey };
+  return { series, engagement, fromKey };
 }
 
 async function ensureFreshToken(account: SocialAccount): Promise<void> {

@@ -4,7 +4,7 @@
  * a figure for every day of 2026-10-04..09 while ours showed bars only on
  * the three publish days.
  */
-import { buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
+import { buildDailyEngagement, buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
 import type { EngagementDay } from '@/lib/metrics/engagement-series';
 
 const eday = (date: string, over: Partial<EngagementDay> = {}): EngagementDay => ({
@@ -17,6 +17,10 @@ const eday = (date: string, over: Partial<EngagementDay> = {}): EngagementDay =>
   degraded: false,
   estimatedReach: null,
   estimatedSpanDays: 0,
+  estimatedEngagement: null,
+  estimatedEngagementSpanDays: 0,
+  estimatedPosts: 0,
+  estimatedDegraded: false,
   ...over,
 });
 
@@ -81,5 +85,32 @@ describe('utcDays', () => {
   it('is inclusive and bounded', () => {
     expect(utcDays(new Date('2026-10-04T12:00:00Z'), new Date('2026-10-04T13:00:00Z'))).toEqual(['2026-10-04']);
     expect(utcDays(new Date('2000-01-01'), new Date('2030-01-01')).length).toBeLessThanOrEqual(800);
+  });
+});
+
+describe('buildDailyEngagement', () => {
+  const days = utcDays(new Date('2026-10-03T00:00:00Z'), new Date('2026-10-05T23:59:59Z'));
+
+  it('plots the platform figure on days the snapshots never read', () => {
+    // A LinkedIn profile: reactions + comments by day.
+    const out = buildDailyEngagement({
+      days,
+      engagementSeries: [],
+      platformDaily: [{ platform: 'linkedin', engagement: new Map([['2026-10-03', 4], ['2026-10-04', 4], ['2026-10-05', 2]]) }],
+    });
+    expect(out.map((d) => d.engagement)).toEqual([4, 4, 2]);
+    expect(out.every((d) => d.source === 'platform' && d.spanDays === 0)).toBe(true);
+  });
+
+  it('adds the estimate for accounts the platform does not cover, and keeps its caveats', () => {
+    const out = buildDailyEngagement({
+      days,
+      engagementSeries: [
+        eday('2026-10-04', { estimatedEngagement: 3, estimatedEngagementSpanDays: 2, estimatedPosts: 1, estimatedDegraded: true }),
+      ],
+      platformDaily: [{ platform: 'linkedin', engagement: new Map([['2026-10-04', 4]]) }, { platform: 'instagram' }],
+    });
+    expect(out[1]).toMatchObject({ engagement: 7, source: 'mixed', platforms: ['linkedin'], posts: 1, spanDays: 2, degraded: true });
+    expect(out[0]).toMatchObject({ engagement: null, source: null });
   });
 });

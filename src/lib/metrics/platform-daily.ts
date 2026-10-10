@@ -18,13 +18,25 @@ import { fetchPinterestDailyImpressions } from '@/lib/platforms/pinterest/daily'
  *   instagram  reach (its daily views series does not exist)
  *   pinterest  impressions, last 90 days
  *
+ * Engagement by day, where the same read carries it (`engagement`):
+ *
+ *   linkedin   reactions + comments + reshares (profiles), likes + comments +
+ *              shares (pages)
+ *   facebook   post engagements (`page_post_engagements`, includes clicks)
+ *   pinterest  saves
+ *
+ * Instagram has no daily engagement series (likes, comments and shares are
+ * range totals only), so its engagement stays estimated even though its reach
+ * is exact.
+ *
  * Not here, and estimated from snapshots instead: Threads (its account-level
  * `views` counts PROFILE views, not post views), TikTok and X (no daily
  * account figure on our API access), YouTube (needs the YouTube Analytics
  * scope, which a channel may not have granted).
  *
  * `exactFrom` maps each account that answered to the first day it answered
- * for. The snapshot estimate leaves that account out from that day on, so it
+ * for, and `exactEngagementFrom` the same for engagement. The snapshot estimate
+ * leaves that account out from that day on, so it
  * is never counted twice, and still covers the days the platform cannot
  * reach back to. An account whose read fails is not in the map and falls back
  * to the estimate entirely.
@@ -60,8 +72,9 @@ function fetcherFor(account: SocialAccount): Fetcher | null {
 
 export interface PlatformDailyResult {
   /** One entry per account that answered, with its platform. */
-  series: Array<{ platform: string; series: Map<string, number> }>;
+  series: Array<{ platform: string; series: Map<string, number>; engagement?: Map<string, number> }>;
   exactFrom: Map<string, string>;
+  exactEngagementFrom: Map<string, string>;
 }
 
 export async function loadPlatformDaily(
@@ -69,7 +82,7 @@ export async function loadPlatformDaily(
   window: { fromKey: string; toKey: string },
   filters: { platform?: string; accountId?: string } = {}
 ): Promise<PlatformDailyResult> {
-  const empty: PlatformDailyResult = { series: [], exactFrom: new Map() };
+  const empty: PlatformDailyResult = { series: [], exactFrom: new Map(), exactEngagementFrom: new Map() };
   const platforms = filters.platform && !filters.accountId
     ? SUPPORTED.filter((p) => p === filters.platform)
     : [...SUPPORTED];
@@ -110,11 +123,12 @@ export async function loadPlatformDaily(
     })
   );
 
-  const out: PlatformDailyResult = { series: [], exactFrom: new Map() };
+  const out: PlatformDailyResult = { series: [], exactFrom: new Map(), exactEngagementFrom: new Map() };
   for (const r of results) {
     if (!r) continue;
-    out.series.push({ platform: r.account.platform, series: r.daily.series });
+    out.series.push({ platform: r.account.platform, series: r.daily.series, engagement: r.daily.engagement });
     out.exactFrom.set(r.account.id, r.daily.fromKey);
+    if (r.daily.engagement) out.exactEngagementFrom.set(r.account.id, r.daily.fromKey);
   }
   return out;
 }

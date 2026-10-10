@@ -79,6 +79,18 @@ export interface EngagementDay {
   estimatedReach: number | null;
   /** Widest span among the readings in `estimatedReach`; 0 when there are none. */
   estimatedSpanDays: number;
+  /**
+   * Engagement earned this day by posts whose account has no platform figure
+   * for the day (see `exactEngagementFrom`). Null when none of them earned a
+   * readable delta. With no `exactEngagementFrom` it equals `engagement`.
+   */
+  estimatedEngagement: number | null;
+  /** Widest span among the readings in `estimatedEngagement`. */
+  estimatedEngagementSpanDays: number;
+  /** `posts`, restricted to the readings in `estimatedEngagement`. */
+  estimatedPosts: number;
+  /** `degraded`, restricted to the readings in `estimatedEngagement`. */
+  estimatedDegraded: boolean;
 }
 
 interface SnapshotDoc {
@@ -126,9 +138,12 @@ export async function buildEngagementSeries(
   options: {
     /** Account → first day its platform reports its own daily figure. */
     exactReachFrom?: ReadonlyMap<string, string>;
+    /** The same, for engagement. Usually a subset of `exactReachFrom`. */
+    exactEngagementFrom?: ReadonlyMap<string, string>;
   } = {}
 ): Promise<EngagementDay[]> {
   const exactFrom = options.exactReachFrom ?? new Map<string, string>();
+  const exactEngagementFrom = options.exactEngagementFrom ?? new Map<string, string>();
   const db = getAdminDb();
 
   const fromKey = dayKey(window.from);
@@ -173,6 +188,10 @@ export async function buildEngagementSeries(
     degraded: boolean;
     estimatedReach: number | null;
     estimatedSpanDays: number;
+    estimatedEngagement: number | null;
+    estimatedEngagementSpanDays: number;
+    estimatedPosts: Set<string>;
+    estimatedDegraded: boolean;
   }
   const byDay = new Map<string, DayAccumulator>();
 
@@ -222,11 +241,15 @@ export async function buildEngagementSeries(
         return Math.max(0, now - before);
       };
 
-      const components = [delta('likes'), delta('comments'), delta('shares')];
-      const parts = components.filter((v): v is number => v !== null);
+      const fields = ['likes', 'comments', 'shares'] as const;
+      const parts = fields.map(delta).filter((v): v is number => v !== null);
       // Some component of the sum could not be read, so the total below is of
-      // what was measured — not of everything.
-      const partial = parts.length !== components.length;
+      // what was measured — not of everything. Only a field the refresh marked
+      // as failed counts: a counter the platform does not have at all
+      // (Pinterest has no likes, comments or shares; Facebook no shares) is
+      // absent from every reading, and flagging it marked every day those
+      // platforms were read as partial.
+      const partial = fields.some((field) => skipped.has(field));
       const reach = delta('impressions') ?? delta('reach');
       const basis = today.reachBasis || 'impressions';
       const span = Math.max(1, daysBetween(yesterday.date!, today.date!));
@@ -239,10 +262,25 @@ export async function buildEngagementSeries(
         degraded: false,
         estimatedReach: null,
         estimatedSpanDays: 0,
+        estimatedEngagement: null,
+        estimatedEngagementSpanDays: 0,
+        estimatedPosts: new Set<string>(),
+        estimatedDegraded: false,
       };
+      const earned = parts.reduce((sum, v) => sum + v, 0);
+      const engagementFrom = today.accountId ? exactEngagementFrom.get(today.accountId) : undefined;
+      const engagementEstimated = engagementFrom === undefined || today.date! < engagementFrom;
       if (partial) acc.degraded = true;
       if (parts.length > 0) {
-        acc.engagement = (acc.engagement ?? 0) + parts.reduce((sum, v) => sum + v, 0);
+        acc.engagement = (acc.engagement ?? 0) + earned;
+      }
+      if (engagementEstimated) {
+        if (partial) acc.estimatedDegraded = true;
+        if (parts.length > 0) {
+          acc.estimatedEngagement = (acc.estimatedEngagement ?? 0) + earned;
+          acc.estimatedEngagementSpanDays = Math.max(acc.estimatedEngagementSpanDays, span);
+        }
+        if (earned > 0) acc.estimatedPosts.add(today.postId!);
       }
       if (reach !== null) {
         acc.reachByBasis.set(basis, (acc.reachByBasis.get(basis) ?? 0) + reach);
@@ -286,6 +324,10 @@ export async function buildEngagementSeries(
       degraded: acc?.degraded ?? false,
       estimatedReach: acc?.estimatedReach ?? null,
       estimatedSpanDays: acc?.estimatedSpanDays ?? 0,
+      estimatedEngagement: acc?.estimatedEngagement ?? null,
+      estimatedEngagementSpanDays: acc?.estimatedEngagementSpanDays ?? 0,
+      estimatedPosts: acc?.estimatedPosts.size ?? 0,
+      estimatedDegraded: acc?.estimatedDegraded ?? false,
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
     guard += 1;

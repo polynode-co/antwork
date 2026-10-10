@@ -88,6 +88,70 @@ export function buildDailyImpressions(input: {
   });
 }
 
+/**
+ * Engagement EARNED on each UTC day, for the "Engagement earned" chart.
+ *
+ * Same two sources as views. The platform's own daily figure for LinkedIn
+ * (profiles and pages), Facebook Pages and Pinterest (saves); the snapshot
+ * estimate for everything else, Instagram included, whose engagement exists
+ * only as range totals.
+ *
+ * `posts`, `spanDays` and `degraded` describe the estimated part only: a
+ * platform figure covers every post the account made and has no reading span.
+ */
+export interface EngagementChartDay {
+  date: string;
+  /** Engagement earned this day. Null when nothing was measured. */
+  engagement: number | null;
+  source: 'platform' | 'estimated' | 'mixed' | null;
+  /** Platforms whose own daily figure is in `engagement`. */
+  platforms: string[];
+  /** Posts in the estimate that earned something this day. */
+  posts: number;
+  /** Days the widest estimated reading covers; 0 when nothing is estimated. */
+  spanDays: number;
+  /** A counter in the estimate failed to read this day. */
+  degraded: boolean;
+}
+
+export function buildDailyEngagement(input: {
+  days: string[];
+  engagementSeries: EngagementDay[];
+  platformDaily: Array<{ platform: string; engagement?: Map<string, number> }>;
+}): EngagementChartDay[] {
+  const byDate = new Map(input.engagementSeries.map((day) => [day.date, day]));
+
+  return input.days.map((date) => {
+    let platform: number | null = null;
+    const platforms = new Set<string>();
+    for (const source of input.platformDaily) {
+      const value = source.engagement?.get(date);
+      if (typeof value !== 'number') continue;
+      platform = (platform ?? 0) + value;
+      platforms.add(source.platform);
+    }
+    const day = byDate.get(date);
+    const estimated = day?.estimatedEngagement ?? null;
+
+    return {
+      date,
+      engagement: platform === null && estimated === null ? null : (platform ?? 0) + (estimated ?? 0),
+      source:
+        platform !== null && estimated !== null
+          ? 'mixed'
+          : platform !== null
+            ? 'platform'
+            : estimated !== null
+              ? 'estimated'
+              : null,
+      platforms: [...platforms].sort(),
+      posts: day?.estimatedPosts ?? 0,
+      spanDays: estimated !== null ? (day?.estimatedEngagementSpanDays ?? 1) : 0,
+      degraded: day?.estimatedDegraded ?? false,
+    };
+  });
+}
+
 /** Every UTC day from `from` to `to`, inclusive. */
 export function utcDays(from: Date, to: Date): string[] {
   const out: string[] = [];

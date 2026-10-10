@@ -3034,16 +3034,20 @@
     "export": "Export",
     "engagementSeries": {
       "title": "Engagement earned",
-      "subtitle": "What arrived each day, not what a post has earned in total.",
+      "subtitle": "Likes, comments and shares earned each day, in UTC. LinkedIn, Facebook and Pinterest (saves) report their own; other platforms are estimated from post readings.",
       "measured": "Measured",
       "spanned": "Multi-day",
       "unmeasured": "Not measured",
       "tooltip": "{engagement} engagement across {posts} post(s)",
       "tooltipSpanned": "{engagement} engagement across {posts} post(s), covering {days} days",
-      "reach": "{reach} views",
       "notMeasured": "No reading taken this day",
       "empty": "No engagement readings in this window yet. A post appears from its first reading after publishing.",
-      "partial": "Partial: a counter could not be read this day"
+      "partial": "Partial: a counter could not be read this day",
+      "tooltipPlatform": "{engagement} engagement",
+      "sourcePlatform": "From {platforms}",
+      "sourceMixed": "{platforms} plus estimated",
+      "sourceEstimated": "Estimated from post readings",
+      "pinterestSaves": "Pinterest (saves)"
     }
   },
   "settings": {

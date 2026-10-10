@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import type { EngagementDay } from '@/lib/metrics/engagement-series'
+import type { EngagementChartDay } from '@/lib/metrics/daily-impressions'
 import { buildTicks, gapFor } from '@/lib/metrics/chart-axis'
 import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
 
@@ -25,10 +25,24 @@ import { ChartTooltip } from '@/components/workspace/analytics/chart-tooltip'
  *              bar, not three invented ones
  *   unmeasured no reading. A GAP, never a zero — a zero claims we looked and
  *              found nothing, which is a different and usually false statement
+ *
+ * Where the platform reports its own daily engagement (LinkedIn, Facebook,
+ * Pinterest saves), that figure replaces the estimate for the account; the
+ * tooltip names the source, as the views chart beside it does.
  */
-export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
+export function EngagementSeriesChart({ series }: { series: EngagementChartDay[] }) {
   const t = useTranslations('analytics.engagementSeries')
   const [hovered, setHovered] = React.useState<string | null>(null)
+
+  // Brand names are not translated; Pinterest's figure is saves, and says so.
+  const platformNames = (platforms: string[]) =>
+    platforms
+      .map((p) =>
+        p === 'pinterest'
+          ? t('pinterestSaves')
+          : ({ linkedin: 'LinkedIn', facebook: 'Facebook' } as Record<string, string>)[p] ?? p
+      )
+      .join(', ')
 
   const peak = React.useMemo(
     () => series.reduce((max, day) => Math.max(max, day.engagement ?? 0), 0),
@@ -100,17 +114,23 @@ export function EngagementSeriesChart({ series }: { series: EngagementDay[] }) {
                       <div className="font-sans text-[11px] text-ink-muted">
                         {value === null
                           ? t('notMeasured')
-                          : spanned
-                            ? t('tooltipSpanned', {
-                                engagement: value,
-                                posts: day.posts,
-                                days: day.spanDays,
-                              })
-                            : t('tooltip', { engagement: value, posts: day.posts })}
+                          : day.source === 'platform'
+                            ? t('tooltipPlatform', { engagement: value })
+                            : spanned
+                              ? t('tooltipSpanned', {
+                                  engagement: value,
+                                  posts: day.posts,
+                                  days: day.spanDays,
+                                })
+                              : t('tooltip', { engagement: value, posts: day.posts })}
                       </div>
-                      {value !== null && day.impressions !== null && (
+                      {value !== null && (
                         <div className="font-sans text-[11px] text-ink-muted">
-                          {t('reach', { reach: day.impressions })}
+                          {day.source === 'platform'
+                            ? t('sourcePlatform', { platforms: platformNames(day.platforms) })
+                            : day.source === 'mixed'
+                              ? t('sourceMixed', { platforms: platformNames(day.platforms) })
+                              : t('sourceEstimated')}
                         </div>
                       )}
                       {day.degraded && (

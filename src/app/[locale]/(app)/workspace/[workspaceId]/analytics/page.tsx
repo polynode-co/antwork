@@ -27,8 +27,7 @@ import {
   TIME_BANDS,
 } from '@/lib/metrics/analytics-summary'
 import type { WorkspacePerformance } from '@/lib/metrics/performance'
-import type { EngagementDay } from '@/lib/metrics/engagement-series'
-import type { ImpressionsDay } from '@/lib/metrics/daily-impressions'
+import type { EngagementChartDay, ImpressionsDay } from '@/lib/metrics/daily-impressions'
 import { EngagementSeriesChart } from '@/components/workspace/analytics/engagement-series-chart'
 
 /**
@@ -37,7 +36,7 @@ import { EngagementSeriesChart } from '@/components/workspace/analytics/engageme
  * empty one rather than failing the page when its snapshot query cannot run.
  */
 type AnalyticsResponse = WorkspacePerformance & {
-  engagementSeries?: EngagementDay[]
+  engagementDaily?: EngagementChartDay[]
   impressionsSeries?: ImpressionsDay[]
 }
 
@@ -302,7 +301,7 @@ export default function AnalyticsPage() {
             {/* Both are what was EARNED each day: engagement from the snapshot
                 series, impressions from the platform where it has a daily
                 figure (LinkedIn profiles) and the snapshot estimate elsewhere. */}
-            <EngagementSeriesChart series={data?.engagementSeries ?? []} />
+            <EngagementSeriesChart series={data?.engagementDaily ?? []} />
             <DailyImpressionsChart series={data?.impressionsSeries ?? []} />
           </div>
 

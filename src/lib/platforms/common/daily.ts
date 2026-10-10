@@ -1,11 +1,18 @@
 /**
- * Shared plumbing for "impressions earned per day" read straight from a
- * platform's account-level insights. See `src/lib/metrics/platform-daily.ts`.
+ * Shared plumbing for "views and engagement earned per day" read straight
+ * from a platform's account-level insights. See `src/lib/metrics/platform-daily.ts`.
  */
 
 export interface PlatformDaily {
   /** UTC calendar day → the platform's count for that day. */
   series: Map<string, number>;
+  /**
+   * UTC calendar day → likes + comments + shares (or the platform's nearest
+   * equivalent) earned that day. Absent when the platform has no daily
+   * engagement figure, or its read failed; the engagement chart then falls
+   * back to the snapshot estimate for this account.
+   */
+  engagement?: Map<string, number>;
   /**
    * First day the platform could answer for. Most cap how far back they go
    * (Pinterest 90 days, LinkedIn pages 14 months), and the days before this

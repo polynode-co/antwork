@@ -3034,16 +3034,20 @@
     "export": "Exportar",
     "engagementSeries": {
       "title": "Interacción obtenida",
-      "subtitle": "Lo que llegó cada día, no lo que una publicación ha acumulado en total.",
+      "subtitle": "Me gusta, comentarios y compartidos obtenidos cada día, en UTC. LinkedIn, Facebook y Pinterest (guardados) dan su propia cifra; el resto se estima a partir de las lecturas de cada publicación.",
       "measured": "Medido",
       "spanned": "Varios días",
       "unmeasured": "Sin medir",
       "tooltip": "{engagement} de interacción en {posts} publicación(es)",
       "tooltipSpanned": "{engagement} de interacción en {posts} publicación(es), abarcando {days} días",
-      "reach": "{reach} visualizaciones",
       "notMeasured": "No se tomó ninguna lectura este día",
       "empty": "Aún no hay lecturas de interacción en este periodo. Una publicación aparece desde su primera lectura tras publicarse.",
-      "partial": "Parcial: no se pudo leer un contador este día"
+      "partial": "Parcial: no se pudo leer un contador este día",
+      "tooltipPlatform": "{engagement} de interacción",
+      "sourcePlatform": "De {platforms}",
+      "sourceMixed": "{platforms} más estimado",
+      "sourceEstimated": "Estimado a partir de las lecturas de cada publicación",
+      "pinterestSaves": "Pinterest (guardados)"
     }
   },
   "settings": {

@@ -4,7 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { buildEngagementSeries } from '@/lib/metrics/engagement-series';
-import { buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
+import { buildDailyEngagement, buildDailyImpressions, utcDays } from '@/lib/metrics/daily-impressions';
 import { loadPlatformDaily } from '@/lib/metrics/platform-daily';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +94,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     let platformDaily: Awaited<ReturnType<typeof loadPlatformDaily>> = {
       series: [],
       exactFrom: new Map(),
+      exactEngagementFrom: new Map(),
     };
     try {
       platformDaily = await loadPlatformDaily(
@@ -113,7 +114,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
         workspaceId,
         { from, to },
         { platform, accountId },
-        { exactReachFrom: platformDaily.exactFrom },
+        { exactReachFrom: platformDaily.exactFrom, exactEngagementFrom: platformDaily.exactEngagementFrom },
       );
     } catch (seriesError) {
       // error-reporting: log-only — a degraded chart on an otherwise complete
@@ -129,7 +130,13 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       publishedAt: performance.rows.map((row) => row.publishedAt),
     });
 
-    return NextResponse.json({ ...performance, engagementSeries, impressionsSeries });
+    const engagementDaily = buildDailyEngagement({
+      days,
+      engagementSeries,
+      platformDaily: platformDaily.series,
+    });
+
+    return NextResponse.json({ ...performance, engagementDaily, impressionsSeries });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.analytics.performance', {
       distinctId: userId,
