@@ -1,5 +1,5 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
-import { daysUntil } from '@/lib/socials/account-attention'
+import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -60,7 +60,7 @@ export function buildNeeds(
   const expiring = accounts.filter(a => a.tokenHealthStatus === 'expiring_soon')
   if (expiring.length > 0) {
     const days = expiring
-      .map(a => daysUntil(a.expiresAt ? new Date(a.expiresAt) : undefined, now))
+      .map(a => daysUntil(connectionExpiry(a), now))
       .filter((d): d is number => d !== null && d > 0)
     needs.push({
       kind: 'expiring',

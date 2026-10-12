@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database';
+import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
 
 /**
  * Which connection, if any, the user needs to hear about right now.
@@ -57,6 +58,33 @@ export function daysUntil(expiresAt: Date | undefined, now = Date.now()): number
   return Math.ceil(ms / 86_400_000);
 }
 
+/**
+ * The date an `expiring_soon` account actually stops working: the access
+ * token, or the refresh token's one-year deadline when that comes first.
+ *
+ * LinkedIn and Pinterest can be `expiring_soon` because the deadline is close
+ * while `expiresAt` (the access token, renewed nightly) is weeks out. Counting
+ * from `expiresAt` then told the user the wrong day.
+ */
+export function connectionExpiry(account: SocialAccount): Date | undefined {
+  const toDate = (v: unknown): Date | undefined => {
+    if (!v) return undefined;
+    if (v instanceof Date) return v;
+    if (typeof v === 'object' && 'toDate' in v && typeof v.toDate === 'function') return v.toDate();
+    const d = new Date(v as string | number);
+    return Number.isNaN(d.getTime()) ? undefined : d;
+  };
+  const access = toDate(account.expiresAt);
+  const deadline = refreshTokenDeadline({
+    platform: account.platform,
+    expiresAt: access,
+    refreshTokenExpiresAt: toDate(account.refreshTokenExpiresAt),
+  }) ?? undefined;
+  if (!access) return deadline;
+  if (!deadline) return access;
+  return deadline < access ? deadline : access;
+}
+
 export function isUnhealthy(account: SocialAccount): boolean {
   return UNHEALTHY.has(account.tokenHealthStatus ?? '');
 }
@@ -81,7 +109,7 @@ export function tokenCanPublish(tokenHealthStatus: string | undefined | null): b
  */
 function urgency(account: SocialAccount, now: number): number {
   if (account.tokenHealthStatus !== 'expiring_soon') return -1;
-  const days = daysUntil(account.expiresAt, now);
+  const days = daysUntil(connectionExpiry(account), now);
   return days !== null && days > 0 ? Math.min(days, 999) : 0;
 }
 
@@ -102,7 +130,7 @@ export function selectAttention(
   return {
     account: worst,
     kind,
-    days: kind === 'expiring' ? daysUntil(worst.expiresAt, now) : null,
+    days: kind === 'expiring' ? daysUntil(connectionExpiry(worst), now) : null,
     others: unhealthy.length - 1,
     canReauthInPlace: !NO_IN_PLACE_REAUTH.has(worst.platform),
   };

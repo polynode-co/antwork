@@ -250,7 +250,16 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   }
   
   // API validation passed - determine status based on expiration date
-  if (isActuallyExpired) {
+  //
+  // Except Facebook. Its `expiresAt` is a one-year tracking value: page tokens
+  // minted from a long-lived user token do not expire (see the Facebook
+  // callback), and nothing can refresh them. Judging that date condemned a
+  // working page on day 365 and blocked its publishing, which is the 60-day
+  // bug the callback fixed, moved to a year. The probe that just passed is
+  // the only real signal.
+  if (account.platform === 'facebook') {
+    result.tokenHealthStatus = 'healthy';
+  } else if (isActuallyExpired) {
     result.tokenHealthStatus = 'expired';
     result.error = 'Token has expired';
     return result;
@@ -302,7 +311,7 @@ function applyRefreshTokenCeiling(
   }
 
   if (
-    daysLeft <= expiringSoonThresholdDays(account.platform) &&
+    daysLeft <= IMMOVABLE_DEADLINE_WARN_DAYS &&
     result.tokenHealthStatus === 'healthy'
   ) {
     result.tokenHealthStatus = 'expiring_soon';
@@ -312,29 +321,38 @@ function applyRefreshTokenCeiling(
 }
 
 /**
- * Days before expiry at which a connection is flagged `expiring_soon`.
+ * Days before the ACCESS token's `expiresAt` at which a connection is flagged
+ * `expiring_soon`, which puts a Reconnect prompt on Home, Connections and the
+ * sidebar.
  *
- * Platforms whose tokens we can refresh unattended get a long runway: the
- * refresher has weeks to succeed, and the badge is the user's only warning if
- * it keeps failing. Platforms that cannot refresh need the user to act
- * personally, so a shorter, more urgent window is appropriate.
+ * The badge must open only after the nightly refresher has had its chance. It
+ * renews tokens from 7 days out (`refreshExpiringTokens(daysAhead = 7)`), so a
+ * badge wider than that asks the user to do by hand what the system is about
+ * to do on its own. It was 30 for every platform but three, which on LinkedIn
+ * meant "Reconnect" for days 30 to 53 of every 60-day token, and on Pinterest,
+ * whose access token lives about 30 days, meant "Reconnect" permanently. On
+ * 2026-10-12 a user reconnected two healthy LinkedIn accounts because of it,
+ * four days before the refresher would have renewed both.
  *
- * These thresholds came from the deleted notify-expiring cron, which computed
- * them and then wrote them to a Firestore collection nothing read. They now
- * drive `tokenHealthStatus`, which the connections table and account detail
- * view actually render.
+ * Unattended platforms get 2 days: the refresher has had five nightly attempts
+ * first, so a badge now means refreshing is genuinely failing.
+ *
+ * TikTok is the exception because its `expiresAt` is not an access token: it
+ * is pinned to the one-year refresh token, which no refresh moves, so it is a
+ * real deadline and gets the deadline window.
  */
+const UNATTENDED_REFRESH_WARN_DAYS = 2;
+
+/**
+ * Days before a deadline no refresh can move (LinkedIn/Pinterest's one-year
+ * refresh token, TikTok's `expiresAt`) at which the user is told to reconnect.
+ * Matches the health-check cron's `social_account_token_expiring` email.
+ */
+const IMMOVABLE_DEADLINE_WARN_DAYS = 30;
+
 function expiringSoonThresholdDays(platform: string): number {
-  // A warning is only useful if it is proportionate to the token's life. 30
-  // days against Instagram's 60-day token badged a perfectly healthy account
-  // as expiring for HALF of every cycle — and while the publish gate keyed off
-  // "not healthy", that also made it unpublishable for half its life.
-  //
-  // Instagram and Threads are the same 60-day self-replacing model, so they get
-  // the same window. Facebook keeps 7 because nothing refreshes it at all: the
-  // warning is the only thing standing between the user and a dead connection.
-  if (platform === 'threads' || platform === 'facebook' || platform === 'instagram') return 7;
-  return 30;
+  if (platform === 'tiktok') return IMMOVABLE_DEADLINE_WARN_DAYS;
+  return UNATTENDED_REFRESH_WARN_DAYS;
 }
 
 /**
