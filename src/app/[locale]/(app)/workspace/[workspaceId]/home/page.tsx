@@ -114,7 +114,7 @@ export default function WorkspaceHomePage() {
           <ActivationStrip accountCount={socialAccounts.length} />
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-stretch">
-            <NeedsPanel needs={needs} base={base} />
+            <NeedsPanel needs={needs} base={base} hasAccounts={socialAccounts.length > 0} />
             <UpNextPanel posts={upcoming} accounts={socialAccounts} base={base} locale={locale} now={now} />
           </div>
 
@@ -142,7 +142,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   staleDrafts: { icon: FileClock, tone: 'bg-band text-ink-soft', href: '/posts' },
 }
 
-function NeedsPanel({ needs, base }: { needs: Need[]; base: string }) {
+function NeedsPanel({ needs, base, hasAccounts }: { needs: Need[]; base: string; hasAccounts: boolean }) {
   const t = useTranslations('home.needs')
   return (
     <section
@@ -167,8 +167,11 @@ function NeedsPanel({ needs, base }: { needs: Need[]; base: string }) {
 
       {needs.length === 0 ? (
         <div className="flex items-center gap-4 px-[18px] py-5">
-          <Anty pose="cheer" height={72} />
-          <p className="font-sans text-[14px] text-ink-soft">{t('allClear')}</p>
+          {/* With no accounts no rule can fire, so an empty list is not "all
+              clear": the old line claimed every account could publish and
+              something was queued, both false on a new workspace. */}
+          <Anty pose={hasAccounts ? 'cheer' : 'hello'} height={72} />
+          <p className="font-sans text-[14px] text-ink-soft">{t(hasAccounts ? 'allClear' : 'noAccounts')}</p>
         </div>
       ) : (
         <ul>

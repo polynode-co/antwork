@@ -9926,6 +9926,7 @@
       "title": "Needs you",
       "ordered": "Most urgent first",
       "allClear": "Nothing needs you. Every account can publish and something is queued.",
+      "noAccounts": "Nothing to check yet. Once an account is connected, failed posts and connections about to expire show up here.",
       "failed": {
         "title": "{count, plural, one {# post failed} other {# posts failed}}",
         "detail": "{count, plural, one {It did not go out.} other {They did not go out.}} See why, then retry or edit.",

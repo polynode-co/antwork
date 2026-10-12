@@ -9926,6 +9926,7 @@
       "title": "Requiere tu atención",
       "ordered": "Lo más urgente primero",
       "allClear": "Nada requiere tu atención. Todas las cuentas pueden publicar y hay algo en cola.",
+      "noAccounts": "Aún no hay nada que revisar. Cuando conectes una cuenta, aquí aparecerán las publicaciones fallidas y las conexiones a punto de caducar.",
       "failed": {
         "title": "{count, plural, one {# post falló} other {# posts fallaron}}",
         "detail": "{count, plural, one {No se publicó.} other {No se publicaron.}} Mira por qué y reinténtalo o edítalo.",
