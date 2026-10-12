@@ -8,6 +8,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore'
 import { ArrowUpRight, Check, Copy, Plus } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { WorkspaceNameField } from '@/components/workspace/workspace-name-field'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useSubscription } from '@/hooks/use-subscription'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -278,6 +279,9 @@ function FirstAccountStep() {
                 <h1 className={title}>{t('connected.title', { client })}</h1>
                 <p className={sub}>{t('connected.body', { client, handle })}</p>
               </div>
+            </div>
+            <div className="px-5 sm:px-9 pb-3">
+              <WorkspaceNameField client={client} />
             </div>
             <div className="px-5 sm:px-9 pb-6">
               <div className="flex flex-col gap-2.5 px-4 py-3.5 bg-band border border-rule-strong rounded-[4px]">

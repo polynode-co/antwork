@@ -10154,7 +10154,17 @@
       "copied": "Copiado",
       "addAnother": "Añadir otra cuenta",
       "freeLeft": "{count, plural, one {# gratis más} other {# gratis más}}",
-      "close": "Ya puedes cerrar esta pestaña."
+      "close": "Ya puedes cerrar esta pestaña.",
+      "workspace": {
+        "label": "Espacio de trabajo",
+        "edit": "Cambiar nombre",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "hint": "{client} lo usa como el nombre de tu marca.",
+        "saved": "Nombre actualizado",
+        "failed": "No se pudo cambiar el nombre. Inténtalo de nuevo.",
+        "placeholder": "El nombre de tu marca"
+      }
     },
     "platforms": {
       "instagram": {

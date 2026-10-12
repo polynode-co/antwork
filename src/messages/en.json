@@ -10154,7 +10154,17 @@
       "copied": "Copied",
       "addAnother": "Add another account",
       "freeLeft": "{count, plural, one {# more free} other {# more free}}",
-      "close": "You can close this tab."
+      "close": "You can close this tab.",
+      "workspace": {
+        "label": "Workspace",
+        "edit": "Rename",
+        "save": "Save",
+        "cancel": "Cancel",
+        "hint": "{client} uses this as your brand's name.",
+        "saved": "Workspace renamed",
+        "failed": "Couldn't rename the workspace. Try again.",
+        "placeholder": "Your brand's name"
+      }
     },
     "platforms": {
       "instagram": {

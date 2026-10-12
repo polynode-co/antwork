@@ -72,6 +72,10 @@ export const EVENTS = {
   FIRST_ACCOUNT_STEP_VIEWED: 'first_account_step_viewed',
   FIRST_ACCOUNT_PLATFORM_CHOSEN: 'first_account_platform_chosen',
   FIRST_ACCOUNT_SKIPPED: 'first_account_skipped',
+  // The workspace renamed from the step's connected screen. A workspace is
+  // named after its first account's handle automatically (#1720); this counts
+  // the people who give it their brand's real name instead.
+  WORKSPACE_RENAMED: 'workspace_renamed',
   // The step before consent, and the only one we could not see.
   //
   // Every install path ends by handing the user to a third party — claude.ai's
