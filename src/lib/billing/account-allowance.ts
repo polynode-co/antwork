@@ -74,3 +74,26 @@ export function includedRemaining(paidAccounts: number, allowance: AccountAllowa
   if (allowance === null) return Infinity;
   return Math.max(0, allowance - paidAccounts);
 }
+
+/**
+ * How many of a picker selection would be charged as new seats.
+ *
+ * An account already counted as billable does not take a new seat: reconnecting
+ * it is free, which is what `reconnectRequiresPayment` decides on the server.
+ * The picker has to agree, because on a reauth the accounts route leaves the
+ * account being reconnected out of `connectedAccountIds` so it can be ticked,
+ * and counting every ticked row then priced it. On 2026-10-12 a user at his two
+ * free accounts reconnected his own LinkedIn profile and was shown "Continue
+ * to payment" for a reconnect the server never billed.
+ */
+export function newSeatsInSelection(
+  selectedIds: Iterable<string>,
+  billableIds: ReadonlySet<string>,
+  remaining: number
+): number {
+  let fresh = 0;
+  for (const id of selectedIds) {
+    if (!billableIds.has(id)) fresh += 1;
+  }
+  return Math.max(0, fresh - remaining);
+}

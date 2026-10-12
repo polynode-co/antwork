@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscription } from '@/hooks/use-subscription'
-import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
+import { includedRemaining, newSeatsInSelection, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
@@ -199,6 +199,8 @@ export function AccountPickerModal({
    * quoted here could come in under the invoice.
    */
   const [paidCount, setPaidCount] = useState(0)
+  /** This platform's already-billable account ids: reselecting one is a free reconnect. */
+  const [billableIds, setBillableIds] = useState<ReadonlySet<string>>(new Set())
   /** Whether `paidCount` is an answer yet, so the first selection can wait for it. */
   const [paidCountKnown, setPaidCountKnown] = useState(false)
   useEffect(() => {
@@ -210,7 +212,15 @@ export function AccountPickerModal({
           query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid))
         )
         if (cancelled) return
-        setPaidCount(snapshot.docs.filter((doc) => isBillableAccount(doc.data())).length)
+        const billable = snapshot.docs.filter((doc) => isBillableAccount(doc.data()))
+        setPaidCount(billable.length)
+        setBillableIds(
+          new Set(
+            billable
+              .filter((doc) => doc.data().platform === platform)
+              .map((doc) => String(doc.data().accountId))
+          )
+        )
       } catch (error) {
         // error-reporting: log-only — this only drives a price hint and the
         // server is the authority. A failure shows the conservative figure
@@ -223,7 +233,7 @@ export function AccountPickerModal({
     return () => {
       cancelled = true
     }
-  }, [user?.uid, isUsageBilled])
+  }, [user?.uid, isUsageBilled, platform])
 
   // This user's allowance, not the default. A comp reads as unlimited here and
   // `includedRemaining` returns Infinity, so `billedCount` floors at 0 and no
@@ -251,10 +261,15 @@ export function AccountPickerModal({
     // accounts the footer then prices.
     if (subscriptionLoading || (isUsageBilled && !paidCountKnown)) return new Set<string>()
     const unconnected = accounts.filter((a) => !a.isConnected).map((a) => a.id)
-    return new Set(isUsageBilled ? unconnected.slice(0, remaining) : unconnected)
+    if (!isUsageBilled) return new Set(unconnected)
+    // An account being reconnected is already paid for, so it is ticked
+    // without spending a free slot.
+    const reconnects = unconnected.filter((id) => billableIds.has(id))
+    const fresh = unconnected.filter((id) => !billableIds.has(id)).slice(0, remaining)
+    return new Set([...reconnects, ...fresh])
   })()
   const selected = picked ?? defaultSelection
-  const billedCount = isUsageBilled ? Math.max(0, selected.size - remaining) : 0
+  const billedCount = isUsageBilled ? newSeatsInSelection(selected, billableIds, remaining) : 0
   /** Stripe appears only when there is something to charge and nothing to charge it to. */
   const goesToCheckout = billedCount > 0 && !hasCardOnFile
 
