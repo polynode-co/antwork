@@ -24,6 +24,7 @@ import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance'
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
+import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 
 const adminDb = getAdminDb();
 
@@ -328,6 +329,9 @@ export async function GET(request: NextRequest) {
         workspaceId,
         platform: 'facebook',
         reason: errorCode,
+        // Connections answers both codes with the Page-recovery panel, not a
+        // toast. A product event either way: nothing in our code to change.
+        recoveryShown: FACEBOOK_PAGE_RECOVERY,
         redirectUrl: `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorCode}`,
       });
     }

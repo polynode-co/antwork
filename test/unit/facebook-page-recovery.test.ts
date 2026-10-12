@@ -1,0 +1,66 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
+import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery'
+
+/**
+ * Facebook returning no Pages ends on a recovery panel, not a toast.
+ *
+ * The fix is never "try again": it is create a Page, or reconnect and tick it
+ * in Meta's dialog. A twelve-second toast could hold neither the link nor the
+ * instruction.
+ */
+
+const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+
+describe('Facebook no-Pages recovery', () => {
+  const tab = read('src/components/workspace/socials-tab.tsx')
+  const callback = read('src/app/api/socials/facebook/callback/route.ts')
+  const connect = read('src/app/api/socials/facebook/connect/route.ts')
+
+  it('answers both no-Pages codes with the panel', () => {
+    expect(tab).toMatch(
+      /case 'no_facebook_pages':\s*case 'no_facebook_pages_retry_business':\s*setFacebookNoPages\(error\)/
+    )
+    expect(tab).toContain('<FacebookPageRecovery')
+  })
+
+  it('still counts the failure as a product event, stamped with the panel', () => {
+    // `redirectWithConnectFailure` emits `social_connect_failed`, never an
+    // `$exception`: a user with no Page is not a line of our code to change.
+    const branch = callback.slice(callback.indexOf('if (pages.length === 0)'))
+    expect(branch.slice(0, 900)).toContain('redirectWithConnectFailure({')
+    expect(branch.slice(0, 900)).toContain('recoveryShown: FACEBOOK_PAGE_RECOVERY')
+    expect(branch.slice(0, 900)).not.toContain('reportServerError')
+  })
+
+  it('tags a retry from the panel, allowlisted', () => {
+    expect(connect).toContain("searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY")
+    expect(FACEBOOK_PAGE_RECOVERY).toBe('facebook_page_guide')
+  })
+
+  it('ships the copy in both locales', () => {
+    for (const messages of [en, es]) {
+      const r = messages.socials.facebookRecovery
+      for (const value of [
+        r.title,
+        r.body,
+        r.noPage.title,
+        r.noPage.body,
+        r.noPage.link,
+        r.hasPage.title,
+        r.hasPage.body,
+        r.business.title,
+        r.business.body,
+        r.business.action,
+        r.retry,
+        r.dismiss,
+        messages.socials.platforms.facebook.chipNote,
+      ]) {
+        expect(typeof value).toBe('string')
+        expect(value.length).toBeGreaterThan(0)
+      }
+    }
+  })
+})

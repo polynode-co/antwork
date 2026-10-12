@@ -87,3 +87,13 @@ export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
 export function hasRequirement(platform: SocialPlatform): boolean {
   return PLATFORMS_WITH_REQUIREMENT.includes(platform)
 }
+
+/**
+ * Platforms whose requirement is also printed ON the chip, as one short line.
+ *
+ */
+export const PLATFORMS_WITH_CHIP_NOTE: SocialPlatform[] = ['facebook']
+
+export function hasChipNote(platform: SocialPlatform): boolean {
+  return PLATFORMS_WITH_CHIP_NOTE.includes(platform)
+}

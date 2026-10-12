@@ -5,6 +5,7 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { markConnectOrigin } from '@/lib/socials/connect-origin';
+import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -127,6 +128,9 @@ export async function GET(request: NextRequest) {
     isReconnect: reauthenticate,
     surface,
     switchAccount,
+    // A retry from the no-Pages panel. Allowlisted: the value lands in an
+    // event property and nothing else may put arbitrary text there.
+    recovery: searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), surface);

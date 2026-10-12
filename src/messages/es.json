@@ -4956,7 +4956,8 @@
       },
       "facebook": {
         "description": "Conecta tu página de negocio de Facebook",
-        "requirement": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales."
+        "requirement": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales.",
+        "chipNote": "Necesita una Página de Facebook"
       },
       "threads": {
         "description": "Conecta tu cuenta de Threads",
@@ -5095,9 +5096,6 @@
         "channelFetchFailed": "Error al obtener la información del canal de YouTube. Por favor, inténtalo de nuevo.",
         "noChannelFound": "No se encontró ningún canal de YouTube. Por favor, asegúrate de tener un canal de YouTube.",
         "instagramInsufficientRole": "Instagram todavía no deja que Antwork conecte esta cuenta. Escríbenos y lo resolvemos, o conecta otra plataforma mientras tanto.",
-        "noFacebookPages": "No se encontraron páginas de Facebook. Debes ser ADMINISTRADOR DE PÁGINA (no editor/moderador) para conectar páginas. Por favor, verifica los roles de tu página o otorga acceso a la página en Configuración de Facebook → Integraciones Empresariales.",
-        "noFacebookPagesRetryBusiness": "No se encontraron páginas de Facebook. Si tu página pertenece a un portafolio empresarial de Meta, necesitamos acceso empresarial para verla. También debes ser ADMINISTRADOR DE PÁGINA, no editor ni moderador.",
-        "noFacebookPagesRetryAction": "Reintentar con acceso empresarial",
         "connectionFailed": "Error al conectar la cuenta social. Por favor, inténtalo de nuevo.",
         "tokenExchangeFailed": "Error de autenticación. Por favor, intenta conectar de nuevo.",
         "tokenExchangeFailedPlatform": "{platform} no aceptó ese inicio de sesión. Suele significar que caducó: vuelve a conectar y debería funcionar.",
@@ -5218,6 +5216,26 @@
       "action": "Usar otra cuenta",
       "toastDescription": "Hemos conectado la cuenta con la que tienes la sesión iniciada. ¿No es la correcta? Usa otra cuenta e inicia sesión con ella.",
       "threadsHint": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar."
+    },
+    "facebookRecovery": {
+      "title": "Facebook no compartió ninguna Página con Antwork",
+      "body": "Para publicar en Facebook necesitas una Página de Facebook que administres. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales: Meta lo desactivó en 2018.",
+      "noPage": {
+        "title": "¿Aún no tienes Página?",
+        "body": "Crear una es gratis y lleva un par de minutos.",
+        "link": "Crear una Página de Facebook"
+      },
+      "hasPage": {
+        "title": "¿Ya tienes una Página?",
+        "body": "Vuelve a conectar y, cuando Facebook muestre qué Páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu Página. Necesitas control total de la Página, no solo acceso parcial."
+      },
+      "business": {
+        "title": "¿Tu Página está en un portfolio empresarial de Meta?",
+        "body": "Necesitamos acceso empresarial para verla.",
+        "action": "Reintentar con acceso empresarial"
+      },
+      "retry": "Volver a conectar Facebook",
+      "dismiss": "Cerrar"
     }
   },
   "calendarPage": {

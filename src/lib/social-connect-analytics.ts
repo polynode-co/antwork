@@ -139,6 +139,12 @@ export async function captureSocialConnectStarted(args: {
    * switch that completes from one that dies on the password prompt.
    */
   switchAccount?: boolean
+  /**
+   * The recovery path this attempt was launched from, when it was one — e.g.
+   * `facebook_page_guide`, the panel Connections shows after Facebook returned
+   * no Pages. Lets the funnel tell a recovered retry from a fresh attempt.
+   */
+  recovery?: string
 }): Promise<void> {
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
@@ -147,6 +153,7 @@ export async function captureSocialConnectStarted(args: {
       is_reconnect: args.isReconnect,
       connect_surface: args.surface,
       ...(args.switchAccount ? { switch_account: true } : {}),
+      ...(args.recovery ? { from_recovery: args.recovery } : {}),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
@@ -216,12 +223,18 @@ export async function captureSocialConnectFailed(args: {
   workspaceId?: string
   platform: string
   reason: string
+  /**
+   * The recovery UI this failure sends the user to, when it has one rather
+   * than a toast (`facebook_page_guide` for Facebook's no-Pages outcome).
+   */
+  recoveryShown?: string
 }): Promise<void> {
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_FAILED, {
       platform: args.platform,
       workspace_id: args.workspaceId ?? null,
       reason: args.reason,
+      ...(args.recoveryShown ? { recovery_shown: args.recoveryShown } : {}),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
@@ -351,6 +364,7 @@ export async function redirectWithConnectFailure(args: {
   platform: string
   reason: string
   redirectUrl: string
+  recoveryShown?: string
 }): Promise<NextResponse> {
   if (args.userId) {
     await captureSocialConnectFailed({
@@ -358,6 +372,7 @@ export async function redirectWithConnectFailure(args: {
       workspaceId: args.workspaceId,
       platform: args.platform,
       reason: args.reason,
+      recoveryShown: args.recoveryShown,
     })
   }
   return NextResponse.redirect(args.redirectUrl)

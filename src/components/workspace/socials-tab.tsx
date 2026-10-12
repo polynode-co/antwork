@@ -32,6 +32,11 @@ import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import {
+  FacebookPageRecovery,
+  type FacebookNoPagesReason,
+} from '@/components/socials/facebook-page-recovery';
+import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import {
   PLATFORM_BRAND,
   PLATFORM_ORDER,
   PLATFORMS_WITH_REQUIREMENT,
@@ -150,6 +155,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const abandonCheckedRef = useRef(false);
 
   const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
+  // Facebook returned no Pages. A panel rather than a toast: see
+  // `FacebookPageRecovery` for why this one outcome needs room to explain.
+  const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
 
@@ -510,24 +518,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
             break;
+          // Facebook returned no Pages: a personal profile with
+          // no Page, or a Page left unticked in Meta's "choose Pages" step. The
+          // recovery panel above the picker says which and links the way out;
+          // `no_facebook_pages_retry_business` additionally offers business
+          // access, for a Page owned by a Meta Business portfolio that
+          // `/me/accounts` cannot see without `business_management`.
           case 'no_facebook_pages':
-            toast.error(tErrorToasts('noFacebookPages'), { duration: 12000 });
-            break;
-          // We asked for the page scopes only and Facebook returned nothing.
-          // The likeliest reason is a page owned by a Business portfolio, which
-          // `/me/accounts` cannot see without `business_management` — so this
-          // is an offer to try again with it, not a dead end. The plain
-          // `no_facebook_pages` above is the same message WITHOUT the retry,
-          // used once business access has already been granted and there is
-          // genuinely no page to find.
           case 'no_facebook_pages_retry_business':
-            toast.error(tErrorToasts('noFacebookPagesRetryBusiness'), {
-              duration: 15000,
-              action: {
-                label: tErrorToasts('noFacebookPagesRetryAction'),
-                onClick: () => handleConnect('facebook', { businessAccess: true }),
-              },
-            });
+            setFacebookNoPages(error);
             break;
           case 'connection_failed':
             toast.error(tErrorToasts('connectionFailed'));
@@ -725,7 +724,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     // puts a portfolio wizard in front of every user. This is the escalation
     // for the ones whose page turns out to be owned by a portfolio, offered
     // only after a first attempt came back with no pages.
-    options?: { businessAccess?: boolean; switchAccount?: boolean }
+    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string }
   ) => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
@@ -737,6 +736,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     url.searchParams.set('userId', user.uid);
     if (options?.businessAccess) {
       url.searchParams.set('businessAccess', 'true');
+    }
+    // Which recovery path sent this connect, for `social_connect_started`.
+    if (options?.recovery) {
+      url.searchParams.set('recovery', options.recovery);
     }
     // A fresh provider login only when the user has said "not this account":
     // explicitly, or by reconnecting a platform they disconnected minutes ago.
@@ -955,6 +958,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           control; the connected list below it is the content, and the cards
           made those two read the other way round. `id` is the scroll target for
           the topbar's Connect account button and the billing strip's. */}
+      {facebookNoPages && (
+        <FacebookPageRecovery
+          reason={facebookNoPages}
+          onDismiss={() => setFacebookNoPages(null)}
+          onRetry={({ businessAccess }) =>
+            handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
+          }
+        />
+      )}
       <p className="font-mono text-[10px] font-semibold tracking-[0.13em] uppercase text-[#8C857D] mb-3">
         {tSection('add')}
       </p>

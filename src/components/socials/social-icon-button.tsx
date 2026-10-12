@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { PLATFORM_BRAND, hasRequirement, type SocialPlatform } from '@/components/socials/platform-brand'
+import { PLATFORM_BRAND, hasChipNote, hasRequirement, type SocialPlatform } from '@/components/socials/platform-brand'
 
 /**
  * A platform to connect, as a chip.
@@ -45,6 +45,9 @@ export function SocialIconButton({
   // not open on touch and the picker's worst case is a phone. This copy is the
   // desktop-hover convenience, not the delivery mechanism.
   const requirement = hasRequirement(platform) ? t(`${platform}.requirement`) : null
+  // The one requirement short enough to sit on the chip itself. See
+  // `PLATFORMS_WITH_CHIP_NOTE`.
+  const chipNote = hasChipNote(platform) ? t(`${platform}.chipNote`) : null
 
   return (
     <Tooltip>
@@ -53,24 +56,31 @@ export function SocialIconButton({
           type="button"
           onClick={onConnect}
           disabled={disabled}
-          aria-label={brand.name}
+          aria-label={chipNote ? `${brand.name}. ${chipNote}` : brand.name}
           className={cn(
-            'group flex items-center justify-center gap-2 px-2.5 py-[11px] w-full',
+            'group flex flex-col items-center justify-center gap-0.5 px-2.5 py-[11px] w-full',
             'bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] transition-colors',
             'hover:border-ink disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-[#D8D3C9]'
           )}
         >
-          <Image
-            src={brand.logo}
-            alt=""
-            width={17}
-            height={17}
-            className="object-contain w-[17px] h-[17px] shrink-0"
-            unoptimized
-          />
-          <span className="font-sans text-[13px] font-semibold text-ink truncate">
-            {brand.name}
+          <span className="flex items-center justify-center gap-2 max-w-full">
+            <Image
+              src={brand.logo}
+              alt=""
+              width={17}
+              height={17}
+              className="object-contain w-[17px] h-[17px] shrink-0"
+              unoptimized
+            />
+            <span className="font-sans text-[13px] font-semibold text-ink truncate">
+              {brand.name}
+            </span>
           </span>
+          {chipNote && (
+            <span className="font-sans text-[10px] leading-[1.2] text-[#8C857D] text-center max-w-full">
+              {chipNote}
+            </span>
+          )}
         </button>
       </TooltipTrigger>
       <TooltipContent
