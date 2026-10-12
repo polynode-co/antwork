@@ -14,6 +14,7 @@
  * cascade last time.
  */
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
 
 const batch = { delete: jest.fn(), commit: jest.fn().mockResolvedValue(undefined) };
 const deletedCollections: string[] = [];
@@ -104,5 +105,25 @@ describe('deletePostWithCascade engagement history', () => {
     await deletePostWithCascade('p1', { preserveAnalytics: true });
 
     expect(deletedCollections).not.toContain('post_metric_snapshots');
+  });
+
+  it('hands the platform delete everything it needs before the post is removed', async () => {
+    // The task runs after the hard delete below; it cannot read this document.
+    postRef.get.mockResolvedValue(
+      docSnap({
+        status: 'published',
+        workspaceId: 'ws1',
+        accountId: 'acc-1',
+        platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:9' } },
+      })
+    );
+
+    await deletePostWithCascade('p1', { preserveAnalytics: false, deleteFromPlatforms: true });
+
+    expect(CloudTasksService.schedulePostDeletion).toHaveBeenCalledWith('p1', 'linkedin', {
+      platformPostId: 'urn:li:share:9',
+      accountId: 'acc-1',
+    });
+    expect(postRef.delete).toHaveBeenCalled();
   });
 });

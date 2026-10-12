@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       );
     }
 
-    const { postId } = await request.json();
+    const { postId, platformPostId: queuedPostId, accountId: queuedAccountId } = await request.json();
     const platform = params.platform as SupportedPlatform;
 
     if (!postId) {
@@ -51,27 +51,33 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
     const postRef = adminDb.collection('posts').doc(postId);
     const postSnap = await postRef.get();
+    // A hard delete removes the document before this task runs, so the task
+    // carries the platform post id and account itself. Tasks queued before
+    // that change have neither, and for those a missing document really is
+    // the end of it.
+    const post = postSnap.exists ? (postSnap.data() as ScheduledPost) : null;
+    const status = post?.platformStatus?.[platform];
 
-    if (!postSnap.exists) {
-      // Post is already gone; nothing to delete platform-side.
+    let platformPostId: string | undefined;
+    let accountId: string | undefined;
+    if (post) {
+      if (!isPlatformSuccess(status) || !status.postId) {
+        console.log(`No successful ${platform} publish recorded for post ${postId}, skipping delete`);
+        return NextResponse.json({
+          message: `No successful ${platform} publish to delete`,
+          postId,
+          platform,
+          status: 'skipped',
+        });
+      }
+      platformPostId = status.postId;
+      accountId = post.accountId;
+    } else if (typeof queuedPostId === 'string' && typeof queuedAccountId === 'string') {
+      platformPostId = queuedPostId;
+      accountId = queuedAccountId;
+    } else {
       return NextResponse.json({ message: 'Post not found; skipping', postId, platform }, { status: 200 });
     }
-
-    const post = postSnap.data() as ScheduledPost;
-    const status = post.platformStatus?.[platform];
-
-    if (!isPlatformSuccess(status) || !status.postId) {
-      console.log(`No successful ${platform} publish recorded for post ${postId}, skipping delete`);
-      return NextResponse.json({
-        message: `No successful ${platform} publish to delete`,
-        postId,
-        platform,
-        status: 'skipped',
-      });
-    }
-
-    const platformPostId = status.postId;
-    const accountId = post.accountId;
     if (!accountId) {
       return NextResponse.json({
         message: `Post has no bound account; cannot delete platform-side`,
@@ -129,7 +135,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
     // Only record a successful platform-side deletion. On failure, leave the
     // field unset so we can surface the error and retry if needed.
-    if (allSucceeded) {
+    if (!post) {
+      // Hard-deleted: nowhere to record the outcome but the log.
+      if (allSucceeded) console.log(`Deleted ${platform} post ${platformPostId} for removed post ${postId}`);
+    } else if (allSucceeded) {
       try {
         await postRef.update({
           [`platformDeletedAt.${platform}`]: Timestamp.now(),
@@ -159,18 +168,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
     if (!allSucceeded) {
       console.error(`[delete/${platform}] Post ${postId} failed:`, errors);
-      // 4xx so Cloud Tasks does not retry; user-visible errors are persisted above.
-      return NextResponse.json(
-        {
-          message: `Failed to delete from ${platform}`,
-          postId,
-          platform,
-          successCount,
-          failureCount,
-          errors,
-        },
-        { status: 400 }
-      );
+      // 200, not 4xx: Cloud Tasks retries every non-2xx, so the 400 this used
+      // to return ran each refused delete three times. The
+      // error is persisted above; a retry cannot change a platform's refusal.
+      return NextResponse.json({
+        message: `Failed to delete from ${platform}`,
+        postId,
+        platform,
+        status: 'failed',
+        successCount,
+        failureCount,
+        errors,
+      });
     }
 
     return NextResponse.json({

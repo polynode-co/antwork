@@ -101,7 +101,17 @@ export class CloudTasksService {
    * Queue a platform-side deletion task for a published post. Single-account:
    * one task hitting /api/posts/delete/{platform}.
    */
-  static async schedulePostDeletion(postId: string, platform: string): Promise<string> {
+  /**
+   * `target` carries what the handler needs to reach the platform. It travels
+   * in the task because a hard delete removes the post document before the
+   * task runs; the handler used to read the id from that document, find it
+   * gone, and skip the platform delete while reporting success.
+   */
+  static async schedulePostDeletion(
+    postId: string,
+    platform: string,
+    target?: { platformPostId: string; accountId: string }
+  ): Promise<string> {
     this.validateConfig();
 
     if (!SUPPORTED_PLATFORMS.includes(platform as SupportedPlatform)) {
@@ -116,7 +126,7 @@ export class CloudTasksService {
         httpMethod: 'POST' as const,
         url,
         headers: { 'Content-Type': 'application/json' },
-        body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
+        body: Buffer.from(JSON.stringify({ postId, ...target })).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
           audience: this.getTokenAudience(url),

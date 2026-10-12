@@ -133,7 +133,17 @@ export async function deletePostWithCascade(
     }
     // Single-account: at most one published platform per post.
     if (queuedPlatforms.length > 0) {
-      await CloudTasksService.schedulePostDeletion(postId, queuedPlatforms[0]);
+      const platform = queuedPlatforms[0];
+      const entry = (post.platformStatus as Record<string, unknown> | undefined)?.[platform];
+      const platformPostId =
+        typeof entry === 'object' && entry !== null && 'postId' in entry && typeof entry.postId === 'string'
+          ? entry.postId
+          : undefined;
+      await CloudTasksService.schedulePostDeletion(
+        postId,
+        platform,
+        platformPostId && post.accountId ? { platformPostId, accountId: post.accountId } : undefined
+      );
     }
   }
 
