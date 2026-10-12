@@ -26,7 +26,6 @@ import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations, useLocale } from 'next-intl'
-import { firstCommentFor } from '@/lib/platforms/common/first-comment-rules'
 import { translatePlatformError } from '@/lib/error-translations'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
@@ -323,21 +322,6 @@ export function PostPreviewModal({
       ? (boundStatus as PlatformError)
       : null
   const errorDetails = rawError ? translatePlatformError(rawError, t) : null
-
-  // The first comment the publisher posts once the post is live, and how that went.
-  const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
-  const firstCommentState = post.firstCommentStatus
-  const firstCommentNote = !firstComment
-    ? null
-    : firstCommentState?.status === 'posted'
-      ? tDetails('firstCommentPosted')
-      : firstCommentState?.status === 'skipped'
-        ? tDetails('firstCommentSkipped')
-        : firstCommentState?.status === 'failed'
-          ? firstCommentState.reason === 'missing_permission'
-            ? tDetails(platform === 'linkedin' ? 'firstCommentFailedReconnect' : 'firstCommentFailedPermission')
-            : tDetails('firstCommentFailed')
-          : null
   const kind = rawError ? failureKind(platform, rawError) : null
 
   const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[], clickedIndex: number) => {
@@ -686,20 +670,6 @@ export function PostPreviewModal({
                   </div>
                 )}
               </div>
-
-              {firstComment && (
-                <div className="flex flex-col gap-2 px-[18px] py-3.5 bg-band border border-rule rounded-[6px]">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-ink-muted">
-                    {tDetails('firstComment')}
-                  </span>
-                  <p className="font-sans text-[13px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{firstComment}</p>
-                  {firstCommentNote && (
-                    <p className={cn('font-sans text-[11.5px] leading-4', post.firstCommentStatus?.status === 'failed' ? 'text-danger' : 'text-ink-muted')}>
-                      {firstCommentNote}
-                    </p>
-                  )}
-                </div>
-              )}
 
               {/* The LinkedIn comment box was removed from this modal on
                   2026-09-03. The feature itself is intact and reachable — the

@@ -32,7 +32,6 @@ import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selec
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import type { ScheduledPost } from '@/types/database'
 import { MediaCard, type MediaDensity } from '@/components/media/media-card'
-import { AltTextDialog, type AltTextTarget } from '@/components/media/alt-text-dialog'
 import {
   MediaToolbar,
   filterAndSortMedia,
@@ -66,8 +65,6 @@ export default function MediaPage() {
   const t = useTranslations('media')
   const tEmpty = useTranslations('media.empty')
   const tToasts = useTranslations('media.toasts')
-  const tAlt = useTranslations('altText')
-  const [altTextTarget, setAltTextTarget] = useState<AltTextTarget | null>(null)
 
   const params = useParams()
   const workspaceId = params.workspaceId as string
@@ -104,7 +101,6 @@ export default function MediaPage() {
     files: mediaFiles,
     loading,
     reload: loadMediaFiles,
-    setFiles: setMediaFiles,
   } = useMediaLibrary(workspaceId, {
     enabled: Boolean(currentWorkspace),
     scope: 'media_page',
@@ -414,14 +410,6 @@ export default function MediaPage() {
           onOpen={() => openPreview(file)}
           onToggleSelect={() => toggleSelect(file.id)}
           onMeasure={(size) => measure(file.id, size)}
-          // Only a library doc can hold alt text; a file found on a post has none.
-          onEditAltText={
-            file.source === 'uploaded'
-              ? () => setAltTextTarget({ url: file.url, mediaId: file.id, altText: file.altText ?? null })
-              : undefined
-          }
-          altText={file.altText}
-          altTextLabels={{ badge: tAlt('badge'), add: tAlt('add'), edit: tAlt('edit') }}
         />
       ))}
     </div>
@@ -656,16 +644,6 @@ export default function MediaPage() {
           onOpenChange={(open) => !open && setPreviewMediaUrls(null)}
         />
       )}
-      <AltTextDialog
-        workspaceId={workspaceId}
-        target={altTextTarget}
-        onOpenChange={(open) => !open && setAltTextTarget(null)}
-        onSaved={(target, altText) =>
-          setMediaFiles((files) =>
-            files.map((f) => (f.id === target.mediaId ? { ...f, altText: altText ?? undefined } : f))
-          )
-        }
-      />
     </PageShell>
   )
 }

@@ -16,10 +16,7 @@ import {
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
-import { TIKTOK_PHOTO_MAX_IMAGES } from '@/lib/platforms/tiktok/photo'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
-import { pinLinkProblem } from '@/lib/platforms/pinterest/pin-link'
-import { supportsThreadChain, threadPartsProblem } from '@/lib/platforms/common/thread-chain'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
@@ -38,10 +35,6 @@ interface ValidationBarProps {
   className?: string
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
-  // Pinterest destination link: optional, but refused at publish when malformed.
-  pinterestPinLinks?: Record<string, string> // accountId -> pinLink
-  // X / Threads thread chains: every further part is held to the platform limit.
-  threadParts?: Record<string, string[]> // accountId -> further parts
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   /**
@@ -112,8 +105,6 @@ function PlatformMark({ platform, label }: { platform: string; label?: string })
 // Stable defaults to avoid infinite re-render loops from useMemo dependency changes
 const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
-const STABLE_EMPTY_PIN_LINKS: Record<string, string> = {}
-const STABLE_EMPTY_THREAD_PARTS: Record<string, string[]> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
@@ -129,8 +120,6 @@ export function ValidationBar({
   onPlatformValidationsChange,
   className,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
-  pinterestPinLinks = STABLE_EMPTY_PIN_LINKS,
-  threadParts = STABLE_EMPTY_THREAD_PARTS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
   tiktokMaxDurationSec = STABLE_EMPTY_DURATION_CAPS,
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
@@ -314,19 +303,6 @@ export function ValidationBar({
         }
       }
 
-      // A TikTok post is one video or a photo carousel of up to 35, never
-      // both: the publisher refuses the mix rather than drop half of it.
-      if (mediaValid && platformName === 'tiktok') {
-        const photoCount = mediaUrls.filter(url => hasImageMedia([url])).length
-        if (hasImage && hasVideo) {
-          mediaValid = false
-          mediaError = t('tiktokNoMixedMedia')
-        } else if (photoCount > TIKTOK_PHOTO_MAX_IMAGES) {
-          mediaValid = false
-          mediaError = t('tiktokTooManyPhotos', { max: TIKTOK_PHOTO_MAX_IMAGES, count: photoCount })
-        }
-      }
-
       // Validate platform-specific configuration
       let configValid = true
       let configError: string | undefined
@@ -334,35 +310,6 @@ export function ValidationBar({
       if (platformName === 'pinterest' && !pinterestBoardIds[platformId]) {
         configValid = false
         configError = t('pinterestBoardRequired')
-      }
-
-      // Same check the publisher refuses with, so a bad link is fixed here
-      // instead of failing the scheduled publish.
-      const pinLink = platformName === 'pinterest' ? pinterestPinLinks[platformId]?.trim() : ''
-      const pinLinkIssue = pinLink ? pinLinkProblem(pinLink) : null
-      if (pinLinkIssue) {
-        configValid = false
-        configError = t(pinLinkIssue === 'too_long' ? 'pinterestPinLinkTooLong' : 'pinterestPinLinkInvalid')
-      }
-
-      // A thread chain goes out part by part, so one part over the limit would
-      // leave a broken thread after the first part is already live. Blank
-      // parts are dropped on save, so only real ones are checked.
-      if (supportsThreadChain(platformName)) {
-        const parts = (threadParts[platformId] || []).map(p => p.trim()).filter(Boolean)
-        const problem = threadPartsProblem(platformName, parts)
-        if (problem?.kind === 'too_long') {
-          configValid = false
-          configError = t('threadPartTooLong', {
-            part: problem.part,
-            platform: displayName,
-            maxLength: problem.max,
-            characterCount: problem.count,
-          })
-        } else if (problem?.kind === 'too_many') {
-          configValid = false
-          configError = t('threadTooManyParts', { max: problem.max })
-        }
       }
 
       // TikTok refuses a post whose privacy_level is not one of the options it
@@ -434,7 +381,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, pinterestPinLinks, threadParts, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 

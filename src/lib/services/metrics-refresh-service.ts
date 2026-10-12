@@ -4,7 +4,6 @@ import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/l
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
-import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { REFRESH_TIERS } from '@/lib/metrics/refresh-cadence';
 import { log } from '@/lib/log';
 import {
@@ -53,7 +52,7 @@ interface RefreshOnePostOutcome {
   status: 'updated' | 'skipped' | 'failed';
   platformMetrics: Record<string, PostMetrics>;
   errors: Array<{ postId: string; platform: string; error: string }>;
-  skipReason?: 'not_published' | 'no_active_bound_account' | 'facebook_story';
+  skipReason?: 'not_published' | 'no_active_bound_account';
   /** `platform:reason` for each read that left fields unavailable. */
   unreadable?: string[];
 }
@@ -413,12 +412,6 @@ async function refreshOnePost(
 
   if (!post.platformStatus) {
     return { status: 'skipped', platformMetrics, errors, skipReason: 'not_published' };
-  }
-  // A Page Story's id has none of the post or photo fields either Facebook
-  // fetcher asks for, and the story is gone after 24 hours. Asking anyway is a
-  // 400 on every tick, logged as an unreadable read; not asking is the answer.
-  if (isFacebookStoryPost(post)) {
-    return { status: 'skipped', platformMetrics, errors, skipReason: 'facebook_story' };
   }
   const unreadable: string[] = [];
 

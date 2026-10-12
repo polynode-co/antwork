@@ -4,15 +4,6 @@ import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { tagPostText } from '@/lib/social-utm';
-import { pinLinkFor, tagPinLink } from '@/lib/platforms/pinterest/pin-link';
-import {
-  firstCommentFor,
-  postFirstComment,
-  supportsFirstComment,
-  tagFirstComment,
-  type FirstCommentOutcome,
-} from '@/lib/platforms/common/first-comment';
-import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import {
@@ -29,7 +20,7 @@ import {
   isPreflightRejection,
   isThreadsContainerNotReady,
   googleQuotaKind,
-  isTikTokAppSideRefusal,
+  isTikTokUnauditedClient,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -37,7 +28,6 @@ import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
-import { threadPartsFor, type PublishResult } from '@/lib/platforms/common/thread-chain';
 
 const adminDb = getAdminDb();
 
@@ -261,7 +251,7 @@ async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
   post: ScheduledPost,
-): Promise<PublishResult | undefined> {
+): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   switch (platform) {
     case 'linkedin':  return publishToLinkedIn(account, post);
     case 'x':         return publishToX(account, post);
@@ -520,9 +510,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // alternative was denormalising the flag onto every post and then having
     // to keep it in step.
     let postToPublish = post;
-    // The first comment, if any, for a platform that can take one. Tagged with
-    // the same UTM rule as the text below; posted only after a publish succeeds.
-    let firstComment = supportsFirstComment(platform) ? firstCommentFor(post.platformMetadata, account.id) : undefined;
     try {
       const wsSnap = await adminDb.collection('workspaces').doc(workspaceId).get();
       const ws = wsSnap.data();
@@ -535,43 +522,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         if (tagged !== post.content?.text) {
           postToPublish = { ...post, content: { ...post.content, text: tagged } };
         }
-        // A thread chain's further parts are post text too, so they get the
-        // same tagging; the composer previews them tagged.
-        const parts = threadPartsFor(post.platformMetadata, account.id);
-        if (parts.length > 0) {
-          const taggedParts = parts.map(part =>
-            tagPostText(part, { platform, website: ws.website, campaignId: post.campaignId }),
-          );
-          if (taggedParts.some((part, i) => part !== parts[i])) {
-            const metadata = postToPublish.platformMetadata ?? {};
-            postToPublish = {
-              ...postToPublish,
-              platformMetadata: {
-                ...metadata,
-                [account.id]: { ...metadata[account.id], threadParts: taggedParts },
-              },
-            };
-          }
-        }
-        // A pin's destination link is the link a Pinterest click actually
-        // follows, so it gets the same treatment as links in the text.
-        const pinLink = platform === 'pinterest' ? pinLinkFor(post.platformMetadata, account.id) : undefined;
-        if (pinLink) {
-          const taggedLink = tagPinLink(pinLink, { website: ws.website, campaignId: post.campaignId });
-          if (taggedLink !== pinLink) {
-            const metadata = postToPublish.platformMetadata ?? {};
-            postToPublish = {
-              ...postToPublish,
-              platformMetadata: {
-                ...metadata,
-                [account.id]: { ...metadata[account.id], pinLink: taggedLink },
-              },
-            };
-          }
-        }
-        if (firstComment && supportsFirstComment(platform)) {
-          firstComment = tagFirstComment(platform, firstComment, { website: ws.website, campaignId: post.campaignId });
-        }
       }
     } catch (error) {
       // error-reporting: log-only — attribution is never worth a failed publish.
@@ -581,7 +531,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Publish.
-    let result: PublishResult | undefined;
+    let result: { postId?: string; publishedUrl?: string } | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
@@ -634,10 +584,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         (errMsgLower.includes('media') && (errMsgLower.includes('too small') || errMsgLower.includes('invalid format')));
       const isTikTokRateLimit = platform === 'tiktok' &&
         (errMsgLower.includes('spam_risk') || errMsgLower.includes('too_many_posts') || errMsgLower.includes('too many posts'));
-      // A 403 from TikTok's unaudited-client rule or photo-URL verification, not the
-      // user's token. Without the exclusion it reads as `token_invalid` and
-      // tells them to reconnect.
-      const isTikTokUnaudited = platform === 'tiktok' && isTikTokAppSideRefusal(publishError.message);
+      // A 403 TikTok gives an unaudited client, not about the user's token. Without the
+      // exclusion it reads as `token_invalid` and tells them to reconnect.
+      const isTikTokUnaudited = platform === 'tiktok' && isTikTokUnauditedClient(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
         !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && quotaKind === null;
@@ -781,9 +730,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       status: 'success',
       ...(result?.postId !== undefined && { postId: result.postId }),
       ...(result?.publishedUrl !== undefined && { publishedUrl: result.publishedUrl }),
-      // A thread chain's replies, and where it stopped if it did. The post is
-      // published either way: its first part is live.
-      ...(result?.thread !== undefined && { thread: result.thread }),
     };
 
     await postRef.update({
@@ -793,41 +739,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       updatedAt: Timestamp.now(),
     });
 
-    // The first comment. After the status write on purpose: the post is
-    // published whatever happens here, and a retry of this task skips on
-    // `alreadySuccess` rather than publishing twice for a comment.
-    let firstCommentOutcome: FirstCommentOutcome | null = null;
-    if (firstComment && supportsFirstComment(platform)) {
-      firstCommentOutcome =
-        platform === 'facebook' && isFacebookStoryPost(post)
-          ? { status: 'skipped', reason: 'story' } // a Story has no comments
-          : await postFirstComment(platform, account, result?.postId, firstComment);
-      try {
-        await postRef.update({ firstCommentStatus: firstCommentOutcome, updatedAt: Timestamp.now() });
-      } catch (error) {
-        // error-reporting: log-only — the comment itself is already on the
-        // platform (or refused); losing the record of it costs the author a
-        // status line, not a post.
-        console.warn(`[publish] could not record first comment outcome for ${postId}:`, error);
-      }
-      if (firstCommentOutcome.status === 'failed') {
-        log.warn('first comment failed', {
-          event: 'first_comment_failed',
-          platform,
-          reason: firstCommentOutcome.reason,
-          postId,
-          workspaceId,
-        });
-        await captureServer(post.ownerId, EVENTS.FIRST_COMMENT_FAILED, {
-          platform,
-          post_id: postId,
-          workspace_id: workspaceId,
-          reason: firstCommentOutcome.reason,
-          created_via: post.createdVia ?? 'unknown',
-        });
-      }
-    }
-
     // Pre-fill the account's next post with this one's board / channel settings.
     await rememberPostDefaults(
       post.accountId,
@@ -836,20 +747,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         ? (post.platformMetadata as Record<string, Record<string, unknown>> | undefined)?.[post.accountId]
         : null,
     );
-
-    // A chain that stopped partway. Counted, never filed as an $exception:
-    // the post is live and the refusal is the platform's.
-    if (result?.thread?.failedPart !== undefined) {
-      await captureServer(post.ownerId, EVENTS.THREAD_CHAIN_INCOMPLETE, {
-        platform,
-        post_id: postId,
-        workspace_id: workspaceId,
-        total_parts: result.thread.total,
-        posted_parts: result.thread.replyIds.length + 1,
-        failed_part: result.thread.failedPart,
-        status_code: parsePlatformError(new Error(result.thread.errorMessage ?? ''), platform).statusCode ?? null,
-      });
-    }
 
     // The real one. Everything that reaches here actually went out to a
     // platform, including posts scheduled days ago and posts drafted by an LLM
@@ -866,12 +763,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         created_via: post.createdVia ?? 'unknown',
         trigger: post.publishTrigger ?? 'scheduled',
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
-        // 1 for an ordinary post; the parts in the chain otherwise.
-        thread_parts: result?.thread?.total ?? 1,
         // The live post, so the first-post email can link straight to it.
         published_url: result?.publishedUrl ?? null,
-        // posted | failed | skipped, or null when no first comment was set.
-        first_comment: firstCommentOutcome?.status ?? null,
         // How far past its slot the post actually went out. A slow drift here is
         // invisible in the UI and is exactly the kind of thing users notice first.
         lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,

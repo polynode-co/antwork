@@ -6,12 +6,6 @@ import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired, findUnsupportedMediaForPlatform } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
-import {
-  supportsThreadChain,
-  threadPartsFor,
-  threadPartsProblem,
-  threadPartsProblemMessage,
-} from '@/lib/platforms/common/thread-chain';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { captureServer } from '@/lib/server-analytics';
@@ -217,17 +211,6 @@ export async function PUT(request: NextRequest) {
         if (!validation.valid) {
           const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
           validationWarnings.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
-        }
-
-        // A thread chain's further parts are held to the same limit. Advisory
-        // here like the rest; the publisher refuses a bad chain before its
-        // first part goes out.
-        if (supportsThreadChain(platformName)) {
-          const effectiveMetadata = platformMetadata !== undefined ? platformMetadata : postData?.platformMetadata;
-          const chainProblem = threadPartsProblem(platformName, threadPartsFor(effectiveMetadata, targetAccountId));
-          if (chainProblem) {
-            validationWarnings.push(`${accountName || platformName}: ${threadPartsProblemMessage(platformName, chainProblem)}`);
-          }
         }
       }
     }

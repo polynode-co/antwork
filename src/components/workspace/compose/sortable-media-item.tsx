@@ -5,7 +5,6 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { FileText, Play, X as XIcon, GripVertical } from 'lucide-react'
 import Image from 'next/image'
-import { useTranslations } from 'next-intl'
 import { getImageUrl } from '@/lib/image-utils'
 import { mediaDisplayUrl, seekToPosterFrame } from '@/lib/media/media-display'
 import { cn } from '@/lib/utils'
@@ -19,9 +18,6 @@ interface SortableMediaItemProps {
   onClick?: () => void
   sortableId?: string // Optional prefixed ID for unified DndContext
   fileType?: 'image' | 'video' | 'pdf' | 'other' // Optional file type hint for blob URLs
-  /** Shown on images only: opens the alt-text editor. */
-  onEditAltText?: () => void
-  hasAltText?: boolean
 }
 
 export function SortableMediaItem({ 
@@ -32,10 +28,7 @@ export function SortableMediaItem({
   onClick,
   sortableId,
   fileType,
-  onEditAltText,
-  hasAltText = false,
 }: SortableMediaItemProps) {
-  const tAlt = useTranslations('altText')
   const {
     attributes,
     listeners,
@@ -255,27 +248,6 @@ export function SortableMediaItem({
         </div>
       )}
       
-      {/* Alt text — images only; the platforms take it for nothing else */}
-      {isImage && onEditAltText && (
-        <button
-          type="button"
-          data-remove-button
-          onClick={(e) => {
-            e.stopPropagation()
-            e.preventDefault()
-            onEditAltText()
-          }}
-          aria-label={hasAltText ? tAlt('edit') : tAlt('add')}
-          title={hasAltText ? tAlt('edit') : tAlt('add')}
-          className={cn(
-            'absolute bottom-1 right-1 z-10 rounded-[3px] border px-[5px] py-[1px] font-mono text-[8px] font-semibold tracking-[0.06em]',
-            hasAltText ? 'border-ink bg-ink text-white' : 'border-[#D8D3C9] bg-white text-ink-muted hover:border-ink hover:text-ink'
-          )}
-        >
-          {tAlt('badge')}
-        </button>
-      )}
-
       {/* Remove button */}
       {isEditing && (
         <button

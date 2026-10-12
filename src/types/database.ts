@@ -49,11 +49,8 @@ export interface PlatformError {
 
 export interface PlatformSuccess {
   status: 'success';
-  /** For a thread chain, the FIRST part's id, so metrics read the head of the thread. */
   postId?: string;
   publishedUrl?: string;
-  /** Present when the post was a thread chain (X, Threads): which parts went out. */
-  thread?: import('@/lib/platforms/common/thread-chain').ThreadChainRecord;
 }
 
 export interface User {
@@ -266,17 +263,6 @@ export interface ScheduledPost {
     youtube?: Date;
     tiktok?: Date;
     pinterest?: Date;
-  };
-  /**
-   * What happened to the first comment (`platformMetadata[accountId].firstComment`),
-   * written by the publish route after the post went out. Absent when none was set.
-   * A `failed` here never means the post failed.
-   */
-  firstCommentStatus?: {
-    status: 'posted' | 'failed' | 'skipped';
-    commentId?: string;
-    reason?: string;
-    errorMessage?: string;
   };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {

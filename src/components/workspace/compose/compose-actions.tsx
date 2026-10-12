@@ -3,11 +3,6 @@
 import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
-import { PIN_LINK_MAX } from '@/lib/platforms/pinterest/pin-link'
-import { FIRST_COMMENT_MAX, supportsFirstComment } from '@/lib/platforms/common/first-comment-rules'
-import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
-import type { Platform } from '@/lib/platforms/common/text-validations'
-import { ThreadPartsEditor } from './thread-parts-editor'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
@@ -105,12 +100,6 @@ interface ComposeActionsProps {
   // Pinterest pin title props
   pinterestPinTitles?: Record<string, string> // accountId -> pinTitle
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
-  // Pinterest destination link props
-  pinterestPinLinks?: Record<string, string> // accountId -> pinLink
-  onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
-  // First comment (Facebook timeline, LinkedIn)
-  firstComments?: Record<string, string> // accountId -> comment text
-  onFirstCommentChange?: (accountId: string, text: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -128,9 +117,6 @@ interface ComposeActionsProps {
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }> // accountId -> config
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
-  // X / Threads thread chains: the parts after the first, per account
-  threadParts?: Record<string, string[]> // accountId -> further parts
-  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   // Callback to report which platforms are in reels section (for validation)
   isReadOnly?: boolean
 }
@@ -183,10 +169,6 @@ export function ComposeActions({
   // Pinterest pin title props
   pinterestPinTitles = {},
   onPinterestPinTitleChange,
-  pinterestPinLinks = {},
-  onPinterestPinLinkChange,
-  firstComments = {},
-  onFirstCommentChange,
   // TikTok configuration props
   tiktokConfigs = {},
   onTiktokConfigChange,
@@ -203,8 +185,6 @@ export function ComposeActions({
   // X Community configuration props
   xCommunityConfigs = {},
   onXCommunityConfigChange,
-  threadParts = {},
-  onThreadPartsChange,
   // Reels platforms callback
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
@@ -366,47 +346,19 @@ export function ComposeActions({
     })
   }, [selectedTiktokAccounts, tiktokCreatorInfo, tiktokInfoLoading, fetchTiktokCreatorInfo])
 
-  // Accounts that get the timeline/story publish-type picker: Instagram, and
-  // Facebook Pages, whose stories go through the Page Stories API
-  // (facebook/story.ts).
+  // Accounts that get the timeline/story publish-type picker.
+  //
+  // Instagram only. Facebook used to appear here too, but the Facebook
+  // publisher has no Stories implementation — both branches post to /feed
+  // (facebook/publisher.ts), so picking "Story" produced a normal feed post
+  // and said nothing. A control that silently does something else is worse
+  // than no control; publishing Facebook Stories needs the photo_stories /
+  // video_stories endpoints, which is its own piece of work.
   const selectedInstagramFacebookPostAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      const platform = account.platform.toLowerCase()
-      return (platform === 'instagram' || platform === 'facebook') && editPlatforms.includes(account.id)
+      return account.platform.toLowerCase() === 'instagram' && editPlatforms.includes(account.id)
     })
   }, [socialAccounts, editPlatforms])
-
-  const selectedLinkedinAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => {
-      return account.platform.toLowerCase() === 'linkedin' && editPlatforms.includes(account.id)
-    })
-  }, [socialAccounts, editPlatforms])
-
-  // The first comment, posted by the publisher once the post is live.
-  // Facebook (timeline only: a Story has no comments) and LinkedIn.
-  const renderFirstCommentField = (account: SocialAccount, platform: 'facebook' | 'linkedin') => {
-    const value = firstComments[account.id] || ''
-    const max = FIRST_COMMENT_MAX[platform]
-    return (
-      <PlatformOptionField
-        label={t('firstComment')}
-        hint={t('tooltips.firstComment')}
-        action={value ? (
-          <span className="font-mono text-[10px] text-ink-muted tabular-nums">{value.length}/{max}</span>
-        ) : undefined}
-      >
-        <textarea
-          value={value}
-          onChange={(e) => onFirstCommentChange?.(account.id, e.target.value)}
-          placeholder={t('firstCommentPlaceholder')}
-          maxLength={max}
-          rows={3}
-          disabled={isReadOnly}
-          className={cn(platformOptionInputClass, 'resize-y min-h-[72px]', isReadOnly && "opacity-50 cursor-not-allowed")}
-        />
-      </PlatformOptionField>
-    )
-  }
 
   const selectedYoutubeAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
@@ -421,13 +373,6 @@ export function ComposeActions({
       const isSelected = editPlatforms.includes(account.id)
       return account.platform.toLowerCase() === 'x' && isSelected
     })
-  }, [socialAccounts, editPlatforms])
-
-  // X and Threads accounts, which can publish a thread chain
-  const selectedThreadChainAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account =>
-      editPlatforms.includes(account.id) && supportsThreadChain(account.platform)
-    )
   }, [socialAccounts, editPlatforms])
 
   // X Communities search state
@@ -1093,16 +1038,7 @@ export function ComposeActions({
                           header, so every Instagram account printed
                           "Platform options · Instagram" twice. A story has no
                           grid, so the toggle goes with the feed choice. */}
-                      {platform === 'facebook' && publishType === 'story' && (
-                        <p className="font-sans text-[12px] leading-snug text-ink-soft">
-                          {t('facebookStoryNote')}
-                        </p>
-                      )}
-
-                      {platform === 'facebook' && publishType === 'timeline' && supportsFirstComment('facebook') &&
-                        renderFirstCommentField(account, 'facebook')}
-
-                      {platform === 'instagram' && publishType === 'timeline' && (
+                      {publishType === 'timeline' && (
                         <PlatformOptionToggle
                           label={t('postToGrid')}
                           hint={t('tooltips.instagramPostToGrid')}
@@ -1122,24 +1058,6 @@ export function ComposeActions({
             </>
           )}
           
-          {/* LinkedIn: only the first comment. */}
-          {selectedLinkedinAccounts.length > 0 && (
-            <>
-              <div className="border-t border-rule"></div>
-              <div className="flex flex-col gap-4">
-                {selectedLinkedinAccounts.map(account => (
-                  <div key={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
-                    {renderFirstCommentField(account, 'linkedin')}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
           {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
           {selectedPinterestAccounts.length > 0 && (
             <>
@@ -1151,7 +1069,6 @@ export function ComposeActions({
                 const selectedBoardId = pinterestBoardIds[account.id]
                 const hasFailed = failedAccountsRef.current.has(account.id)
                 const pinTitle = pinterestPinTitles[account.id] || ''
-                const pinLink = pinterestPinLinks[account.id] || ''
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
@@ -1303,54 +1220,9 @@ export function ComposeActions({
                         className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
                     </PlatformOptionField>
-
-                    {/* Validity is reported by the validation bar, which blocks
-                        publishing; the publisher refuses the same links. */}
-                    <PlatformOptionField
-                      label={t('destinationLink')}
-                      hint={t('tooltips.pinterestPinLink')}
-                    >
-                      <Input
-                        type="url"
-                        inputMode="url"
-                        value={pinLink}
-                        onChange={(e) => {
-                          if (onPinterestPinLinkChange) {
-                            onPinterestPinLinkChange(account.id, e.target.value)
-                          }
-                        }}
-                        placeholder={t('pinLinkPlaceholder')}
-                        maxLength={PIN_LINK_MAX}
-                        disabled={isReadOnly}
-                        className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
-                      />
-                    </PlatformOptionField>
                   </div>
                 )
               })}
-              </div>
-            </>
-          )}
-
-          {/* Thread chain - X and Threads: further parts, each a reply to the last */}
-          {selectedThreadChainAccounts.length > 0 && onThreadPartsChange && (
-            <>
-              <div className="border-t border-rule"></div>
-              <div className="flex flex-col gap-4">
-                {selectedThreadChainAccounts.map(account => (
-                  <div key={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
-                    <ThreadPartsEditor
-                      platform={account.platform.toLowerCase() as Platform}
-                      parts={threadParts[account.id] || []}
-                      onChange={(parts) => onThreadPartsChange(account.id, parts)}
-                      disabled={isReadOnly}
-                    />
-                  </div>
-                ))}
               </div>
             </>
           )}
@@ -1784,7 +1656,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedLinkedinAccounts.length > 0 || (selectedThreadChainAccounts.length > 0 && !!onThreadPartsChange)) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

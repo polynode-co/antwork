@@ -36,10 +36,6 @@ interface MediaCarouselProps {
   isEditing?: boolean
   isReadOnly?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
-  /** Opens the alt-text editor for an attached image. */
-  onEditAltText?: (url: string) => void
-  /** Images described this session, drawn with a filled ALT badge. */
-  describedUrls?: ReadonlySet<string>
 }
 
 export function MediaCarousel({
@@ -52,8 +48,6 @@ export function MediaCarousel({
   isEditing = true,
   isReadOnly = false,
   alwaysShow = false,
-  onEditAltText,
-  describedUrls,
 }: MediaCarouselProps) {
   const t = useTranslations('compose.editor.media')
   const sensors = useSensors(
@@ -235,12 +229,6 @@ export function MediaCarousel({
                   }}
                   sortableId={getAllMediaIds[unifiedIndex]}
                   fileType={item.type === 'file' ? item.file.type : undefined}
-                  onEditAltText={
-                    onEditAltText && !isReadOnly && (item.type === 'url' || item.file.firebaseUrl)
-                      ? () => onEditAltText(item.type === 'url' ? url : (item.file.firebaseUrl as string))
-                      : undefined
-                  }
-                  hasAltText={describedUrls?.has(url)}
                 />
               </React.Fragment>
             )

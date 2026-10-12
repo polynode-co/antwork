@@ -36,8 +36,6 @@ export interface LibraryMediaFile {
    * the platform duration check treats unknown as "do not block".
    */
   durationSeconds?: number
-  /** Alt text sent with this image to the platforms that take it. */
-  altText?: string
 }
 
 interface MediaApiItem {
@@ -51,7 +49,6 @@ interface MediaApiItem {
   usedInPosts?: number
   tags?: string[]
   durationSeconds?: number
-  altText?: string
 }
 
 export function useMediaLibrary(
@@ -101,7 +98,6 @@ export function useMediaLibrary(
             source: 'uploaded',
             tags: m.tags || [],
             durationSeconds: m.durationSeconds,
-            altText: m.altText,
           })
         })
       }

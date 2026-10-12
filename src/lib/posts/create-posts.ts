@@ -7,12 +7,6 @@ import { isMediaRequired, isTextRequired, findUnsupportedMediaForPlatform } from
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
-import {
-  supportsThreadChain,
-  threadPartsFor,
-  threadPartsProblem,
-  threadPartsProblemMessage,
-} from '@/lib/platforms/common/thread-chain';
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
 import { userTagsForPlatform } from '@/lib/posts/user-tags';
 import type { UserTag } from '@/types/database';
@@ -416,19 +410,6 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         const message = `${displayName}: ${validation.error || `Text exceeds ${platform} character limit`}`;
         diagnostics.textValidationErrors.push(message);
         reject(target, 'text_too_long', message);
-        continue;
-      }
-
-      // A thread chain's further parts, held to the same limit. Refused here,
-      // before anything is written, because the publisher can only refuse the
-      // whole chain at publish time, long after the author has left.
-      if (supportsThreadChain(platform)) {
-        const chainProblem = threadPartsProblem(platform, threadPartsFor(platformMetadata, target.ref));
-        if (chainProblem) {
-          const message = `${displayName}: ${threadPartsProblemMessage(platform, chainProblem)}`;
-          diagnostics.textValidationErrors.push(message);
-          reject(target, 'text_too_long', message);
-        }
       }
     }
 

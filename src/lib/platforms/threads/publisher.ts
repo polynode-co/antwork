@@ -7,16 +7,6 @@ import { isThreadsTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { PreflightRejectionError } from '../common/error-parser';
-import {
-  postReplyChain,
-  threadPartsFor,
-  threadPartsProblem,
-  threadPartsProblemMessage,
-  type PublishResult,
-  type ThreadChainRecord,
-} from '../common/thread-chain';
-import { publishThreadsReply, waitForThreadsContainer } from './thread';
 
 const adminDb = getAdminDb();
 
@@ -24,8 +14,7 @@ const adminDb = getAdminDb();
  * Publish to Threads
  * Threads API uses a two-step process: create container, then publish
  */
-export async function publishToThreads(account: SocialAccount, post: ScheduledPost): Promise<PublishResult | undefined> {
-  const startedAt = Date.now();
+export async function publishToThreads(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   console.log('Publishing to Threads:', {
     accountName: account.accountName,
     accountId: account.accountId,
@@ -62,14 +51,6 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   // Validate text length before publishing (Threads has a 500 character limit)
   if (postText) {
     assertTextValidForPlatform('threads', postText);
-  }
-
-  // A chain that cannot go out whole is refused before the first part does:
-  // once that is live, a bad later part can only leave a broken thread.
-  const threadParts = threadPartsFor(post.platformMetadata, account.id);
-  const chainProblem = threadPartsProblem('threads', threadParts);
-  if (chainProblem) {
-    throw new PreflightRejectionError(threadPartsProblemMessage('threads', chainProblem));
   }
   
   // Process media if available - Threads supports carousels with mixed images and videos
@@ -607,19 +588,42 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   const publishedUrl = urlIdentifier ? constructPlatformUrl('threads', urlIdentifier, account) : undefined;
   
   console.log(`✓ Successfully published to Threads account: ${account.accountName}, post ID: ${postId || ''}, shortcode: ${shortcode || 'N/A'}`);
-
-  // The rest of the chain, each part a reply to the one before. The first part
-  // is live from here on, so nothing below may throw: a failed reply is
-  // recorded on the result and the post still counts as published.
-  let thread: ThreadChainRecord | undefined;
-  if (postId && threadParts.length > 0) {
-    const accessToken = account.accessToken;
-    thread = await postReplyChain(threadParts, postId, (text, replyToId) =>
-      publishThreadsReply({ accountId: account.accountId, accessToken }, text, replyToId),
-    { startedAt });
-  }
-
-  // Return the numeric postId for storage, but use shortcode in URL. The first
-  // part's id stays the post's id, so metrics keep reading the head of a chain.
-  return postId ? { postId, publishedUrl, ...(thread && { thread }) } : undefined;
+  
+  // Return the numeric postId for storage, but use shortcode in URL
+  return postId ? { postId, publishedUrl } : undefined;
 }
+
+/**
+ * Poll a Threads container until it can be published.
+ *
+ * `FINISHED` is ready. `ERROR` and `EXPIRED` will never be, so they return
+ * immediately and the publish call reports the real error. Anything else
+ * (`IN_PROGRESS`, a failed status read) waits and tries again until
+ * `maxWaitMs`, then the publish is attempted anyway: a status endpoint
+ * hiccup must not be what fails a post.
+ */
+async function waitForThreadsContainer(
+  creationId: string,
+  accessToken: string,
+  maxWaitMs: number,
+): Promise<void> {
+  const deadline = Date.now() + maxWaitMs;
+  let delay = 1000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(
+        `https://graph.threads.net/v1.0/${creationId}?fields=status&access_token=${encodeURIComponent(accessToken)}`,
+      );
+      if (res.ok) {
+        const { status } = (await res.json()) as { status?: string };
+        if (status === 'FINISHED' || status === 'ERROR' || status === 'EXPIRED' || status === 'PUBLISHED') return;
+      }
+    } catch {
+      // error-reporting: log-only — a failed status read just means we wait
+      // and try again; the publish call reports any real problem.
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.min(delay, Math.max(0, deadline - Date.now()))));
+    delay = Math.min(delay * 2, 5000);
+  }
+}
+

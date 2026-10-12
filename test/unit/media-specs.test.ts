@@ -35,7 +35,7 @@ describe('isFileSizeValid', () => {
   it('returns false for an unknown platform or an unsupported media type', () => {
     expect(isFileSizeValid('myspace', 'image', 10)).toBe(false);
     expect(isFileSizeValid('x', 'document', 10)).toBe(true); // x supports pdf
-    expect(isFileSizeValid('youtube', 'image', 10)).toBe(false); // youtube has no image spec
+    expect(isFileSizeValid('tiktok', 'image', 10)).toBe(false); // tiktok has no image spec
   });
 });
 
@@ -53,7 +53,7 @@ describe('isMediaCountValid', () => {
   it('accepts a single item and returns false for unknown platform/type', () => {
     expect(isMediaCountValid('instagram', 'image', 1)).toBe(true);
     expect(isMediaCountValid('nope', 'image', 1)).toBe(false);
-    expect(isMediaCountValid('youtube', 'image', 1)).toBe(false);
+    expect(isMediaCountValid('tiktok', 'image', 1)).toBe(false);
   });
 });
 
@@ -106,8 +106,8 @@ describe('validateMediaForPlatform', () => {
     expect(result.errors[0]).toContain('not supported');
   });
 
-  it('flags an unsupported media type for the platform (e.g. image on YouTube)', () => {
-    const result = validateMediaForPlatform('youtube', fakeFile('a.png', 'image/png', 1 * MB));
+  it('flags an unsupported media type for the platform (e.g. image on TikTok)', () => {
+    const result = validateMediaForPlatform('tiktok', fakeFile('a.png', 'image/png', 1 * MB));
     expect(result.valid).toBe(false);
     expect(result.errors.some((e) => e.toLowerCase().includes('does not support'))).toBe(true);
   });

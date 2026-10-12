@@ -16,7 +16,6 @@ import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
-import { AltTextDialog, type AltTextTarget } from '@/components/media/alt-text-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
@@ -71,7 +70,6 @@ const COMPOSE_ACCEPT_TYPES =
 const EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const EMPTY_USER_TAGS: UserTag[] = []
 const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
-const EMPTY_THREAD_PARTS = {} as Record<string, string[]>
 
 interface ComposeCanvasProps {
   workspaceId: string
@@ -117,12 +115,6 @@ interface ComposeCanvasProps {
   // Pinterest pin title props
   pinterestPinTitles?: Record<string, string>
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
-  // Pinterest destination link props
-  pinterestPinLinks?: Record<string, string>
-  onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
-  // First comment (Facebook, LinkedIn)
-  firstComments?: Record<string, string>
-  onFirstCommentChange?: (accountId: string, text: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -138,9 +130,6 @@ interface ComposeCanvasProps {
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
-  // X / Threads thread chains: the parts after the first, per account
-  threadParts?: Record<string, string[]>
-  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   /**
    * Per-account copy, keyed by account ID.
    *
@@ -374,10 +363,6 @@ export function ComposeCanvas({
   // Pinterest pin title props
   pinterestPinTitles = EMPTY_RECORD_STRING,
   onPinterestPinTitleChange,
-  pinterestPinLinks = EMPTY_RECORD_STRING,
-  onPinterestPinLinkChange,
-  firstComments = EMPTY_RECORD_STRING,
-  onFirstCommentChange,
   // TikTok configuration props
   tiktokConfigs = EMPTY_TIKTOK_CONFIGS,
   onTiktokConfigChange,
@@ -393,8 +378,6 @@ export function ComposeCanvas({
   // X Community configuration props
   xCommunityConfigs = EMPTY_X_COMMUNITY_CONFIGS,
   onXCommunityConfigChange,
-  threadParts = EMPTY_THREAD_PARTS,
-  onThreadPartsChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
@@ -551,10 +534,6 @@ export function ComposeCanvas({
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
-  // Alt text lives on the image's library doc, not on the post: the editor
-  // reads and writes it there, and this set only marks what was described here.
-  const [altTextTarget, setAltTextTarget] = React.useState<AltTextTarget | null>(null)
-  const [describedUrls, setDescribedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // Always-current refs — eliminates stale closure issues in callbacks.
   // Updated synchronously on every render, so reading .current in any
   // callback always returns the latest value regardless of useCallback recreation timing.
@@ -872,10 +851,19 @@ export function ComposeCanvas({
     // Check what media we have
     const hasVideo = hasVideoMedia(keptUrls, newFiles)
 
-    // Instagram, Pinterest and TikTok (a video or photos) are always
-    // selectable - validation bar will warn if media is missing
-    if (platform === 'instagram' || platform === 'pinterest' || platform === 'tiktok') {
+    // Instagram and Pinterest are always selectable - validation bar will warn if media is missing
+    if (platform === 'instagram' || platform === 'pinterest') {
       return { canSelect: true }
+    }
+
+    // TikTok requires video only
+    if (platform === 'tiktok') {
+      if (!hasVideo) {
+        return {
+          canSelect: false,
+          reason: `${specs.displayName} requires a video to be attached`
+        }
+      }
     }
 
     // YouTube requires video only
@@ -1527,8 +1515,6 @@ export function ComposeCanvas({
                   onAddMedia={openAddMedia}
                   isEditing={true}
                   alwaysShow={true}
-                  onEditAltText={(url) => setAltTextTarget({ url })}
-                  describedUrls={describedUrls}
                 />
                 </div>
               </div>
@@ -1543,8 +1529,6 @@ export function ComposeCanvas({
                   onValidationChange={handleValidationChange}
                   onPlatformValidationsChange={setPlatformValidations}
                   pinterestBoardIds={pinterestBoardIds}
-                  pinterestPinLinks={pinterestPinLinks}
-                  threadParts={threadParts}
                   tiktokConfigs={tiktokConfigs}
                   tiktokMaxDurationSec={tiktokMaxDurations}
                   youtubeConfigs={youtubeConfigs}
@@ -1604,10 +1588,6 @@ export function ComposeCanvas({
           onPinterestBoardChange={onPinterestBoardChange}
           pinterestPinTitles={pinterestPinTitles}
           onPinterestPinTitleChange={onPinterestPinTitleChange}
-          pinterestPinLinks={pinterestPinLinks}
-          onPinterestPinLinkChange={onPinterestPinLinkChange}
-          firstComments={firstComments}
-          onFirstCommentChange={onFirstCommentChange}
           tiktokConfigs={tiktokConfigs}
           onTiktokConfigChange={onTiktokConfigChange}
           onTiktokMaxDurationChange={handleTiktokMaxDuration}
@@ -1619,8 +1599,6 @@ export function ComposeCanvas({
           onYoutubeConfigChange={onYoutubeConfigChange}
           xCommunityConfigs={xCommunityConfigs}
           onXCommunityConfigChange={onXCommunityConfigChange}
-          threadParts={threadParts}
-          onThreadPartsChange={onThreadPartsChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -1763,10 +1741,6 @@ export function ComposeCanvas({
                   onPinterestBoardChange={onPinterestBoardChange}
                   pinterestPinTitles={pinterestPinTitles}
                   onPinterestPinTitleChange={onPinterestPinTitleChange}
-                  pinterestPinLinks={pinterestPinLinks}
-                  onPinterestPinLinkChange={onPinterestPinLinkChange}
-                  firstComments={firstComments}
-                  onFirstCommentChange={onFirstCommentChange}
                   tiktokConfigs={tiktokConfigs}
                   onTiktokConfigChange={onTiktokConfigChange}
                   onTiktokMaxDurationChange={handleTiktokMaxDuration}
@@ -1778,8 +1752,6 @@ export function ComposeCanvas({
                   onYoutubeConfigChange={onYoutubeConfigChange}
                   xCommunityConfigs={xCommunityConfigs}
                   onXCommunityConfigChange={onXCommunityConfigChange}
-                  threadParts={threadParts}
-                  onThreadPartsChange={onThreadPartsChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -1836,20 +1808,6 @@ export function ComposeCanvas({
         socialAccounts={socialAccounts}
         attachedMediaTypes={attachedTypesForPicker}
         acceptTypes={COMPOSE_ACCEPT_TYPES}
-      />
-
-      <AltTextDialog
-        workspaceId={workspaceId}
-        target={altTextTarget}
-        onOpenChange={(open) => !open && setAltTextTarget(null)}
-        onSaved={(target, altText) =>
-          setDescribedUrls((prev) => {
-            const next = new Set(prev)
-            if (altText) next.add(target.url)
-            else next.delete(target.url)
-            return next
-          })
-        }
       />
 
       {/* Media Preview Dialog - always mounted to preserve loaded image cache */}

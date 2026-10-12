@@ -4,9 +4,6 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { resolveMediaContentType, ensureMediaFileName, isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
-import { PreflightRejectionError } from '../common/error-parser';
-import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
-import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
 
 const adminDb = getAdminDb();
 
@@ -27,22 +24,34 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     throw new Error(`No Facebook access token found for account: ${account.accountName}`);
   }
 
-  // Feed or Story, from the per-account setting the composer writes.
-  const publishType = facebookPublishType(post.platformMetadata, account.id);
-
-  if (publishType === 'story') {
-    // A story is one photo or one video and shows no text (the API takes
-    // none), so text is not required here and is not sent.
-    const mediaUrls = post.content?.mediaUrls ?? [];
-    const countError = storyMediaCountError(mediaUrls.length);
-    if (countError) throw new PreflightRejectionError(countError);
-    const media = await downloadStoryMedia(mediaUrls[0]);
-    return publishFacebookStory(account, media);
-  }
-
   const postText = post.content?.text?.trim();
   if (!postText) {
     throw new Error('Post text is required for Facebook');
+  }
+
+  // Extract Facebook Post configuration from post metadata (set by user in compose sidebar)
+  let publishType: 'timeline' | 'story' = 'timeline'; // Default to timeline (feed)
+  
+  if (post.platformMetadata && typeof post.platformMetadata === 'object') {
+    const metadata = post.platformMetadata as Record<string, { publishType?: 'timeline' | 'story' }>;
+    const accountMetadata = metadata[account.id];
+    
+    if (accountMetadata?.publishType) {
+      publishType = accountMetadata.publishType;
+      console.log('Using Facebook publish type from post platformMetadata:', publishType);
+    }
+  }
+
+  // We do not publish Facebook Stories. The story branch below has always used
+  // the same /feed endpoint as timeline, so a post marked "story" quietly went
+  // out as a normal feed post. The compose picker no longer offers the choice
+  // for Facebook; this catches drafts saved before that, where publishing to
+  // the feed would not be what the author asked for.
+  if (publishType === 'story') {
+    throw new Error(
+      'Facebook Stories cannot be published through the API yet. Switch this post to a timeline post, ' +
+      'or publish the story from the Facebook app.'
+    );
   }
 
   // Process media if available - Facebook supports both photos and videos
@@ -54,10 +63,6 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   // here as "tweet went out without video" — same silent fall-through pattern).
   const mediaErrors: string[] = [];
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // One lookup for the whole post, checked before any upload.
-    const altTexts = await getMediaAltTextsByUrl(post.workspaceId, post.content.mediaUrls);
-    post.content.mediaUrls.forEach(url => altTextToSend('facebook', altTexts, url));
-
     // Process all media files (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
@@ -178,10 +183,6 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
           formData.append('access_token', account.accessToken);
           formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
-          // Documented on /{page}/photos as "Accessible alternative description
-          // for an image". Absent means Facebook generates its own.
-          const altText = altTexts.get(mediaUrl);
-          if (altText) formData.append('alt_text_custom', altText);
 
           const photoUploadResponse = await fetch(
             `https://graph.facebook.com/v21.0/${account.accountId}/photos`,
@@ -243,7 +244,9 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     return undefined;
   }
   
-  // Timeline only: stories returned above through the Page Stories API.
+  // Only one endpoint: the story branch used to sit here and resolve to this
+  // same URL, which is what made "Story" a lie. It is gone, and `publishType`
+  // is narrowed to 'timeline' by the guard above.
   const endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
 
   interface FacebookPayload {
@@ -311,38 +314,3 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   return postId ? { postId, publishedUrl } : undefined;
 }
 
-/**
- * Fetch a story's single attachment from Firebase Storage.
- *
- * Unreadable media is a preflight refusal: the file is gone or is not a photo
- * or video, and no retry changes that.
- */
-async function downloadStoryMedia(mediaUrl: string): Promise<StoryMedia> {
-  const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
-  const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)\?/);
-  if (!pathMatch?.[1]) {
-    throw new PreflightRejectionError('This Facebook Story\'s media could not be read. Attach the photo or video again.');
-  }
-  const path = decodeURIComponent(pathMatch[1]);
-  const isVideo = isPathMediaType(path, 'video');
-  const isImage = isPathMediaType(path, 'image');
-  if (!isImage && !isVideo) {
-    throw new PreflightRejectionError('A Facebook Story can only be a photo or a video.');
-  }
-
-  const file = getAdminStorage().bucket().file(path);
-  const [exists] = await file.exists();
-  if (!exists) {
-    throw new PreflightRejectionError('This Facebook Story\'s media is no longer in your library. Attach it again.');
-  }
-  const [buffer] = await file.download();
-  const [metadata] = await file.getMetadata();
-  const originalFileName = path.split('/').pop() || (isVideo ? 'video-upload' : 'image-upload');
-  const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
-  return {
-    kind: isVideo ? 'video' : 'image',
-    buffer,
-    contentType: resolveMediaContentType(metadata.contentType, extension, isVideo),
-    fileName: ensureMediaFileName(originalFileName, extension, isVideo),
-  };
-}

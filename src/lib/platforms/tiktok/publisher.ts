@@ -3,18 +3,10 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshTikTokToken } from './token';
-import { detectMediaTypeFromPath, resolveMediaContentType, extractFirebaseStorageUrl, type MediaType } from '../common/media-specs';
-import { adaptAndUploadForPlatform } from '../common/image-processor';
+import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { checkVideoDuration } from '../common/video-duration-check';
 import { PreflightRejectionError } from '../common/error-parser';
-import {
-  buildTikTokPhotoInitBody,
-  tiktokPullUrl,
-  TIKTOK_PHOTO_DESCRIPTION_MAX,
-  TIKTOK_PHOTO_INIT_ENDPOINT,
-  TIKTOK_PHOTO_MAX_IMAGES,
-} from './photo';
 import {
   fetchTikTokCreatorInfo,
   TIKTOK_PRIVACY_LABELS,
@@ -27,7 +19,8 @@ const adminDb = getAdminDb();
 const TIKTOK_ACCESS_TOKEN_REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
 
 /**
- * Publish to TikTok: one video (FILE_UPLOAD) or a photo carousel (PULL_FROM_URL).
+ * Publish to TikTok
+ * TikTok Content Posting API requires video upload
  * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
  */
 export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
@@ -148,40 +141,75 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     maxDurationSec: creatorInfo.maxVideoPostDurationSec,
   });
 
+  // TikTok requires video content - check if we have video media
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
-    throw new Error('TikTok needs a video or at least one photo. Add one to your post.');
+    throw new Error('TikTok requires video content. Please add a video file to your post.');
   }
 
-  const media = await resolveTikTokMedia(post.content.mediaUrls);
-  const videos = media.filter(m => m.kind === 'video');
-  const images = media.filter(m => m.kind === 'image');
+  // Find the first video file
+  let videoPath: string | null = null;
+  let videoContentType: string = 'video/mp4';
 
-  // A TikTok post is one video OR a photo carousel. Picking one silently (the
-  // video path used to skip every image) publishes something the author did
-  // not see in the preview.
-  if (videos.length > 0 && images.length > 0) {
-    throw new PreflightRejectionError(
-      'A TikTok post is either one video or a set of photos, not both. Remove the photos or the video.'
-    );
-  }
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
+      const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
+      if (!firebaseStorageUrl) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
 
-  if (videos.length === 0) {
-    if (images.length > 0) {
-      return publishTikTokPhotos(account, images, {
-        description: postText,
-        privacyLevel,
-        disableComment,
-        config: accountMetadata,
-      });
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Download from Firebase Storage to verify it exists and get metadata
+      const bucket = getAdminStorage().bucket();
+      const file = bucket.file(path);
+
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      // Get metadata to check content type (files may not have extensions)
+      const [metadata] = await file.getMetadata();
+      
+      // Check if this is a video file using both path detection and metadata contentType
+      const isVideoFromPath = isPathMediaType(path, 'video');
+      const isVideoFromContentType = metadata.contentType?.startsWith('video/') ?? false;
+      const isVideo = isVideoFromPath || isVideoFromContentType;
+      
+      if (!isVideo) {
+        console.log(`Skipping non-video file: ${path} (contentType: ${metadata.contentType || 'unknown'})`);
+        continue;
+      }
+
+      const extension = path.split('.').pop();
+      const contentType = resolveMediaContentType(metadata.contentType, extension, true);
+
+      // Use the first video file found
+      videoPath = path;
+      videoContentType = contentType;
+      break;
+    } catch (error) {
+      // error-reporting: log-only — per-item media failure; it is collected into
+      // mediaErrors and surfaced to the user, and the top-level publish outcome
+      // is tiered in the publish route
+      console.error(`Error checking media file ${mediaUrl}:`, error);
+      continue;
     }
-    if (media.some(m => m.kind === 'gif')) {
-      throw new PreflightRejectionError('TikTok does not take GIFs. Attach a video, or JPEG, PNG or WebP photos.');
-    }
-    throw new Error('No video or photo found in post media. TikTok needs a video or at least one photo.');
   }
 
-  const videoPath = videos[0].path;
-  const videoContentType = resolveMediaContentType(videos[0].contentType, videoPath.split('.').pop(), true);
+  if (!videoPath) {
+    throw new Error('No video file found in post media. TikTok requires video content.');
+  }
 
   console.log('Found video file:', { videoPath, videoContentType });
 
@@ -251,7 +279,48 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   );
 
   if (!initUploadResponse.ok) {
-    await throwTikTokInitFailure(account, initUploadResponse, 'TikTok upload initialization failed:');
+    const errorText = await initUploadResponse.text();
+    console.error('TikTok upload initialization failed:', {
+      status: initUploadResponse.status,
+      statusText: initUploadResponse.statusText,
+      error: errorText,
+    });
+
+    // Check for expired token error
+    if (initUploadResponse.status === 401 || initUploadResponse.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Try to refresh token before marking as needing reconnection
+        if (account.refreshToken) {
+          try {
+            console.log('TikTok token expired, attempting refresh...');
+            await refreshTikTokToken(account);
+            // Retry the request with new token - would need to reconstruct the request
+            // For now, throw error to retry at higher level
+            throw new Error('TikTok token was refreshed, please retry the request');
+          } catch (refreshError) {
+            // error-reporting: log-only — on the branch that does NOT rethrow.
+            // Falling through marks the account inactive just below, which is
+            // the product outcome that tells the user to reconnect.
+            if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
+              throw refreshError; // Re-throw to allow retry
+            }
+            console.error('TikTok token refresh failed:', refreshError);
+          }
+        }
+        // If refresh failed or no refresh token, mark as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: FieldValue.delete(),
+          expiresAt: FieldValue.delete(),
+        });
+        
+        throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
+      }
+    }
+
+    throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
   }
 
   const initData = await initUploadResponse.json();
@@ -318,220 +387,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
 
   console.log('Video uploaded to TikTok successfully');
 
-  // Step 3: wait for TikTok to finish, for the post's id.
-  return awaitTikTokPublish(account, publishId, videoIdFromUpload);
-}
-
-interface ResolvedTikTokMedia {
-  path: string;
-  contentType: string;
-  kind: MediaType | null;
-}
-
-/**
- * Find each attached file in Storage and say what it is.
- *
- * The extension decides when there is one; the stored content type when there
- * is not (uploads may have no extension). Missing or unparseable entries are
- * skipped, as the video path always did.
- */
-async function resolveTikTokMedia(mediaUrls: string[]): Promise<ResolvedTikTokMedia[]> {
-  const bucket = getAdminStorage().bucket();
-  const resolved: ResolvedTikTokMedia[] = [];
-
-  for (const mediaUrl of mediaUrls) {
-    try {
-      // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
-      const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
-      const pathMatch = firebaseStorageUrl?.match(/\/o\/(.+?)(\?|$)/);
-      if (!pathMatch || !pathMatch[1]) {
-        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
-        continue;
-      }
-      const path = decodeURIComponent(pathMatch[1]);
-
-      const file = bucket.file(path);
-      const [exists] = await file.exists();
-      if (!exists) {
-        console.warn(`File not found in storage: ${path}`);
-        continue;
-      }
-
-      // Files may not have extensions, so the stored type is the fallback.
-      const [metadata] = await file.getMetadata();
-      const contentType = metadata.contentType || '';
-      let kind = detectMediaTypeFromPath(path);
-      if (!kind) {
-        if (contentType.startsWith('video/')) kind = 'video';
-        else if (contentType === 'image/gif') kind = 'gif';
-        else if (contentType.startsWith('image/')) kind = 'image';
-      } else if (kind !== 'video' && contentType.startsWith('video/')) {
-        kind = 'video';
-      }
-
-      resolved.push({ path, contentType, kind });
-    } catch (error) {
-      // error-reporting: log-only — per-item media failure; a post left with
-      // nothing usable fails with the "no video or photo" error instead
-      console.error(`Error checking media file ${mediaUrl}:`, error);
-    }
-  }
-
-  return resolved;
-}
-
-/**
- * Publish a photo carousel. See `./photo.ts` for why every image goes to
- * TikTok as an antwork.io URL.
- */
-async function publishTikTokPhotos(
-  account: SocialAccount,
-  images: ResolvedTikTokMedia[],
-  options: {
-    description: string;
-    privacyLevel: string;
-    disableComment: boolean;
-    config: TikTokPostConfig;
-  }
-): Promise<{ postId?: string; publishedUrl?: string }> {
-  if (images.length > TIKTOK_PHOTO_MAX_IMAGES) {
-    throw new PreflightRejectionError(
-      `TikTok takes up to ${TIKTOK_PHOTO_MAX_IMAGES} photos in one post, and this one has ${images.length}. Remove some.`
-    );
-  }
-  if (options.description.length > TIKTOK_PHOTO_DESCRIPTION_MAX) {
-    // Unreachable while our TikTok text limit (2200) is below TikTok's.
-    throw new PreflightRejectionError(
-      `TikTok photo captions are limited to ${TIKTOK_PHOTO_DESCRIPTION_MAX} characters.`
-    );
-  }
-
-  const appUrl = process.env.APP_URL;
-  if (!appUrl) {
-    throw new Error('APP_URL is not set, so there is no URL TikTok can fetch the photos from.');
-  }
-
-  const bucket = getAdminStorage().bucket();
-  const imageUrls: string[] = [];
-  for (const image of images) {
-    // JPEG and WebP only, 1080p, 20 MB each. Anything else is converted.
-    let storageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(image.path)}`;
-    try {
-      const [buffer] = await bucket.file(image.path).download();
-      const adapted = await adaptAndUploadForPlatform(image.path, 'tiktok', image.contentType || 'image/jpeg', buffer);
-      if (adapted.wasProcessed) {
-        storageUrl = adapted.url;
-      }
-    } catch (adaptError) {
-      // error-reporting: log-only — falls back to the original image; if TikTok
-      // refuses it, the status poll reports the refusal
-      console.warn('Image adaptation failed for TikTok, using the original:', adaptError instanceof Error ? adaptError.message : adaptError);
-    }
-    imageUrls.push(tiktokPullUrl(appUrl, storageUrl));
-  }
-
-  console.log('TikTok photo post:', { imageCount: imageUrls.length, privacyLevel: options.privacyLevel });
-
-  const initResponse = await fetch(TIKTOK_PHOTO_INIT_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${account.accessToken}`,
-      'Content-Type': 'application/json; charset=UTF-8',
-    },
-    body: JSON.stringify(
-      buildTikTokPhotoInitBody({
-        imageUrls,
-        description: options.description,
-        privacyLevel: options.privacyLevel,
-        disableComment: options.disableComment,
-        config: options.config,
-      })
-    ),
-  });
-
-  if (!initResponse.ok) {
-    await throwTikTokInitFailure(account, initResponse, 'TikTok photo post initialization failed:');
-  }
-
-  const initData = await initResponse.json();
-  const errorCode = initData.error?.code;
-  if (errorCode && errorCode !== 'ok') {
-    throw new Error(`TikTok API error (${initResponse.status}): ${JSON.stringify(initData.error)}`);
-  }
-  const publishId = initData.data?.publish_id;
-  if (!publishId) {
-    throw new Error('TikTok did not return a publish ID for the photo post');
-  }
-
-  console.log('TikTok photo post initialized:', { publishId });
-  return awaitTikTokPublish(account, publishId, null);
-}
-
-/**
- * A non-OK `init` response, video or photo. Always throws.
- *
- * An expired token is refreshed and the publish retried at a higher level;
- * if the refresh fails the account is marked for reconnection. Everything
- * else is thrown as `TikTok API error (status): body`, which is the shape the
- * error parser and the publish route read.
- */
-async function throwTikTokInitFailure(account: SocialAccount, response: Response, logLabel: string): Promise<never> {
-  const errorText = await response.text();
-  console.error(logLabel, {
-    status: response.status,
-    statusText: response.statusText,
-    error: errorText,
-  });
-
-  // Check for expired token error
-  if (response.status === 401 || response.status === 403) {
-    const errorTextLower = errorText.toLowerCase();
-    if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
-      // Try to refresh token before marking as needing reconnection
-      if (account.refreshToken) {
-        try {
-          console.log('TikTok token expired, attempting refresh...');
-          await refreshTikTokToken(account);
-          // Retry the request with new token - would need to reconstruct the request
-          // For now, throw error to retry at higher level
-          throw new Error('TikTok token was refreshed, please retry the request');
-        } catch (refreshError) {
-          // error-reporting: log-only — on the branch that does NOT rethrow.
-          // Falling through marks the account inactive just below, which is
-          // the product outcome that tells the user to reconnect.
-          if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
-            throw refreshError; // Re-throw to allow retry
-          }
-          console.error('TikTok token refresh failed:', refreshError);
-        }
-      }
-      // If refresh failed or no refresh token, mark as needing reconnection
-      const accountRef = adminDb.collection('social_accounts').doc(account.id);
-      await accountRef.update({
-        isActive: false,
-        accessToken: FieldValue.delete(),
-        expiresAt: FieldValue.delete(),
-      });
-      
-      throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
-    }
-  }
-
-  throw new Error(`TikTok API error (${response.status}): ${errorText}`);
-}
-
-/**
- * Poll TikTok's publish status until the post is live, then return its id.
- *
- * Shared by video and photo posts. A post that published but whose id TikTok
- * will not give us (private posts) still succeeds, with the publish id as the
- * identifier. `fallbackVideoId` is an id the upload already returned, if any.
- */
-async function awaitTikTokPublish(
-  account: SocialAccount,
-  publishId: string,
-  fallbackVideoId: string | null
-): Promise<{ postId?: string; publishedUrl?: string }> {
+  // Step 3: Try to get video ID and status
   // IMPORTANT: Video upload success means the video IS published
   // Video ID retrieval is only for URL construction - failures here should not mark post as failed
   // For direct post flow, the video is published immediately after upload
@@ -657,8 +513,8 @@ async function awaitTikTokPublish(
     // This handles the case where direct post publishes immediately and status endpoint doesn't exist
     if (uploadStatus === 'PUBLISH_COMPLETE' || !statusCheckAvailable) {
       // Use video ID from upload response if available
-      if (fallbackVideoId) {
-        videoId = fallbackVideoId;
+      if (videoIdFromUpload) {
+        videoId = videoIdFromUpload;
       }
       // Otherwise, we'll return with publishId and no URL (for private posts)
     }
