@@ -126,6 +126,16 @@ export function googleQuotaKind(errorMessage: string): GoogleQuotaKind | null {
  * PUBLIC_TO_EVERYONE. Reconnecting changes nothing: the refusal is about the
  * app, not their token.
  */
+/**
+ * Threads refused to publish a container it does not have yet: code 24,
+ * subcode 4279009, "The requested resource does not exist" (localised, e.g.
+ * "Media niet gevonden"). Timing, not content: the same post publishes a few
+ * seconds later. Seen on text-only posts.
+ */
+export function isThreadsContainerNotReady(message: string): boolean {
+  return message.includes('4279009')
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
@@ -174,6 +184,11 @@ export function parsePlatformError(
   // Before the 403 auth branch, for the reason on `isTikTokUnauditedClient`.
   else if (platform === 'tiktok' && isTikTokUnauditedClient(errorMessage)) {
     actionableAdvice = 'TikTok only lets Antwork post to private TikTok accounts for now. Your connection is fine. Make the account private in TikTok, or post this video directly on TikTok.';
+  }
+  // Before the 400 branch below: its message contains "media" (localised) and
+  // would be read as a bad media file on a post that may have none.
+  else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
+    actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
   }
   // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {

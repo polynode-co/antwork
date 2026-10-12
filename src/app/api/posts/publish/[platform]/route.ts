@@ -18,6 +18,7 @@ import {
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
+  isThreadsContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
 } from '@/lib/platforms';
@@ -570,7 +571,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPermanentStatus =
         parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500 &&
         // A 403 that is really a transient rate limit is not a permanent 4xx.
-        !isQuotaRate;
+        !isQuotaRate &&
+        // Nor is a Threads container that was not ready yet: a 400 that a
+        // later attempt publishes (see `isThreadsContainerNotReady`).
+        !(platform === 'threads' && isThreadsContainerNotReady(publishError.message));
       const isInvalidToken =
         errMsgLower.includes('invalid') && (errMsgLower.includes('token') || errMsgLower.includes('refresh'));
       const isValidation =

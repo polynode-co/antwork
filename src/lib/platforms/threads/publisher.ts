@@ -1,3 +1,4 @@
+import { isThreadsContainerNotReady } from '@/lib/platforms/common/error-parser';
 import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
@@ -482,36 +483,37 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     isCarousel: mediaItems.length > 1
   });
 
-  // Per Threads API docs: "It is recommended to wait on average 30 seconds before publishing"
-  // Threads API needs time to process the media container before it can be published
-  // For carousels and videos, wait longer; for single images, shorter wait
+  // Wait for Threads to say the container is ready, rather than for a fixed
+  // time. Text posts used to publish with no wait at all, and on 2026-10-10
+  // and 10-11 a daily text post failed both days with code 24 / subcode
+  // 4279009 ("The requested resource does not exist"): the container was not
+  // there yet. Threads exposes the container's `status` for exactly this.
   const hasVideo = mediaItems.some(m => m.type === 'video');
-  if (hasVideo || mediaItems.length > 1) {
-    // Videos and carousels need more processing time
-    const waitTime = hasVideo ? 30000 : 10000; // 30s for videos, 10s for carousel images
-    console.log(`Waiting ${waitTime / 1000} seconds for container to be processed (as recommended by Threads API)...`);
-    await new Promise(resolve => setTimeout(resolve, waitTime));
-    console.log('✓ Wait complete, attempting to publish...');
-  } else if (mediaItems.length === 1 && mediaItems[0].type === 'image') {
-    console.log('Waiting 5 seconds for image container to be processed...');
-    await new Promise(resolve => setTimeout(resolve, 5000)); // 5 seconds for single images
-    console.log('✓ Wait complete, attempting to publish image...');
-  } else {
-    // Text posts don't need waiting
-    console.log('Text post, no wait needed');
-  }
+  const maxWaitMs = hasVideo ? 60000 : mediaItems.length > 1 ? 30000 : mediaItems.length === 1 ? 20000 : 10000;
+  await waitForThreadsContainer(creationId, account.accessToken, maxWaitMs);
 
-  // Step 2: Publish the container
-  const publishResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads_publish`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      creation_id: creationId,
-      access_token: account.accessToken
-    })
-  });
+  // Step 2: Publish the container. One retry for a container Threads still
+  // reports missing; anything else fails as before.
+  const publishOnce = () =>
+    fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads_publish`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        creation_id: creationId,
+        access_token: account.accessToken
+      })
+    });
+  let publishResponse = await publishOnce();
+  if (!publishResponse.ok) {
+    const firstError = await publishResponse.clone().text();
+    if (isThreadsContainerNotReady(firstError)) {
+      console.warn('[threads] container not ready at publish; retrying once in 5s', { creationId });
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      publishResponse = await publishOnce();
+    }
+  }
 
   if (!publishResponse.ok) {
     const errorText = await publishResponse.text();
@@ -589,5 +591,39 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   
   // Return the numeric postId for storage, but use shortcode in URL
   return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Poll a Threads container until it can be published.
+ *
+ * `FINISHED` is ready. `ERROR` and `EXPIRED` will never be, so they return
+ * immediately and the publish call reports the real error. Anything else
+ * (`IN_PROGRESS`, a failed status read) waits and tries again until
+ * `maxWaitMs`, then the publish is attempted anyway: a status endpoint
+ * hiccup must not be what fails a post.
+ */
+async function waitForThreadsContainer(
+  creationId: string,
+  accessToken: string,
+  maxWaitMs: number,
+): Promise<void> {
+  const deadline = Date.now() + maxWaitMs;
+  let delay = 1000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(
+        `https://graph.threads.net/v1.0/${creationId}?fields=status&access_token=${encodeURIComponent(accessToken)}`,
+      );
+      if (res.ok) {
+        const { status } = (await res.json()) as { status?: string };
+        if (status === 'FINISHED' || status === 'ERROR' || status === 'EXPIRED' || status === 'PUBLISHED') return;
+      }
+    } catch {
+      // error-reporting: log-only — a failed status read just means we wait
+      // and try again; the publish call reports any real problem.
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.min(delay, Math.max(0, deadline - Date.now()))));
+    delay = Math.min(delay * 2, 5000);
+  }
 }
 
