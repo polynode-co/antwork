@@ -184,11 +184,14 @@ export function LandingFooter({
     // alternatives` 390/mo (KD 1), DataForSEO US, 2026-10-05. Social media MCP
     // servers covers `metricool mcp` 720-1,300/mo and `buffer mcp` 480-720/mo
     // (2026-10-10), the vendor terms AI assistants answer from listicles.
+    // Instagram MCP servers: `instagram mcp` 210/mo on Google India (480 in
+    // Aug 2026), DataForSEO 2026-10-12.
     {
       title: t('sections.compare'),
       links: [
         { label: t('links.compare'), href: '/compare' },
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
+        { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.socialMediaMcpServers'), href: '/compare/social-media-mcp-servers' },
         { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
         { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },

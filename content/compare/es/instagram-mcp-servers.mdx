@@ -1,0 +1,207 @@
+---
+title: "Los mejores servidores MCP de Instagram en 2026: 12 comparados por lo que realmente hacen"
+seoTitle: "Mejores servidores MCP de Instagram en 2026 (12 comparados)"
+description: "No existe un servidor MCP oficial de Instagram. Revisamos 12 de terceros con su propia documentación y las reglas de la API de Meta: cuáles publican Reels y Stories, cuáles responden mensajes directos, cuáles hacen scraping y cuáles ponen en riesgo tu cuenta."
+date: "2026-10-12"
+updated: "2026-10-12"
+author: "Iker G."
+tags: ["Instagram MCP", "MCP", "Instagram", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de Instagram"
+category: "Servidores MCP"
+itemCount: 12
+itemNoun: "servidores"
+tableHeading: "Los 12 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de Instagram: preguntas frecuentes"
+shortAnswer:
+  - job: "Responder mensajes y comentarios desde el chat"
+    pick: "Zernio"
+  - job: "Analítica junto a la publicación"
+    pick: "Metricool"
+  - job: "Publicar como un paso de una automatización"
+    pick: "Composio o Zapier"
+  - job: "Datos públicos de otras cuentas"
+    pick: "Apify"
+  - job: "Gratis y open source, con la API oficial"
+    pick: "jlbadano/ig-mcp"
+  - job: "Borradores que parten de tus propios posts"
+    pick: "Antwork"
+    ours: true
+disclosure: "Construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice."
+methodology:
+  - "Solo la documentación y los precios de cada proveedor"
+  - "Contrastado con la documentación de Instagram Platform de Meta"
+  - "No lo indica = la página del proveedor no lo dice"
+tldr:
+  - "Meta no publica ningún servidor MCP de Instagram, y ni Anthropic ni OpenAI incluyen un conector de Instagram. Todos los servidores MCP de Instagram son de terceros."
+  - "La pregunta que decide el riesgo para tu cuenta: ¿el servidor usa la API oficial de Meta con un inicio de sesión que tú aprobaste, o entra con tu contraseña y se comporta como la app de Instagram?"
+  - "La API de Meta publica imágenes, vídeos, Reels, Stories y carruseles de hasta 10 elementos, pero solo en cuentas profesionales (Empresa o Creador). Los mensajes directos solo funcionan como respuesta a alguien que escribió primero."
+  - "Para publicar desde Claude o ChatGPT, elige un servidor OAuth con su propia app aprobada por Meta. Para gestionar tu bandeja, Zernio cubre mensajes directos y comentarios con la API oficial. Para leer cuentas de otras personas, las herramientas son scrapers."
+  - "Cada dato enlaza a la página del propio proveedor o a la documentación para desarrolladores de Meta, revisada el 12 de octubre de 2026."
+faqs:
+  - question: "¿Tiene Instagram un servidor MCP oficial?"
+    answer: "No. Meta no publica ningún servidor MCP de Instagram ni un conector oficial de Instagram para Claude, ChatGPT o Cursor. Todos los servidores MCP de Instagram son de terceros: o usan la API de Instagram de Meta con tu permiso, o entran en Instagram con tu contraseña o extraen datos de páginas públicas."
+  - question: "¿Puede Claude publicar en Instagram?"
+    answer: "Sí, mediante un servidor MCP de terceros que añades como conector personalizado. Los servidores alojados como Antwork, Zernio, Buffer, Metricool y Postiz funcionan en claude.ai porque tienen una URL pública e inicio de sesión OAuth. La guía paso a paso está en antwork.io/es/automate/claude/instagram."
+  - question: "¿Puede un servidor MCP de Instagram publicar en una cuenta personal?"
+    answer: "No a través de la API de Meta. La guía de publicación de contenido de Meta cubre cuentas profesionales de Instagram, y la visión general de la plataforma dice que los usuarios 'must have an Instagram professional account' (deben tener una cuenta profesional). Cambiar una cuenta personal a Creador es gratis desde los ajustes de Instagram."
+  - question: "¿Puede un servidor MCP de Instagram enviar mensajes directos?"
+    answer: "Solo como respuesta. La documentación de mensajería de Meta dice 'Conversations only begin when an Instagram user sends a message to your app user' (las conversaciones solo empiezan cuando el usuario escribe), y tu app tiene 24 horas para responder. Zernio, Composio y Ayrshare ofrecen respuestas a mensajes directos con la API oficial. Los servidores que inician conversaciones, como trypeggy/instagram_dm_mcp, entran con tu contraseña mediante un cliente no oficial."
+  - question: "¿Puede un servidor MCP de Instagram publicar Reels y Stories?"
+    answer: "Sí, si el proveedor lo ha construido. La API de Meta publica Reels con media_type REELS y Stories con media_type STORIES. Antwork, Zernio, Buffer, Metricool, Postiz y Ayrshare indican Stories; Zapier publica vídeo como Reel pero no menciona Stories. Las Stories con stickers de enlace o encuestas no están en la API, así que las herramientas las envían como notificación al móvil."
+  - question: "¿Necesita un servidor MCP de Instagram una página de Facebook?"
+    answer: "Depende de cómo inicie sesión. La API de Instagram con inicio de sesión de Instagram no necesita página de Facebook. La API de Instagram con inicio de sesión de Facebook exige que la cuenta de Instagram esté vinculada a una página. Antwork, Zernio (por defecto), la opción standalone de Postiz y PostMCP usan el inicio de sesión de Instagram; Ayrshare y jlbadano/ig-mcp necesitan una página vinculada."
+  - question: "¿Hay algún servidor MCP de Instagram gratis?"
+    answer: "Sí. Buffer y Metricool incluyen su MCP en el plan gratuito, Zernio y Antwork dan gratis las dos primeras cuentas conectadas, Composio tiene plan gratuito y los servidores open source de GitHub son gratis. Con los de código abierto pagas en tiempo de configuración y, con los que entran con tu contraseña, en riesgo para la cuenta."
+published: true
+---
+
+**No existe un servidor MCP oficial de Instagram.** Meta no ha publicado ninguno, y ni Anthropic ni OpenAI incluyen un conector de Instagram. Todo "MCP de Instagram" que puedes instalar es de terceros, y hacen cosas muy distintas: unos publican posts, Reels y Stories a través de la API de Meta, otros responden tus mensajes directos y comentarios, otros entran con tu contraseña y se comportan como la app de Instagram, y otros solo extraen datos públicos.
+
+Esta página ordena los doce que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación para desarrolladores de Meta** sobre Instagram Platform. Todo se revisó el 12 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, no solo en Instagram, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers).
+
+## Los tres tipos de servidor MCP de Instagram
+
+Cada servidor de esta página es de uno de tres tipos, y el tipo decide qué puede hacer y qué arriesga:
+
+1. **Alojados, sobre la API oficial de Meta.** Inicias sesión una vez (OAuth) en la propia pantalla de Instagram o de Facebook, y el servidor publica a través de la API. Sin app de desarrollador, nada que instalar. Antwork, Zernio, Buffer, Metricool, Postiz, Ayrshare y PostMCP.
+2. **Puentes de automatización.** Instagram es un conector entre cientos, usado como un paso de un flujo más amplio. Composio y Zapier. La versión hazlo tú mismo de la API oficial, jlbadano/ig-mcp, está cerca de este grupo: gratis, pero pones tu propia app de Meta.
+3. **API privada y scrapers.** El servidor o bien entra con tu usuario y contraseña mediante un cliente no oficial, así que puede hacer lo mismo que la app, o bien extrae páginas públicas sin iniciar sesión. trypeggy/instagram_dm_mcp y Apify.
+
+## Qué permite la API de Meta a cualquier servidor MCP
+
+Antes de comparar herramientas conviene saber qué permite la API oficial de Instagram de Meta. Esa lista decide qué servidores MCP se pueden construir "como es debido" y cuáles solo funcionan entrando como tú. También responde a la mayoría de preguntas del tipo "por qué mi IA no puede hacer X en Instagram".
+
+| Lo que quieres que haga la IA | ¿API oficial? | Condiciones | Fuente |
+| :--- | :--- | :--- | :--- |
+| Publicar en tu cuenta | Sí | Solo cuentas profesionales de Instagram (Empresa o Creador) | [Content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing) · [Overview](https://developers.facebook.com/docs/instagram-platform/overview) |
+| Conectar sin página de Facebook | Sí, API de Instagram con inicio de sesión de Instagram | La versión con inicio de sesión de Facebook exige la cuenta vinculada a una página de Facebook | [Overview](https://developers.facebook.com/docs/instagram-platform/overview) |
+| Publicar imágenes, vídeos, Reels, Stories y carruseles | Sí | Carruseles de hasta 10 imágenes, vídeos o una mezcla. "JPEG is the only image format supported" (solo JPEG). Sin etiquetas de producto ni filtros | [Content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing) |
+| Publicar tanto como quieras | No | "100 API-published posts within a 24-hour moving period" (100 publicaciones por API en 24 horas) por cuenta | [Content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing) |
+| Leer, responder, ocultar y borrar comentarios | Sí, en tus propias publicaciones | Las apps que sirven cuentas que no gestionan necesitan Advanced Access | [Comment moderation](https://developers.facebook.com/docs/instagram-platform/comment-moderation) |
+| Enviar mensajes directos | Solo respuestas | "Conversations only begin when an Instagram user sends a message" (solo empiezan cuando el usuario escribe), y luego 24 horas para responder | [Messaging API](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/messaging-api) |
+| Leer estadísticas de tu cuenta y tus posts | Sí | "User Metrics data is stored for up to 90 days" (se guardan hasta 90 días); algunas métricas exigen 100 seguidores | [Insights](https://developers.facebook.com/docs/instagram-platform/insights) |
+| Leer los posts y seguidores de otra cuenta | En parte, Business Discovery | Solo otras cuentas de Empresa o Creador, solo con inicio de sesión de Facebook, nunca cuentas con restricción de edad | [Business Discovery](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/business_discovery) |
+| Buscar hashtags | En parte | Solo con inicio de sesión de Facebook, tras App Review; "a maximum of 30 unique hashtags" (máximo 30 hashtags distintos) cada 7 días | [Hashtag search](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/hashtag-search) |
+| Seguir, dar me gusta o escribir primero a alguien | No | No está entre las funciones que Meta lista para ninguno de los dos inicios de sesión | [Overview](https://developers.facebook.com/docs/instagram-platform/overview) |
+
+Una incoherencia que conviene conocer: la misma guía de publicación dice también, en su sección de carruseles, que las cuentas tienen un límite de 50 publicaciones en 24 horas. Algunos proveedores de la lista citan 50 y otros 100. Planifica con la cifra más baja.
+
+Tres consecuencias prácticas:
+
+1. **Publicar es lo que mejor hace una app normal.** Posts del feed, carruseles, Reels y Stories están todos en la API, y por eso la mayoría de servidores de esta lista son herramientas de publicación.
+2. **Gestionar la bandeja es posible, pero solo respondiendo.** Un servidor con la API oficial puede contestar comentarios y responder mensajes directos dentro de las 24 horas desde el último mensaje. No puede abrir una conversación.
+3. **Si un servidor sigue cuentas, da me gusta, envía el primer mensaje o lee cuentas privadas, no está usando la API de Meta.** O ha entrado con tu contraseña mediante un cliente no oficial o está haciendo scraping, y ahí está el riesgo para la cuenta.
+
+## Elige por tarea, no por estrellas
+
+- **Publicar tus propios posts, carruseles, Reels y Stories desde Claude o ChatGPT.** Usa un servidor alojado con su propia app aprobada por Meta: inicias sesión una vez y nunca tocas un token. Antwork, Zernio, Buffer, Metricool y Postiz están en este grupo.
+- **Responder mensajes directos y comentarios desde el chat.** Zernio. Es el único servidor de publicación de la lista que documenta respuestas a mensajes, moderación de comentarios y estadísticas junto a Reels y Stories, todo con la API oficial.
+- **Analítica e investigación de competidores junto a la publicación.** Metricool, con la salvedad de que su MCP no cubre mensajes de la bandeja ni comentarios.
+- **Publicar como último paso de una automatización** (un producto nuevo, un post nuevo del blog). Composio o Zapier, donde Instagram es un conector entre muchos.
+- **Datos públicos de otras cuentas.** Apify ejecuta un scraper y cobra por resultado. No publica nada.
+
+## Los 12 servidores comparados
+
+| Servidor | Se conecta a Instagram con | ¿Pegas una clave o token? | Publica | Programación | Mensajes y comentarios | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | API oficial, inicio de sesión de Instagram con la app de Antwork (OAuth); sin página de Facebook | No | Imágenes del feed, carruseles de hasta 10 (imágenes y vídeo mezclados), Reels, Stories | Sí | No | 2 cuentas gratis, luego 5 $ por cuenta al mes ([precios](/es/pricing)) |
+| [Zernio](https://zernio.com/instagram-mcp) | API oficial, inicio de sesión de Instagram por defecto o de Facebook ([docs](https://docs.zernio.com/platforms/instagram)) | No con OAuth; clave de API para agentes desatendidos | Feed, carruseles de hasta 10, Reels, Stories | Sí | Respuestas a mensajes directos; leer, responder, ocultar y borrar comentarios | 2 cuentas gratis, luego 6 $/cuenta al mes de la 3 a la 10; el servidor MCP es gratis ([precios](https://zernio.com/pricing)) |
+| [Buffer](https://buffer.com/mcp) | Tu cuenta de Buffer ([configuración](https://developers.buffer.com/guides/integrations/claude.html)) | No, inicio de sesión OAuth (también vale una clave de API) | Imágenes sueltas, carruseles, vídeo como Reel, Stories, en cuentas de Empresa o Creador ([soporte](https://support.buffer.com/article/657-scheduling-instagram-posts-and-reels)) | Sí | No lo indica | MCP "included on every plan, including Free" (incluido en todos los planes, también el gratuito) |
+| [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | Tu cuenta de Metricool | No (OAuth); cabecera con clave de API para n8n | Feed, carruseles, Reels, Stories; las Stories con enlaces o stickers van por notificación ([ayuda](https://help.metricool.com/en/article/schedule-and-post-on-instagram-1xovmji/)) | Sí (Free: hasta 20 posts) | "Not available through the MCP at the moment" (no disponibles por ahora) ([límites](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | Incluido en el plan gratuito |
+| [Postiz](https://postiz.com/mcp) | Instagram Standalone (cuenta profesional) o Facebook Business ([docs](https://docs.postiz.com/providers/instagram)) | No, OAuth | Imágenes del feed, carruseles, vídeo y Reels, Stories | Sí | No lo indica para el MCP | 29 $/mes (Standard, 5 canales), prueba de 7 días ([precios](https://postiz.com/pricing)) |
+| [Ayrshare](https://www.ayrshare.com/docs/additional/mcp-action-server) | Cuenta de Empresa o Creador vinculada a una página de Facebook ([docs](https://www.ayrshare.com/docs/apis/post/social-networks/instagram)) | Sí, una clave de API como cabecera Bearer ([configuración](https://www.ayrshare.com/docs/additional/mcp-action-connect)) | Imágenes, vídeos, carruseles de hasta 10, Reels, Stories (solo cuentas de Empresa) | Sí | Respuestas a mensajes directos con su Messages API en planes Business ([mensajes](https://www.ayrshare.com/docs/apis/messages/overview)) | No lo indica para el MCP. Planes de API desde 149 $/mes ([precios](https://www.ayrshare.com/pricing/)) |
+| [PostMCP](https://www.postmcpai.com/api/instagram) | API oficial, inicio de sesión de Instagram; sin página de Facebook | Sí, una clave de API de PostMCP | Fotos, Reels, carruseles de 2 a 10. Stories: no lo indica | Sí | No lo indica | Plan gratuito con 20 créditos al mes; de pago desde 20 $/mes ([precios](https://www.postmcpai.com/pricing)) |
+| [Composio](https://composio.dev/toolkits/instagram) | API oficial, app OAuth gestionada por Composio | No lo indica | Contenedores de medios y carruseles. No lista herramientas para publicar Reels ni Stories | No lo indica | Mensajes en una conversación ya abierta; leer, publicar, responder y borrar comentarios | El plan gratuito incluye 100.000 llamadas al mes |
+| [Zapier MCP](https://zapier.com/mcp/instagram-for-business) | La conexión Instagram for Business de Zapier | No | Fotos o un carrusel, vídeo como Reel; "only work for an Instagram Business Account" (solo cuentas de Empresa) | No lo indica | No | No lo indica en su página de MCP de Instagram |
+| [jlbadano/ig-mcp](https://github.com/jlbadano/ig-mcp) | API oficial, con **tu propia** app de Facebook; la cuenta "Must be connected to a Facebook Page" (vinculada a una página) | Sí, un token que caduca "after 60 days" (a los 60 días) | Imágenes y vídeos. Carruseles, Reels y Stories: no lo indica | No | Lee y responde mensajes directos, para lo que necesitas Advanced Access de Meta | Gratis, MIT |
+| [trypeggy/instagram_dm_mcp](https://github.com/trypeggy/instagram_dm_mcp) | Tu usuario y contraseña, mediante el cliente no oficial instagrapi ([requirements](https://github.com/trypeggy/instagram_dm_mcp/blob/main/requirements.txt)) | Sí, tu contraseña de Instagram | No publica | n/a | Envía y lee mensajes directos; lee posts, historias y seguidores de otros usuarios | Gratis, MIT |
+| [Apify](https://apify.com/apify/instagram-scraper) | Scraper de datos públicos; "No Business or Creator account, no OAuth" (sin cuenta profesional ni OAuth) | Inicio de sesión en Apify (OAuth) o token de API ([docs del MCP](https://docs.apify.com/platform/integrations/mcp)) | No publica | n/a | Extrae comentarios públicos; sin mensajes directos | Desde 1,50 $ por cada 1.000 resultados (2,70 $ en el plan gratuito de Apify) |
+
+"No lo indica" significa que la página del proveedor no lo dice, no que la función no exista. Los proveedores cambian rápido en este campo, así que abre la página enlazada antes de fiarte de una celda concreta.
+
+## Servidores de publicación, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión y conectas Instagram una vez en la propia pantalla de inicio de sesión de Instagram. Usa la API de Instagram con inicio de sesión de Instagram mediante la app de Antwork, así que no hay página de Facebook que vincular, ni app de desarrollador que registrar, ni token que pegar. Publica imágenes del feed, carruseles de hasta diez elementos con imágenes y vídeo mezclados, Reels y Stories, y los programa. Instagram solo acepta imágenes JPEG, y Antwork lo comprueba al adjuntar el archivo y no al publicar. Antes de redactar, tu IA lee las publicaciones recientes de esa cuenta para que los pies de foto partan de cómo ya escribes, y cada post llega como borrador que apruebas antes de programarlo o publicarlo. Lee los me gusta y el número de comentarios de tus propios posts, y con la misma conexión cubre también LinkedIn, X, Threads, Facebook, TikTok, YouTube y Pinterest.
+
+<Limits>No lee ni envía mensajes directos, no responde ni modera comentarios en Instagram, y no navega, sigue ni da me gusta a otras cuentas. El alcance y las visualizaciones de Instagram aún no están disponibles mientras Meta revisa el permiso de estadísticas de Antwork. Si tu trabajo es la bandeja de entrada, Zernio es mejor opción.</Limits>
+
+</Vendor>
+
+<Vendor name="Zernio" docs="https://zernio.com/instagram-mcp">
+
+El servidor más completo de la lista con la API oficial. Su antiguo dominio, getlate.dev, ahora redirige a zernio.com. Su página de MCP para Instagram cubre posts del feed, carruseles, Reels y Stories, publicados al momento o programados, y además la bandeja: lee y responde mensajes directos dentro de la ventana de Meta, y lee, responde, oculta y borra comentarios. También lee el alcance de la cuenta, la evolución de seguidores, los datos demográficos y las estadísticas de Stories. Su documentación dice que el inicio de sesión de Instagram es la opción por defecto, con "no Facebook Page involved" (sin página de Facebook), y que se aplica un límite de 100 publicaciones cada 24 horas. El servidor MCP es gratis; pagas por cuenta conectada, y los mensajes salientes se cobran a partir de los primeros 10.000 al mes.
+
+</Vendor>
+
+<Vendor name="Buffer" docs="https://buffer.com/mcp">
+
+El MCP de Buffer en `https://mcp.buffer.com/mcp` crea y programa posts, gestiona tu cola y guarda ideas, y su página de MCP dice que está "included on every plan, including Free". Para Instagram, el artículo de soporte de Buffer lista lo que se publica automáticamente en cuentas de Empresa o Creador: imágenes sueltas, carruseles, vídeo (siempre como Reel) y Stories. La música en posts y Stories, los stickers, las etiquetas de producto y los enlaces en Stories pasan a publicación por notificación, en la que terminas tú en la app de Instagram.
+
+</Vendor>
+
+<Vendor name="Metricool" docs="https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/">
+
+La herramienta de analítica más fuerte de la lista. Su MCP en `https://ai.metricool.com/mcp` permite a tu IA crear y publicar posts y "see and download all your metrics and reports" (ver y descargar todas tus métricas e informes), y funciona en el plan gratuito con sus límites, entre ellos no más de 20 posts programados. Su artículo de ayuda de Instagram dice que los posts del feed, carruseles, Reels y Stories se publican solos en cuentas de Empresa o Creador. Sus páginas no coinciden sobre la bandeja: la guía de conexión menciona mensajes y comentarios, mientras que su página de límites dice que "not available through the MCP at the moment". Dalo por no disponible hasta que lo aclaren.
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://postiz.com/mcp">
+
+La opción open source, con un endpoint MCP OAuth para el que no necesitas clave de API. Su documentación de Instagram ofrece dos conexiones: Instagram Standalone, que requiere una cuenta profesional y ninguna página de Facebook, y Facebook Business. Publica imágenes sueltas, carruseles, vídeo y Reels, y Stories. Dos límites honestos de su propia documentación: la música en Reels solo funciona con la conexión de Facebook Business, y los stickers de enlace en Stories no están soportados. Los planes alojados empiezan en 29 $ al mes tras una prueba de 7 días.
+
+</Vendor>
+
+<Vendor name="Ayrshare" docs="https://www.ayrshare.com/docs/additional/mcp-action-server">
+
+Ante todo una API para desarrolladores, con un MCP de 33 herramientas. En Instagram publica imágenes, vídeos, carruseles, Reels y Stories (Stories solo en cuentas de Empresa), y necesita la cuenta vinculada a una página de Facebook. Su Messages API cubre mensajes directos de Instagram en planes Business, con conversaciones que inicia la otra persona. Se autentica solo con una clave de API fija, y su página de configuración dice que un conector personal de claude.ai "cannot send a static Authorization: Bearer header" (no puede enviar esa cabecera), así que te remite a Claude Code y clientes similares.
+
+</Vendor>
+
+<Vendor name="PostMCP" docs="https://www.postmcpai.com/api/instagram">
+
+Se conecta con el inicio de sesión de Instagram, así que una cuenta de Empresa o Creador funciona sin página de Facebook vinculada. Publica fotos, Reels y carruseles de 2 a 10 elementos, y los programa con fecha, hora y zona horaria. Te autenticas con una clave de API de PostMCP. Su página de Instagram no menciona Stories. El plan gratuito da 20 créditos al mes, y publicar cuesta un crédito por perfil.
+
+</Vendor>
+
+<Vendor name="Composio y Zapier">
+
+Composio ofrece 29 herramientas de Instagram mediante una app OAuth gestionada: contenedores de medios y carruseles, comentarios, mensajes directos en una conversación ya abierta, menciones y estadísticas. Su lista de herramientas no incluye publicar Reels ni Stories. El MCP de Instagram for Business de Zapier tiene dos acciones, Publish Photo(s) (un post o un carrusel) y Publish Video (como Reel), y ambas dicen que "will only work for an Instagram Business Account", así que una cuenta de Creador puede no funcionar. Ambos son mejores cuando Instagram es un paso dentro de un flujo más grande.
+
+</Vendor>
+
+<Vendor name="jlbadano/ig-mcp" docs="https://github.com/jlbadano/ig-mcp">
+
+La vía hazlo tú mismo con la API oficial: gratis y de código abierto, pero creas tu propia app de Facebook, vinculas la cuenta de Instagram a una página de Facebook y pegas un token de larga duración que caduca a los 60 días. Lee tu perfil, tus publicaciones y tus estadísticas, publica imágenes y vídeos, y lee y responde mensajes directos, lo que según su README requiere la aprobación de Advanced Access por parte de Meta. No programa.
+
+</Vendor>
+
+## Servidores de API privada y scraping
+
+**trypeggy/instagram_dm_mcp** es el servidor de mensajes directos más conocido de GitHub. Entra con tu usuario y contraseña de Instagram, guarda un archivo de sesión, y sus dependencias fijan instagrapi, un cliente no oficial de Instagram. Así puede hacer lo que la API de Meta no permite: enviar el primer mensaje, listar y buscar chats, y leer los posts, historias, seguidores y seguidos de otros usuarios. Su README no incluye ningún aviso sobre el riesgo para la cuenta, así que aquí va el nuestro: la API de Meta solo deja entrar a las apps mediante el inicio de sesión de Instagram o de Facebook, y esto no es ninguno de los dos. Úsalo solo con una cuenta que puedas permitirte perder. No publica posts.
+
+**Apify** ejecuta un scraper de Instagram que extrae posts públicos, Reels, perfiles, hashtags y comentarios con "No Business or Creator account, no OAuth". Llegas a él desde Claude con el MCP alojado de Apify en `https://mcp.apify.com`, y cobra por resultado. [Bright Data](https://brightdata.com/ai/mcp-server/instagram) ofrece un MCP parecido de datos públicos con un plan gratuito de 5.000 peticiones al mes. Ninguno de los dos publica nada.
+
+Si tu objetivo es publicar, ninguno de estos es la herramienta adecuada, tenga las estrellas que tenga.
+
+## Cómo conectar un servidor MCP de Instagram
+
+Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor. Sea cual sea el servidor, la cuenta de Instagram tiene que ser de Empresa o Creador. Cambiarla es gratis desde los ajustes de la app de Instagram.
+
+- **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp`, inicia sesión y pídele a Claude que conecte Instagram. La guía completa está en [cómo conectar Claude a Instagram](/es/automate/claude/instagram).
+- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guía: [cómo conectar ChatGPT a Instagram](/es/automate/chatgpt/instagram).
+- **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
+- **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
+
+Después pide algo concreto:
+
+<TryPrompt prompt="Convierte estas cinco fotos en un carrusel de Instagram, escribe el pie de foto con el estilo de mis últimos posts y prográmalo para el viernes a las 18:00." />
+
+## Antes de dar a una IA permiso para publicar
+
+- **Mejor OAuth que contraseñas y tokens pegados.** Un permiso OAuth se puede revocar desde los ajustes de Instagram. Una contraseña en un archivo `.env` es la cuenta entera.
+- **Mantén un paso de revisión.** Un asistente con permiso para publicar y un documento no fiable en su contexto (un email, una página web) puede ser convencido para publicar. Elige un servidor que cree borradores y publique solo cuando se lo pidas explícitamente.
+- **Conoce el techo.** Meta limita las publicaciones por API de cada cuenta en 24 horas, y su propia guía da tanto 100 como 50. Ninguna herramienta se lo salta.
+- **Usa la herramienta adecuada para cada tarea.** Usa un servidor que entra con contraseña o hace scraping solo para trabajos que de verdad lo necesiten, y nunca con una cuenta que no puedas permitirte perder. Lo que Antwork hace y no hace está en la [documentación del MCP](/es/docs/mcp), y los precios en la [página de precios](/es/pricing).

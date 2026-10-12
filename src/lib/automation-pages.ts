@@ -48,6 +48,7 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { CHATGPT_WALKTHROUGH, CLAUDE_WALKTHROUGH, MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformConfig } from '@/components/socials/platform-data'
+import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 
 export type AutomationLocale = 'en' | 'es'
 
@@ -1254,6 +1255,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   facebook: {
     en: {
       lede: 'Facebook gives you more room than every other platform here combined, and the smallest image ceiling of any of them.',
+      compareLink: {
+        label: 'Facebook MCP servers compared: which publish to Pages, and which only manage ads',
+        href: '/compare/facebook-mcp-servers',
+      },
       only: [
         {
           title: 'Room you will never fill',
@@ -1310,6 +1315,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'Facebook te da más espacio que todas las demás plataformas de aquí juntas, y el tope de imagen más pequeño de todas ellas.',
+      compareLink: {
+        label: 'Servidores MCP de Facebook comparados: cuáles publican en Páginas y cuáles solo gestionan anuncios',
+        href: '/compare/facebook-mcp-servers',
+      },
       only: [
         {
           title: 'Espacio que nunca vas a llenar',
@@ -1368,6 +1377,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   instagram: {
     en: {
       lede: 'Instagram is one of only two places here where images and video can share a post, and the only one that will not take a PNG.',
+      compareLink: {
+        label: 'Instagram MCP servers compared: which publish through Instagram\'s official API, and which scrape or automate DMs',
+        href: '/compare/instagram-mcp-servers',
+      },
       only: [
         {
           title: 'JPEG only',
@@ -1426,6 +1439,10 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
     },
     es: {
       lede: 'Instagram es uno de los dos únicos sitios de aquí donde imágenes y vídeo comparten publicación, y el único que no acepta un PNG.',
+      compareLink: {
+        label: 'Servidores MCP de Instagram comparados: cuáles publican con la API oficial de Instagram y cuáles extraen datos o automatizan mensajes',
+        href: '/compare/instagram-mcp-servers',
+      },
       only: [
         {
           title: 'Solo JPEG',
@@ -1834,12 +1851,18 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
 /* -------------------------------------------------------------------------- */
 
 const LEAF_UPDATED = '2026-10-09'
-/** Rewritten 2026-10-03 to match how the query is typed: "LinkedIn connector for Claude". */
-const LINKEDIN_LEAF_UPDATED = '2026-10-09'
 /** The Facebook and TikTok leaves, written and checked against the product 2026-10-09. */
 const LEAF_ADDED_UPDATED = '2026-10-09'
 /** The ChatGPT x Facebook, Claude x YouTube and Claude x X leaves, written and checked against the product 2026-10-10. */
 const LEAF_OCT10_UPDATED = '2026-10-10'
+/**
+ * ChatGPT x Instagram and Claude x LinkedIn, rewritten 2026-10-12 against their SERPs.
+ * Google's AI Overview for `connect chatgpt to instagram` answers with analytics
+ * and inbox connectors (Windsor.ai, Supermetrics, Composio) and asks which job
+ * the reader has; none of its sources publishes. `claude linkedin` asks "How to
+ * connect Claude to LinkedIn for free?".
+ */
+const LEAF_OCT12_UPDATED = '2026-10-12'
 
 /**
  * Keyed `<client>/<platform>`, one entry per `AUTOMATION_LEAF_PAGES` pair.
@@ -1897,6 +1920,15 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `manage.`,
         },
         {
+          question: 'How do I connect Claude to LinkedIn for free?',
+          answer:
+            `Both halves have a free tier. The free Claude plan allows one custom connector, which is enough for ` +
+            `Antwork, and Antwork is free for your first ${FREE_ACCOUNT_ALLOWANCE} connected social accounts. Add ` +
+            `Antwork's server URL under Customize, then Connectors, then Add custom connector, sign in, and ask ` +
+            `Claude to connect LinkedIn. You approve LinkedIn once on its own consent screen; there is no LinkedIn ` +
+            `developer app to register and no API key to pay for.`,
+        },
+        {
           question: 'Why is the connector not found in Claude?',
           answer:
             `On the free Claude plan you can add one custom connector, so if another one already uses that ` +
@@ -1916,7 +1948,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
     
       ],
-      updated: LINKEDIN_LEAF_UPDATED,
+      updated: LEAF_OCT12_UPDATED,
     },
     es: {
       title: 'Conector de LinkedIn para Claude: publica en LinkedIn desde Claude | Antwork',
@@ -1968,6 +2000,15 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `publicar como tú, w_organization_social para publicar como una Página que gestionas.`,
         },
         {
+          question: '¿Cómo conecto Claude con LinkedIn gratis?',
+          answer:
+            `Las dos partes tienen un plan gratuito. El plan gratuito de Claude permite un conector personalizado, ` +
+            `que basta para Antwork, y Antwork es gratis para tus primeras ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales ` +
+            `conectadas. Añade la URL del servidor de Antwork en Customize, luego Connectors, luego Add custom ` +
+            `connector, inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
+            `pantalla de consentimiento; no hay app de desarrollador de LinkedIn que registrar ni clave de API que pagar.`,
+        },
+        {
           question: '¿Por qué no aparece el conector en Claude?',
           answer:
             `En el plan gratuito de Claude puedes añadir un conector personalizado, así que si ya lo ocupa ` +
@@ -1987,7 +2028,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
     
       ],
-      updated: LINKEDIN_LEAF_UPDATED,
+      updated: LEAF_OCT12_UPDATED,
     },
   },
   'claude-desktop/instagram': {
@@ -2455,7 +2496,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
-        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension.',
+        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
       boundary:
         'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
       native:
@@ -2472,12 +2513,22 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Yes, when you ask it to. ChatGPT saves each post as a draft in Antwork first, shows it to you, and only schedules or publishes when you say so. ChatGPT also asks for your permission before an app writes anything.',
         },
         {
+          question: 'How do I use ChatGPT for Instagram?',
+          answer:
+            'On its own, ChatGPT can only help with the writing: you paste a photo or an idea and copy the caption it suggests into Instagram yourself. With an app connected, it can do the Instagram side too. With Antwork, ChatGPT reads your recent posts so captions sound like you, attaches your photos or video, builds carousels, and schedules or publishes to your Business or Creator account when you approve. It can also tell you which of your recent posts drew the most likes and comments, so the next one starts from what worked.',
+        },
+        {
+          question: 'Which ChatGPT Instagram connector should I use?',
+          answer:
+            'It depends on the job. To ask questions about your Instagram analytics, a reporting connector such as Windsor.ai or Supermetrics brings your account data into ChatGPT. To publish, you need one that writes to Instagram, and Instagram allows that only through its official publishing API on a professional account; Antwork is built for that. Antwork does not read or send direct messages. Our comparison of Instagram MCP servers lists what each option actually does, with a link to its own documentation.',
+        },
+        {
           question: 'Can I connect a personal Instagram account?',
           answer:
             'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.',
         },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_OCT12_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con Instagram y publica desde el chat | Antwork',
@@ -2487,7 +2538,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador.',
+        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
       boundary:
         'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
       native:
@@ -2504,12 +2555,22 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Sí, cuando se lo pides. ChatGPT guarda antes cada publicación como borrador en Antwork, te la enseña y solo la programa o publica cuando lo dices. Además, ChatGPT te pide permiso antes de que una app escriba nada.',
         },
         {
+          question: '¿Cómo uso ChatGPT para Instagram?',
+          answer:
+            'Por sí solo, ChatGPT solo ayuda con la redacción: le pasas una foto o una idea y copias tú en Instagram el pie que te sugiere. Con una app conectada puede ocuparse también de la parte de Instagram. Con Antwork, ChatGPT lee tus publicaciones recientes para que los pies suenen a ti, adjunta tus fotos o tu vídeo, monta carruseles y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas. También puede decirte cuáles de tus últimas publicaciones recibieron más me gusta y comentarios, para que la siguiente parta de lo que funcionó.',
+        },
+        {
+          question: '¿Qué conector de Instagram para ChatGPT debería usar?',
+          answer:
+            'Depende de para qué. Si quieres preguntar por tu analítica de Instagram, un conector de informes como Windsor.ai o Supermetrics lleva los datos de tu cuenta a ChatGPT. Para publicar necesitas uno que escriba en Instagram, e Instagram solo lo permite mediante su API oficial de publicación y en una cuenta profesional; Antwork está hecho para eso. Antwork no lee ni envía mensajes directos. Nuestra comparativa de servidores MCP de Instagram recoge qué hace realmente cada opción, con un enlace a su propia documentación.',
+        },
+        {
           question: '¿Puedo conectar una cuenta personal de Instagram?',
           answer:
             'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
         },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_OCT12_UPDATED,
     },
   },
   'chatgpt/x': {

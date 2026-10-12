@@ -108,6 +108,8 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   'src/components/socials/social-route.tsx',
   // The v4 landing (experiment arm): the price beside the hero button.
   'src/components/landing/v4/landing-v4.tsx',
+  // The /automate leaf FAQs: "free for your first {allowance} accounts".
+  'src/lib/automation-pages.ts',
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {

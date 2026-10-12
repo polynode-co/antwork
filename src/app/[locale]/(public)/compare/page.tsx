@@ -72,13 +72,15 @@ const TOOLS: {
   { name: 'Postiz', logo: '/compare/logos/postiz.png', alternatives: 'postiz-alternatives', kind: { en: 'Open source', es: 'Código abierto' } },
 ];
 
-const MCP_SLUGS = ['linkedin-mcp-servers', 'social-media-mcp-servers'] as const;
+const MCP_SLUGS = ['linkedin-mcp-servers', 'instagram-mcp-servers', 'facebook-mcp-servers', 'social-media-mcp-servers'] as const;
 
 const JUMP: { slug: string; label: L10n; unit: L10n }[] = [
   { slug: 'hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' }, unit: { en: 'picks', es: 'opciones' } },
   { slug: 'buffer-alternatives', label: { en: 'Buffer alternatives', es: 'Alternativas a Buffer' }, unit: { en: 'picks', es: 'opciones' } },
   { slug: 'postiz-alternatives', label: { en: 'Postiz alternatives', es: 'Alternativas a Postiz' }, unit: { en: 'picks', es: 'opciones' } },
   { slug: 'linkedin-mcp-servers', label: { en: 'LinkedIn MCP servers', es: 'Servidores MCP de LinkedIn' }, unit: { en: 'checked', es: 'revisados' } },
+  { slug: 'instagram-mcp-servers', label: { en: 'Instagram MCP servers', es: 'Servidores MCP de Instagram' }, unit: { en: 'checked', es: 'revisados' } },
+  { slug: 'facebook-mcp-servers', label: { en: 'Facebook MCP servers', es: 'Servidores MCP de Facebook' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'social-media-mcp-servers', label: { en: 'Social media MCP servers', es: 'Servidores MCP de redes sociales' }, unit: { en: 'checked', es: 'revisados' } },
 ];
 

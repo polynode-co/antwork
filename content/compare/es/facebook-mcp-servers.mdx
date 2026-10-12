@@ -1,0 +1,208 @@
+---
+title: "Los mejores servidores MCP de Facebook en 2026: 12 comparados para publicar en una Página de Facebook"
+seoTitle: "Mejores servidores MCP de Facebook en 2026 (12 comparados)"
+description: "El servidor MCP oficial de Meta es para anuncios, no para publicar en tu Página. Revisamos 12 servidores MCP de Facebook con su propia documentación y las reglas de la API de Meta: cuáles publican en tu Página, cuáles hacen Reels, comentarios y Messenger, y cuánto cuestan."
+date: "2026-10-12"
+updated: "2026-10-12"
+author: "Iker G."
+tags: ["Facebook MCP", "MCP", "Facebook", "Páginas de Facebook", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de Facebook"
+category: "Servidores MCP"
+itemCount: 12
+itemNoun: "servidores"
+tableHeading: "Los 12 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de Facebook: preguntas frecuentes"
+shortAnswer:
+  - job: "Publicar como un paso de una automatización"
+    pick: "Zapier o Composio"
+  - job: "Reels, Stories y primer comentario"
+    pick: "Zernio"
+  - job: "Alojar tú mismo una herramienta open source"
+    pick: "Postiz"
+  - job: "Moderar comentarios de tu Página, gratis"
+    pick: "HagaiHen"
+  - job: "Gestionar anuncios de Facebook e Instagram"
+    pick: "Meta Ads MCP"
+  - job: "Borradores que parten de tus propios posts"
+    pick: "Antwork"
+    ours: true
+disclosure: "Construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice."
+methodology:
+  - "Solo la documentación y los precios de cada proveedor"
+  - "Contrastado con la documentación para desarrolladores de Meta"
+  - "No lo indica = la página del proveedor no lo dice"
+tldr:
+  - "Meta sí tiene un servidor MCP oficial, en mcp.facebook.com/ads, pero gestiona anuncios. Su documentación describe informes, campañas, catálogos y señales, y no dice nada de publicaciones orgánicas en una Página. Todos los servidores MCP que publican en una Página de Facebook son de terceros."
+  - "Con la API de Meta, las apps solo pueden publicar en Páginas de Facebook. La publicación en perfiles personales se eliminó en 2018 y la API de Grupos quedó obsoleta para todas las versiones el 22 de abril de 2024, así que cualquier servidor que prometa una de las dos cosas no está usando la API oficial."
+  - "Las Páginas admiten por API texto, enlaces, fotos, vídeo, Reels y Stories, con programación de 10 minutos a 30 días vista. Los comentarios y Messenger necesitan permisos aparte, y las respuestas por Messenger están dentro de una ventana de 24 horas."
+  - "Para publicar desde Claude o ChatGPT sin tocar un token, elige un servidor alojado con su propia app aprobada por Meta y OAuth. Para gestionar los comentarios de tu propia Página gratis, basta un servidor de GitHub alojado por ti con tu propio token. Para anuncios, usa el servidor de Meta."
+  - "Cada dato enlaza a la página del propio proveedor o a la documentación para desarrolladores de Meta, revisada el 12 de octubre de 2026."
+faqs:
+  - question: "¿Tiene Meta un servidor MCP oficial de Facebook?"
+    answer: "Para anuncios, sí. La documentación para desarrolladores de Meta describe un servidor MCP de anuncios 'remote-hosted at https://mcp.facebook.com/ads' que 'works with any MCP-compatible AI agent', anunciado en beta abierta el 29 de abril de 2026. Sus herramientas cubren informes, creación de anuncios, catálogos, señales, tests A/B y registros de actividad. Meta no documenta ningún servidor MCP oficial para publicar contenido orgánico en una Página de Facebook, así que para eso todas las opciones son de terceros."
+  - question: "¿Puede un servidor MCP publicar en mi perfil personal de Facebook?"
+    answer: "No a través de la API de Meta. Meta eliminó el permiso publish_actions el 24 de abril de 2018, y su referencia del feed de usuario dice hoy sobre crear publicaciones: 'You can't perform this operation on this endpoint' (no puedes hacer esta operación en este endpoint). Todas las herramientas basadas en la API publican en Páginas de Facebook que gestionas. Una herramienta que prometa publicar en un perfil tendría que controlar tu sesión iniciada en el navegador."
+  - question: "¿Puede un servidor MCP publicar en un Grupo de Facebook?"
+    answer: "No de forma automática a través de la API. Meta dejó obsoletos la API de Grupos y el permiso publish_to_groups, con efecto en todas las versiones desde el 22 de abril de 2024. Buffer todavía admite Grupos mediante publicación por notificación: te avisa en el móvil y publicas tú. Postiz y Zernio dicen que no admiten publicar en Grupos."
+  - question: "¿Hay un MCP de Facebook para Claude?"
+    answer: "No uno hecho por Anthropic o por Meta para publicar en Páginas. Añades un servidor de terceros a Claude como conector personalizado (claude.ai y Claude Desktop) o con `claude mcp add` (Claude Code). Los servidores alojados con OAuth como Antwork, Buffer, Metricool y Postiz funcionan en claude.ai. La propia documentación de Ayrshare dice que los conectores personales de claude.ai no pueden autenticarse en su servidor, y los servidores locales de GitHub solo funcionan en Claude Desktop o Claude Code."
+  - question: "¿Funciona un servidor MCP de Facebook con ChatGPT?"
+    answer: "ChatGPT se conecta a servidores MCP remotos, así que necesitas un servidor alojado con URL pública, añadido en el Modo desarrollador. Antwork, Composio, SocialClaw y Pipeboard documentan compatibilidad con ChatGPT. Un servidor local de GitHub no funciona ahí salvo que lo alojes tú."
+  - question: "¿Puede un servidor MCP de Facebook responder mensajes de Messenger?"
+    answer: "Algunos sí. El permiso pages_messaging de Meta permite a una app 'manage and access Page conversations' (gestionar las conversaciones de la Página), y su política da a las empresas 'up to 24 hours to respond to a user' (hasta 24 horas para responder), con etiquetas de mensaje solo para casos aprobados a partir de ahí. Composio, Zernio, Ayrshare y HagaiHen/facebook-mcp-server tienen herramientas de mensajes directos. Antwork no usa Messenger, y Metricool dice que los mensajes de la bandeja no están disponibles en su MCP."
+  - question: "¿Hay algún servidor MCP de Facebook gratis?"
+    answer: "Sí. HagaiHen/facebook-mcp-server es gratis y con licencia MIT, los MCP de Buffer y Metricool funcionan en sus planes gratuitos, Composio tiene plan gratuito, Postiz se puede alojar sin pagar licencia, y Antwork y Zernio dan gratis las dos primeras cuentas conectadas. La página del MCP de anuncios de Meta no indica precio."
+published: true
+---
+
+**El servidor MCP oficial de Meta es para anuncios, no para tu Página.** Meta lo lanzó en beta abierta en abril de 2026 en `mcp.facebook.com/ads`, y gestiona campañas, catálogos e informes. Nada en su documentación publica un post orgánico. Así que cuando pides a Claude o ChatGPT que publique en una Página de Facebook, estás usando un servidor de terceros, y son muy distintos entre sí: unos usan su propia app aprobada por Meta, otros quieren un token que generas tú, y otros son puentes de automatización donde Facebook es un conector entre cientos.
+
+Esta página ordena los doce que más aparecen usando solo dos fuentes: **la documentación de cada proveedor** y **la documentación para desarrolladores de Meta** en developers.facebook.com. Todo se revisó el 12 de octubre de 2026, y cada fila enlaza al lugar de donde sale el dato. Para servidores que publican en todas las redes, no solo en Facebook, consulta [servidores MCP para redes sociales comparados](/es/compare/social-media-mcp-servers).
+
+## Los cuatro tipos de servidor MCP de Facebook
+
+Cada servidor de esta página es de uno de cuatro tipos, y el tipo decide qué puede hacer y qué configuración necesita:
+
+1. **Alojados, sobre la API oficial de Meta.** Inicias sesión con Facebook una vez (OAuth), eliges las Páginas que gestionas y el servidor publica a través de la API de Páginas con su propia app aprobada por Meta. Sin app de desarrollador ni token que pegar. Antwork, Buffer, Metricool, Postiz, Zernio, Ayrshare, SocialClaw y PostMCP, aunque los tres últimos te piden además una clave de API propia.
+2. **Puentes de automatización.** Facebook Pages es un conector entre cientos, usado como un paso de un flujo más amplio. Composio, Zapier y Pipedream.
+3. **Alojados por ti con tu propio token.** Código abierto en GitHub. Creas una app de Meta, generas un token de acceso de Página y lo pegas en un archivo de configuración. HagaiHen/facebook-mcp-server.
+4. **Herramientas de anuncios.** Gestionan campañas, conjuntos de anuncios y presupuestos con la Marketing API, y no publican en el feed de tu Página. El Ads MCP de Meta, Pipeboard y GoMarble. Tienen [su propia sección](#servidores-mcp-de-anuncios-otro-trabajo) más abajo.
+
+## Qué permite la API de Meta a cualquier servidor MCP
+
+Antes de comparar herramientas conviene saber qué permite la Graph API. Esa lista decide qué puede hacer como es debido cualquier servidor MCP de Facebook, y responde a la mayoría de preguntas del tipo "por qué mi IA no puede hacer X en Facebook".
+
+| Lo que quieres que haga la IA | ¿API oficial? | Quién puede usarla | Fuente |
+| :--- | :--- | :--- | :--- |
+| Publicar texto, enlaces y fotos en una Página que gestionas | Sí, `pages_manage_posts` | Un token de acceso de Página de alguien que pueda hacer la tarea CREATE_CONTENT en la Página | [Pages API: Posts](https://developers.facebook.com/docs/pages-api/posts) |
+| Dar servicio a personas ajenas a tu app | Acceso avanzado | El acceso estándar "can only be requested from app users who have a role on the requesting app" (solo usuarios con un rol en la app). El acceso avanzado requiere App Review para cada permiso | [Access levels](https://developers.facebook.com/docs/graph-api/overview/access-levels) |
+| Publicar en un perfil personal | No | `publish_actions` se eliminó el 24 de abril de 2018; el feed de usuario dice "You can't perform this operation on this endpoint" | [User feed](https://developers.facebook.com/docs/graph-api/reference/user/feed) · [Breaking changes](https://developers.facebook.com/docs/graph-api/changelog/breaking-changes) |
+| Publicar en un Grupo | No | La API de Grupos y `publish_to_groups` quedaron obsoletos, con efecto en todas las versiones desde el 22 de abril de 2024 | [Changelog de Graph API v19.0](https://developers.facebook.com/docs/graph-api/changelog/version19.0) |
+| Publicar un Reel | Sí, `/{page_id}/video_reels` | "You can only publish Reels to Facebook Pages" (solo en Páginas). De 3 a 90 segundos, 30 Reels publicados por API por Página cada 24 horas | [Reels publishing](https://developers.facebook.com/docs/video-api/guides/reels-publishing) |
+| Publicar una Story | Sí, `photo_stories` y `video_stories` | Solo Páginas; "A video story can not exceed 60 seconds" (máximo 60 segundos) | [Page Stories API](https://developers.facebook.com/docs/page-stories-api) |
+| Programar un post | Sí, `scheduled_publish_time` | "Between 10 minutes and 30 days from the time of the API request" (de 10 minutos a 30 días vista; 29 días para Reels) | [Pages API: Posts](https://developers.facebook.com/docs/pages-api/posts) |
+| Leer, responder, ocultar o borrar comentarios | Sí, `pages_manage_engagement` | Tarea MODERATE en la Página; ocultar es "Only applicable to Page comments" (solo comentarios de Páginas) | [Comments](https://developers.facebook.com/docs/pages-api/comments-mentions) · [Comment reference](https://developers.facebook.com/docs/graph-api/reference/comment) |
+| Responder por Messenger | Sí, `pages_messaging` | "Up to 24 hours to respond to a user" (hasta 24 horas para responder); después, solo etiquetas de mensaje aprobadas | [Permissions](https://developers.facebook.com/docs/permissions) · [Messenger policy](https://developers.facebook.com/docs/messenger-platform/policy/policy-overview) |
+| Leer estadísticas de la Página y de los posts | Sí, `read_insights` | Tarea ANALYZE en la Página; varias métricas quedaron obsoletas antes del 15 de junio de 2026 | [Insights](https://developers.facebook.com/docs/graph-api/reference/insights) |
+
+Tres consecuencias prácticas:
+
+1. **Facebook significa Páginas.** Todos los servidores basados en la API de esta lista publican en Páginas que gestionas. Si solo tienes un perfil personal, ningún servidor MCP puede publicar por ti a través de la API; crea antes una Página.
+2. **Tu propio token funciona, pero solo para ti.** Con acceso estándar, una app que creas puede dar servicio a quien tenga un rol en ella, es decir, a ti. Por eso un servidor de GitHub alojado por ti es una vía legítima para tus propias Páginas, y por eso una herramienta alojada para otras personas necesita App Review.
+3. **Los Grupos son un callejón sin salida para automatizar.** Desde abril de 2024 ninguna herramienta puede publicar en un Grupo de forma automática a través de la API. Las honestas lo dicen.
+
+## Elige por tarea
+
+- **Publicar los posts de tu Página desde Claude o ChatGPT.** Usa un servidor alojado con su propia app aprobada por Meta y OAuth: inicias sesión una vez y nunca tocas un token. Antwork, Buffer, Metricool y Postiz funcionan así, sin ninguna clave de API.
+- **Reels, Stories y primer comentario, con una sola API.** Zernio y Ayrshare documentan los tres para Facebook. Ayrshare está pensado para desarrolladores y su servidor no funciona como conector personal de claude.ai.
+- **Publicar como último paso de una automatización** (un post nuevo del blog, un producto nuevo en la tienda). Zapier, Composio o Pipedream, donde Facebook Pages es un conector entre muchos.
+- **Moderar comentarios de tu propia Página, gratis.** HagaiHen/facebook-mcp-server oculta, borra y responde comentarios con un token que generas tú.
+- **Gestionar anuncios.** El Ads MCP de Meta. Es un trabajo distinto de publicar, y está [más abajo](#servidores-mcp-de-anuncios-otro-trabajo).
+
+## Los 12 servidores comparados
+
+| Servidor | Se conecta a Facebook con | ¿Pegas una clave o token? | Publica | Reels y Stories | Programación | Comentarios y Messenger | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | API oficial de Páginas, app de Meta de Antwork (OAuth) | No | Páginas: texto, hasta 10 imágenes o un vídeo | Posts de vídeo; sin Stories | Sí | Ninguno de los dos | 2 cuentas gratis, luego 5 $ por cuenta al mes ([precios](/es/pricing)) |
+| [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | Tu cuenta de Buffer; OAuth en Claude, o una clave de API | No (clave de API opcional) | Páginas; Grupos solo con "notification publishing" (publicación por notificación) ([ayuda](https://support.buffer.com/article/555-using-facebook-with-buffer)) | Reels en Páginas; Stories de 1 imagen o vídeo | Sí | Primer comentario en planes de pago; Messenger: no lo indica | MCP "included on every plan, including Free" (incluido en todos los planes) ([página MCP](https://buffer.com/mcp)) |
+| [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | Tu cuenta de Metricool (OAuth) | No | "See, create, and publish posts in any connected network" (en cualquier red conectada) | No lo indica | Sí (Free: 20 posts/mes) | No disponibles en el MCP ([límites](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | Plan gratuito, que cubre todas las redes "except LinkedIn and Twitter" ([precios](https://metricool.com/pricing/)) |
+| [Postiz](https://postiz.com/mcp) | App de Meta de Postiz (OAuth); tu propia app si lo alojas tú | No | Páginas; "Group publishing is not supported" ([página de Facebook](https://postiz.com/channels/facebook)) | Reels y Stories | Sí | No lo indica | 29 $/mes (Standard, 5 canales), prueba de 7 días ([precios](https://postiz.com/pricing)); alojado por ti gratis, AGPL-3.0 |
+| [Zernio](https://docs.zernio.com/platforms/facebook) (antes Late) | Zernio guarda los tokens OAuth | Sí, un token bearer de tu panel ([blog del MCP](https://zernio.com/blog/social-media-mcp)) | Páginas: texto, hasta 10 imágenes, un vídeo, carruseles de enlaces | Reels (de 3 a 60 s) y Stories | Sí | Primer comentario; mensajes de Messenger | 2 cuentas gratis, luego 6 $ por cuenta al mes ([precios](https://zernio.com/pricing)) |
+| [Ayrshare](https://www.ayrshare.com/docs/apis/post/social-networks/facebook) | Vinculas tu Página en Ayrshare | Sí, una clave de API como cabecera Bearer ([configuración](https://www.ayrshare.com/docs/additional/mcp-action-connect)) | Páginas; "Facebook does not allow personal accounts to be connected" | Reels y Stories | Sí | Comentarios y mensajes directos ([MCP](https://www.ayrshare.com/docs/additional/mcp-action-server)) | Planes de API desde 149 $/mes ([precios](https://www.ayrshare.com/pricing/)) |
+| [SocialClaw](https://getsocialclaw.com/facebook/mcp) | No lo indica | Sí, una clave de API del espacio de trabajo | Posts con "an image or a video" (una imagen o un vídeo); Páginas: no lo indica | No lo indica | Sí | No lo indica | 7 días gratis, luego desde 15 $/mes ([precios](https://getsocialclaw.com/pricing)) |
+| [PostMCP](https://www.postmcpai.com/api/facebook) | OAuth a través de PostMCP | Sí, una clave de API de PostMCP | Solo Páginas: texto o una foto | No lo indica | Sí | No lo indica | Plan gratuito con 20 créditos/mes; de pago desde 20 $/mes ([precios](https://www.postmcpai.com/pricing)) |
+| [Composio](https://composio.dev/toolkits/facebook) | App OAuth gestionada por Composio | No | Texto, enlaces, fotos, vídeo, álbumes | Reels no aparecen | Reprogramar y publicar posts programados | Comentarios y Messenger | El plan gratuito incluye 100.000 llamadas al mes |
+| [Zapier MCP](https://zapier.com/mcp/facebook-pages) | La conexión gestionada de Zapier | No | Post, foto o vídeo de Página | No lo indica | No lo indica | No aparece ninguno | Cada llamada consume dos tareas de tu plan ([MCP](https://zapier.com/mcp)) |
+| [Pipedream](https://pipedream.com/apps/facebook-pages) | Tu cuenta, conectada con Pipedream Connect | No lo indica | Crear y actualizar posts | No lo indica | No lo indica | Crear, listar y actualizar comentarios | No lo indica |
+| [HagaiHen/facebook-mcp-server](https://github.com/HagaiHen/facebook-mcp-server) | API oficial, con **tu propio** token de Graph API Explorer | Sí, un token de acceso de Página y el ID de la Página | Texto, o una imagen con texto | No aparece herramienta de vídeo | Sí | Responder, ocultar y borrar comentarios; enviar un mensaje directo | Gratis, MIT |
+
+"No lo indica" significa que la página del proveedor no lo dice, no que la función no exista. Los proveedores cambian rápido en este campo, así que abre la página enlazada antes de fiarte de una celda concreta.
+
+## Servidores de publicación, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión en Antwork y conectas Facebook una vez en la propia pantalla de inicio de sesión de Facebook, eligiendo las Páginas en las que puede publicar. Solo pide a Meta los permisos de Página que necesita (`pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `read_insights`), así que no hay app de desarrollador, ni token, ni extensión de navegador. Publica texto de hasta los 63.206 caracteres de Facebook, hasta diez imágenes o un vídeo, programa publicaciones y recupera las estadísticas de cada post. Antes de redactar, tu IA lee las publicaciones recientes de esa Página y su engagement, para que los borradores partan de cómo escribe ya la Página, y cada post llega como borrador que apruebas antes de programarlo o publicarlo. Con la misma conexión cubre también Instagram, LinkedIn, X, Threads, TikTok, YouTube y Pinterest. Guías: [publicar en una Página de Facebook desde Claude](/es/automate/claude/facebook) y [desde ChatGPT](/es/automate/chatgpt/facebook).
+
+<Limits>Solo Páginas, como cualquier herramienta de la API. No publica Stories, no responde ni modera comentarios de Facebook, no usa Messenger ni Marketplace y no gestiona anuncios. Un post lleva imágenes o un vídeo, no las dos cosas.</Limits>
+
+</Vendor>
+
+<Vendor name="Buffer" docs="https://developers.buffer.com/guides/integrations/claude.html">
+
+El servidor de Buffer en `https://mcp.buffer.com/mcp` se conecta a la cola que ya tienes, y su página del MCP dice que el acceso está "included on every plan, including Free". En Facebook cubre Páginas y es la única herramienta de esta lista que todavía gestiona Grupos, pero con honestidad: los posts en Grupos van por publicación por notificación, porque "it is no longer possible to schedule posts to be sent automatically". Los Reels se programan en Páginas, las Stories llevan una imagen o un vídeo, y el primer comentario es una función de los planes de pago que no funciona en Reels, Stories ni posts de Grupos.
+
+</Vendor>
+
+<Vendor name="Metricool" docs="https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/">
+
+La opción para analítica. Su MCP oficial en `https://ai.metricool.com/mcp` puede "see, create, and publish posts in any connected network" y sacar métricas e informes, y "works on any Metricool plan, including Free", donde Facebook está incluido y la programación se queda en 20 posts. Su página de límites deja claro que los mensajes de la bandeja, los comentarios y la gestión de campañas de anuncios no están disponibles en el MCP; para las cuentas de anuncios solo tienes analítica.
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://postiz.com/mcp">
+
+La opción open source, AGPL-3.0 en [GitHub](https://github.com/gitroomhq/postiz-app). El MCP alojado "authenticates with OAuth", con "No API key needed", y lo incluyen todos los planes. Su página de Facebook dice que programa "Facebook posts, Reels, and Stories" en Páginas, y que "Group publishing is not supported because Meta deprecated the public Groups API". Si lo alojas tú, registras tu propia app de Meta, que es el precio de no pagar licencia.
+
+</Vendor>
+
+<Vendor name="Zernio" docs="https://docs.zernio.com/platforms/facebook">
+
+Antes se llamaba Late: getlate.dev redirige ahora a zernio.com. Su documentación de Facebook es la más completa de la lista: posts con hasta diez imágenes o un vídeo, carruseles de enlaces, Reels de 3 a 60 segundos, Stories, borradores y un `firstComment` "posted as the first comment right after publishing" (publicado como primer comentario nada más publicar). Dice claramente que "personal profiles cannot post through the API" y que no admite publicar en Grupos. Su MCP llega también a los mensajes de Messenger y a los anuncios de Meta. Dos cuentas gratis, luego 6 $ cada una.
+
+</Vendor>
+
+<Vendor name="Ayrshare" docs="https://www.ayrshare.com/docs/apis/post/social-networks/facebook">
+
+Ante todo, una API para desarrolladores. Su documentación de Facebook cubre varias imágenes o un vídeo, Reels, Stories y borradores, y dice que "Facebook does not allow personal accounts to be connected". El servidor MCP tiene 33 herramientas, incluidos comentarios y mensajes directos, pero se autentica "only with a static `Authorization: Bearer` request header", y su página de configuración dice que los conectores personales de claude.ai no pueden enviarla. Úsalo desde Claude Code, Cursor o tu propio agente.
+
+</Vendor>
+
+<Vendor name="SocialClaw y PostMCP">
+
+Dos programadores alojados más pequeños que piden una clave de API propia. La página del MCP de Facebook de SocialClaw describe subir "an image or a video" y validar la programación antes de ejecutarla, sin decir cómo se conecta a Facebook. PostMCP dice explícitamente que solo publica en Páginas, como texto o una foto, porque "personal profiles are not supported by the Graph API", y tiene un plan gratuito de 20 créditos al mes.
+
+</Vendor>
+
+<Vendor name="Composio, Zapier y Pipedream">
+
+Composio tiene la superficie de Facebook más amplia de los puentes: 39 herramientas con una app OAuth gestionada, incluidos álbumes de fotos, posts de vídeo, gestión de posts programados, comentarios, Messenger y estadísticas. El MCP de Facebook Pages de Zapier crea un post, una foto o un vídeo y lee estadísticas de posts, a dos tareas por llamada. Pipedream ofrece nueve acciones de Facebook Pages, como Create Post y Create Comment, en su servidor MCP remoto. Los tres encajan mejor con posts que dispara algo fuera del chat que con redactar dentro de él.
+
+</Vendor>
+
+<Vendor name="HagaiHen" docs="https://github.com/HagaiHen/facebook-mcp-server">
+
+HagaiHen/facebook-mcp-server es la vía de hazlo tú mismo con la API oficial, gratis y con licencia MIT, y la mejor herramienta de moderación de la lista: responde, oculta, vuelve a mostrar y borra comentarios, marca los negativos, programa posts, lee estadísticas y puede enviar un mensaje directo. El coste es la configuración. Pones un `FACEBOOK_ACCESS_TOKEN` y un `FACEBOOK_PAGE_ID` en un archivo `.env`, generados en Graph API Explorer, y se ejecuta en local, así que funciona en Claude Desktop y Claude Code, pero no en claude.ai ni en ChatGPT salvo que lo alojes tú.
+
+</Vendor>
+
+## Servidores MCP de anuncios: otro trabajo
+
+Si buscaste "MCP de Facebook" para gestionar anuncios, las herramientas de arriba no son la respuesta, y estas sí. Ninguna está documentada como capaz de publicar en el feed de tu Página.
+
+**Meta Ads MCP** es el de Meta. Su documentación para desarrolladores dice que está "remote-hosted at `https://mcp.facebook.com/ads`" y que "works with any MCP-compatible AI agent", con herramientas para informes, creación de anuncios y campañas, catálogos, señales y conjuntos de datos, tests A/B y estudios de lift, y registros de actividad. El [anuncio](https://www.facebook.com/business/news/meta-ads-ai-connectors) de Meta del 29 de abril de 2026 lo presenta como beta abierta que no necesita "no developer credentials, API setup, or coding". No indica precio. Al ser oficial, empieza por aquí. ([documentación](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview))
+
+**Pipeboard** es un MCP alojado de Meta Ads que "connects Facebook and Instagram advertising to Claude, ChatGPT" y puede "create campaigns, upload creatives, update budgets", con tokens que puedes limitar a cuentas publicitarias concretas. Tiene plan gratuito; los precios de pago no los indica. ([web](https://pipeboard.co))
+
+**facebook-ads-mcp-server de GoMarble** es open source (MIT) y todas las herramientas que lista leen datos: cuentas, campañas, conjuntos de anuncios, creatividades y estadísticas, con un token de acceso de usuario de Meta que pones tú. ([GitHub](https://github.com/gomarble-ai/facebook-ads-mcp-server))
+
+## Cómo conectar un servidor MCP de Facebook
+
+Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
+
+- **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp`, inicia sesión y pídele a Claude que conecte Facebook; eliges tus Páginas en la propia pantalla de Facebook. La guía completa está en [cómo publicar en una Página de Facebook desde Claude](/es/automate/claude/facebook).
+- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Guía: [ChatGPT y Facebook](/es/automate/chatgpt/facebook).
+- **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
+- **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
+
+Después pide algo concreto:
+
+<TryPrompt prompt="Escribe un post para nuestra Página de Facebook anunciando el nuevo horario, con el estilo de nuestros últimos posts, y prográmalo para el jueves a mediodía." />
+
+## Antes de dar a una IA permiso para publicar
+
+- **Mejor OAuth que tokens pegados.** Un permiso OAuth se puede revocar desde los ajustes de Facebook. Un token de acceso de Página en un archivo `.env` vive allá donde vaya ese archivo.
+- **Mantén un paso de revisión.** Un asistente con permiso para publicar y un email o una página web no fiables en su contexto puede ser convencido para publicar. Elige un servidor que cree borradores y publique solo cuando se lo pidas explícitamente.
+- **Revisa qué cubre el permiso.** La moderación de comentarios y Messenger son permisos aparte. Un servidor que los pide puede borrar comentarios y escribir a tus clientes, no solo publicar.
+- **Conoce los techos.** Meta permite 30 Reels publicados por API por Página cada 24 horas y no programa más allá de 30 días. Ninguna herramienta se lo salta, y ninguna debería intentarlo.
