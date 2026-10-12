@@ -21,6 +21,7 @@ export type XCommunityConfig = { communityId?: string; communityName?: string; s
 export interface PlatformConfigsSnapshot {
   pinterestBoardIds?: Record<string, string>
   pinterestPinTitles?: Record<string, string>
+  pinterestPinLinks?: Record<string, string>
   tiktokConfigs?: Record<string, TiktokConfig>
   instagramReelConfigs?: Record<string, InstagramReelConfig>
   instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
@@ -45,6 +46,8 @@ export interface UsePostEditorReturn {
   handlePinterestBoardChange: (accountId: string, boardId: string) => void
   pinterestPinTitles: Record<string, string>
   handlePinterestPinTitleChange: (accountId: string, pinTitle: string) => void
+  pinterestPinLinks: Record<string, string>
+  handlePinterestPinLinkChange: (accountId: string, pinLink: string) => void
   tiktokConfigs: Record<string, TiktokConfig>
   handleTiktokConfigChange: (accountId: string, config: TiktokConfig) => void
   instagramReelConfigs: Record<string, InstagramReelConfig>
@@ -82,6 +85,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [pinterestPinTitles, setPinterestPinTitles] = useState<Record<string, string>>(
     initialPlatformConfigs?.pinterestPinTitles || {}
   )
+  const [pinterestPinLinks, setPinterestPinLinks] = useState<Record<string, string>>(
+    initialPlatformConfigs?.pinterestPinLinks || {}
+  )
   const [tiktokConfigs, setTiktokConfigs] = useState<Record<string, TiktokConfig>>(
     initialPlatformConfigs?.tiktokConfigs || {}
   )
@@ -117,6 +123,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setPinterestPinTitles(prev => ({ ...prev, [accountId]: pinTitle }))
   }, [])
 
+  const handlePinterestPinLinkChange = useCallback((accountId: string, pinLink: string) => {
+    setPinterestPinLinks(prev => ({ ...prev, [accountId]: pinLink }))
+  }, [])
+
   const handleTiktokConfigChange = useCallback((accountId: string, config: TiktokConfig) => {
     setTiktokConfigs(prev => ({ ...prev, [accountId]: { ...prev[accountId], ...config } }))
   }, [])
@@ -149,6 +159,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       if (platform === 'pinterest') {
         if (pinterestBoardIds[accountId]) metadata.boardId = pinterestBoardIds[accountId]
         if (pinterestPinTitles[accountId]) metadata.pinTitle = pinterestPinTitles[accountId]
+        if (pinterestPinLinks[accountId]?.trim()) metadata.pinLink = pinterestPinLinks[accountId].trim()
       } else if (platform === 'tiktok') {
         const config = tiktokConfigs[accountId]
         if (config?.privacyLevel) metadata.privacyLevel = config.privacyLevel
@@ -197,13 +208,14 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
     if (post.platformMetadata) {
       const newPinterestBoardIds: Record<string, string> = {}
       const newPinterestPinTitles: Record<string, string> = {}
+      const newPinterestPinLinks: Record<string, string> = {}
       const newTiktokConfigs: Record<string, TiktokConfig> = {}
       const newInstagramReelConfigs: Record<string, InstagramReelConfig> = {}
       const newInstagramFacebookPostConfigs: Record<string, InstagramFacebookPostConfig> = {}
@@ -214,6 +226,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         const m = meta as Record<string, unknown>
         if (m.boardId) newPinterestBoardIds[accountId] = m.boardId as string
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
+        if (m.pinLink) newPinterestPinLinks[accountId] = m.pinLink as string
         // Every TikTok key has to appear in this predicate AND in the object
         // below, because it replaces the whole config rather than merging. A
         // key missing from either is silently dropped when the post is
@@ -268,6 +281,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
       setPinterestBoardIds(newPinterestBoardIds)
       setPinterestPinTitles(newPinterestPinTitles)
+      setPinterestPinLinks(newPinterestPinLinks)
       setTiktokConfigs(newTiktokConfigs)
       setInstagramReelConfigs(newInstagramReelConfigs)
       setInstagramFacebookPostConfigs(newInstagramFacebookPostConfigs)
@@ -276,6 +290,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
+      setPinterestPinLinks({})
       setTiktokConfigs({})
       setInstagramReelConfigs({})
       setInstagramFacebookPostConfigs({})
@@ -289,6 +304,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const restorePlatformConfigs = useCallback((configs: PlatformConfigsSnapshot) => {
     setPinterestBoardIds(configs.pinterestBoardIds || {})
     setPinterestPinTitles(configs.pinterestPinTitles || {})
+    setPinterestPinLinks(configs.pinterestPinLinks || {})
     setTiktokConfigs(configs.tiktokConfigs || {})
     setInstagramReelConfigs(configs.instagramReelConfigs || {})
     setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
@@ -302,6 +318,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setContent('')
     setPinterestBoardIds({})
     setPinterestPinTitles({})
+    setPinterestPinLinks({})
     setTiktokConfigs({})
     setInstagramReelConfigs({})
     setInstagramFacebookPostConfigs({})
@@ -364,6 +381,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handlePinterestBoardChange,
     pinterestPinTitles,
     handlePinterestPinTitleChange,
+    pinterestPinLinks,
+    handlePinterestPinLinkChange,
     tiktokConfigs,
     handleTiktokConfigChange,
     instagramReelConfigs,

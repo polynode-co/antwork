@@ -80,6 +80,8 @@ interface ComposeSidebarProps {
   // Pinterest pin title props
   pinterestPinTitles?: Record<string, string>
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  pinterestPinLinks?: Record<string, string>
+  onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -156,6 +158,8 @@ export function ComposeSidebar({
   onPinterestBoardChange,
   pinterestPinTitles,
   onPinterestPinTitleChange,
+  pinterestPinLinks,
+  onPinterestPinLinkChange,
   tiktokConfigs,
   onTiktokConfigChange,
   onTiktokMaxDurationChange,
@@ -555,6 +559,8 @@ export function ComposeSidebar({
               onPinterestBoardChange={onPinterestBoardChange}
               pinterestPinTitles={pinterestPinTitles}
               onPinterestPinTitleChange={onPinterestPinTitleChange}
+              pinterestPinLinks={pinterestPinLinks}
+              onPinterestPinLinkChange={onPinterestPinLinkChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={onTiktokConfigChange}
               onTiktokMaxDurationChange={onTiktokMaxDurationChange}

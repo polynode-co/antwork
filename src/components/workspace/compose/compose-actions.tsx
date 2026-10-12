@@ -3,6 +3,7 @@
 import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
+import { PIN_LINK_MAX } from '@/lib/platforms/pinterest/pin-link'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
@@ -100,6 +101,9 @@ interface ComposeActionsProps {
   // Pinterest pin title props
   pinterestPinTitles?: Record<string, string> // accountId -> pinTitle
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  // Pinterest destination link props
+  pinterestPinLinks?: Record<string, string> // accountId -> pinLink
+  onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -169,6 +173,8 @@ export function ComposeActions({
   // Pinterest pin title props
   pinterestPinTitles = {},
   onPinterestPinTitleChange,
+  pinterestPinLinks = {},
+  onPinterestPinLinkChange,
   // TikTok configuration props
   tiktokConfigs = {},
   onTiktokConfigChange,
@@ -1069,6 +1075,7 @@ export function ComposeActions({
                 const selectedBoardId = pinterestBoardIds[account.id]
                 const hasFailed = failedAccountsRef.current.has(account.id)
                 const pinTitle = pinterestPinTitles[account.id] || ''
+                const pinLink = pinterestPinLinks[account.id] || ''
 
                 return (
                   <div key={account.id} className="flex flex-col gap-4">
@@ -1216,6 +1223,28 @@ export function ComposeActions({
                         }}
                         placeholder={t('pinTitlePlaceholder')}
                         maxLength={100}
+                        disabled={isReadOnly}
+                        className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
+                      />
+                    </PlatformOptionField>
+
+                    {/* Validity is reported by the validation bar, which blocks
+                        publishing; the publisher refuses the same links. */}
+                    <PlatformOptionField
+                      label={t('destinationLink')}
+                      hint={t('tooltips.pinterestPinLink')}
+                    >
+                      <Input
+                        type="url"
+                        inputMode="url"
+                        value={pinLink}
+                        onChange={(e) => {
+                          if (onPinterestPinLinkChange) {
+                            onPinterestPinLinkChange(account.id, e.target.value)
+                          }
+                        }}
+                        placeholder={t('pinLinkPlaceholder')}
+                        maxLength={PIN_LINK_MAX}
                         disabled={isReadOnly}
                         className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                       />

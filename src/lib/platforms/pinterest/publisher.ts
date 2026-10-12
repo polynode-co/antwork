@@ -8,6 +8,7 @@ import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { PreflightRejectionError } from '../common/error-parser';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
+import { pinLinkFor, pinLinkProblem, pinLinkProblemMessage } from './pin-link';
 
 const adminDb = getAdminDb();
 
@@ -110,6 +111,16 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // documented cap of 800, so 300 characters of a full-length pin vanished
   // without a word to anyone.
   assertTextValidForPlatform('pinterest', postText);
+
+  // The destination link. Refused before any media work rather than dropped:
+  // a pin published without the link the author set looks like it worked and
+  // sends nobody anywhere. Checked here (not only in the composer) because MCP
+  // and older drafts reach this path without the composer's validation bar.
+  const pinLink = pinLinkFor(post.platformMetadata, account.id);
+  if (pinLink) {
+    const problem = pinLinkProblem(pinLink);
+    if (problem) throw new PreflightRejectionError(pinLinkProblemMessage(problem));
+  }
 
   // Pinterest requires an image or video - check if we have media files
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
@@ -387,6 +398,10 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // Add title if provided (Pinterest API v5 supports title field)
   if (pinTitle && pinTitle.trim()) {
     pinData.title = pinTitle.trim().substring(0, 100); // Pinterest title limit is 100 chars
+  }
+
+  if (pinLink) {
+    pinData.link = pinLink; // validated above: http(s), ≤2048 chars
   }
 
   if (isVideo && mediaId) {

@@ -19,6 +19,7 @@ writes them.
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 # Mirrors src/lib/platforms/youtube/categories.ts. `test_platform_options.py`
 # fails when the ids drift.
@@ -41,6 +42,10 @@ YOUTUBE_CATEGORIES: list[dict[str, str]] = [
 ]
 
 TITLE_MAX = 100
+
+# Pinterest's cap on a pin's destination `link` (API v5 POST /v5/pins). Mirrors
+# PIN_LINK_MAX in src/lib/platforms/pinterest/pin-link.ts.
+PIN_LINK_MAX = 2048
 
 # One entry per field: `type` is enum | bool | text. `default` is what the
 # publisher does when the key is absent, shown so the card never implies a
@@ -71,6 +76,16 @@ _FIELDS: dict[str, list[dict[str, Any]]] = {
             "type": "text",
             "maxLength": TITLE_MAX,
             "placeholder": "Optional",
+        },
+        {
+            # Where a click on the pin goes. `format: url` is checked by
+            # `_check`; the card renders it as any text field.
+            "key": "pinLink",
+            "label": "Destination link",
+            "type": "text",
+            "format": "url",
+            "maxLength": PIN_LINK_MAX,
+            "placeholder": "https://…",
         },
     ],
     "youtube": [
@@ -257,5 +272,17 @@ def _check(field: dict[str, Any], value: Any) -> str | None:
         limit = field.get("maxLength")
         if limit and len(value.strip()) > limit:
             return f"{key} is {len(value.strip())} characters; the limit is {limit}."
+        if field.get("format") == "url" and value.strip() and not _is_web_url(value.strip()):
+            return f"{key} must be a full web address starting with https:// (or http://)."
         return None
     return f"{key} cannot be set."
+
+
+def _is_web_url(value: str) -> bool:
+    """Same rule as `pinLinkProblem` in pin-link.ts: http(s) with a dotted host."""
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return False
+    host = parts.hostname or ""
+    return parts.scheme in ("http", "https") and "." in host and not any(c.isspace() for c in host)

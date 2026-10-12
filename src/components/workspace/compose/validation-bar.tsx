@@ -17,6 +17,7 @@ import {
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
+import { pinLinkProblem } from '@/lib/platforms/pinterest/pin-link'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
@@ -35,6 +36,8 @@ interface ValidationBarProps {
   className?: string
   // Pinterest board validation
   pinterestBoardIds?: Record<string, string> // accountId -> boardId
+  // Pinterest destination link: optional, but refused at publish when malformed.
+  pinterestPinLinks?: Record<string, string> // accountId -> pinLink
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   /**
@@ -105,6 +108,7 @@ function PlatformMark({ platform, label }: { platform: string; label?: string })
 // Stable defaults to avoid infinite re-render loops from useMemo dependency changes
 const STABLE_EMPTY_RECORD: Record<string, string> = {}
 const STABLE_EMPTY_BOARD_IDS: Record<string, string> = {}
+const STABLE_EMPTY_PIN_LINKS: Record<string, string> = {}
 const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const STABLE_EMPTY_TIKTOK_CONFIGS: Record<string, TikTokPostConfig> = {}
 const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
@@ -120,6 +124,7 @@ export function ValidationBar({
   onPlatformValidationsChange,
   className,
   pinterestBoardIds = STABLE_EMPTY_BOARD_IDS,
+  pinterestPinLinks = STABLE_EMPTY_PIN_LINKS,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
   tiktokMaxDurationSec = STABLE_EMPTY_DURATION_CAPS,
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
@@ -312,6 +317,15 @@ export function ValidationBar({
         configError = t('pinterestBoardRequired')
       }
 
+      // Same check the publisher refuses with, so a bad link is fixed here
+      // instead of failing the scheduled publish.
+      const pinLink = platformName === 'pinterest' ? pinterestPinLinks[platformId]?.trim() : ''
+      const pinLinkIssue = pinLink ? pinLinkProblem(pinLink) : null
+      if (pinLinkIssue) {
+        configValid = false
+        configError = t(pinLinkIssue === 'too_long' ? 'pinterestPinLinkTooLong' : 'pinterestPinLinkInvalid')
+      }
+
       // TikTok refuses a post whose privacy_level is not one of the options it
       // returned for this creator, and there is no default we are allowed to
       // pick — so an unanswered picker blocks publishing rather than quietly
@@ -381,7 +395,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
+  }, [selectedPlatforms, socialAccounts, textToValidate, forkedTexts, mediaUrls, hasImageMedia, hasVideoMedia, t, pinterestBoardIds, pinterestPinLinks, tiktokConfigs, tiktokMaxDurationSec, longestVideoSec, youtubeConfigs])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
 

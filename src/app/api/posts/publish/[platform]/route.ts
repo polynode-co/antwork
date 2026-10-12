@@ -4,6 +4,7 @@ import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { tagPostText } from '@/lib/social-utm';
+import { pinLinkFor, tagPinLink } from '@/lib/platforms/pinterest/pin-link';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import {
@@ -521,6 +522,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         });
         if (tagged !== post.content?.text) {
           postToPublish = { ...post, content: { ...post.content, text: tagged } };
+        }
+        // A pin's destination link is the link a Pinterest click actually
+        // follows, so it gets the same treatment as links in the text.
+        const pinLink = platform === 'pinterest' ? pinLinkFor(post.platformMetadata, account.id) : undefined;
+        if (pinLink) {
+          const taggedLink = tagPinLink(pinLink, { website: ws.website, campaignId: post.campaignId });
+          if (taggedLink !== pinLink) {
+            const metadata = post.platformMetadata ?? {};
+            postToPublish = {
+              ...postToPublish,
+              platformMetadata: {
+                ...metadata,
+                [account.id]: { ...metadata[account.id], pinLink: taggedLink },
+              },
+            };
+          }
         }
       }
     } catch (error) {

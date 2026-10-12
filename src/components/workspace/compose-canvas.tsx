@@ -115,6 +115,9 @@ interface ComposeCanvasProps {
   // Pinterest pin title props
   pinterestPinTitles?: Record<string, string>
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
+  // Pinterest destination link props
+  pinterestPinLinks?: Record<string, string>
+  onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -363,6 +366,8 @@ export function ComposeCanvas({
   // Pinterest pin title props
   pinterestPinTitles = EMPTY_RECORD_STRING,
   onPinterestPinTitleChange,
+  pinterestPinLinks = EMPTY_RECORD_STRING,
+  onPinterestPinLinkChange,
   // TikTok configuration props
   tiktokConfigs = EMPTY_TIKTOK_CONFIGS,
   onTiktokConfigChange,
@@ -1529,6 +1534,7 @@ export function ComposeCanvas({
                   onValidationChange={handleValidationChange}
                   onPlatformValidationsChange={setPlatformValidations}
                   pinterestBoardIds={pinterestBoardIds}
+                  pinterestPinLinks={pinterestPinLinks}
                   tiktokConfigs={tiktokConfigs}
                   tiktokMaxDurationSec={tiktokMaxDurations}
                   youtubeConfigs={youtubeConfigs}
@@ -1588,6 +1594,8 @@ export function ComposeCanvas({
           onPinterestBoardChange={onPinterestBoardChange}
           pinterestPinTitles={pinterestPinTitles}
           onPinterestPinTitleChange={onPinterestPinTitleChange}
+          pinterestPinLinks={pinterestPinLinks}
+          onPinterestPinLinkChange={onPinterestPinLinkChange}
           tiktokConfigs={tiktokConfigs}
           onTiktokConfigChange={onTiktokConfigChange}
           onTiktokMaxDurationChange={handleTiktokMaxDuration}
@@ -1741,6 +1749,8 @@ export function ComposeCanvas({
                   onPinterestBoardChange={onPinterestBoardChange}
                   pinterestPinTitles={pinterestPinTitles}
                   onPinterestPinTitleChange={onPinterestPinTitleChange}
+                  pinterestPinLinks={pinterestPinLinks}
+                  onPinterestPinLinkChange={onPinterestPinLinkChange}
                   tiktokConfigs={tiktokConfigs}
                   onTiktokConfigChange={onTiktokConfigChange}
                   onTiktokMaxDurationChange={handleTiktokMaxDuration}

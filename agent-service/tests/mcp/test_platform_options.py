@@ -136,6 +136,40 @@ class TestCreatePost:
         assert drafts[0]["platform_metadata"] is None
 
 
+class TestPinterestDestinationLink:
+    """`pinLink` is where a click on the pin goes; the publisher sends it as `link`."""
+
+    def test_card_offers_the_field(self):
+        keys = [f["key"] for f in platform_options.fields_for("pinterest")]
+        assert keys == ["pinTitle", "pinLink"]
+
+    def test_link_is_accepted_and_trimmed(self):
+        assert platform_options.normalize("pinterest", {"pinLink": " https://antwork.io/bread "}) == {
+            "patch": {"pinLink": "https://antwork.io/bread"}
+        }
+
+    @pytest.mark.parametrize("link", ["antwork.io/bread", "ftp://example.com/x", "https://localhost"])
+    def test_not_a_web_address_is_refused(self, link):
+        assert "full web address" in platform_options.normalize("pinterest", {"pinLink": link})["error"]
+
+    def test_over_pinterest_limit_is_refused(self):
+        link = "https://example.com/" + "a" * platform_options.PIN_LINK_MAX
+        assert "limit is 2048" in platform_options.normalize("pinterest", {"pinLink": link})["error"]
+
+    def test_null_and_empty_clear_it(self):
+        assert platform_options.normalize("pinterest", {"pinLink": None}) == {"patch": {"pinLink": None}}
+        assert platform_options.normalize("pinterest", {"pinLink": "  "}) == {"patch": {"pinLink": None}}
+
+    def test_limit_matches_the_publisher(self):
+        source = (
+            Path(__file__).resolve().parents[3] / "src" / "lib" / "platforms" / "pinterest" / "pin-link.ts"
+        )
+        if not source.exists():
+            pytest.skip("app source not present (agent-only checkout)")
+        match = re.search(r"PIN_LINK_MAX = (\d+)", source.read_text())
+        assert match and int(match.group(1)) == platform_options.PIN_LINK_MAX
+
+
 class TestRememberedSettings:
     """A new draft starts from the account's last published post's settings."""
 
