@@ -101,7 +101,7 @@ export default async function PostIdeasPage({
               </p>
             </div>
 
-            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+            <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
                 { k: tHero('stats.ideasKey'), v: String(POST_IDEAS.length) },
                 { k: tHero('stats.platformsKey'), v: String(IDEA_PLATFORMS.length) },

@@ -101,7 +101,7 @@ export default async function LinkedInFormatterPage({
               </p>
             </div>
 
-            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+            <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
                 { k: tHero('stats.limitKey'), v: tHero('stats.limitValue', { limit: LINKEDIN_POST_LIMIT.toLocaleString(locale) }) },
                 { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },
