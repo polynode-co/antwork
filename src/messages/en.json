@@ -144,15 +144,12 @@
     "featureAiAgent": "AI Agent",
     "featureAiAgentDesc": "Chat with an AI that knows your brand",
     "connections": "Connections",
-    "groups": {
-      "create": "Create",
-      "setup": "Setup"
-    },
     "accountCount": "{count, plural, =0 {no accounts} one {# account} other {# accounts}}",
     "account": "Account",
     "apiKeys": "API keys",
     "more": "More",
-    "switchOrSettings": "Switch workspace or open its settings"
+    "switchOrSettings": "Switch workspace or open its settings",
+    "aiCount": "{count, plural, one {# AI} other {# AIs}}"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -7338,7 +7335,41 @@
     "usageOf": "{used} of {total}",
     "allowanceLeft": "{remaining, plural, one {# free account left} other {# free accounts left}}. Then ${price} a month each.",
     "allowanceUsed": "Your {free} free accounts are in use. The next adds ${price} a month.",
-    "addAccount": "Add account"
+    "addAccount": "Add account",
+    "newPost": "New post",
+    "docs": "Docs & prompts",
+    "setup": {
+      "label": "Get started",
+      "progress": "{done} of {total}",
+      "steps": {
+        "ai": "Connect your AI",
+        "account": "Connect an account",
+        "draft": "Draft your first post"
+      },
+      "cta": {
+        "ai": "Connect your AI",
+        "account": "Connect an account",
+        "draft": "Draft a post"
+      }
+    },
+    "accounts": {
+      "label": "Accounts",
+      "add": "Connect an account",
+      "needReconnect": "{platform, select, none {{count, plural, one {# account needs} other {# accounts need}} reconnecting} other {{count, plural, one {# {platform} account needs} other {# {platform} accounts need}} reconnecting}}",
+      "expiringSoon": "{platform, select, none {{count, plural, one {# account token expires} other {# account tokens expire}} soon} other {{count, plural, one {# {platform} token expires} other {# {platform} tokens expire}} soon}}",
+      "reconnect": "Reconnect",
+      "emptyTitle": "Connect your first account",
+      "health": {
+        "ok": "Connected",
+        "warn": "Token expiring soon",
+        "broken": "Needs reconnecting"
+      }
+    },
+    "ai": {
+      "label": "AI clients",
+      "add": "Connect an AI client",
+      "emptyTitle": "Connect your AI"
+    }
   },
   "aiNative": {
     "header": {

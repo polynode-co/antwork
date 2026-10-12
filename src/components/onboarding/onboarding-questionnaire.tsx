@@ -201,7 +201,9 @@ export function OnboardingQuestionnaire() {
   const twoColumns = key !== 'aiTools'
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-paper">
+    // `data-captures-keys`: this screen answers with letter keys, so app-wide
+    // shortcuts (the sidebar's "C" for New post) stand down while it is up.
+    <div data-captures-keys className="fixed inset-0 z-50 flex flex-col bg-paper">
       <div className="h-1 w-full shrink-0 bg-rule" aria-hidden>
         <div
           className="h-full bg-flame transition-[width] duration-300"

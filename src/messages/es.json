@@ -144,15 +144,12 @@
     "featureAiAgent": "Agente IA",
     "featureAiAgentDesc": "Chatea con una IA que conoce tu marca",
     "connections": "Conexiones",
-    "groups": {
-      "create": "Crear",
-      "setup": "Configuración"
-    },
     "accountCount": "{count, plural, =0 {sin cuentas} one {# cuenta} other {# cuentas}}",
     "account": "Cuenta",
     "apiKeys": "Claves de API",
     "more": "Más",
-    "switchOrSettings": "Cambia de espacio o abre sus ajustes"
+    "switchOrSettings": "Cambia de espacio o abre sus ajustes",
+    "aiCount": "{count, plural, one {# IA} other {# IAs}}"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -7338,7 +7335,41 @@
     "usageOf": "{used} de {total}",
     "allowanceLeft": "{remaining, plural, one {Te queda # cuenta gratuita} other {Te quedan # cuentas gratuitas}}. Después {price} $ al mes cada una.",
     "allowanceUsed": "Tus {free} cuentas gratuitas están en uso. La siguiente añade {price} $ al mes.",
-    "addAccount": "Añadir cuenta"
+    "addAccount": "Añadir cuenta",
+    "newPost": "Nueva publicación",
+    "docs": "Documentación y prompts",
+    "setup": {
+      "label": "Primeros pasos",
+      "progress": "{done} de {total}",
+      "steps": {
+        "ai": "Conecta tu IA",
+        "account": "Conecta una cuenta",
+        "draft": "Escribe tu primera publicación"
+      },
+      "cta": {
+        "ai": "Conecta tu IA",
+        "account": "Conecta una cuenta",
+        "draft": "Escribir una publicación"
+      }
+    },
+    "accounts": {
+      "label": "Cuentas",
+      "add": "Conectar una cuenta",
+      "needReconnect": "{platform, select, none {{count, plural, one {# cuenta necesita} other {# cuentas necesitan}} reconectarse} other {{count, plural, one {# cuenta de {platform} necesita} other {# cuentas de {platform} necesitan}} reconectarse}}",
+      "expiringSoon": "{platform, select, none {{count, plural, one {# token de cuenta caduca} other {# tokens de cuenta caducan}} pronto} other {{count, plural, one {# token de {platform} caduca} other {# tokens de {platform} caducan}} pronto}}",
+      "reconnect": "Reconectar",
+      "emptyTitle": "Conecta tu primera cuenta",
+      "health": {
+        "ok": "Conectada",
+        "warn": "El token caduca pronto",
+        "broken": "Necesita reconectarse"
+      }
+    },
+    "ai": {
+      "label": "Clientes de IA",
+      "add": "Conectar un cliente de IA",
+      "emptyTitle": "Conecta tu IA"
+    }
   },
   "aiNative": {
     "header": {

@@ -249,8 +249,16 @@ export const activation = {
     })
   },
 
-  activationChecklistOpened: (step: string, stepsDone: number) => {
-    trackEvent(EVENTS.ACTIVATION_CHECKLIST_OPENED, { step, steps_done: stepsDone })
+  // `placement` separates Home's strip from the sidebar's setup card, which
+  // offers the same next step on every page. Not `surface`: that is the
+  // registered web/mcp super property, and an event-level value would replace it.
+  // Absent on events before 2026-10-12, which were all the strip.
+  activationChecklistOpened: (
+    step: string,
+    stepsDone: number,
+    placement: 'home_strip' | 'sidebar' = 'home_strip',
+  ) => {
+    trackEvent(EVENTS.ACTIVATION_CHECKLIST_OPENED, { step, steps_done: stepsDone, placement })
   },
 
   activationChecklistDismissed: (stepsDone: number) => {

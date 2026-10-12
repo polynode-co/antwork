@@ -12,6 +12,9 @@ export function useSocialAccounts() {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([])
+  // Everything active, reconnect cases included. The sidebar lists these so a
+  // broken account is visible where people look, rather than silently absent.
+  const [allAccounts, setAllAccounts] = useState<SocialAccount[]>([])
   const [loading, setLoading] = useState(true)
 
   const workspaceId = currentWorkspace?.id
@@ -20,6 +23,7 @@ export function useSocialAccounts() {
   useEffect(() => {
     if (!workspaceId || !userId) {
       setSocialAccounts([])
+      setAllAccounts([])
       setLoading(false)
       return
     }
@@ -65,6 +69,7 @@ export function useSocialAccounts() {
         // Accounts needing reconnection stay active (so they remain visible and
         // recoverable on the Socials page) but must not be selectable as publish
         // targets — publishing to one fails at the platform.
+        setAllAccounts(accounts)
         setSocialAccounts(
           accounts.filter((a) => a.tokenHealthStatus !== 'needs_reconnection')
         )
@@ -79,6 +84,6 @@ export function useSocialAccounts() {
     return unsubscribe
   }, [workspaceId, userId])
 
-  return { socialAccounts, loading }
+  return { socialAccounts, allAccounts, loading }
 }
 

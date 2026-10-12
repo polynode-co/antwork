@@ -135,7 +135,7 @@ export const MCP_CLIENTS: McpClientMeta[] = [
   {
     id: 'claude-desktop',
     name: 'Claude',
-    logo: '/mcp-clients/claude-logo.svg',
+    logo: '/claude-logo.png',
     stepKeys: [
       'aiNative.mcpInstall.claudeDesktop.step1',
       'aiNative.mcpInstall.claudeDesktop.step2',

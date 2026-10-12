@@ -20,7 +20,7 @@ export type SocialPlatform =
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
   x: { name: 'X', logo: '/x-logo.svg' },
-  instagram: { name: 'Instagram', logo: '/instagram-logo.svg' },
+  instagram: { name: 'Instagram', logo: '/instagram-logo.png' },
   threads: { name: 'Threads', logo: '/threads-logo.webp' },
   facebook: { name: 'Facebook', logo: '/facebook-logo.svg' },
   tiktok: { name: 'TikTok', logo: '/tiktok-logo.svg' },
