@@ -7466,6 +7466,194 @@
           "ctaText": "Empieza gratis"
         }
       }
+    },
+    "postIdeas": {
+      "title": "Ideas para posts en redes sociales",
+      "description": "Ideas de posts para LinkedIn, Instagram, X, TikTok, Facebook y Threads, ordenadas por objetivo, cada una con un ejemplo y un prompt para tu IA.",
+      "meta": {
+        "title": "Ideas para posts en redes sociales: LinkedIn, Instagram, X y más | Antwork",
+        "description": "Ideas concretas de posts para redes sociales por plataforma y objetivo: lanzamiento, confianza, interacción y contratación. Cada una con un ejemplo y un prompt para que tu IA la redacte con tu voz. Gratis, sin registro."
+      },
+      "hero": {
+        "badge": "Recurso gratis",
+        "noSignup": "Sin registro",
+        "title": "Ideas para posts en redes sociales que puedes programar esta semana.",
+        "description": "Ideas concretas para LinkedIn, Instagram, X, TikTok, Facebook y Threads, ordenadas según lo que quieres que haga el post. Cada una trae un ejemplo y un prompt para que tu IA la redacte con tu propia voz.",
+        "stats": {
+          "ideasKey": "Ideas",
+          "platformsKey": "Plataformas",
+          "signupKey": "Registro",
+          "signupValue": "Ninguno"
+        }
+      },
+      "component": {
+        "platformLabel": "Plataforma",
+        "goalLabel": "Objetivo",
+        "all": "Todas",
+        "goals": {
+          "launch": "Lanzamiento",
+          "trust": "Confianza",
+          "engagement": "Interacción",
+          "hiring": "Contratación"
+        },
+        "count": "{count, plural, one {# idea} other {# ideas}}",
+        "empty": "Ninguna idea cumple los dos filtros todavía. Prueba con otro objetivo.",
+        "example": "Ejemplo",
+        "copy": "Copiar prompt para tu IA",
+        "copied": "Copiado",
+        "prompt": "Con Antwork, redacta un post de {platform} para mí. La idea: {idea}. Escríbelo con la voz de mis últimos posts de {platform} y déjalo como borrador para que lo revise.",
+        "resultCta": {
+          "title": "¿Ya tienes una? Que tu IA la redacte y la programe.",
+          "button": "Empieza gratis y prográmalo"
+        }
+      },
+      "ideas": {
+        "liProblemFirst": {
+          "title": "El problema para el que lo creaste, antes que la lista de funciones",
+          "example": "Durante dos años perdí todos los lunes con informes. Ahora me lleva un café. Esto es lo que hemos creado y para quién."
+        },
+        "liThreeLessons": {
+          "title": "Tres lecciones de construir lo que acabas de lanzar",
+          "example": "Esta semana rehicimos la página de precios. Tres cosas que haría de otra forma, empezando por a quién pregunté primero."
+        },
+        "liMistake": {
+          "title": "Un error que cometiste y lo que cambiaste después",
+          "example": "Cambiamos los precios sin avisar antes a los clientes. Tres nos escribieron. Esto es lo que hacemos ahora."
+        },
+        "liCustomerStory": {
+          "title": "La historia de un cliente con sus palabras y su permiso",
+          "example": "Marta tiene un estudio con dos sillones. El mes pasado me contó lo único que ya no le preocupa un viernes."
+        },
+        "liRealQuestion": {
+          "title": "Una pregunta que de verdad quieres que tu red responda",
+          "example": "Fundadores que venden a clínicas: ¿hacéis primero la demo o mandáis un enlace de prueba? No me decido."
+        },
+        "liRoleWeek": {
+          "title": "Cómo es una semana normal en el puesto que buscas cubrir",
+          "example": "Buscamos diseñador. Así sería tu martes, reunión a reunión, y lo que nadie te va a pedir."
+        },
+        "igBoxToUse": {
+          "title": "Un carrusel que sigue el producto desde la caja hasta el uso diario",
+          "example": "Foto 1: la caja en la puerta. Última foto: en su mesa una semana después, lo primero que coge."
+        },
+        "igHowItsMade": {
+          "title": "Entre bastidores: cómo se prepara un pedido",
+          "example": "Del boceto al paquete: un pedido de principio a fin, grabado un miércoles cualquiera."
+        },
+        "igThisOrThat": {
+          "title": "Elige entre dos de tus productos",
+          "example": "¿Izquierda o derecha? El mismo set con dos acabados. Dímelo en comentarios y el ganador va a la portada."
+        },
+        "igTopQuestionReel": {
+          "title": "Un Reel que responde la pregunta que más te hacen",
+          "example": "Todo el mundo pregunta si funciona en uñas cortas. Aquí lo tienes, en uñas cortas y en tiempo real."
+        },
+        "igMeetTeam": {
+          "title": "Presenta a la persona detrás de una parte del negocio",
+          "example": "Os presento a Leo. Prepara cada pedido que sale del estudio y tiene opiniones sobre el celo."
+        },
+        "xShipThread": {
+          "title": "Un hilo corto: qué has lanzado, por qué y una captura",
+          "example": "Lanzado hoy: las exportaciones mantienen tu zona horaria. Por qué hicieron falta tres intentos, en cuatro posts."
+        },
+        "xMonthInPublic": {
+          "title": "Una actualización sincera de tu progreso este mes",
+          "example": "Tercer mes construyendo en público. Lo que funcionó, lo que no y la función que voy a quitar."
+        },
+        "xCustomerLesson": {
+          "title": "Una lección de una conversación con un cliente esta semana",
+          "example": "Una clienta me dijo que el onboarding le pide el logo antes de saber para qué. Tiene razón. Lo arreglo el lunes."
+        },
+        "xOneLineOpinion": {
+          "title": "Una opinión firme sobre tu sector, en una línea",
+          "example": "La mayoría de los emails de bienvenida deberían tener una frase. Convencedme de lo contrario."
+        },
+        "xOnePostJob": {
+          "title": "Una oferta de trabajo en un solo post, con la banda salarial y cómo aplicar",
+          "example": "Busco responsable de soporte a media jornada. En remoto, horario europeo, banda salarial en el enlace. Responde o escríbeme."
+        },
+        "ttUnboxing": {
+          "title": "Un unboxing rápido del producto nuevo, de principio a fin",
+          "example": "Sin hablar, solo el unboxing. El set nuevo, abierto como lo vas a abrir tú."
+        },
+        "ttReplyComment": {
+          "title": "Un vídeo que responde a un comentario real",
+          "example": "Respondiendo a: ¿de verdad duran? Aquí el primer día, y aquí el último antes de quitármelas."
+        },
+        "ttBeforeAfter": {
+          "title": "Un antes y después de uno de tus trabajos",
+          "example": "La foto que me mandó el cliente y la que le devolví. Fíjate en el cielo."
+        },
+        "ttDayInLife": {
+          "title": "Un día en el puesto que buscas cubrir",
+          "example": "Un día como asistente del estudio: abrir, el primer cliente y la parte que nadie te cuenta."
+        },
+        "fbAnnouncement": {
+          "title": "Un anuncio con la fecha, el sitio y cómo reservar",
+          "example": "Desde el mes que viene abrimos los sábados. Reserva en el enlace o llámanos, el mismo número de siempre."
+        },
+        "fbThankRegular": {
+          "title": "Un agradecimiento a un cliente habitual, con su permiso",
+          "example": "Carmen viene el primer viernes de cada mes desde que abrimos. Hoy nos trajo café. Gracias, Carmen."
+        },
+        "fbAskLocal": {
+          "title": "Pide una recomendación a tu comunidad local",
+          "example": "Buscamos una panadería del barrio para los sábados por la mañana. ¿Con quién deberíamos hablar?"
+        },
+        "fbLocalJob": {
+          "title": "Una oferta de trabajo en palabras sencillas para gente de la zona",
+          "example": "Buscamos a alguien para la recepción las mañanas entre semana. No hace falta experiencia, solo simpatía. Escríbenos."
+        },
+        "thHeadsUp": {
+          "title": "Un aviso informal de que llega algo nuevo",
+          "example": "La semana que viene sale algo nuevo. Todavía no digo qué, pero si pediste el modo oscuro, atento."
+        },
+        "thInProgress": {
+          "title": "Algo que estás resolviendo ahora mismo, aunque esté a medias",
+          "example": "Intento decidir si subo precios o añado un plan más barato. Pienso en voz alta, decidme si se me escapa algo."
+        },
+        "thWhatNext": {
+          "title": "Pregunta a tus seguidores qué deberías hacer después",
+          "example": "Dos ideas para la próxima colección. ¿Cuál comprarías de verdad?"
+        },
+        "thFreelancer": {
+          "title": "Cuenta que buscas un freelance y exactamente para qué",
+          "example": "Busco editor de vídeo freelance para clips cortos de producto, unos pocos al mes. Mándame tu favorito de los que has montado."
+        }
+      },
+      "faq": {
+        "eyebrow": "Preguntas frecuentes",
+        "title": "Preguntas sobre ideas para posts.",
+        "items": [
+          {
+            "question": "¿Qué debería publicar en redes sociales?",
+            "answer": "Empieza por lo que ya ha pasado esta semana: algo que has lanzado, una pregunta de un cliente, un error que has corregido. Las ideas de esta página están ordenadas por plataforma y por lo que quieres que haga el post, así que elige una que encaje y hazla tuya."
+          },
+          {
+            "question": "¿Cómo se me ocurren ideas para posts de LinkedIn?",
+            "answer": "Repasa tu último mes de trabajo. Una decisión que tomaste, una conversación con un cliente, una lección de un lanzamiento o un puesto que quieres cubrir pueden ser un post cada uno. Filtra la lista por LinkedIn para ver las ideas pensadas para esa red."
+          },
+          {
+            "question": "¿Cómo funciona el botón de copiar prompt?",
+            "answer": "Copia una instrucción para tu IA. Con Antwork conectado a ChatGPT, Claude u otra app compatible con conectores MCP, tu IA lee tus últimos posts en esa cuenta, redacta la idea con tu voz y la guarda como borrador. No se publica nada hasta que tú lo apruebas."
+          },
+          {
+            "question": "¿Publico los ejemplos tal cual?",
+            "answer": "No. Muestran la forma de la idea. Pon tu propia historia, tu producto y tus detalles; un post solo funciona cuando lo que cuenta es verdad y es tuyo."
+          },
+          {
+            "question": "¿Es gratis?",
+            "answer": "Sí. La lista es gratis y no pide registro. Antwork es gratis para 2 cuentas conectadas con posts ilimitados; cada cuenta adicional cuesta 5 $ al mes."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Elige la idea. Tu IA la redacta.",
+          "description": "Antwork conecta ChatGPT, Claude y otras apps de IA con tus redes sociales, así que una idea se convierte en un borrador con tu voz y luego en un post programado. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empieza gratis"
+        }
+      }
     }
   },
   "blogListing": {

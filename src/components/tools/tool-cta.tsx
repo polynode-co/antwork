@@ -13,6 +13,7 @@ const TOOL_PATHS: Array<[string, ToolName]> = [
   ['/username-checker', 'username-checker'],
   ['/best-time-to-post', 'best-time-to-post'],
   ['/linkedin-text-formatter', 'linkedin-text-formatter'],
+  ['/post-ideas', 'post-ideas'],
 ];
 
 /**

@@ -2,7 +2,7 @@ import React from 'react'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Link } from '@/i18n/routing'
-import { ArrowRight, CalendarClock, Check, ChevronDown, Clapperboard, GalleryHorizontalEnd, Images, Plus } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, ChevronDown, Clapperboard, FileText, GalleryHorizontalEnd, Images, Plus, Type } from 'lucide-react'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
@@ -10,10 +10,11 @@ import type { PlatformFacts } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
 import { PostTo } from './post-to'
 import { HUB } from './socials-hub-content'
-import { SOCIAL_COMMON, fill, type L, type SocialContent } from './socials-content'
+import { SOCIAL_COMMON, fill, type FormatIcon, type L, type SocialContent } from './socials-content'
 import { StartLink } from '@/components/marketing/start-link'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { AgentLinksCard } from './agent-links-card'
+import { CopyButton } from '@/components/docs/copy-button'
 
 /**
  * The `/socials/<platform>` landing page, as designed in antwork.pen ("Page -
@@ -181,6 +182,8 @@ export function SocialPageTemplate({
         </div>
       </section>
 
+      {c.formats ? <FormatsBandSection f={c.formats} t={t} /> : null}
+
       {c.compare ? (
         <section className="bg-band border-t border-rule px-[18px] md:px-10 lg:px-20 py-10">
           <div className="mx-auto max-w-[1280px] flex flex-col md:flex-row items-start md:items-center justify-center gap-5 md:gap-8">
@@ -243,6 +246,90 @@ export function SocialPageTemplate({
 }
 
 type T = (l: L) => string
+
+const FORMAT_ICONS: Record<FormatIcon, typeof Check> = {
+  text: Type,
+  images: Images,
+  video: Clapperboard,
+  document: FileText,
+}
+
+/**
+ * "What you can schedule", designed as the band after the spotlights in
+ * "Page - Socials · LinkedIn post scheduler v4". The prompt is real: pasted
+ * into an AI app with Antwork connected, it does what it says.
+ */
+function FormatsBandSection({ f, t }: { f: NonNullable<SocialContent['formats']>; t: T }) {
+  const sideCard = 'flex flex-col gap-2 rounded-[16px] border border-rule bg-band p-6'
+  const kicker = 'font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-ink-muted'
+  return (
+    <section className="bg-paper px-[18px] md:px-10 lg:px-20 py-16 md:py-[104px]">
+      <div className="mx-auto max-w-[1280px] flex flex-col gap-7 md:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] gap-3.5 lg:gap-20 lg:items-end">
+          <div className="flex flex-col gap-3.5">
+            <span className="font-mono text-[12px] font-semibold tracking-[0.14em] uppercase text-flame">{t(f.kicker)}</span>
+            <h2 className="font-ibm-plex font-bold text-[30px] md:text-[44px] leading-[1.1] tracking-[-0.01em]">{t(f.title)}</h2>
+          </div>
+          <p className="text-[16px] md:text-[17px] leading-[1.55] text-ink-soft">{t(f.body)}</p>
+        </div>
+
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+          {f.items.map((item) => {
+            const Icon = FORMAT_ICONS[item.icon]
+            return (
+              <li key={item.icon} className="flex flex-col gap-3 rounded-[16px] border border-rule bg-white p-5 md:p-6">
+                <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-flame-tint" aria-hidden>
+                  <Icon className="h-5 w-5 text-flame" />
+                </span>
+                <h3 className="font-ibm-plex font-bold text-[20px]">{t(item.title)}</h3>
+                <span className="font-mono text-[12px] text-ink-muted">{t(item.limit)}</span>
+                <p className="text-[15px] leading-[1.5] text-ink-soft">{t(item.body)}</p>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-3 md:gap-5">
+          <div className="flex flex-col justify-between gap-4 rounded-[16px] bg-ink p-5 md:p-7 text-white">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2">
+                <Image src="/claude-logo.png" alt="Claude" width={20} height={20} unoptimized className="h-5 w-5 object-contain" />
+                <span className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-white">
+                  <Image src="/mcp-clients/chatgpt-logo.png" alt="ChatGPT" width={16} height={16} unoptimized className="h-4 w-4 object-contain" />
+                </span>
+                <span className="font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-white/60">{t(f.prompt.label)}</span>
+              </span>
+              <CopyButton
+                value={t(f.prompt.text)}
+                label={t(SOCIAL_COMMON.copy)}
+                copiedLabel={t(SOCIAL_COMMON.copied)}
+                className="rounded-[6px] border border-white/20 px-2.5 py-1.5 text-white hover:border-white/50"
+              />
+            </div>
+            <p className="text-[16px] md:text-[19px] leading-[1.5]">“{t(f.prompt.text)}”</p>
+            <p className="text-[14px] leading-[1.5] text-[#FFB38A]">{t(f.prompt.note)}</p>
+          </div>
+          <div className="flex flex-col gap-3 md:gap-5">
+            <div className={sideCard}>
+              <span className={kicker}>{t(f.tool.kicker)}</span>
+              <span className="font-ibm-plex font-bold text-[18px]">{t(f.tool.title)}</span>
+              <p className="text-[14px] leading-[1.5] text-ink-soft">{t(f.tool.body)}</p>
+              <Link href={f.tool.href as never} className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold underline underline-offset-4 hover:text-flame">
+                {t(f.tool.label)}
+                <ArrowRight className="h-3.5 w-3.5 text-flame" aria-hidden />
+              </Link>
+            </div>
+            <div className={sideCard}>
+              <span className={kicker}>{t(f.after.kicker)}</span>
+              <span className="font-ibm-plex font-bold text-[18px]">{t(f.after.title)}</span>
+              <p className="text-[14px] leading-[1.5] text-ink-soft">{t(f.after.body)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 /**
  * The site's primary button (`raisedClass`), at the large size the marketing

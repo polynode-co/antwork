@@ -19,16 +19,20 @@ import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
  *
  * The numbers come from where they are enforced, never from the copy:
  * character and media limits from platform-rules.json (via getPlatformFacts),
+ * including the per-type ones the LinkedIn formats band quotes,
  * the free allowance and price from billing, the window from the scheduler.
  */
 function socialVars(slug: SocialSlug, locale: string) {
   const facts = getPlatformFacts(slug as never, locale === 'es' ? 'es' : 'en')
   const num = (n: number) => n.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
+  const media = (type: string) => facts.media.find((row) => row.type === type)
   return {
     facts,
     vars: {
       chars: num(facts.textLimit),
       items: facts.maxTotalItems,
+      images: media('image')?.maxItems ?? '',
+      pdfSize: media('document')?.maxSize ?? '',
       free: FREE_ACCOUNT_ALLOWANCE,
       price: ACCOUNT_PRICE_USD,
       days: MAX_SCHEDULE_DAYS,

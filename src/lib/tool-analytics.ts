@@ -12,6 +12,7 @@ export type ToolName =
   | 'username-checker'
   | 'best-time-to-post'
   | 'linkedin-text-formatter'
+  | 'post-ideas'
 
 /** Extra context for an event. `action` is reserved — see `trackToolEvent`. */
 type ToolEventDetails = Record<string, string | number | boolean | undefined>
@@ -51,10 +52,11 @@ export function trackToolUsage(toolName: ToolName, details?: ToolEventDetails) {
 }
 
 /**
- * Track when a user copies a result
+ * Track when a user copies a result. `details` says which one, when a page
+ * has many (the post-ideas list copies one prompt per idea).
  */
-export function trackResultCopy(toolName: ToolName) {
-  trackToolEvent(EVENTS.TOOL_RESULT_COPIED, toolName)
+export function trackResultCopy(toolName: ToolName, details?: ToolEventDetails) {
+  trackToolEvent(EVENTS.TOOL_RESULT_COPIED, toolName, details)
 }
 
 /**

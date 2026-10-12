@@ -39,6 +39,25 @@ export interface FaqItem {
   source?: { label: string; href: string }
 }
 
+export type FormatIcon = 'text' | 'images' | 'video' | 'document'
+
+/**
+ * A "what you can schedule" band, for the platform whose search intent is the
+ * scheduler itself (LinkedIn, "linkedin post scheduler"). Every limit in it is
+ * a token from platform-rules.json, and the prompt is one the MCP tools can
+ * carry out as written.
+ */
+export interface FormatsBand {
+  kicker: L
+  title: L
+  body: L
+  items: { icon: FormatIcon; title: L; limit: L; body: L }[]
+  prompt: { label: L; text: L; note: L }
+  /** A free tool that fits the platform, linked by path. */
+  tool: { kicker: L; title: L; body: L; label: L; href: string }
+  after: { kicker: L; title: L; body: L }
+}
+
 export interface SocialContent {
   /** Brand colour for the platform's marks in the illustrations. */
   brand: string
@@ -57,6 +76,7 @@ export interface SocialContent {
   voice: { kicker: L; title: L; body: L; bullet: L; pastLabel: L; past: L; nextLabel: L; next: L }
   // `accounts` picks the "Post to" card's account set when kind is 'accounts'.
   spotlight: { kind: SpotlightKind; kicker: L; title: L; body: L; bullets: [L, L]; accounts?: 'facebook' }
+  formats?: FormatsBand
   compare?: { line: L; href: string; label: L }
   offer: L
   final: { headline: L; sub: L }
@@ -95,7 +115,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
   linkedin: {
     brand: '#0A66C2',
     meta: {
-      title: { en: 'Schedule LinkedIn Posts from ChatGPT or Claude | Antwork', es: 'Programa posts de LinkedIn desde ChatGPT o Claude | Antwork' },
+      title: { en: 'LinkedIn Post Scheduler: Schedule Posts from ChatGPT or Claude | Antwork', es: 'Programador de posts de LinkedIn: programa desde ChatGPT o Claude | Antwork' },
       description: {
         en: 'A LinkedIn post scheduler you run from ChatGPT or Claude. Drafts sound like your recent posts, you approve each one, and they go out on your profile or company Page. Free for {free} accounts.',
         es: 'Un programador de LinkedIn que manejas desde ChatGPT o Claude. Los borradores suenan como tus últimos posts, apruebas cada uno y salen en tu perfil o tu página de empresa. Gratis para {free} cuentas.',
@@ -169,6 +189,60 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         { en: 'One calendar for every account', es: 'Un calendario para todas tus cuentas' },
       ],
     },
+    formats: {
+      kicker: { en: 'What you can schedule', es: 'Qué puedes programar' },
+      title: { en: 'Everything a LinkedIn post can carry, scheduled from the chat.', es: 'Todo lo que admite un post de LinkedIn, programado desde el chat.' },
+      body: {
+        en: 'Your AI attaches the file, Antwork checks it against LinkedIn\'s limits, and the post goes out on your profile or company Page at the time you picked.',
+        es: 'Tu IA adjunta el archivo, Antwork lo comprueba con los límites de LinkedIn y el post sale en tu perfil o tu página de empresa a la hora que elegiste.',
+      },
+      items: [
+        {
+          icon: 'text',
+          title: { en: 'Text post', es: 'Post de texto' },
+          limit: { en: 'Up to {chars} characters', es: 'Hasta {chars} caracteres' },
+          body: { en: 'Length is checked before a post is scheduled, so it does not fail at send time.', es: 'La longitud se revisa antes de programar, así que no falla al publicarse.' },
+        },
+        {
+          icon: 'images',
+          title: { en: 'Images', es: 'Imágenes' },
+          limit: { en: 'Up to {images} per post', es: 'Hasta {images} por post' },
+          body: { en: 'JPG, PNG or GIF, from the chat or your Antwork media library.', es: 'JPG, PNG o GIF, desde el chat o tu biblioteca de Antwork.' },
+        },
+        {
+          icon: 'video',
+          title: { en: 'Video', es: 'Vídeo' },
+          limit: { en: 'One MP4 per post', es: 'Un MP4 por post' },
+          body: { en: 'Uploaded to LinkedIn itself, so it plays in the feed.', es: 'Se sube a LinkedIn directamente, así que se reproduce en el feed.' },
+        },
+        {
+          icon: 'document',
+          title: { en: 'PDF document', es: 'Documento PDF' },
+          limit: { en: 'One per post, up to {pdfSize}', es: 'Uno por post, hasta {pdfSize}' },
+          body: { en: 'Shown as a document readers swipe through: the post people call a LinkedIn carousel.', es: 'Se muestra como un documento que se pasa deslizando: lo que la gente llama carrusel de LinkedIn.' },
+        },
+      ],
+      prompt: {
+        label: { en: 'Try it in Claude or ChatGPT', es: 'Pruébalo en Claude o ChatGPT' },
+        text: {
+          en: 'Draft three LinkedIn posts for my company Page about our pricing launch. Attach pricing.pdf to the second one and schedule them Tuesday, Wednesday and Thursday at 9:00.',
+          es: 'Redacta tres posts de LinkedIn para mi página de empresa sobre el lanzamiento de precios. Adjunta precios.pdf al segundo y prográmalos el martes, el miércoles y el jueves a las 9:00.',
+        },
+        note: { en: 'It writes from your recent LinkedIn posts, shows you each draft, and schedules only what you approve.', es: 'Escribe a partir de tus últimos posts de LinkedIn, te enseña cada borrador y solo programa lo que apruebas.' },
+      },
+      tool: {
+        kicker: { en: 'Free tool', es: 'Herramienta gratis' },
+        title: { en: 'LinkedIn has no bold button.', es: 'LinkedIn no tiene botón de negrita.' },
+        body: { en: 'Style a line in bold or italics and see where the post folds before you schedule it.', es: 'Pon una línea en negrita o cursiva y mira dónde se corta el post antes de programarlo.' },
+        label: { en: 'Open the LinkedIn text formatter', es: 'Abrir el formateador de texto de LinkedIn' },
+        href: '/tools/linkedin-text-formatter',
+      },
+      after: {
+        kicker: { en: 'After it goes live', es: 'Cuando ya está publicado' },
+        title: { en: 'Add the first comment from the chat.', es: 'Añade el primer comentario desde el chat.' },
+        body: { en: 'Once a post is published, ask your AI to comment under it, like the link you kept out of the post.', es: 'Cuando el post ya está publicado, pide a tu IA que comente debajo, por ejemplo con el enlace que dejaste fuera del post.' },
+      },
+    },
     compare: {
       line: { en: 'Using Buffer? Both connect to ChatGPT and Claude. With Antwork, drafts start from your own recent posts, and you approve each one in the chat.', es: '¿Usas Buffer? Los dos se conectan a ChatGPT y Claude. Con Antwork, los borradores parten de tus propios posts recientes y apruebas cada uno en el chat.' },
       href: '/compare/antwork-vs-buffer',
@@ -189,8 +263,22 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         source: { label: 'LinkedIn Help', href: 'https://www.linkedin.com/help/linkedin/answer/a1347212' },
       },
       {
+        q: { en: 'Can I schedule LinkedIn posts from ChatGPT or Claude?', es: '¿Puedo programar posts de LinkedIn desde ChatGPT o Claude?' },
+        a: {
+          en: 'Yes. Add Antwork to ChatGPT, Claude or another AI app that supports MCP connectors, then connect LinkedIn once. Ask for the posts and the times in plain words; your AI drafts them from your recent posts, and Antwork schedules each one you approve, up to {days} days ahead.',
+          es: 'Sí. Añade Antwork a ChatGPT, Claude u otra app de IA compatible con conectores MCP y conecta LinkedIn una vez. Pide los posts y las horas con tus palabras; tu IA los redacta a partir de tus últimos posts y Antwork programa cada uno que apruebas, hasta con {days} días de antelación.',
+        },
+      },
+      {
         q: { en: 'Can I schedule posts to a company Page?', es: '¿Puedo programar posts en una página de empresa?' },
         a: { en: 'Yes, to any Page where you are an admin or content admin. It sits next to your personal profile when you choose where a post goes.', es: 'Sí, en cualquier página donde seas administrador o administrador de contenido. Aparece junto a tu perfil personal cuando eliges dónde va un post.' },
+      },
+      {
+        q: { en: 'Can I schedule a PDF carousel on LinkedIn?', es: '¿Puedo programar un carrusel PDF en LinkedIn?' },
+        a: {
+          en: 'Yes. Attach one PDF, up to {pdfSize}, and LinkedIn shows it as a document readers swipe through, the format people call a LinkedIn carousel. A post with a PDF carries only the PDF.',
+          es: 'Sí. Adjunta un PDF, de hasta {pdfSize}, y LinkedIn lo muestra como un documento que se pasa deslizando, el formato que la gente llama carrusel de LinkedIn. Un post con PDF lleva solo el PDF.',
+        },
       },
       {
         q: { en: 'Why won\'t LinkedIn let me schedule a post?', es: '¿Por qué LinkedIn no me deja programar un post?' },
@@ -987,6 +1075,8 @@ export const SOCIAL_COMMON = {
   allApps: { en: 'All AI apps', es: 'Todas las apps de IA' },
   source: { en: 'Source', es: 'Fuente' },
   postTo: { en: 'Post to', es: 'Publicar en' },
+  copy: { en: 'Copy', es: 'Copiar' },
+  copied: { en: 'Copied', es: 'Copiado' },
 }
 
 /** Replace {tokens} with values computed from code. */

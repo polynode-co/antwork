@@ -6,10 +6,11 @@
  * from code, every outside claim sourced, and none of the phrasing Antwork has
  * already had to walk back ("viral", "writes for you", AI-generated captions).
  */
+import { existsSync } from 'fs'
 import { SOCIAL_CONTENT, SOCIAL_COMMON, fill, type L } from '@/components/socials/socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from '@/components/socials/socials-hub-content'
 
-const VARS = { chars: '3,000', items: 9, free: 2, price: 5, days: 30, platform: 'LinkedIn' }
+const VARS = { chars: '3,000', items: 9, images: 9, pdfSize: '100 MB', free: 2, price: 5, days: 30, platform: 'LinkedIn' }
 
 function strings(value: unknown, out: L[] = []): L[] {
   if (value && typeof value === 'object') {
@@ -29,8 +30,10 @@ describe('socials landing copy', () => {
     )
   })
 
-  it.each(entries)('%s has five FAQ answers and sourced outside claims', (_slug, c) => {
-    expect(c.faq).toHaveLength(5)
+  // LinkedIn carries two more: it is the page for "linkedin post scheduler",
+  // and the AI-app and PDF questions are what that search asks next.
+  it.each(entries)('%s has five or more FAQ answers and sourced outside claims', (_slug, c) => {
+    expect(c.faq.length).toBeGreaterThanOrEqual(5)
     for (const item of c.faq) {
       if (item.source) expect(item.source.href).toMatch(/^https:\/\//)
     }
@@ -42,6 +45,13 @@ describe('socials landing copy', () => {
         expect(text.trim().length).toBeGreaterThan(0)
         expect(fill(text, VARS)).not.toMatch(/\{\w+\}/)
       }
+    }
+  })
+
+  it('links the formats band to a tool page that exists', () => {
+    for (const [, c] of entries) {
+      if (!c.formats) continue
+      expect(existsSync(`src/app/[locale]/(public)${c.formats.tool.href}/page.tsx`)).toBe(true)
     }
   })
 
