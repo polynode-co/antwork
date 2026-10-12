@@ -10215,5 +10215,23 @@
         "hint": "Tus tableros"
       }
     }
+  },
+  "altText": {
+    "title": "Texto alternativo",
+    "description": "Describe esta imagen para quien no puede verla. Se envía con la imagen a X, LinkedIn, Instagram, Facebook y Pinterest, en cada publicación que la use.",
+    "placeholder": "Una descripción breve y concreta de lo que muestra la imagen",
+    "previewAlt": "Imagen que se describe",
+    "loading": "Cargando…",
+    "counter": "{count}/{max}",
+    "overLimit": "Supera el límite de {limit} caracteres de {platform}. Las publicaciones en {platform} con esta imagen se rechazarán hasta que lo acortes.",
+    "notInLibrary": "Este archivo no está en tu biblioteca de medios, así que no tiene dónde guardar el texto alternativo. Súbelo a la biblioteca y adjúntalo desde allí.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "saved": "Texto alternativo guardado",
+    "saveError": "No se pudo guardar el texto alternativo",
+    "badge": "ALT",
+    "add": "Añadir texto alternativo",
+    "edit": "Editar texto alternativo"
   }
 }

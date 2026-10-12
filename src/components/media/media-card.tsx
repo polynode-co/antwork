@@ -24,6 +24,10 @@ interface MediaCardProps {
   onOpen: () => void
   onToggleSelect: () => void
   onMeasure?: (size: { width: number; height: number }) => void
+  /** Present for images with a library doc: opens the alt-text editor. */
+  onEditAltText?: () => void
+  altText?: string
+  altTextLabels?: { badge: string; add: string; edit: string }
 }
 
 /**
@@ -129,6 +133,43 @@ function SelectBox({
   )
 }
 
+/**
+ * ALT: flame-filled when the image is described, outlined when it is not, so
+ * an undescribed image reads as a gap at a glance.
+ */
+function AltBadge({
+  altText,
+  labels,
+  onClick,
+  className,
+}: {
+  altText?: string
+  labels: { badge: string; add: string; edit: string }
+  onClick: () => void
+  className?: string
+}) {
+  const label = altText ? labels.edit : labels.add
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+      aria-label={label}
+      title={altText || label}
+      className={cn(
+        'rounded-[3px] border px-[6px] py-[2px] font-mono text-[8px] font-semibold tracking-[0.06em] transition-colors',
+        altText ? 'border-ink bg-ink text-white' : 'border-[#D8D3C9] bg-white text-ink-muted hover:border-ink hover:text-ink',
+        className
+      )}
+    >
+      {labels.badge}
+    </button>
+  )
+}
+
 function KindBadge({ kind }: { kind: ReturnType<typeof resolveMediaKind> }) {
   if (kind !== 'video' && kind !== 'document') return null
   return (
@@ -158,10 +199,17 @@ export function MediaCard({
   onOpen,
   onToggleSelect,
   onMeasure,
+  onEditAltText,
+  altText,
+  altTextLabels,
 }: MediaCardProps) {
   const kind = resolveMediaKind(file)
   const meta = metaFor(file, dimensions)
   const used = file.usedInPosts > 0
+  const altBadge =
+    kind === 'image' && onEditAltText && altTextLabels
+      ? { altText, labels: altTextLabels, onClick: onEditAltText }
+      : null
 
   const usage = used ? (
     <span className="flex items-center gap-[5px] font-mono text-[9px] font-semibold text-ink-soft">
@@ -202,6 +250,7 @@ export function MediaCard({
             {meta}
           </span>
         )}
+        {altBadge && <AltBadge {...altBadge} className="shrink-0" />}
         <span className="shrink-0">{usage}</span>
       </div>
     )
@@ -239,6 +288,7 @@ export function MediaCard({
           className="absolute left-2 top-2 z-[2]"
         />
         <KindBadge kind={kind} />
+        {altBadge && <AltBadge {...altBadge} className="absolute bottom-2 right-2 z-[3]" />}
       </div>
       <div className="flex w-full shrink-0 items-center justify-between gap-2 px-2.5 py-2">
         <span className="truncate font-mono text-[9px] text-ink-muted tabular-nums">

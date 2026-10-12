@@ -5,6 +5,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
+import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
 
 /**
  * Build Instagram user_tags from userTags.
@@ -78,8 +79,15 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   interface MediaItem {
     url: string;
     type: 'image' | 'video';
+    /** Alt text from the media library; images only. */
+    altText?: string;
   }
   const mediaItems: MediaItem[] = [];
+
+  // One lookup for the whole post, checked against Instagram's cap before the
+  // loop below (whose catch would otherwise rewrap a refusal as a failure).
+  const altTexts = await getMediaAltTextsByUrl(post.workspaceId, post.content?.mediaUrls ?? []);
+  (post.content?.mediaUrls ?? []).forEach(url => altTextToSend('instagram', altTexts, url));
 
   // Process all media files
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
@@ -150,7 +158,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
               console.log(`✓ Image adapted for Instagram, using processed URL`);
               mediaItems.push({
                 url: adapted.url,
-                type: 'image'
+                type: 'image',
+                altText: altTexts.get(mediaUrl),
               });
               console.log(`✓ Added adapted image to media items (${mediaItems.length}/${post.content!.mediaUrls!.length})`);
               continue; // Skip normal URL generation
@@ -269,7 +278,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         if (publicUrl) {
           mediaItems.push({
             url: publicUrl,
-            type: isVideo ? 'video' : 'image'
+            type: isVideo ? 'video' : 'image',
+            altText: isVideo ? undefined : altTexts.get(mediaUrl),
           });
           console.log(`✓ Added ${isVideo ? 'video' : 'image'} to media items (${mediaItems.length}/${post.content.mediaUrls.length})`);
         } else {
@@ -412,6 +422,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       } else {
         // For images in carousel
         itemPayload.image_url = mediaItem.url;
+        if (mediaItem.altText) {
+          itemPayload.alt_text = mediaItem.altText;
+        }
         // Add user_tags for image carousel items
         const igUserTags = buildInstagramUserTags(post.content.userTags);
         if (igUserTags) {
@@ -552,8 +565,12 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         console.log('Reel will be shared to feed/grid as per user configuration');
       }
     } else {
-      // Timeline post with image - regular feed post
+      // Timeline post with image - regular feed post. Alt text is feed-only:
+      // Graph supports it on feed and carousel images, not stories or reels.
       containerPayload.image_url = mediaItem.url;
+      if (mediaItem.altText) {
+        containerPayload.alt_text = mediaItem.altText;
+      }
     }
 
     if (postText) {

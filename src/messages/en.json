@@ -10215,5 +10215,23 @@
         "hint": "Your boards"
       }
     }
+  },
+  "altText": {
+    "title": "Alt text",
+    "description": "Describe this image for people who can't see it. It is sent with the image to X, LinkedIn, Instagram, Facebook and Pinterest, in every post that uses it.",
+    "placeholder": "A short, specific description of what the image shows",
+    "previewAlt": "Image being described",
+    "loading": "Loading…",
+    "counter": "{count}/{max}",
+    "overLimit": "Longer than {platform}'s {limit}-character limit. {platform} posts with this image will be refused until it is shorter.",
+    "notInLibrary": "This file isn't in your media library, so it has nowhere to keep alt text. Upload it to the library and attach it from there.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saved": "Alt text saved",
+    "saveError": "Couldn't save the alt text",
+    "badge": "ALT",
+    "add": "Add alt text",
+    "edit": "Edit alt text"
   }
 }

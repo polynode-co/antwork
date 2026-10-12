@@ -6,6 +6,9 @@ import { ensureValidToken } from '../common/token-utils';
 import { refreshLinkedInToken } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
+import { attachedMediaTypes } from '@/lib/media/attached-media';
+import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
+import { toLittleText } from './little-text';
 
 /**
  * Build LinkedIn mention annotations from userTags.
@@ -60,6 +63,105 @@ function buildLinkedInAnnotations(
 
 const adminDb = getAdminDb();
 
+const REST_HEADERS = {
+  'Content-Type': 'application/json',
+  'X-Restli-Protocol-Version': '2.0.0',
+  'LinkedIn-Version': '202601'
+};
+
+/**
+ * Create a post through `/rest/posts`, refreshing the token once on an
+ * expired/invalid 401/403. Returns the post URN from `x-restli-id` (the body is
+ * usually empty).
+ */
+async function createRestPost(
+  account: SocialAccount,
+  body: Record<string, unknown>,
+  label: string
+): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  const send = (token: string | undefined) =>
+    fetch('https://api.linkedin.com/rest/posts', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, ...REST_HEADERS },
+      body: JSON.stringify(body)
+    });
+
+  let response = await send(account.accessToken);
+
+  if (!response.ok && (response.status === 401 || response.status === 403) && account.refreshToken) {
+    const errorText = await response.clone().text();
+    const errorTextLower = errorText.toLowerCase();
+    if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+      try {
+        console.log(`LinkedIn token expired on ${label} publish, attempting refresh...`);
+        await refreshLinkedInToken(account);
+        response = await send(account.accessToken);
+      } catch (refreshError) {
+        // error-reporting: log-only — the !ok branch below throws the real
+        // failure with LinkedIn's own message
+        console.error(`LinkedIn token refresh failed on ${label} publish:`, refreshError);
+      }
+    }
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`LinkedIn ${label} publish failed:`, {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText
+    });
+    throw new Error(`LinkedIn API error (${response.status}): ${errorText}`);
+  }
+
+  const postId = response.headers.get('x-restli-id') || undefined;
+  const publishedUrl = postId ? constructPlatformUrl('linkedin', postId, account) : undefined;
+  console.log(`Published LinkedIn ${label} post to account: ${account.accountName}`, {
+    postId: postId || 'unknown'
+  });
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Register an image with the Images API and upload its bytes.
+ * Only the Images API's `urn:li:image` works in `/rest/posts`, which is the
+ * only LinkedIn post API that carries alt text.
+ * Docs: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api
+ */
+async function uploadRestImage(
+  account: SocialAccount,
+  author: string,
+  bytes: ArrayBuffer,
+  contentType: string
+): Promise<string> {
+  const initResponse = await fetch('https://api.linkedin.com/rest/images?action=initializeUpload', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${account.accessToken}`, ...REST_HEADERS },
+    body: JSON.stringify({ initializeUploadRequest: { owner: author } })
+  });
+  if (!initResponse.ok) {
+    const errorText = await initResponse.text();
+    throw new Error(`LinkedIn image registration failed (${initResponse.status}): ${errorText}`);
+  }
+  const initData = await initResponse.json();
+  const uploadUrl = initData.value?.uploadUrl;
+  const imageUrn = initData.value?.image;
+  if (!uploadUrl || !imageUrn) {
+    throw new Error('LinkedIn image registration response was missing uploadUrl or image URN');
+  }
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType, 'Authorization': `Bearer ${account.accessToken}` },
+    body: bytes
+  });
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    throw new Error(`LinkedIn image upload failed (${uploadResponse.status}): ${errorText}`);
+  }
+  return imageUrn;
+}
+
 /**
  * Publish to LinkedIn
  */
@@ -93,6 +195,20 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   const videoAssets: string[] = [];
   const mediaErrors: string[] = [];
   const totalMediaUrls = post.content?.mediaUrls?.length ?? 0;
+
+  // Alt text only travels on `/rest/posts`; UGC Posts has no field for it. So
+  // an all-image post with any described image goes through the Images API and
+  // `/rest/posts`, and every other post keeps the UGC path it has always used.
+  const mediaUrlList = post.content?.mediaUrls ?? [];
+  const altTexts = await getMediaAltTextsByUrl(post.workspaceId, mediaUrlList);
+  mediaUrlList.forEach(url => altTextToSend('linkedin', altTexts, url));
+  const attachedTypes = attachedMediaTypes(mediaUrlList);
+  const useRestImages =
+    altTexts.size > 0 &&
+    attachedTypes.length === mediaUrlList.length &&
+    attachedTypes.every(type => type === 'image');
+  const restImages: Array<{ id: string; altText?: string }> = [];
+
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
 
@@ -233,6 +349,19 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           continue;
         }
 
+        if (useRestImages && isImage) {
+          try {
+            const imageUrn = await uploadRestImage(account, author, arrayBuffer, contentType);
+            restImages.push({ id: imageUrn, altText: altTexts.get(mediaUrl) });
+            console.log('✓ LinkedIn image uploaded via Images API:', imageUrn);
+          } catch (error) {
+            // error-reporting: log-only — per-item media failure, collected into
+            // mediaErrors like the Assets path below
+            mediaErrors.push(error instanceof Error ? error.message : String(error));
+          }
+          continue;
+        }
+
         // Images and videos still go through the legacy Assets API.
         const recipe = isVideo
           ? 'urn:li:digitalmediaRecipe:feedshare-video'
@@ -327,7 +456,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
   // Fail loudly if the user attached media but nothing made it through.
   // Otherwise LinkedIn would publish a text-only post and silently drop the attachment.
-  const totalUploadedAssets = imageAssets.length + documentAssets.length + videoAssets.length;
+  const totalUploadedAssets = imageAssets.length + documentAssets.length + videoAssets.length + restImages.length;
   if (totalMediaUrls > 0 && totalUploadedAssets === 0) {
     const detail = mediaErrors.length > 0 ? mediaErrors.join('; ') : 'Unknown media upload error';
     throw new Error(`LinkedIn media upload failed — post not published to avoid silently dropping attachment: ${detail}`);
@@ -382,56 +511,38 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       contentLength: post.content.text?.length || 0
     });
 
-    const postDocument = async (token: string | undefined): Promise<Response> => {
-      return fetch('https://api.linkedin.com/rest/posts', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'X-Restli-Protocol-Version': '2.0.0',
-          'LinkedIn-Version': '202601'
-        },
-        body: JSON.stringify(restPostsBody)
-      });
+    return createRestPost(account, restPostsBody, 'document');
+  }
+
+  // Described images: one image is `content.media`, two to twenty are
+  // `content.multiImage`. Alt text is per image either way.
+  if (restImages.length > 0) {
+    const withAlt = (image: { id: string; altText?: string }) =>
+      image.altText ? { id: image.id, altText: image.altText } : { id: image.id };
+    const restImageBody = {
+      author,
+      commentary: toLittleText(post.content.text || '', post.content.userTags),
+      visibility: 'PUBLIC',
+      distribution: {
+        feedDistribution: 'MAIN_FEED',
+        targetEntities: [],
+        thirdPartyDistributionChannels: []
+      },
+      content: restImages.length === 1
+        ? { media: withAlt(restImages[0]) }
+        : { multiImage: { images: restImages.map(withAlt) } },
+      lifecycleState: 'PUBLISHED',
+      isReshareDisabledByAuthor: false
     };
 
-    let docResponse = await postDocument(account.accessToken);
-
-    if (!docResponse.ok && (docResponse.status === 401 || docResponse.status === 403) && account.refreshToken) {
-      const errorText = await docResponse.clone().text();
-      const errorTextLower = errorText.toLowerCase();
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
-        try {
-          console.log('LinkedIn token expired on document publish, attempting refresh...');
-          await refreshLinkedInToken(account);
-          docResponse = await postDocument(account.accessToken);
-        } catch (refreshError) {
-          // error-reporting: log-only — the 401 handler on the call below
-          // performs the real refresh and marks the account for reconnection
-          console.error('LinkedIn token refresh failed on document publish:', refreshError);
-        }
-      }
-    }
-
-    if (!docResponse.ok) {
-      const errorText = await docResponse.text();
-      console.error('LinkedIn document publish failed:', {
-        status: docResponse.status,
-        statusText: docResponse.statusText,
-        error: errorText
-      });
-      throw new Error(`LinkedIn API error (${docResponse.status}): ${errorText}`);
-    }
-
-    // /rest/posts returns the post URN in the x-restli-id header (body is usually empty)
-    const postId = docResponse.headers.get('x-restli-id') || undefined;
-    const publishedUrl = postId ? constructPlatformUrl('linkedin', postId, account) : undefined;
-
-    console.log(`Published LinkedIn document post to account: ${account.accountName}`, {
-      postId: postId || 'unknown'
+    console.log('Publishing LinkedIn image post via /rest/posts:', {
+      accountId: account.accountId,
+      author,
+      images: restImages.length,
+      described: restImages.filter(image => image.altText).length
     });
 
-    return postId ? { postId, publishedUrl } : undefined;
+    return createRestPost(account, restImageBody, 'image');
   }
 
   // Build mention annotations from userTags

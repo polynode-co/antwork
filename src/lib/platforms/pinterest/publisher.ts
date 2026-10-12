@@ -9,6 +9,7 @@ import { assertTextValidForPlatform } from '../common/text-validations';
 import { PreflightRejectionError } from '../common/error-parser';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { pinLinkFor, pinLinkProblem, pinLinkProblemMessage } from './pin-link';
+import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
 
 const adminDb = getAdminDb();
 
@@ -129,6 +130,9 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   // Find the first image or video file
   let mediaUrl: string | null = null;
+  // The post's own URL for the chosen file — `mediaUrl` becomes a signed or
+  // adapted URL, and alt text is keyed by what the post stored.
+  let sourceMediaUrl: string | null = null;
   let isVideo = false;
 
   for (const mediaUrlItem of post.content.mediaUrls) {
@@ -159,6 +163,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       }
 
       isVideo = isVideoFile;
+      sourceMediaUrl = mediaUrlItem;
       const bucket = getAdminStorage().bucket();
       const file = bucket.file(path);
       
@@ -257,6 +262,14 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   if (!mediaUrl) {
     throw new Error('No image or video file found in post media. Pinterest requires an image or video to create a pin.');
+  }
+
+  // Alt text describes an image; a video pin's cover is not what was described.
+  // Checked here, before a video is registered or the pin is created.
+  let altText: string | undefined;
+  if (!isVideo && sourceMediaUrl) {
+    const altTexts = await getMediaAltTextsByUrl(post.workspaceId, [sourceMediaUrl]);
+    altText = altTextToSend('pinterest', altTexts, sourceMediaUrl);
   }
 
   console.log(`Found ${isVideo ? 'video' : 'image'} for Pinterest pin:`, { mediaUrl: mediaUrl.substring(0, 100) + '...' });
@@ -402,6 +415,10 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   if (pinLink) {
     pinData.link = pinLink; // validated above: http(s), ≤2048 chars
+  }
+
+  if (altText) {
+    pinData.alt_text = altText; // ≤500, checked above
   }
 
   if (isVideo && mediaId) {

@@ -5,6 +5,7 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { resolveMediaContentType, ensureMediaFileName, isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { PreflightRejectionError } from '../common/error-parser';
+import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
 import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
 
 const adminDb = getAdminDb();
@@ -53,6 +54,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   // here as "tweet went out without video" — same silent fall-through pattern).
   const mediaErrors: string[] = [];
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // One lookup for the whole post, checked before any upload.
+    const altTexts = await getMediaAltTextsByUrl(post.workspaceId, post.content.mediaUrls);
+    post.content.mediaUrls.forEach(url => altTextToSend('facebook', altTexts, url));
+
     // Process all media files (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
@@ -173,6 +178,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
           formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
           formData.append('access_token', account.accessToken);
           formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
+          // Documented on /{page}/photos as "Accessible alternative description
+          // for an image". Absent means Facebook generates its own.
+          const altText = altTexts.get(mediaUrl);
+          if (altText) formData.append('alt_text_custom', altText);
 
           const photoUploadResponse = await fetch(
             `https://graph.facebook.com/v21.0/${account.accountId}/photos`,

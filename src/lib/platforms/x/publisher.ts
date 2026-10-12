@@ -16,6 +16,7 @@ import {
   type PublishResult,
   type ThreadChainRecord,
 } from '../common/thread-chain';
+import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
 
 const X_MAX_IMAGES_PER_POST = 4;
 
@@ -313,6 +314,45 @@ async function uploadImageToX(
 }
 
 /**
+ * Attach alt text to an uploaded image or GIF.
+ * Docs: https://docs.x.com/x-api/media/create-media-metadata (`media.write`).
+ *
+ * Best-effort: a failure here is logged and collected, never fatal. The image
+ * is already uploaded, and a tweet without its description is closer to what
+ * the author asked for than no tweet.
+ */
+async function setXAltText(
+  account: SocialAccount,
+  mediaId: string,
+  text: string,
+  mediaErrors: string[]
+): Promise<void> {
+  const send = (token: string) =>
+    fetch('https://api.x.com/2/media/metadata', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: mediaId, metadata: { alt_text: { text } } }),
+    });
+
+  try {
+    let response = await send(account.accessToken || '');
+    if (response.status === 401 && account.refreshToken) {
+      response = await send(await refreshXToken(account));
+    }
+    if (!response.ok) {
+      const errorText = await response.text();
+      // error-reporting: log-only — the image still posts, without alt text
+      console.warn('X alt text was not accepted:', response.status, errorText);
+      mediaErrors.push(`X did not accept the alt text for an image (${response.status}).`);
+    }
+  } catch (error) {
+    // error-reporting: log-only — the image still posts, without alt text
+    console.warn('X alt text request failed:', error);
+    mediaErrors.push('X alt text could not be set for an image.');
+  }
+}
+
+/**
  * Publish to X via API v2 using user-context OAuth 2.0 token
  */
 export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<PublishResult | undefined> {
@@ -366,7 +406,11 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log('🖼️  Uploading media to X:', post.content.mediaUrls.length, 'files');
     console.log('Media URLs:', post.content.mediaUrls);
-    
+
+    // One lookup for the whole post. Checked against X's cap before any upload.
+    const altTexts = await getMediaAltTextsByUrl(post.workspaceId, post.content.mediaUrls);
+    post.content.mediaUrls.forEach(url => altTextToSend('x', altTexts, url));
+
     for (const mediaUrl of post.content.mediaUrls) {
       // X accepts at most 4 media_ids per post and rejects the whole tweet on
       // the fifth. The cap was applied inside the PDF-page branch only, so a
@@ -582,6 +626,10 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
 
           try {
             mediaId = await uploadImageToX(account, fileBuffer, contentType, mediaErrors);
+            const altText = altTexts.get(mediaUrl);
+            if (mediaId && altText) {
+              await setXAltText(account, mediaId, altText, mediaErrors);
+            }
           } catch (error) {
             // error-reporting: log-only — auth errors break the loop above;
             // anything else skips this item

@@ -16,6 +16,7 @@ import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
+import { AltTextDialog, type AltTextTarget } from '@/components/media/alt-text-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
@@ -550,6 +551,10 @@ export function ComposeCanvas({
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[]>([])
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [mediaPreviewOpen, setMediaPreviewOpen] = React.useState(false)
+  // Alt text lives on the image's library doc, not on the post: the editor
+  // reads and writes it there, and this set only marks what was described here.
+  const [altTextTarget, setAltTextTarget] = React.useState<AltTextTarget | null>(null)
+  const [describedUrls, setDescribedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // Always-current refs — eliminates stale closure issues in callbacks.
   // Updated synchronously on every render, so reading .current in any
   // callback always returns the latest value regardless of useCallback recreation timing.
@@ -1522,6 +1527,8 @@ export function ComposeCanvas({
                   onAddMedia={openAddMedia}
                   isEditing={true}
                   alwaysShow={true}
+                  onEditAltText={(url) => setAltTextTarget({ url })}
+                  describedUrls={describedUrls}
                 />
                 </div>
               </div>
@@ -1829,6 +1836,20 @@ export function ComposeCanvas({
         socialAccounts={socialAccounts}
         attachedMediaTypes={attachedTypesForPicker}
         acceptTypes={COMPOSE_ACCEPT_TYPES}
+      />
+
+      <AltTextDialog
+        workspaceId={workspaceId}
+        target={altTextTarget}
+        onOpenChange={(open) => !open && setAltTextTarget(null)}
+        onSaved={(target, altText) =>
+          setDescribedUrls((prev) => {
+            const next = new Set(prev)
+            if (altText) next.add(target.url)
+            else next.delete(target.url)
+            return next
+          })
+        }
       />
 
       {/* Media Preview Dialog - always mounted to preserve loaded image cache */}
