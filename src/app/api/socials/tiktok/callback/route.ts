@@ -6,6 +6,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
@@ -277,6 +278,7 @@ export async function GET(request: NextRequest) {
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
     })
+    await nameWorkspaceAfterAccount(workspaceId);
 
     const redirectPath = onboarding
       ? `/workspace/${workspaceId}/analytics?success=tiktok_connected`

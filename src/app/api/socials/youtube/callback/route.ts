@@ -5,6 +5,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics'
+import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { checkSocialAccountLimit, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
@@ -267,6 +268,7 @@ export async function GET(request: NextRequest) {
           isReconnect: !!stateData.reauthAccountId,
           via: 'oauth_callback',
         })
+        await nameWorkspaceAfterAccount(workspaceId);
 
         // Redirect back to onboarding with success
         return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/analytics?success=youtube_connected`);

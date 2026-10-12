@@ -11,6 +11,7 @@ import {
   redirectWithConnectFailure,
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics';
+import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import { isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { isAccountPaymentRequired } from '@/lib/quota-helpers';
@@ -160,6 +161,7 @@ export async function GET(request: NextRequest) {
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
     })
+    await nameWorkspaceAfterAccount(workspaceId);
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding

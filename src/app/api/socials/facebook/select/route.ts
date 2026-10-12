@@ -7,6 +7,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import {
   isBillableAccount,
   newAccountBillingFields,
@@ -335,6 +336,7 @@ export async function POST(request: NextRequest) {
       via: 'account_select',
       accountCount: selectedAccounts.length,
     });
+    await nameWorkspaceAfterAccount(sessionData.workspaceId);
 
     // The selection crossed the allowance. The accounts are written and inert;
 

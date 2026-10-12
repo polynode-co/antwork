@@ -13,6 +13,7 @@ import {
   redirectWithConnectFailure,
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics';
+import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import {
   isBillableAccount,
   newAccountBillingFields,
@@ -513,6 +514,7 @@ export async function GET(request: NextRequest) {
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
     })
+    await nameWorkspaceAfterAccount(workspaceId);
 
     // The batch is a purchase. Either a card is already on file and the pages
     // activate silently with the quantity adjusted, or this hands back a
