@@ -15,31 +15,34 @@ import {
 
 const adminDb = getAdminDb();
 
+/** TikTok access tokens live 24 hours; renew one older than 20 before using it. */
+const TIKTOK_ACCESS_TOKEN_REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
+
 /**
  * Publish to TikTok
  * TikTok Content Posting API requires video upload
  * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
  */
 export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
-  // Proactively refresh token if expired or about to expire
-  // TikTok tokens expire in 24 hours, refresh proactively 1 hour before expiration
-  if (account.expiresAt && account.refreshToken) {
-    const expiresAt = account.expiresAt instanceof Date 
-      ? account.expiresAt 
-      : (account.expiresAt as unknown as { toDate?: () => Date })?.toDate?.() || null;
-    
-    if (expiresAt) {
-      const oneHourFromNow = new Date(Date.now() + 60 * 60 * 1000);
-      if (expiresAt <= oneHourFromNow) {
-        try {
-          console.log(`TikTok token expiring soon for account ${account.accountName}, refreshing...`);
-          await refreshTikTokToken(account);
-          console.log(`✓ Proactively refreshed TikTok token for account ${account.accountName}`);
-        } catch (refreshError) {
-          // error-reporting: log-only — the 401 handler on the call below
-          // performs the real refresh and marks the account for reconnection
-          console.warn('TikTok token refresh failed, will attempt publish with current token:', refreshError);
-        }
+  // Refresh before publishing when the 24-hour ACCESS token may be near its
+  // end. Judged by `lastSyncAt` (when `refreshTikTokToken` last wrote a token),
+  // not `expiresAt`: TikTok's `expiresAt` is pinned to the one-year refresh
+  // token, so comparing it to "an hour from now" never fired, and the only
+  // thing keeping the token fresh was the nightly health check renewing it
+  // after its probe failed. A publish late in that 24h window then reached the
+  // 401 path below, which can deactivate the account.
+  if (account.refreshToken) {
+    const lastSync = account.lastSyncAt instanceof Date
+      ? account.lastSyncAt
+      : (account.lastSyncAt as unknown as { toDate?: () => Date })?.toDate?.() || null;
+    const ageMs = lastSync ? Date.now() - lastSync.getTime() : Infinity;
+    if (ageMs >= TIKTOK_ACCESS_TOKEN_REFRESH_AFTER_MS) {
+      try {
+        await refreshTikTokToken(account);
+      } catch (refreshError) {
+        // error-reporting: log-only — the 401 handler on the call below
+        // performs the real refresh and marks the account for reconnection
+        console.warn('TikTok token refresh failed, will attempt publish with current token:', refreshError);
       }
     }
   }

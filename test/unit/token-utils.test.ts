@@ -1,4 +1,4 @@
-import { isTokenExpired, getTokenHealthStatus } from '@/lib/platforms/common/token-utils';
+import { isTokenExpired } from '@/lib/platforms/common/token-utils';
 import type { SocialAccount } from '@/types/database';
 
 const NOW = new Date('2026-07-01T00:00:00.000Z').getTime();
@@ -56,51 +56,3 @@ describe('isTokenExpired', () => {
   });
 });
 
-describe('getTokenHealthStatus', () => {
-  it('returns a pre-set tokenHealthStatus verbatim', () => {
-    expect(
-      getTokenHealthStatus(account({ tokenHealthStatus: 'expiring_soon' }))
-    ).toBe('expiring_soon');
-  });
-
-  it('returns needs_reconnection when there is no access token', () => {
-    expect(getTokenHealthStatus(account({ accessToken: undefined }))).toBe('needs_reconnection');
-  });
-
-  it('returns healthy for a token far from expiry', () => {
-    expect(getTokenHealthStatus(account({ expiresAt: new Date(NOW + 30 * DAY) }))).toBe('healthy');
-  });
-
-  it('returns expiring_soon within 7 days of expiry', () => {
-    expect(getTokenHealthStatus(account({ expiresAt: new Date(NOW + 3 * DAY) }))).toBe('expiring_soon');
-  });
-
-  it('returns expired for a past token that has a refresh token (refreshable platform)', () => {
-    expect(
-      getTokenHealthStatus(account({ expiresAt: new Date(NOW - 1 * DAY), refreshToken: 'r' }))
-    ).toBe('expired');
-  });
-
-  it('returns needs_reconnection for a past token with no refresh token', () => {
-    expect(
-      getTokenHealthStatus(account({ expiresAt: new Date(NOW - 1 * DAY), refreshToken: undefined }))
-    ).toBe('needs_reconnection');
-  });
-
-  it('returns needs_reconnection for an expired instagram/threads token even with a refresh token', () => {
-    expect(
-      getTokenHealthStatus(
-        account({ platform: 'instagram', expiresAt: new Date(NOW - 1 * DAY), refreshToken: 'r' })
-      )
-    ).toBe('needs_reconnection');
-    expect(
-      getTokenHealthStatus(
-        account({ platform: 'threads', expiresAt: new Date(NOW - 1 * DAY), refreshToken: 'r' })
-      )
-    ).toBe('needs_reconnection');
-  });
-
-  it('throws when expiresAt is missing and no status is cached', () => {
-    expect(() => getTokenHealthStatus(account({ expiresAt: undefined }))).toThrow(/expiresAt/);
-  });
-});

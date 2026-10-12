@@ -51,50 +51,6 @@ export function isTokenExpired(account: SocialAccount, bufferMinutes?: number): 
 }
 
 /**
- * Get token health status based on expiration
- * Uses tokenHealthStatus if available, otherwise calculates from expiresAt
- * 
- * Requires expiresAt to be set - throws error if missing
- */
-export function getTokenHealthStatus(account: SocialAccount): 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection' {
-  // Use existing tokenHealthStatus if available
-  if (account.tokenHealthStatus) {
-    return account.tokenHealthStatus;
-  }
-  
-  if (!account.accessToken) {
-    return 'needs_reconnection';
-  }
-  
-  if (!account.expiresAt) {
-    throw new Error(`Token expiration date (expiresAt) is required for ${account.platform} account ${account.accountName}`);
-  }
-  
-  // Convert Firestore Timestamp to Date if needed
-  const expiresAt = account.expiresAt instanceof Date 
-    ? account.expiresAt 
-    : (account.expiresAt as { toDate: () => Date }).toDate();
-  
-  const now = new Date();
-  const daysUntilExpiry = (expiresAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000);
-  
-  if (expiresAt <= now) {
-    // Already expired
-    if (account.platform === 'instagram' || account.platform === 'threads') {
-      // Can't refresh expired tokens for these platforms
-      return 'needs_reconnection';
-    }
-    return account.refreshToken ? 'expired' : 'needs_reconnection';
-  }
-  
-  if (daysUntilExpiry <= 7) {
-    return 'expiring_soon';
-  }
-  
-  return 'healthy';
-}
-
-/**
  * Proactively refresh token if expired or about to expire
  * Returns the access token (refreshed or original)
  * This function will be updated after platform-specific refresh functions are extracted
