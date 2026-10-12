@@ -17,7 +17,11 @@ import crypto from 'crypto';
  * so a signature from one path can never be replayed as the other.
  */
 
-const STATE_TTL_SECONDS = 15 * 60;
+// 30 minutes, not 15. Instagram's login can take a while (two-factor,
+// switching a personal account to Business), and on 2026-10-11 one came back
+// after 25 minutes to a refused state and a generic failure. It still ties the
+// grant to a state we minted; it only waits longer for the person.
+const STATE_TTL_SECONDS = 30 * 60;
 const DOMAIN = 'oauth-state:';
 
 function b64url(buf: Buffer): string {
@@ -48,6 +52,33 @@ export function signConnectState(payload: Record<string, unknown>): string | nul
  * "refuse and redirect to an error", never as "fall back to trusting it".
  */
 export function verifyConnectState<T = Record<string, unknown>>(raw: string | null | undefined): T | null {
+  const decoded = decodeConnectState(raw);
+  return decoded && !decoded.expired ? (decoded.claims as T) : null;
+}
+
+/**
+ * The claims of a state we DID sign that has since expired, or null for
+ * anything else (unsigned, tampered, unparseable, or still fresh).
+ *
+ * Only for telling the user what happened and putting them back where they
+ * were: a stale state is never honoured for a write, because `verifyConnectState`
+ * still refuses it.
+ */
+export function readExpiredConnectState(
+  raw: string | null | undefined
+): { workspaceId?: string; userId?: string } | null {
+  const decoded = decodeConnectState(raw);
+  if (!decoded || !decoded.expired) return null;
+  const { workspaceId, userId } = decoded.claims as { workspaceId?: unknown; userId?: unknown };
+  return {
+    workspaceId: typeof workspaceId === 'string' ? workspaceId : undefined,
+    userId: typeof userId === 'string' ? userId : undefined,
+  };
+}
+
+function decodeConnectState(
+  raw: string | null | undefined
+): { claims: Record<string, unknown>; expired: boolean } | null {
   if (!raw) return null;
   const secret = process.env.MCP_CONNECT_SECRET;
   if (!secret) return null;
@@ -77,7 +108,7 @@ export function verifyConnectState<T = Record<string, unknown>>(raw: string | nu
   }
   if (!claims || typeof claims !== 'object') return null;
   const exp = (claims as Record<string, unknown>).exp;
-  if (typeof exp !== 'number' || exp < Math.floor(Date.now() / 1000)) return null;
+  if (typeof exp !== 'number') return null;
 
-  return claims as T;
+  return { claims: claims as Record<string, unknown>, expired: exp < Math.floor(Date.now() / 1000) };
 }

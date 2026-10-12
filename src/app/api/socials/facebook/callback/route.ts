@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
+import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -145,7 +146,7 @@ export async function GET(request: NextRequest) {
       reauthAccountId?: string;
     }>(state);
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
-      throw new Error('Invalid state data');
+      return respondToBadConnectState('facebook', state);
     }
     const { workspaceId, userId } = stateData;
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
+import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     // refused before any account is written.
     const stateData = verifyConnectState<{ workspaceId: string; userId: string; onboarding?: boolean; reauthAccountId?: string }>(state);
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
-      return NextResponse.redirect(`${process.env.APP_URL}/home?error=invalid_state`);
+      return respondToBadConnectState('tiktok', state);
     }
     const { workspaceId, userId, onboarding } = stateData;
 

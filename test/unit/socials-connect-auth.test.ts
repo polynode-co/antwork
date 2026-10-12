@@ -42,7 +42,8 @@ describe('signed oauth state', () => {
     const raw = signConnectState({ workspaceId: 'w1', userId: 'u1' })!
     const realNow = Date.now
     try {
-      Date.now = () => realNow() + 16 * 60 * 1000
+      // Past the 30-minute lifetime (15 until 2026-10-12).
+      Date.now = () => realNow() + 31 * 60 * 1000
       expect(verifyConnectState(raw)).toBeNull()
     } finally {
       Date.now = realNow

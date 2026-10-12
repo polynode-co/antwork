@@ -1,5 +1,6 @@
 import { refreshTokenCeilingFrom } from '@/lib/socials/refresh-token-ceiling';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
+import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -52,9 +53,7 @@ export async function GET(request: NextRequest) {
     }>(decodeURIComponent(state));
 
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
-      return NextResponse.redirect(
-        `${process.env.APP_URL}/home?error=invalid_state`
-      );
+      return respondToBadConnectState('linkedin', state);
     }
     const { workspaceId, userId } = stateData;
 

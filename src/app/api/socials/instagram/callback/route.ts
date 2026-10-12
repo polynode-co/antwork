@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
+import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { storeSocialProfileImage } from '@/lib/storage-admin';
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest) {
       reauthAccountId?: string;
     }>(state);
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
-      throw new Error('Invalid state data');
+      return respondToBadConnectState('instagram', state);
     }
     const { workspaceId, userId } = stateData;
 

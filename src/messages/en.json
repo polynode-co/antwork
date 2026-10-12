@@ -5106,6 +5106,8 @@
         "default": "An error occurred while connecting your account.",
         "connectCancelled": "You closed the {platform} permission screen, so nothing was connected. Connect again whenever you're ready.",
         "connectCancelledGeneric": "You closed the permission screen, so nothing was connected. Connect again whenever you're ready.",
+        "connectExpired": "Signing in to {platform} took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
+        "connectExpiredGeneric": "The sign-in took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectAbandoned": "{platform} didn't finish connecting, so nothing was added. Click {platform} to try again, and approve the permission screen to finish.",
         "connectAbandonedInstagram": "Instagram only connects Professional accounts. If yours is personal, switch it for free in the Instagram app (Settings > Account type and tools > Switch to professional account > Creator), then connect again.",
         "connectRestart": "The connection came back incomplete. Please start it again from here."

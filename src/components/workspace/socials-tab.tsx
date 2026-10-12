@@ -405,6 +405,17 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               toast.info(tErrorToasts('connectCancelledGeneric'), { duration: 6000 });
             }
             break;
+          // The provider's login took longer than the connect state lives
+          // (see `bad-connect-state.ts`). Nothing failed on either side; the
+          // fix is simply to go again.
+          case 'connect_expired':
+            toast.info(
+              platformName
+                ? tErrorToasts('connectExpired', { platform: platformName })
+                : tErrorToasts('connectExpiredGeneric'),
+              { duration: 10000 }
+            );
+            break;
           // The connect routes' own pre-check, forwarded here by /home.
           case 'account_limit_reached':
           case 'social_account_limit_reached':

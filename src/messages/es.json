@@ -5106,6 +5106,8 @@
         "default": "Ocurrió un error al conectar tu cuenta.",
         "connectCancelled": "Cerraste la pantalla de permisos de {platform}, así que no se conectó nada. Vuelve a conectar cuando quieras.",
         "connectCancelledGeneric": "Cerraste la pantalla de permisos, así que no se conectó nada. Vuelve a conectar cuando quieras.",
+        "connectExpired": "El inicio de sesión en {platform} tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
+        "connectExpiredGeneric": "El inicio de sesión tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
         "connectAbandonedInstagram": "Instagram solo conecta cuentas profesionales. Si la tuya es personal, cámbiala gratis en la app de Instagram (Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador) y vuelve a conectar.",
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí."
