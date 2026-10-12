@@ -70,6 +70,7 @@ const COMPOSE_ACCEPT_TYPES =
 const EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const EMPTY_USER_TAGS: UserTag[] = []
 const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
+const EMPTY_THREAD_PARTS = {} as Record<string, string[]>
 
 interface ComposeCanvasProps {
   workspaceId: string
@@ -136,6 +137,9 @@ interface ComposeCanvasProps {
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
+  // X / Threads thread chains: the parts after the first, per account
+  threadParts?: Record<string, string[]>
+  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   /**
    * Per-account copy, keyed by account ID.
    *
@@ -388,6 +392,8 @@ export function ComposeCanvas({
   // X Community configuration props
   xCommunityConfigs = EMPTY_X_COMMUNITY_CONFIGS,
   onXCommunityConfigChange,
+  threadParts = EMPTY_THREAD_PARTS,
+  onThreadPartsChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
@@ -1531,6 +1537,7 @@ export function ComposeCanvas({
                   onPlatformValidationsChange={setPlatformValidations}
                   pinterestBoardIds={pinterestBoardIds}
                   pinterestPinLinks={pinterestPinLinks}
+                  threadParts={threadParts}
                   tiktokConfigs={tiktokConfigs}
                   tiktokMaxDurationSec={tiktokMaxDurations}
                   youtubeConfigs={youtubeConfigs}
@@ -1605,6 +1612,8 @@ export function ComposeCanvas({
           onYoutubeConfigChange={onYoutubeConfigChange}
           xCommunityConfigs={xCommunityConfigs}
           onXCommunityConfigChange={onXCommunityConfigChange}
+          threadParts={threadParts}
+          onThreadPartsChange={onThreadPartsChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -1762,6 +1771,8 @@ export function ComposeCanvas({
                   onYoutubeConfigChange={onYoutubeConfigChange}
                   xCommunityConfigs={xCommunityConfigs}
                   onXCommunityConfigChange={onXCommunityConfigChange}
+                  threadParts={threadParts}
+                  onThreadPartsChange={onThreadPartsChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'

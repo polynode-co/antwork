@@ -145,9 +145,12 @@ const PREVIEW_ACTIONS: Record<string, readonly PreviewAction[]> = {
 export function ComposePreviewCard({
   post,
   account,
+  threadParts,
 }: {
   post: ScheduledPost
   account: SocialAccount
+  /** X / Threads: the parts after the first, shown as replies under it. */
+  threadParts?: string[]
 }) {
   const t = useTranslations('compose.sidebar')
   const { currentWorkspace } = useWorkspace()
@@ -181,6 +184,16 @@ export function ComposePreviewCard({
   const handle = shownHandle && shownHandle !== name ? shownHandle : null
 
   const actions = PREVIEW_ACTIONS[account.platform] ?? PREVIEW_ACTIONS.linkedin
+  // Blank parts are dropped on save, so they are not previewed either.
+  const replies = (threadParts ?? []).map(p => p.trim()).filter(Boolean)
+  const tagForPreview = (value: string) =>
+    currentWorkspace?.settings?.tagOutboundLinks && currentWorkspace.website
+      ? tagPostText(value, {
+          platform: account.platform as Platform,
+          website: currentWorkspace.website,
+          campaignId: post.campaignId,
+        })
+      : value
 
   return (
     <div className={raisedCardClass('flex flex-col gap-3 rounded-[4px] bg-paper p-[18px]')}>
@@ -241,6 +254,28 @@ export function ComposePreviewCard({
           </span>
         ))}
       </div>
+
+      {/* The rest of the thread, each part a reply to the one above it, with
+          the rail on the left that both platforms draw between them. */}
+      {replies.length > 0 && (
+        <div className="flex flex-col gap-3 pt-1">
+          {replies.map((reply, index) => (
+            <div key={index} className="flex gap-2.5">
+              <div className="flex flex-col items-center w-9 shrink-0">
+                <div className="w-px flex-1 bg-rule" />
+              </div>
+              <div className="flex flex-col gap-1 min-w-0 flex-1">
+                <span className="font-sans text-[11px] text-ink-muted">
+                  {t('previewThreadPart', { number: index + 2, total: replies.length + 1 })}
+                </span>
+                <p className="font-sans text-[13px] leading-[21px] text-ink whitespace-pre-wrap break-words">
+                  {tagForPreview(reply)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

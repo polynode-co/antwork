@@ -8,6 +8,14 @@ import { adaptImageForPlatform } from '../common/image-processor';
 import { checkVideoDuration } from '../common/video-duration-check';
 import { PreflightRejectionError } from '../common/error-parser';
 import { reportServerError } from '@/lib/server-error-reporting';
+import {
+  postReplyChain,
+  threadPartsFor,
+  threadPartsProblem,
+  threadPartsProblemMessage,
+  type PublishResult,
+  type ThreadChainRecord,
+} from '../common/thread-chain';
 
 const X_MAX_IMAGES_PER_POST = 4;
 
@@ -307,7 +315,8 @@ async function uploadImageToX(
 /**
  * Publish to X via API v2 using user-context OAuth 2.0 token
  */
-export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<PublishResult | undefined> {
+  const startedAt = Date.now();
   // Proactively refresh token if expired or about to expire
   if (isXTokenExpired(account) && account.refreshToken) {
     console.log(`X access token expired or expiring soon for account ${account.accountName}, refreshing...`);
@@ -340,7 +349,15 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     throw new Error('Tweet text is required');
   }
 
-  console.log('Posting tweet:', { text: tweetText.substring(0, 50) + '...' });
+  // Refuse a chain that cannot go out whole BEFORE the first part does: once
+  // the first part is live, a bad part 7 can only leave a broken thread.
+  const threadParts = threadPartsFor(post.platformMetadata, account.id);
+  const chainProblem = threadPartsProblem('x', threadParts);
+  if (chainProblem) {
+    throw new PreflightRejectionError(threadPartsProblemMessage('x', chainProblem));
+  }
+
+  console.log('Posting tweet:', { text: tweetText.substring(0, 50) + '...', threadParts: threadParts.length });
 
   // Upload media if any
   const mediaIds: string[] = [];
@@ -643,15 +660,19 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     tweetPayload.share_with_followers = shareWithFollowers;
   }
 
-  // Helper function to make API request with token refresh on 401
-  const makeXRequest = async (accessToken: string) => {
+  // POST /2/tweets with one token refresh on 401. Shared by the first part and
+  // every reply in a thread chain, and it keeps the refreshed token, so a chain
+  // whose token expires halfway does not refresh once per part.
+  let currentToken = account.accessToken;
+  let refreshed = false;
+  const sendTweet = async (payload: Record<string, unknown>): Promise<string | undefined> => {
     const response = await fetch('https://api.x.com/2/tweets', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${accessToken}`,
+        'Authorization': `Bearer ${currentToken}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(tweetPayload)
+      body: JSON.stringify(payload)
     });
 
     if (!response.ok) {
@@ -662,15 +683,15 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         error: errorText,
         accountName: account.accountName
       });
-      
-      // Try token refresh on 401 errors
-      if (response.status === 401 && account.refreshToken) {
+
+      // Try token refresh on 401 errors, once
+      if (response.status === 401 && account.refreshToken && !refreshed) {
         console.log('X token expired, attempting refresh...');
-        const newToken = await refreshXToken(account);
-        // Retry with new token
-        return await makeXRequest(newToken);
+        refreshed = true;
+        currentToken = await refreshXToken(account);
+        return sendTweet(payload);
       }
-      
+
       // Surface common auth errors more clearly
       if (response.status === 401 || response.status === 403) {
         throw new Error(`X API auth error (${response.status}): token may be expired or missing scopes. ${errorText}`);
@@ -678,17 +699,26 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
       throw new Error(`X API error (${response.status}): ${errorText}`);
     }
 
-    return response;
+    const data = await response.json();
+    return data?.data?.id;
   };
 
-  const response = await makeXRequest(account.accessToken);
-
-  const data = await response.json();
-  const postId = data?.data?.id;
+  const postId = await sendTweet(tweetPayload);
   const publishedUrl = postId ? constructPlatformUrl('x', postId, account) : undefined;
-  
+
   console.log(`✓ Successfully published tweet ${postId || ''} to X account: ${account.accountName}`);
-  
-  return postId ? { postId, publishedUrl } : undefined;
+
+  // The rest of the chain, each part a reply to the one before. The first part
+  // is live from here on, so nothing below may throw: a failed reply is
+  // recorded on the result and the post still counts as published.
+  let thread: ThreadChainRecord | undefined;
+  if (postId && threadParts.length > 0) {
+    thread = await postReplyChain(threadParts, postId, async (text, replyToId) => {
+      const id = await sendTweet({ text, reply: { in_reply_to_tweet_id: replyToId } });
+      return id ?? '';
+    }, { startedAt });
+  }
+
+  return postId ? { postId, publishedUrl, ...(thread && { thread }) } : undefined;
 }
 

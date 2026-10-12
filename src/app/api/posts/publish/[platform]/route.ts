@@ -37,6 +37,7 @@ import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
+import { threadPartsFor, type PublishResult } from '@/lib/platforms/common/thread-chain';
 
 const adminDb = getAdminDb();
 
@@ -260,7 +261,7 @@ async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
   post: ScheduledPost,
-): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+): Promise<PublishResult | undefined> {
   switch (platform) {
     case 'linkedin':  return publishToLinkedIn(account, post);
     case 'x':         return publishToX(account, post);
@@ -534,13 +535,31 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         if (tagged !== post.content?.text) {
           postToPublish = { ...post, content: { ...post.content, text: tagged } };
         }
+        // A thread chain's further parts are post text too, so they get the
+        // same tagging; the composer previews them tagged.
+        const parts = threadPartsFor(post.platformMetadata, account.id);
+        if (parts.length > 0) {
+          const taggedParts = parts.map(part =>
+            tagPostText(part, { platform, website: ws.website, campaignId: post.campaignId }),
+          );
+          if (taggedParts.some((part, i) => part !== parts[i])) {
+            const metadata = postToPublish.platformMetadata ?? {};
+            postToPublish = {
+              ...postToPublish,
+              platformMetadata: {
+                ...metadata,
+                [account.id]: { ...metadata[account.id], threadParts: taggedParts },
+              },
+            };
+          }
+        }
         // A pin's destination link is the link a Pinterest click actually
         // follows, so it gets the same treatment as links in the text.
         const pinLink = platform === 'pinterest' ? pinLinkFor(post.platformMetadata, account.id) : undefined;
         if (pinLink) {
           const taggedLink = tagPinLink(pinLink, { website: ws.website, campaignId: post.campaignId });
           if (taggedLink !== pinLink) {
-            const metadata = post.platformMetadata ?? {};
+            const metadata = postToPublish.platformMetadata ?? {};
             postToPublish = {
               ...postToPublish,
               platformMetadata: {
@@ -562,7 +581,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Publish.
-    let result: { postId?: string; publishedUrl?: string } | undefined;
+    let result: PublishResult | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
@@ -762,6 +781,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       status: 'success',
       ...(result?.postId !== undefined && { postId: result.postId }),
       ...(result?.publishedUrl !== undefined && { publishedUrl: result.publishedUrl }),
+      // A thread chain's replies, and where it stopped if it did. The post is
+      // published either way: its first part is live.
+      ...(result?.thread !== undefined && { thread: result.thread }),
     };
 
     await postRef.update({
@@ -815,6 +837,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         : null,
     );
 
+    // A chain that stopped partway. Counted, never filed as an $exception:
+    // the post is live and the refusal is the platform's.
+    if (result?.thread?.failedPart !== undefined) {
+      await captureServer(post.ownerId, EVENTS.THREAD_CHAIN_INCOMPLETE, {
+        platform,
+        post_id: postId,
+        workspace_id: workspaceId,
+        total_parts: result.thread.total,
+        posted_parts: result.thread.replyIds.length + 1,
+        failed_part: result.thread.failedPart,
+        status_code: parsePlatformError(new Error(result.thread.errorMessage ?? ''), platform).statusCode ?? null,
+      });
+    }
+
     // The real one. Everything that reaches here actually went out to a
     // platform, including posts scheduled days ago and posts drafted by an LLM
     // — neither of which any browser-side emitter could ever have seen.
@@ -830,6 +866,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         created_via: post.createdVia ?? 'unknown',
         trigger: post.publishTrigger ?? 'scheduled',
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
+        // 1 for an ordinary post; the parts in the chain otherwise.
+        thread_parts: result?.thread?.total ?? 1,
         // The live post, so the first-post email can link straight to it.
         published_url: result?.publishedUrl ?? null,
         // posted | failed | skipped, or null when no first comment was set.

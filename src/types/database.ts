@@ -49,8 +49,11 @@ export interface PlatformError {
 
 export interface PlatformSuccess {
   status: 'success';
+  /** For a thread chain, the FIRST part's id, so metrics read the head of the thread. */
   postId?: string;
   publishedUrl?: string;
+  /** Present when the post was a thread chain (X, Threads): which parts went out. */
+  thread?: import('@/lib/platforms/common/thread-chain').ThreadChainRecord;
 }
 
 export interface User {

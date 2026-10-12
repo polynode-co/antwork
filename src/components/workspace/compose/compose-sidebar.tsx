@@ -12,9 +12,11 @@ import { getPlatformFacts } from '@/lib/automation-pages'
 import { ComposePreviewCard } from './compose-preview-card'
 import { cn } from '@/lib/utils'
 import { displayHandle } from '@/lib/platforms/display-handle'
+import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
 
 // Platforms whose accounts have a block in ComposeActions' options panel.
-const OPTION_PLATFORMS = new Set(['instagram', 'facebook', 'linkedin', 'pinterest', 'tiktok', 'youtube'])
+// X and Threads have one: the thread chain's further parts.
+const OPTION_PLATFORMS = new Set(['instagram', 'facebook', 'linkedin', 'pinterest', 'tiktok', 'youtube', 'x', 'threads'])
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -100,6 +102,9 @@ interface ComposeSidebarProps {
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
+  // X / Threads thread chains: the parts after the first, per account
+  threadParts?: Record<string, string[]>
+  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   // Callback to report which platforms are in reels section (for validation)
   validationErrors?: string[]
   platformCharacterLimit?: number
@@ -175,6 +180,8 @@ export function ComposeSidebar({
   onYoutubeConfigChange,
   xCommunityConfigs,
   onXCommunityConfigChange,
+  threadParts,
+  onThreadPartsChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   validationErrors = [],
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -241,7 +248,12 @@ export function ComposeSidebar({
   // preview got whatever the options' 52% cap left, and with a few accounts
   // selected neither had room to show anything.
   const [railTab, setRailTab] = useState<'preview' | 'options'>('preview')
-  const hasOptions = selectedAccounts.some(a => OPTION_PLATFORMS.has(a.platform.toLowerCase()))
+  const hasOptions = selectedAccounts.some(a => {
+    const platform = a.platform.toLowerCase()
+    // The thread editor only renders where its handler is wired (compose).
+    if (supportsThreadChain(platform)) return !!onThreadPartsChange
+    return OPTION_PLATFORMS.has(platform)
+  })
   const activeTab = hasOptions ? railTab : 'preview'
   // A setting the post cannot publish without, so the Options tab says so
   // from the Preview side.
@@ -492,6 +504,7 @@ export function ComposeSidebar({
                                   }
                             }
                             account={account}
+                            threadParts={threadParts?.[account.id]}
                           />
                         </div>
                       )
@@ -578,6 +591,8 @@ export function ComposeSidebar({
               onYoutubeConfigChange={onYoutubeConfigChange}
               xCommunityConfigs={xCommunityConfigs}
               onXCommunityConfigChange={onXCommunityConfigChange}
+              threadParts={threadParts}
+              onThreadPartsChange={onThreadPartsChange}
               isReadOnly={isReadOnly}
             />
           </div>

@@ -4344,6 +4344,16 @@
       "pinLinkPlaceholder": "https://example.com/page",
       "firstComment": "First comment",
       "firstCommentPlaceholder": "Links, hashtags, a follow-up line (optional)",
+      "thread": {
+        "label": "Thread",
+        "hint": "Add more parts to post this as a thread. Each part goes out as a reply to the one before it.",
+        "partCount": "{count} parts",
+        "partLabel": "Part {number}",
+        "placeholder": "What comes next in the thread",
+        "add": "Add to thread",
+        "remove": "Remove part {number}",
+        "max": "A thread can have up to {max} parts."
+      },
       "tiktokConfiguration": "TikTok Configuration",
       "privacy": "Privacy",
       "privacyPublic": "Public",
@@ -4457,6 +4467,7 @@
       "previewNow": "now",
       "previewEmpty": "Your post will appear here.",
       "previewPlayVideo": "Play video",
+      "previewThreadPart": "{number}/{total}",
       "previewActions": {
         "like": "Like",
         "comment": "Comment",
@@ -4518,6 +4529,8 @@
       "pinterestBoardRequired": "Pinterest requires a board. Select or create one in the sidebar.",
       "pinterestPinLinkInvalid": "The Pinterest destination link must be a full web address starting with https://.",
       "pinterestPinLinkTooLong": "The Pinterest destination link is over Pinterest's 2048-character limit.",
+      "threadPartTooLong": "Trim part {part} of the thread. {platform} allows {maxLength} characters and it is {characterCount}.",
+      "threadTooManyParts": "A thread can have up to {max} parts. Remove some.",
       "tiktokPrivacyRequired": "TikTok requires you to choose who can see this post. Pick an audience in the sidebar.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",

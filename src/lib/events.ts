@@ -332,6 +332,16 @@ export const EVENTS = {
    * created, so nothing else records it either.
    */
   POST_TARGET_REJECTED: 'post_target_rejected',
+
+  /**
+   * A thread chain stopped partway: the first part is live, part N was
+   * refused or never sent, so the platform shows a shorter thread than the
+   * author wrote. A product event, not an `$exception`: the post published and
+   * the refusal is the platform's (a reply rate limit, a missing reply
+   * permission), which needs a count, not a pull request. The parts that went
+   * out are on the post's `platformStatus[platform].thread`.
+   */
+  THREAD_CHAIN_INCOMPLETE: 'thread_chain_incomplete',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
 
   // Marketing free tools

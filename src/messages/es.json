@@ -4362,6 +4362,16 @@
       "pinLinkPlaceholder": "https://ejemplo.com/pagina",
       "firstComment": "Primer comentario",
       "firstCommentPlaceholder": "Enlaces, hashtags, una línea extra (opcional)",
+      "thread": {
+        "label": "Hilo",
+        "hint": "Añade más partes para publicarlo como hilo. Cada parte se publica como respuesta a la anterior.",
+        "partCount": "{count} partes",
+        "partLabel": "Parte {number}",
+        "placeholder": "Lo siguiente del hilo",
+        "add": "Añadir al hilo",
+        "remove": "Quitar la parte {number}",
+        "max": "Un hilo puede tener hasta {max} partes."
+      },
       "tiktokConfiguration": "Configuración de TikTok",
       "privacy": "Privacidad",
       "privacyPublic": "Público",
@@ -4494,6 +4504,7 @@
       "previewNow": "ahora",
       "previewEmpty": "Tu publicación aparecerá aquí.",
       "previewPlayVideo": "Reproducir vídeo",
+      "previewThreadPart": "{number}/{total}",
       "previewActions": {
         "like": "Me gusta",
         "comment": "Comentar",
@@ -4534,6 +4545,8 @@
       "pinterestBoardRequired": "Pinterest necesita un tablero. Selecciona o crea uno en la barra lateral.",
       "pinterestPinLinkInvalid": "El enlace de destino de Pinterest debe ser una dirección web completa que empiece por https://.",
       "pinterestPinLinkTooLong": "El enlace de destino de Pinterest supera el límite de 2048 caracteres de Pinterest.",
+      "threadPartTooLong": "Acorta la parte {part} del hilo. {platform} permite {maxLength} caracteres y tiene {characterCount}.",
+      "threadTooManyParts": "Un hilo puede tener hasta {max} partes. Quita algunas.",
       "tiktokPrivacyRequired": "TikTok necesita que elijas quién puede ver esta publicación. Elige un público en la barra lateral.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado.",
       "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",

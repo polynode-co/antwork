@@ -181,6 +181,8 @@ export default function ComposePage() {
     // config typed out of this shape, so an X community choice was the only
     // setting a reload silently dropped.
     xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
+    // X / Threads thread chains: the parts after the first, per account.
+    threadParts?: Record<string, string[]>
     forkedTexts?: Record<string, string>
     // LinkedIn mention chips. Without these a reload kept the "@Acme" text and
     // lost the URN behind it, so the post went out as plain text.
@@ -304,6 +306,7 @@ export default function ComposePage() {
       youtubeConfigs: persistedState?.youtubeConfigs || {},
       // Saved below like every other config, and was the one never read back.
       xCommunityConfigs: persistedState?.xCommunityConfigs || {},
+      threadParts: persistedState?.threadParts || {},
     },
   })
 
@@ -334,6 +337,7 @@ export default function ComposePage() {
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
     xCommunityConfigs, handleXCommunityConfigChange,
+    threadParts, handleThreadPartsChange,
     loadPlatformConfigsFromPost, restorePlatformConfigs, buildPlatformMetadata,
   } = editor
 
@@ -901,13 +905,14 @@ export default function ComposePage() {
         instagramFacebookPostConfigs,
         youtubeConfigs,
         xCommunityConfigs,
+        threadParts,
         forkedTexts,
         userTags,
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, userTags, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, threadParts, forkedTexts, userTags, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -2006,7 +2011,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, threadParts, forkedTexts, userTags])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -2171,7 +2176,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, threadParts, forkedTexts, userTags])
 
   // Only runs once a save exists: with nothing to age this would be a timer
   // re-rendering the editor every half minute for no visible change.
@@ -2352,6 +2357,8 @@ export default function ComposePage() {
               onYoutubeConfigChange={handleYoutubeConfigChange}
               xCommunityConfigs={xCommunityConfigs}
               onXCommunityConfigChange={handleXCommunityConfigChange}
+              threadParts={threadParts}
+              onThreadPartsChange={handleThreadPartsChange}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is

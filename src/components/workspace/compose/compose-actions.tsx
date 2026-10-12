@@ -5,6 +5,9 @@ import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { PIN_LINK_MAX } from '@/lib/platforms/pinterest/pin-link'
 import { FIRST_COMMENT_MAX } from '@/lib/platforms/common/first-comment'
+import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
+import type { Platform } from '@/lib/platforms/common/text-validations'
+import { ThreadPartsEditor } from './thread-parts-editor'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
@@ -125,6 +128,9 @@ interface ComposeActionsProps {
   // X Community configuration props
   xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }> // accountId -> config
   onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
+  // X / Threads thread chains: the parts after the first, per account
+  threadParts?: Record<string, string[]> // accountId -> further parts
+  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   // Callback to report which platforms are in reels section (for validation)
   isReadOnly?: boolean
 }
@@ -197,6 +203,8 @@ export function ComposeActions({
   // X Community configuration props
   xCommunityConfigs = {},
   onXCommunityConfigChange,
+  threadParts = {},
+  onThreadPartsChange,
   // Reels platforms callback
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
@@ -413,6 +421,13 @@ export function ComposeActions({
       const isSelected = editPlatforms.includes(account.id)
       return account.platform.toLowerCase() === 'x' && isSelected
     })
+  }, [socialAccounts, editPlatforms])
+
+  // X and Threads accounts, which can publish a thread chain
+  const selectedThreadChainAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account =>
+      editPlatforms.includes(account.id) && supportsThreadChain(account.platform)
+    )
   }, [socialAccounts, editPlatforms])
 
   // X Communities search state
@@ -1317,6 +1332,29 @@ export function ComposeActions({
             </>
           )}
 
+          {/* Thread chain - X and Threads: further parts, each a reply to the last */}
+          {selectedThreadChainAccounts.length > 0 && onThreadPartsChange && (
+            <>
+              <div className="border-t border-rule"></div>
+              <div className="flex flex-col gap-4">
+                {selectedThreadChainAccounts.map(account => (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
+                    <ThreadPartsEditor
+                      platform={account.platform.toLowerCase() as Platform}
+                      parts={threadParts[account.id] || []}
+                      onChange={(parts) => onThreadPartsChange(account.id, parts)}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {/* X Community Configuration - Hidden until X fixes their Communities API (503 errors) */}
           {/* TODO: Re-enable when X Communities API is stable */}
           {false && selectedXAccounts.length > 0 && (
@@ -1746,7 +1784,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedLinkedinAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedLinkedinAccounts.length > 0 || (selectedThreadChainAccounts.length > 0 && !!onThreadPartsChange)) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

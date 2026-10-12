@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
+import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
 
 // Platform-specific config types (matching compose-canvas props)
 //
@@ -29,6 +30,8 @@ export interface PlatformConfigsSnapshot {
   instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
   youtubeConfigs?: Record<string, YoutubeConfig>
   xCommunityConfigs?: Record<string, XCommunityConfig>
+  /** X / Threads: the parts after the first, per account (`threadParts`). */
+  threadParts?: Record<string, string[]>
 }
 
 export interface UsePostEditorOptions {
@@ -62,6 +65,8 @@ export interface UsePostEditorReturn {
   handleYoutubeConfigChange: (accountId: string, config: YoutubeConfig) => void
   xCommunityConfigs: Record<string, XCommunityConfig>
   handleXCommunityConfigChange: (accountId: string, config: XCommunityConfig) => void
+  threadParts: Record<string, string[]>
+  handleThreadPartsChange: (accountId: string, parts: string[]) => void
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -110,6 +115,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [xCommunityConfigs, setXCommunityConfigs] = useState<Record<string, XCommunityConfig>>(
     initialPlatformConfigs?.xCommunityConfigs || {}
   )
+  const [threadParts, setThreadParts] = useState<Record<string, string[]>>(
+    initialPlatformConfigs?.threadParts || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -156,6 +164,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleXCommunityConfigChange = useCallback((accountId: string, config: XCommunityConfig) => {
     setXCommunityConfigs(prev => ({ ...prev, [accountId]: { ...prev[accountId], ...config } }))
+  }, [])
+
+  const handleThreadPartsChange = useCallback((accountId: string, parts: string[]) => {
+    setThreadParts(prev => ({ ...prev, [accountId]: parts }))
   }, [])
 
   // ── buildPlatformMetadata ────────────────────────────────────────────
@@ -225,12 +237,19 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         metadata.firstComment = firstComment
       }
 
+      // A thread chain's further parts. Blank boxes are dropped rather than
+      // blocking: an "Add to thread" clicked and left empty means nothing.
+      if (supportsThreadChain(platform)) {
+        const parts = (threadParts[accountId] || []).map(p => p.trim()).filter(Boolean)
+        if (parts.length > 0) metadata.threadParts = parts
+      }
+
       if (Object.keys(metadata).length > 0) {
         platformMetadata[accountId] = metadata
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs, firstComments])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs, firstComments, threadParts])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -244,6 +263,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newInstagramFacebookPostConfigs: Record<string, InstagramFacebookPostConfig> = {}
       const newYoutubeConfigs: Record<string, YoutubeConfig> = {}
       const newXCommunityConfigs: Record<string, XCommunityConfig> = {}
+      const newThreadParts: Record<string, string[]> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
@@ -251,6 +271,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (m.pinLink) newPinterestPinLinks[accountId] = m.pinLink as string
         if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
+        if (Array.isArray(m.threadParts)) {
+          newThreadParts[accountId] = m.threadParts.filter((p): p is string => typeof p === 'string')
+        }
         // Every TikTok key has to appear in this predicate AND in the object
         // below, because it replaces the whole config rather than merging. A
         // key missing from either is silently dropped when the post is
@@ -312,6 +335,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramFacebookPostConfigs(newInstagramFacebookPostConfigs)
       setYoutubeConfigs(newYoutubeConfigs)
       setXCommunityConfigs(newXCommunityConfigs)
+      setThreadParts(newThreadParts)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -322,6 +346,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramFacebookPostConfigs({})
       setYoutubeConfigs({})
       setXCommunityConfigs({})
+      setThreadParts({})
     }
     reseed()
   }, [reseed, socialAccounts])
@@ -337,6 +362,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
     setYoutubeConfigs(configs.youtubeConfigs || {})
     setXCommunityConfigs(configs.xCommunityConfigs || {})
+    setThreadParts(configs.threadParts || {})
     reseed()
   }, [reseed])
 
@@ -352,6 +378,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs({})
     setYoutubeConfigs({})
     setXCommunityConfigs({})
+    setThreadParts({})
     reseed()
   }, [reseed])
 
@@ -423,6 +450,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleYoutubeConfigChange,
     xCommunityConfigs,
     handleXCommunityConfigChange,
+    threadParts,
+    handleThreadPartsChange,
 
     // Utilities
     buildPlatformMetadata,

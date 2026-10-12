@@ -427,3 +427,31 @@ describe('single-target failure shapes', () => {
     expect(schedulePost).not.toHaveBeenCalled()
   })
 })
+
+describe('thread chains', () => {
+  it('refuses only the target whose thread part is over its limit', async () => {
+    const res = await post(
+      base({
+        accountIds: ['acc-x', 'acc-th'],
+        platformMetadata: {
+          // 300 characters: over X's 280, fine on Threads' 500.
+          'acc-x': { threadParts: ['Part two.', 'y'.repeat(300)] },
+          'acc-th': { threadParts: ['Part two.', 'y'.repeat(300)] },
+        },
+      }),
+    )
+    const json = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(committed.map(c => c.accountId)).toEqual(['acc-th'])
+    const rejected = json.posts.find((p: { ref: string }) => p.ref === 'acc-x')
+    expect(rejected).toMatchObject({ status: 'rejected', reason: 'text_too_long' })
+    expect(rejected.error).toContain('Part 3 of the thread')
+  })
+
+  it('writes the parts on the post as this account\'s own setting', async () => {
+    await post(base({ accountId: 'acc-x', platformMetadata: { 'acc-x': { threadParts: ['Two.', 'Three.'] } } }))
+    expect(committed[0].platformMetadata).toEqual({ 'acc-x': { threadParts: ['Two.', 'Three.'] } })
+    expect(committed[0]).not.toHaveProperty('platforms')
+  })
+})
