@@ -16,6 +16,9 @@ import {
   busiestHour,
   dailyHourCounts,
   dailyHoursOf,
+  dayRanking,
+  earliestHour,
+  emptyDaysOf,
   formatDayWindows,
   hourlyDayCounts,
   peakHour,
@@ -160,5 +163,29 @@ describe('audience-local times are not rotated', () => {
     const hour = toPosterClock(9, 'Asia/Tokyo', 'America/Los_Angeles', at)
     expect(hour).toBeGreaterThanOrEqual(0)
     expect(hour).toBeLessThan(24)
+  })
+})
+
+describe('the per-leaf depth sections', () => {
+  it("ranks the source's best day first, then every other day once", () => {
+    const { windows, bestDay } = PLATFORM_DATA.instagram
+    const order = dayRanking(windows, bestDay)
+    expect(order[0]).toBe(bestDay)
+    expect([...order].sort()).toEqual([0, 1, 2, 3, 4, 5, 6])
+  })
+
+  it('backs the "worst time" FAQ with days that really have no window', () => {
+    expect(emptyDaysOf(PLATFORM_DATA.instagram.windows)).toEqual([4, 5, 6])
+    expect(emptyDaysOf(PLATFORM_DATA.threads.windows)).toEqual([])
+  })
+
+  it('"nothing before noon" holds for Facebook and Instagram', () => {
+    expect(earliestHour(PLATFORM_DATA.facebook.windows)).toBe(12)
+    expect(earliestHour(PLATFORM_DATA.instagram.windows)).toBe(12)
+  })
+
+  it('does not rank Threads or YouTube days by window width', () => {
+    expect(PLATFORM_DATA.threads.widthRanksDays).toBe(false)
+    expect(PLATFORM_DATA.youtube.widthRanksDays).toBe(false)
   })
 })

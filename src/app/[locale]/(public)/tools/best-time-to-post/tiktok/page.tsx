@@ -11,6 +11,7 @@ import PlatformPages from '@/components/tools/platform-pages';
 import RelatedTools from '@/components/tools/related-tools';
 import PlatformView from '@/components/tools/best-time-to-post/platform-view';
 import OtherPlatforms from '@/components/tools/best-time-to-post/other-platforms';
+import PlatformDepth, { depthFaqs } from '@/components/tools/best-time-to-post/platform-depth';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 
 export const revalidate = 3600;
@@ -52,7 +53,11 @@ export default async function BestTimeToPostTiktokPage({
   const tPage = createTranslator(messages, 'tools.bestTimeToPost.platformPage');
   const tPlatform = createTranslator(messages, 'tools.bestTimeToPost.component');
 
-  const faqs = tAbout.raw('faq.items') as { question: string; answer: string }[];
+  // The page's own questions, then the ones every leaf answers from its data.
+  const faqs = [
+    ...(tAbout.raw('faq.items') as { question: string; answer: string }[]),
+    ...depthFaqs(locale, 'tiktok'),
+  ];
   const tips = tAbout.raw('tips.items') as string[];
   const tCrumb = createTranslator(messages, 'tools.breadcrumb');
   const name = tPlatform('platforms.tiktok');
@@ -118,6 +123,8 @@ export default async function BestTimeToPostTiktokPage({
           </div>
         </div>
       </section>
+
+      <PlatformDepth locale={locale} platform="tiktok" />
 
       <OtherPlatforms locale={locale} current="tiktok" />
 

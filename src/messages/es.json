@@ -6772,6 +6772,78 @@
           "title": "Programa tu próxima publicación en {platform} para el {day}, {time}.",
           "prompt": "Programa mi próxima publicación en {platform} para el {day} a las {time}, hora de {zone}.",
           "button": "Empieza gratis y prográmala"
+        },
+        "ranked": {
+          "eyebrow": "Cada día, en orden",
+          "title": "La semana de {platform}, del mejor día al peor",
+          "sub": "El n.º 1 es la elección de {publisher}, según la interacción medida. El resto va ordenado por cuántas horas recomendadas nombra el estudio ese día.",
+          "noWindow": "Ninguna franja",
+          "sourceLabel": "La fuente",
+          "published": "Publicado el {date} · horas locales de la audiencia",
+          "readStudy": "Leer el estudio",
+          "titleCalendar": "La semana de {platform}, día a día",
+          "subCalendar": "{publisher} publica una franja para cada día de la semana, así que lo amplia que sea la de un día no dice nada de lo fuerte que es. Los días van en orden de calendario, con el mejor marcado.",
+          "eyebrowCalendar": "Cada día"
+        }
+      },
+      "depth": {
+        "test": {
+          "eyebrow": "Tus propios números",
+          "title": "Cómo encontrar tu mejor hora en {platform}",
+          "sub": "Un estudio publicado es un punto de partida, no tu audiencia. Cuatro pasos lo convierten en tu propia respuesta.",
+          "steps": [
+            {
+              "title": "Empieza por la referencia",
+              "body": "Publica tus próximos posts de {platform} dentro de la franja pico: el {day}, {hours}."
+            },
+            {
+              "title": "Cambia una sola cosa",
+              "body": "Mueve la hora, no el formato. El mismo tipo de post, en otra franja de la cuadrícula de arriba."
+            },
+            {
+              "title": "Compara lo comparable",
+              "body": "Mide cada post por su interacción respecto al alcance que tuvo, y solo frente a posts del mismo formato."
+            },
+            {
+              "title": "Quédate con lo que gana",
+              "body": "Cuando una franja gane a las demás una y otra vez, programa según ella. Tus propios resultados pesan más que cualquier estudio."
+            }
+          ]
+        },
+        "native": {
+          "instagram": "Las estadísticas de Instagram, en una cuenta profesional, también muestran cuándo están más activos tus seguidores.",
+          "tiktok": "Las analíticas de TikTok también muestran cuándo están activos tus seguidores, en la pestaña Seguidores.",
+          "youtube": "El informe «Cuándo están tus espectadores en YouTube» de YouTube Studio también lo muestra para tu propio canal."
+        },
+        "timezone": {
+          "eyebrow": "La zona horaria",
+          "title": "Cómo funciona la zona horaria",
+          "p1": "Cada hora de esta página está en la hora local de tu audiencia, porque así es como mide {publisher}. El {day} a las {time} significa las {time} allí donde estén tus seguidores, así que para ellos no hay nada que convertir.",
+          "p2": "La única conversión es a tu propio reloj, cuando publicas desde otro sitio. Elige arriba la zona donde vive la mayoría de tus seguidores y la tarjeta de la respuesta te dice cuándo darle a publicar.",
+          "example": "Ejemplo práctico",
+          "audience": "Tu audiencia · {city}",
+          "you": "Tú · {city}",
+          "audienceTime": "El {day}, {time}",
+          "publishAt": "Publica el {day}, {time}",
+          "cities": {
+            "New_York": "Nueva York",
+            "Mexico_City": "Ciudad de México",
+            "Madrid": "Madrid"
+          }
+        },
+        "faq": {
+          "worst": {
+            "question": "¿Cuál es la peor hora para publicar en {platform}?",
+            "answer": "{days}. {publisher} no recomienda ninguna franja esos días, y ningún día de la semana nada antes de las {hour}."
+          },
+          "timezone": {
+            "question": "¿Tengo que convertir estas horas a mi zona horaria?",
+            "answer": "Para tu audiencia, no. {publisher} las publica en la hora local de la audiencia, así que las {time} son las {time} allí donde estén tus seguidores. Convierte solo si publicas desde otra zona: elige la suya en el selector de arriba y la tarjeta de la respuesta te da la hora en tu propio reloj."
+          },
+          "own": {
+            "question": "¿Cómo encuentro la mejor hora para mi propia cuenta de {platform}?",
+            "answer": "Empieza dentro de la franja pico publicada, el {day} {hours}, y luego mueve un post cada vez a otra franja de la cuadrícula sin cambiar el formato. Compara la interacción con el alcance y quédate con la franja que gane una y otra vez."
+          }
         }
       }
     },
@@ -6779,13 +6851,13 @@
       "title": "Mejor Hora para Publicar en Instagram",
       "description": "Descubre los mejores días y horas para publicar en Instagram, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Instagram 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar en Instagram según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
+        "title": "Mejor hora para publicar en Instagram 2026: mar–mié, 12–21 h",
+        "description": "Mejor hora para publicar en Instagram: martes de 13 a 19 h y miércoles de 12 a 21 h, en la hora local de tu audiencia. Datos de Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
-        "title": "Mejor Hora para Publicar en Instagram",
-        "description": "La forma semanal completa de Instagram, hora a hora, en la hora local de tu audiencia. Datos del estudio de Sprout Social de 2026, no estimaciones."
+        "title": "Mejor hora para publicar en Instagram",
+        "description": "Martes de 13 a 19 h y miércoles de 12 a 21 h, en la hora local de tu audiencia. Abajo, la semana completa hora a hora, según el estudio de Sprout Social de 2026."
       },
       "cta": {
         "topCompact": {
@@ -6830,10 +6902,6 @@
             {
               "question": "¿Cuál es la mejor hora para publicar Reels?",
               "answer": "El estudio que hay detrás de esta página no separa los Reels de las publicaciones del feed, así que la respuesta honesta es que las mismas franjas son la mejor guía disponible. Mira tus propias estadísticas de Reels en lugar de fiarte de un número que nadie ha publicado."
-            },
-            {
-              "question": "¿Cómo encuentro la mejor hora para mi propia cuenta de Instagram?",
-              "answer": "Cambia a una cuenta profesional, abre las estadísticas de Instagram y mira cuándo están más activos tus seguidores. Combínalo con los promedios de aquí y programa las publicaciones para esas horas. Antwork puede publicarlas automáticamente."
             }
           ]
         }
@@ -6844,13 +6912,13 @@
       "title": "Mejor Hora para Publicar en TikTok",
       "description": "Descubre los mejores días y horas para publicar en TikTok, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en TikTok 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar en TikTok según tu zona horaria. Calculadora gratis con los mejores días y horas. Sin registro."
+        "title": "Mejor hora para publicar en TikTok 2026: mar–vie, 14–18 h",
+        "description": "Mejor hora para publicar en TikTok: de martes a viernes de 14 a 18 h, y el miércoles de 13 a 20 h, en la hora local de tu audiencia. Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
-        "title": "Mejor Hora para Publicar en TikTok",
-        "description": "La forma semanal completa de TikTok, hora a hora, en la hora local de tu audiencia. Hace pico por la tarde, no de madrugada, diga lo que diga el consejo habitual."
+        "title": "Mejor hora para publicar en TikTok",
+        "description": "De martes a viernes de 14 a 18 h, y el miércoles de 13 a 20 h, en la hora local de tu audiencia. TikTok hace pico por la tarde, no de madrugada, diga lo que diga el consejo habitual."
       },
       "cta": {
         "topCompact": {
@@ -6895,10 +6963,6 @@
             {
               "question": "¿Importa la hora de publicación en TikTok?",
               "answer": "Menos que en las plataformas basadas en el feed, porque la página Para Ti puede impulsar un vídeo durante días tras publicarlo. Pero una buena primera hora de visualización sigue ayudando, así que publicar cuando tu audiencia está activa te da ventaja."
-            },
-            {
-              "question": "¿Cómo encuentro la mejor hora para mi propia cuenta de TikTok?",
-              "answer": "Cambia a una cuenta Pro, abre las analíticas de TikTok y revisa la pestaña de Seguidores para ver cuándo está más activa tu audiencia. Combínalo con los promedios de aquí y programa en consecuencia. Antwork puede publicar tus vídeos automáticamente."
             }
           ]
         }
@@ -6909,13 +6973,13 @@
       "title": "Mejor hora para publicar en LinkedIn",
       "description": "Encuentra los mejores días y horas para publicar en LinkedIn, convertidos a tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en LinkedIn 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar en LinkedIn y maximizar alcance e interacción, convertida a tu zona horaria. Calculadora gratis, sin registro."
+        "title": "Mejor hora para publicar en LinkedIn 2026: mar–jue, 11–17 h",
+        "description": "Mejor hora para publicar en LinkedIn: de martes a jueves, de 11 a 17 h en la hora local de tu audiencia; el martes, el mejor día. Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta Gratis",
         "title": "Mejor hora para publicar en LinkedIn",
-        "description": "La forma semanal completa de LinkedIn, hora a hora, en la hora local de tu audiencia. Es una red de mitad del día, no de primera hora de la mañana."
+        "description": "De martes a jueves, de 11 a 17 h, en la hora local de tu audiencia, con el martes como mejor día. Es una red de mitad del día, no de primera hora de la mañana."
       },
       "cta": {
         "topCompact": {
@@ -6938,7 +7002,7 @@
         "tips": {
           "title": "Consejos para publicar en LinkedIn",
           "items": [
-            "Publica a primera hora para estar en el feed antes del trayecto al trabajo y el primer café.",
+            "Publica desde media mañana hasta la tarde. Las franjas de Sprout Social empiezan a las 11 h, no en el trayecto al trabajo.",
             "De martes a jueves están las franjas recomendadas más amplias; el lunes y el viernes se reducen a cerca de una hora.",
             "Evita los fines de semana para contenido profesional salvo que tu audiencia sea inusualmente activa.",
             "La primera hora de interacción marca el algoritmo, así que responde rápido a los comentarios iniciales.",
@@ -6960,10 +7024,6 @@
             {
               "question": "¿Merece la pena publicar en LinkedIn el fin de semana?",
               "answer": "Pocas veces. Sprout Social sitúa el fin de semana entre lo peor de LinkedIn y no recomienda ninguna franja para el sábado ni el domingo. Si publicas en fin de semana, tómatelo como un extra y no como un hueco con el que contar."
-            },
-            {
-              "question": "¿Cómo encuentro la mejor hora para mi propia audiencia de LinkedIn?",
-              "answer": "Usa las analíticas de LinkedIn para ver cuándo está activa tu audiencia, combínalo con estos promedios y programa en esas franjas. Antwork puede publicarlas automáticamente."
             }
           ]
         }
@@ -6974,13 +7034,13 @@
       "title": "Mejor hora para publicar en Facebook",
       "description": "Encuentra los mejores días y horas para publicar en Facebook, convertidos a tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Facebook 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar en Facebook y maximizar alcance e interacción, convertida a tu zona horaria. Calculadora gratis, sin registro."
+        "title": "Mejor hora para publicar en Facebook 2026: mar–mié, 12–20 h",
+        "description": "Mejor hora para publicar en Facebook: martes y miércoles de 12 a 20 h, en la hora local de tu audiencia. Nada antes del mediodía. Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta Gratis",
         "title": "Mejor hora para publicar en Facebook",
-        "description": "La forma semanal completa de Facebook, hora a hora, en la hora local de tu audiencia. No se recomienda nada antes del mediodía ningún día."
+        "description": "Martes y miércoles, de 12 a 20 h, en la hora local de tu audiencia. Ningún día se recomienda nada antes del mediodía."
       },
       "cta": {
         "topCompact": {
@@ -7025,10 +7085,6 @@
             {
               "question": "¿El vídeo funciona mejor en Facebook?",
               "answer": "Por lo general sí. El vídeo y las fotos nativas tienden a llegar más lejos que los enlaces, sobre todo si se publican en una franja pico."
-            },
-            {
-              "question": "¿Cómo encuentro la mejor hora para mi propia página de Facebook?",
-              "answer": "Abre las estadísticas de tu página de Facebook para ver cuándo están conectados tus fans, combínalo con estos promedios y programa en esas franjas. Antwork puede publicarlas automáticamente."
             }
           ]
         }
@@ -7039,13 +7095,13 @@
       "title": "Mejor Hora para Publicar en X (Twitter)",
       "description": "Descubre las mejores horas para publicar en X (Twitter), según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Twitter / X 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar en Twitter (X) y ganar impresiones e interacción, convertida a tu zona horaria. Herramienta gratis con días y horas pico. Sin registro."
+        "title": "Mejor momento para tuitear en X/Twitter 2026: 12–18 h",
+        "description": "El mejor momento para tuitear: de martes a jueves, de 12 a 18 h en la hora local de tu audiencia. El fin de semana, el peor. Datos de Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
-        "title": "Mejor Hora para Publicar en X (Twitter)",
-        "description": "La forma semanal completa de X, Twitter para casi todo el mundo, hora a hora, en la hora local de tu audiencia. Una red de jornada laboral, más estrecha que su fama."
+        "title": "Mejor momento para tuitear en X (Twitter)",
+        "description": "De martes a jueves, de 12 a 18 h, en la hora local de tu audiencia. X, Twitter para casi todo el mundo, es una red de jornada laboral, más estrecha que su fama."
       },
       "cta": {
         "topCompact": {
@@ -7071,7 +7127,7 @@
             "Publica en el pico del mediodía y responde pronto a las citas y respuestas para que el post siga circulando.",
             "Los hilos funcionan mejor si publicas toda la cadena de una vez, no repartida a lo largo de horas.",
             "Los primeros 30 minutos deciden el alcance en X de forma más marcada que en feeds más lentos. Quédate cerca para responder.",
-            "El fin de semana es más tranquilo pero no está muerto, lo que lo convierte en buen hueco para temas menos competidos.",
+            "Sprout Social no nombra ninguna franja de fin de semana para X, así que guárdalo para posts que no dependan de un primer día fuerte.",
             "Publicar varias veces al día es normal en X y rara vez penaliza, a diferencia de Instagram o LinkedIn.",
             "Consulta tus analíticas de X para ver las horas activas de tus seguidores y programa según eso."
           ]
@@ -7104,13 +7160,13 @@
       "title": "Mejor Hora para Publicar en YouTube",
       "description": "Descubre las mejores horas para subir vídeos a YouTube, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Subir Vídeos a YouTube 2026 | Antwork",
-        "description": "Descubre la mejor hora para subir a YouTube y ganar visualizaciones y tiempo de reproducción, convertida a tu zona horaria. Herramienta gratis con días y horas pico para vídeos y Shorts. Sin registro."
+        "title": "Mejor hora para subir un video a YouTube 2026: 14–16 h",
+        "description": "Mejor hora para subir un video a YouTube: entre semana por la tarde, de miércoles a viernes los mejores días; Shorts, el martes de 7 a 11 h. SocialPilot 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
-        "title": "Mejor Hora para Publicar en YouTube",
-        "description": "La forma semanal completa de YouTube, hora a hora, en la hora local de tu audiencia. El vídeo largo y los Shorts siguen horarios casi opuestos, así que están los dos."
+        "title": "Mejor hora para subir un video a YouTube",
+        "description": "Video largo: entre semana por la tarde, de 13 a 17 h según el día. Shorts: casi al revés, con el martes de 7 a 11 h como mejor franja. Todo en la hora local de tu audiencia."
       },
       "cta": {
         "topCompact": {
@@ -7135,7 +7191,7 @@
           "items": [
             "Sube el vídeo entre dos y cuatro horas antes del pico. YouTube necesita tiempo para procesarlo y empezar a recomendarlo.",
             "Los Shorts y el vídeo largo tienen franjas casi opuestas, así que no reutilices el mismo horario para ambos.",
-            "Los Shorts siguen una curva más plana que el vídeo largo y toleran mucho mejor publicar entre semana.",
+            "Los Shorts se reparten entre mañanas, mediodías y tardes-noches, mientras el video largo se concentra en un bloque de tarde entre semana. Planifica cada uno con su propio reloj.",
             "Las primeras 24 a 48 horas de CTR marcan las recomendaciones a largo plazo. La miniatura importa más que el minuto exacto.",
             "Usa el informe «Cuándo están tus espectadores en YouTube» de YouTube Studio. Son datos reales de tu canal, no una referencia genérica.",
             "Programa o usa un estreno en lugar de subir en directo, para que el vídeo caiga en la franja y no cuando termines de editar."
@@ -7154,7 +7210,7 @@
             },
             {
               "question": "¿La mejor hora para publicar Shorts es distinta?",
-              "answer": "Sí, en parte. Los Shorts se comportan más como un feed de scroll, así que su curva es más plana y publicar entre semana funciona mejor que con el vídeo largo."
+              "answer": "Sí, casi por completo. SocialPilot mide los Shorts con un reloj distinto al del video largo: el martes de 7 a 11 h es la mejor franja de Shorts, frente a las tardes entre semana del video largo. Cambia el selector encima de la cuadrícula para ver los dos."
             },
             {
               "question": "¿La hora de subida afecta de verdad a las visualizaciones?",
@@ -7169,13 +7225,13 @@
       "title": "Mejor Hora para Publicar en Pinterest",
       "description": "Descubre las mejores horas para publicar en Pinterest, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Pinterest 2026 | Antwork",
-        "description": "Descubre la mejor hora para publicar Pines en Pinterest y ganar guardados y clics, convertida a tu zona horaria. Herramienta gratis con días y horas pico. Sin registro."
+        "title": "Mejor hora para publicar en Pinterest 2026: mar–jue, 10–13 h",
+        "description": "Mejor hora para publicar en Pinterest: de martes a jueves de 10 a 13 h, y el miércoles desde las 8 h, en la hora local de tu audiencia. Sprout Social 2026."
       },
       "hero": {
         "badge": "Herramienta gratis",
-        "title": "Mejor Hora para Publicar en Pinterest",
-        "description": "La forma semanal completa de Pinterest, hora a hora, en la hora local de tu audiencia. Una red de media mañana, no de tarde."
+        "title": "Mejor hora para publicar en Pinterest",
+        "description": "De martes a jueves de 10 a 13 h, y el miércoles desde las 8 h, en la hora local de tu audiencia. Una red de media mañana, no de tarde."
       },
       "cta": {
         "topCompact": {
@@ -7198,10 +7254,10 @@
         "tips": {
           "title": "Consejos para publicar en Pinterest",
           "items": [
-            "Las tardes superan a las mañanas. Pinterest es donde la gente planifica cuando ya ha acabado el día.",
+            "Las mañanas ganan a las tardes. Todas las franjas que nombra Sprout Social van de las 7 a las 16 h.",
             "Los Pines siguen funcionando durante meses, así que la constancia entre semanas gana a optimizar una hora concreta.",
             "Los Pines verticales 2:3 a 1000x1500 ocupan más espacio en el feed y se guardan más.",
-            "El contenido de temporada necesita entre 30 y 45 días de antelación. Pinterest saca el contenido de planificación pronto.",
+            "El contenido de temporada necesita semanas de antelación, no días. Pinterest saca el contenido de planificación pronto.",
             "Reparte los Pines a lo largo del día en lugar de publicarlos todos de golpe.",
             "Consulta Pinterest Analytics para ver cuándo está activa tu audiencia y programa según eso."
           ]
@@ -7219,7 +7275,7 @@
             },
             {
               "question": "¿Con cuánta antelación debo publicar Pines de temporada?",
-              "answer": "Entre 30 y 45 días. Pinterest saca el contenido de temporada y de planificación bastante antes del evento, así que publicar la misma semana de una fecha ya es tarde."
+              "answer": "Mucho antes del evento. Pinterest muestra pronto el contenido de temporada y de planificación, así que un Pin publicado la semana de una fiesta ya llega tarde."
             },
             {
               "question": "¿La hora importa tanto en Pinterest?",
@@ -7234,13 +7290,13 @@
       "title": "Mejor Hora para Publicar en Threads",
       "description": "Descubre las mejores horas para publicar en Threads, según tu zona horaria.",
       "meta": {
-        "title": "Mejor Hora para Publicar en Threads 2026: Mar–Jue, 9–12 h",
-        "description": "Según Buffer (2,5 M de publicaciones): de martes a jueves, de 9 a 12 h en la hora local de tu audiencia; el jueves a las 9, la mejor franja. Gratis y sin registro."
+        "title": "Mejor hora para publicar en Threads 2026: jueves, 9 h",
+        "description": "Mejor hora para publicar en Threads: el jueves a las 9 h, y de martes a jueves de 9 a 12 h, en la hora local de tu audiencia. Buffer, 2,5 M de publicaciones."
       },
       "hero": {
         "badge": "Herramienta gratis",
-        "title": "Mejor Hora para Publicar en Threads",
-        "description": "La forma semanal completa de Threads, hora a hora, en la hora local de tu audiencia. Una red de mañana, al contrario que la audiencia de Instagram con la que la comparte."
+        "title": "Mejor hora para publicar en Threads",
+        "description": "El jueves a las 9 h es la mejor franja de la semana, y de martes a jueves rinde de 9 a 12 h, en la hora local de tu audiencia. Una red de mañana, al contrario que Instagram."
       },
       "cta": {
         "topCompact": {
@@ -7263,7 +7319,7 @@
         "tips": {
           "title": "Consejos para publicar en Threads",
           "items": [
-            "Publica a primera hora de la tarde. Threads va más tarde que Instagram, con la misma audiencia.",
+            "Publica por la mañana. La mejor franja de Buffer es el jueves a las 9 h, horas antes que Instagram con la misma audiencia.",
             "Las respuestas impulsan el alcance más que los me gusta. Pregunta algo respondible en lugar de afirmar.",
             "Quédate cerca la primera hora. Un post que arranca conversación pronto llega mucho más lejos.",
             "Los posts de texto rinden mejor que los cargados de imágenes, justo al revés que en Instagram.",

@@ -6772,6 +6772,78 @@
           "title": "Schedule your next {platform} post for {day}, {time}.",
           "prompt": "Schedule my next {platform} post for {day} at {time}, {zone} time.",
           "button": "Start free and schedule it"
+        },
+        "ranked": {
+          "eyebrow": "Every day, ranked",
+          "title": "{platform}'s week, best day to worst",
+          "sub": "No. 1 is {publisher}'s own pick, ranked by measured engagement. The rest are ordered by how many recommended hours the study names on that day.",
+          "noWindow": "No window named",
+          "sourceLabel": "The source",
+          "published": "Published {date} · audience-local hours",
+          "readStudy": "Read the study",
+          "titleCalendar": "{platform}'s week, day by day",
+          "subCalendar": "{publisher} publishes a window for every day of the week, so how wide a day's window is says nothing about how strong it is. The days stay in calendar order, with the best one marked.",
+          "eyebrowCalendar": "Every day"
+        }
+      },
+      "depth": {
+        "test": {
+          "eyebrow": "Your own numbers",
+          "title": "How to find your own best time on {platform}",
+          "sub": "A published study is a starting point, not your audience. Four steps turn it into your own answer.",
+          "steps": [
+            {
+              "title": "Start at the benchmark",
+              "body": "Put your next few {platform} posts inside the peak window: {day}, {hours}."
+            },
+            {
+              "title": "Change one thing",
+              "body": "Move the time, not the format. Same kind of post, a different window from the grid above."
+            },
+            {
+              "title": "Compare like with like",
+              "body": "Judge each post on engagement relative to the reach it got, and only against posts of the same format."
+            },
+            {
+              "title": "Keep what wins",
+              "body": "When one window keeps beating the others, schedule against it. Your own results outrank any study."
+            }
+          ]
+        },
+        "native": {
+          "instagram": "Instagram Insights, on a Professional account, also shows when your own followers are most active.",
+          "tiktok": "TikTok Analytics also shows when your own followers are active, under the Followers tab.",
+          "youtube": "YouTube Studio's \"When your viewers are on YouTube\" report also shows it for your own channel."
+        },
+        "timezone": {
+          "eyebrow": "The time zone",
+          "title": "How the time zone works",
+          "p1": "Every hour on this page is in your audience's local time, because that is how {publisher} measures it. {day} at {time} means {time} wherever your followers are, so for them the numbers need no converting.",
+          "p2": "The only conversion is to your own clock, when you post from somewhere else. Choose the zone where most of your followers live in the selector at the top, and the answer card tells you when to press publish.",
+          "example": "Worked example",
+          "audience": "Your audience · {city}",
+          "you": "You · {city}",
+          "audienceTime": "{day}, {time}",
+          "publishAt": "Publish {day}, {time}",
+          "cities": {
+            "New_York": "New York",
+            "Mexico_City": "Mexico City",
+            "Madrid": "Madrid"
+          }
+        },
+        "faq": {
+          "worst": {
+            "question": "What is the worst time to post on {platform}?",
+            "answer": "{days}. {publisher} names no recommended window on those days, and nothing before {hour} on any day of the week."
+          },
+          "timezone": {
+            "question": "Do I need to convert these times to my time zone?",
+            "answer": "Not for your audience. {publisher} publishes them in the audience's local time, so {time} means {time} wherever your followers are. Convert only if you post from another zone: choose theirs in the selector at the top and the answer card shows the hour on your own clock."
+          },
+          "own": {
+            "question": "How do I find the best time to post for my own {platform} account?",
+            "answer": "Start inside the published peak, {day} {hours}, then move one post at a time to another window from the grid while keeping the format the same. Compare engagement against reach and keep the window that keeps winning."
+          }
         }
       }
     },
@@ -6830,10 +6902,6 @@
             {
               "question": "What is the best time to post Reels?",
               "answer": "The study behind this page does not break Reels out from feed posts, so the honest answer is that the same windows are the best available guide. Watch your own Reels insights rather than trusting a separate number nobody has published."
-            },
-            {
-              "question": "How do I find the best time to post for my own Instagram account?",
-              "answer": "Switch to a Professional account, open Instagram Insights, and check when your followers are most active. Combine that with the benchmarks here, then schedule posts for those windows. Antwork can publish them automatically."
             }
           ]
         }
@@ -6895,10 +6963,6 @@
             {
               "question": "Does posting time matter on TikTok?",
               "answer": "Less than on feed-based platforms, because the For You page can push a video for days after posting. But a strong first hour of watch time still helps, so posting when your audience is active gives you an edge."
-            },
-            {
-              "question": "How do I find the best time to post for my own TikTok account?",
-              "answer": "Switch to a Pro account, open TikTok Analytics, and check the Followers tab for when your audience is most active. Combine that with the benchmarks here and schedule accordingly. Antwork can publish your videos automatically."
             }
           ]
         }
@@ -6938,7 +7002,7 @@
         "tips": {
           "title": "Tips for posting on LinkedIn",
           "items": [
-            "Post in the early morning so your content is in the feed before the commute and first-coffee scroll.",
+            "Post from late morning into the afternoon. Sprout Social's windows open at 11 AM, not at the commute.",
             "Tuesday to Thursday carry the widest recommended windows; Monday and Friday narrow to about an hour.",
             "Avoid weekends for business content unless your audience is unusually active then.",
             "The first hour of engagement signals the algorithm, so reply to early comments quickly.",
@@ -6960,10 +7024,6 @@
             {
               "question": "Is it worth posting on LinkedIn on weekends?",
               "answer": "Rarely. Sprout Social names weekends among LinkedIn's worst times and lists no recommended window for Saturday or Sunday at all. If you post at the weekend, treat it as a bonus rather than a slot you are counting on."
-            },
-            {
-              "question": "How do I find the best time to post for my own LinkedIn audience?",
-              "answer": "Use your LinkedIn analytics to see when your followers are active, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
             }
           ]
         }
@@ -7025,10 +7085,6 @@
             {
               "question": "Do videos perform better on Facebook?",
               "answer": "Generally yes. Native video and photo posts tend to reach further than plain link posts, especially when posted in a peak window."
-            },
-            {
-              "question": "How do I find the best time to post for my own Facebook Page?",
-              "answer": "Open Facebook Page Insights to see when your fans are online, combine that with the benchmarks here, then schedule for those windows. Antwork can publish them automatically."
             }
           ]
         }
@@ -7071,7 +7127,7 @@
             "Post into the midday peak, then reply to early quote tweets and replies to keep the post circulating.",
             "Threads perform best when the whole chain goes up at once rather than drip-fed over hours.",
             "The first 30 minutes decide reach on X more sharply than on slower feeds. Be around to respond.",
-            "Weekends are quieter but far from dead, which makes them a good slot for less competitive topics.",
+            "Sprout Social names no weekend window for X, so keep weekends for posts that do not depend on a strong first day.",
             "Posting several times a day is normal on X and rarely penalized, unlike on Instagram or LinkedIn.",
             "Check your X analytics for your own followers' active hours, then schedule against those."
           ]
@@ -7135,7 +7191,7 @@
           "items": [
             "Upload two to four hours ahead of the peak. YouTube needs time to process and start recommending.",
             "Shorts and long-form have almost opposite best windows, so do not reuse one schedule for both.",
-            "Shorts follow a flatter curve than long-form and tolerate weekday posting far better.",
+            "Shorts spread across mornings, middays and evenings, while long-form sits in one weekday afternoon block. Plan each on its own clock.",
             "The first 24 to 48 hours of click-through rate shape long-term recommendations. The thumbnail matters more than the minute.",
             "Use YouTube Studio's 'When your viewers are on YouTube' report. It is real data about your channel, not a benchmark.",
             "Premiere or schedule rather than uploading live, so the video lands in the window instead of whenever you finished editing."
@@ -7154,7 +7210,7 @@
             },
             {
               "question": "Is the best time to post Shorts different?",
-              "answer": "Yes, somewhat. Shorts behave more like a scrolling feed, so their curve is flatter and weekday posting works better than it does for long-form uploads."
+              "answer": "Yes, almost completely. SocialPilot measures Shorts on a different clock from long-form: Tuesday 7 to 11 AM is the strongest Shorts window, against weekday afternoons for long-form. Switch the toggle above the grid to see both."
             },
             {
               "question": "Does upload time actually affect YouTube views?",
@@ -7198,10 +7254,10 @@
         "tips": {
           "title": "Tips for posting on Pinterest",
           "items": [
-            "Evenings beat mornings. Pinterest is where people plan after the day is done.",
+            "Late mornings beat evenings. Every window Sprout Social names sits between 7 AM and 4 PM.",
             "Pins keep working for months, so consistency across weeks beats optimizing a single upload hour.",
             "Vertical 2:3 Pins at 1000x1500 take up more feed space and get saved more often.",
-            "Seasonal content needs a 30 to 45 day head start. Pinterest surfaces planning content early.",
+            "Seasonal content needs a head start of weeks, not days. Pinterest surfaces planning content early.",
             "Spread Pins through the day rather than posting a batch at once.",
             "Check Pinterest Analytics for when your own audience is active, then schedule against that."
           ]
@@ -7219,7 +7275,7 @@
             },
             {
               "question": "How far ahead should I post seasonal Pins?",
-              "answer": "30 to 45 days. Pinterest surfaces seasonal and planning content well before the event, so content posted the week of a holiday is already late."
+              "answer": "Well before the event. Pinterest surfaces seasonal and planning content early, so a Pin posted the week of a holiday is already late."
             },
             {
               "question": "Does posting time matter as much on Pinterest?",
@@ -7263,7 +7319,7 @@
         "tips": {
           "title": "Tips for posting on Threads",
           "items": [
-            "Post in the early evening. Threads runs later than Instagram, on the same audience.",
+            "Post in the morning. Buffer's best slot is Thursday at 9 AM, hours ahead of Instagram on the same audience.",
             "Replies drive reach more than likes. Ask something answerable rather than making a statement.",
             "Be around for the first hour. A post that gets a conversation going early travels much further.",
             "Text-first posts outperform image-heavy ones, which is the opposite of Instagram.",

@@ -101,6 +101,16 @@ export interface PlatformEntry {
    * Thursday. The publisher ranked these by measured engagement; take its word.
    */
   bestDay: number;
+  /**
+   * False where a day's window WIDTH says nothing about its strength. Buffer
+   * gives Threads one peak plus two secondary slots on every day, so Saturday
+   * holds four recommended hours while Buffer calls it the weakest day. Ranking
+   * those days by hours would contradict the source, so the page lists them in
+   * calendar order instead. YouTube is the same for the opposite reason: every
+   * long-form day is a two-hour window, so the "ranking" would just be a tie
+   * broken by weekday order.
+   */
+  widthRanksDays?: false;
   source: SourceRef;
 }
 
@@ -191,6 +201,7 @@ export const PLATFORM_DATA: Record<Platform, PlatformEntry> = {
     ],
     headline: { days: 'Wednesday to Friday', hours: '2 PM – 4 PM' },
     bestDay: 2, // SocialPilot names Wednesday, Thursday and Friday strongest.
+    widthRanksDays: false,
     source: SOCIALPILOT,
     variants: [
       {
@@ -235,6 +246,7 @@ export const PLATFORM_DATA: Record<Platform, PlatformEntry> = {
     ],
     headline: { days: 'Tuesday to Thursday', hours: '9 AM – 12 PM' },
     bestDay: 3, // Buffer: Thursday 9am is its single best slot of the week.
+    widthRanksDays: false,
     source: BUFFER,
   },
 };
@@ -296,6 +308,26 @@ export function rankedDays(windows: WeekWindows): number[] {
     .map((n, day) => ({ n, day }))
     .sort((a, b) => b.n - a.n || a.day - b.day)
     .map((d) => d.day);
+}
+
+/**
+ * Every weekday, best first: the SOURCE's best day, then the rest by how many
+ * recommended hours each names. Mixing the two orderings is deliberate and the
+ * page says so: the publisher ranked its top day by measured engagement, and
+ * hour counts are the only ordering the data supports below that.
+ */
+export function dayRanking(windows: WeekWindows, bestDay: number): number[] {
+  return [bestDay, ...rankedDays(windows).filter((d) => d !== bestDay)];
+}
+
+/** Weekdays the source names no window for at all. */
+export function emptyDaysOf(windows: WeekWindows): number[] {
+  return windows.map((day, d) => (day.length === 0 ? d : -1)).filter((d) => d >= 0);
+}
+
+/** The earliest hour any day's window opens. */
+export function earliestHour(windows: WeekWindows): number {
+  return Math.min(...windows.flatMap((day) => day.map(([start]) => start)));
 }
 
 /** One day's windows as readable text, e.g. "11 AM, 1 – 5 PM". Empty when none. */

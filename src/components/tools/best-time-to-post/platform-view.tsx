@@ -8,6 +8,7 @@ import { ResultCta } from '@/components/tools/result-cta';
 import {
   PLATFORM_DATA,
   dailyHoursOf,
+  dayRanking,
   formatDayWindows,
   formatHour,
   formatHourTick,
@@ -105,6 +106,13 @@ export default function PlatformView({
     const max = Math.max(...counts);
     return new Set(counts.map((n, h) => (n === max && n > 0 ? h : -1)).filter((h) => h >= 0));
   }, [windows]);
+
+  const byWidth = entry.widthRanksDays !== false;
+  const ranking = useMemo(
+    () => (byWidth ? dayRanking(windows, bestDay) : [0, 1, 2, 3, 4, 5, 6]),
+    [byWidth, windows, bestDay],
+  );
+  const maxDaily = Math.max(...daily, 1);
 
   const runners = [
     { key: 'second', day: ranked[0] },
@@ -383,6 +391,101 @@ export default function PlatformView({
                   {t('sourceLine', { publisher: entry.source.publisher })}
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------- days, ranked */}
+      {/* Follows the format toggle above, so YouTube's Shorts get their own
+          order rather than long-form's. */}
+      <section className="py-14 px-4 bg-[#FDFCF9] border-b border-[#E5E2DC]">
+        <div className="container mx-auto">
+          <p className="font-mono text-[10px] font-semibold tracking-[1.4px] text-[#8C857D] uppercase mb-2">
+            {t(byWidth ? 'ranked.eyebrow' : 'ranked.eyebrowCalendar')}
+          </p>
+          <h2 className="font-ibm-plex text-[26px] sm:text-[30px] font-semibold tracking-[-0.6px] text-[#1A1A1A] mb-3">
+            {t(byWidth ? 'ranked.title' : 'ranked.titleCalendar', { platform: tc(`platforms.${platform}`) })}
+          </h2>
+          <p className="text-[14.5px] leading-[23px] text-[#555555] max-w-3xl mb-7">
+            {t(byWidth ? 'ranked.sub' : 'ranked.subCalendar', { publisher: entry.source.publisher })}
+          </p>
+
+          <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-start">
+            <ol className="flex-1 min-w-0 bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] overflow-hidden">
+              {ranking.map((d, i) => {
+                const best = d === bestDay;
+                const hours = daily[d];
+                return (
+                  <li
+                    key={d}
+                    className={`flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-3 border-b border-[#E5E2DC] last:border-b-0 ${
+                      best ? 'bg-[#FFF1E8]' : ''
+                    }`}
+                  >
+                    {byWidth && (
+                      <span
+                        className={`font-mono text-[10.5px] font-semibold tracking-[0.6px] w-5 shrink-0 ${
+                          best ? 'text-[#FF6D1F]' : 'text-[#8C857D]'
+                        }`}
+                      >
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                    )}
+                    <span
+                      className={`font-ibm-plex text-[16px] font-semibold flex-1 sm:flex-none sm:w-[120px] ${
+                        hours ? 'text-[#1A1A1A]' : 'text-[#8C857D]'
+                      }`}
+                    >
+                      {weekdays[d]}
+                    </span>
+                    <span
+                      className={`sm:order-last font-mono text-[10px] font-semibold tracking-[0.8px] uppercase whitespace-nowrap sm:w-[88px] sm:text-right ${
+                        best ? 'text-[#FF6D1F]' : 'text-[#8C857D]'
+                      }`}
+                    >
+                      {best ? t('bestDayTag') : hours ? t('hoursTag', { count: hours }) : '—'}
+                    </span>
+                    <span
+                      className={`basis-full sm:basis-auto flex items-center gap-3 sm:flex-1 min-w-0 sm:pl-0 ${byWidth ? 'pl-9' : ''}`}
+                    >
+                      <span className="w-[90px] sm:w-[180px] h-2 rounded-sm bg-[#F0EDE6] shrink-0 overflow-hidden" aria-hidden>
+                        {hours > 0 && (
+                          <span
+                            className={`block h-full rounded-sm ${best ? 'bg-[#FF6D1F]' : 'bg-[#FFB98F]'}`}
+                            style={{ width: `${(hours / maxDaily) * 100}%` }}
+                          />
+                        )}
+                      </span>
+                      <span className={`text-[13.5px] min-w-0 ${hours ? 'text-[#1A1A1A]' : 'text-[#8C857D]'}`}>
+                        {hours ? formatDayWindows(windows, d, locale) : t('ranked.noWindow')}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="w-full lg:w-[360px] shrink-0 bg-[#FDFCF9] border border-[#D8D3C9] rounded px-5 py-5 flex flex-col gap-2.5">
+              <p className="font-mono text-[9.5px] font-semibold tracking-[1.2px] text-[#8C857D] uppercase">
+                {t('ranked.sourceLabel')}
+              </p>
+              <p className="font-ibm-plex text-[20px] font-semibold text-[#1A1A1A]">
+                {entry.source.publisher}
+              </p>
+              <p className="text-[14px] text-[#555555]">&ldquo;{entry.source.title}&rdquo;</p>
+              <p className="text-[13px] leading-[20px] text-[#555555]">{entry.source.dataset}.</p>
+              <p className="font-mono text-[9px] font-semibold tracking-[1px] text-[#8C857D] uppercase">
+                {t('ranked.published', { date: entry.source.published })}
+              </p>
+              <a
+                href={entry.source.url}
+                target="_blank"
+                rel="noopener nofollow"
+                className="text-[13.5px] font-semibold text-[#1A1A1A] underline decoration-[#D8D3C9] underline-offset-2 hover:decoration-[#FF6D1F]"
+              >
+                {t('ranked.readStudy')} ↗
+              </a>
             </div>
           </div>
         </div>
