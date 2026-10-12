@@ -147,6 +147,27 @@ class TestChatGptFileUrlGuard:
         # A subdomain of an allowed host is still that host's.
         assert server._is_chatgpt_file_url("https://cdn.oaiusercontent.com/file-y")
 
+    def test_accepts_openai_azure_blob_hosts(self):
+        # Two storage accounts ChatGPT's file links come from.
+        for host in ("oaisdmntprdenmarkeast", "oaisdmntprnznorth"):
+            assert server._is_chatgpt_file_url(
+                f"https://{host}.blob.core.windows.net/files/file_1?se=2026&sig=x"
+            )
+
+    def test_rejects_other_azure_blob_accounts(self):
+        # Anyone can create a storage account; only OpenAI's prefix is trusted.
+        assert not server._is_chatgpt_file_url("https://evil.blob.core.windows.net/x")
+        assert not server._is_chatgpt_file_url("https://blob.core.windows.net/x")
+        assert not server._is_chatgpt_file_url(
+            "https://oaisdmntprd.blob.core.windows.net.evil.com/x"
+        )
+        assert not server._is_chatgpt_file_url(
+            "https://x.oaisdmntprd.blob.core.windows.net/x"
+        )
+        assert not server._is_chatgpt_file_url(
+            "http://oaisdmntprdenmarkeast.blob.core.windows.net/x"
+        )
+
     def test_rejects_the_mobile_placeholder(self):
         """The bug this tool has to fail clearly on rather than obscurely.
 

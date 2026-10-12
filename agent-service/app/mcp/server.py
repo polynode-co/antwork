@@ -4853,6 +4853,13 @@ async def attach_media(
 # was told to pass. `upload_media` is deliberately open (its whole purpose is a
 # user-supplied public URL); this one has exactly one legitimate source.
 _CHATGPT_FILE_HOSTS = ("files.oaiusercontent.com", "oaiusercontent.com")
+# ChatGPT also serves attachments (`sediment://` file ids) from OpenAI's own
+# Azure storage accounts, e.g. `oaisdmntprdenmarkeast.blob.core.windows.net`.
+# On 2026-10-12 prd logs showed refusals for these, all of them real
+# attachments from desktop ChatGPT. Matched by account-name prefix, never by
+# `blob.core.windows.net` alone: anyone can create a storage account there, so
+# the bare suffix would reopen the fetch-any-URL gadget the allowlist exists to close.
+_CHATGPT_BLOB_HOST = re.compile(r"oaisdmntpr[a-z0-9]*\.blob\.core\.windows\.net")
 
 
 def _with_https(value: str | None) -> str | None:
@@ -4913,6 +4920,8 @@ def _is_chatgpt_file_url(url: str) -> bool:
     if parsed.scheme != "https" or not parsed.hostname:
         return False
     host = parsed.hostname.lower()
+    if _CHATGPT_BLOB_HOST.fullmatch(host):
+        return True
     return any(host == h or host.endswith("." + h) for h in _CHATGPT_FILE_HOSTS)
 
 
