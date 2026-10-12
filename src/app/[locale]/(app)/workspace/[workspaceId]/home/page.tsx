@@ -166,13 +166,13 @@ function NeedsPanel({ needs, base, hasAccounts }: { needs: Need[]; base: string;
       </div>
 
       {needs.length === 0 ? (
-        <div className="flex items-center gap-4 px-[18px] py-5">
-          {/* With no accounts no rule can fire, so an empty list is not "all
-              clear": the old line claimed every account could publish and
-              something was queued, both false on a new workspace. */}
-          <Anty pose={hasAccounts ? 'cheer' : 'hello'} height={72} />
-          <p className="font-sans text-[14px] text-ink-soft">{t(hasAccounts ? 'allClear' : 'noAccounts')}</p>
-        </div>
+        // With no accounts no rule can fire, so an empty list is not "all
+        // clear": the old line claimed every account could publish and
+        // something was queued, both false on a new workspace. Plain text like
+        // Up next: Anty already greets at the top of the page.
+        <p className="px-[18px] py-6 font-sans text-[13px] text-ink-muted">
+          {t(hasAccounts ? 'allClear' : 'noAccounts')}
+        </p>
       ) : (
         <ul>
           {needs.map((need, i) => {
