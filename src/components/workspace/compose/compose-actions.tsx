@@ -352,17 +352,13 @@ export function ComposeActions({
     })
   }, [selectedTiktokAccounts, tiktokCreatorInfo, tiktokInfoLoading, fetchTiktokCreatorInfo])
 
-  // Accounts that get the timeline/story publish-type picker.
-  //
-  // Instagram only. Facebook used to appear here too, but the Facebook
-  // publisher has no Stories implementation — both branches post to /feed
-  // (facebook/publisher.ts), so picking "Story" produced a normal feed post
-  // and said nothing. A control that silently does something else is worse
-  // than no control; publishing Facebook Stories needs the photo_stories /
-  // video_stories endpoints, which is its own piece of work.
+  // Accounts that get the timeline/story publish-type picker: Instagram, and
+  // Facebook Pages, whose stories go through the Page Stories API
+  // (facebook/story.ts).
   const selectedInstagramFacebookPostAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
-      return account.platform.toLowerCase() === 'instagram' && editPlatforms.includes(account.id)
+      const platform = account.platform.toLowerCase()
+      return (platform === 'instagram' || platform === 'facebook') && editPlatforms.includes(account.id)
     })
   }, [socialAccounts, editPlatforms])
 
@@ -1044,7 +1040,13 @@ export function ComposeActions({
                           header, so every Instagram account printed
                           "Platform options · Instagram" twice. A story has no
                           grid, so the toggle goes with the feed choice. */}
-                      {publishType === 'timeline' && (
+                      {platform === 'facebook' && publishType === 'story' && (
+                        <p className="font-sans text-[12px] leading-snug text-ink-soft">
+                          {t('facebookStoryNote')}
+                        </p>
+                      )}
+
+                      {platform === 'instagram' && publishType === 'timeline' && (
                         <PlatformOptionToggle
                           label={t('postToGrid')}
                           hint={t('tooltips.instagramPostToGrid')}

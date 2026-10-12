@@ -4363,6 +4363,7 @@
       "publishType": "Publish Type",
       "timeline": "Timeline",
       "story": "Story",
+      "facebookStoryNote": "A Facebook Story is one photo or one video of up to 60 seconds. Its text is not shown.",
       "boardNamePlaceholder": "Enter board name",
       "boardDescription": "Description",
       "boardDescriptionPlaceholder": "Enter board description (optional)",

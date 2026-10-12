@@ -69,6 +69,20 @@ _FIELDS: dict[str, list[dict[str, Any]]] = {
             "default": False,
         },
     ],
+    # Facebook Pages: a story is one photo or one video, published through the
+    # Page Stories API (src/lib/platforms/facebook/story.ts). Its text is not shown.
+    "facebook": [
+        {
+            "key": "publishType",
+            "label": "Publish as",
+            "type": "enum",
+            "options": [
+                {"value": "timeline", "label": "Feed post"},
+                {"value": "story", "label": "Story"},
+            ],
+            "default": "timeline",
+        },
+    ],
     "pinterest": [
         {
             "key": "pinTitle",

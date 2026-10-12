@@ -28,6 +28,7 @@ ACCOUNTS = {
     "acc-yt": {"id": "acc-yt", "workspaceId": WID, "platform": "youtube", "isActive": True},
     "acc-ig": {"id": "acc-ig", "workspaceId": WID, "platform": "instagram", "isActive": True},
     "acc-li": {"id": "acc-li", "workspaceId": WID, "platform": "linkedin", "isActive": True},
+    "acc-fb": {"id": "acc-fb", "workspaceId": WID, "platform": "facebook", "isActive": True},
     "acc-tt": {"id": "acc-tt", "workspaceId": WID, "platform": "tiktok", "isActive": True},
     "acc-yt-used": {
         "id": "acc-yt-used",
@@ -117,6 +118,11 @@ class TestCreatePost:
     def test_bad_enum_is_refused(self, drafts):
         result = _create(account_id="acc-ig", platform_options={"publishType": "reel"})
         assert "publishType must be one of" in result["error"]
+
+    def test_facebook_story_is_stored_where_the_publisher_reads_it(self, drafts):
+        result = _create(account_id="acc-fb", platform_options={"publishType": "story"})
+        assert result["success"] is True
+        assert drafts[0]["platform_metadata"] == {"acc-fb": {"publishType": "story"}}
 
     def test_title_over_limit_is_refused(self, drafts):
         result = _create(account_id="acc-yt", platform_options={"title": "x" * 101})

@@ -4381,6 +4381,7 @@
       "publishType": "Tipo de Publicación",
       "timeline": "Post",
       "story": "Historia",
+      "facebookStoryNote": "Una historia de Facebook es una foto o un vídeo de hasta 60 segundos. El texto no se muestra.",
       "boardNamePlaceholder": "Ingresa el nombre del tablero",
       "boardDescription": "Descripción",
       "boardDescriptionPlaceholder": "Ingresa la descripción del tablero (opcional)",
