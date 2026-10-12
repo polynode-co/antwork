@@ -21,6 +21,7 @@ import { shortsMaxDurationSeconds } from '../common/media-specs';
  */
 const DURATION_PROBE_MAX_BYTES = 100 * 1024 * 1024;
 import { PreflightRejectionError } from '../common/error-parser';
+import { truncateChars } from '../common/truncate';
 
 const adminDb = getAdminDb();
 
@@ -238,7 +239,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
 
   const normalizedTags =
     post.content?.hashtags
-      ?.map(tag => tag.replace(/^#/, '').trim().substring(0, 30))
+      ?.map(tag => truncateChars(tag.replace(/^#/, '').trim(), 30))
       .filter(Boolean) ?? [];
   if (isShort && !normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
     normalizedTags.push('Shorts');
@@ -267,8 +268,8 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   // Step 1: Initialize resumable upload
   const videoMetadata = {
     snippet: {
-      title: videoTitle.substring(0, 100), // YouTube title limit is 100 chars
-      description: videoDescription.substring(0, 5000), // YouTube description limit is 5000 chars
+      title: truncateChars(videoTitle, 100), // YouTube title limit is 100 chars
+      description: truncateChars(videoDescription, 5000), // YouTube description limit is 5000 chars
       tags: normalizedTags,
       categoryId,
     },

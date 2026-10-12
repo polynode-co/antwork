@@ -9,6 +9,7 @@ import { adaptImageForPlatform } from '../common/image-processor';
 import { attachedMediaTypes } from '@/lib/media/attached-media';
 import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
 import { toLittleText } from './little-text';
+import { truncateChars } from '../common/truncate';
 
 /**
  * Build LinkedIn mention annotations from userTags.
@@ -483,7 +484,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   // urn:li:document:* URNs. Handle that here and return early.
   if (documentAssets.length > 0) {
     const documentUrn = documentAssets[0];
-    const documentTitle = post.content.text?.substring(0, 50) || 'Post document';
+    const documentTitle = truncateChars(post.content.text ?? '', 50) || 'Post document';
     const restPostsBody = {
       author,
       commentary: post.content.text || '',
@@ -564,7 +565,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       status: 'READY',
       media: asset,
       title: {
-        text: post.content.text?.substring(0, 50) || 'Post video'
+        text: truncateChars(post.content.text ?? '', 50) || 'Post video'
       }
     }));
   } else if (imageAssets.length > 0) {
@@ -573,7 +574,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       status: 'READY',
       media: asset,
       title: {
-        text: post.content.text?.substring(0, 50) || 'Post image'
+        text: truncateChars(post.content.text ?? '', 50) || 'Post image'
       }
     }));
   } else {

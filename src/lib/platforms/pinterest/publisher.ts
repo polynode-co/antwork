@@ -10,6 +10,7 @@ import { PreflightRejectionError } from '../common/error-parser';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { pinLinkFor, pinLinkProblem, pinLinkProblemMessage } from './pin-link';
 import { getMediaAltTextsByUrl, altTextToSend } from '@/lib/media/media-alt-text';
+import { truncateChars } from '../common/truncate';
 
 const adminDb = getAdminDb();
 
@@ -410,7 +411,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   // Add title if provided (Pinterest API v5 supports title field)
   if (pinTitle && pinTitle.trim()) {
-    pinData.title = pinTitle.trim().substring(0, 100); // Pinterest title limit is 100 chars
+    pinData.title = truncateChars(pinTitle.trim(), 100); // Pinterest title limit is 100 chars
   }
 
   if (pinLink) {
