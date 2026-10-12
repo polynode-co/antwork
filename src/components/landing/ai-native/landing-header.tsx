@@ -98,7 +98,7 @@ export function LandingHeader() {
           <Link href="/" className="flex items-center gap-2 md:gap-2.5 shrink-0">
             <Image
               src="/logo.svg"
-              alt="Antwork"
+              alt=""
               width={27}
               height={27}
               priority

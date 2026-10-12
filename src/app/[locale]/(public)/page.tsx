@@ -5,7 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, personStructuredData, softwareApplicationStructuredData, webSiteStructuredData } from '@/lib/seo';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
-import { DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
+import { DEMO_VIDEO_POSTER, DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
 import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { LandingV4 } from '@/components/landing/v4/landing-v4';
@@ -50,6 +50,10 @@ export default async function LandingPage({
 
   return (
     <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+      {/* The demo video's poster is this page's LCP element on desktop, and
+          was fetched at default priority (Lighthouse lcp-discovery). React
+          hoists this into <head>. */}
+      <link rel="preload" as="image" href={DEMO_VIDEO_POSTER} fetchPriority="high" />
       <HashScroll />
       <LandingHeader />
       <main>

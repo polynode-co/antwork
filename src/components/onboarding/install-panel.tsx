@@ -252,7 +252,9 @@ export function InstallPanel({
               <span className="relative w-7 h-7 flex items-center justify-center shrink-0">
                 <Image
                   src={client.logo}
-                  alt={client.name}
+                  // Decorative: the name is printed right beside it, so a
+                  // screen reader would hear it twice (image-redundant-alt).
+                  alt=""
                   width={28}
                   height={28}
                   className={`object-contain ${client.invert ? 'brightness-0' : ''}`}

@@ -241,7 +241,7 @@ export function VideoShowcase({ embedded = false }: {
                 <span key={i} className="w-[9px] h-[9px] rounded-full bg-paper border border-[#D8D3C9]" />
               ))}
             </div>
-            <span className="flex-1 min-w-0 flex items-center gap-2 h-[26px] px-2.5 bg-paper border border-[#D8D3C9] rounded-[3px] font-mono text-[11px] text-ink-muted">
+            <span className="flex-1 min-w-0 flex items-center gap-2 h-[26px] px-2.5 bg-paper border border-[#D8D3C9] rounded-[3px] font-mono text-[11px] text-ink-soft">
               <Lock className="w-[10px] h-[10px] shrink-0 text-[#8C857D]" strokeWidth={2.5} aria-hidden />
               <span key={onEndCard ? 'end' : chapter} className="truncate animate-in fade-in duration-300">
                 {onEndCard || current < DEMO_CHAPTERS[0].start ? 'antwork.io' : DEMO_CHAPTERS[chapter].surface}
@@ -368,7 +368,7 @@ export function VideoShowcase({ embedded = false }: {
                 aria-valuetext={`${formatTime(current)} / ${formatTime(duration)}`}
                 onClick={seekFromPointer}
                 onKeyDown={seekFromKey}
-                className="flex items-center gap-[5px] cursor-pointer py-1 -my-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded-[3px]"
+                className="flex items-center gap-[5px] cursor-pointer py-[9px] -my-[9px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded-[3px]"
               >
                 {segments(duration).map((seg) => {
                   const fill = clamp((current - seg.start) / (seg.end - seg.start))
@@ -400,9 +400,9 @@ export function VideoShowcase({ embedded = false }: {
                     onClick={() => seekTo(c.start)}
                     style={{ flexGrow: (DEMO_CHAPTERS[i + 1]?.start ?? DEMO_END_CARD_AT) - c.start }}
                     className={cn(
-                      'basis-0 min-w-0 text-left font-mono text-[10px] tracking-[0.08em] uppercase truncate',
+                      'basis-0 min-w-0 min-h-[24px] text-left font-mono text-[10px] tracking-[0.08em] uppercase truncate',
                       'transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink',
-                      i === chapter && !onEndCard && current >= c.start ? 'font-semibold text-ink' : 'text-[#8C857D]',
+                      i === chapter && !onEndCard && current >= c.start ? 'font-semibold text-ink' : 'text-ink-soft',
                     )}
                   >
                     {String(i + 1).padStart(2, '0')} {t(`chapters.${c.key}`)}

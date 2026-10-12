@@ -58,12 +58,14 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             key={loc}
             type="button"
             onClick={() => switchLocale(loc)}
-            aria-label={config.label}
+            // Starts with the visible code, so speech users can say "click EN"
+            // (label-content-name-mismatch); the full name follows for screen readers.
+            aria-label={`${loc.toUpperCase()}, ${config.label}`}
             aria-pressed={isActive}
             className={cn(
               'px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors',
               i < locales.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
-              isActive ? 'bg-flame-tint text-ink' : 'bg-paper text-ink-muted hover:text-ink'
+              isActive ? 'bg-flame-tint text-ink' : 'bg-paper text-ink-soft hover:text-ink'
             )}
           >
             {loc.toUpperCase()}

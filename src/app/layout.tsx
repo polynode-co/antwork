@@ -35,7 +35,10 @@ export const metadata: Metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: capping zoom at 1 locks out people who need to enlarge
+  // text (Lighthouse a11y, meta-viewport). The shared Input and the compose
+  // editor are 16px on phones, so iOS does not auto-zoom them on focus, which
+  // is what a cap like this is usually there to stop.
 }
 
 /**
