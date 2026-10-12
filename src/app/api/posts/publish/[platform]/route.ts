@@ -39,7 +39,7 @@ const adminDb = getAdminDb();
  * know which attempt it is on, because giving up is a decision that belongs to
  * the last one and to nobody else.
  */
-const MAX_TASK_ATTEMPTS = 3;
+const MAX_TASK_ATTEMPTS = 5;
 
 /** Which attempt this dispatch is. 0 when absent (a direct call, or a test). */
 function taskRetryCount(request: NextRequest): number {
@@ -192,7 +192,7 @@ async function capturePublishFailure(
  * a post is in hand.
  *
  * The 401 and 404 returns used to emit nothing at all — no log line, no
- * Firestore write, no PostHog event — so a task could burn all three attempts
+ * Firestore write, no PostHog event — so a task could burn every attempt
  * and leave no trace anywhere. Dispatches did exactly that and were absent from every metric.
  * The outer catch reported an exception but no `publish_completed`, which
  * kept it out of the publish-failure metric for the same reason.
@@ -315,7 +315,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     if (!postSnap.exists) {
       // Usually a deleted post whose task outlived `cancelScheduledPost`
       // (src/lib/posts/delete-post.ts), which swallows NOT_FOUND. Benign, but
-      // it retries three times and there is nothing left to write the failure
+      // it retries until the attempts run out and there is nothing left to write the failure
       // on, so the log line is the only possible record.
       captureUnattributableFailure(platform, postId, 'post_not_found', {
         retryable: false,
@@ -703,7 +703,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // and it keys off giveUp rather than the status code: the final attempt
       // still answers 500 (the task really did fail) but nothing will try
       // again, so reporting it as retryable would be a lie. `attempt` makes a
-      // run of three visible as one post rather than three separate failures.
+      // run of attempts visible as one post rather than separate failures.
       await capturePublishFailure(
         post,
         platform,
