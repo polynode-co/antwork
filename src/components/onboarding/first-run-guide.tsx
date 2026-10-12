@@ -228,17 +228,11 @@ export function FirstRunBanner({ surface, className }: { surface: FirstRunSurfac
           </p>
         </div>
       </div>
-      {step === 'prompt' ? (
-        <StarterPrompt className="md:max-w-sm" />
-      ) : action ? (
-        <RaisedButton
-          variant="primary"
-          onClick={action.go}
-          className="hidden md:inline-flex shrink-0 self-start px-4 py-2 font-sans text-[13px] font-semibold md:self-auto"
-        >
-          {action.label}
-        </RaisedButton>
-      ) : null}
+      {/* No button on desktop: the sidebar's Get started card already carries
+          this step's button on every page, and a second orange one here made
+          two per screen (three with the page's own). Phones keep the inline
+          link above, because their sidebar is off-canvas. */}
+      {step === 'prompt' && <StarterPrompt className="md:max-w-sm" />}
     </div>
   )
 }

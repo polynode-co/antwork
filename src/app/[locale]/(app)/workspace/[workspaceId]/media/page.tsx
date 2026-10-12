@@ -460,15 +460,19 @@ export default function MediaPage() {
             </div>
           )}
 
-          <RaisedButton
-            variant="primary"
-            onClick={handleUploadClick}
-            disabled={uploading}
-            className="flex items-center gap-2 px-[17px] py-2.5 font-sans text-[13px] font-semibold"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            {uploading ? t('uploadingShort') : t('uploadMedia')}
-          </RaisedButton>
+          {/* An empty library has its own Upload in the empty state; two
+              orange buttons for the same action on one screen. */}
+          {hasAnyMedia && (
+            <RaisedButton
+              variant="primary"
+              onClick={handleUploadClick}
+              disabled={uploading}
+              className="flex items-center gap-2 px-[17px] py-2.5 font-sans text-[13px] font-semibold"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              {uploading ? t('uploadingShort') : t('uploadMedia')}
+            </RaisedButton>
+          )}
         </div>
       </header>
 
