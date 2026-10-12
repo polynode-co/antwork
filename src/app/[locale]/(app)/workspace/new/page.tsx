@@ -122,7 +122,7 @@ export default function NewWorkspacePage() {
         // workspace exists now, so the step can run.
         const setupClient = parseSetupClient(search.get(SETUP_PARAM))
         if (setupClient) {
-          window.location.assign(firstAccountPath(setupClient))
+          window.location.assign(firstAccountPath(setupClient, undefined, undefined, undefined, true))
           return
         }
         const connect = parseConnectIntent(search.get(CONNECT_PARAM))

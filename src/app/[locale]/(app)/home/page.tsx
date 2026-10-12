@@ -233,7 +233,7 @@ function HomeRedirectContent() {
         // above is settled, so AuthGuard does not bounce the step back here.
         const setupClient = parseSetupClient(searchParams.get(SETUP_PARAM));
         if (setupClient) {
-          router.replace(firstAccountPath(setupClient));
+          router.replace(firstAccountPath(setupClient, undefined, undefined, undefined, true));
           return;
         }
         // `?to=` lets a page outside the app link to a workspace page without

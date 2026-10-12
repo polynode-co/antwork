@@ -49,14 +49,29 @@ export function parseSetupClient(value: string | null | undefined): string | nul
 /** What the step says on arrival; only a cancelled checkout so far. */
 export type FirstAccountNotice = 'checkout_cancelled'
 
+/**
+ * Marks the step's arrival straight from the consent page's hand-off.
+ *
+ * The consent page decides "nothing to post to" when it loads, and the user
+ * can connect an account in another tab before clicking Allow. On 2026-10-12 a
+ * new user signed up on the consent page, connected Instagram in the tab the
+ * signup opened, came back and approved Claude, and was shown "connect your
+ * first account" with one already connected. Only this arrival skips ahead when
+ * an account exists: "Add another account" uses the same page on purpose.
+ */
+export const FROM_CONSENT_PARAM = 'from'
+
 export function firstAccountPath(
   client: string,
   connected?: string,
   notice?: FirstAccountNotice,
   /** An account picker to open on arrival (LinkedIn, Facebook, YouTube). */
-  picker?: { select: string; sessionId: string }
+  picker?: { select: string; sessionId: string },
+  /** Set by the hand-off from the consent page; see `FROM_CONSENT_PARAM`. */
+  fromConsent?: boolean
 ): string {
   const params = new URLSearchParams({ client })
+  if (fromConsent) params.set(FROM_CONSENT_PARAM, '1')
   if (connected) params.set('connected', connected)
   if (notice) params.set('notice', notice)
   if (picker) {

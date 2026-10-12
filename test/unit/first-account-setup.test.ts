@@ -2,6 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import {
   FIRST_ACCOUNT_SETUP_TTL_MS,
+  FROM_CONSENT_PARAM,
   clearFirstAccountSetup,
   connectedPlatformFromSuccess,
   firstAccountPath,
@@ -73,11 +74,40 @@ describe('first-account setup', () => {
     const home = read('src/app/[locale]/(app)/home/page.tsx')
     expect(home.indexOf('activate-free-plan')).toBeLessThan(home.indexOf('router.replace(firstAccountPath('))
     expect(home).toContain('carry.set(SETUP_PARAM')
-    expect(read('src/app/[locale]/(app)/workspace/new/page.tsx')).toContain('firstAccountPath(setupClient)')
+    expect(read('src/app/[locale]/(app)/workspace/new/page.tsx')).toContain('firstAccountPath(setupClient, undefined, undefined, undefined, true)')
     // The consent page opens the tab through /home, never the step itself.
     const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
     expect(consent).toContain('/home?${SETUP_PARAM}=')
     expect(consent).not.toContain('/setup/first-account')
+  })
+
+  it('marks the arrival from the consent hand-off, and only that one', () => {
+    expect(firstAccountPath('Claude', undefined, undefined, undefined, true)).toBe(
+      `/setup/first-account?client=Claude&${FROM_CONSENT_PARAM}=1`
+    )
+    expect(firstAccountPath('Claude')).not.toContain(`${FROM_CONSENT_PARAM}=`)
+    const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+    expect(read('src/app/[locale]/(app)/home/page.tsx')).toContain(
+      'firstAccountPath(setupClient, undefined, undefined, undefined, true)'
+    )
+    // "Add another account" reopens the list without the mark, so it is never skipped.
+    const step = read('src/app/[locale]/(app)/setup/first-account/page.tsx')
+    expect(step).toContain('onClick={() => router.replace(firstAccountPath(client))}')
+  })
+
+  it('skips to the connected screen when an account already exists on that arrival', () => {
+    // 2026-10-12: a user connected Instagram in another tab before finishing
+    // Claude's connect, and was still asked to connect a first account.
+    const step = readFileSync(join(process.cwd(), 'src/app/[locale]/(app)/setup/first-account/page.tsx'), 'utf8')
+    const guard = step.slice(step.indexOf('if (!fromConsent || connected || hasPicker'))
+    expect(guard.slice(0, 900)).toContain('isBillableAccount(d)')
+    expect(guard.slice(0, 900)).toContain('router.replace(firstAccountPath(client, platform))')
+  })
+
+  it('re-checks for accounts when the consent tab comes back into view', () => {
+    const consent = readFileSync(join(process.cwd(), 'src/app/[locale]/(public)/oauth/consent/page.tsx'), 'utf8')
+    expect(consent).toContain("window.addEventListener('focus', check)")
+    expect(consent).toContain("document.addEventListener('visibilitychange', onVisible)")
   })
 
   it('never opens the step tab on a touch device, and keeps One Tap off the consent page there', () => {

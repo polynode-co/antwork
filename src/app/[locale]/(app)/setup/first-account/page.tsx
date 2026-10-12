@@ -22,6 +22,7 @@ import { isBillableAccount } from '@/lib/socials/billable-account'
 import { markConnectStarted } from '@/lib/connections/pending-connect'
 import { parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
 import {
+  FROM_CONSENT_PARAM,
   SETUP_PARAM,
   clearFirstAccountSetup,
   firstAccountPath,
@@ -113,8 +114,33 @@ function FirstAccountStep() {
       ? { platform: selectParam, sessionId: sessionIdParam }
       : null
   const clientMeta = matchMcpClient(client)
+  const fromConsent = searchParams.get(FROM_CONSENT_PARAM) === '1'
+  const hasPicker = picker !== null
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
   const [copied, setCopied] = useState(false)
+
+  // Straight from the consent page with an account already connected (the
+  // consent page read "none" before the user connected one in another tab):
+  // nothing to ask, so show the connected screen for that account. Only this
+  // arrival: "Add another account" opens the same list on purpose.
+  useEffect(() => {
+    if (!fromConsent || connected || hasPicker || !user?.uid) return
+    let cancelled = false
+    void getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
+      .then((snap) => {
+        if (cancelled) return
+        const existing = snap.docs.map((d) => d.data()).find((d) => isBillableAccount(d))
+        const platform = parseConnectIntent(typeof existing?.platform === 'string' ? existing.platform : null)
+        if (platform) router.replace(firstAccountPath(client, platform))
+      })
+      .catch(() => {
+        // error-reporting: log-only — without the answer the list shows, which
+        // is the step as it was; the user can still connect or skip.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [fromConsent, connected, hasPicker, user?.uid, client, router])
 
   // Re-armed on every visit to the list, so a second "Add another account"
   // comes back here too. The connected screen is the end: it clears it.

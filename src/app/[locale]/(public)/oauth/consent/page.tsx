@@ -157,20 +157,36 @@ export default function OAuthConsentPage() {
    * See `first-account-setup.ts` for why the step is a tab.
    */
   const [hasAccounts, setHasAccounts] = useState<boolean | null>(null)
+  //
+  // Re-checked whenever this tab comes back into view. Signing up here opens
+  // the app in another tab, and a user who connects an account there and
+  // returns to click Allow must not be answered from the first read (see
+  // `FROM_CONSENT_PARAM`).
   useEffect(() => {
-    if (!user?.uid) return
+    const uid = user?.uid
+    if (!uid) return
     let cancelled = false
-    getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', user.uid)))
-      .then((snap) => {
-        if (!cancelled) setHasAccounts(snap.docs.some((d) => isBillableAccount(d.data())))
-      })
-      .catch(() => {
-        // error-reporting: log-only — unknown reads as "has accounts", which
-        // only means the step is not offered; Allow works the same.
-        if (!cancelled) setHasAccounts(true)
-      })
+    const check = () => {
+      getDocs(query(collection(db, 'social_accounts'), where('ownerId', '==', uid)))
+        .then((snap) => {
+          if (!cancelled) setHasAccounts(snap.docs.some((d) => isBillableAccount(d.data())))
+        })
+        .catch(() => {
+          // error-reporting: log-only — unknown reads as "has accounts", which
+          // only means the step is not offered; Allow works the same.
+          if (!cancelled) setHasAccounts(true)
+        })
+    }
+    check()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check()
+    }
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [user?.uid])
   const needsFirstAccount = hasAccounts === false
