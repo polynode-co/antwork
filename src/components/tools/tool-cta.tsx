@@ -14,6 +14,7 @@ const TOOL_PATHS: Array<[string, ToolName]> = [
   ['/best-time-to-post', 'best-time-to-post'],
   ['/linkedin-text-formatter', 'linkedin-text-formatter'],
   ['/post-ideas', 'post-ideas'],
+  ['/instagram-grid-planner', 'instagram-grid-planner'],
 ];
 
 /**

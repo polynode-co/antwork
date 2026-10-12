@@ -13,6 +13,7 @@ export type ToolName =
   | 'best-time-to-post'
   | 'linkedin-text-formatter'
   | 'post-ideas'
+  | 'instagram-grid-planner'
 
 /** Extra context for an event. `action` is reserved — see `trackToolEvent`. */
 type ToolEventDetails = Record<string, string | number | boolean | undefined>

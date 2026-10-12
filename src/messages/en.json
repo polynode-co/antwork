@@ -7844,6 +7844,124 @@
         }
       }
     },
+    "instagramGridPlanner": {
+      "title": "Instagram Grid Planner",
+      "description": "Drag your next posts into order and preview your profile grid in 3:4, then split one image into 3 or 9 tiles.",
+      "meta": {
+        "title": "Instagram Grid Planner & Grid Maker: Free Feed Preview | Antwork",
+        "description": "Free Instagram grid maker and planner. Drag posts into order, preview your profile grid on a phone in 3:4, and split one image into 3 or 9 tiles. Nothing is uploaded."
+      },
+      "hero": {
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Plan your Instagram grid before you post.",
+        "description": "Drop in your next posts, drag them into order and see how your profile grid will look on a phone. Split one image into a row or a 3 x 3 grid. Your images never leave this tab.",
+        "stats": {
+          "gridKey": "Grid",
+          "gridValue": "3 columns, 3:4",
+          "signupKey": "Signup",
+          "signupValue": "None",
+          "uploadsKey": "Uploads",
+          "uploadsValue": "None"
+        }
+      },
+      "component": {
+        "list": {
+          "title": "{count, plural, =0 {Your posts} other {Your posts · #}}",
+          "clear": "Clear all",
+          "orderLabel": "Order · newest first",
+          "hint": "Drag, or use the arrows",
+          "newest": "Top-left, post it last",
+          "postNumber": "Post {n} of {total}",
+          "moveUp": "Move {name} earlier in the grid",
+          "moveDown": "Move {name} later in the grid",
+          "remove": "Remove {name}"
+        },
+        "drop": {
+          "title": "Drop images here, paste, or choose files",
+          "titleTouch": "Choose images or paste",
+          "note": "JPG, PNG, WebP. Nothing is uploaded: the images stay in this tab."
+        },
+        "split": {
+          "title": "Split one image",
+          "countLabel": "Number of tiles",
+          "row": "3 tiles · row",
+          "grid": "9 tiles · grid",
+          "note": "Cuts one picture into {aspect} tiles that line up across your grid. Tiles are numbered in the order to post them: 1 goes first.",
+          "choose": "Choose an image to split",
+          "chooseAnother": "Choose another image",
+          "download": "{count, plural, one {Download # tile} other {Download # tiles}}",
+          "addToGrid": "Add the tiles to the grid",
+          "working": "Cutting tiles…",
+          "failed": "That image could not be read. Try a JPG or PNG.",
+          "previewLabel": "Split tiles, numbered in posting order",
+          "tileAlt": "Tile {n}"
+        },
+        "preview": {
+          "label": "Profile preview",
+          "aspectLabel": "Tile shape",
+          "viewLabel": "Preview mode",
+          "phone": "Phone",
+          "grid": "Grid",
+          "gridLabel": "Profile grid preview",
+          "handle": "your_brand",
+          "displayName": "Your Brand",
+          "posts": "{count, plural, one {# post} other {# posts}}",
+          "bio": "Your bio goes here.",
+          "noteEmpty": "Add images to fill the grid. New posts land top-left and push the rest along, so the first image in your list is the one you post last.",
+          "noteFilled": "Tile 1 is your newest post, top-left. Post from the bottom of the list up.",
+          "source": "Grid shape: Instagram moved the profile grid from squares to 3:4 tiles in early 2025, announced by Adam Mosseri (<kapwing>Kapwing</kapwing>). <buffer>Buffer</buffer> describes 4:5 previews for photos, so compare with your own profile."
+        },
+        "announce": {
+          "added": "{count, plural, one {# image added} other {# images added}}",
+          "moved": "{name} moved to position {position}",
+          "removed": "{name} removed",
+          "cleared": "Grid cleared"
+        },
+        "resultCta": {
+          "title": "Grid planned. Schedule it in this order from Claude.",
+          "prompt": "{count, plural, one {I'm attaching # image. Schedule it as an Instagram post for Monday at 9:00.} other {I'm attaching # images. Schedule them as Instagram posts, one a day from Monday at 9:00, in this order:}}",
+          "button": "Start free and schedule them"
+        }
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Questions about planning an Instagram grid.",
+        "items": [
+          {
+            "question": "What size should posts be for the Instagram grid?",
+            "answer": "The profile grid shows each post as a 3:4 portrait tile, cropped from the center. A 3:4 image, such as 1,080 x 1,440 pixels, fills a tile without losing anything. Square and 4:5 posts are trimmed to fit."
+          },
+          {
+            "question": "Why does my newest post show top-left?",
+            "answer": "Instagram puts the newest post first, in the top-left corner, and moves every older post one place along. That is why the planner treats the first image in your list as the one you publish last."
+          },
+          {
+            "question": "Are my images uploaded anywhere?",
+            "answer": "No. The planner reads your images inside your browser and never sends them to Antwork or anyone else. Close the tab and they are gone."
+          },
+          {
+            "question": "How do I split one image across my grid?",
+            "answer": "Choose 3 tiles for a row or 9 for a full grid, pick the image and download the tiles. They are numbered in posting order: post tile 1 first, and the last tile you post becomes the top-left one."
+          },
+          {
+            "question": "Why are there 3:4, 4:5 and 1:1 options?",
+            "answer": "Instagram moved the grid from squares to 3:4 tiles in early 2025. Some guides describe 4:5 previews instead, and older screenshots show squares, so you can check your plan against each one."
+          },
+          {
+            "question": "Can Antwork post them in this order?",
+            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Two accounts are free, no card."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Plan it here. Post it from your AI.",
+          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Two accounts free, no card.",
+          "ctaText": "Start free"
+        }
+      }
+    },
     "postIdeas": {
       "title": "Social Media Post Ideas",
       "description": "Post ideas for LinkedIn, Instagram, X, TikTok, Facebook and Threads, sorted by goal, each with an example and a prompt for your AI.",

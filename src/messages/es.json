@@ -7844,6 +7844,124 @@
         }
       }
     },
+    "instagramGridPlanner": {
+      "title": "Planificador de feed de Instagram",
+      "description": "Ordena tus próximas publicaciones, previsualiza tu cuadrícula de perfil en 3:4 y divide una imagen en 3 o 9 partes.",
+      "meta": {
+        "title": "Planificador de feed de Instagram gratis: vista previa del grid | Antwork",
+        "description": "Planificador de feed de Instagram gratis. Ordena tus publicaciones arrastrando, previsualiza tu grid en un móvil en 3:4 y divide una imagen en 3 o 9 partes. No se sube nada."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Planifica tu feed de Instagram antes de publicar.",
+        "description": "Añade tus próximas publicaciones, ordénalas arrastrando y mira cómo quedará tu cuadrícula de perfil en un móvil. Divide una imagen en una fila o en una cuadrícula de 3 x 3. Tus imágenes nunca salen de esta pestaña.",
+        "stats": {
+          "gridKey": "Cuadrícula",
+          "gridValue": "3 columnas, 3:4",
+          "signupKey": "Registro",
+          "signupValue": "Ninguno",
+          "uploadsKey": "Subidas",
+          "uploadsValue": "Ninguna"
+        }
+      },
+      "component": {
+        "list": {
+          "title": "{count, plural, =0 {Tus publicaciones} other {Tus publicaciones · #}}",
+          "clear": "Vaciar",
+          "orderLabel": "Orden · la más reciente primero",
+          "hint": "Arrastra o usa las flechas",
+          "newest": "Arriba a la izquierda, la última",
+          "postNumber": "Publicación {n} de {total}",
+          "moveUp": "Mover {name} antes en la cuadrícula",
+          "moveDown": "Mover {name} después en la cuadrícula",
+          "remove": "Quitar {name}"
+        },
+        "drop": {
+          "title": "Suelta imágenes aquí, pégalas o elige archivos",
+          "titleTouch": "Elige imágenes o pégalas",
+          "note": "JPG, PNG, WebP. No se sube nada: las imágenes se quedan en esta pestaña."
+        },
+        "split": {
+          "title": "Dividir una imagen",
+          "countLabel": "Número de partes",
+          "row": "3 partes · fila",
+          "grid": "9 partes · cuadrícula",
+          "note": "Corta una imagen en partes {aspect} que encajan en tu cuadrícula. Van numeradas en el orden de publicación: la 1 va primero.",
+          "choose": "Elige una imagen para dividir",
+          "chooseAnother": "Elegir otra imagen",
+          "download": "{count, plural, one {Descargar # parte} other {Descargar # partes}}",
+          "addToGrid": "Añadir las partes a la cuadrícula",
+          "working": "Cortando…",
+          "failed": "No se ha podido leer esa imagen. Prueba con un JPG o PNG.",
+          "previewLabel": "Partes de la imagen, numeradas en orden de publicación",
+          "tileAlt": "Parte {n}"
+        },
+        "preview": {
+          "label": "Vista previa del perfil",
+          "aspectLabel": "Forma de la miniatura",
+          "viewLabel": "Modo de vista previa",
+          "phone": "Móvil",
+          "grid": "Cuadrícula",
+          "gridLabel": "Vista previa de la cuadrícula del perfil",
+          "handle": "tu_marca",
+          "displayName": "Tu Marca",
+          "posts": "{count, plural, one {# publicación} other {# publicaciones}}",
+          "bio": "Aquí va tu biografía.",
+          "noteEmpty": "Añade imágenes para llenar la cuadrícula. Las publicaciones nuevas aparecen arriba a la izquierda y desplazan el resto, así que la primera imagen de tu lista es la que publicas la última.",
+          "noteFilled": "La 1 es tu publicación más reciente, arriba a la izquierda. Publica desde el final de la lista hacia arriba.",
+          "source": "Forma de la cuadrícula: Instagram pasó de miniaturas cuadradas a 3:4 a principios de 2025, según anunció Adam Mosseri (<kapwing>Kapwing</kapwing>). <buffer>Buffer</buffer> describe vistas previas 4:5 para fotos, así que compáralo con tu propio perfil."
+        },
+        "announce": {
+          "added": "{count, plural, one {# imagen añadida} other {# imágenes añadidas}}",
+          "moved": "{name} movida a la posición {position}",
+          "removed": "{name} quitada",
+          "cleared": "Cuadrícula vaciada"
+        },
+        "resultCta": {
+          "title": "Feed planificado. Prográmalo en este orden desde Claude.",
+          "prompt": "{count, plural, one {Te adjunto # imagen. Prográmala como publicación de Instagram para el lunes a las 9:00.} other {Te adjunto # imágenes. Prográmalas como publicaciones de Instagram, una al día desde el lunes a las 9:00, en este orden:}}",
+          "button": "Empieza gratis y prográmalas"
+        }
+      },
+      "faq": {
+        "eyebrow": "Preguntas frecuentes",
+        "title": "Preguntas sobre cómo planificar el feed de Instagram.",
+        "items": [
+          {
+            "question": "¿Qué tamaño deben tener las publicaciones para la cuadrícula de Instagram?",
+            "answer": "La cuadrícula del perfil muestra cada publicación como una miniatura vertical 3:4, recortada desde el centro. Una imagen 3:4, por ejemplo de 1.080 x 1.440 píxeles, llena la miniatura sin perder nada. Las publicaciones cuadradas y 4:5 se recortan para encajar."
+          },
+          {
+            "question": "¿Por qué mi publicación más reciente aparece arriba a la izquierda?",
+            "answer": "Instagram pone la publicación más reciente primero, en la esquina superior izquierda, y desplaza todas las anteriores un hueco. Por eso el planificador trata la primera imagen de tu lista como la que publicas la última."
+          },
+          {
+            "question": "¿Se suben mis imágenes a algún sitio?",
+            "answer": "No. El planificador lee tus imágenes dentro de tu navegador y nunca las envía a Antwork ni a nadie. Cierra la pestaña y desaparecen."
+          },
+          {
+            "question": "¿Cómo divido una imagen en mi cuadrícula?",
+            "answer": "Elige 3 partes para una fila o 9 para una cuadrícula completa, selecciona la imagen y descarga las partes. Van numeradas en orden de publicación: publica primero la 1, y la última que publiques quedará arriba a la izquierda."
+          },
+          {
+            "question": "¿Por qué hay opciones 3:4, 4:5 y 1:1?",
+            "answer": "Instagram pasó la cuadrícula de cuadrados a miniaturas 3:4 a principios de 2025. Algunas guías hablan de vistas previas 4:5, y las capturas antiguas muestran cuadrados, así que puedes comprobar tu plan con cada una."
+          },
+          {
+            "question": "¿Puede Antwork publicarlas en este orden?",
+            "answer": "Sí. Conecta Instagram y tu asistente de IA, Claude, ChatGPT u otro, y pídele que programe las publicaciones en el orden que has planificado. Dos cuentas gratis, sin tarjeta."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Planifícalo aquí. Publícalo desde tu IA.",
+          "description": "Antwork programa y publica en Instagram desde Claude, ChatGPT y otros asistentes de IA, en el orden que has planificado. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empieza gratis"
+        }
+      }
+    },
     "postIdeas": {
       "title": "Ideas para posts en redes sociales",
       "description": "Ideas de posts para LinkedIn, Instagram, X, TikTok, Facebook y Threads, ordenadas por objetivo, cada una con un ejemplo y un prompt para tu IA.",

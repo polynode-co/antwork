@@ -3,7 +3,7 @@
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Lightbulb } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
 interface Tool {
@@ -41,6 +41,11 @@ const toolConfigs: ToolConfig[] = [
     icon: Lightbulb,
   },
   {
+    slug: 'instagram-grid-planner',
+    translationKey: 'instagramGridPlanner',
+    icon: Grid3x3,
+  },
+  {
     slug: 'engagement-calculator',
     translationKey: 'engagementCalculator',
     icon: Calculator,
@@ -71,6 +76,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   const tImage = useTranslations('tools.imageSizeGuide');
   const tLinkedin = useTranslations('tools.linkedinFormatter');
   const tIdeas = useTranslations('tools.postIdeas');
+  const tGrid = useTranslations('tools.instagramGridPlanner');
 
   const getToolTranslations = (translationKey: string) => {
     const translations: Record<string, typeof tEngagement> = {
@@ -81,6 +87,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
       imageSizeGuide: tImage,
       linkedinFormatter: tLinkedin,
       postIdeas: tIdeas,
+      instagramGridPlanner: tGrid,
     };
     return translations[translationKey];
   };
