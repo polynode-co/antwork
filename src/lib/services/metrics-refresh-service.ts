@@ -4,7 +4,7 @@ import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/l
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
-import { REFRESH_TIERS } from '@/lib/metrics/refresh-cadence';
+import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, UNMEASURED_RETRY_PLATFORMS } from '@/lib/metrics/refresh-cadence';
 import { log } from '@/lib/log';
 import {
   CUMULATIVE_METRIC_FIELDS,
@@ -29,6 +29,8 @@ interface MetricsRefreshResult {
   failed: number;
   skipped: number;
   truncated: boolean;
+  /** Posts past the window kept because a field has never been measured. */
+  unmeasuredTail: number;
   errors: Array<{ postId: string; platform: string; error: string }>;
   /**
    * Why posts were skipped, by reason. A post whose account went inactive is
@@ -94,6 +96,8 @@ export interface GuardContext {
   variant?: CapabilityVariant;
   /** `basis` stored alongside the previous metrics, when there was one. */
   previousBasis?: Partial<Record<CumulativeMetricField, ReachBasis>>;
+  /** `degradedFields` stored on the previous read: fields it could not measure. */
+  previousDegraded?: readonly CumulativeMetricField[] | null;
 }
 
 /**
@@ -220,6 +224,22 @@ export function applyMonotonicGuard(
     const prevBasis = ctx.previousBasis?.[field];
     const nextBasis = fetched.basis?.[field];
     if (prevBasis && nextBasis && prevBasis !== nextBasis) {
+      rebasedFields.push(field);
+      metrics[field] = raw;
+      continue;
+    }
+
+    // The first real reading of a field that has never been measured. Instagram
+    // and Threads withhold views, reach, saves and shares from a token without
+    // the insights permission, so until then the stored value is the placeholder
+    // 0 written above, not a measurement. When the permission lands, the first
+    // read returns the post's whole lifetime, and diffing that against the
+    // placeholder books every view the post ever had on that day. That
+    // is the same 0→N spike `rebasedFields` exists to stop, so it is treated
+    // the same way: take the value, and tell the rollup to skip one day's delta.
+    // A field once read as a real 0 and then degraded loses at most that one
+    // day's delta here, which is the cheaper error.
+    if (ctx.previousDegraded?.includes(field) && (prev ?? 0) === 0 && raw > 0) {
       rebasedFields.push(field);
       metrics[field] = raw;
       continue;
@@ -444,6 +464,7 @@ async function refreshOnePost(
           platform,
           variant: capabilityVariantFor(platform, boundAccount, metrics),
           previousBasis: (stored as { basis?: GuardContext['previousBasis'] } | undefined)?.basis,
+          previousDegraded: (stored as { degradedFields?: CumulativeMetricField[] | null } | undefined)?.degradedFields,
         },
       );
 
@@ -607,6 +628,14 @@ function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFire
  * delta covers so the rollup can emit nulls between observations rather than a
  * stacked spike. Do that first, or not at all.
  *
+ * The one narrow exception, added 2026-10-12, is not a long tail: posts up to
+ * UNMEASURED_MAX_AGE_DAYS old on Instagram or Threads that hold a field the
+ * platform has NEVER let us measure (the token lacks Meta's insights
+ * permission). It reads nothing the rollup diffs until the first real value
+ * arrives, and that value is flagged rebased by `applyMonotonicGuard`, so it
+ * contributes no stacked spike. A post leaves the set as soon as it is
+ * measured. See `hasUnmeasuredField`.
+ *
  * On the ASC ordering below: the query orders `publishedAt` ASC under
  * `MAX_POSTS_PER_RUN`, so if that cap ever binds the posts dropped are the
  * NEWEST — the only ones still moving. That is a second reason not to widen the
@@ -623,6 +652,7 @@ export async function fetchAllPostMetrics(
     failed: 0,
     skipped: 0,
     truncated: false,
+    unmeasuredTail: 0,
     errors: [],
     skipReasons: {},
     unreadable: {},
@@ -663,8 +693,28 @@ export async function fetchAllPostMetrics(
   const postsSnapshot = await query.limit(MAX_POSTS_PER_RUN).get();
 
   const posts = postsSnapshot.docs.map(hydratePost);
-  result.total = posts.length;
   result.truncated = posts.length >= MAX_POSTS_PER_RUN;
+
+  // Past the window, only posts with a field their platform has never let us
+  // measure (see UNMEASURED_MAX_AGE_DAYS). The regular 6-hourly run only: an
+  // operator sweep with its own band does not need this. Same index as above,
+  // filtered in memory because "has a never-measured field" is not queryable.
+  if (minAgeDays === 0 && maxAgeDays < UNMEASURED_MAX_AGE_DAYS) {
+    const tailCutoff = new Date();
+    tailCutoff.setDate(tailCutoff.getDate() - UNMEASURED_MAX_AGE_DAYS);
+    const tail = await adminDb
+      .collectionGroup('posts')
+      .where('status', '==', 'published')
+      .where('publishedAt', '>=', tailCutoff)
+      .where('publishedAt', '<', cutoffDate)
+      .orderBy('publishedAt', 'asc')
+      .limit(MAX_POSTS_PER_RUN)
+      .get();
+    const unmeasured = tail.docs.map(hydratePost).filter(hasUnmeasuredField);
+    result.unmeasuredTail = unmeasured.length;
+    posts.push(...unmeasured);
+  }
+  result.total = posts.length;
   if (result.truncated) {
     log.warn('post cap hit; older posts not refreshed this tick', {
       job: 'metrics_refresh',
@@ -734,6 +784,23 @@ export async function fetchAllPostMetrics(
   });
 
   return result;
+}
+
+/**
+ * Whether the post's bound platform has a field it has never measured: marked
+ * degraded on the last read and still holding the placeholder 0. A field carried
+ * forward from a real earlier reading is degraded too but holds that reading, so
+ * it does not count, and neither does any platform outside
+ * UNMEASURED_RETRY_PLATFORMS.
+ */
+export function hasUnmeasuredField(post: Pick<ScheduledPost, 'platform' | 'platformMetrics'>): boolean {
+  const platform = post.platform;
+  if (!platform || !UNMEASURED_RETRY_PLATFORMS.includes(platform)) return false;
+  const stored = post.platformMetrics?.[platform as MetricsPlatformKey] as
+    | { metrics?: Partial<Record<CumulativeMetricField, number>>; degradedFields?: CumulativeMetricField[] | null }
+    | undefined;
+  if (!stored?.degradedFields?.length) return false;
+  return stored.degradedFields.some((f) => (stored.metrics?.[f] ?? 0) === 0);
 }
 
 /** Pull the platform-side postId out of a platformStatus entry. */

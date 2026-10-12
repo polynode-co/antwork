@@ -27,6 +27,8 @@ export async function GET(request: NextRequest) {
     // bound is here for a deliberate one-off operator sweep; there is no
     // recurring long-tail schedule, and `fetchAllPostMetrics` explains at
     // length why adding one would make the daily series worse, not richer.
+    // (The 0-30 run also keeps never-measured Instagram/Threads posts up to 90
+    // days old; that is inside `fetchAllPostMetrics`, not a second schedule.)
     const minAgeDays = parseInt(searchParams.get('minAgeDays') || '0', 10);
     const band = Number.isFinite(minAgeDays) && minAgeDays > 0 ? minAgeDays : 0;
 
@@ -83,6 +85,9 @@ export async function GET(request: NextRequest) {
       band: band > 0 ? `${band}-${maxAgeDays}d` : `0-${maxAgeDays}d`,
       matched: result.total,
       not_due: result.notDue,
+      // Of `matched`, posts older than the window kept only because a field
+      // was never measured (UNMEASURED_MAX_AGE_DAYS).
+      unmeasured_tail: result.unmeasuredTail,
       attempted,
       updated: result.updated,
       failed: result.failed,

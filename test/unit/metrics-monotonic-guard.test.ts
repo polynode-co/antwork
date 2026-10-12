@@ -10,7 +10,7 @@
  *
  * These tests pin the invariant that prevents it.
  */
-import { applyMonotonicGuard, isRefreshDue } from '@/lib/services/metrics-refresh-service';
+import { applyMonotonicGuard, hasUnmeasuredField, isRefreshDue } from '@/lib/services/metrics-refresh-service';
 import type { PostMetrics } from '@/types/database';
 
 const stored = (over: Partial<PostMetrics> = {}): PostMetrics => ({
@@ -234,5 +234,85 @@ describe('rebasing a metric that changed meaning', () => {
     );
     expect(metrics.impressions).toBe(2400);
     expect(degradedFields).toContain('impressions');
+  });
+});
+
+/**
+ * Instagram and Threads withhold views, reach, saves and shares from a token
+ * without the insights permission, so those fields sit at a placeholder 0
+ * marked degraded. The first real read once it is granted is the post's whole
+ * lifetime and must not be booked as one day of engagement.
+ */
+describe('first measurement of a never-measured field', () => {
+  const placeholder = stored({ impressions: 0, shares: 0 });
+
+  it('rebases a field whose only previous value was the degraded placeholder', () => {
+    const { metrics, rebasedFields, degradedFields } = applyMonotonicGuard(
+      { likes: 3, comments: 0, shares: 2, impressions: 512, clicks: 10 },
+      placeholder,
+      { previousDegraded: ['impressions', 'shares'] },
+    );
+    expect(metrics.impressions).toBe(512);
+    expect(metrics.shares).toBe(2);
+    expect(rebasedFields).toEqual(expect.arrayContaining(['impressions', 'shares']));
+    expect(degradedFields).toEqual([]);
+  });
+
+  it('does not rebase a field that was not degraded before', () => {
+    const { rebasedFields } = applyMonotonicGuard(
+      { likes: 3, comments: 0, shares: 0, impressions: 512, clicks: 10 },
+      placeholder,
+      { previousDegraded: ['shares'] },
+    );
+    expect(rebasedFields).toEqual([]);
+  });
+
+  it('does not rebase a degraded field that was carrying a real reading', () => {
+    const { metrics, rebasedFields } = applyMonotonicGuard(
+      { likes: 3, comments: 0, shares: 0, impressions: 3000, clicks: 10 },
+      stored(),
+      { previousDegraded: ['impressions'] },
+    );
+    expect(metrics.impressions).toBe(3000);
+    expect(rebasedFields).toEqual([]);
+  });
+
+  it('keeps it degraded while the platform still withholds it', () => {
+    const { metrics, rebasedFields, degradedFields } = applyMonotonicGuard(
+      { likes: 4, comments: 0, shares: 0, impressions: 0, unavailable: ['impressions'] },
+      placeholder,
+      { previousDegraded: ['impressions'] },
+    );
+    expect(metrics.impressions).toBe(0);
+    expect(degradedFields).toContain('impressions');
+    expect(rebasedFields).toEqual([]);
+  });
+});
+
+describe('hasUnmeasuredField', () => {
+  const ig = (metrics: Partial<PostMetrics>, degradedFields: string[] | null) =>
+    ({
+      platform: 'instagram',
+      platformMetrics: { instagram: { metrics: { ...stored(), ...metrics }, degradedFields } },
+    }) as unknown as Parameters<typeof hasUnmeasuredField>[0];
+
+  it('keeps an Instagram post whose views were never measured', () => {
+    expect(hasUnmeasuredField(ig({ impressions: 0 }, ['impressions', 'reach']))).toBe(true);
+  });
+
+  it('drops it once every degraded field holds a real reading', () => {
+    expect(hasUnmeasuredField(ig({ impressions: 900 }, ['impressions']))).toBe(false);
+    expect(hasUnmeasuredField(ig({ impressions: 900 }, null))).toBe(false);
+  });
+
+  it('never keeps platforms whose old posts cannot be read', () => {
+    for (const platform of ['linkedin', 'x', 'facebook']) {
+      expect(
+        hasUnmeasuredField({
+          platform,
+          platformMetrics: { [platform]: { metrics: stored({ impressions: 0 }), degradedFields: ['impressions'] } },
+        } as unknown as Parameters<typeof hasUnmeasuredField>[0]),
+      ).toBe(false);
+    }
   });
 });

@@ -38,6 +38,25 @@ export const REFRESH_TIERS: Array<{ maxAgeDays: number; minIntervalMs: number }>
  */
 export const METRICS_MAX_AGE_DAYS = 30
 
+/**
+ * The one exception to that freeze: a post whose platform has never let us
+ * measure some field stays in the refresh until it does, up to this age.
+ *
+ * Instagram and Threads withhold views, reach, saves and shares from a token
+ * without the insights permission. Those platforms report lifetime totals for
+ * any media id, so a permission granted late can still fill an old post.
+ * Without this, every post published before it was granted would show 0 views
+ * forever, including a new user's Instagram posts from their
+ * first week. A post leaves the moment every field is measured,
+ * so once the permission is granted this costs one read per post.
+ *
+ * Only these two platforms: their gap is a pending permission that will be
+ * granted. LinkedIn and X have real limits on old posts (X serves non-public
+ * metrics for 30 days only), so retrying them past 30 days only burns quota.
+ */
+export const UNMEASURED_MAX_AGE_DAYS = 90
+export const UNMEASURED_RETRY_PLATFORMS: readonly string[] = ['instagram', 'threads']
+
 export type RefreshCadence = 'sixHourly' | 'daily' | 'everyThreeDays' | 'ended'
 
 /**
