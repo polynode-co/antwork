@@ -9,6 +9,7 @@ import {
   classifyAuthFailure,
   EMAIL_REQUIRED_CODE,
   extractAuthErrorCode,
+  suggestsEmailFallback,
 } from '@/lib/auth-error'
 
 describe('AllowlistRejectedError', () => {
@@ -79,3 +80,17 @@ describe('classifyAuthFailure', () => {
   })
 })
 
+
+describe('suggestsEmailFallback', () => {
+  it('points at the email link when the browser or Google failed', () => {
+    for (const reason of ['auth/internal-error', 'auth/popup-blocked', 'auth/network-request-failed', 'auth/web-storage-unsupported', 'unknown']) {
+      expect(suggestsEmailFallback(reason)).toBe(true)
+    }
+  })
+
+  it('stays out of the way when the user stopped, or email would fail too', () => {
+    for (const reason of ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled', 'auth/user-disabled', 'auth/too-many-requests', 'allowlist_rejected']) {
+      expect(suggestsEmailFallback(reason)).toBe(false)
+    }
+  })
+})

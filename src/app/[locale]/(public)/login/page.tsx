@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useRouter, Link } from '@/i18n/routing';
@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { requiresEmailVerification } from '@/lib/email-verification';
-import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode } from '@/lib/auth-error';
+import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode, suggestsEmailFallback } from '@/lib/auth-error';
 import { safeReturnPath } from '@/lib/safe-return-url';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
@@ -181,6 +181,14 @@ function AuthForm() {
   const [sending, setSending] = useState(false);
   const [linkSent, setLinkSent] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
+  // Set when Google failed for a reason the email link does not share, so the
+  // form below says to use it instead of leaving a toast and a dead button.
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  // Focus once the field is enabled again: it is disabled while Google runs.
+  useEffect(() => {
+    if (googleFailed && !oauthLoading) emailInputRef.current?.focus();
+  }, [googleFailed, oauthLoading]);
 
   const [inAppBrowser, setInAppBrowser] = useState<string | null>(null);
   // Set once the handoff to the system browser has had its chance and we are
@@ -212,8 +220,13 @@ function AuthForm() {
   // product event tagged with the reason, and escalate genuine network/config
   // failures to Error Tracking.
   const handleAuthFailure = (method: 'email' | 'google', error: unknown) => {
-    toast.error(resolveAuthError(error, tErrors));
     const { reason, report } = classifyAuthFailure(error);
+    if (method === 'google' && suggestsEmailFallback(reason)) {
+      // The inline notice replaces the toast: one message, next to the field.
+      setGoogleFailed(true);
+    } else {
+      toast.error(resolveAuthError(error, tErrors));
+    }
     authAnalytics.failed(method, reason);
     if (report) {
       reportHandledError(error, `auth.sign_in.${method}`, { reason });
@@ -246,6 +259,7 @@ function AuthForm() {
   const handleGoogleAuth = async () => {
     try {
       setOauthLoading(true);
+      setGoogleFailed(false);
       authAnalytics.attempted('google');
       await signInWithGoogle();
       authAnalytics.completed('google');
@@ -395,11 +409,18 @@ function AuthForm() {
 
               {/* Magic link form */}
               <form onSubmit={handleSendLink} className="space-y-4">
+                {googleFailed && (
+                  <div role="alert" className="border border-[#F7D6C1] bg-[#FFF7F2] p-3 space-y-1">
+                    <p className="font-sans text-[13px] font-semibold text-[#1A1A1A] leading-[1.45]">{tMagic('googleFallbackTitle')}</p>
+                    <p className="font-sans text-[12.5px] text-[#555555] leading-[1.5]">{tMagic('googleFallbackBody')}</p>
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-xs font-medium text-[#777777] font-sans">
                     {t('email')}
                   </Label>
                   <Input
+                    ref={emailInputRef}
                     id="email"
                     name="email"
                     type="email"

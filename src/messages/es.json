@@ -2316,7 +2316,9 @@
       "oneTapFailed": "El inicio de sesión con Google no se completó. Prueba con el enlace por correo.",
       "oneTapRestricted": "Esa cuenta de Google no está permitida en este entorno.",
       "sendNewLink": "Enviarme un enlace nuevo",
-      "resendFailed": "No pudimos enviar un enlace nuevo. Revisa la dirección e inténtalo de nuevo."
+      "resendFailed": "No pudimos enviar un enlace nuevo. Revisa la dirección e inténtalo de nuevo.",
+      "googleFallbackTitle": "El inicio de sesión con Google no ha funcionado en este navegador.",
+      "googleFallbackBody": "Escribe tu correo abajo y te enviaremos un enlace para entrar. Es la misma cuenta."
     },
     "resetPassword": {
       "title": "Restablecer Contraseña",

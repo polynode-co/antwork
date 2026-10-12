@@ -2316,7 +2316,9 @@
       "oneTapFailed": "Google sign-in didn't complete. Try the email link instead.",
       "oneTapRestricted": "That Google account isn't allowed on this environment.",
       "sendNewLink": "Email me a new link",
-      "resendFailed": "We couldn't send a new link. Check the address and try again."
+      "resendFailed": "We couldn't send a new link. Check the address and try again.",
+      "googleFallbackTitle": "Google sign-in didn't work in this browser.",
+      "googleFallbackBody": "Enter your email below and we'll send you a sign-in link instead. It's the same account."
     },
     "resetPassword": {
       "title": "Reset Password",

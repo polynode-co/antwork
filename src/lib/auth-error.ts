@@ -88,3 +88,23 @@ export function classifyAuthFailure(error: unknown): AuthFailure {
   }
   return { reason: code, report: REPORTED_CODES.has(code) };
 }
+
+/**
+ * Reasons that mean the user stopped Google sign-in themselves, or that email
+ * would fail the same way. Everything else is the browser or Google failing
+ * (`internal-error`, `popup-blocked`, storage blocked, network), and the
+ * magic link does not depend on any of that.
+ */
+const NO_EMAIL_FALLBACK_REASONS = new Set([
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  'auth/user-cancelled',
+  'auth/user-disabled',
+  'auth/too-many-requests',
+  'allowlist_rejected',
+]);
+
+/** True when a failed Google sign-in should point the user at the email link. */
+export function suggestsEmailFallback(reason: string): boolean {
+  return !NO_EMAIL_FALLBACK_REASONS.has(reason);
+}
