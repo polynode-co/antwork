@@ -14,6 +14,7 @@ export type ToolName =
   | 'linkedin-text-formatter'
   | 'post-ideas'
   | 'instagram-grid-planner'
+  | 'thread-maker'
 
 /** Extra context for an event. `action` is reserved — see `trackToolEvent`. */
 type ToolEventDetails = Record<string, string | number | boolean | undefined>

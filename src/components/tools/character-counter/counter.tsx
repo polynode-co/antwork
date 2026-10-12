@@ -2,11 +2,13 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
 import { ResultCta } from '@/components/tools/result-cta';
 import { Check, Copy } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
 import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations';
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
+import { splitThread } from '@/components/tools/thread-maker/split';
 
 type Platform = keyof typeof PLATFORM_TEXT_LIMITS;
 
@@ -68,22 +70,8 @@ export default function CharacterCounter() {
 
   /** X threads, split on whitespace so words never break mid-token. */
   const thread = useMemo(() => {
-    const limit = PLATFORM_TEXT_LIMITS.x;
-    if (weightedLength('x', text) <= limit || !text.trim()) return null;
-    const parts: string[] = [];
-    let current = '';
-    for (const word of text.split(/\s+/)) {
-      const candidate = current ? `${current} ${word}` : word;
-      // Leave room for the " 99/99" counter appended to each part.
-      if (weightedLength('x', candidate) > limit - 8 && current) {
-        parts.push(current);
-        current = word;
-      } else {
-        current = candidate;
-      }
-    }
-    if (current) parts.push(current);
-    return parts.map((part, i) => `${part} ${i + 1}/${parts.length}`);
+    if (weightedLength('x', text) <= PLATFORM_TEXT_LIMITS.x || !text.trim()) return null;
+    return splitThread(text);
   }, [text]);
 
   const copy = async (value: string, key: string) => {
@@ -199,6 +187,12 @@ export default function CharacterCounter() {
                 <h2 className="font-ibm-plex text-[24px] font-semibold tracking-[-0.5px] text-[#1A1A1A]">
                   {t('thread.title', { count: thread.length })}
                 </h2>
+                <Link
+                  href="/tools/thread-maker"
+                  className="inline-block mt-1 text-[13px] font-semibold text-[#FF6D1F] underline underline-offset-2 hover:text-[#C2410C]"
+                >
+                  {t('thread.openMaker')}
+                </Link>
               </div>
               <button
                 type="button"

@@ -13,6 +13,7 @@ import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import RelatedTools from '@/components/tools/related-tools';
 import EngagementCalculator from '@/components/tools/engagement-calculator/calculator';
 import { SOURCES, platformsWithBenchmark } from '@/components/tools/engagement-calculator/benchmarks';
+import { EngagementLeafLinks } from '@/components/tools/engagement-calculator/leaf-page';
 
 export const revalidate = 3600;
 
@@ -109,7 +110,7 @@ export default async function EngagementCalculatorPage({
               </p>
             </div>
 
-            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+            <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
                 { k: tHero('stats.platformsKey'), v: String(covered) },
                 { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },
@@ -226,6 +227,13 @@ export default async function EngagementCalculatorPage({
           <FaqAccordion items={faqs} />
         </div>
       </section>
+
+      <EngagementLeafLinks
+        locale={locale}
+        eyebrow={t('byPlatform.eyebrow')}
+        title={t('byPlatform.title')}
+        showHub={false}
+      />
 
       <PlatformPages locale={locale} platforms={platformsForTool('engagement-calculator')} />
 

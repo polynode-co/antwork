@@ -6,6 +6,7 @@ import {
   platformsForTool,
   toolsForPlatform,
 } from '@/lib/cross-links'
+import { ENGAGEMENT_LEAVES, leafBenchmark, leafPath } from '@/components/tools/engagement-calculator/leaves'
 import { SOLUTION_FEATURES, SOLUTION_SLUGS, solutionSiblings } from '@/lib/solution-links'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
@@ -86,6 +87,47 @@ describe('socials <-> tools', () => {
       expect(read(join(PUBLIC, leaf.href, 'page.tsx'))).toContain(
         `<PlatformPages locale={locale} platforms={['${slug}']} />`
       )
+    }
+  })
+})
+
+describe('engagement calculator leaves', () => {
+  it('every leaf is a real page whose opening pair has a published benchmark', () => {
+    for (const leaf of ENGAGEMENT_LEAVES) {
+      assertLinkable(leafPath(leaf))
+      expect({ leaf: leaf.slug, scored: !!leafBenchmark(leaf) }).toEqual({ leaf: leaf.slug, scored: true })
+      expect(SOCIAL_SLUGS as readonly string[]).toContain(leaf.slug)
+    }
+  })
+
+  it('the socials page of a leaf platform links the leaf, not the hub', () => {
+    for (const leaf of ENGAGEMENT_LEAVES) {
+      const link = toolsForPlatform(leaf.slug as (typeof SOCIAL_SLUGS)[number]).find(
+        (l) => l.tool === 'engagement-calculator'
+      )
+      expect(link?.href).toBe(leafPath(leaf))
+    }
+  })
+
+  it('every leaf route renders the shared leaf page for its own platform', () => {
+    for (const leaf of ENGAGEMENT_LEAVES) {
+      const source = read(join(PUBLIC, leafPath(leaf), 'page.tsx'))
+      expect(source).toContain(`leafFor('${leaf.platform}')`)
+      expect(source).toContain('<EngagementLeafPage')
+    }
+  })
+
+  it('every leaf has copy in both locales', () => {
+    for (const messages of [en, es]) {
+      const m = (messages.tools as Record<string, unknown>).engagementCalculatorLeaf as Record<
+        string,
+        { meta: { title: string }; definitions: Record<string, string>; faq: { items: unknown[] } }
+      >
+      for (const leaf of ENGAGEMENT_LEAVES) {
+        expect(m[leaf.slug]?.meta.title).toBeTruthy()
+        expect(m[leaf.slug].definitions[leaf.denominator]).toBeTruthy()
+        expect(m[leaf.slug].faq.items.length).toBeGreaterThan(2)
+      }
     }
   })
 })

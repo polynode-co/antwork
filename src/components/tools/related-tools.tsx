@@ -3,7 +3,7 @@
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb, ListOrdered } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
 interface Tool {
@@ -46,6 +46,11 @@ const toolConfigs: ToolConfig[] = [
     icon: Grid3x3,
   },
   {
+    slug: 'thread-maker',
+    translationKey: 'threadMaker',
+    icon: ListOrdered,
+  },
+  {
     slug: 'engagement-calculator',
     translationKey: 'engagementCalculator',
     icon: Calculator,
@@ -77,6 +82,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   const tLinkedin = useTranslations('tools.linkedinFormatter');
   const tIdeas = useTranslations('tools.postIdeas');
   const tGrid = useTranslations('tools.instagramGridPlanner');
+  const tThread = useTranslations('tools.threadMaker');
 
   const getToolTranslations = (translationKey: string) => {
     const translations: Record<string, typeof tEngagement> = {
@@ -88,6 +94,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
       linkedinFormatter: tLinkedin,
       postIdeas: tIdeas,
       instagramGridPlanner: tGrid,
+      threadMaker: tThread,
     };
     return translations[translationKey];
   };

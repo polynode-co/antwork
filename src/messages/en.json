@@ -6139,6 +6139,182 @@
           "description": "Antwork measures engagement on every post it publishes, on all eight networks, and reports the rate as a trend. Two accounts free, no card.",
           "ctaText": "Start free"
         }
+      },
+      "byPlatform": {
+        "eyebrow": "One platform at a time",
+        "title": "Engagement rate calculator by platform"
+      }
+    },
+    "engagementCalculatorLeaf": {
+      "common": {
+        "statKey": "Median · {denominator}",
+        "benchmarks": {
+          "eyebrow": "What {platform}’s median is",
+          "title": "{count, plural, one {One published median for {platform}.} =2 {Two published medians for {platform}, one per denominator.} other {# published medians for {platform}, one per denominator.}}",
+          "intro": "Neither study publishes a good or excellent line. Each publishes one number, so the calculator says where your rate sits against it.",
+          "by": "By {denominator}",
+          "insightKey": "Why the numbers differ",
+          "insightBody": "{platform} measures {a} by {aBy} and {b} by {bBy}, in different studies counting different interactions. Compare your rate only with the median measured the same way."
+        },
+        "howEyebrow": "The formula",
+        "others": {
+          "eyebrow": "Same calculator, other networks",
+          "title": "Engagement rate calculators by platform",
+          "leafLabel": "{platform} engagement rate calculator",
+          "leafSub": "Median {rate} by {denominator}",
+          "hubLabel": "All platforms at once",
+          "hubSub": "Score one rate on every network"
+        },
+        "faqEyebrow": "FAQ"
+      },
+      "instagram": {
+        "meta": {
+          "title": "Instagram Engagement Rate Calculator (Free) | Antwork",
+          "description": "Free Instagram engagement rate calculator. Enter likes and comments with followers or reach, and see your rate against the published Instagram medians: 0.48% by followers, 5.46% by reach. No signup."
+        },
+        "hero": {
+          "title": "Instagram engagement rate calculator",
+          "description": "Enter your likes and comments with your followers or your reach. The answer is scored against the two medians published for Instagram: 0.48% by followers from Socialinsider, and 5.46% by reach from Buffer."
+        },
+        "definitions": {
+          "followers": "Likes and comments divided by followers",
+          "reach": "Likes, comments and shares divided by reach"
+        },
+        "howTo": {
+          "title": "How to calculate Instagram engagement rate",
+          "formula": "Engagement rate = (likes + comments) ÷ followers × 100",
+          "paragraphs": [
+            "Add up the likes and comments on a post, divide by your follower count, and multiply by 100. That is the definition Socialinsider used for its 0.48% median, so it is the one to use if you want to compare your account with others.",
+            "To judge a single post rather than the account, divide by the post’s reach instead, shown as accounts reached in Instagram Insights, and add shares. That matches Buffer’s 5.46%. Pick one and keep it: the two answers sit about eleven times apart for the same post."
+          ]
+        },
+        "faq": {
+          "title": "Instagram engagement rate, answered.",
+          "items": [
+            {
+              "question": "What is a good engagement rate on Instagram?",
+              "answer": "There is no published “good” line, only medians. Socialinsider measures Instagram at 0.48% by followers across 70 million posts from January 2024 to December 2025. Buffer measures 5.46% by reach across more than 52 million posts. Above the figure for your denominator is above the median, and that is the most a benchmark can honestly tell you."
+            },
+            {
+              "question": "How do I calculate my Instagram engagement rate?",
+              "answer": "Divide likes plus comments by followers and multiply by 100. For a post-level rate, divide likes, comments and shares by the post’s reach instead. The calculator above does both and scores each against the matching median."
+            },
+            {
+              "question": "Should I divide by followers or by reach?",
+              "answer": "Followers to compare your account with other accounts, because that is how Socialinsider measured it. Reach to judge one post, because it only counts people who actually saw it. Do not switch between them month to month, or the trend will move for reasons that have nothing to do with your content."
+            },
+            {
+              "question": "Why are the two Instagram medians so far apart?",
+              "answer": "Reach is a fraction of a follower count. Most followers never see a given post, so dividing the same engagements by reach gives a much bigger number: 5.46% by reach against 0.48% by followers, roughly eleven times apart."
+            },
+            {
+              "question": "Do saves and shares count as engagements?",
+              "answer": "It depends on the study. Socialinsider’s Instagram figure counts likes and comments only, and Buffer’s adds shares. If you also add saves, your rate will read higher than either definition, so leave them out when comparing."
+            },
+            {
+              "question": "Can Antwork track my Instagram engagement rate?",
+              "answer": "Yes. Antwork records engagement on every post it publishes and reports the rate over time, so you read a trend instead of recalculating one post at a time."
+            }
+          ]
+        }
+      },
+      "tiktok": {
+        "meta": {
+          "title": "TikTok Engagement Rate Calculator (Free) | Antwork",
+          "description": "Free TikTok engagement rate calculator. Enter likes, comments, shares and saves with followers or reach, and see your rate against the published TikTok medians: 2.6% by followers, 4.6% by reach. No signup."
+        },
+        "hero": {
+          "title": "TikTok engagement rate calculator",
+          "description": "Enter your likes, comments, shares and saves with your followers or your reach. The answer is scored against the two medians published for TikTok: 2.6% by followers from Socialinsider, and 4.6% by reach from Buffer."
+        },
+        "definitions": {
+          "followers": "Likes, comments, shares and saves divided by followers",
+          "reach": "Engagements divided by reach"
+        },
+        "howTo": {
+          "title": "How to calculate TikTok engagement rate",
+          "formula": "Engagement rate = (likes + comments + shares + saves) ÷ followers × 100",
+          "paragraphs": [
+            "Add up likes, comments, shares and saves on a video, divide by your follower count and multiply by 100. That is the definition behind Socialinsider’s 2.6% median, and the one to use when comparing accounts.",
+            "TikTok shows videos to people who do not follow you, so engagements can come from well outside the follower count you divide by. To judge one video, divide by its reach instead and compare with Buffer’s 4.6%."
+          ]
+        },
+        "faq": {
+          "title": "TikTok engagement rate, answered.",
+          "items": [
+            {
+              "question": "What is a good engagement rate on TikTok?",
+              "answer": "Neither study publishes a “good” line, only a median. Socialinsider measures TikTok at 2.6% by followers, across 70 million posts on four networks from January 2024 to December 2025. Buffer measures 4.6% by reach. Being above the figure for your denominator means being above the median."
+            },
+            {
+              "question": "How do I calculate my TikTok engagement rate?",
+              "answer": "Divide likes, comments, shares and saves by followers and multiply by 100. For one video, divide its engagements by its reach instead. The calculator above scores either against the matching median."
+            },
+            {
+              "question": "Why is TikTok’s median higher than Instagram’s?",
+              "answer": "Partly definition: Socialinsider counts shares and saves on TikTok but only likes and comments on Instagram. Partly distribution: TikTok puts videos in front of people who do not follow you, so engagements are not limited to your followers."
+            },
+            {
+              "question": "Should I divide by followers or by reach?",
+              "answer": "Followers to compare your account with others, because that is how Socialinsider measured it. Reach to judge a single video. Keep the same one over time, or the trend reflects the formula rather than your content."
+            },
+            {
+              "question": "Can Antwork track my TikTok engagement rate?",
+              "answer": "Yes. Antwork records engagement on every post it publishes and reports the rate over time, so you read a trend instead of recalculating video by video."
+            }
+          ]
+        }
+      },
+      "linkedin": {
+        "meta": {
+          "title": "LinkedIn Engagement Rate Calculator (Free) | Antwork",
+          "description": "Free LinkedIn engagement rate calculator. Enter engagements with reach or impressions, and see your rate against the published LinkedIn medians: 6.2% by reach, 5.2% by impressions. No signup."
+        },
+        "hero": {
+          "title": "LinkedIn engagement rate calculator",
+          "description": "Enter your reactions, comments, reposts and clicks with your reach or your impressions. The answer is scored against the two medians published for LinkedIn: 6.2% by reach from Buffer, and 5.2% by impressions from Socialinsider."
+        },
+        "definitions": {
+          "reach": "Total engagements divided by reach, and LinkedIn counts clicks",
+          "impressions": "Engagements divided by impressions"
+        },
+        "howTo": {
+          "title": "How to calculate LinkedIn engagement rate",
+          "formula": "Engagement rate = (reactions + comments + reposts + clicks) ÷ impressions × 100",
+          "paragraphs": [
+            "Add up the engagements on a post, divide by its impressions from LinkedIn’s post analytics, and multiply by 100. That matches Socialinsider’s 5.2%, measured on 1.3 million posts from 16,645 business pages.",
+            "LinkedIn is the one network here with no published rate by followers, so the calculator opens on reach and will not score a follower-based number. Buffer’s 6.2% by reach includes clicks; leave clicks out and expect to read lower."
+          ]
+        },
+        "faq": {
+          "title": "LinkedIn engagement rate, answered.",
+          "items": [
+            {
+              "question": "What is a good engagement rate on LinkedIn?",
+              "answer": "There is no published “good” line, only medians. Buffer measures LinkedIn at 6.2% by reach, counting clicks. Socialinsider measures 5.2% by impressions across 1.3 million posts from 16,645 business pages, January 2024 to December 2025."
+            },
+            {
+              "question": "How do I calculate my LinkedIn engagement rate?",
+              "answer": "Divide a post’s engagements by its impressions and multiply by 100. LinkedIn’s post analytics show both. The calculator above scores the result against the matching median."
+            },
+            {
+              "question": "Why can I not calculate it by followers?",
+              "answer": "You can do the division, but neither study publishes a LinkedIn median by followers, so there is nothing measured to compare it with. Rather than score you against a number nobody published, the calculator leaves that pair out."
+            },
+            {
+              "question": "Do clicks count as engagements on LinkedIn?",
+              "answer": "In Buffer’s figure, yes: its 6.2% counts clicks along with reactions, comments and reposts. If your number leaves clicks out, it will read lower than Buffer’s median for the same performance."
+            },
+            {
+              "question": "Does this work for a personal profile?",
+              "answer": "The arithmetic does. Socialinsider’s dataset is business pages, so for a personal profile the comparison is looser, and Buffer’s by-reach figure is the closer match."
+            },
+            {
+              "question": "Can Antwork track my LinkedIn engagement rate?",
+              "answer": "Yes. Antwork records engagement on every post it publishes and reports the rate over time, so you read a trend instead of recalculating post by post."
+            }
+          ]
+        }
       }
     },
     "characterCounter": {
@@ -6257,7 +6433,8 @@
           "eyebrow": "Too long for X",
           "title": "Split into {count} posts",
           "copyAll": "Copy all",
-          "copied": "Copied"
+          "copied": "Copied",
+          "openMaker": "Open the thread maker"
         },
         "platforms": {
           "x": "X (Twitter)",
@@ -7840,6 +8017,108 @@
         "bottom": {
           "title": "Write it here. Post it from your AI.",
           "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
+          "ctaText": "Start free"
+        }
+      }
+    },
+    "threadMaker": {
+      "title": "Thread Maker",
+      "description": "Turn long text into an X thread. Every post fits X’s limit, counted the way X counts, with a copy button on each.",
+      "meta": {
+        "title": "Thread Maker: Split Long Text into an X (Twitter) Thread | Antwork",
+        "description": "Free thread maker for X. Paste long text and it splits into numbered posts that each fit 280 characters, counted the way X counts. Copy each post or the whole thread. No signup."
+      },
+      "hero": {
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Thread maker: turn long text into an X thread.",
+        "description": "Paste a draft and it splits into posts that each fit X’s {limit}-character limit, counted the way X counts them. Words never break, a blank line starts a new post, and every post copies on its own.",
+        "stats": {
+          "limitKey": "Limit",
+          "limitValue": "{limit} per post",
+          "signupKey": "Signup",
+          "signupValue": "None",
+          "runsKey": "Runs",
+          "runsValue": "In your browser"
+        }
+      },
+      "component": {
+        "label": "Your draft",
+        "numbered": "Number posts {example}",
+        "paragraphs": "Blank line = new post",
+        "placeholder": "Paste or write your thread here. Leave a blank line wherever you want a new post to start.",
+        "stats": {
+          "posts": "Posts",
+          "characters": "Characters",
+          "weighted": "X weighted",
+          "words": "Words"
+        },
+        "count": "{count, plural, one {# post} other {# posts}} · each fits {limit}",
+        "emptyEyebrow": "Your thread",
+        "empty": "Your thread shows up here as you type, one card per post, each with its own copy button.",
+        "copyAll": "Copy all",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyOneLabel": "Copy post {n}",
+        "xNote": "X counts most non-Latin characters as 2 and any link as 23, whatever its length. These counts use the same rule Antwork publishes with.",
+        "resultCta": {
+          "title": "Thread split. Schedule the posts on X from your AI.",
+          "prompt": "Schedule these on X as separate posts, one a day at 9:00 starting tomorrow.",
+          "button": "Start free and schedule it"
+        }
+      },
+      "rules": {
+        "eyebrow": "How it splits",
+        "title": "Three rules, the same ones X enforces.",
+        "items": [
+          {
+            "title": "Whole words only",
+            "body": "A post ends at the last space that fits. A word is never cut in half to squeeze in one more character, unless a single word is longer than a whole post."
+          },
+          {
+            "title": "Your breaks win",
+            "body": "A blank line in your draft always starts a new post, so a hook, a list or a closing line stays where you put it. Turn it off to pack posts as full as they go."
+          },
+          {
+            "title": "Counted like X counts",
+            "body": "Every post fits 280 with room left for the 1/5 numbering. Links count as 23 and most non-Latin characters as 2, which is where other splitters go wrong."
+          }
+        ]
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Questions about making X threads.",
+        "items": [
+          {
+            "question": "What is a thread maker?",
+            "answer": "A tool that takes one long piece of writing and splits it into a sequence of posts that each fit X’s character limit, numbered so readers know how long the thread is. You then post the first one and add the rest as replies."
+          },
+          {
+            "question": "How many characters fit in one X post?",
+            "answer": "280 on a standard account. X counts weight rather than characters: Latin letters and common punctuation cost 1, most other scripts and every emoji cost 2, and any link costs 23 whatever its real length. This tool counts the same way."
+          },
+          {
+            "question": "Does the 1/5 numbering count toward the limit?",
+            "answer": "Yes, so the tool leaves room for it in every post. Turn numbering off and each post can use the whole 280."
+          },
+          {
+            "question": "Can I choose where a post ends?",
+            "answer": "Leave a blank line in your draft. With “Blank line = new post” on, a blank line always starts a new post, and single line breaks inside a post are kept."
+          },
+          {
+            "question": "Why does my thread split differently somewhere else?",
+            "answer": "Most splitters count characters, not X’s weights, so they under-count links, emoji and non-Latin text and produce posts X rejects. This one uses the same counting rule Antwork uses when it publishes."
+          },
+          {
+            "question": "Can Antwork post the thread for me?",
+            "answer": "Antwork schedules and publishes X posts from Claude, ChatGPT and other AI assistants, one post at a time. It does not chain posts as replies yet, so for a true thread, post the first part and reply with the rest, or schedule the parts as a series of standalone posts."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Write it once. Post it from your AI.",
+          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       }

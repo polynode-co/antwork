@@ -6003,17 +6003,17 @@
       }
     },
     "engagementCalculator": {
-      "title": "Calculadora de Engagement",
-      "description": "Calcula tu tasa de engagement y compárala con referencias publicadas de todas las plataformas a la vez.",
+      "title": "Calculadora de Engagement para Redes Sociales",
+      "description": "Calcula la tasa de engagement de tus redes sociales y compárala con las medianas publicadas de cada plataforma a la vez.",
       "meta": {
-        "title": "Calculadora de Engagement para Instagram, TikTok, LinkedIn y X | Antwork",
-        "description": "Calculadora gratis de tasa de engagement. Introduce tus números y compara el resultado con las medianas publicadas por Socialinsider y Buffer, en todas las plataformas a la vez. Sin registro."
+        "title": "Calculadora de Engagement para Redes Sociales: Instagram, TikTok y LinkedIn | Antwork",
+        "description": "Calculadora de engagement gratis para redes sociales. Calcula la tasa de engagement de tus publicaciones en Instagram, TikTok, LinkedIn o X y compárala con las medianas de Socialinsider y Buffer. Sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
         "noSignup": "Sin registro",
-        "title": "Tu tasa de engagement, y si es buena o no.",
-        "description": "Escribe tus números y la respuesta se actualiza sobre la marcha. La misma tasa se compara con todas las plataformas a la vez, porque un 2,5% está muy por encima de la mediana publicada en X y es solo normal en TikTok.",
+        "title": "Calculadora de engagement para redes sociales: tu tasa y si es buena.",
+        "description": "Calcula la tasa de engagement de tus publicaciones en Instagram, TikTok, LinkedIn o X. Escribe tus interacciones y tus seguidores o tu alcance: la misma tasa se compara con todas las redes a la vez, porque un 2,5% está muy por encima de la mediana publicada en X y es solo normal en TikTok.",
         "stats": {
           "platformsKey": "Plataformas",
           "signupKey": "Registro",
@@ -6139,6 +6139,182 @@
           "description": "Antwork mide la interacción de cada publicación que publica, en las ocho redes, y reporta la tasa como tendencia. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
+      },
+      "byPlatform": {
+        "eyebrow": "Una plataforma cada vez",
+        "title": "Calculadora de engagement por plataforma"
+      }
+    },
+    "engagementCalculatorLeaf": {
+      "common": {
+        "statKey": "Mediana · {denominator}",
+        "benchmarks": {
+          "eyebrow": "Cuál es la mediana de {platform}",
+          "title": "{count, plural, one {Una mediana publicada para {platform}.} =2 {Dos medianas publicadas para {platform}, una por denominador.} other {# medianas publicadas para {platform}, una por denominador.}}",
+          "intro": "Ningún estudio publica una línea de bueno o excelente. Cada uno publica un número, así que la calculadora dice dónde queda tu tasa respecto a él.",
+          "by": "Por {denominator}",
+          "insightKey": "Por qué difieren los números",
+          "insightBody": "{platform} mide {a} por {aBy} y {b} por {bBy}, en estudios distintos que cuentan interacciones distintas. Compara tu tasa solo con la mediana medida de la misma forma."
+        },
+        "howEyebrow": "La fórmula",
+        "others": {
+          "eyebrow": "La misma calculadora, otras redes",
+          "title": "Calculadoras de engagement por plataforma",
+          "leafLabel": "Calculadora de engagement de {platform}",
+          "leafSub": "Mediana {rate} por {denominator}",
+          "hubLabel": "Todas las plataformas a la vez",
+          "hubSub": "Compara una tasa en todas las redes"
+        },
+        "faqEyebrow": "FAQ"
+      },
+      "instagram": {
+        "meta": {
+          "title": "Calculadora de Engagement de Instagram (Gratis) | Antwork",
+          "description": "Calcula el engagement de Instagram gratis. Introduce me gusta y comentarios con tus seguidores o tu alcance y compara tu tasa con las medianas publicadas de Instagram: 0,48% por seguidores y 5,46% por alcance. Sin registro."
+        },
+        "hero": {
+          "title": "Calculadora de engagement de Instagram",
+          "description": "Introduce tus me gusta y comentarios con tus seguidores o tu alcance. El resultado se compara con las dos medianas publicadas para Instagram: 0,48% por seguidores, de Socialinsider, y 5,46% por alcance, de Buffer."
+        },
+        "definitions": {
+          "followers": "Me gusta y comentarios entre seguidores",
+          "reach": "Me gusta, comentarios y compartidos entre alcance"
+        },
+        "howTo": {
+          "title": "Cómo calcular el engagement de Instagram",
+          "formula": "Tasa de engagement = (me gusta + comentarios) ÷ seguidores × 100",
+          "paragraphs": [
+            "Suma los me gusta y los comentarios de una publicación, divide entre tu número de seguidores y multiplica por 100. Es la definición que usó Socialinsider para su mediana de 0,48%, así que es la que debes usar si quieres comparar tu cuenta con otras.",
+            "Para juzgar una publicación y no la cuenta, divide entre su alcance, que aparece como cuentas alcanzadas en las estadísticas de Instagram, y suma los compartidos. Así coincide con el 5,46% de Buffer. Elige una y mantenla: las dos respuestas quedan unas once veces separadas para la misma publicación."
+          ]
+        },
+        "faq": {
+          "title": "El engagement de Instagram, explicado.",
+          "items": [
+            {
+              "question": "¿Qué es una buena tasa de engagement en Instagram?",
+              "answer": "No hay una línea de “bueno” publicada, solo medianas. Socialinsider mide Instagram en 0,48% por seguidores en 70 millones de publicaciones entre enero de 2024 y diciembre de 2025. Buffer mide 5,46% por alcance en más de 52 millones de publicaciones. Estar por encima de la cifra de tu denominador es estar por encima de la mediana, y eso es lo máximo que una referencia puede decirte con honestidad."
+            },
+            {
+              "question": "¿Cómo calculo mi tasa de engagement en Instagram?",
+              "answer": "Divide me gusta más comentarios entre seguidores y multiplica por 100. Para una tasa por publicación, divide me gusta, comentarios y compartidos entre el alcance de la publicación. La calculadora de arriba hace las dos y compara cada una con su mediana."
+            },
+            {
+              "question": "¿Divido entre seguidores o entre alcance?",
+              "answer": "Seguidores para comparar tu cuenta con otras, porque así lo midió Socialinsider. Alcance para juzgar una publicación, porque solo cuenta a quien la vio. No cambies de uno a otro cada mes, o la tendencia se moverá por razones que no tienen nada que ver con tu contenido."
+            },
+            {
+              "question": "¿Por qué las dos medianas de Instagram están tan lejos?",
+              "answer": "El alcance es una fracción de los seguidores. La mayoría de seguidores no ve una publicación concreta, así que dividir las mismas interacciones entre el alcance da un número mucho mayor: 5,46% por alcance frente a 0,48% por seguidores, unas once veces más."
+            },
+            {
+              "question": "¿Los guardados y compartidos cuentan como interacción?",
+              "answer": "Depende del estudio. La cifra de Instagram de Socialinsider solo cuenta me gusta y comentarios, y la de Buffer suma compartidos. Si además sumas guardados, tu tasa saldrá más alta que con cualquiera de las dos definiciones, así que déjalos fuera al comparar."
+            },
+            {
+              "question": "¿Puede Antwork medir mi engagement en Instagram?",
+              "answer": "Sí. Antwork registra la interacción de cada publicación que publica y reporta la tasa a lo largo del tiempo, así que lees una tendencia en lugar de recalcular publicación a publicación."
+            }
+          ]
+        }
+      },
+      "tiktok": {
+        "meta": {
+          "title": "Calculadora de Engagement de TikTok (Gratis) | Antwork",
+          "description": "Calculadora de engagement de TikTok gratis. Introduce me gusta, comentarios, compartidos y guardados con tus seguidores o tu alcance y compara tu tasa con las medianas publicadas de TikTok: 2,6% por seguidores y 4,6% por alcance. Sin registro."
+        },
+        "hero": {
+          "title": "Calculadora de engagement de TikTok",
+          "description": "Introduce tus me gusta, comentarios, compartidos y guardados con tus seguidores o tu alcance. El resultado se compara con las dos medianas publicadas para TikTok: 2,6% por seguidores, de Socialinsider, y 4,6% por alcance, de Buffer."
+        },
+        "definitions": {
+          "followers": "Me gusta, comentarios, compartidos y guardados entre seguidores",
+          "reach": "Interacciones entre alcance"
+        },
+        "howTo": {
+          "title": "Cómo calcular el engagement de TikTok",
+          "formula": "Tasa de engagement = (me gusta + comentarios + compartidos + guardados) ÷ seguidores × 100",
+          "paragraphs": [
+            "Suma los me gusta, comentarios, compartidos y guardados de un vídeo, divide entre tus seguidores y multiplica por 100. Es la definición detrás de la mediana de 2,6% de Socialinsider, y la que debes usar para comparar cuentas.",
+            "TikTok muestra los vídeos a gente que no te sigue, así que las interacciones pueden venir de muy fuera de los seguidores entre los que divides. Para juzgar un vídeo, divide entre su alcance y compáralo con el 4,6% de Buffer."
+          ]
+        },
+        "faq": {
+          "title": "El engagement de TikTok, explicado.",
+          "items": [
+            {
+              "question": "¿Qué es una buena tasa de engagement en TikTok?",
+              "answer": "Ningún estudio publica una línea de “bueno”, solo una mediana. Socialinsider mide TikTok en 2,6% por seguidores, en 70 millones de publicaciones de cuatro redes entre enero de 2024 y diciembre de 2025. Buffer mide 4,6% por alcance. Estar por encima de la cifra de tu denominador es estar por encima de la mediana."
+            },
+            {
+              "question": "¿Cómo calculo mi tasa de engagement en TikTok?",
+              "answer": "Divide me gusta, comentarios, compartidos y guardados entre seguidores y multiplica por 100. Para un vídeo concreto, divide sus interacciones entre su alcance. La calculadora de arriba compara cualquiera de las dos con su mediana."
+            },
+            {
+              "question": "¿Por qué la mediana de TikTok es más alta que la de Instagram?",
+              "answer": "En parte por la definición: Socialinsider cuenta compartidos y guardados en TikTok pero solo me gusta y comentarios en Instagram. En parte por la distribución: TikTok enseña los vídeos a gente que no te sigue, así que las interacciones no se limitan a tus seguidores."
+            },
+            {
+              "question": "¿Divido entre seguidores o entre alcance?",
+              "answer": "Seguidores para comparar tu cuenta con otras, porque así lo midió Socialinsider. Alcance para juzgar un vídeo. Mantén el mismo a lo largo del tiempo, o la tendencia reflejará la fórmula y no tu contenido."
+            },
+            {
+              "question": "¿Puede Antwork medir mi engagement en TikTok?",
+              "answer": "Sí. Antwork registra la interacción de cada publicación que publica y reporta la tasa a lo largo del tiempo, así que lees una tendencia en lugar de recalcular vídeo a vídeo."
+            }
+          ]
+        }
+      },
+      "linkedin": {
+        "meta": {
+          "title": "Calculadora de Engagement de LinkedIn (Gratis) | Antwork",
+          "description": "Calculadora de engagement de LinkedIn gratis. Introduce tus interacciones con el alcance o las impresiones y compara tu tasa con las medianas publicadas de LinkedIn: 6,2% por alcance y 5,2% por impresiones. Sin registro."
+        },
+        "hero": {
+          "title": "Calculadora de engagement de LinkedIn",
+          "description": "Introduce tus reacciones, comentarios, compartidos y clics con tu alcance o tus impresiones. El resultado se compara con las dos medianas publicadas para LinkedIn: 6,2% por alcance, de Buffer, y 5,2% por impresiones, de Socialinsider."
+        },
+        "definitions": {
+          "reach": "Interacciones totales entre alcance, y en LinkedIn cuentan los clics",
+          "impressions": "Interacciones entre impresiones"
+        },
+        "howTo": {
+          "title": "Cómo calcular el engagement de LinkedIn",
+          "formula": "Tasa de engagement = (reacciones + comentarios + compartidos + clics) ÷ impresiones × 100",
+          "paragraphs": [
+            "Suma las interacciones de una publicación, divide entre sus impresiones según las estadísticas de LinkedIn y multiplica por 100. Así coincide con el 5,2% de Socialinsider, medido en 1,3 millones de publicaciones de 16.645 páginas de empresa.",
+            "LinkedIn es la única red aquí sin una tasa publicada por seguidores, así que la calculadora abre en alcance y no puntúa un número basado en seguidores. El 6,2% por alcance de Buffer incluye clics; si los dejas fuera, espera una cifra más baja."
+          ]
+        },
+        "faq": {
+          "title": "El engagement de LinkedIn, explicado.",
+          "items": [
+            {
+              "question": "¿Qué es una buena tasa de engagement en LinkedIn?",
+              "answer": "No hay una línea de “bueno” publicada, solo medianas. Buffer mide LinkedIn en 6,2% por alcance, contando clics. Socialinsider mide 5,2% por impresiones en 1,3 millones de publicaciones de 16.645 páginas de empresa, entre enero de 2024 y diciembre de 2025."
+            },
+            {
+              "question": "¿Cómo calculo mi tasa de engagement en LinkedIn?",
+              "answer": "Divide las interacciones de una publicación entre sus impresiones y multiplica por 100. Las estadísticas de la publicación en LinkedIn muestran las dos cifras. La calculadora de arriba compara el resultado con su mediana."
+            },
+            {
+              "question": "¿Por qué no puedo calcularlo por seguidores?",
+              "answer": "Puedes hacer la división, pero ningún estudio publica una mediana de LinkedIn por seguidores, así que no hay nada medido con qué compararla. En lugar de compararte con un número que nadie ha publicado, la calculadora deja fuera esa combinación."
+            },
+            {
+              "question": "¿Los clics cuentan como interacción en LinkedIn?",
+              "answer": "En la cifra de Buffer, sí: su 6,2% cuenta los clics junto a reacciones, comentarios y compartidos. Si tu número deja fuera los clics, saldrá más bajo que la mediana de Buffer con el mismo rendimiento."
+            },
+            {
+              "question": "¿Sirve para un perfil personal?",
+              "answer": "La cuenta sí. Los datos de Socialinsider son de páginas de empresa, así que para un perfil personal la comparación es más aproximada, y la cifra por alcance de Buffer es la más cercana."
+            },
+            {
+              "question": "¿Puede Antwork medir mi engagement en LinkedIn?",
+              "answer": "Sí. Antwork registra la interacción de cada publicación que publica y reporta la tasa a lo largo del tiempo, así que lees una tendencia en lugar de recalcular publicación a publicación."
+            }
+          ]
+        }
       }
     },
     "characterCounter": {
@@ -6257,7 +6433,8 @@
           "eyebrow": "Demasiado largo para X",
           "title": "Dividido en {count} publicaciones",
           "copyAll": "Copiar todo",
-          "copied": "Copiado"
+          "copied": "Copiado",
+          "openMaker": "Abrir el creador de hilos"
         },
         "platforms": {
           "x": "X (Twitter)",
@@ -7840,6 +8017,108 @@
         "bottom": {
           "title": "Escríbelo aquí. Publícalo desde tu IA.",
           "description": "Antwork escribe, programa y publica en LinkedIn desde Claude, ChatGPT y otros asistentes de IA, con tu propio estilo. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empieza gratis"
+        }
+      }
+    },
+    "threadMaker": {
+      "title": "Creador de hilos",
+      "description": "Convierte un texto largo en un hilo de X. Cada publicación cabe en el límite de X, contado como lo cuenta X, con un botón de copiar en cada una.",
+      "meta": {
+        "title": "Creador de Hilos para X (Twitter): Divide Textos Largos | Antwork",
+        "description": "Creador de hilos gratis para X. Pega un texto largo y se divide en publicaciones numeradas que caben en 280 caracteres, contados como los cuenta X. Copia cada publicación o el hilo entero. Sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Creador de hilos: convierte un texto largo en un hilo de X.",
+        "description": "Pega un borrador y se divide en publicaciones que caben en el límite de {limit} caracteres de X, contados como los cuenta X. Las palabras nunca se parten, una línea en blanco empieza una publicación nueva y cada publicación se copia por separado.",
+        "stats": {
+          "limitKey": "Límite",
+          "limitValue": "{limit} por publicación",
+          "signupKey": "Registro",
+          "signupValue": "Ninguno",
+          "runsKey": "Se ejecuta",
+          "runsValue": "En tu navegador"
+        }
+      },
+      "component": {
+        "label": "Tu borrador",
+        "numbered": "Numerar {example}",
+        "paragraphs": "Línea en blanco = publicación nueva",
+        "placeholder": "Pega o escribe tu hilo aquí. Deja una línea en blanco donde quieras que empiece una publicación nueva.",
+        "stats": {
+          "posts": "Publicaciones",
+          "characters": "Caracteres",
+          "weighted": "Peso en X",
+          "words": "Palabras"
+        },
+        "count": "{count, plural, one {# publicación} other {# publicaciones}} · cada una cabe en {limit}",
+        "emptyEyebrow": "Tu hilo",
+        "empty": "Tu hilo aparece aquí mientras escribes, una tarjeta por publicación y cada una con su botón de copiar.",
+        "copyAll": "Copiar todo",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "copyOneLabel": "Copiar publicación {n}",
+        "xNote": "X cuenta como 2 la mayoría de caracteres no latinos y como 23 cualquier enlace, mida lo que mida. Estos recuentos usan la misma regla con la que publica Antwork.",
+        "resultCta": {
+          "title": "Hilo dividido. Programa las publicaciones en X desde tu IA.",
+          "prompt": "Programa esto en X como publicaciones separadas, una al día a las 9:00 a partir de mañana.",
+          "button": "Empieza gratis y prográmalo"
+        }
+      },
+      "rules": {
+        "eyebrow": "Cómo divide",
+        "title": "Tres reglas, las mismas que aplica X.",
+        "items": [
+          {
+            "title": "Solo palabras enteras",
+            "body": "Una publicación termina en el último espacio que cabe. Nunca se parte una palabra para meter un carácter más, salvo que una sola palabra sea más larga que una publicación entera."
+          },
+          {
+            "title": "Tus saltos mandan",
+            "body": "Una línea en blanco en tu borrador siempre empieza una publicación nueva, así que un gancho, una lista o una frase final se quedan donde los pusiste. Desactívalo para llenar cada publicación al máximo."
+          },
+          {
+            "title": "Contado como cuenta X",
+            "body": "Cada publicación cabe en 280 y deja sitio para la numeración 1/5. Los enlaces cuentan como 23 y la mayoría de caracteres no latinos como 2, que es donde fallan otros divisores."
+          }
+        ]
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Preguntas sobre cómo hacer hilos en X.",
+        "items": [
+          {
+            "question": "¿Qué es un creador de hilos?",
+            "answer": "Una herramienta que toma un texto largo y lo divide en una secuencia de publicaciones que caben en el límite de caracteres de X, numeradas para que quien lee sepa cuánto dura el hilo. Luego publicas la primera y añades el resto como respuestas."
+          },
+          {
+            "question": "¿Cuántos caracteres caben en una publicación de X?",
+            "answer": "280 en una cuenta estándar. X cuenta peso, no caracteres: las letras latinas y la puntuación común cuestan 1, la mayoría de otros alfabetos y todos los emoji cuestan 2, y cualquier enlace cuesta 23 mida lo que mida. Esta herramienta cuenta igual."
+          },
+          {
+            "question": "¿La numeración 1/5 cuenta para el límite?",
+            "answer": "Sí, así que la herramienta le deja sitio en cada publicación. Desactiva la numeración y cada publicación puede usar los 280 enteros."
+          },
+          {
+            "question": "¿Puedo elegir dónde termina una publicación?",
+            "answer": "Deja una línea en blanco en tu borrador. Con “Línea en blanco = publicación nueva” activado, una línea en blanco siempre empieza una publicación nueva, y los saltos de línea simples dentro de una publicación se mantienen."
+          },
+          {
+            "question": "¿Por qué mi hilo se divide distinto en otro sitio?",
+            "answer": "La mayoría de divisores cuentan caracteres, no el peso de X, así que se quedan cortos con enlaces, emoji y texto no latino y generan publicaciones que X rechaza. Este usa la misma regla de recuento que usa Antwork al publicar."
+          },
+          {
+            "question": "¿Puede Antwork publicar el hilo por mí?",
+            "answer": "Antwork programa y publica en X desde Claude, ChatGPT y otros asistentes de IA, una publicación cada vez. Todavía no encadena publicaciones como respuestas, así que para un hilo de verdad publica la primera parte y responde con el resto, o programa las partes como una serie de publicaciones independientes."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Escríbelo una vez. Publícalo desde tu IA.",
+          "description": "Antwork redacta, programa y publica en X desde Claude, ChatGPT y otros asistentes de IA, con tu propia voz. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empieza gratis"
         }
       }

@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { ResultCta } from '@/components/tools/result-cta';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
 import {
-  BENCHMARKS,
   DENOMINATORS,
   PLATFORM_ORDER,
   benchmarkFor,
@@ -34,12 +33,20 @@ function parseNumber(raw: string): number {
  * publishes a single median; this shows where a rate sits relative to it, for
  * the denominator it was actually measured with. See `benchmarks.ts`.
  */
-export default function EngagementCalculator() {
+export default function EngagementCalculator({
+  initialPlatform = 'instagram',
+  initialDenominator = 'followers',
+}: {
+  /** The platform a per-platform page opens on. Still switchable. */
+  initialPlatform?: Platform;
+  /** Must have a benchmark for `initialPlatform`; LinkedIn has none by followers. */
+  initialDenominator?: Denominator;
+} = {}) {
   const t = useTranslations('tools.engagementCalculator.component');
   const tp = useTranslations('tools.bestTimeToPost.component');
 
-  const [platform, setPlatform] = useState<Platform>('instagram');
-  const [denominator, setDenominator] = useState<Denominator>('followers');
+  const [platform, setPlatform] = useState<Platform>(initialPlatform);
+  const [denominator, setDenominator] = useState<Denominator>(initialDenominator);
   const [engagements, setEngagements] = useState('1250');
   const [audience, setAudience] = useState('50000');
 

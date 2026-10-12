@@ -21,6 +21,7 @@ import {
   BENCHMARKS,
   type Platform as BenchmarkPlatform,
 } from '@/components/tools/engagement-calculator/benchmarks';
+import { leafFor, leafPath } from '@/components/tools/engagement-calculator/leaves';
 import {
   GUIDE_PLATFORMS,
   sizeGuideHref,
@@ -70,17 +71,26 @@ export interface ToolLink {
   href: string;
 }
 
+/** The most specific page of a tool for one platform: its leaf, when it has one. */
+function hrefFor(tool: PlatformTool, slug: SocialSlug): string {
+  if (tool === 'best-time-to-post') {
+    return `/tools/best-time-to-post/${BEST_TIME_SLUG[toDataKey(slug) as BestTimePlatform]}`;
+  }
+  if (tool === 'image-size-guide') return sizeGuideHref(slug as SizeGuidePlatform);
+  if (tool === 'engagement-calculator') {
+    const leaf = leafFor(toDataKey(slug));
+    if (leaf) return leafPath(leaf);
+  }
+  return `/tools/${tool}`;
+}
+
 /** The tool pages to link from `/socials/<slug>`, most specific first. The
- *  best-time and image-size tools have a leaf per platform, so they link that. */
+ *  best-time, image-size and engagement tools have a leaf per platform, so they
+ *  link that. */
 export function toolsForPlatform(slug: SocialSlug): ToolLink[] {
   return PLATFORM_TOOLS.filter((tool) => covers(tool, slug)).map((tool) => ({
     tool,
-    href:
-      tool === 'best-time-to-post'
-        ? `/tools/best-time-to-post/${BEST_TIME_SLUG[toDataKey(slug) as BestTimePlatform]}`
-        : tool === 'image-size-guide'
-          ? sizeGuideHref(slug as SizeGuidePlatform)
-          : `/tools/${tool}`,
+    href: hrefFor(tool, slug),
   }));
 }
 

@@ -96,7 +96,7 @@ export default async function CharacterCounterPage({
               </p>
             </div>
 
-            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+            <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
                 { k: tHero('stats.platformsKey'), v: String(Object.keys(PLATFORM_TEXT_LIMITS).length) },
                 { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },

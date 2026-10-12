@@ -26,6 +26,8 @@ const SHARED_MODULES = [
   'src/components/tools/image-size-guide/size-data.tsx',
   'src/components/tools/best-time-to-post/platform-data.ts',
   'src/components/tools/engagement-calculator/benchmarks.ts',
+  'src/components/tools/engagement-calculator/leaves.ts',
+  'src/components/tools/thread-maker/split.ts',
 ]
 
 describe('modules a server page imports data from', () => {
