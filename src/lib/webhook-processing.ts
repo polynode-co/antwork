@@ -23,6 +23,7 @@ import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import {
   ACCOUNT_BILLING_FLOW,
+  getLiveAccountSubscription,
   syncAccountQuantity,
 } from '@/lib/billing/account-subscription';
 
@@ -1013,6 +1014,33 @@ async function activatePendingAccounts(
   );
 
   if (subscriptionId) {
+    // BACKSTOP for a second paid checkout. `supersedeOpenAccountCheckouts`
+    // expires older sessions, but if one is paid anyway the write below would
+    // orphan the live subscription it replaces, still billing every month.
+    // Reported, not repaired: which one to cancel and what to refund is a
+    // human call. The new id is still stored so the accounts just paid for
+    // activate.
+    try {
+      const previous = await getLiveAccountSubscription(userId);
+      if (previous && previous.id !== subscriptionId) {
+        await reportServerError(
+          new Error('Second live per-account subscription on one user'),
+          'billing.duplicate_account_subscription',
+          {
+            distinctId: userId,
+            $exception_fingerprint: 'billing:duplicate_account_subscription',
+            previousSubscriptionId: previous.id,
+            subscriptionId,
+            checkoutSessionId: checkoutSession.id,
+          }
+        );
+      }
+    } catch (error) {
+      // error-reporting: log-only — the check is advisory, and a Stripe
+      // failure here must not stop the accounts just paid for from activating.
+      console.error('[Webhook] duplicate-subscription check failed', error);
+    }
+
     // Stored separately from `subscriptionId`, which belongs to the legacy plan
     // subscription. A user can hold both during grandfathering.
     await adminDb.collection('users').doc(userId).set(
@@ -1137,6 +1165,12 @@ async function handleCheckoutExpired(checkoutSession: Stripe.Checkout.Session): 
   }
 
   console.log(`[Webhook] 🧹 Released abandoned checkout ${checkoutSession.id}`);
+
+  // Expired by `supersedeOpenAccountCheckouts` because the user opened a newer
+  // checkout. Not an abandonment: counting it would log one per paywall hit.
+  if (checkoutSession.metadata?.superseded_by) {
+    return;
+  }
 
   // An expired session leaves no artefact in any
   // synced Stripe table, so without this the difference between "nobody

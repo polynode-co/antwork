@@ -259,6 +259,75 @@ export class NothingToBillError extends Error {
  * That is deliberate: signup and the free allowance must create no Stripe
  * object at all.
  */
+/**
+ * Leave the new session as the user's ONLY payable account checkout.
+ *
+ * Every paywall hit opens a session, and Stripe keeps each one payable for 24h.
+ * On 2026-10-10 one user opened seven in five minutes while fighting an
+ * Instagram bug (#1651). Paying any two of them would have made two
+ * subscriptions: the money guard above only sees a subscription that already
+ * exists, and `activatePendingAccounts` overwrites `accountSubscriptionId`, so
+ * the first would have billed monthly with nothing pointing at it.
+ *
+ * ORDER MATTERS. The pending accounts move to the new session first, because
+ * the `checkout.session.expired` webhook releases every account still tagged
+ * with the expired session's id. Expire first and that webhook throws away
+ * the accounts this checkout is charging for. The new session already prices
+ * them all (it counts pending docs, not the caller's ids), and activation
+ * activates every pending account, so the re-tag only aligns the tag with what
+ * the session already covers.
+ *
+ * Best effort: a failure here is reported, never thrown. Refusing a user's
+ * checkout because an OLD session would not expire trades a possible double
+ * charge for a certain lost sale, and the activation backstop in
+ * `activatePendingAccounts` still flags a second subscription if one appears.
+ */
+async function supersedeOpenAccountCheckouts(
+  stripe: Stripe,
+  ctx: { userId: string; customer: string; sessionId: string }
+): Promise<void> {
+  try {
+    const pending = await getAdminDb()
+      .collection('social_accounts')
+      .where('ownerId', '==', ctx.userId)
+      .where('billingState', '==', 'pending_payment')
+      .get();
+    await Promise.all(
+      pending.docs
+        .filter((doc) => doc.data().pendingCheckoutSessionId !== ctx.sessionId)
+        .map((doc) => doc.ref.update({ pendingCheckoutSessionId: ctx.sessionId }))
+    );
+
+    const open = await retryStripeCall(() =>
+      stripe.checkout.sessions.list({ customer: ctx.customer, status: 'open', limit: 100 })
+    );
+    const stale = open.data.filter(
+      (s) => s.id !== ctx.sessionId && s.metadata?.flow === ACCOUNT_BILLING_FLOW
+    );
+    for (const old of stale) {
+      // Tagged first so the expired webhook can tell a replaced checkout from
+      // one the user walked away from: the user is still in checkout.
+      await retryStripeCall(() =>
+        stripe.checkout.sessions.update(old.id, {
+          metadata: { ...old.metadata, superseded_by: ctx.sessionId },
+        })
+      );
+      await retryStripeCall(() => stripe.checkout.sessions.expire(old.id));
+    }
+    if (stale.length > 0) {
+      log.info('superseded open account checkouts', {
+        userId: ctx.userId,
+        expired: stale.length,
+      });
+    }
+  } catch (error) {
+    await reportServerError(error, 'billing.supersede_checkout', {
+      distinctId: ctx.userId,
+      $exception_fingerprint: 'billing:supersede_checkout',
+    });
+  }
+}
+
 export async function createAccountCheckoutSession(input: {
   userId: string;
   userEmail: string;
@@ -387,6 +456,12 @@ export async function createAccountCheckoutSession(input: {
   if (!session.url) {
     throw new Error('Stripe returned a checkout session without a url');
   }
+
+  await supersedeOpenAccountCheckouts(stripe, {
+    userId: input.userId,
+    customer,
+    sessionId: session.id,
+  });
 
   // THE funnel entry, and the only one. Every path that can open a checkout —
   // eleven OAuth callbacks via `provisionPaidAccount`, three pickers and the

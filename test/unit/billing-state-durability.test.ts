@@ -89,6 +89,10 @@ describe('billingState durability', () => {
       // arrived. It does NOT name the target state — that goes through
       // `abandonedAccountFields()`, same as the webhook.
       'src/app/api/cron/billing-reconcile/route.ts',
+      // Queries `pending_payment` to re-tag parked accounts onto the newest
+      // checkout before expiring the older ones. Changes the session id only,
+      // never the state.
+      'src/lib/billing/account-subscription.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')
