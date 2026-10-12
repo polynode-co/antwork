@@ -4,6 +4,7 @@ import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { PIN_LINK_MAX } from '@/lib/platforms/pinterest/pin-link'
+import { FIRST_COMMENT_MAX } from '@/lib/platforms/common/first-comment'
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
@@ -104,6 +105,9 @@ interface ComposeActionsProps {
   // Pinterest destination link props
   pinterestPinLinks?: Record<string, string> // accountId -> pinLink
   onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
+  // First comment (Facebook timeline, LinkedIn)
+  firstComments?: Record<string, string> // accountId -> comment text
+  onFirstCommentChange?: (accountId: string, text: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -175,6 +179,8 @@ export function ComposeActions({
   onPinterestPinTitleChange,
   pinterestPinLinks = {},
   onPinterestPinLinkChange,
+  firstComments = {},
+  onFirstCommentChange,
   // TikTok configuration props
   tiktokConfigs = {},
   onTiktokConfigChange,
@@ -361,6 +367,38 @@ export function ComposeActions({
       return (platform === 'instagram' || platform === 'facebook') && editPlatforms.includes(account.id)
     })
   }, [socialAccounts, editPlatforms])
+
+  const selectedLinkedinAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      return account.platform.toLowerCase() === 'linkedin' && editPlatforms.includes(account.id)
+    })
+  }, [socialAccounts, editPlatforms])
+
+  // The first comment, posted by the publisher once the post is live.
+  // Facebook (timeline only: a Story has no comments) and LinkedIn.
+  const renderFirstCommentField = (account: SocialAccount, platform: 'facebook' | 'linkedin') => {
+    const value = firstComments[account.id] || ''
+    const max = FIRST_COMMENT_MAX[platform]
+    return (
+      <PlatformOptionField
+        label={t('firstComment')}
+        hint={t('tooltips.firstComment')}
+        action={value ? (
+          <span className="font-mono text-[10px] text-ink-muted tabular-nums">{value.length}/{max}</span>
+        ) : undefined}
+      >
+        <textarea
+          value={value}
+          onChange={(e) => onFirstCommentChange?.(account.id, e.target.value)}
+          placeholder={t('firstCommentPlaceholder')}
+          maxLength={max}
+          rows={3}
+          disabled={isReadOnly}
+          className={cn(platformOptionInputClass, 'resize-y min-h-[72px]', isReadOnly && "opacity-50 cursor-not-allowed")}
+        />
+      </PlatformOptionField>
+    )
+  }
 
   const selectedYoutubeAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => {
@@ -1046,6 +1084,9 @@ export function ComposeActions({
                         </p>
                       )}
 
+                      {platform === 'facebook' && publishType === 'timeline' &&
+                        renderFirstCommentField(account, 'facebook')}
+
                       {platform === 'instagram' && publishType === 'timeline' && (
                         <PlatformOptionToggle
                           label={t('postToGrid')}
@@ -1066,6 +1107,24 @@ export function ComposeActions({
             </>
           )}
           
+          {/* LinkedIn: only the first comment. */}
+          {selectedLinkedinAccounts.length > 0 && (
+            <>
+              <div className="border-t border-rule"></div>
+              <div className="flex flex-col gap-4">
+                {selectedLinkedinAccounts.map(account => (
+                  <div key={account.id} className="flex flex-col gap-4">
+                    <PlatformOptionHeader
+                      account={account}
+                      sectionLabel={t('publishingOptions')}
+                    />
+                    {renderFirstCommentField(account, 'linkedin')}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
           {selectedPinterestAccounts.length > 0 && (
             <>
@@ -1687,7 +1746,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedLinkedinAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

@@ -118,6 +118,9 @@ interface ComposeCanvasProps {
   // Pinterest destination link props
   pinterestPinLinks?: Record<string, string>
   onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
+  // First comment (Facebook, LinkedIn)
+  firstComments?: Record<string, string>
+  onFirstCommentChange?: (accountId: string, text: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -368,6 +371,8 @@ export function ComposeCanvas({
   onPinterestPinTitleChange,
   pinterestPinLinks = EMPTY_RECORD_STRING,
   onPinterestPinLinkChange,
+  firstComments = EMPTY_RECORD_STRING,
+  onFirstCommentChange,
   // TikTok configuration props
   tiktokConfigs = EMPTY_TIKTOK_CONFIGS,
   onTiktokConfigChange,
@@ -1596,6 +1601,8 @@ export function ComposeCanvas({
           onPinterestPinTitleChange={onPinterestPinTitleChange}
           pinterestPinLinks={pinterestPinLinks}
           onPinterestPinLinkChange={onPinterestPinLinkChange}
+          firstComments={firstComments}
+          onFirstCommentChange={onFirstCommentChange}
           tiktokConfigs={tiktokConfigs}
           onTiktokConfigChange={onTiktokConfigChange}
           onTiktokMaxDurationChange={handleTiktokMaxDuration}
@@ -1751,6 +1758,8 @@ export function ComposeCanvas({
                   onPinterestPinTitleChange={onPinterestPinTitleChange}
                   pinterestPinLinks={pinterestPinLinks}
                   onPinterestPinLinkChange={onPinterestPinLinkChange}
+                  firstComments={firstComments}
+                  onFirstCommentChange={onFirstCommentChange}
                   tiktokConfigs={tiktokConfigs}
                   onTiktokConfigChange={onTiktokConfigChange}
                   onTiktokMaxDurationChange={handleTiktokMaxDuration}

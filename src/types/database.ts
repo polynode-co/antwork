@@ -264,6 +264,17 @@ export interface ScheduledPost {
     tiktok?: Date;
     pinterest?: Date;
   };
+  /**
+   * What happened to the first comment (`platformMetadata[accountId].firstComment`),
+   * written by the publish route after the post went out. Absent when none was set.
+   * A `failed` here never means the post failed.
+   */
+  firstCommentStatus?: {
+    status: 'posted' | 'failed' | 'skipped';
+    commentId?: string;
+    reason?: string;
+    errorMessage?: string;
+  };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
     [accountId: string]: {

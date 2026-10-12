@@ -22,6 +22,8 @@ export interface PlatformConfigsSnapshot {
   pinterestBoardIds?: Record<string, string>
   pinterestPinTitles?: Record<string, string>
   pinterestPinLinks?: Record<string, string>
+  /** accountId -> first comment (Facebook, LinkedIn). */
+  firstComments?: Record<string, string>
   tiktokConfigs?: Record<string, TiktokConfig>
   instagramReelConfigs?: Record<string, InstagramReelConfig>
   instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
@@ -48,6 +50,8 @@ export interface UsePostEditorReturn {
   handlePinterestPinTitleChange: (accountId: string, pinTitle: string) => void
   pinterestPinLinks: Record<string, string>
   handlePinterestPinLinkChange: (accountId: string, pinLink: string) => void
+  firstComments: Record<string, string>
+  handleFirstCommentChange: (accountId: string, text: string) => void
   tiktokConfigs: Record<string, TiktokConfig>
   handleTiktokConfigChange: (accountId: string, config: TiktokConfig) => void
   instagramReelConfigs: Record<string, InstagramReelConfig>
@@ -88,6 +92,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [pinterestPinLinks, setPinterestPinLinks] = useState<Record<string, string>>(
     initialPlatformConfigs?.pinterestPinLinks || {}
   )
+  const [firstComments, setFirstComments] = useState<Record<string, string>>(
+    initialPlatformConfigs?.firstComments || {}
+  )
   const [tiktokConfigs, setTiktokConfigs] = useState<Record<string, TiktokConfig>>(
     initialPlatformConfigs?.tiktokConfigs || {}
   )
@@ -125,6 +132,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handlePinterestPinLinkChange = useCallback((accountId: string, pinLink: string) => {
     setPinterestPinLinks(prev => ({ ...prev, [accountId]: pinLink }))
+  }, [])
+
+  const handleFirstCommentChange = useCallback((accountId: string, text: string) => {
+    setFirstComments(prev => ({ ...prev, [accountId]: text }))
   }, [])
 
   const handleTiktokConfigChange = useCallback((accountId: string, config: TiktokConfig) => {
@@ -203,12 +214,23 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         }
       }
 
+      // Posted by the publisher right after the post goes live. Not on a
+      // Facebook Story, which has no comments.
+      const firstComment = firstComments[accountId]?.trim()
+      if (
+        firstComment &&
+        (platform === 'linkedin' || platform === 'facebook') &&
+        metadata.publishType !== 'story'
+      ) {
+        metadata.firstComment = firstComment
+      }
+
       if (Object.keys(metadata).length > 0) {
         platformMetadata[accountId] = metadata
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, xCommunityConfigs, firstComments])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -216,6 +238,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newPinterestBoardIds: Record<string, string> = {}
       const newPinterestPinTitles: Record<string, string> = {}
       const newPinterestPinLinks: Record<string, string> = {}
+      const newFirstComments: Record<string, string> = {}
       const newTiktokConfigs: Record<string, TiktokConfig> = {}
       const newInstagramReelConfigs: Record<string, InstagramReelConfig> = {}
       const newInstagramFacebookPostConfigs: Record<string, InstagramFacebookPostConfig> = {}
@@ -227,6 +250,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (m.boardId) newPinterestBoardIds[accountId] = m.boardId as string
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (m.pinLink) newPinterestPinLinks[accountId] = m.pinLink as string
+        if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
         // Every TikTok key has to appear in this predicate AND in the object
         // below, because it replaces the whole config rather than merging. A
         // key missing from either is silently dropped when the post is
@@ -282,6 +306,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setPinterestBoardIds(newPinterestBoardIds)
       setPinterestPinTitles(newPinterestPinTitles)
       setPinterestPinLinks(newPinterestPinLinks)
+      setFirstComments(newFirstComments)
       setTiktokConfigs(newTiktokConfigs)
       setInstagramReelConfigs(newInstagramReelConfigs)
       setInstagramFacebookPostConfigs(newInstagramFacebookPostConfigs)
@@ -291,6 +316,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setPinterestBoardIds({})
       setPinterestPinTitles({})
       setPinterestPinLinks({})
+      setFirstComments({})
       setTiktokConfigs({})
       setInstagramReelConfigs({})
       setInstagramFacebookPostConfigs({})
@@ -305,6 +331,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setPinterestBoardIds(configs.pinterestBoardIds || {})
     setPinterestPinTitles(configs.pinterestPinTitles || {})
     setPinterestPinLinks(configs.pinterestPinLinks || {})
+    setFirstComments(configs.firstComments || {})
     setTiktokConfigs(configs.tiktokConfigs || {})
     setInstagramReelConfigs(configs.instagramReelConfigs || {})
     setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
@@ -319,6 +346,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setPinterestBoardIds({})
     setPinterestPinTitles({})
     setPinterestPinLinks({})
+    setFirstComments({})
     setTiktokConfigs({})
     setInstagramReelConfigs({})
     setInstagramFacebookPostConfigs({})
@@ -383,6 +411,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handlePinterestPinTitleChange,
     pinterestPinLinks,
     handlePinterestPinLinkChange,
+    firstComments,
+    handleFirstCommentChange,
     tiktokConfigs,
     handleTiktokConfigChange,
     instagramReelConfigs,

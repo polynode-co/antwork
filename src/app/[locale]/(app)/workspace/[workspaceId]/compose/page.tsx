@@ -172,6 +172,7 @@ export default function ComposePage() {
     pinterestBoardIds?: Record<string, string>
     pinterestPinTitles?: Record<string, string>
     pinterestPinLinks?: Record<string, string>
+    firstComments?: Record<string, string>
     tiktokConfigs?: Record<string, TikTokPostConfig>
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
@@ -296,6 +297,7 @@ export default function ComposePage() {
       pinterestBoardIds: persistedState?.pinterestBoardIds || {},
       pinterestPinTitles: persistedState?.pinterestPinTitles || {},
       pinterestPinLinks: persistedState?.pinterestPinLinks || {},
+      firstComments: persistedState?.firstComments || {},
       tiktokConfigs: persistedState?.tiktokConfigs || {},
       instagramReelConfigs: persistedState?.instagramReelConfigs || {},
       instagramFacebookPostConfigs: persistedState?.instagramFacebookPostConfigs || {},
@@ -326,6 +328,7 @@ export default function ComposePage() {
     pinterestBoardIds, handlePinterestBoardChange,
     pinterestPinTitles, handlePinterestPinTitleChange,
     pinterestPinLinks, handlePinterestPinLinkChange,
+    firstComments, handleFirstCommentChange,
     tiktokConfigs, handleTiktokConfigChange,
     instagramReelConfigs, handleInstagramReelConfigChange,
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
@@ -892,6 +895,7 @@ export default function ComposePage() {
         pinterestBoardIds,
         pinterestPinTitles,
         pinterestPinLinks,
+        firstComments,
         tiktokConfigs,
         instagramReelConfigs,
         instagramFacebookPostConfigs,
@@ -903,7 +907,7 @@ export default function ComposePage() {
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, userTags, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, userTags, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -2002,7 +2006,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -2167,7 +2171,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestPinLinks, firstComments, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
   // Only runs once a save exists: with nothing to age this would be a timer
   // re-rendering the editor every half minute for no visible change.
@@ -2336,6 +2340,8 @@ export default function ComposePage() {
               onPinterestPinTitleChange={handlePinterestPinTitleChange}
               pinterestPinLinks={pinterestPinLinks}
               onPinterestPinLinkChange={handlePinterestPinLinkChange}
+              firstComments={firstComments}
+              onFirstCommentChange={handleFirstCommentChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={handleTiktokConfigChange}
               instagramReelConfigs={instagramReelConfigs}

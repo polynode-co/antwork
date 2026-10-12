@@ -5,6 +5,14 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { tagPostText } from '@/lib/social-utm';
 import { pinLinkFor, tagPinLink } from '@/lib/platforms/pinterest/pin-link';
+import {
+  firstCommentFor,
+  postFirstComment,
+  supportsFirstComment,
+  tagFirstComment,
+  type FirstCommentOutcome,
+} from '@/lib/platforms/common/first-comment';
+import { isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
 import {
@@ -511,6 +519,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // alternative was denormalising the flag onto every post and then having
     // to keep it in step.
     let postToPublish = post;
+    // The first comment, if any, for a platform that can take one. Tagged with
+    // the same UTM rule as the text below; posted only after a publish succeeds.
+    let firstComment = supportsFirstComment(platform) ? firstCommentFor(post.platformMetadata, account.id) : undefined;
     try {
       const wsSnap = await adminDb.collection('workspaces').doc(workspaceId).get();
       const ws = wsSnap.data();
@@ -538,6 +549,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
               },
             };
           }
+        }
+        if (firstComment && supportsFirstComment(platform)) {
+          firstComment = tagFirstComment(platform, firstComment, { website: ws.website, campaignId: post.campaignId });
         }
       }
     } catch (error) {
@@ -756,6 +770,41 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       updatedAt: Timestamp.now(),
     });
 
+    // The first comment. After the status write on purpose: the post is
+    // published whatever happens here, and a retry of this task skips on
+    // `alreadySuccess` rather than publishing twice for a comment.
+    let firstCommentOutcome: FirstCommentOutcome | null = null;
+    if (firstComment && supportsFirstComment(platform)) {
+      firstCommentOutcome =
+        platform === 'facebook' && isFacebookStoryPost(post)
+          ? { status: 'skipped', reason: 'story' } // a Story has no comments
+          : await postFirstComment(platform, account, result?.postId, firstComment);
+      try {
+        await postRef.update({ firstCommentStatus: firstCommentOutcome, updatedAt: Timestamp.now() });
+      } catch (error) {
+        // error-reporting: log-only — the comment itself is already on the
+        // platform (or refused); losing the record of it costs the author a
+        // status line, not a post.
+        console.warn(`[publish] could not record first comment outcome for ${postId}:`, error);
+      }
+      if (firstCommentOutcome.status === 'failed') {
+        log.warn('first comment failed', {
+          event: 'first_comment_failed',
+          platform,
+          reason: firstCommentOutcome.reason,
+          postId,
+          workspaceId,
+        });
+        await captureServer(post.ownerId, EVENTS.FIRST_COMMENT_FAILED, {
+          platform,
+          post_id: postId,
+          workspace_id: workspaceId,
+          reason: firstCommentOutcome.reason,
+          created_via: post.createdVia ?? 'unknown',
+        });
+      }
+    }
+
     // Pre-fill the account's next post with this one's board / channel settings.
     await rememberPostDefaults(
       post.accountId,
@@ -782,6 +831,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
         // The live post, so the first-post email can link straight to it.
         published_url: result?.publishedUrl ?? null,
+        // posted | failed | skipped, or null when no first comment was set.
+        first_comment: firstCommentOutcome?.status ?? null,
         // How far past its slot the post actually went out. A slow drift here is
         // invisible in the UI and is exactly the kind of thing users notice first.
         lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,

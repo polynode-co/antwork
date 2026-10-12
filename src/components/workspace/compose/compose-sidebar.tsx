@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { displayHandle } from '@/lib/platforms/display-handle'
 
 // Platforms whose accounts have a block in ComposeActions' options panel.
-const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube'])
+const OPTION_PLATFORMS = new Set(['instagram', 'facebook', 'linkedin', 'pinterest', 'tiktok', 'youtube'])
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -82,6 +82,8 @@ interface ComposeSidebarProps {
   onPinterestPinTitleChange?: (accountId: string, pinTitle: string) => void
   pinterestPinLinks?: Record<string, string>
   onPinterestPinLinkChange?: (accountId: string, pinLink: string) => void
+  firstComments?: Record<string, string>
+  onFirstCommentChange?: (accountId: string, text: string) => void
   // TikTok configuration props
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
@@ -160,6 +162,8 @@ export function ComposeSidebar({
   onPinterestPinTitleChange,
   pinterestPinLinks,
   onPinterestPinLinkChange,
+  firstComments,
+  onFirstCommentChange,
   tiktokConfigs,
   onTiktokConfigChange,
   onTiktokMaxDurationChange,
@@ -561,6 +565,8 @@ export function ComposeSidebar({
               onPinterestPinTitleChange={onPinterestPinTitleChange}
               pinterestPinLinks={pinterestPinLinks}
               onPinterestPinLinkChange={onPinterestPinLinkChange}
+              firstComments={firstComments}
+              onFirstCommentChange={onFirstCommentChange}
               tiktokConfigs={tiktokConfigs}
               onTiktokConfigChange={onTiktokConfigChange}
               onTiktokMaxDurationChange={onTiktokMaxDurationChange}

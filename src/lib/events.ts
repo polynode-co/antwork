@@ -307,6 +307,17 @@ export const EVENTS = {
   POST_PUBLISH_FAILED: 'post_publish_failed',
 
   /**
+   * A post went out but its first comment did not (`platformMetadata[accountId].firstComment`).
+   *
+   * Product event, not `$exception`: the common reasons are a connection that
+   * predates the comment scope, or Facebook's `pages_manage_engagement` that the
+   * connect flow does not request yet. `reason` is the `FirstCommentFailure`
+   * taxonomy in src/lib/platforms/common/first-comment.ts. The post itself is
+   * published and counted by `post_published`, which carries `first_comment`.
+   */
+  FIRST_COMMENT_FAILED: 'first_comment_failed',
+
+  /**
    * One account was dropped from a post before anything was written for it.
    *
    * A product event, not an `$exception`: every reason is a real-world outcome
