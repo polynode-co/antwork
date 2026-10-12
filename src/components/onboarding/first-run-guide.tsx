@@ -192,6 +192,9 @@ export function FirstRunBanner({ surface, className }: { surface: FirstRunSurfac
   if (step === null) return null
   // On Compose, someone who writes by hand is already where they should be.
   if (surface === 'compose' && step === 'write') return null
+  // Compose has its own "No accounts connected" block next to the editor with
+  // the same button; the strip above it made two of them on one screen.
+  if (surface === 'compose' && step === 'accounts') return null
 
   const Icon = STEP_ICON[step]
 

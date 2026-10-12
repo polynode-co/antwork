@@ -293,12 +293,15 @@ export function AppEmptyState({
  */
 export function AppInlineEmpty({
   icon,
+  art,
   title,
   description,
   action,
   className,
 }: {
   icon: LucideIcon
+  /** Replaces the icon tile, as on AppEmptyState (Anty, usually). */
+  art?: React.ReactNode
   title: string
   description?: string
   action?: React.ReactNode
@@ -312,7 +315,7 @@ export function AppInlineEmpty({
         className
       )}
     >
-      <IconTile icon={icon} size="sm" />
+      {art ?? <IconTile icon={icon} size="sm" />}
       <h3 className="font-sans text-[13px] font-semibold text-ink">{title}</h3>
       {description && (
         <p className="font-sans text-[12px] leading-[1.5] text-ink-muted max-w-[34ch]">

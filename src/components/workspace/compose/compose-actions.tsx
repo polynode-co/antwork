@@ -36,6 +36,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import type { TikTokPostConfig, TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedButtonClass } from '@/components/ui/raised-button'
 import { AppInlineEmpty } from '@/components/ui/app-surface'
+import { Anty } from '@/components/brand/anty'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -786,9 +787,13 @@ export function ComposeActions({
       {/* Nothing to publish to. Not a warning — this is the whole next step for
           a new workspace, so it gets a mark and a real button rather than a
           line of grey prose with a link in it. */}
-      {(mode === 'compose' || mode === 'review') && socialAccounts.length === 0 && (
+      {/* Once, beside the editor. The rail mounts this component too
+          (`hideDestinations`), and repeating the button there put two of the
+          page's four "connect" buttons in one screen. */}
+      {!hideDestinations && (mode === 'compose' || mode === 'review') && socialAccounts.length === 0 && (
         <AppInlineEmpty
           icon={Share2}
+          art={<Anty pose="carrying" height={88} />}
           title={t('noAccountsTitle')}
           description={t('noAccountsConnected')}
           action={
