@@ -5231,6 +5231,11 @@
       },
       "retry": "Connect Facebook again",
       "dismiss": "Dismiss"
+    },
+    "instagramCheck": {
+      "title": "Is your Instagram a Professional account?",
+      "continue": "Yes, continue to Instagram",
+      "notYet": "Not yet"
     }
   },
   "calendarPage": {

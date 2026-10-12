@@ -12,6 +12,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useSubscription } from '@/hooks/use-subscription'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AccountPickerModal, isPickerPlatform } from '@/components/connections/account-picker-modal'
+import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check'
 import { useRouter } from '@/i18n/routing'
 import { db } from '@/lib/firebase'
 import { trackEvent } from '@/lib/analytics'
@@ -117,6 +118,7 @@ function FirstAccountStep() {
   const fromConsent = searchParams.get(FROM_CONSENT_PARAM) === '1'
   const hasPicker = picker !== null
   const [starting, setStarting] = useState<ConnectPlatform | null>(null)
+  const [instagramCheckOpen, setInstagramCheckOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
   // Straight from the consent page with an account already connected (the
@@ -355,7 +357,16 @@ function FirstAccountStep() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => startConnect(id)}
+                      onClick={() => {
+                        if (
+                          id === 'instagram' &&
+                          instagramCheckNeeded(socialAccounts.some((a) => a.platform === 'instagram'))
+                        ) {
+                          setInstagramCheckOpen(true)
+                          return
+                        }
+                        void startConnect(id)
+                      }}
                       disabled={starting !== null}
                       className={`group flex items-center gap-3 px-3 py-2.5 text-left bg-paper rounded-[4px] transition-colors disabled:opacity-60 ${
                         lead
@@ -375,6 +386,18 @@ function FirstAccountStep() {
                   )
                 })}
               </div>
+              {instagramCheckOpen && (
+                <div className="px-5 sm:px-9 pb-6 -mt-2">
+                  <InstagramAccountCheck
+                    surface="first_account"
+                    onContinue={() => {
+                      setInstagramCheckOpen(false)
+                      void startConnect('instagram')
+                    }}
+                    onCancel={() => setInstagramCheckOpen(false)}
+                  />
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-5 sm:px-9 py-4 bg-band border-t-[1.5px] border-rule-strong">
                 <p className="text-[12.5px] text-ink-muted text-center sm:text-left">{t('pick.later')}</p>
                 <button

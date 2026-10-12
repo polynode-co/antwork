@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
+import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import {
@@ -158,6 +159,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Facebook returned no Pages. A panel rather than a toast: see
   // `FacebookPageRecovery` for why this one outcome needs room to explain.
   const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
+  // The Professional-account question shown before an Instagram connect.
+  const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
 
@@ -986,12 +989,34 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           <SocialIconButton
             key={platform}
             platform={platform}
-            onConnect={() => handleConnect(platform)}
+            onConnect={() => {
+              if (
+                platform === 'instagram' &&
+                instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))
+              ) {
+                setInstagramCheckOpen(true);
+                return;
+              }
+              void handleConnect(platform);
+            }}
             disabled={isLimitReached}
             nextAccountPrice={nextAccountPrice}
           />
         ))}
       </div>
+
+      {instagramCheckOpen && (
+        <div className="mb-4">
+          <InstagramAccountCheck
+            surface="connections"
+            onContinue={() => {
+              setInstagramCheckOpen(false);
+              void handleConnect('instagram');
+            }}
+            onCancel={() => setInstagramCheckOpen(false)}
+          />
+        </div>
+      )}
 
       {/* The wall, said on the page. It used to live only in the chips' hover
           tooltip, which never opens on touch — so on a phone eight greyed
