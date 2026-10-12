@@ -43,7 +43,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
 
     if (postData.status === 'published') {
-      return NextResponse.json({ error: 'Post is already published' }, { status: 400 });
+      // A machine code, not prose: `nextjs_client` only treats a coded 4xx as a
+      // refusal. As prose it became "Failed to publish post <id>" and an
+      // `$exception`, and ChatGPT retried an edited, already-live post three
+      // times (prd, 2026-10-12).
+      return NextResponse.json(
+        { error: 'post_already_published', message: 'This post is already published. Edits made after publishing do not change the live post; to publish again, create a new post.' },
+        { status: 409 },
+      );
     }
 
     const platform = postData.platform as string | undefined;

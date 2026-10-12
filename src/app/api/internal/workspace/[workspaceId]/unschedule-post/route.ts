@@ -57,9 +57,13 @@ export async function POST(
     // Already a draft is the caller's desired end state, so it is a no-op
     // rather than an error. Published is not reversible from here.
     if (postData.status === 'published') {
+      // A machine code, not prose: `nextjs_client` only treats a coded 4xx as a
+      // refusal. As prose it became "Failed to publish post <id>" and an
+      // `$exception`, and ChatGPT retried an edited, already-live post three
+      // times (prd, 2026-10-12).
       return NextResponse.json(
-        { error: 'Post is already published' },
-        { status: 400 },
+        { error: 'post_already_published', message: 'This post is already published, so it cannot be moved back to draft.' },
+        { status: 409 },
       );
     }
     if (postData.status !== 'scheduled') {

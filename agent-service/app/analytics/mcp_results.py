@@ -88,6 +88,10 @@ _EXPECTED_CODES = frozenset(
         # `request_upload_url` on a host that renders panels: no shell to PUT
         # with, so the model is sent to the card's Add media instead.
         "signed_upload_unavailable_on_this_host",
+        # publish / schedule / unschedule on a post that is already live. Was
+        # prose until 2026-10-12 and filed three `$exception`s for one ChatGPT
+        # session re-publishing an edited post.
+        "post_already_published",
     }
 )
 
