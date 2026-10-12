@@ -82,7 +82,52 @@ export interface PlatformMediaSpecs {
  * not assignable to `MediaType[]`. `platform-rules-schema.test.ts` checks at PR
  * time what the compiler no longer can.
  */
-export const PLATFORM_SPECS = rules.platforms as unknown as Record<string, PlatformMediaSpecs>;
+const CANONICAL_SPECS = rules.platforms as unknown as Record<string, PlatformMediaSpecs>;
+
+/**
+ * TikTok photo posts, web side only for now.
+ *
+ * This belongs in `platform-rules.json`, and is here instead because that file
+ * is mirrored into `agent-service/`, whose MCP tool behaviour is frozen while
+ * the HOLD below is open. The JSON change waits on a
+ * HOLD pull request (branch `hold/tiktok-photo-rules`); when it merges, delete
+ * this overlay and read TikTok straight from the JSON again. Until then the
+ * MCP side still treats TikTok as video-only, which only refuses a post the
+ * web composer would accept, never the reverse.
+ *
+ * Limits are TikTok's: up to 35 images, JPEG or WebP, 1080p, 20 MB each
+ * (developers.tiktok.com/doc/content-posting-api-media-transfer-guide). Other
+ * still formats are converted by `adaptImageForPlatform`. Photos and video
+ * never share a post.
+ */
+export const TIKTOK_PHOTO_SPEC: MediaSpec = {
+  extensions: ['.jpg', '.jpeg', '.webp'],
+  // Paired with `extensions` by index, as in the JSON.
+  mimeTypes: ['image/jpeg', 'image/jpeg', 'image/webp'],
+  maxSizeBytes: 20 * 1024 * 1024,
+  maxSizeHuman: '20 MB',
+  maxResolution: { width: 1080, height: 1920 },
+  aspectRatios: ['9:16', '1:1', '4:5', '16:9'],
+  maxItemsPerPost: 35,
+  canMixWith: [],
+  required: true,
+};
+
+function withTikTokPhotos(specs: Record<string, PlatformMediaSpecs>): Record<string, PlatformMediaSpecs> {
+  const tiktok = specs.tiktok;
+  if (!tiktok || tiktok.mediaTypes.image) return specs;
+  return {
+    ...specs,
+    tiktok: {
+      ...tiktok,
+      mediaTypes: { image: TIKTOK_PHOTO_SPEC, ...tiktok.mediaTypes },
+      canMixImageAndVideo: false,
+      maxTotalItems: TIKTOK_PHOTO_SPEC.maxItemsPerPost,
+    },
+  };
+}
+
+export const PLATFORM_SPECS = withTikTokPhotos(CANONICAL_SPECS);
 
 /**
  * Get platform specifications

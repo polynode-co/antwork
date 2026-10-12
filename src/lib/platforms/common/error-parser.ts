@@ -140,6 +140,22 @@ export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
 
+/**
+ * TikTok refusing to fetch our photo URLs: `url_ownership_unverified`, 403.
+ * Photo posts are PULL_FROM_URL, and TikTok only pulls from a domain or URL
+ * prefix verified for our app in its developer portal. Like the unaudited
+ * refusal it is about our app, not the user's token, so it must not read as a
+ * reconnect.
+ */
+export function isTikTokUrlOwnershipUnverified(message: string): boolean {
+  return message.toLowerCase().includes('url_ownership_unverified');
+}
+
+/** A TikTok refusal about our app's standing with TikTok, never the user's connection. */
+export function isTikTokAppSideRefusal(message: string): boolean {
+  return isTikTokUnauditedClient(message) || isTikTokUrlOwnershipUnverified(message);
+}
+
 export function parsePlatformError(
   error: unknown,
   platform: string,
@@ -184,6 +200,9 @@ export function parsePlatformError(
   // Before the 403 auth branch, for the reason on `isTikTokUnauditedClient`.
   else if (platform === 'tiktok' && isTikTokUnauditedClient(errorMessage)) {
     actionableAdvice = 'TikTok only lets Antwork post to private TikTok accounts for now. Your connection is fine. Make the account private in TikTok, or post this video directly on TikTok.';
+  }
+  else if (platform === 'tiktok' && isTikTokUrlOwnershipUnverified(errorMessage)) {
+    actionableAdvice = 'TikTok would not fetch the photos for this post because TikTok does not accept where they are hosted. Your connection is fine and nothing is wrong with the post. Post it directly on TikTok for now, or use a video.';
   }
   // Before the 400 branch below: its message contains "media" (localised) and
   // would be read as a bad media file on a post that may have none.

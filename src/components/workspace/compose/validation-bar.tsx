@@ -16,6 +16,7 @@ import {
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import { TIKTOK_PHOTO_MAX_IMAGES } from '@/lib/platforms/tiktok/photo'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { pinLinkProblem } from '@/lib/platforms/pinterest/pin-link'
 import { cn } from '@/lib/utils'
@@ -305,6 +306,19 @@ export function ValidationBar({
               mediaError = t('requiresMedia', { platform: displayName })
             }
           }
+        }
+      }
+
+      // A TikTok post is one video or a photo carousel of up to 35, never
+      // both: the publisher refuses the mix rather than drop half of it.
+      if (mediaValid && platformName === 'tiktok') {
+        const photoCount = mediaUrls.filter(url => hasImageMedia([url])).length
+        if (hasImage && hasVideo) {
+          mediaValid = false
+          mediaError = t('tiktokNoMixedMedia')
+        } else if (photoCount > TIKTOK_PHOTO_MAX_IMAGES) {
+          mediaValid = false
+          mediaError = t('tiktokTooManyPhotos', { max: TIKTOK_PHOTO_MAX_IMAGES, count: photoCount })
         }
       }
 

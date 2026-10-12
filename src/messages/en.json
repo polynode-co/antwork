@@ -4510,6 +4510,8 @@
       "requiresVideo": "Attach a video. {platform} only publishes video posts.",
       "requiresVideoWrongMedia": "Attach a video. {platform} only publishes video, and what is attached is not one.",
       "requiresImageOrVideo": "Attach an image or video. {platform} does not publish text-only posts.",
+      "tiktokNoMixedMedia": "A TikTok post is one video or a set of photos, not both. Remove the photos or the video.",
+      "tiktokTooManyPhotos": "TikTok takes up to {max} photos in one post. This one has {count}.",
       "requiresMediaWrongMedia": "{platform} cannot publish the attached file. Attach an image or video instead.",
       "unknownPlatform": "Unknown Platform",
       "characterLimitExceeded": "Trim {overBy} characters. {platform} allows {maxLength} and this post is {characterCount}.",
@@ -9228,9 +9230,9 @@
         "linkedin": "The only platform that takes a document, and the only one that lets a document sit beside other media in the same post.",
         "facebook": "More text room than every other platform combined, and the smallest image ceiling of any of them.",
         "instagram": "Media is mandatory, and image and video can share a single carousel.",
-        "threads": "Twenty items in one post, more than anywhere else, on a 500 character limit.",
+        "threads": "Twenty items in one post, on a 500 character limit.",
         "youtube": "Antwork uploads video to your channel, long-form or Shorts. There is no Shorts flag in the API: YouTube classifies from duration and aspect ratio, so a vertical video under three minutes is filed as a Short and anything longer is a regular video.",
-        "tiktok": "One video per post, and text alone will not publish.",
+        "tiktok": "One video, or up to 35 photos as a carousel, per post. Text alone will not publish.",
         "pinterest": "One image or video per pin, and the only platform with a minimum resolution rather than just a maximum."
       }
     },

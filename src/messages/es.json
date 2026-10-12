@@ -4526,6 +4526,8 @@
       "requiresVideo": "Adjunta un vídeo. {platform} solo publica vídeos.",
       "requiresVideoWrongMedia": "Adjunta un vídeo. {platform} solo publica vídeos y lo adjuntado no lo es.",
       "requiresImageOrVideo": "Adjunta una imagen o un vídeo. {platform} no publica solo texto.",
+      "tiktokNoMixedMedia": "Una publicación de TikTok es un vídeo o un conjunto de fotos, no ambos. Quita las fotos o el vídeo.",
+      "tiktokTooManyPhotos": "TikTok admite hasta {max} fotos por publicación. Esta tiene {count}.",
       "requiresMediaWrongMedia": "{platform} no puede publicar el archivo adjunto. Adjunta una imagen o un vídeo.",
       "unknownPlatform": "Plataforma desconocida",
       "characterLimitExceeded": "Recorta {overBy} caracteres. {platform} permite {maxLength} y esta publicación tiene {characterCount}.",
@@ -9228,9 +9230,9 @@
         "linkedin": "La única plataforma que acepta un documento, y la única que permite que un documento acompañe a otro contenido en la misma publicación.",
         "facebook": "Más espacio de texto que todas las demás juntas, y el límite de imagen más pequeño de todas ellas.",
         "instagram": "El contenido multimedia es obligatorio, e imagen y vídeo pueden compartir un mismo carrusel.",
-        "threads": "Veinte elementos en una publicación, más que en ningún otro sitio, con un límite de 500 caracteres.",
+        "threads": "Veinte elementos en una publicación, con un límite de 500 caracteres.",
         "youtube": "Antwork sube vídeo a tu canal, largo o Shorts. No existe una marca de Short en la API: YouTube clasifica según la duración y la relación de aspecto, así que un vídeo vertical de menos de tres minutos se archiva como Short y cualquiera más largo es un vídeo normal.",
-        "tiktok": "Un vídeo por publicación, y el texto solo no se publica.",
+        "tiktok": "Un vídeo, o hasta 35 fotos en carrusel, por publicación. El texto solo no se publica.",
         "pinterest": "Una imagen o vídeo por pin, y la única plataforma con una resolución mínima además de una máxima."
       }
     },
