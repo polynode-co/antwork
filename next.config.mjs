@@ -108,6 +108,13 @@ const nextConfig = {
   serverExternalPackages: ['firebase-admin', '@google-cloud/tasks', 'sharp', 'pdf-to-png-converter', '@napi-rs/canvas', 'pdfjs-dist'],
 
   experimental: {
+    // Never write ISR results to disk. Cloud Run's filesystem is memory, so
+    // since #1461 made routes static, every regenerated page and every cached
+    // 404 for a probed `blog/[slug]` / `compare/[slug]` (~1.8 MB each) stayed
+    // resident until the instance died. Build-time pages are still read from the image;
+    // regenerated ones live in Next's in-memory LRU (`cacheMaxMemorySize`,
+    // 50 MB). Also keeps the `/_next/image` cache off disk.
+    isrFlushToDisk: false,
     // NOTE: `instrumentationHook` was removed from here. From 15 onward
     // src/instrumentation.ts is picked up automatically and the flag is no
     // longer recognised — leaving it in produces an unknown-option warning.
