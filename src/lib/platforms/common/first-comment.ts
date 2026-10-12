@@ -20,34 +20,13 @@ import { commentOnLinkedIn } from '../linkedin/commenter';
 import { commentOnFacebook } from '../facebook/commenter';
 import { tagOwnLinks } from '@/lib/social-utm';
 
-export const FIRST_COMMENT_MAX = {
-  linkedin: 1250,
-  facebook: 8000,
-} as const;
-
-export type FirstCommentPlatform = keyof typeof FIRST_COMMENT_MAX;
-
-/**
- * Built, but switched off until the platform grants what commenting needs.
- * Commenting as a Page takes `pages_manage_engagement`, which the Facebook
- * connect flow does not request yet, so every comment would fail as
- * `missing_permission`. Remove an entry once its permission is requested,
- * approved and users have reconnected.
- */
-const AWAITING_PERMISSION: readonly string[] = ['facebook'];
-
-export function supportsFirstComment(platform: string): platform is FirstCommentPlatform {
-  return Object.prototype.hasOwnProperty.call(FIRST_COMMENT_MAX, platform) && !AWAITING_PERMISSION.includes(platform);
-}
-
-/** This account's first comment, trimmed, or undefined when none was set. */
-export function firstCommentFor(platformMetadata: unknown, accountId: string | undefined): string | undefined {
-  if (!accountId || !platformMetadata || typeof platformMetadata !== 'object') return undefined;
-  const entry = (platformMetadata as Record<string, unknown>)[accountId];
-  if (!entry || typeof entry !== 'object') return undefined;
-  const text = (entry as { firstComment?: unknown }).firstComment;
-  return typeof text === 'string' && text.trim() ? text.trim() : undefined;
-}
+export {
+  FIRST_COMMENT_MAX,
+  firstCommentFor,
+  supportsFirstComment,
+  type FirstCommentPlatform,
+} from './first-comment-rules';
+import { FIRST_COMMENT_MAX, supportsFirstComment, type FirstCommentPlatform } from './first-comment-rules';
 
 /** True when the comment is longer than the platform takes. */
 export function firstCommentTooLong(platform: string, text: string): boolean {
