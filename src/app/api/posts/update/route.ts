@@ -12,6 +12,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 
 const adminDb = getAdminDb();
 
@@ -256,6 +257,11 @@ export async function PUT(request: NextRequest) {
 
     // Handle schedule time update
     let newCloudTaskName: string | undefined;
+    const existingTaskName = (postData?.cloudTaskName as string | undefined) ?? null;
+    const willBeScheduled = status === 'scheduled' || (status === undefined && postData?.status === 'scheduled');
+    // When set, the post needs a Cloud Task for this time. A post must never
+    // read `scheduled` without one: it shows in every list and never publishes.
+    let taskDate: Date | null = null;
     if (scheduledFor !== undefined) {
       const newScheduledDate = new Date(scheduledFor);
       
@@ -273,70 +279,79 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      // Cloud Tasks does not permit creating tasks more than 30 days from today
-      // Validate that scheduled date is not more than 30 days in the future
-      const maxDate = new Date();
-      maxDate.setDate(maxDate.getDate() + 30);
-      if (newScheduledDate > maxDate) {
-        return NextResponse.json(
-          { 
-            error: 'Posts cannot be scheduled more than 30 days in the future',
-            details: 'Cloud Tasks limitation: Maximum scheduling window is 30 days'
-          },
-          { status: 400 }
-        );
+      if (isBeyondScheduleHorizon(newScheduledDate)) {
+        return scheduleTooFar();
       }
 
       updateData.scheduledFor = Timestamp.fromDate(newScheduledDate);
 
       // Update the Cloud Task if post is scheduled (or becoming scheduled).
-      const willBeScheduled = status === 'scheduled' || (status === undefined && postData?.status === 'scheduled');
-      if (willBeScheduled) {
-        const platformToUse = (postData?.platform as string | undefined) ?? '';
-        if (!platformToUse) {
-          return NextResponse.json(
-            { error: 'Cannot reschedule: post is not bound to a connected social account.' },
-            { status: 400 },
-          );
-        }
-        const oldTaskName = (postData?.cloudTaskName as string | undefined) ?? null;
-        try {
-          newCloudTaskName = await CloudTasksService.updateScheduledPost(
-            oldTaskName,
-            postId,
-            newScheduledDate,
-            platformToUse,
-          );
-          updateData.cloudTaskName = newCloudTaskName;
-        } catch (taskError) {
-        // Reported. Cloud Tasks is ours — queue name, IAM, the OIDC audience —
-        // and when enqueueing fails the post is marked failed and simply never
-        // publishes at the time the user chose. Nothing else surfaces that.
-          await reportServerError(taskError, 'api.posts.update_cloud_task');
-          await postRef.update({
-            status: 'failed',
-            errorMessage: 'Failed to update task schedule',
-            updatedAt: Timestamp.now(),
-            updatedBy: userId,
-          });
-          // Same class as posts/create: the post is now dead and the user
-          // believes it is scheduled.
-          await captureServer(userId, EVENTS.POST_PUBLISH_FAILED, {
-            post_id: postId,
-            reason: 'reschedule_failed',
-            retryable: false,
-          });
-
-          return NextResponse.json(
-            {
-              error: 'Failed to update task schedule',
-              details: taskError instanceof Error ? taskError.message : 'Unknown error',
-            },
-            { status: 500 },
-          );
-        }
-      }
       // For draft posts, don't create/update a Cloud Task yet.
+      if (willBeScheduled) taskDate = newScheduledDate;
+    } else if (status === 'scheduled' && !(postData?.status === 'scheduled' && existingTaskName)) {
+      // Scheduling at the time already stored on the post: the Posts list
+      // "Schedule" action and any client that only flips the status. This
+      // branch used to be missing, so the post was marked scheduled with no
+      // task at all, read "scheduled" everywhere, and never published.
+      const storedDate = (postData?.scheduledFor as Timestamp | undefined)?.toDate?.() ?? null;
+      if (!storedDate || isNaN(storedDate.getTime()) || storedDate <= new Date()) {
+        return NextResponse.json(
+          {
+            error: 'Pick a future date and time to schedule this post.',
+            code: 'scheduled_for_required',
+          },
+          { status: 400 }
+        );
+      }
+      if (isBeyondScheduleHorizon(storedDate)) {
+        return scheduleTooFar();
+      }
+      taskDate = storedDate;
+    }
+
+    if (taskDate) {
+      const platformToUse = (postData?.platform as string | undefined) ?? '';
+      if (!platformToUse) {
+        return NextResponse.json(
+          { error: 'Cannot reschedule: post is not bound to a connected social account.' },
+          { status: 400 },
+        );
+      }
+      try {
+        newCloudTaskName = await CloudTasksService.updateScheduledPost(
+          existingTaskName,
+          postId,
+          taskDate,
+          platformToUse,
+        );
+        updateData.cloudTaskName = newCloudTaskName;
+      } catch (taskError) {
+      // Reported. Cloud Tasks is ours — queue name, IAM, the OIDC audience —
+      // and when enqueueing fails the post is marked failed and simply never
+      // publishes at the time the user chose. Nothing else surfaces that.
+        await reportServerError(taskError, 'api.posts.update_cloud_task');
+        await postRef.update({
+          status: 'failed',
+          errorMessage: 'Failed to update task schedule',
+          updatedAt: Timestamp.now(),
+          updatedBy: userId,
+        });
+        // Same class as posts/create: the post is now dead and the user
+        // believes it is scheduled.
+        await captureServer(userId, EVENTS.POST_PUBLISH_FAILED, {
+          post_id: postId,
+          reason: 'reschedule_failed',
+          retryable: false,
+        });
+
+        return NextResponse.json(
+          {
+            error: 'Failed to update task schedule',
+            details: taskError instanceof Error ? taskError.message : 'Unknown error',
+          },
+          { status: 500 },
+        );
+      }
     }
 
     // Update the post. A transition into `scheduled` is a commitment and goes
@@ -421,3 +436,14 @@ export async function PUT(request: NextRequest) {
   }
 }
 
+function scheduleTooFar() {
+  // Cloud Tasks refuses a scheduleTime more than 720h out.
+  return NextResponse.json(
+    {
+      error: `Posts cannot be scheduled more than ${MAX_SCHEDULE_DAYS} days in the future`,
+      code: 'schedule_too_far',
+      maxDays: MAX_SCHEDULE_DAYS,
+    },
+    { status: 400 }
+  );
+}
