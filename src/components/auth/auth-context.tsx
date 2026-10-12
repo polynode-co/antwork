@@ -27,7 +27,7 @@ import { isPermissionDenied } from '@/lib/firestore-errors';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import { getConfig } from '@/lib/config';
 import { getLocale } from '@/i18n/config';
-import { AllowlistRejectedError } from '@/lib/auth-error';
+import { AllowlistRejectedError, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 
 // localStorage key holding the email a magic link was sent to, so the
 // /auth/finish callback can complete sign-in without re-prompting (Firebase
@@ -382,7 +382,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       || '';
 
     if (!email) {
-      throw new Error('EMAIL_REQUIRED');
+      throw Object.assign(new Error('EMAIL_REQUIRED'), { code: EMAIL_REQUIRED_CODE });
     }
 
     if (!isAllowedUser(email)) {

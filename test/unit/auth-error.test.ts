@@ -7,6 +7,7 @@ import {
   ALLOWLIST_REJECTED_CODE,
   AllowlistRejectedError,
   classifyAuthFailure,
+  EMAIL_REQUIRED_CODE,
   extractAuthErrorCode,
 } from '@/lib/auth-error'
 
@@ -67,4 +68,14 @@ describe('classifyAuthFailure', () => {
   it('escalates an unclassifiable error', () => {
     expect(classifyAuthFailure(new Error('boom'))).toEqual({ reason: 'unknown', report: true })
   })
+
+  it('never reports a magic link opened without the stored email', () => {
+    // The finish page asks for the address instead. On 2026-10-12 one slipped
+    // past the page's message check and was filed as an $exception; the code
+    // is what both the page and this classifier key on now.
+    const err = Object.assign(new Error('EMAIL_REQUIRED'), { code: EMAIL_REQUIRED_CODE })
+    expect(extractAuthErrorCode(err)).toBe(EMAIL_REQUIRED_CODE)
+    expect(classifyAuthFailure(err)).toEqual({ reason: 'email_required', report: false })
+  })
 })
+

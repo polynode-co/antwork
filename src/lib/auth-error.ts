@@ -17,6 +17,15 @@
  */
 export const ALLOWLIST_REJECTED_CODE = 'auth/allowlist-rejected';
 
+/**
+ * Code carried by "this magic link opened in a browser that does not know the
+ * email": not a failure, the finish page asks for the address. Coded so the
+ * page recognises it by `code` rather than `instanceof Error` + message, which
+ * on 2026-10-12 let one slip through as `unknown` and filed an `$exception`
+ * (a mail scanner opening the link, almost certainly).
+ */
+export const EMAIL_REQUIRED_CODE = 'auth/email-required';
+
 /** Thrown when an email is not on the environment allowlist (dev/staging). */
 export class AllowlistRejectedError extends Error {
   readonly code = ALLOWLIST_REJECTED_CODE;
@@ -70,6 +79,9 @@ export function classifyAuthFailure(error: unknown): AuthFailure {
   const code = extractAuthErrorCode(error);
   if (code === ALLOWLIST_REJECTED_CODE) {
     return { reason: 'allowlist_rejected', report: false };
+  }
+  if (code === EMAIL_REQUIRED_CODE) {
+    return { reason: 'email_required', report: false };
   }
   if (!code) {
     return { reason: 'unknown', report: true };

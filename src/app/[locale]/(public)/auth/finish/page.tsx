@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
-import { classifyAuthFailure } from '@/lib/auth-error';
+import { classifyAuthFailure, extractAuthErrorCode, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 import { safeReturnPath } from '@/lib/safe-return-url';
 
 type Phase = 'completing' | 'needEmail' | 'error' | 'resent';
@@ -74,8 +74,7 @@ function FinishContent() {
       authAnalytics.completed('email');
       redirectAfterSignIn();
     } catch (err) {
-      const message = err instanceof Error ? err.message : '';
-      if (message === 'EMAIL_REQUIRED') {
+      if (extractAuthErrorCode(err) === EMAIL_REQUIRED_CODE) {
         // Not a failure — the link opened without the stored email, so prompt.
         setPhase('needEmail');
         return;
