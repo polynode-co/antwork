@@ -24,8 +24,12 @@ service cloud.firestore {
         request.auth.uid == userId &&
         request.auth.uid == request.resource.data.uid;
       
-      // Allow users to update their own profile, but NEVER the billing/role
-      // fields — those are set server-side only (Stripe webhook, workspace ops).
+      // Allow users to update their own profile, but NEVER the billing fields —
+      // those are set server-side only (Stripe webhook).
+      // `role` is NOT a permission: it is the job title the settings modal
+      // edits ("Role/Title"), and nothing reads it as a privilege. Blocking it
+      // made every settings save that touched it fail, including a language
+      // change, which sends `role: ''` for anyone who never set a title.
       // Without this guard a client could grant itself a paid plan via
       // updateDoc(users/<uid>, {subscriptionStatus: 'active'}).
       // `signupTrackedAt` is write-once: it is the latch that keeps the
@@ -35,7 +39,7 @@ service cloud.firestore {
       // re-fire the conversion event at will.
       allow update: if isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['subscriptionStatus', 'stripeCustomerId', 'role']) &&
+          .hasAny(['subscriptionStatus', 'stripeCustomerId']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       

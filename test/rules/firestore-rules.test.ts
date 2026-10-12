@@ -164,9 +164,22 @@ describe('users', () => {
     );
   });
 
-  it('denies a client escalating its role', async () => {
-    await assertFails(
-      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { role: 'admin' })
+  it('allows a user to edit their job title, which is all `role` is', async () => {
+    // The settings modal's "Role/Title" field. Nothing reads users.role as a
+    // permission, so blocking it only broke saving settings.
+    await assertSucceeds(
+      updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { role: 'Founder' })
+    );
+  });
+
+  it('allows the settings modal to save a language change with an empty title', async () => {
+    // What the modal sends: the whole form, so `role: ''` rides along.
+    await assertSucceeds(
+      setDoc(
+        doc(asUser(env, OWNER), `users/${OWNER}`),
+        { displayName: 'Owner', company: '', role: '', preferredLocale: 'es', updatedAt: new Date() },
+        { merge: true }
+      )
     );
   });
 
