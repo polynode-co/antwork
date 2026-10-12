@@ -5968,7 +5968,8 @@
       },
       "badges": {
         "updated": "Updated",
-        "mostUsed": "Most used"
+        "mostUsed": "Featured",
+        "new": "New"
       },
       "whyEyebrow": "Why use them",
       "whyUse": {
@@ -6061,6 +6062,11 @@
           "against": "Your rate against it",
           "verdict": "Standing",
           "note": "The bar runs to three times each platform's median; the pale block is the median itself and the dark line is you."
+        },
+        "resultCta": {
+          "title": "Stop recalculating it. Antwork tracks this rate on every post.",
+          "prompt": "Show me the engagement rate of my last 10 {platform} posts.",
+          "button": "Start free and track it"
         }
       },
       "formulas": {
@@ -6257,6 +6263,11 @@
           "instagram": "Instagram",
           "linkedin": "LinkedIn",
           "facebook": "Facebook"
+        },
+        "resultCta": {
+          "title": "It fits. Post it from your AI.",
+          "prompt": "Schedule this post on my connected accounts for tomorrow at 9:00:",
+          "button": "Start free and post it"
         }
       }
     },
@@ -6352,6 +6363,11 @@
         "caveat": {
           "key": "Before you paste this into a bio",
           "body": "None of this is a font. Each style is a different set of Unicode characters that happens to look styled, which is why it survives a copy-paste — and also why a screen reader announces it letter by letter as \"mathematical bold capital B\", and why platform search will not match it against the plain word. Use it for a line of decoration, not for your name, your handle or anything you want found."
+        },
+        "resultCta": {
+          "title": "Styled. Put it in a post, not just your bio.",
+          "prompt": "Draft an Instagram caption that opens with this line:",
+          "button": "Start free and draft it"
         }
       }
     },
@@ -6536,6 +6552,11 @@
           "optimalRatio": "Optimal ratio",
           "maxRecommended": "Max recommended",
           "maxDuration": "Max {minutes} minutes"
+        },
+        "resultCta": {
+          "title": "Right size. Now schedule it for {platform}.",
+          "prompt": "Schedule this image to {platform} tomorrow at 9:00 with a caption in my voice.",
+          "button": "Start free and schedule it"
         }
       }
     },
@@ -6685,6 +6706,11 @@
             "key": "Only two networks work weekends",
             "body": "{names} are the only ones with any recommended window on Saturday or Sunday. Every other study here lists the weekend among its worst days."
           }
+        },
+        "resultCta": {
+          "title": "Know the slot. Let your AI hit it.",
+          "prompt": "Draft a post for each of my accounts and schedule each one at its platform's best time this week.",
+          "button": "Start free and schedule it"
         }
       },
       "sources": {
@@ -6741,7 +6767,12 @@
           "compareAll": "Compare all eight side by side"
         },
         "faqEyebrow": "FAQ",
-        "faqTitle": "{platform}, specifically"
+        "faqTitle": "{platform}, specifically",
+        "resultCta": {
+          "title": "Schedule your next {platform} post for {day}, {time}.",
+          "prompt": "Schedule my next {platform} post for {day} at {time}, {zone} time.",
+          "button": "Start free and schedule it"
+        }
       }
     },
     "bestTimeToPostInstagram": {
@@ -7269,6 +7300,116 @@
       "titleOne": "Post to {platform} from your AI",
       "titleMany": "Post to any of them from your AI",
       "linkLabel": "Antwork for {platform}"
+    },
+    "resultCta": {
+      "eyebrow": "Next step · from your AI",
+      "copy": "Copy prompt",
+      "copied": "Copied",
+      "worksIn": "Works in Claude, ChatGPT and other AI assistants",
+      "more": "+ {count} more",
+      "finePrint": "Two accounts free · no card"
+    },
+    "linkedinFormatter": {
+      "title": "LinkedIn Text Formatter",
+      "description": "Bold, italic and lists for LinkedIn posts, with a live preview of how the post looks in the feed.",
+      "meta": {
+        "title": "LinkedIn Text Formatter: Bold, Italic & Lists, with Preview | Antwork",
+        "description": "Format LinkedIn posts with bold, italic, underline and lists, then see a live preview of the post in the feed before you copy it. Free, no signup."
+      },
+      "hero": {
+        "badge": "Free tool",
+        "noSignup": "No signup",
+        "title": "Bold, italic and lists for LinkedIn posts, with a live preview.",
+        "description": "LinkedIn has no formatting buttons. Write here, style any part of it, see how the post will look in the feed, then copy it in one click.",
+        "stats": {
+          "limitKey": "Limit",
+          "limitValue": "{limit} chars",
+          "signupKey": "Signup",
+          "signupValue": "None",
+          "runsKey": "Runs",
+          "runsValue": "In your browser"
+        }
+      },
+      "component": {
+        "toolbar": "Formatting",
+        "label": "Your LinkedIn post",
+        "placeholder": "Write or paste your post. Select a few words and press Bold.",
+        "sample": "𝗜 𝘀𝗵𝗶𝗽𝗽𝗲𝗱 𝘁𝗵𝗲 𝘀𝗮𝗺𝗲 𝗳𝗲𝗮𝘁𝘂𝗿𝗲 𝘁𝘄𝗶𝗰𝗲 𝘁𝗵𝗶𝘀 𝘄𝗲𝗲𝗸.\n\nThe first version had a settings page nobody opened. The second one asks a single question at the moment you need it.\n\nThree things I changed:\n• The default does the right thing\n• The setting moved to where the problem shows up\n• The copy says what happens, not what it is",
+        "styles": {
+          "bold": "Bold",
+          "italic": "Italic",
+          "boldItalic": "Bold italic",
+          "mono": "Monospace",
+          "strike": "Strikethrough",
+          "underline": "Underline",
+          "bullets": "Bulleted list",
+          "numbers": "Numbered list"
+        },
+        "clear": "Clear",
+        "count": "{count} / {limit}",
+        "foldHook": "Your hook ends before “see more”",
+        "foldAll": "The whole post shows without “see more”",
+        "copy": "Copy formatted text",
+        "copied": "Copied",
+        "preview": {
+          "label": "Preview in the feed",
+          "device": "Preview size",
+          "desktop": "Desktop",
+          "mobile": "Mobile",
+          "initial": "Y",
+          "name": "You",
+          "headline": "Your headline",
+          "now": "Now",
+          "seeMore": "…see more",
+          "like": "Like",
+          "comment": "Comment",
+          "repost": "Repost",
+          "send": "Send",
+          "note": "The cut is approximate: LinkedIn folds long posts behind “see more” after the first few lines, and where depends on the screen. Make the first line earn the click."
+        },
+        "resultCta": {
+          "title": "Formatted. Schedule it on LinkedIn from Claude.",
+          "prompt": "Schedule this LinkedIn post for Tuesday at 8:30:",
+          "button": "Start free and schedule it"
+        }
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Questions about formatting LinkedIn posts.",
+        "items": [
+          {
+            "question": "Does bold text actually work on LinkedIn?",
+            "answer": "LinkedIn posts have no formatting of their own. The formatter swaps your letters for Unicode lookalikes, which LinkedIn shows exactly as pasted: in the feed, in comments and on the mobile app."
+          },
+          {
+            "question": "Is styled text bad for accessibility or search?",
+            "answer": "Screen readers can spell styled letters out one by one, and LinkedIn search does not match them to plain words. Use styling for a hook or a heading line, not for whole paragraphs."
+          },
+          {
+            "question": "How long can a LinkedIn post be?",
+            "answer": "Up to 3,000 characters. The counter under the editor shows how close you are."
+          },
+          {
+            "question": "Where does “see more” cut my post?",
+            "answer": "After the first few lines, and where exactly depends on the screen. That is why the preview has a desktop and a mobile view: check that your hook lands above the cut on both."
+          },
+          {
+            "question": "Does the tool keep what I write?",
+            "answer": "No. Formatting happens in your browser and nothing you type is sent anywhere."
+          },
+          {
+            "question": "Can Antwork post it for me?",
+            "answer": "Yes. Connect LinkedIn and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the post. The formatting comes through as you see it here."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Write it here. Post it from your AI.",
+          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
+          "ctaText": "Start free"
+        }
+      }
     }
   },
   "blogListing": {

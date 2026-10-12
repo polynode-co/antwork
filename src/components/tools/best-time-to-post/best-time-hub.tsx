@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Globe, ChevronDown, ArrowUpRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
+import { ResultCta } from '@/components/tools/result-cta';
 import {
   PLATFORM_DATA,
   PLATFORM_ORDER,
@@ -252,6 +253,14 @@ export default function BestTimeHub({
           <p className="text-[12.5px] leading-[19px] text-[#777777] mt-6 max-w-3xl">
             {t('peak.note')}
           </p>
+
+          <ResultCta
+            tool="best-time-to-post"
+            className="mt-8"
+            title={t('resultCta.title')}
+            prompt={t('resultCta.prompt')}
+            buttonLabel={t('resultCta.button')}
+          />
         </div>
       </section>
 

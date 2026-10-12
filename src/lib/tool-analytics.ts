@@ -11,6 +11,7 @@ export type ToolName =
   | 'image-size-guide'
   | 'username-checker'
   | 'best-time-to-post'
+  | 'linkedin-text-formatter'
 
 /** Extra context for an event. `action` is reserved — see `trackToolEvent`. */
 type ToolEventDetails = Record<string, string | number | boolean | undefined>
@@ -59,7 +60,7 @@ export function trackResultCopy(toolName: ToolName) {
 /**
  * Track CTA clicks (conversion intent)
  */
-export function trackCTAClick(toolName: ToolName, ctaType: 'top_banner' | 'bottom_cta' | 'inline') {
+export function trackCTAClick(toolName: ToolName, ctaType: 'top_banner' | 'bottom_cta' | 'inline' | 'prompt_copy') {
   trackToolEvent(EVENTS.TOOL_CTA_CLICKED, toolName, { cta_type: ctaType })
 }
 

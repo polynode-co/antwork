@@ -5,7 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { Link } from '@/i18n/routing';
 import {
-  ArrowUpRight, Calculator, Clock, Gauge, Hash, Image as ImageIcon, Target, Type, Zap,
+  ArrowUpRight, Bold, Calculator, Clock, Gauge, Hash, Image as ImageIcon, Target, Type, Zap,
 } from 'lucide-react';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
@@ -48,12 +48,13 @@ interface ToolConfig {
   /** Key under `tools.index.badges`: `updated` for a tool rebuilt on sourced
    *  data, `mostUsed` for the one the index features first. `new` marks a tool
    *  for its first weeks; drop it once the page has search history. */
-  badgeKey?: 'updated' | 'mostUsed';
+  badgeKey?: 'updated' | 'mostUsed' | 'new';
 }
 
 const toolConfigs: ToolConfig[] = [
   { slug: 'best-time-to-post', translationKey: 'bestTimeToPost', icon: Clock, badgeKey: 'updated' },
   { slug: 'engagement-calculator', translationKey: 'engagementCalculator', icon: Calculator, badgeKey: 'mostUsed' },
+  { slug: 'linkedin-text-formatter', translationKey: 'linkedinFormatter', icon: Bold, badgeKey: 'new' },
   { slug: 'font-generator', translationKey: 'fontGenerator', icon: Type },
   { slug: 'character-counter', translationKey: 'characterCounter', icon: Hash },
   { slug: 'image-size-guide', translationKey: 'imageSizeGuide', icon: ImageIcon },

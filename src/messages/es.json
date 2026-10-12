@@ -5968,7 +5968,8 @@
       },
       "badges": {
         "updated": "Actualizada",
-        "mostUsed": "Más usada"
+        "mostUsed": "Destacada",
+        "new": "Nuevo"
       },
       "whyEyebrow": "Por qué usarlas",
       "whyUse": {
@@ -6061,6 +6062,11 @@
           "against": "Tu tasa frente a ella",
           "verdict": "Posición",
           "note": "La barra llega hasta tres veces la mediana de cada plataforma; el bloque claro es la mediana y la línea oscura eres tú."
+        },
+        "resultCta": {
+          "title": "Deja de calcularlo a mano. Antwork mide esta tasa en cada publicación.",
+          "prompt": "Muéstrame la tasa de engagement de mis últimas 10 publicaciones en {platform}.",
+          "button": "Empieza gratis y mídelo"
         }
       },
       "formulas": {
@@ -6257,6 +6263,11 @@
           "instagram": "Instagram",
           "linkedin": "LinkedIn",
           "facebook": "Facebook"
+        },
+        "resultCta": {
+          "title": "Cabe. Publícalo desde tu IA.",
+          "prompt": "Programa esta publicación en mis cuentas conectadas para mañana a las 9:00:",
+          "button": "Empieza gratis y publícalo"
         }
       }
     },
@@ -6352,6 +6363,11 @@
         "caveat": {
           "key": "Antes de pegar esto en una bio",
           "body": "Nada de esto es una fuente. Cada estilo es un conjunto distinto de caracteres Unicode que casualmente parece tener estilo, y por eso sobrevive a un copiar y pegar. También por eso un lector de pantalla lo lee letra a letra como «letra mayúscula B matemática en negrita», y el buscador de la plataforma no lo asocia con la palabra normal. Úsalo para una línea decorativa, no para tu nombre, tu usuario ni nada que quieras que se encuentre."
+        },
+        "resultCta": {
+          "title": "Con estilo. Úsalo en una publicación, no solo en tu bio.",
+          "prompt": "Escribe un texto para Instagram que empiece con esta frase:",
+          "button": "Empieza gratis y escríbelo"
         }
       }
     },
@@ -6536,6 +6552,11 @@
           "optimalRatio": "Relación óptima",
           "maxRecommended": "Máximo recomendado",
           "maxDuration": "Máx {minutes} minutos"
+        },
+        "resultCta": {
+          "title": "Tamaño correcto. Ahora prográmala para {platform}.",
+          "prompt": "Programa esta imagen en {platform} para mañana a las 9:00 con un texto en mi estilo.",
+          "button": "Empieza gratis y prográmala"
         }
       }
     },
@@ -6685,6 +6706,11 @@
             "key": "Solo dos redes funcionan el fin de semana",
             "body": "{names} son las únicas con alguna franja recomendada el sábado o el domingo. El resto de estudios aquí sitúan el fin de semana entre sus peores días."
           }
+        },
+        "resultCta": {
+          "title": "Ya sabes la hora. Que tu IA la aproveche.",
+          "prompt": "Escribe una publicación para cada una de mis cuentas y programa cada una en la mejor hora de su red esta semana.",
+          "button": "Empieza gratis y prográmalas"
         }
       },
       "sources": {
@@ -6741,7 +6767,12 @@
           "compareAll": "Compara las ocho una al lado de otra"
         },
         "faqEyebrow": "FAQ",
-        "faqTitle": "{platform}, en concreto"
+        "faqTitle": "{platform}, en concreto",
+        "resultCta": {
+          "title": "Programa tu próxima publicación en {platform} para el {day}, {time}.",
+          "prompt": "Programa mi próxima publicación en {platform} para el {day} a las {time}, hora de {zone}.",
+          "button": "Empieza gratis y prográmala"
+        }
       }
     },
     "bestTimeToPostInstagram": {
@@ -7269,6 +7300,116 @@
       "titleOne": "Publica en {platform} desde tu IA",
       "titleMany": "Publica en cualquiera de ellas desde tu IA",
       "linkLabel": "Antwork para {platform}"
+    },
+    "resultCta": {
+      "eyebrow": "Siguiente paso · desde tu IA",
+      "copy": "Copiar prompt",
+      "copied": "Copiado",
+      "worksIn": "Funciona en Claude, ChatGPT y otros asistentes de IA",
+      "more": "+ {count} más",
+      "finePrint": "Dos cuentas gratis · sin tarjeta"
+    },
+    "linkedinFormatter": {
+      "title": "Formateador de texto para LinkedIn",
+      "description": "Negrita, cursiva y listas para publicaciones de LinkedIn, con una vista previa de cómo se verá en el feed.",
+      "meta": {
+        "title": "Formateador de texto para LinkedIn: negrita, cursiva y listas | Antwork",
+        "description": "Da formato a tus publicaciones de LinkedIn con negrita, cursiva, subrayado y listas, y mira cómo quedan en el feed antes de copiarlas. Gratis, sin registro."
+      },
+      "hero": {
+        "badge": "Herramienta gratis",
+        "noSignup": "Sin registro",
+        "title": "Negrita, cursiva y listas para LinkedIn, con vista previa.",
+        "description": "LinkedIn no tiene botones de formato. Escribe aquí, da estilo a cualquier parte, mira cómo quedará en el feed y cópialo con un clic.",
+        "stats": {
+          "limitKey": "Límite",
+          "limitValue": "{limit} caracteres",
+          "signupKey": "Registro",
+          "signupValue": "Ninguno",
+          "runsKey": "Funciona",
+          "runsValue": "En tu navegador"
+        }
+      },
+      "component": {
+        "toolbar": "Formato",
+        "label": "Tu publicación de LinkedIn",
+        "placeholder": "Escribe o pega tu publicación. Selecciona unas palabras y pulsa Negrita.",
+        "sample": "𝗟𝗮𝗻𝗰𝗲́ 𝗹𝗮 𝗺𝗶𝘀𝗺𝗮 𝗳𝘂𝗻𝗰𝗶𝗼́𝗻 𝗱𝗼𝘀 𝘃𝗲𝗰𝗲𝘀 𝗲𝘀𝘁𝗮 𝘀𝗲𝗺𝗮𝗻𝗮.\n\nLa primera versión tenía una página de ajustes que nadie abría. La segunda hace una sola pregunta justo cuando la necesitas.\n\nTres cosas que cambié:\n• El valor por defecto hace lo correcto\n• El ajuste está donde aparece el problema\n• El texto dice qué pasa, no qué es",
+        "styles": {
+          "bold": "Negrita",
+          "italic": "Cursiva",
+          "boldItalic": "Negrita cursiva",
+          "mono": "Monoespaciada",
+          "strike": "Tachado",
+          "underline": "Subrayado",
+          "bullets": "Lista con viñetas",
+          "numbers": "Lista numerada"
+        },
+        "clear": "Quitar formato",
+        "count": "{count} / {limit}",
+        "foldHook": "Tu gancho termina antes de “ver más”",
+        "foldAll": "La publicación entera se ve sin “ver más”",
+        "copy": "Copiar texto con formato",
+        "copied": "Copiado",
+        "preview": {
+          "label": "Vista previa en el feed",
+          "device": "Tamaño de la vista previa",
+          "desktop": "Escritorio",
+          "mobile": "Móvil",
+          "initial": "T",
+          "name": "Tú",
+          "headline": "Tu titular",
+          "now": "Ahora",
+          "seeMore": "…ver más",
+          "like": "Recomendar",
+          "comment": "Comentar",
+          "repost": "Compartir",
+          "send": "Enviar",
+          "note": "El corte es aproximado: LinkedIn oculta las publicaciones largas tras “ver más” después de las primeras líneas, y dónde depende de la pantalla. Haz que la primera línea merezca el clic."
+        },
+        "resultCta": {
+          "title": "Con formato. Prográmala en LinkedIn desde Claude.",
+          "prompt": "Programa esta publicación de LinkedIn para el martes a las 8:30:",
+          "button": "Empieza gratis y prográmala"
+        }
+      },
+      "faq": {
+        "eyebrow": "Preguntas",
+        "title": "Preguntas sobre el formato en LinkedIn.",
+        "items": [
+          {
+            "question": "¿La negrita funciona de verdad en LinkedIn?",
+            "answer": "Las publicaciones de LinkedIn no tienen formato propio. El formateador cambia tus letras por equivalentes Unicode, que LinkedIn muestra tal cual las pegas: en el feed, en los comentarios y en la app móvil."
+          },
+          {
+            "question": "¿El texto con estilo perjudica la accesibilidad o la búsqueda?",
+            "answer": "Los lectores de pantalla pueden deletrear las letras con estilo una a una, y la búsqueda de LinkedIn no las relaciona con las palabras normales. Úsalo para un gancho o un titular, no para párrafos enteros."
+          },
+          {
+            "question": "¿Cuánto puede ocupar una publicación de LinkedIn?",
+            "answer": "Hasta 3.000 caracteres. El contador bajo el editor te dice cuánto te queda."
+          },
+          {
+            "question": "¿Dónde corta “ver más” mi publicación?",
+            "answer": "Tras las primeras líneas, y el punto exacto depende de la pantalla. Por eso la vista previa tiene versión de escritorio y de móvil: comprueba que tu gancho queda por encima del corte en ambas."
+          },
+          {
+            "question": "¿La herramienta guarda lo que escribo?",
+            "answer": "No. El formato se aplica en tu navegador y nada de lo que escribes se envía a ninguna parte."
+          },
+          {
+            "question": "¿Antwork puede publicarlo por mí?",
+            "answer": "Sí. Conecta LinkedIn y tu asistente de IA, Claude, ChatGPT u otro, y pídele que programe la publicación. El formato llega tal como lo ves aquí."
+          }
+        ]
+      },
+      "cta": {
+        "bottom": {
+          "title": "Escríbelo aquí. Publícalo desde tu IA.",
+          "description": "Antwork escribe, programa y publica en LinkedIn desde Claude, ChatGPT y otros asistentes de IA, con tu propio estilo. Dos cuentas gratis, sin tarjeta.",
+          "ctaText": "Empieza gratis"
+        }
+      }
     }
   },
   "blogListing": {

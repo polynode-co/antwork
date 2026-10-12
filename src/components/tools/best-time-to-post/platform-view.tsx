@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, Globe } from 'lucide-react';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
+import { ResultCta } from '@/components/tools/result-cta';
 import {
   PLATFORM_DATA,
   dailyHoursOf,
@@ -239,6 +240,23 @@ export default function PlatformView({
               </div>
             </div>
           </div>
+
+          <ResultCta
+            tool="best-time-to-post"
+            className="mt-4"
+            title={t('resultCta.title', {
+              platform: tc(`platforms.${platform}`),
+              day: weekdays[bestDay],
+              time: formatHour(peakHour(platform), locale),
+            })}
+            prompt={t('resultCta.prompt', {
+              platform: tc(`platforms.${platform}`),
+              day: weekdays[bestDay],
+              time: formatHour(peakHour(platform), locale),
+              zone: (audienceTz ?? 'UTC').replace(/_/g, ' '),
+            })}
+            buttonLabel={t('resultCta.button')}
+          />
         </div>
       </section>
 

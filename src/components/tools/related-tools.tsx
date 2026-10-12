@@ -3,7 +3,7 @@
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
-import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold } from 'lucide-react';
 import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
 
 interface Tool {
@@ -29,6 +29,11 @@ const toolConfigs: ToolConfig[] = [
     slug: 'best-time-to-post',
     translationKey: 'bestTimeToPost',
     icon: Clock,
+  },
+  {
+    slug: 'linkedin-text-formatter',
+    translationKey: 'linkedinFormatter',
+    icon: Bold,
   },
   {
     slug: 'engagement-calculator',
@@ -59,6 +64,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
   const tCharacter = useTranslations('tools.characterCounter');
   const tFont = useTranslations('tools.fontGenerator');
   const tImage = useTranslations('tools.imageSizeGuide');
+  const tLinkedin = useTranslations('tools.linkedinFormatter');
 
   const getToolTranslations = (translationKey: string) => {
     const translations: Record<string, typeof tEngagement> = {
@@ -67,6 +73,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
       characterCounter: tCharacter,
       fontGenerator: tFont,
       imageSizeGuide: tImage,
+      linkedinFormatter: tLinkedin,
     };
     return translations[translationKey];
   };

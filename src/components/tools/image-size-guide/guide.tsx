@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultCta } from '@/components/tools/result-cta';
 import { Check, Copy } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
 import { GUIDE_PLATFORMS, Platform, platformIcons, platformSizesData } from './size-data';
@@ -144,6 +145,14 @@ export default function ImageSizeGuide() {
             );
           })}
         </div>
+
+        <ResultCta
+          tool="image-size-guide"
+          className="mt-8"
+          title={t('resultCta.title', { platform: t(`platforms.${platform}`) })}
+          prompt={t('resultCta.prompt', { platform: t(`platforms.${platform}`) })}
+          buttonLabel={t('resultCta.button')}
+        />
       </div>
     </section>
   );

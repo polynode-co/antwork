@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultCta } from '@/components/tools/result-cta';
 import { Check, Copy } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
 import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations';
@@ -229,6 +230,17 @@ export default function CharacterCounter() {
               ))}
             </ol>
           </div>
+        )}
+
+        {text.trim() && (
+          <ResultCta
+            tool="character-counter"
+            className="mt-8"
+            title={t('resultCta.title')}
+            prompt={t('resultCta.prompt')}
+            copyText={`${t('resultCta.prompt')}\n\n${text}`}
+            buttonLabel={t('resultCta.button')}
+          />
         )}
       </div>
     </section>

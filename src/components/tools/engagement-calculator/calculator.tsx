@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultCta } from '@/components/tools/result-cta';
 import { trackToolView, trackToolUsage } from '@/lib/tool-analytics';
 import {
   BENCHMARKS,
@@ -279,6 +280,16 @@ export default function EngagementCalculator() {
             )}
           </div>
         </div>
+
+        {rate !== null && (
+          <ResultCta
+            tool="engagement-calculator"
+            className="mt-4"
+            title={t('resultCta.title')}
+            prompt={t('resultCta.prompt', { platform: tp(`platforms.${platform}`) })}
+            buttonLabel={t('resultCta.button')}
+          />
+        )}
 
         {/* ----------------------------------- the same rate, every platform */}
         {rate !== null && (

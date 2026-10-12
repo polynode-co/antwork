@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ResultCta } from '@/components/tools/result-cta';
 import { Copy, Check } from 'lucide-react';
 import { trackToolView, trackToolUsage, trackResultCopy } from '@/lib/tool-analytics';
 import { applyStyle, fonts, type FontKey } from './fonts';
@@ -103,6 +104,17 @@ export default function FontGenerator() {
           </p>
           <p className="text-[13.5px] leading-[21px] text-[#555555]">{t('caveat.body')}</p>
         </div>
+
+        {text.trim() && (
+          <ResultCta
+            tool="font-generator"
+            className="mt-6"
+            title={t('resultCta.title')}
+            prompt={t('resultCta.prompt')}
+            copyText={`${t('resultCta.prompt')}\n\n${text}`}
+            buttonLabel={t('resultCta.button')}
+          />
+        )}
       </div>
     </section>
   );
