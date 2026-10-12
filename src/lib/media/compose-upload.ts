@@ -44,6 +44,31 @@ export function composeMediaTypeFor(file: { type: string; name: string }): Compo
   return 'other'
 }
 
+/**
+ * Where a compose upload was when it failed: `prepare` (the sign-in token
+ * refresh and the video-duration probe), the storage `upload`, or the library
+ * `register` write.
+ */
+export type ComposeUploadStage = 'prepare' | 'upload' | 'register'
+
+/**
+ * What a failed upload reports beyond its `reason`: the step and the error,
+ * with URLs removed. `reason: network` alone cannot say whether a failed
+ * upload died at the token refresh, the signed-URL request
+ * or the storage PUT; nothing reached our server, so the logs could not either.
+ */
+export function uploadFailureDetail(stage: ComposeUploadStage, error: unknown): Record<string, string> {
+  const name = (error as { name?: unknown } | null)?.name
+  const code = (error as { code?: unknown } | null)?.code
+  const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
+  return {
+    stage,
+    ...(typeof name === 'string' ? { errorName: name } : {}),
+    ...(typeof code === 'string' ? { errorCode: code } : {}),
+    ...(message ? { errorMessage: message.replace(/https?:\/\/\S+/g, '<url>').slice(0, 200) } : {}),
+  }
+}
+
 export async function uploadAndRegisterComposeMedia(args: {
   workspaceId: string
   file: File
@@ -54,6 +79,8 @@ export async function uploadAndRegisterComposeMedia(args: {
   upload: (workspaceId: string, file: File, signal: AbortSignal) => Promise<string>
   timeoutMs?: number
   fetchImpl?: typeof fetch
+  /** Told which step is running, so a failure can say where it stopped. */
+  onStage?: (stage: ComposeUploadStage) => void
 }): Promise<string> {
   const { workspaceId, file, userId, authToken, durationSeconds, upload } = args
   const fetchImpl = args.fetchImpl ?? fetch
@@ -61,7 +88,10 @@ export async function uploadAndRegisterComposeMedia(args: {
   // waits on both, and a register that hangs is the same stuck toast.
   const signal = AbortSignal.timeout(args.timeoutMs ?? uploadTimeoutMs(file.size))
 
+  args.onStage?.('upload')
   const url = await upload(workspaceId, file, signal)
+
+  args.onStage?.('register')
 
   const res = await fetchImpl(`/api/workspace/${workspaceId}/media`, {
     method: 'POST',

@@ -71,6 +71,18 @@ describe('createBeforeSend', () => {
     expect(beforeSend(exception([{ type: 'AbortError', value }]))).toBeNull()
   })
 
+  it.each([
+    'ResizeObserver loop completed with undelivered notifications.',
+    'ResizeObserver loop limit exceeded',
+  ])('drops the benign ResizeObserver warning: %s', (value) => {
+    expect(beforeSend(exception([{ type: 'Error', value }]))).toBeNull()
+  })
+
+  it('keeps a real error that merely mentions ResizeObserver', () => {
+    const value = "TypeError: Cannot read properties of null (reading 'observe') in ResizeObserver setup"
+    expect(beforeSend(exception([{ type: 'TypeError', value }]))).not.toBeNull()
+  })
+
   it('drops the injected browser-extension rejection by value substring', () => {
     const value =
       'Non-Error promise rejection captured with value: Object Not Found Matching Id:10, MethodName:update, ParamCount:4'

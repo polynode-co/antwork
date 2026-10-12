@@ -127,6 +127,19 @@ export function createBeforeSend(appEnv: string) {
       )
       if (isAborted) return null
 
+      // Drop Chromium's ResizeObserver loop warning. "ResizeObserver loop
+      // completed with undelivered notifications" (and the older "loop limit
+      // exceeded") is reported to window.onerror when an observer's callback
+      // resizes what it observes within one frame. Floating popovers do it on
+      // open (Radix/floating-ui reposition), so it fires from library code with
+      // no stack, breaks nothing, and the spec defines it as a benign
+      // notification. First seen 2026-10-12: six from one Chrome user opening
+      // Compose's Add media and Schedule popovers.
+      //
+      // The message is constant, so matching it keeps the fingerprint stable.
+      const isResizeObserverLoop = list.some((e) => (e?.value ?? '').startsWith('ResizeObserver loop'))
+      if (isResizeObserverLoop) return null
+
       // Drop the injected browser-extension rejection. A content script the
       // visitor's extension injects rejects a promise with a plain object, so
       // posthog-js wraps it as a non-Error rejection reading "Object Not Found

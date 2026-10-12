@@ -39,7 +39,7 @@ import {
 } from '@/lib/platforms/common/text-validations'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
-import { uploadAndRegisterComposeMedia, composeMediaTypeFor } from '@/lib/media/compose-upload'
+import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail, type ComposeUploadStage } from '@/lib/media/compose-upload'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
@@ -627,8 +627,9 @@ export function ComposeCanvas({
     const toastId = toast.loading(tMedia('uploading', { count: files.length }))
     const { getAuth: getAuthForUpload } = await import('firebase/auth')
 
+    const stages: ComposeUploadStage[] = files.map(() => 'prepare')
     const results = await Promise.allSettled(
-      files.map(async (mediaFile) => {
+      files.map(async (mediaFile, index) => {
         const authToken = await getAuthForUpload().currentUser?.getIdToken()
         // The picker measured video length when the file was chosen, so the
         // platform duration cap is enforceable from the doc alone afterwards —
@@ -644,6 +645,7 @@ export function ComposeCanvas({
           authToken,
           durationSeconds,
           upload: (id, file, signal) => StorageService.uploadWorkspaceMedia(id, file, { signal }),
+          onStage: (stage) => { stages[index] = stage },
         })
       })
     )
@@ -666,6 +668,7 @@ export function ComposeCanvas({
       reportClientFailure(result.reason, 'compose_canvas.media_upload', {
         mediaType: composeMediaTypeFor(mediaFile.file),
         sizeBytes: mediaFile.file.size,
+        ...uploadFailureDetail(stages[index], result.reason),
       })
     })
 
