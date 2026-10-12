@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { IntlScope } from '@/i18n/intl-scope';
 
 export const metadata: Metadata = {
   title: 'Verify Email - Antwork',
@@ -9,10 +10,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function VerifyEmailLayout({
+export default async function VerifyEmailLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
-  return children;
+  const { locale } = await params;
+  return (
+    <IntlScope scope="verifyEmail" locale={locale}>
+      {children}
+    </IntlScope>
+  );
 }

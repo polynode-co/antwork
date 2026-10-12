@@ -1,10 +1,13 @@
-'use client';
-
 import React from 'react';
 import { Link } from '@/i18n/routing';
 import { useTranslations } from 'next-intl';
 import { Calculator, Type, Hash, Image as ImageIcon, Clock, ArrowRight, ArrowUpRight, Bold, Grid3x3, Lightbulb, ListOrdered } from 'lucide-react';
-import { trackRelatedToolClick, type ToolName } from '@/lib/tool-analytics';
+import { RelatedToolLink } from '@/components/tools/related-tool-link';
+
+// A server component on purpose. It reads the title and description of every
+// tool, so as a client component it pulled all nine `tools.<tool>` subtrees into
+// every tool page's client messages (the `tools` namespace is ~117 KB). Only the
+// click tracking needs the browser, and that lives in `RelatedToolLink`.
 
 interface Tool {
   slug: string;
@@ -113,10 +116,6 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
     .filter(tool => tool.slug !== currentTool)
     .slice(0, maxTools);
 
-  const handleToolClick = (toTool: string) => {
-    trackRelatedToolClick(currentTool as ToolName, toTool as ToolName);
-  };
-
   return (
     <section className="bg-[#FAF7F1] border-t border-[#E5E2DC] px-4 py-16 md:py-20">
       <div className="container mx-auto">
@@ -142,10 +141,10 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
           {relatedTools.map((tool) => {
             const Icon = tool.icon;
             return (
-              <Link
+              <RelatedToolLink
                 key={tool.slug}
-                href={`/tools/${tool.slug}`}
-                onClick={() => handleToolClick(tool.slug)}
+                fromTool={currentTool}
+                toTool={tool.slug}
                 className="group flex flex-col gap-3 bg-[#FDFCF9] border-[1.5px] border-[#1A1A1A] rounded shadow-[0px_3px_0px_0px_#525252] p-5 hover:bg-[#FFF9F4] transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -165,7 +164,7 @@ export default function RelatedTools({ currentTool, maxTools = 3 }: RelatedTools
                 <p className="text-[13.5px] leading-[21px] text-[#555555]">
                   {tool.description}
                 </p>
-              </Link>
+              </RelatedToolLink>
             );
           })}
         </div>

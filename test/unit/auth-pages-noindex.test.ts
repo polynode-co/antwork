@@ -19,6 +19,9 @@ import type { Metadata } from 'next';
 // next-intl ships ESM that jest does not transform; the consent layout only
 // calls setRequestLocale for rendering, which has no bearing on its metadata.
 jest.mock('next-intl/server', () => ({ setRequestLocale: jest.fn() }));
+// Same reason: the layouts wrap their children in `IntlScope`, whose client
+// provider imports next-intl's client entry.
+jest.mock('@/i18n/scoped-messages-provider', () => ({ ScopedMessagesProvider: () => null }));
 
 import { generateMetadata as loginMetadata } from '@/app/[locale]/(public)/login/layout';
 import { generateMetadata as resetPasswordMetadata } from '@/app/[locale]/(public)/reset-password/layout';

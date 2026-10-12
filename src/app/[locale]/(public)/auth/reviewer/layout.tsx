@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { generatePageMetadata } from '@/lib/seo';
+import { IntlScope } from '@/i18n/intl-scope';
 
 // Same reasoning as the sibling auth/finish layout: a 'use client' page with no
 // metadata of its own would inherit the root `index: true`. This one must never
@@ -46,9 +47,9 @@ export default async function ReviewerAccessLayout({
   };
 
   return (
-    <>
+    <IntlScope scope="authReviewer" locale={locale}>
       <h1 className="sr-only">{headings[locale as keyof typeof headings] || headings.en}</h1>
       {children}
-    </>
+    </IntlScope>
   );
 }

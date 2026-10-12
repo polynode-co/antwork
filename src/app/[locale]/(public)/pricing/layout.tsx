@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
+import { IntlScope } from '@/i18n/intl-scope'
 
 // The page itself is a client component (Stripe checkout + subscription state),
 // so its metadata lives here. It has been wrong twice: once hardcoding one
@@ -60,10 +61,17 @@ export async function generateMetadata({
   })
 }
 
-export default function PricingLayout({
+export default async function PricingLayout({
   children,
+  params,
 }: {
   children: React.ReactNode
+  params: Promise<{ locale: string }>
 }) {
-  return <>{children}</>
+  const { locale } = await params
+  return (
+    <IntlScope scope="pricing" locale={locale}>
+      {children}
+    </IntlScope>
+  )
 }

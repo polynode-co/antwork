@@ -5,6 +5,7 @@ import { DocsSidebarDrawer, DocsSidebarRail } from '@/components/docs/docs-sideb
 import { DocsTopBar } from '@/components/docs/docs-topbar'
 import { docsNavTree, docsPageNames } from '@/lib/docs-surfaces'
 import { getMessages, createTranslator } from '@/lib/translations'
+import { IntlScope } from '@/i18n/intl-scope'
 
 /**
  * The docs section's chrome: its own top bar, the sidebar, and the article
@@ -31,20 +32,22 @@ export default async function DocsLayout({
   const searchEntries = sections.flatMap((s) => s.pages.map((p) => ({ ...p, lede: lede(`${p.key}.lede`) })))
 
   return (
-    <div className="bg-paper text-ink min-h-screen">
-      <DocsTopBar searchEntries={searchEntries} />
-      <div className="lg:hidden">
-        <DocsSidebarDrawer sections={sections} pageNames={pageNames} />
+    <IntlScope scope="docs" locale={locale}>
+      <div className="bg-paper text-ink min-h-screen">
+        <DocsTopBar searchEntries={searchEntries} />
+        <div className="lg:hidden">
+          <DocsSidebarDrawer sections={sections} pageNames={pageNames} />
+        </div>
+        <div className="flex">
+          {/* The rail's containing block: a full-height flex item, so the sticky
+              child travels the whole article. */}
+          <aside className="hidden lg:block w-[304px] shrink-0 bg-band border-r border-[#D8D3C9]">
+            <DocsSidebarRail sections={sections} pageNames={pageNames} />
+          </aside>
+          <div className="flex-1 min-w-0 px-5 md:px-10 xl:px-16">{children}</div>
+        </div>
+        <LandingFooter />
       </div>
-      <div className="flex">
-        {/* The rail's containing block: a full-height flex item, so the sticky
-            child travels the whole article. */}
-        <aside className="hidden lg:block w-[304px] shrink-0 bg-band border-r border-[#D8D3C9]">
-          <DocsSidebarRail sections={sections} pageNames={pageNames} />
-        </aside>
-        <div className="flex-1 min-w-0 px-5 md:px-10 xl:px-16">{children}</div>
-      </div>
-      <LandingFooter />
-    </div>
+    </IntlScope>
   )
 }

@@ -11,8 +11,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
 import { LocaleRedirect } from '@/components/locale/locale-redirect'
 import { Suspense } from 'react'
-import enMessages from '@/messages/en.json'
-import esMessages from '@/messages/es.json'
+import { scopeMessages } from '@/i18n/intl-scope'
 
 // Both locales are known at build time. Without this the `[locale]` segment has
 // no params to prerender, so every page under it renders on demand per request.
@@ -38,8 +37,10 @@ export default async function LocaleLayout({
   // This is required for getMessages() to work correctly
   setRequestLocale(locale)
 
-  // Load messages for the specific locale
-  const messages = locale === 'es' ? esMessages : enMessages
+  // Only the `root` namespaces. Every segment adds its own with `IntlScope`;
+  // see src/i18n/client-namespaces.ts. This used to be the whole catalog,
+  // ~440 KB of JSON in every page's payload.
+  const messages = scopeMessages(locale, 'root')
 
   return (
     <HtmlDocument locale={locale}>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { generatePageMetadata } from '@/lib/seo';
+import { IntlScope } from '@/i18n/intl-scope';
 
 // The page itself is a 'use client' component with no metadata of its own, so
 // it inherited the root `index: true` and was serving `index, follow` on every
@@ -47,9 +48,9 @@ export default async function ResetPasswordLayout({
   };
 
   return (
-    <>
+    <IntlScope scope="resetPassword" locale={locale}>
       <h1 className="sr-only">{headings[locale as keyof typeof headings] || headings.en}</h1>
       {children}
-    </>
+    </IntlScope>
   );
 }

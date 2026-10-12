@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { generatePageMetadata } from '@/lib/seo'
+import { IntlScope } from '@/i18n/intl-scope'
 
 // Rendered per request, as every route was before the root layout stopped
 // reading headers (#796). The page reads the OAuth request off the query string
@@ -25,6 +26,17 @@ export async function generateMetadata({
   })
 }
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+export default async function Layout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Promise<{ locale: string }>
+}) {
+  const { locale } = await params
+  return (
+    <IntlScope scope="oauthConsent" locale={locale}>
+      {children}
+    </IntlScope>
+  )
 }

@@ -9,6 +9,7 @@ import { DEMO_VIDEO_POSTER, DEMO_VIDEO_SRC } from '@/components/landing/ai-nativ
 import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { LandingV4 } from '@/components/landing/v4/landing-v4';
+import { IntlScope } from '@/i18n/intl-scope';
 
 // Rendered per request, deliberately, while every other public page is
 // prerendered (#796). `WallOfLove` reads Firestore during render. A build-time
@@ -49,26 +50,28 @@ export default async function LandingPage({
   setRequestLocale(locale);
 
   return (
-    <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
-      {/* The demo video's poster is this page's LCP element on desktop, and
-          was fetched at default priority (Lighthouse lcp-discovery). React
-          hoists this into <head>. */}
-      <link rel="preload" as="image" href={DEMO_VIDEO_POSTER} fetchPriority="high" />
-      <HashScroll />
-      <LandingHeader />
-      <main>
-        <LandingV4 locale={locale} />
-      </main>
-      <LandingFooter />
+    <IntlScope scope="home" locale={locale}>
+      <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
+        {/* The demo video's poster is this page's LCP element on desktop, and
+            was fetched at default priority (Lighthouse lcp-discovery). React
+            hoists this into <head>. */}
+        <link rel="preload" as="image" href={DEMO_VIDEO_POSTER} fetchPriority="high" />
+        <HashScroll />
+        <LandingHeader />
+        <main>
+          <LandingV4 locale={locale} />
+        </main>
+        <LandingFooter />
 
-      <StructuredData data={[
-        organizationStructuredData(locale),
-        // Resolves the `founder` @id the Organization above points at. Without
-        // it that reference dangles on this page — see personStructuredData.
-        personStructuredData({ locale }),
-        softwareApplicationStructuredData(locale),
-        webSiteStructuredData(locale),
-      ]} />
-    </div>
+        <StructuredData data={[
+          organizationStructuredData(locale),
+          // Resolves the `founder` @id the Organization above points at. Without
+          // it that reference dangles on this page — see personStructuredData.
+          personStructuredData({ locale }),
+          softwareApplicationStructuredData(locale),
+          webSiteStructuredData(locale),
+        ]} />
+      </div>
+    </IntlScope>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { generatePageMetadata } from '@/lib/seo';
+import { IntlScope } from '@/i18n/intl-scope';
 
 // Metadata generation for login page
 export async function generateMetadata({
@@ -46,9 +47,9 @@ export default async function LoginLayout({
   };
   
   return (
-    <>
+    <IntlScope scope="login" locale={locale}>
       <h1 className="sr-only">{headings[locale as keyof typeof headings] || headings.en}</h1>
       {children}
-    </>
+    </IntlScope>
   );
 }
