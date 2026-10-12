@@ -3312,6 +3312,26 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 
 
 
+# A published post is history. The web app refuses to edit one
+# (`/api/posts/update`); these tools did not, so an edit "succeeded" on our copy
+# while the live post kept its old text, and the model then re-published it
+# into `post_already_published` three times (prd, 2026-10-12). Same code as the
+# publish/schedule routes so the model reads one message for one situation.
+def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any] | None:
+    if post.get("status") != "published":
+        return None
+    return {
+        "error": "post_already_published",
+        "message": (
+            "This post is already published and cannot be edited here. Changes "
+            "would not reach the live post; to post a revised version, create a "
+            "new post."
+        ),
+        "postId": post_id,
+    }
+
+
+
 @mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True), meta=_POST_UI_META)
 @requires("write")
 async def update_post_tool(
@@ -3365,6 +3385,9 @@ async def update_post_tool(
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
     wid = user_wid
+    refusal = _published_post_refusal(post, post_id)
+    if refusal:
+        return refusal
     if status and status not in VALID_STATUSES:
         return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}
 
@@ -4790,6 +4813,9 @@ async def attach_media(
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or post.get("workspaceId") != user_wid:
         return {"error": "Post not found."}
+    refusal = _published_post_refusal(post, post_id)
+    if refusal:
+        return refusal
     # An empty list is "remove everything", not a mistake.
     #
     # This used to refuse it. `attach_media` is the only writer of
