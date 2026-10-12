@@ -467,7 +467,8 @@ const SETUP_HREF: Record<(typeof SETUP_STEPS)[number], string> = {
  * steps as that strip (`activationProgress`), so the two can never disagree;
  * it stops at the draft because past that the strip's later steps take over.
  *
- * Hidden on Home itself, where the strip already says this.
+ * Shown on every workspace page, Home included: it is the rail's constant
+ * reminder, and hiding it on one route made it look like setup had finished.
  */
 function SetupCard({
   workspaceId,
@@ -482,11 +483,9 @@ function SetupCard({
   accountCount: number
 }) {
   const t = useTranslations("sidebar.setup")
-  const pathname = useSafePathname()
   const { scheduledPosts, loading, postsLoading } = useWorkspace()
 
   if (!aiKnown || loading || postsLoading) return null
-  if (pathname?.includes("/home")) return null
 
   const progress = activationProgress({ aiSettled, accountCount, posts: scheduledPosts })
   const doneCount = SETUP_STEPS.filter((s) => progress.done[s]).length
