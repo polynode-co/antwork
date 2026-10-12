@@ -43,7 +43,8 @@ describe('which posts are chains', () => {
 
   it('is an X and Threads feature only', () => {
     expect(supportsThreadChain('x')).toBe(true)
-    expect(supportsThreadChain('threads')).toBe(true)
+    // Built, but off until the connect flow requests threads_manage_replies.
+    expect(supportsThreadChain('threads')).toBe(false)
     expect(supportsThreadChain('linkedin')).toBe(false)
     expect(supportsThreadChain(undefined)).toBe(false)
   })
@@ -69,7 +70,8 @@ describe('what a valid chain is', () => {
     expect(threadPartsProblemMessage('x', problem!)).toBe(
       'Part 3 of the thread is 281 characters. X allows 280. Shorten it, then schedule it again.',
     )
-    expect(threadPartsProblem('threads', ['y'.repeat(281)])).toBeNull()
+    // Threads chains are off until threads_manage_replies is requested.
+    expect(threadPartsProblem('threads', ['y'.repeat(281)])).toEqual({ kind: 'unsupported' })
   })
 
   it(`caps a chain at ${THREAD_MAX_PARTS} parts, the post itself included`, () => {

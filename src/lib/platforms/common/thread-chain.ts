@@ -40,8 +40,18 @@ export const THREAD_MAX_EXTRA_PARTS = THREAD_MAX_PARTS - 1;
  */
 export const THREAD_CHAIN_TIME_BUDGET_MS = 10 * 60 * 1000;
 
+/**
+ * Built, but switched off until the platform grants what replies need. Threads
+ * answers a `reply_to_id` only with `threads_manage_replies`, which the connect
+ * flow does not request yet, so every chain would post
+ * part 1 and fail at part 2. Remove an entry once its permission is requested,
+ * approved and users have reconnected.
+ */
+const AWAITING_PERMISSION: readonly string[] = ['threads'];
+
 export function supportsThreadChain(platform: string | null | undefined): boolean {
-  return (THREAD_CHAIN_PLATFORMS as readonly string[]).includes((platform ?? '').toLowerCase());
+  const name = (platform ?? '').toLowerCase();
+  return (THREAD_CHAIN_PLATFORMS as readonly string[]).includes(name) && !AWAITING_PERMISSION.includes(name);
 }
 
 /**

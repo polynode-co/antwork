@@ -68,7 +68,8 @@ describe('first comment settings', () => {
 
   it('is Facebook and LinkedIn only', () => {
     expect(supportsFirstComment('linkedin')).toBe(true)
-    expect(supportsFirstComment('facebook')).toBe(true)
+    // Built, but off until the connect flow requests pages_manage_engagement.
+    expect(supportsFirstComment('facebook')).toBe(false)
     expect(supportsFirstComment('instagram')).toBe(false)
     expect(supportsFirstComment('x')).toBe(false)
   })

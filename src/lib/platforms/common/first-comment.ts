@@ -27,8 +27,17 @@ export const FIRST_COMMENT_MAX = {
 
 export type FirstCommentPlatform = keyof typeof FIRST_COMMENT_MAX;
 
+/**
+ * Built, but switched off until the platform grants what commenting needs.
+ * Commenting as a Page takes `pages_manage_engagement`, which the Facebook
+ * connect flow does not request yet, so every comment would fail as
+ * `missing_permission`. Remove an entry once its permission is requested,
+ * approved and users have reconnected.
+ */
+const AWAITING_PERMISSION: readonly string[] = ['facebook'];
+
 export function supportsFirstComment(platform: string): platform is FirstCommentPlatform {
-  return Object.prototype.hasOwnProperty.call(FIRST_COMMENT_MAX, platform);
+  return Object.prototype.hasOwnProperty.call(FIRST_COMMENT_MAX, platform) && !AWAITING_PERMISSION.includes(platform);
 }
 
 /** This account's first comment, trimmed, or undefined when none was set. */

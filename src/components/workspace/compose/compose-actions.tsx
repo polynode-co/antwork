@@ -4,7 +4,7 @@ import React from 'react'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { PIN_LINK_MAX } from '@/lib/platforms/pinterest/pin-link'
-import { FIRST_COMMENT_MAX } from '@/lib/platforms/common/first-comment'
+import { FIRST_COMMENT_MAX, supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import { ThreadPartsEditor } from './thread-parts-editor'
@@ -1099,7 +1099,7 @@ export function ComposeActions({
                         </p>
                       )}
 
-                      {platform === 'facebook' && publishType === 'timeline' &&
+                      {platform === 'facebook' && publishType === 'timeline' && supportsFirstComment('facebook') &&
                         renderFirstCommentField(account, 'facebook')}
 
                       {platform === 'instagram' && publishType === 'timeline' && (
