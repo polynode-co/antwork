@@ -21,7 +21,11 @@ import {
   BENCHMARKS,
   type Platform as BenchmarkPlatform,
 } from '@/components/tools/engagement-calculator/benchmarks';
-import { GUIDE_PLATFORMS } from '@/components/tools/image-size-guide/size-data';
+import {
+  GUIDE_PLATFORMS,
+  sizeGuideHref,
+  type Platform as SizeGuidePlatform,
+} from '@/components/tools/image-size-guide/size-data';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
 // ------------------------------------------------------------ socials <-> tools
@@ -66,14 +70,17 @@ export interface ToolLink {
   href: string;
 }
 
-/** The tool pages to link from `/socials/<slug>`, most specific first. */
+/** The tool pages to link from `/socials/<slug>`, most specific first. The
+ *  best-time and image-size tools have a leaf per platform, so they link that. */
 export function toolsForPlatform(slug: SocialSlug): ToolLink[] {
   return PLATFORM_TOOLS.filter((tool) => covers(tool, slug)).map((tool) => ({
     tool,
     href:
       tool === 'best-time-to-post'
         ? `/tools/best-time-to-post/${BEST_TIME_SLUG[toDataKey(slug) as BestTimePlatform]}`
-        : `/tools/${tool}`,
+        : tool === 'image-size-guide'
+          ? sizeGuideHref(slug as SizeGuidePlatform)
+          : `/tools/${tool}`,
   }));
 }
 

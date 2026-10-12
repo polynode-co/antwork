@@ -14,6 +14,7 @@ import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
 import ImageSizeGuide from '@/components/tools/image-size-guide/guide';
 import { GUIDE_PLATFORMS } from '@/components/tools/image-size-guide/size-data';
+import LeafLinks from '@/components/tools/image-size-guide/leaf-links';
 
 export const revalidate = 3600;
 
@@ -103,7 +104,7 @@ export default async function ImageSizeGuidePage({
               </p>
             </div>
 
-            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+            <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
                 { k: tHero('stats.platformsKey'), v: String(GUIDE_PLATFORMS.length) },
                 { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },
@@ -122,6 +123,8 @@ export default async function ImageSizeGuidePage({
       </section>
 
       <ImageSizeGuide />
+
+      <LeafLinks locale={locale} />
 
       <ToolProse blocks={blocks} />
 

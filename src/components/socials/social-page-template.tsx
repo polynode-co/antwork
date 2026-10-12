@@ -68,6 +68,7 @@ export function SocialPageTemplate({
   const v = { ...vars, platform: platformName }
   const t = (l: L) => fill(es ? l.es : l.en, v)
   const bestTime = tools.find((tool) => tool.tool === 'best-time-to-post')
+  const imageSizes = tools.find((tool) => tool.tool === 'image-size-guide')
 
   return (
     <div className="bg-paper text-ink min-h-screen">
@@ -151,6 +152,11 @@ export function SocialPageTemplate({
                     {i === 2 && bestTime ? (
                       <Link href={bestTime.href as never} className="text-[14px] font-semibold text-ink underline underline-offset-4 decoration-flame hover:text-flame">
                         {t(SOCIAL_COMMON.bestTime)}
+                      </Link>
+                    ) : null}
+                    {i === 2 && imageSizes ? (
+                      <Link href={imageSizes.href as never} className="text-[14px] font-semibold text-ink underline underline-offset-4 decoration-flame hover:text-flame">
+                        {t(SOCIAL_COMMON.imageSizes)}
                       </Link>
                     ) : null}
                   </div>

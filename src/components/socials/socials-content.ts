@@ -1061,6 +1061,7 @@ export const SOCIAL_COMMON = {
   howTitle: { en: 'From a sentence to a scheduled week.', es: 'De una frase a una semana programada.' },
   howSub: { en: 'No new app to learn. It works inside ChatGPT, Claude or the Antwork app.', es: 'Sin otra app que aprender. Funciona dentro de ChatGPT, Claude o la app de Antwork.' },
   bestTime: { en: 'Not sure when? See the best times to post on {platform}.', es: '¿No sabes cuándo? Mira las mejores horas para publicar en {platform}.' },
+  imageSizes: { en: 'Sizing an image? Every {platform} dimension, drawn to scale.', es: '¿Preparas una imagen? Todas las medidas de {platform}, a escala.' },
   edit: { en: 'Edit', es: 'Editar' },
   approve: { en: 'Approve', es: 'Aprobar' },
   approveEvery: { en: 'You approve every post before it is scheduled', es: 'Apruebas cada post antes de programarlo' },

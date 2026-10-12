@@ -63,7 +63,14 @@ describe('sitemap output (prd)', () => {
   });
 
   it('includes the free tools', () => {
-    for (const loc of ['/tools/character-counter', '/tools/best-time-to-post', '/tools/image-size-guide']) {
+    for (const loc of [
+      '/tools/character-counter',
+      '/tools/best-time-to-post',
+      '/tools/image-size-guide',
+      '/tools/image-size-guide/instagram',
+      '/es/tools/image-size-guide/youtube',
+      '/tools/image-size-guide/twitter',
+    ]) {
       expect({ loc, present: locs.has(loc) }).toEqual({ loc, present: true });
     }
   });

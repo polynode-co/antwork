@@ -1,4 +1,6 @@
-import { InstagramLogo, LinkedinLogo, FacebookLogo, YoutubeLogo } from '@/components/socials/platform-logos';
+import {
+  InstagramLogo, LinkedinLogo, FacebookLogo, YoutubeLogo, XLogo, TiktokLogo, PinterestLogo,
+} from '@/components/socials/platform-logos';
 import { getPlatformSpecs, shortsMaxDurationSeconds } from '@/lib/platforms/common/media-specs';
 
 /**
@@ -49,15 +51,20 @@ export interface PlatformData {
   sizes: ImageSize[];
 }
 
-export const platformIcons: Record<Platform, React.ReactNode> = {
-  instagram: <InstagramLogo className="w-6 h-6" />,
-  linkedin: <LinkedinLogo className="w-6 h-6" />,
-  x: <div className="w-6 h-6 font-bold flex items-center justify-center">𝕏</div>,
-  facebook: <FacebookLogo className="w-6 h-6" />,
-  tiktok: <div className="w-6 h-6 font-bold flex items-center justify-center text-lg">♪</div>,
-  youtube: <YoutubeLogo className="w-6 h-6" />,
-  pinterest: <div className="w-6 h-6 font-bold flex items-center justify-center text-lg">℗</div>,
+/** The platforms' own marks, for the places a 24px tab icon is too big. */
+export const PLATFORM_LOGO: Record<Platform, typeof InstagramLogo> = {
+  instagram: InstagramLogo,
+  linkedin: LinkedinLogo,
+  x: XLogo,
+  facebook: FacebookLogo,
+  tiktok: TiktokLogo,
+  youtube: YoutubeLogo,
+  pinterest: PinterestLogo,
 };
+
+export const platformIcons = Object.fromEntries(
+  Object.entries(PLATFORM_LOGO).map(([p, Logo]) => [p, <Logo key={p} className="w-6 h-6" />]),
+) as Record<Platform, React.ReactNode>;
 
 export const platformSizesData: Record<Platform, ImageSize[]> = {
   instagram: [
@@ -132,3 +139,74 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
 export const GUIDE_PLATFORMS: Platform[] = [
   'instagram', 'linkedin', 'x', 'facebook', 'tiktok', 'youtube', 'pinterest',
 ];
+
+// ------------------------------------------------------------ per-platform leaves
+
+/**
+ * The URL segment of each platform's leaf, `/tools/image-size-guide/<slug>`.
+ *
+ * X is `twitter` for the same reason the best-time leaf is: people still
+ * search "twitter header size", and one spelling across the tool tree means a
+ * cross-link can be derived instead of remembered.
+ */
+export const SIZE_GUIDE_SLUG: Record<Platform, string> = {
+  instagram: 'instagram',
+  linkedin: 'linkedin',
+  x: 'twitter',
+  facebook: 'facebook',
+  tiktok: 'tiktok',
+  youtube: 'youtube',
+  pinterest: 'pinterest',
+};
+
+export const sizeGuideHref = (platform: Platform) =>
+  `/tools/image-size-guide/${SIZE_GUIDE_SLUG[platform]}`;
+
+/** The size each leaf leads with: the one its head term asks for. */
+export const HEADLINE_SIZE: Record<Platform, string> = {
+  instagram: 'feedPostPortrait',
+  linkedin: 'coverPhoto',
+  x: 'headerPhoto',
+  facebook: 'coverPhoto',
+  tiktok: 'video',
+  youtube: 'videoThumbnail',
+  pinterest: 'standardPin',
+};
+
+export const formatDims = (size: ImageSize) => `${size.width} × ${size.height}`;
+
+export function headlineSize(platform: Platform): ImageSize {
+  const key = HEADLINE_SIZE[platform];
+  return platformSizesData[platform].find((s) => s.nameKey === key) ?? platformSizesData[platform][0];
+}
+
+/**
+ * The values a leaf's copy may interpolate: `{feedPostPortrait}` is
+ * "1080 × 1350", `{feedPostPortraitRatio}` is "4:5", `{count}` the number of
+ * sizes, `{maxImage}` / `{maxVideo}` the publisher's ceilings from the rules
+ * file, and a note's dimensions by the note's own parameter
+ * (`{coverPhotoMobile}`).
+ *
+ * This is how the leaves avoid becoming another copy of these numbers: the
+ * message files carry the sentence and a placeholder, never the dimension, so
+ * a size corrected above is corrected in every FAQ answer and meta
+ * description at once. `test/unit/image-size-leaves.test.ts` holds every
+ * placeholder in the leaf copy to a key this returns.
+ */
+export function sizeParams(platform: Platform): Record<string, string | number> {
+  const params: Record<string, string | number> = {
+    count: platformSizesData[platform].length,
+    maxImage: mediaNote(platform, 'image'),
+    maxVideo: mediaNote(platform, 'video'),
+  };
+  for (const size of platformSizesData[platform]) {
+    params[size.nameKey] = formatDims(size);
+    params[`${size.nameKey}Ratio`] = size.aspectRatio;
+    // A note's own dimensions, `{coverPhotoMobile}` from `{ mobile: '640x360' }`.
+    for (const [key, value] of Object.entries(size.noteParams ?? {})) {
+      const name = `${size.nameKey}${key[0].toUpperCase()}${key.slice(1)}`;
+      params[name] = value.replace(/(\d+)x(\d+)/g, '$1 × $2');
+    }
+  }
+  return params;
+}

@@ -10,6 +10,7 @@ import ToolProse, { type ProseBlock } from '@/components/tools/tool-prose';
 import RelatedTools from '@/components/tools/related-tools';
 import FontGenerator from '@/components/tools/font-generator/generator';
 import { FONT_STYLE_COUNT } from '@/components/tools/font-generator/fonts';
+import FontsOnInstagram from '@/components/tools/font-generator/on-instagram';
 
 export const revalidate = 3600;
 
@@ -28,8 +29,8 @@ export async function generateMetadata({
 
   return generatePageMetadata({
     locale,
-    title: t('title'),
-    description: t('description'),
+    title: t('title', { count: FONT_STYLE_COUNT }),
+    description: t('description', { count: FONT_STYLE_COUNT }),
     type: 'tool',
     path: '/tools/font-generator',
     noIndex: isDev,
@@ -88,14 +89,14 @@ export default async function FontGeneratorPage({
                 </span>
               </div>
               <h1 className="font-ibm-plex text-4xl sm:text-5xl xl:text-[52px] font-semibold text-[#1A1A1A] tracking-[-1.4px] leading-[1.06] max-w-3xl mb-4">
-                {tHero('title')}
+                {tHero('title', { count: FONT_STYLE_COUNT })}
               </h1>
               <p className="text-base leading-[26px] text-[#555555] max-w-2xl">
-                {tHero('description')}
+                {tHero('description', { count: FONT_STYLE_COUNT })}
               </p>
             </div>
 
-            <dl className="flex flex-row lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
+            <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
                 { k: tHero('stats.stylesKey'), v: String(FONT_STYLE_COUNT) },
                 { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },
@@ -114,6 +115,8 @@ export default async function FontGeneratorPage({
       </section>
 
       <FontGenerator />
+
+      <FontsOnInstagram locale={locale} />
 
       <ToolProse blocks={blocks} />
 

@@ -5952,7 +5952,8 @@
     },
     "breadcrumb": {
       "root": "Free tools",
-      "bestTime": "Best time to post"
+      "bestTime": "Best time to post",
+      "imageSize": "Image size guide"
     },
     "index": {
       "eyebrow": "Free tools",
@@ -6272,17 +6273,17 @@
       }
     },
     "fontGenerator": {
-      "title": "Instagram Font Generator",
-      "description": "Convert text to fancy Unicode fonts for Instagram bios and posts. 20+ font styles available.",
+      "title": "Instagram Fonts",
+      "description": "Copy and paste Instagram fonts into your bio, captions and comments. Bold, italic, script and more.",
       "meta": {
-        "title": "Free Instagram Font Generator | Antwork",
-        "description": "Generate fancy Unicode fonts for Instagram bios, posts, and stories. 20+ font styles. Copy and paste anywhere. Free tool, no signup required."
+        "title": "Instagram Fonts: Copy and Paste Font Generator (Free) | Antwork",
+        "description": "Instagram fonts you can copy and paste into your bio, captions and comments. A free font generator with {count} styles: bold, italic, script and more. No signup."
       },
       "hero": {
         "badge": "Free tool",
         "noSignup": "No signup",
-        "title": "Fancy text for bios, and the catch nobody mentions.",
-        "description": "Type once and every style renders live. Click any of them to copy. Read the note at the bottom before you put one in a bio you want people to find.",
+        "title": "Instagram fonts to copy and paste into your bio",
+        "description": "Type once and all {count} styles render live. Click one to copy it, then paste it into your Instagram bio, a caption or a comment. Read the note under the styles before you put one in your name.",
         "stats": {
           "stylesKey": "Styles",
           "signupKey": "Signup",
@@ -6352,6 +6353,45 @@
           "title": "Are These Fonts Safe to Use?",
           "paragraph1": "Yes! These fonts are simply Unicode characters that are part of the standard character set. They're not \"hacks\" or modifications to Instagram - they're legitimate characters that work across all platforms and devices.",
           "paragraph2": "All major social media platforms support Unicode, so your fancy text will display correctly for all your followers. However, very old devices or browsers might not support all Unicode characters."
+        },
+        "onInstagram": {
+          "eyebrow": "Instagram bio and captions",
+          "title": "Using these fonts on Instagram",
+          "intro": "Instagram has no font setting for your bio or captions. What you paste is plain text, so the styled characters travel with it into any field that takes text.",
+          "steps": [
+            {
+              "title": "Your bio",
+              "body": "Copy a style, open Edit profile and paste it into Bio. Style one line, like a tagline, and keep the rest plain."
+            },
+            {
+              "title": "A caption",
+              "body": "Paste a styled line as the opening of a caption. A caption takes up to {captionLimit} characters, and the character counter checks yours."
+            },
+            {
+              "title": "Comments and Stories",
+              "body": "The same text pastes into a comment, or into the text box of a Story."
+            }
+          ],
+          "counterLink": "Check a caption in the character counter",
+          "panelLabel": "What to style, and what not to",
+          "rows": [
+            {
+              "key": "Style",
+              "body": "A tagline, a section header in a caption, a sign-off."
+            },
+            {
+              "key": "Leave plain",
+              "body": "Your name and username. Search matches plain letters, so a styled name is harder to find."
+            },
+            {
+              "key": "Leave plain",
+              "body": "Hashtags. A styled tag is made of different characters, so it is not the same tag."
+            },
+            {
+              "key": "Use sparingly",
+              "body": "Screen readers announce many of these letter by letter, so long styled lines are hard to follow."
+            }
+          ]
         }
       },
       "component": {
@@ -6557,6 +6597,343 @@
           "title": "Right size. Now schedule it for {platform}.",
           "prompt": "Schedule this image to {platform} tomorrow at 9:00 with a caption in my voice.",
           "button": "Start free and schedule it"
+        }
+      },
+      "leaf": {
+        "badge": "Free tool",
+        "stats": {
+          "sizesKey": "Sizes",
+          "maxImageKey": "Max image file",
+          "signupKey": "Signup",
+          "signupValue": "None",
+          "runsKey": "Runs",
+          "runsValue": "In your browser"
+        },
+        "sizesEyebrow": "Every {platform} size · drawn to scale",
+        "sizesTitle": "{count} sizes, one click to copy",
+        "whichEyebrow": "Which one to use",
+        "tipsLabel": "Before you export",
+        "faqEyebrow": "FAQ",
+        "allLink": "All platforms in one table",
+        "others": {
+          "eyebrow": "Switch network",
+          "title": "Image sizes for the other {count}",
+          "all": "Every platform in one guide"
+        },
+        "hubLinks": {
+          "eyebrow": "One page per platform",
+          "title": "Every size for one network, on its own page"
+        },
+        "ctaButton": "Start free and schedule it"
+      },
+      "leaves": {
+        "instagram": {
+          "meta": {
+            "title": "Instagram Post Size 2026: Every Dimension, Drawn to Scale | Antwork",
+            "description": "Instagram post size for 2026: {feedPostPortrait} portrait, {feedPostSquare} square, {stories} for Stories and Reels. Every Instagram dimension, drawn to scale. Free, no signup."
+          },
+          "hero": {
+            "title": "Instagram post size 2026: every dimension",
+            "description": "{feedPostPortrait} for a portrait feed post, {stories} for Stories and Reels, and every other Instagram size drawn at the shape it actually is. Copy any of them in one click."
+          },
+          "which": {
+            "title": "Picking an Instagram size",
+            "paragraph1": "The feed takes three shapes. Portrait at {feedPostPortraitRatio} ({feedPostPortrait}) is the tallest, so it fills the most of a phone screen while someone scrolls. Square at {feedPostSquare} is the safe default for a grid, and landscape at {feedPostLandscapeRatio} is the shortest of the three.",
+            "paragraph2": "Stories and Reels are full-screen vertical frames at {stories}. The profile picture is uploaded square at {profilePicture} and shown as a small circle, so nothing near its corners survives."
+          },
+          "tips": [
+            "Export feed posts in portrait unless the image only works wide. It is the largest of the three feed shapes.",
+            "Keep text away from the top and bottom of a Story or Reel, where Instagram draws its own controls over the frame.",
+            "Export every slide of a carousel at the same ratio, so the set looks like one piece when someone swipes.",
+            "Check the file size before posting. Antwork uploads Instagram images up to {maxImage}."
+          ],
+          "faqTitle": "Instagram sizes, answered",
+          "faq": [
+            {
+              "question": "What size is an Instagram post?",
+              "answer": "{feedPostPortrait} pixels for a portrait post ({feedPostPortraitRatio}), {feedPostSquare} for square ({feedPostSquareRatio}) and {feedPostLandscape} for landscape ({feedPostLandscapeRatio}). Portrait takes up the most room in the feed, so it is usually the one to use."
+            },
+            {
+              "question": "What are the Instagram story dimensions?",
+              "answer": "{stories} pixels, a {storiesRatio} vertical frame. Reels use the same size, {reels}."
+            },
+            {
+              "question": "What size is an Instagram profile picture?",
+              "answer": "Upload it at {profilePicture}. Instagram displays it at {profilePictureSize}, as a circle, so keep the subject in the centre."
+            },
+            {
+              "question": "What size is an Instagram carousel?",
+              "answer": "{carousel} per slide at {carouselRatio}. Keep every slide at the same ratio so the set reads as one piece."
+            }
+          ],
+          "cta": {
+            "title": "Right size. Now schedule it for Instagram.",
+            "prompt": "Schedule this image to Instagram tomorrow at 9:00 as a portrait post, with a caption in my voice."
+          }
+        },
+        "linkedin": {
+          "meta": {
+            "title": "LinkedIn Banner Size 2026, plus Post Image Sizes | Antwork",
+            "description": "LinkedIn banner size for 2026: {coverPhoto} for a profile, {companyCover} for a company page, {feedPost} for a post image. Every LinkedIn dimension, drawn to scale. Free."
+          },
+          "hero": {
+            "title": "LinkedIn banner size 2026, and every other dimension",
+            "description": "{coverPhoto} for a profile banner, {companyCover} for a company page, {feedPost} for a post image. Every LinkedIn size drawn at the shape it actually is, ready to copy."
+          },
+          "which": {
+            "title": "Picking a LinkedIn size",
+            "paragraph1": "The banner is the one people get wrong, because there are two. A personal profile takes {coverPhoto} at {coverPhotoRatio}, and a company page takes {companyCover} at {companyCoverRatio}. Different ratios, so one file will not fit both.",
+            "paragraph2": "In the feed, a single image post and a shared link preview both use {feedPost}. Carousel slides are square at {carousel}, and the profile picture is uploaded at {profilePicture}."
+          },
+          "tips": [
+            "Make one banner for your profile and another for your company page. The ratios differ, so a crop of one will not suit the other.",
+            "Keep the left side of a profile banner quiet. Your profile picture sits over it.",
+            "Put any text on a banner near the middle, where both the desktop site and the app show it.",
+            "Check the file size before posting. Antwork uploads LinkedIn images up to {maxImage}."
+          ],
+          "faqTitle": "LinkedIn sizes, answered",
+          "faq": [
+            {
+              "question": "What size is a LinkedIn banner?",
+              "answer": "{coverPhoto} pixels ({coverPhotoRatio}) for a personal profile and {companyCover} ({companyCoverRatio}) for a company page. They are different ratios, so the same file will not work for both."
+            },
+            {
+              "question": "What is the LinkedIn post image size?",
+              "answer": "{feedPost} pixels at {feedPostRatio} for a single image post. A square carousel slide is {carousel}."
+            },
+            {
+              "question": "What size is a LinkedIn profile picture?",
+              "answer": "Upload it at {profilePicture}. LinkedIn displays it at {profilePictureSize}."
+            },
+            {
+              "question": "What size is a LinkedIn company logo?",
+              "answer": "{companyLogo} pixels, square."
+            }
+          ],
+          "cta": {
+            "title": "Banner sorted. Now post something under it.",
+            "prompt": "Draft a LinkedIn post in my voice about what I am working on this week, and schedule it for Tuesday at 9:00."
+          }
+        },
+        "x": {
+          "meta": {
+            "title": "Twitter Header Size 2026 (X): Every Dimension | Antwork",
+            "description": "Twitter header size for 2026: {headerPhoto} at {headerPhotoRatio}. Plus X post images at {inStreamPhoto} and profile pictures at {profilePicture}. Drawn to scale, free."
+          },
+          "hero": {
+            "title": "Twitter header size 2026, and every X dimension",
+            "description": "{headerPhoto} for the header, {inStreamPhoto} for an image in a post, {profilePicture} for the profile picture. Every X (Twitter) size drawn at the shape it actually is."
+          },
+          "which": {
+            "title": "Picking an X (Twitter) size",
+            "paragraph1": "The header is a wide {headerPhotoRatio} strip at {headerPhoto}. Your profile picture overlaps its lower left, so anything placed there is covered.",
+            "paragraph2": "Images in a post sit at {inStreamPhotoRatio}: {inStreamPhoto}, or {inStreamPhotoMobile} if you are sizing for the app. A link card uses {cardImage}."
+          },
+          "tips": [
+            "Keep the lower left of the header clear for your profile picture.",
+            "Export post images at {inStreamPhotoRatio}, the shape the timeline is laid out for.",
+            "Set a link's preview image at {cardImage}, so the card shows the picture you chose.",
+            "Check the file size before posting. Antwork uploads X images up to {maxImage}."
+          ],
+          "faqTitle": "X (Twitter) sizes, answered",
+          "faq": [
+            {
+              "question": "What size is a Twitter header?",
+              "answer": "{headerPhoto} pixels at {headerPhotoRatio}. The profile picture overlaps the lower left, so keep that corner clear."
+            },
+            {
+              "question": "What size is an image in an X post?",
+              "answer": "{inStreamPhoto} pixels at {inStreamPhotoRatio}. {inStreamPhotoMobile} has the same ratio, if you are sizing for the app."
+            },
+            {
+              "question": "What size is an X profile picture?",
+              "answer": "Upload it at {profilePicture}, square. X shows it as a circle."
+            },
+            {
+              "question": "What size is an X link card image?",
+              "answer": "{cardImage} pixels at {cardImageRatio}."
+            }
+          ],
+          "cta": {
+            "title": "Header done. Now give people a reason to follow.",
+            "prompt": "Draft a short thread for X in my voice about this week's work, and schedule it for tomorrow at 12:00."
+          }
+        },
+        "facebook": {
+          "meta": {
+            "title": "Facebook Cover Photo Size 2026, plus Every Dimension | Antwork",
+            "description": "Facebook cover photo size for 2026: {coverPhotoDesktop} on desktop, {coverPhotoMobile} on mobile. Plus post images at {feedPost} and Stories at {stories}. Drawn to scale, free."
+          },
+          "hero": {
+            "title": "Facebook cover photo size 2026, and every other dimension",
+            "description": "{coverPhotoDesktop} for a cover photo on desktop, {coverPhotoMobile} on mobile, {feedPost} for a post image. Every Facebook size drawn at the shape it actually is."
+          },
+          "which": {
+            "title": "Picking a Facebook size",
+            "paragraph1": "The cover photo is shown at {coverPhotoDesktop} on desktop and {coverPhotoMobile} on mobile. Those are different shapes, so the same image is cropped differently on each. Keep text and logos in the centre.",
+            "paragraph2": "Post images and link previews use {feedPost}. Stories are full-screen at {stories}, an event cover is {eventCover}, and the profile picture is uploaded at {profilePicture}."
+          },
+          "tips": [
+            "Keep a cover photo's text and logo in the centre, where both the desktop and the mobile crop keep them.",
+            "Use {feedPost} for a shared link's image, so the preview card is not cropped.",
+            "Keep the subject of a profile picture centred. Facebook shows it as a circle.",
+            "Check the file size before posting. Antwork uploads Facebook images up to {maxImage}."
+          ],
+          "faqTitle": "Facebook sizes, answered",
+          "faq": [
+            {
+              "question": "What size is a Facebook cover photo?",
+              "answer": "{coverPhotoDesktop} pixels on desktop and {coverPhotoMobile} on mobile. Facebook crops each one differently, so keep text and logos centred."
+            },
+            {
+              "question": "What size is a Facebook post image?",
+              "answer": "{feedPost} pixels at {feedPostRatio}. Link previews use the same size."
+            },
+            {
+              "question": "What size is a Facebook story?",
+              "answer": "{stories} pixels, a {storiesRatio} vertical frame."
+            },
+            {
+              "question": "What size is a Facebook event cover?",
+              "answer": "{eventCover} pixels at {eventCoverRatio}."
+            }
+          ],
+          "cta": {
+            "title": "Cover's up. Now keep the Page posting.",
+            "prompt": "Schedule this image to my Facebook Page for Friday at 11:00, with a caption in my voice."
+          }
+        },
+        "tiktok": {
+          "meta": {
+            "title": "TikTok Video Size 2026: Dimensions and Ratio | Antwork",
+            "description": "TikTok video size for 2026: {video} at {videoRatio}, or {videoAlternative} at the same ratio. Plus profile picture and cover sizes. Drawn to scale, free."
+          },
+          "hero": {
+            "title": "TikTok video size 2026: every dimension",
+            "description": "{video} at {videoRatio} for a video, {videoAlternative} if that is what you shot, {profilePicture} for the profile picture. Every TikTok size drawn to scale."
+          },
+          "which": {
+            "title": "Picking a TikTok size",
+            "paragraph1": "TikTok is vertical first. A video fills the screen at {videoRatio}, which is {video} at full resolution or {videoAlternative} at the lower one.",
+            "paragraph2": "The cover a video shows on your profile grid uses the same frame, {thumbnail}. The profile picture is uploaded square at {profilePicture}."
+          },
+          "tips": [
+            "Shoot and export at {videoRatio}. Anything wider has to be letterboxed or cropped to fill the screen.",
+            "Keep captions and faces away from the bottom and right edges, where TikTok draws its own buttons and text.",
+            "Pick a cover frame that still reads small. The profile grid shows it at a fraction of the screen.",
+            "Check the file size before posting. Antwork uploads TikTok videos up to {maxVideo}."
+          ],
+          "faqTitle": "TikTok sizes, answered",
+          "faq": [
+            {
+              "question": "What size is a TikTok video?",
+              "answer": "{video} pixels at {videoRatio}. {videoAlternative} works too, at the same ratio."
+            },
+            {
+              "question": "What is the TikTok aspect ratio?",
+              "answer": "{videoRatio}, a vertical frame that fills a phone screen."
+            },
+            {
+              "question": "What size is a TikTok profile picture?",
+              "answer": "Upload it at {profilePicture}, square. TikTok shows it as a circle."
+            },
+            {
+              "question": "What size is a TikTok cover?",
+              "answer": "{thumbnail}, the same frame as the video."
+            }
+          ],
+          "cta": {
+            "title": "Right frame. Now schedule the video.",
+            "prompt": "Schedule this video to TikTok for tomorrow at 18:00, with a caption in my voice."
+          }
+        },
+        "youtube": {
+          "meta": {
+            "title": "YouTube Thumbnail Size 2026, plus Banner and Video Sizes | Antwork",
+            "description": "YouTube thumbnail size for 2026: {videoThumbnail} at {videoThumbnailRatio}, minimum {videoThumbnailSize}. Plus channel banner {channelArt} and Shorts {shorts}. Drawn to scale, free."
+          },
+          "hero": {
+            "title": "YouTube thumbnail size 2026, and every other dimension",
+            "description": "{videoThumbnail} for a thumbnail, {channelArt} for the channel banner, {shorts} for Shorts. Every YouTube size drawn at the shape it actually is, ready to copy."
+          },
+          "which": {
+            "title": "Picking a YouTube size",
+            "paragraph1": "A thumbnail is {videoThumbnail} at {videoThumbnailRatio}, and should not go below {videoThumbnailSize}. Search and the home page show it far smaller than that, so it has to read at a glance.",
+            "paragraph2": "The channel banner is uploaded at {channelArt}, but only the {channelArtSize} safe area shows on every device. Shorts are vertical at {shorts}."
+          },
+          "tips": [
+            "Keep the bottom right corner of a thumbnail clear. The duration badge sits there.",
+            "Put everything that matters on the banner inside the {channelArtSize} safe area.",
+            "Use a few large words on a thumbnail, not a sentence. It is read at a fraction of its size.",
+            "Export Shorts at {shorts}, a {shortsRatio} vertical frame."
+          ],
+          "faqTitle": "YouTube sizes, answered",
+          "faq": [
+            {
+              "question": "What size is a YouTube thumbnail?",
+              "answer": "{videoThumbnail} pixels at {videoThumbnailRatio}, with a minimum of {videoThumbnailSize}. Keep the bottom right corner clear for the duration badge."
+            },
+            {
+              "question": "What size is a YouTube banner?",
+              "answer": "Upload it at {channelArt}. The part that shows on every device is the {channelArtSize} safe area in the middle, so keep text and logos inside it."
+            },
+            {
+              "question": "What size is a YouTube Short?",
+              "answer": "{shorts} pixels, a {shortsRatio} vertical frame."
+            },
+            {
+              "question": "What size is a YouTube profile picture?",
+              "answer": "Upload it at {profilePicture}. YouTube shows it as a circle."
+            }
+          ],
+          "cta": {
+            "title": "Thumbnail ready. Now schedule the upload.",
+            "prompt": "Schedule this video to YouTube for Saturday at 16:00, with a title and description in my voice."
+          }
+        },
+        "pinterest": {
+          "meta": {
+            "title": "Pinterest Pin Size 2026: Every Dimension | Antwork",
+            "description": "Pinterest pin size for 2026: {standardPin} at {standardPinRatio} for a standard pin, {squarePin} square, {longPin} long. Drawn to scale, free, no signup."
+          },
+          "hero": {
+            "title": "Pinterest pin size 2026: every dimension",
+            "description": "{standardPin} for a standard pin, {squarePin} for a square one, {storyPin} for a story pin. Every Pinterest size drawn at the shape it actually is."
+          },
+          "which": {
+            "title": "Picking a Pinterest size",
+            "paragraph1": "Pinterest is a vertical feed. The standard pin is {standardPin} at {standardPinRatio}, the shape the feed is laid out for. Square pins at {squarePin} work too, but take less room.",
+            "paragraph2": "{longPin} is the tallest pin this guide recommends. A board cover is {boardCover}, and the profile picture is uploaded at {profilePicture}."
+          },
+          "tips": [
+            "Default to {standardPinRatio}. It is the shape the feed is laid out for.",
+            "Put a short title on the image itself. Pins are read small, in a grid.",
+            "Keep long pins at or under {longPin}.",
+            "Check the file size before posting. Antwork uploads Pinterest images up to {maxImage}."
+          ],
+          "faqTitle": "Pinterest sizes, answered",
+          "faq": [
+            {
+              "question": "What size is a Pinterest pin?",
+              "answer": "{standardPin} pixels at {standardPinRatio} for a standard pin. A square pin is {squarePin}."
+            },
+            {
+              "question": "What is the best Pinterest pin ratio?",
+              "answer": "{standardPinRatio}. It is the shape the feed is laid out for."
+            },
+            {
+              "question": "What size is a long Pinterest pin?",
+              "answer": "Up to {longPin} pixels, a {longPinRatio} ratio."
+            },
+            {
+              "question": "What size is a Pinterest board cover?",
+              "answer": "{boardCover} pixels, square."
+            }
+          ],
+          "cta": {
+            "title": "Pin sized. Now schedule it.",
+            "prompt": "Schedule this image to Pinterest for Saturday at 20:00, with a description in my voice."
+          }
         }
       }
     },

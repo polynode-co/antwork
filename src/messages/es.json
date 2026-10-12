@@ -5952,7 +5952,8 @@
     },
     "breadcrumb": {
       "root": "Herramientas gratis",
-      "bestTime": "Mejor hora para publicar"
+      "bestTime": "Mejor hora para publicar",
+      "imageSize": "Guía de tamaños de imagen"
     },
     "index": {
       "eyebrow": "Herramientas gratis",
@@ -6272,17 +6273,17 @@
       }
     },
     "fontGenerator": {
-      "title": "Generador de Fuentes para Instagram",
-      "description": "Convierte texto a fuentes Unicode elegantes para bios y posts de Instagram. Más de 20 estilos de fuente disponibles.",
+      "title": "Letras para Instagram",
+      "description": "Copia y pega letras para Instagram en tu bio, tus textos y comentarios. Negrita, cursiva, script y más.",
       "meta": {
-        "title": "Generador de Fuentes para Instagram Gratis | Antwork",
-        "description": "Genera fuentes Unicode elegantes para bios, posts e historias de Instagram. Más de 20 estilos. Copia y pega en cualquier lugar. Gratis."
+        "title": "Letras para Instagram: generador de fuentes para copiar y pegar | Antwork",
+        "description": "Letras para Instagram que puedes copiar y pegar en tu bio, tus textos y comentarios. Un generador de fuentes gratis con {count} estilos: negrita, cursiva, script y más. Sin registro."
       },
       "hero": {
         "badge": "Herramienta gratis",
         "noSignup": "Sin registro",
-        "title": "Texto con estilo para bios, y la pega que nadie menciona.",
-        "description": "Escribe una vez y todos los estilos se generan al momento. Haz clic en cualquiera para copiarlo. Lee la nota del final antes de poner uno en una bio que quieras que la gente encuentre.",
+        "title": "Letras para Instagram para copiar y pegar en tu bio",
+        "description": "Escribe una vez y los {count} estilos se generan al momento. Haz clic en uno para copiarlo y pégalo en tu bio de Instagram, en un texto o en un comentario. Lee la nota bajo los estilos antes de usar uno en tu nombre.",
         "stats": {
           "stylesKey": "Estilos",
           "signupKey": "Registro",
@@ -6352,6 +6353,45 @@
           "title": "¿Son Seguras Estas Fuentes?",
           "paragraph1": "¡Sí! Estas fuentes son simplemente caracteres Unicode que forman parte del conjunto de caracteres estándar. No son \"hacks\" o modificaciones de Instagram - son caracteres legítimos que funcionan en todas las plataformas y dispositivos.",
           "paragraph2": "Todas las principales plataformas de redes sociales soportan Unicode, por lo que tu texto elegante se mostrará correctamente para todos tus seguidores. Sin embargo, dispositivos o navegadores muy antiguos podrían no soportar todos los caracteres Unicode."
+        },
+        "onInstagram": {
+          "eyebrow": "Bio y textos de Instagram",
+          "title": "Cómo usar estas letras en Instagram",
+          "intro": "Instagram no tiene un ajuste de fuente para la bio ni para los textos. Lo que pegas es texto normal, así que los caracteres con estilo viajan con él a cualquier campo que acepte texto.",
+          "steps": [
+            {
+              "title": "Tu bio",
+              "body": "Copia un estilo, abre Editar perfil y pégalo en Bio. Da estilo a una línea, como un eslogan, y deja el resto normal."
+            },
+            {
+              "title": "Un texto",
+              "body": "Pega una línea con estilo al principio de un texto. Un texto admite hasta {captionLimit} caracteres, y el contador de caracteres comprueba el tuyo."
+            },
+            {
+              "title": "Comentarios e historias",
+              "body": "El mismo texto se pega en un comentario o en la caja de texto de una historia."
+            }
+          ],
+          "counterLink": "Comprueba un texto en el contador de caracteres",
+          "panelLabel": "Qué decorar y qué no",
+          "rows": [
+            {
+              "key": "Decora",
+              "body": "Un eslogan, un titular dentro de un texto, una despedida."
+            },
+            {
+              "key": "Déjalo normal",
+              "body": "Tu nombre y tu usuario. La búsqueda compara letras normales, así que un nombre con estilo cuesta más de encontrar."
+            },
+            {
+              "key": "Déjalo normal",
+              "body": "Los hashtags. Un hashtag con estilo está hecho de otros caracteres, así que no es el mismo hashtag."
+            },
+            {
+              "key": "Con moderación",
+              "body": "Los lectores de pantalla leen muchas de estas letras una a una, así que una línea larga con estilo cuesta de seguir."
+            }
+          ]
         }
       },
       "component": {
@@ -6557,6 +6597,343 @@
           "title": "Tamaño correcto. Ahora prográmala para {platform}.",
           "prompt": "Programa esta imagen en {platform} para mañana a las 9:00 con un texto en mi estilo.",
           "button": "Empieza gratis y prográmala"
+        }
+      },
+      "leaf": {
+        "badge": "Herramienta gratis",
+        "stats": {
+          "sizesKey": "Tamaños",
+          "maxImageKey": "Imagen máx.",
+          "signupKey": "Registro",
+          "signupValue": "Ninguno",
+          "runsKey": "Se ejecuta",
+          "runsValue": "En tu navegador"
+        },
+        "sizesEyebrow": "Todos los tamaños de {platform} · a escala",
+        "sizesTitle": "{count} tamaños, un clic para copiar",
+        "whichEyebrow": "Cuál usar",
+        "tipsLabel": "Antes de exportar",
+        "faqEyebrow": "Preguntas frecuentes",
+        "allLink": "Todas las plataformas en una tabla",
+        "others": {
+          "eyebrow": "Cambia de red",
+          "title": "Tamaños de imagen para las otras {count}",
+          "all": "Todas las plataformas en una guía"
+        },
+        "hubLinks": {
+          "eyebrow": "Una página por plataforma",
+          "title": "Todos los tamaños de una red, en su propia página"
+        },
+        "ctaButton": "Empieza gratis y prográmala"
+      },
+      "leaves": {
+        "instagram": {
+          "meta": {
+            "title": "Tamaño de publicación de Instagram 2026: todas las medidas | Antwork",
+            "description": "Tamaño de publicación de Instagram en 2026: {feedPostPortrait} vertical, {feedPostSquare} cuadrada, {stories} para historias y Reels. Todas las medidas de Instagram, a escala. Gratis, sin registro."
+          },
+          "hero": {
+            "title": "Tamaño de publicación de Instagram 2026: todas las medidas",
+            "description": "{feedPostPortrait} para una publicación vertical, {stories} para historias y Reels, y el resto de tamaños de Instagram dibujados con la forma que tienen de verdad. Copia cualquiera con un clic."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de Instagram",
+            "paragraph1": "El feed admite tres formas. La vertical en {feedPostPortraitRatio} ({feedPostPortrait}) es la más alta, así que ocupa más pantalla mientras alguien hace scroll. La cuadrada en {feedPostSquare} es la opción segura para la cuadrícula, y la horizontal en {feedPostLandscapeRatio} es la más baja de las tres.",
+            "paragraph2": "Las historias y los Reels son verticales a pantalla completa, en {stories}. La foto de perfil se sube cuadrada en {profilePicture} y se muestra como un círculo pequeño, así que lo que esté cerca de las esquinas se pierde."
+          },
+          "tips": [
+            "Exporta las publicaciones en vertical salvo que la imagen solo funcione en horizontal. Es la más grande de las tres formas del feed.",
+            "Deja libre la parte de arriba y de abajo de una historia o un Reel, donde Instagram dibuja sus propios controles.",
+            "Exporta todas las diapositivas de un carrusel con la misma proporción, para que el conjunto se vea como una sola pieza.",
+            "Revisa el peso del archivo antes de publicar. Antwork sube imágenes a Instagram de hasta {maxImage}."
+          ],
+          "faqTitle": "Tamaños de Instagram, respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene una publicación de Instagram?",
+              "answer": "{feedPostPortrait} píxeles para una publicación vertical ({feedPostPortraitRatio}), {feedPostSquare} para la cuadrada ({feedPostSquareRatio}) y {feedPostLandscape} para la horizontal ({feedPostLandscapeRatio}). La vertical ocupa más espacio en el feed, así que suele ser la mejor opción."
+            },
+            {
+              "question": "¿Qué medidas tiene una historia de Instagram?",
+              "answer": "{stories} píxeles, un formato vertical {storiesRatio}. Los Reels usan el mismo tamaño, {reels}."
+            },
+            {
+              "question": "¿Qué tamaño tiene la foto de perfil de Instagram?",
+              "answer": "Súbela en {profilePicture}. Instagram la muestra en {profilePictureSize}, en un círculo, así que centra el motivo."
+            },
+            {
+              "question": "¿Qué tamaño tiene un carrusel de Instagram?",
+              "answer": "{carousel} por diapositiva, en {carouselRatio}. Usa la misma proporción en todas para que el conjunto se lea como una pieza."
+            }
+          ],
+          "cta": {
+            "title": "Tamaño correcto. Ahora prográmala para Instagram.",
+            "prompt": "Programa esta imagen en Instagram para mañana a las 9:00 como publicación vertical, con un texto en mi estilo."
+          }
+        },
+        "linkedin": {
+          "meta": {
+            "title": "Tamaño del banner de LinkedIn 2026 y de las imágenes de publicación | Antwork",
+            "description": "Tamaño del banner de LinkedIn en 2026: {coverPhoto} para un perfil, {companyCover} para una página de empresa, {feedPost} para la imagen de una publicación. Todas las medidas, a escala. Gratis."
+          },
+          "hero": {
+            "title": "Tamaño del banner de LinkedIn 2026, y todas las demás medidas",
+            "description": "{coverPhoto} para el banner de un perfil, {companyCover} para una página de empresa, {feedPost} para la imagen de una publicación. Todos los tamaños de LinkedIn dibujados con su forma real, listos para copiar."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de LinkedIn",
+            "paragraph1": "El banner es donde más se falla, porque hay dos. Un perfil personal usa {coverPhoto} en {coverPhotoRatio}, y una página de empresa {companyCover} en {companyCoverRatio}. Son proporciones distintas, así que un mismo archivo no sirve para los dos.",
+            "paragraph2": "En el feed, una publicación con una imagen y la vista previa de un enlace usan {feedPost}. Las diapositivas de un carrusel son cuadradas, de {carousel}, y la foto de perfil se sube en {profilePicture}."
+          },
+          "tips": [
+            "Haz un banner para tu perfil y otro para tu página de empresa. Las proporciones son distintas, así que recortar uno no sirve para el otro.",
+            "Deja tranquila la parte izquierda del banner del perfil. Tu foto de perfil queda encima.",
+            "Pon el texto del banner cerca del centro, donde lo muestran tanto la web como la app.",
+            "Revisa el peso del archivo antes de publicar. Antwork sube imágenes a LinkedIn de hasta {maxImage}."
+          ],
+          "faqTitle": "Tamaños de LinkedIn, respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene el banner de LinkedIn?",
+              "answer": "{coverPhoto} píxeles ({coverPhotoRatio}) para un perfil personal y {companyCover} ({companyCoverRatio}) para una página de empresa. Son proporciones distintas, así que el mismo archivo no sirve para los dos."
+            },
+            {
+              "question": "¿Qué tamaño tiene la imagen de una publicación de LinkedIn?",
+              "answer": "{feedPost} píxeles en {feedPostRatio} para una publicación con una imagen. Una diapositiva cuadrada de carrusel mide {carousel}."
+            },
+            {
+              "question": "¿Qué tamaño tiene la foto de perfil de LinkedIn?",
+              "answer": "Súbela en {profilePicture}. LinkedIn la muestra en {profilePictureSize}."
+            },
+            {
+              "question": "¿Qué tamaño tiene el logo de una empresa en LinkedIn?",
+              "answer": "{companyLogo} píxeles, cuadrado."
+            }
+          ],
+          "cta": {
+            "title": "Banner listo. Ahora publica algo debajo.",
+            "prompt": "Escribe una publicación de LinkedIn en mi estilo sobre lo que estoy haciendo esta semana y prográmala para el martes a las 9:00."
+          }
+        },
+        "x": {
+          "meta": {
+            "title": "Tamaño del header de Twitter 2026 (X): todas las medidas | Antwork",
+            "description": "Tamaño del header de Twitter en 2026: {headerPhoto} en {headerPhotoRatio}. Además, imágenes de publicación en {inStreamPhoto} y foto de perfil en {profilePicture}. A escala, gratis."
+          },
+          "hero": {
+            "title": "Tamaño del header de Twitter 2026, y todas las medidas de X",
+            "description": "{headerPhoto} para el header, {inStreamPhoto} para una imagen en una publicación, {profilePicture} para la foto de perfil. Todos los tamaños de X (Twitter) dibujados con su forma real."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de X (Twitter)",
+            "paragraph1": "El header es una franja ancha de {headerPhotoRatio}, en {headerPhoto}. Tu foto de perfil tapa su esquina inferior izquierda, así que lo que pongas ahí queda oculto.",
+            "paragraph2": "Las imágenes de una publicación van en {inStreamPhotoRatio}: {inStreamPhoto}, o {inStreamPhotoMobile} si preparas la imagen para la app. La tarjeta de un enlace usa {cardImage}."
+          },
+          "tips": [
+            "Deja libre la esquina inferior izquierda del header para tu foto de perfil.",
+            "Exporta las imágenes de publicación en {inStreamPhotoRatio}, la forma para la que está pensado el timeline.",
+            "Prepara la imagen de vista previa de un enlace en {cardImage}, para que la tarjeta muestre la imagen que elegiste.",
+            "Revisa el peso del archivo antes de publicar. Antwork sube imágenes a X de hasta {maxImage}."
+          ],
+          "faqTitle": "Tamaños de X (Twitter), respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene el header de Twitter?",
+              "answer": "{headerPhoto} píxeles en {headerPhotoRatio}. La foto de perfil tapa la esquina inferior izquierda, así que déjala libre."
+            },
+            {
+              "question": "¿Qué tamaño tiene una imagen en una publicación de X?",
+              "answer": "{inStreamPhoto} píxeles en {inStreamPhotoRatio}. {inStreamPhotoMobile} tiene la misma proporción, si preparas la imagen para la app."
+            },
+            {
+              "question": "¿Qué tamaño tiene la foto de perfil de X?",
+              "answer": "Súbela en {profilePicture}, cuadrada. X la muestra en un círculo."
+            },
+            {
+              "question": "¿Qué tamaño tiene la imagen de la tarjeta de un enlace en X?",
+              "answer": "{cardImage} píxeles en {cardImageRatio}."
+            }
+          ],
+          "cta": {
+            "title": "Header listo. Ahora da motivos para seguirte.",
+            "prompt": "Escribe un hilo corto para X en mi estilo sobre el trabajo de esta semana y prográmalo para mañana a las 12:00."
+          }
+        },
+        "facebook": {
+          "meta": {
+            "title": "Tamaño de la portada de Facebook 2026 y todas las medidas | Antwork",
+            "description": "Tamaño de la foto de portada de Facebook en 2026: {coverPhotoDesktop} en ordenador, {coverPhotoMobile} en móvil. Además, imágenes de publicación en {feedPost} e historias en {stories}. A escala, gratis."
+          },
+          "hero": {
+            "title": "Tamaño de la portada de Facebook 2026, y todas las demás medidas",
+            "description": "{coverPhotoDesktop} para la foto de portada en ordenador, {coverPhotoMobile} en móvil, {feedPost} para la imagen de una publicación. Todos los tamaños de Facebook dibujados con su forma real."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de Facebook",
+            "paragraph1": "La foto de portada se muestra en {coverPhotoDesktop} en ordenador y en {coverPhotoMobile} en móvil. Son formas distintas, así que la misma imagen se recorta de forma diferente en cada uno. Mantén el texto y el logo en el centro.",
+            "paragraph2": "Las imágenes de publicación y las vistas previas de enlaces usan {feedPost}. Las historias van a pantalla completa en {stories}, la portada de un evento mide {eventCover} y la foto de perfil se sube en {profilePicture}."
+          },
+          "tips": [
+            "Mantén el texto y el logo de la portada en el centro, donde los conservan tanto el recorte de ordenador como el de móvil.",
+            "Usa {feedPost} para la imagen de un enlace compartido, para que la tarjeta no se recorte.",
+            "Centra el motivo de la foto de perfil. Facebook la muestra en un círculo.",
+            "Revisa el peso del archivo antes de publicar. Antwork sube imágenes a Facebook de hasta {maxImage}."
+          ],
+          "faqTitle": "Tamaños de Facebook, respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene la foto de portada de Facebook?",
+              "answer": "{coverPhotoDesktop} píxeles en ordenador y {coverPhotoMobile} en móvil. Facebook recorta cada una de forma distinta, así que centra el texto y el logo."
+            },
+            {
+              "question": "¿Qué tamaño tiene la imagen de una publicación de Facebook?",
+              "answer": "{feedPost} píxeles en {feedPostRatio}. Las vistas previas de enlaces usan el mismo tamaño."
+            },
+            {
+              "question": "¿Qué tamaño tiene una historia de Facebook?",
+              "answer": "{stories} píxeles, un formato vertical {storiesRatio}."
+            },
+            {
+              "question": "¿Qué tamaño tiene la portada de un evento de Facebook?",
+              "answer": "{eventCover} píxeles en {eventCoverRatio}."
+            }
+          ],
+          "cta": {
+            "title": "Portada lista. Ahora mantén la página activa.",
+            "prompt": "Programa esta imagen en mi página de Facebook para el viernes a las 11:00, con un texto en mi estilo."
+          }
+        },
+        "tiktok": {
+          "meta": {
+            "title": "Tamaño de vídeo de TikTok 2026: medidas y proporción | Antwork",
+            "description": "Tamaño de vídeo de TikTok en 2026: {video} en {videoRatio}, o {videoAlternative} con la misma proporción. Además, tamaños de foto de perfil y portada. A escala, gratis."
+          },
+          "hero": {
+            "title": "Tamaño de vídeo de TikTok 2026: todas las medidas",
+            "description": "{video} en {videoRatio} para un vídeo, {videoAlternative} si grabaste a esa resolución, {profilePicture} para la foto de perfil. Todos los tamaños de TikTok a escala."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de TikTok",
+            "paragraph1": "TikTok es vertical ante todo. Un vídeo llena la pantalla en {videoRatio}, que es {video} a resolución completa o {videoAlternative} a la menor.",
+            "paragraph2": "La portada que muestra un vídeo en la cuadrícula de tu perfil usa el mismo formato, {thumbnail}. La foto de perfil se sube cuadrada en {profilePicture}."
+          },
+          "tips": [
+            "Graba y exporta en {videoRatio}. Cualquier formato más ancho se muestra con bandas o se recorta para llenar la pantalla.",
+            "Aleja los textos y las caras de los bordes inferior y derecho, donde TikTok dibuja sus propios botones y textos.",
+            "Elige una portada que se entienda en pequeño. La cuadrícula del perfil la muestra a una fracción de la pantalla.",
+            "Revisa el peso del archivo antes de publicar. Antwork sube vídeos a TikTok de hasta {maxVideo}."
+          ],
+          "faqTitle": "Tamaños de TikTok, respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene un vídeo de TikTok?",
+              "answer": "{video} píxeles en {videoRatio}. {videoAlternative} también sirve, con la misma proporción."
+            },
+            {
+              "question": "¿Qué proporción usa TikTok?",
+              "answer": "{videoRatio}, un formato vertical que llena la pantalla del móvil."
+            },
+            {
+              "question": "¿Qué tamaño tiene la foto de perfil de TikTok?",
+              "answer": "Súbela en {profilePicture}, cuadrada. TikTok la muestra en un círculo."
+            },
+            {
+              "question": "¿Qué tamaño tiene la portada de un vídeo de TikTok?",
+              "answer": "{thumbnail}, el mismo formato que el vídeo."
+            }
+          ],
+          "cta": {
+            "title": "Formato correcto. Ahora programa el vídeo.",
+            "prompt": "Programa este vídeo en TikTok para mañana a las 18:00, con un texto en mi estilo."
+          }
+        },
+        "youtube": {
+          "meta": {
+            "title": "Tamaño de miniatura de YouTube 2026, banner y vídeo | Antwork",
+            "description": "Tamaño de miniatura de YouTube en 2026: {videoThumbnail} en {videoThumbnailRatio}, mínimo {videoThumbnailSize}. Además, banner del canal {channelArt} y Shorts {shorts}. A escala, gratis."
+          },
+          "hero": {
+            "title": "Tamaño de miniatura de YouTube 2026, y todas las demás medidas",
+            "description": "{videoThumbnail} para una miniatura, {channelArt} para el banner del canal, {shorts} para los Shorts. Todos los tamaños de YouTube dibujados con su forma real, listos para copiar."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de YouTube",
+            "paragraph1": "Una miniatura mide {videoThumbnail} en {videoThumbnailRatio}, y no debería bajar de {videoThumbnailSize}. La búsqueda y la página de inicio la muestran mucho más pequeña, así que tiene que entenderse de un vistazo.",
+            "paragraph2": "El banner del canal se sube en {channelArt}, pero solo la zona segura de {channelArtSize} se ve en todos los dispositivos. Los Shorts son verticales, en {shorts}."
+          },
+          "tips": [
+            "Deja libre la esquina inferior derecha de la miniatura. Ahí va la duración del vídeo.",
+            "Pon todo lo importante del banner dentro de la zona segura de {channelArtSize}.",
+            "Usa pocas palabras grandes en la miniatura, no una frase. Se lee a una fracción de su tamaño.",
+            "Exporta los Shorts en {shorts}, un formato vertical {shortsRatio}."
+          ],
+          "faqTitle": "Tamaños de YouTube, respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene una miniatura de YouTube?",
+              "answer": "{videoThumbnail} píxeles en {videoThumbnailRatio}, con un mínimo de {videoThumbnailSize}. Deja libre la esquina inferior derecha, donde va la duración."
+            },
+            {
+              "question": "¿Qué tamaño tiene el banner de YouTube?",
+              "answer": "Súbelo en {channelArt}. La parte que se ve en todos los dispositivos es la zona segura de {channelArtSize} del centro, así que pon ahí el texto y el logo."
+            },
+            {
+              "question": "¿Qué tamaño tiene un Short de YouTube?",
+              "answer": "{shorts} píxeles, un formato vertical {shortsRatio}."
+            },
+            {
+              "question": "¿Qué tamaño tiene la foto de perfil de YouTube?",
+              "answer": "Súbela en {profilePicture}. YouTube la muestra en un círculo."
+            }
+          ],
+          "cta": {
+            "title": "Miniatura lista. Ahora programa el vídeo.",
+            "prompt": "Programa este vídeo en YouTube para el sábado a las 16:00, con un título y una descripción en mi estilo."
+          }
+        },
+        "pinterest": {
+          "meta": {
+            "title": "Tamaño de pin de Pinterest 2026: todas las medidas | Antwork",
+            "description": "Tamaño de pin de Pinterest en 2026: {standardPin} en {standardPinRatio} para un pin estándar, {squarePin} cuadrado, {longPin} largo. A escala, gratis, sin registro."
+          },
+          "hero": {
+            "title": "Tamaño de pin de Pinterest 2026: todas las medidas",
+            "description": "{standardPin} para un pin estándar, {squarePin} para uno cuadrado, {storyPin} para un pin de historia. Todos los tamaños de Pinterest dibujados con su forma real."
+          },
+          "which": {
+            "title": "Cómo elegir un tamaño de Pinterest",
+            "paragraph1": "Pinterest es un feed vertical. El pin estándar mide {standardPin} en {standardPinRatio}, la forma para la que está pensado el feed. Los pines cuadrados de {squarePin} también funcionan, pero ocupan menos.",
+            "paragraph2": "{longPin} es el pin más alto que recomienda esta guía. La portada de un tablero mide {boardCover} y la foto de perfil se sube en {profilePicture}."
+          },
+          "tips": [
+            "Usa {standardPinRatio} por defecto. Es la forma para la que está pensado el feed.",
+            "Pon un título corto en la propia imagen. Los pines se leen en pequeño, en una cuadrícula.",
+            "No pases de {longPin} en los pines largos.",
+            "Revisa el peso del archivo antes de publicar. Antwork sube imágenes a Pinterest de hasta {maxImage}."
+          ],
+          "faqTitle": "Tamaños de Pinterest, respondidos",
+          "faq": [
+            {
+              "question": "¿Qué tamaño tiene un pin de Pinterest?",
+              "answer": "{standardPin} píxeles en {standardPinRatio} para un pin estándar. Un pin cuadrado mide {squarePin}."
+            },
+            {
+              "question": "¿Cuál es la mejor proporción para un pin?",
+              "answer": "{standardPinRatio}. Es la forma para la que está pensado el feed."
+            },
+            {
+              "question": "¿Qué tamaño tiene un pin largo de Pinterest?",
+              "answer": "Hasta {longPin} píxeles, una proporción {longPinRatio}."
+            },
+            {
+              "question": "¿Qué tamaño tiene la portada de un tablero de Pinterest?",
+              "answer": "{boardCover} píxeles, cuadrada."
+            }
+          ],
+          "cta": {
+            "title": "Pin listo. Ahora prográmalo.",
+            "prompt": "Programa esta imagen en Pinterest para el sábado a las 20:00, con una descripción en mi estilo."
+          }
         }
       }
     },
