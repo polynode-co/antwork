@@ -101,6 +101,20 @@ def _setup_cloud_trace() -> None:
         logger.warning("Failed to configure Cloud Trace: %s", e)
 
 
+# The largest MCP request we accept. The SDK (mcp 2.x) defaults to 4 MiB, which
+# arrived with the 2.0 upgrade (2026-08-17) and silently broke the post card's
+# "Add media": it sends the file base64-encoded through `upload_media_inline`,
+# and base64 adds a third, so any image over about 3 MB came back HTTP 413
+# while the card advertises 10 MB. A user's Instagram drafts sat
+# unpublished on 2026-10-11 because of it.
+#
+# 30 MiB: a 10 MB image is about 13.4 MB on the wire, and Cloud Run refuses any
+# request over 32 MiB before it reaches us anyway. Videos past ~22 MB still
+# exceed that ceiling and need a direct upload rather than this path.
+# Unauthenticated requests are refused by `MCPRoutingMiddleware` before the
+# SDK reads a body, so this only raises what a signed-in client can send.
+MCP_MAX_REQUEST_BODY_BYTES = 30 * 1024 * 1024
+
 # Trigger lazy init of MCP session manager. `session_manager` raises unless
 # streamable_http_app() has run, so this call is load-bearing despite the
 # discarded return value.
@@ -117,6 +131,7 @@ _ = mcp_server.streamable_http_app(
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=False
     ),
+    max_request_body_size=MCP_MAX_REQUEST_BODY_BYTES,
 )
 
 
