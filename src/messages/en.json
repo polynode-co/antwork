@@ -3214,27 +3214,23 @@
     },
     "notifications": {
       "title": "Notifications",
-      "description": "Choose how you want to be notified about important updates",
-      "email": {
-        "title": "Email Notifications",
-        "comingSoon": "Email notification settings will be available soon. You'll be able to control:",
-        "items": {
-          "publishing": "Post publishing confirmations",
-          "performance": "Campaign performance updates",
-          "security": "Account security alerts",
-          "updates": "Product updates and announcements"
-        }
+      "intro": "Emails Antwork sends you. Changes save as soon as you flip a switch.",
+      "marketing": {
+        "label": "Tips and reminders",
+        "hint": "Getting-started nudges and product tips. Same as the unsubscribe link in those emails."
       },
-      "push": {
-        "title": "Push Notifications",
-        "comingSoon": "Push notification settings will be available soon. You'll be able to control:",
-        "items": {
-          "publishing": "Real-time post publishing alerts",
-          "milestones": "Campaign milestone notifications",
-          "maintenance": "System maintenance alerts",
-          "features": "New feature announcements"
-        }
-      }
+      "publishFailed": {
+        "label": "Failed post alerts",
+        "hint": "An email when a post could not be published, so you can fix it and retry."
+      },
+      "connectionExpiring": {
+        "label": "Expiring connection alerts",
+        "hint": "An email before a connected account needs reconnecting, so scheduled posts keep going out."
+      },
+      "loading": "Loading your preferences...",
+      "unavailable": "Email preferences can't be changed in this environment.",
+      "loadError": "We couldn't load your email preferences. Try again later.",
+      "saveError": "Couldn't save that change. Please try again."
     },
     "searchVerification": {
       "title": "Domain Verification Required",

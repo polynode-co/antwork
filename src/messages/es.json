@@ -3214,27 +3214,23 @@
     },
     "notifications": {
       "title": "Notificaciones",
-      "description": "Elige cómo quieres ser notificado sobre actualizaciones importantes",
-      "email": {
-        "title": "Notificaciones por Correo Electrónico",
-        "comingSoon": "Las configuraciones de notificaciones por correo electrónico estarán disponibles pronto. Podrás controlar:",
-        "items": {
-          "publishing": "Confirmaciones de publicación de posts",
-          "performance": "Actualizaciones de rendimiento de campañas",
-          "security": "Alertas de seguridad de cuenta",
-          "updates": "Actualizaciones y anuncios de productos"
-        }
+      "intro": "Los correos que te envía Antwork. Los cambios se guardan en cuanto activas o desactivas un interruptor.",
+      "marketing": {
+        "label": "Consejos y recordatorios",
+        "hint": "Recordatorios para empezar y consejos del producto. Equivale al enlace para darte de baja de esos correos."
       },
-      "push": {
-        "title": "Notificaciones Push",
-        "comingSoon": "Las configuraciones de notificaciones push estarán disponibles pronto. Podrás controlar:",
-        "items": {
-          "publishing": "Alertas de publicación de posts en tiempo real",
-          "milestones": "Notificaciones de hitos de campañas",
-          "maintenance": "Alertas de mantenimiento del sistema",
-          "features": "Anuncios de nuevas funciones"
-        }
-      }
+      "publishFailed": {
+        "label": "Avisos de publicaciones fallidas",
+        "hint": "Un correo cuando una publicación no se pudo publicar, para que puedas corregirla y reintentarlo."
+      },
+      "connectionExpiring": {
+        "label": "Avisos de conexiones a punto de caducar",
+        "hint": "Un correo antes de que una cuenta conectada necesite reconectarse, para que tus publicaciones programadas sigan saliendo."
+      },
+      "loading": "Cargando tus preferencias...",
+      "unavailable": "Las preferencias de correo no se pueden cambiar en este entorno.",
+      "loadError": "No hemos podido cargar tus preferencias de correo. Inténtalo más tarde.",
+      "saveError": "No se ha podido guardar el cambio. Inténtalo de nuevo."
     },
     "searchVerification": {
       "title": "Verificación de dominio requerida",

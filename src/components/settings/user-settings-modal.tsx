@@ -25,6 +25,7 @@ import { localeConfig, locales } from '@/i18n/config'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { accountInitials } from '@/lib/socials/account-initials'
 import { cn } from '@/lib/utils'
+import { NotificationsPanel } from '@/components/settings/notifications-panel'
 import {
   DELETION_REASONS,
   DELETION_REASON_OTHER_MAX,
@@ -541,24 +542,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
               </Field>
             )}
 
-            {activeTab === 'notifications' && (
-              <div className="flex flex-col gap-5">
-                <ComingSoon
-                  title={tNotifications('email.title')}
-                  note={tNotifications('email.comingSoon')}
-                  items={(['publishing', 'performance', 'security', 'updates'] as const).map(
-                    (i) => tNotifications(`email.items.${i}`)
-                  )}
-                />
-                <ComingSoon
-                  title={tNotifications('push.title')}
-                  note={tNotifications('push.comingSoon')}
-                  items={(['publishing', 'milestones', 'maintenance', 'features'] as const).map(
-                    (i) => tNotifications(`push.items.${i}`)
-                  )}
-                />
-              </div>
-            )}
+            {activeTab === 'notifications' && <NotificationsPanel />}
 
             {activeTab === 'developer' && (
               <div className="flex flex-col gap-4">
@@ -683,39 +667,6 @@ function Field({
       </div>
       {children}
       {hint && <p className={FIELD_HINT}>{hint}</p>}
-    </div>
-  )
-}
-
-/** A capability that is announced but not built yet, listed honestly. */
-function ComingSoon({
-  title,
-  note,
-  items,
-}: {
-  title: string
-  note: string
-  items: string[]
-}) {
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2.5">
-        <span className="font-sans text-[13px] font-semibold text-ink">{title}</span>
-        <span className="font-mono text-[9px] font-semibold tracking-[0.1em] uppercase text-ink-muted px-[7px] py-[3px] bg-band rounded-[3px]">
-          {note}
-        </span>
-      </div>
-      <ul className="flex flex-col gap-1.5">
-        {items.map((item) => (
-          <li
-            key={item}
-            className="flex items-center gap-2 font-sans text-[13px] text-ink-muted"
-          >
-            <span className="w-1 h-1 rounded-full bg-[#8C857D] shrink-0" />
-            {item}
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }

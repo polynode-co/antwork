@@ -342,6 +342,12 @@ export const EVENTS = {
   // pricing section sat ~7,500px down, far below the fold.
   LANDING_SECTION_VIEWED: 'landing_section_viewed',
   TOOL_RELATED_TOOL_CLICKED: 'tool_related_tool_clicked',
+
+  // Settings → Notifications. Emitted server-side by
+  // /api/user/notification-preferences once PostHog accepted the change, so a
+  // switch that failed to save is never counted. `setting` is `marketing`,
+  // `publish_failed` or `connection_expiring`; `enabled` is the new value.
+  NOTIFICATION_PREFERENCE_CHANGED: 'notification_preference_changed',
 } as const
 
 export type EventName = (typeof EVENTS)[keyof typeof EVENTS]

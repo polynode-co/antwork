@@ -114,7 +114,8 @@ function render(locale: Locale): LocalizedEmail {
 }
 
 /**
- * Sent the first time one of someone's posts fails to publish.
+ * Sent when one of someone's posts fails to publish for good. The key and
+ * campaign keep the old "first" name so UTM history stays continuous.
  *
  * Before this, a failed publish told nobody outside the app: the post row
  * turns red on the posts page, and a scheduled post fails while its author is
@@ -122,14 +123,15 @@ function render(locale: Locale): LocalizedEmail {
  * die; this covers the post that already did not go out, whatever the cause.
  *
  * Triggers on `post_publish_failed` with `retryable` false, so a transient
- * attempt that Cloud Tasks will retry does not send it; masked per person so
- * only the first failure does. No unsubscribe link, like the expiry notice:
- * it is about a post they asked to go out.
+ * attempt that Cloud Tasks will retry does not send it; masked per person and
+ * platform for 24h, so one dead token failing 20 posts sends one email. No
+ * unsubscribe link, like the expiry notice: it is about a post they asked to
+ * go out. Settings → Notifications turns it off (`notify_publish_failed`).
  */
 export const firstPublishFailed: LifecycleEmail = {
   key: 'first-publish-failed',
   name: 'Service — first publish failed',
-  // Draft workflow "First publish failed"; this deploy's sync writes the copy, then it is enabled.
+  // Workflow "Publish failed"; the prd deploy's sync writes the copy.
   target: { kind: 'hog_flow_action', id: '01a1349f-e323-0000-3445-60e16d23e769', actionId: 'email_user' },
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN, unsubscribe: false }),
 }
