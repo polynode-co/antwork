@@ -75,6 +75,78 @@ interface AuthProviderProps {
   children: React.ReactNode;
 }
 
+/**
+ * Ask the server to record this signup: `sign_up` (which the welcome workflow
+ * keys on) and the admin notification. Idempotent server-side, via the
+ * `signupEventCapturedAt` latch, so calling it twice sends nothing twice.
+ */
+async function requestSignupRecord(user: User): Promise<void> {
+  const { displayName, email } = user;
+  if (!email) return;
+  const signupProviderId = user.providerData[0]?.providerId ?? 'unknown';
+  const token = await user.getIdToken();
+  // Detect locale from URL path (e.g. /es/... or /en/...)
+  const pathLocale = typeof window !== 'undefined'
+    ? window.location.pathname.split('/')[1]
+    : 'en';
+  const emailLocale = pathLocale === 'es' ? 'es' : 'en';
+  // Where they came FROM, not which runtime made the row. Decided
+  // here because it can only be decided here: an MCP-first user still
+  // signs in on our own consent page, so the web path claims the
+  // signup latch for them too, and `signup_surface` was 'web' for
+  // every account ever created. `welcome.ts` branches on it three
+  // times and its MCP side had never run, so MCP-first users
+  // were handed a row of "connect your AI" links for the thing they
+  // had just finished doing.
+  const signupSurface = signupSurfaceFromUrl(window.location.href);
+  fetch('/api/user/send-welcome-email', {
+    method: 'POST',
+    // A new user lands on /workspace/new and often navigates away at
+    // once. Without `keepalive` the browser cancels this fire-and-forget
+    // request as `TypeError: Failed to fetch`, and the welcome email —
+    // the first-touch email for the signup — is silently lost.
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      email,
+      displayName: displayName || '',
+      locale: emailLocale,
+      // The admin notification used to hardcode `Method: email`, so
+      // every signup looked like a magic link — Google ones
+      providerId: signupProviderId,
+      surface: signupSurface,
+      // Channel and country for the admin signup email only.
+      context: readSignupContext(),
+    }),
+    // Deliberately not reported, and not merely downgraded.
+    //
+    // `keepalive` keeps the REQUEST alive across the navigation off
+    // /workspace/new; it does not keep the promise alive. The page
+    // unloads, this rejects, and the rejection says nothing about
+    // whether the route ran. On 2026-08-30 a signup emitted
+    // `client_flow_failed / network` here 154ms AFTER the server had
+    // already sent both emails and latched `sign_up` — the only event
+    // named after signup health, and it was reporting a success as a
+    // failure.
+    //
+    // The browser cannot observe this outcome by construction, so it
+    // should not claim to. The server records it instead:
+    // `signupEventCapturedAt` on the user document is claimed by the
+    // route before it does anything else, so a profile with an email and
+    // no stamp is a signup this route never recorded — and unlike a
+    // browser event, absence is the signal rather than a report nobody
+    // sent.
+  }).catch(() => {
+    // error-reporting: log-only — the rejection carries no information.
+    // It fires on unload whether or not the route ran, so reporting it
+    // would be reporting the navigation. `signupEventCapturedAt` is
+    // where this outcome is actually recorded.
+  });
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -168,73 +240,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Acquisition is not passed here: PostHog stamps
         // `$initial_referring_domain` / `$initial_utm_*` on the anonymous
         // person itself, and the `identify` below carries them onto this user.
-        const signupProviderId = user.providerData[0]?.providerId ?? 'unknown';
 
         // Send welcome email only for genuinely new users (fire-and-forget).
         // Skip it when backfilling email into a pre-existing skeleton doc so
         // we don't re-welcome users who signed up via MCP earlier.
         if (isBrandNewProfile && email) {
-          const token = await user.getIdToken();
-          // Detect locale from URL path (e.g. /es/... or /en/...)
-          const pathLocale = typeof window !== 'undefined'
-            ? window.location.pathname.split('/')[1]
-            : 'en';
-          const emailLocale = pathLocale === 'es' ? 'es' : 'en';
-          // Where they came FROM, not which runtime made the row. Decided
-          // here because it can only be decided here: an MCP-first user still
-          // signs in on our own consent page, so the web path claims the
-          // signup latch for them too, and `signup_surface` was 'web' for
-          // every account ever created. `welcome.ts` branches on it three
-          // times and its MCP side had never run, so MCP-first users
-          // were handed a row of "connect your AI" links for the thing they
-          // had just finished doing.
-          const signupSurface = signupSurfaceFromUrl(window.location.href);
-          fetch('/api/user/send-welcome-email', {
-            method: 'POST',
-            // A new user lands on /workspace/new and often navigates away at
-            // once. Without `keepalive` the browser cancels this fire-and-forget
-            // request as `TypeError: Failed to fetch`, and the welcome email —
-            // the first-touch email for the signup — is silently lost.
-            keepalive: true,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              email,
-              displayName: displayName || '',
-              locale: emailLocale,
-              // The admin notification used to hardcode `Method: email`, so
-              // every signup looked like a magic link — Google ones
-              providerId: signupProviderId,
-              surface: signupSurface,
-              // Channel and country for the admin signup email only.
-              context: readSignupContext(),
-            }),
-            // Deliberately not reported, and not merely downgraded.
-            //
-            // `keepalive` keeps the REQUEST alive across the navigation off
-            // /workspace/new; it does not keep the promise alive. The page
-            // unloads, this rejects, and the rejection says nothing about
-            // whether the route ran. On 2026-08-30 a signup emitted
-            // `client_flow_failed / network` here 154ms AFTER the server had
-            // already sent both emails and latched `sign_up` — the only event
-            // named after signup health, and it was reporting a success as a
-            // failure.
-            //
-            // The browser cannot observe this outcome by construction, so it
-            // should not claim to. The server records it instead:
-            // `signupEventCapturedAt` on the user document is claimed by the
-            // route before it does anything else, so a profile with an email and
-            // no stamp is a signup this route never recorded — and unlike a
-            // browser event, absence is the signal rather than a report nobody
-            // sent.
-          }).catch(() => {
-            // error-reporting: log-only — the rejection carries no information.
-            // It fires on unload whether or not the route ran, so reporting it
-            // would be reporting the navigation. `signupEventCapturedAt` is
-            // where this outcome is actually recorded.
-          });
+          void requestSignupRecord(user);
         }
       } catch (error) {
         // Losing the create race is normal, not a failure.
@@ -291,6 +302,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!profile || !profile.email) {
       console.log('✅ Creating/backfilling user profile for', firebaseUser.email);
       profile = await createUserProfile(firebaseUser);
+    } else if (isNewlyCreatedAuthUser(firebaseUser.metadata) && !profile.signupEventCapturedAt) {
+      // A signup the server never recorded, retried for the rest of the first
+      // session. The request in `createUserProfile` is only sent after the
+      // profile write commits, and a full-page navigation in that window kills
+      // it: /workspace/new reloads into /connections about two seconds after
+      // sign-in. After the reload the profile has an email, so that path never
+      // runs again, and the signup went unrecorded: no `sign_up`, so no welcome
+      // email and no admin notification.
+      //
+      // Safe to repeat: the route claims `signupEventCapturedAt` in a
+      // transaction before sending anything. The surface is read from the
+      // current URL, so an MCP-first signup recovered here is labelled 'web';
+      // that costs one label, against losing the signup entirely.
+      void requestSignupRecord(firebaseUser);
     }
     return profile;
   }, [createUserProfile]);

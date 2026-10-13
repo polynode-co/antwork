@@ -141,6 +141,21 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(CLIENT_AUTH).toContain('surface: signupSurface')
   })
 
+  it('retries an unrecorded signup on a later load in the first session', () => {
+    // An /automate signup could lose its welcome email, admin notification
+    // and sign_up: /workspace/new hard-reloads into /connections
+    // before the first request was sent, and after the reload the profile has
+    // an email, so the create path that sends it never ran again.
+    const load = CLIENT_AUTH.slice(CLIENT_AUTH.indexOf('const loadProfileFor ='))
+    const retry = load.slice(0, load.indexOf('return profile;'))
+    expect(retry).toMatch(
+      /isNewlyCreatedAuthUser\(firebaseUser\.metadata\) && !profile\.signupEventCapturedAt/
+    )
+    expect(retry).toContain('requestSignupRecord(firebaseUser)')
+    // Both paths share one request, so they cannot drift apart.
+    expect(CLIENT_AUTH.match(/fetch\('\/api\/user\/send-welcome-email'/g)).toHaveLength(1)
+  })
+
   it('attaches an email to the person', () => {
     // The blocked-browser signup was unfindable in PostHog precisely because
     // no person record carried its email.

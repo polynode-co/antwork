@@ -55,6 +55,14 @@ export interface UserProfile {
   signupTrackedAt?: Date;
 
   /**
+   * Claimed by the server when it records the signup (`captureSignUpOnce`,
+   * and `claim_signup_event` in agent-service). Absent on a profile with an
+   * email means the signup was never recorded; the browser retries on that
+   * for the rest of the first session.
+   */
+  signupEventCapturedAt?: Date;
+
+  /**
    * Historical. Nothing writes this any more.
    *
    * It used to do two jobs for `/api/user/send-welcome-email`: make the route
