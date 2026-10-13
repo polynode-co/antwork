@@ -1,0 +1,199 @@
+---
+title: "Los mejores servidores MCP de YouTube en 2026: 12 comparados según si suben vídeos"
+seoTitle: "Mejores servidores MCP de YouTube en 2026 (12 comparados)"
+description: "No encontramos un servidor MCP oficial de YouTube, así que revisamos 12 de terceros con su propia documentación y las reglas de la API de YouTube: cuáles suben vídeos, cuáles solo leen transcripciones y cuáles necesitan tu propio proyecto de Google Cloud."
+date: "2026-10-13"
+updated: "2026-10-13"
+author: "Iker G."
+tags: ["MCP de YouTube", "MCP", "YouTube", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de YouTube"
+category: "Servidores MCP"
+itemCount: 12
+itemNoun: "servidores"
+tableHeading: "Los 12 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de YouTube: preguntas frecuentes"
+shortAnswer:
+  - job: "Vídeo corto a Shorts, TikTok y Reels"
+    pick: "post bridge"
+  - job: "YouTube como un paso de una automatización"
+    pick: "Composio o Zapier"
+  - job: "Programar YouTube junto a tus otras redes"
+    pick: "Metricool"
+  - job: "Subida gratis desde tu propio equipo"
+    pick: "youtube-uploader-mcp"
+  - job: "Transcripciones para resumir vídeos"
+    pick: "mcp-server-youtube-transcript"
+  - job: "Borradores que parten de tus propios posts"
+    pick: "Antwork"
+    ours: true
+disclosure: "Construimos Antwork, uno de los servidores que suben vídeos. Aparece con sus límites, y cuando otra herramienta es mejor para una tarea, esta página lo dice."
+methodology:
+  - "Solo la documentación, los precios o el README de cada proveedor"
+  - "Contrastado con la documentación de la API de YouTube"
+  - "No indicado = la página del proveedor no lo dice"
+tldr:
+  - "No encontramos ningún servidor MCP de YouTube publicado por Google. Todos los de esta página son de terceros, hechos sobre la API de datos de YouTube o sobre yt-dlp."
+  - "Ocho de los doce pueden subir un vídeo a tu canal. Seis están alojados y te conectan con Google; dos se ejecutan en tu equipo y necesitan tu propio proyecto de Google Cloud y tu cliente OAuth."
+  - "Los otros cuatro leen: transcripciones, resultados de búsqueda, datos de canales o los metadatos y analíticas de tu canal. No pueden publicar un vídeo en YouTube."
+  - "YouTube limita las subidas por proyecto de la API. Su método de subida permite 100 llamadas al día por proyecto, así que un servidor propio tiene ese cupo diario para ti solo y se detiene cuando se agota."
+  - "Las subidas ya no quedan en privado por defecto. La página de videos.insert de Google, actualizada el 8 de octubre de 2026, dice que los vídeos subidos desde proyectos no verificados ya no quedan restringidos al modo privado. Las guías antiguas que dicen lo contrario están desfasadas."
+  - "Criterio de orden: primero los servidores que suben vídeos. Dentro de cada grupo, primero los alojados y después los que ejecutas tú, y luego por orden alfabético."
+faqs:
+  - question: "¿Hay un servidor MCP oficial de YouTube?"
+    answer: "No encontramos ninguno el 13 de octubre de 2026. Todos los servidores MCP de YouTube que encontramos los hacen terceros, sobre la API de datos de YouTube con tu permiso de Google, o sobre yt-dlp para los datos públicos de los vídeos."
+  - question: "¿Qué servidores MCP de YouTube pueden subir vídeos?"
+    answer: "De los doce, ocho: Antwork, Composio, Metricool, post bridge, Postiz y Zapier están alojados, y youtube-uploader-mcp y Joancesar/youtube-mcp-server se ejecutan en tu equipo. ZubeidHendricks/youtube-mcp-server, youtube-studio-mcp, mcp-youtube y mcp-server-youtube-transcript leen datos pero no suben vídeos."
+  - question: "¿Necesito mi propio proyecto de Google Cloud?"
+    answer: "Solo para los servidores que ejecutas tú. youtube-uploader-mcp, Joancesar/youtube-mcp-server y youtube-studio-mcp piden tu propio cliente OAuth de un proyecto de Google Cloud con las APIs de YouTube activadas. Los alojados usan su propia app de Google, así que solo entras con tu cuenta de YouTube."
+  - question: "¿Los vídeos subidos desde un servidor MCP quedan en privado?"
+    answer: "Ya no. La documentación de videos.insert de Google, actualizada el 8 de octubre de 2026, dice que los vídeos subidos desde proyectos no verificados no quedan restringidos al modo privado. Si no indicas la privacidad, el vídeo se publica como público por defecto, aunque algunas subidas pueden quedar en privado según los ajustes de la cuenta del creador."
+  - question: "¿Puedo subir a YouTube desde Claude o ChatGPT?"
+    answer: "Sí, con un servidor alojado, porque Claude en la web y ChatGPT solo llegan a servidores MCP remotos. Añade Antwork en Claude como conector personalizado o en el modo desarrollador de ChatGPT con https://api.antwork.io/mcp, o usa Composio, Zapier, Metricool, post bridge o Postiz. Los servidores locales de GitHub funcionan en Claude Desktop, Claude Code, Cursor o VS Code."
+  - question: "¿Hay algún servidor MCP de YouTube gratis?"
+    answer: "Sí. Los seis servidores de GitHub de esta página son gratis con licencia MIT; el coste es el tiempo de configuración y tu propio proyecto de Google Cloud en los que suben vídeos. Antwork es gratis para dos cuentas conectadas, y Metricool dice que su MCP funciona en su plan Free."
+published: true
+---
+
+**No encontramos un servidor MCP oficial de YouTube.** Ninguno de los que revisamos lo hace Google, y la mayoría de lo que aparece al buscar "YouTube MCP" lee transcripciones para que tu IA resuma un vídeo. Menos servidores hacen la otra tarea, subir un vídeo a tu canal, y se diferencian en algo que decide tu configuración: si usan su propia app de Google o te piden crear la tuya.
+
+Esta página ordena los doce que más aparecen, con solo dos fuentes: **la documentación o el README de cada proveedor**, y **la documentación de la API de YouTube** en Google for Developers. Todo se comprobó el 13 de octubre de 2026, y cada fila enlaza al sitio de donde sale el dato. Para servidores que publican en todas las redes, mira [servidores MCP de redes sociales comparados](/es/compare/social-media-mcp-servers).
+
+## Los tres tipos de servidor MCP de YouTube
+
+1. **Alojados, con su propia app de Google.** Entras una vez con tu cuenta de YouTube (OAuth) y el servidor sube a través de la API de datos de YouTube. Nada que instalar y ningún proyecto de Google Cloud. Antwork, Composio, Metricool, post bridge, Postiz y Zapier.
+2. **Subidores que ejecutas tú.** Código abierto, en tu equipo y conectados a YouTube con **tu propio** cliente OAuth de un proyecto de Google Cloud. Gratis, con más configuración. youtube-uploader-mcp y Joancesar/youtube-mcp-server.
+3. **Lectores.** Obtienen transcripciones, resultados de búsqueda o datos de canales, con yt-dlp o una API key de YouTube, y no pueden subir vídeos. ZubeidHendricks/youtube-mcp-server, youtube-studio-mcp, mcp-youtube y mcp-server-youtube-transcript.
+
+## Qué permite la API de YouTube a cualquier servidor MCP
+
+Todos los servidores que suben vídeos usan el mismo método, `videos.insert`. Lo que dice su documentación decide lo que puede hacer cualquiera de ellos:
+
+| Regla | Lo que dice Google | Fuente |
+| :--- | :--- | :--- |
+| Subidas al día | 100 llamadas al día, 1 unidad cada una en el cupo de subidas de vídeo | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Tamaño | Máximo de 256 GB, cualquier tipo `video/*` | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Privacidad | Público por defecto si no indicas nada; los vídeos de proyectos no verificados no quedan restringidos al modo privado | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Permiso | Uno de los scopes `youtube.upload`, `youtube`, `youtubepartner` o `youtube.force-ssl` | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Shorts | Un vídeo de hasta 3 minutos con formato cuadrado o vertical | [Ayuda de YouTube](https://support.google.com/youtube/answer/12779649) |
+
+Tres consecuencias prácticas:
+
+1. **Un servidor propio depende del cupo de tu proyecto.** Las 100 llamadas de subida diarias son de tu proyecto de Google Cloud, así que son solo tuyas, y también son el techo.
+2. **No hay una subida aparte para Shorts.** Un vídeo vertical o cuadrado de tres minutos o menos se convierte en Short; el servidor lo sube igual que cualquier otro vídeo.
+3. **"Las subidas quedan en privado" es un consejo antiguo.** La página de Google, actualizada el 8 de octubre de 2026, dice que las subidas desde proyectos no verificados no quedan restringidas al modo privado.
+
+## Elige según la tarea, no por estrellas
+
+- **Subir desde Claude o ChatGPT sin configurar nada.** Un servidor alojado: Antwork, Metricool, post bridge o Postiz. Entras con YouTube y nunca creas un proyecto de Google Cloud.
+- **Subir como un paso de una automatización** (un montaje terminado, un episodio nuevo). Composio o Zapier, donde YouTube es una integración más.
+- **Gratis, y no te importa configurar.** youtube-uploader-mcp: MIT, sube y programa con tu propio cliente OAuth de Google.
+- **Solo necesitas leer vídeos.** mcp-server-youtube-transcript o mcp-youtube para transcripciones, ZubeidHendricks/youtube-mcp-server para búsquedas y datos de canales.
+
+## Los 12 servidores comparados
+
+| Servidor | Alojamiento | Acciones de YouTube | Sube vídeos | Analítica | Autenticación | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | Alojado | Sube un vídeo o Short como público, oculto o privado | Sí, cuando lo pides | Engagement por post | Inicio de sesión con Google, sin proyecto de Google Cloud | 2 cuentas gratis, luego 5 $ por cuenta al mes ([precios](/es/pricing)) |
+| [Composio](https://composio.dev/toolkits/youtube) | Alojado | 57 herramientas, entre ellas subir vídeo, listas, comentarios, subtítulos y consultas de YouTube Analytics | Sí | Sí | App OAuth gestionada | No indicado |
+| [Metricool](https://claude.com/connectors/metricool-social-media-management) | Alojado | Programa y actualiza posts en YouTube y otras 10 redes | Sí | Sí | Inicio de sesión | Funciona en Free ([Metricool](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) |
+| [post bridge](https://chatgpt.com/plugins/plugin_asdk_app_6a6a109fe5ac8191a5329c53684f11e8) | Alojado | Crea, programa y publica en YouTube y otras 9 plataformas | Sí | Visualizaciones, likes y comentarios | Inicio de sesión | No indicado |
+| [Postiz](https://chatgpt.com/plugins/plugin_asdk_app_6aaaf1a529808191a2a15fde824bb013) | Alojado o autoalojado | Borradores o posts programados en YouTube y otras 10 redes | Sí | Sí | Inicio de sesión | Alojado desde 29 $/mes, o autoalojado ([precios](https://postiz.com/pricing)) |
+| [Zapier MCP](https://zapier.com/mcp/youtube) | Alojado | Upload Video, Add Video to Playlist, Update Video Thumbnail | Sí | Get Report | Tu cuenta de Zapier | No indicado |
+| [youtube-uploader-mcp](https://github.com/anwerj/youtube-uploader-mcp) | Tu equipo | Sube, programa, listas, miniaturas, subtítulos | Sí | No | Tu propio cliente OAuth de Google | Gratis, MIT |
+| [Joancesar/youtube-mcp-server](https://github.com/Joancesar/youtube-mcp-server) | Tu equipo | 40 herramientas, entre ellas subida, comentarios y las APIs de Analytics y Reporting | Sí | Sí | Tu propio cliente OAuth de Google | Gratis, MIT |
+| [youtube-studio-mcp](https://github.com/i1s-abhishek/youtube-studio-mcp) | Tu equipo | Metadatos, miniaturas, comentarios, analíticas | No | Sí | Tu propio cliente OAuth de Google | Gratis, MIT |
+| [ZubeidHendricks/youtube-mcp-server](https://github.com/ZubeidHendricks/youtube-mcp-server) | Tu equipo | Busca vídeos y canales, transcripciones | No | No | API key de YouTube | Gratis, MIT |
+| [mcp-youtube](https://github.com/anaisbetts/mcp-youtube) | Tu equipo | Subtítulos con yt-dlp | No | No | Ninguna; necesita yt-dlp instalado | Gratis, MIT |
+| [mcp-server-youtube-transcript](https://github.com/kimtaeyoon83/mcp-server-youtube-transcript) | Tu equipo | Transcripciones de cualquier vídeo o Short | No | No | Ninguna | Gratis, MIT |
+
+"No indicado" significa que la página del propio proveedor no lo dice. No significa que la función no exista. Este sector cambia rápido, así que abre la página enlazada antes de fiarte de una sola celda.
+
+## Los servidores que suben vídeos, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`, que se añade a Claude como conector personalizado, a ChatGPT en modo desarrollador, o a Claude Code, Cursor y VS Code por URL. YouTube se conecta con el inicio de sesión de Google y sin proyecto de Google Cloud propio. Los vídeos y los Shorts se suben igual, horizontales o verticales, como públicos, ocultos o privados, y cada post se crea primero como borrador: publicar es un paso que pides tú. La misma cuenta publica también en LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok y Pinterest. Guía paso a paso: [Claude con YouTube](/es/automate/claude/youtube).
+
+<Limits>Antwork limita cada vídeo a 1 GB, muy por debajo de los 256 GB de YouTube, porque la subida termina dentro de una sola petición en los servidores de Antwork. Si no indicas un título, los primeros 100 caracteres del texto se convierten en el título. Todavía no gestiona listas, comentarios ni miniaturas personalizadas.</Limits>
+
+</Vendor>
+
+<Vendor name="Composio" docs="https://composio.dev/toolkits/youtube">
+
+El conjunto de herramientas de YouTube de Composio incluye 57 herramientas, entre ellas "Upload video" y "Multipart upload video", listas, comentarios, subtítulos y "Query YouTube Analytics". Usa una app OAuth gestionada, así que entras con tu cuenta normal de YouTube, y renueva los tokens por ti.
+
+<Limits>Es un kit para desarrolladores más que un conector listo: lo conectas a un agente con una URL MCP alojada por sesión. La página no indica el precio de este kit.</Limits>
+
+</Vendor>
+
+<Vendor name="Metricool" docs="https://claude.com/connectors/metricool-social-media-management">
+
+El MCP de Metricool, que está en el directorio de Claude y en el de ChatGPT, incluye YouTube entre 11 redes. Crea, lee y actualiza publicaciones programadas, consulta analíticas y recomienda la mejor hora para publicar. Metricool dice que su MCP funciona en cualquier plan, incluido el Free.
+
+<Limits>Las [preguntas frecuentes del MCP](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) de Metricool dicen que los mensajes de la bandeja de entrada, los comentarios y la gestión de campañas de anuncios no están disponibles en su MCP.</Limits>
+
+</Vendor>
+
+<Vendor name="post bridge" docs="https://chatgpt.com/plugins/plugin_asdk_app_6a6a109fe5ac8191a5329c53684f11e8">
+
+En el directorio de plugins de ChatGPT, post bridge crea, programa y publica en 10 plataformas, YouTube incluido, y su propio ejemplo programa un vídeo en TikTok, Instagram Reels y YouTube Shorts. También recupera visualizaciones, likes y comentarios de los posts publicados.
+
+<Limits>La ficha no indica ningún plan necesario.</Limits>
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://chatgpt.com/plugins/plugin_asdk_app_6aaaf1a529808191a2a15fde824bb013">
+
+De código abierto, alojado o autoalojado. Su ficha en ChatGPT crea borradores o posts programados e incluye YouTube entre 11 redes. Los planes alojados empiezan en 29 $ al mes.
+
+<Limits>La ficha de ChatGPT no dice qué plan de Postiz necesita.</Limits>
+
+</Vendor>
+
+<Vendor name="Zapier MCP" docs="https://zapier.com/mcp/youtube">
+
+La página de YouTube de Zapier incluye "Upload Video", que pide título, descripción y archivo de vídeo, con privacidad, fecha de publicación programada y miniatura opcionales, además de "Add Video to Playlist" y "Update Video Thumbnail". El servidor está en mcp.zapier.com.
+
+<Limits>Según la página, cambiar la miniatura exige un número de teléfono verificado en tu cuenta de YouTube.</Limits>
+
+</Vendor>
+
+<Vendor name="youtube-uploader-mcp" docs="https://github.com/anwerj/youtube-uploader-mcp">
+
+Un binario en Go con licencia MIT y 59 estrellas en GitHub cuando lo comprobamos. Sube vídeos, los marca como públicos, privados u ocultos, programa la publicación y, después de subir, los añade a listas, sube miniaturas de menos de 2 MB y añade subtítulos. Su instalador te ayuda a descargar el archivo secreto de tu cliente OAuth y actualiza la configuración de Claude Desktop.
+
+<Limits>Creas tú el proyecto de Google Cloud y el cliente OAuth, y se ejecuta en local, así que funciona en Claude Desktop, Claude Code, Cursor o VS Code, no en claude.ai ni en ChatGPT.</Limits>
+
+</Vendor>
+
+<Vendor name="Joancesar/youtube-mcp-server" docs="https://github.com/Joancesar/youtube-mcp-server">
+
+Un servidor en Python con 40 herramientas sobre las APIs de datos, Analytics y Reporting de YouTube: subidas, listas, comentarios, miniaturas, analíticas de audiencia y retención, informes CSV en bloque y control del cupo en el cliente.
+
+<Limits>Es nuevo, sin estrellas en GitHub cuando lo comprobamos, y necesita un proyecto de Google Cloud con las APIs de YouTube activadas y tus propias credenciales OAuth.</Limits>
+
+</Vendor>
+
+## Los servidores que solo leen
+
+- **[youtube-studio-mcp](https://github.com/i1s-abhishek/youtube-studio-mcp)** gestiona tu propio canal: metadatos, miniaturas, comentarios y analíticas, con tu propio cliente OAuth de escritorio de Google. No sube vídeos.
+- **[ZubeidHendricks/youtube-mcp-server](https://github.com/ZubeidHendricks/youtube-mcp-server)**, con 582 estrellas en GitHub cuando lo comprobamos, ofrece 10 herramientas para buscar vídeos y canales, encontrar creadores y obtener transcripciones, con una API key de YouTube.
+- **[mcp-youtube](https://github.com/anaisbetts/mcp-youtube)** usa yt-dlp para descargar los subtítulos de YouTube y que Claude pueda resumir un vídeo.
+- **[mcp-server-youtube-transcript](https://github.com/kimtaeyoon83/mcp-server-youtube-transcript)** obtiene la transcripción de cualquier vídeo o Short, con una herramienta opcional de análisis de vídeo que necesita una API key de TwelveLabs.
+
+## Cómo conectar un servidor MCP de YouTube
+
+- **Alojado, en Claude:** Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor. Para Antwork es `https://api.antwork.io/mcp`.
+- **Alojado, en ChatGPT:** activa el modo desarrollador y crea una app con la URL MCP del servidor y OAuth. Mira [las mejores apps de ChatGPT para redes sociales](/es/compare/chatgpt-apps-social-media) para ver cuáles están en el propio directorio de ChatGPT.
+- **En tu equipo:** crea un proyecto de Google Cloud, activa la API de datos de YouTube, crea un cliente OAuth y añade el servidor a Claude Desktop, Claude Code, Cursor o VS Code siguiendo su README.
+
+<TryPrompt prompt="Sube mi último vídeo a YouTube como oculto, con un título y una descripción en mi estilo de siempre. Enséñame primero el borrador." />
+
+## Antes de dar a una IA permiso para subir vídeos
+
+- **Haz que la primera subida sea privada u oculta.** Revisa el título, la descripción y la miniatura en YouTube antes de hacerla pública.
+- **Lee el permiso que concedes.** `youtube.upload` solo sube vídeos; `youtube` y `youtube.force-ssl` también pueden gestionar tu canal, los comentarios y las listas.
+- **Ten en cuenta el techo diario.** En un servidor que ejecutas tú, tu proyecto solo tiene 100 llamadas de subida al día.
+
+Más sobre publicar en YouTube desde tu IA: [YouTube con Antwork](/es/socials/youtube).

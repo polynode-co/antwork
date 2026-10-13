@@ -1,0 +1,199 @@
+---
+title: "Best YouTube MCP Servers in 2026: 12 Compared by Whether They Upload"
+seoTitle: "Best YouTube MCP Servers in 2026 (12 Compared)"
+description: "We found no official YouTube MCP server, so we checked 12 third-party ones against their own docs and YouTube's API rules: which upload videos, which only read transcripts, and which need your own Google Cloud project."
+date: "2026-10-13"
+updated: "2026-10-13"
+author: "Iker G."
+tags: ["YouTube MCP", "MCP", "YouTube", "Claude", "ChatGPT"]
+shortTitle: "YouTube MCP servers"
+category: "MCP servers"
+itemCount: 12
+itemNoun: "servers"
+tableHeading: "The 12 servers compared"
+cellsLinked: true
+faqTitle: "YouTube MCP servers, answered"
+shortAnswer:
+  - job: "Short video to Shorts, TikTok and Reels"
+    pick: "post bridge"
+  - job: "YouTube as one step of an automation"
+    pick: "Composio or Zapier"
+  - job: "Schedule YouTube with your other networks"
+    pick: "Metricool"
+  - job: "Free uploader on your own machine"
+    pick: "youtube-uploader-mcp"
+  - job: "Transcripts to summarise videos"
+    pick: "mcp-server-youtube-transcript"
+  - job: "Drafts that start from your own posts"
+    pick: "Antwork"
+    ours: true
+disclosure: "We build Antwork, one of the upload servers below. It is listed with its limits, and where another tool is the better answer for a job, this page says so."
+methodology:
+  - "Only each vendor's own docs, pricing pages or README"
+  - "Checked against YouTube's own API documentation"
+  - "Not stated = the vendor's page does not say"
+tldr:
+  - "We found no YouTube MCP server published by Google. Every one here is third-party, built on the YouTube Data API or on yt-dlp."
+  - "Eight of the twelve here can upload a video to your channel. Six are hosted and sign you in with Google; two run on your machine and need your own Google Cloud project and OAuth client."
+  - "The other four read: transcripts, search results, channel data or your own channel's metadata and analytics. They cannot put a video on YouTube."
+  - "YouTube caps uploads per API project. Its upload method allows 100 calls a day per project, so a self-hosted server shares that daily allowance with nobody but you, and stops when it runs out."
+  - "Uploads no longer land private by default. Google's videos.insert page, updated on 8 October 2026, says 'Videos uploaded from unverified API projects are not restricted to private viewing mode.' Older guides that say otherwise are out of date."
+  - "Ranking rule: servers that can upload come first. Within each group, hosted servers before ones you run yourself, then alphabetical."
+faqs:
+  - question: "Is there an official YouTube MCP server?"
+    answer: "We found none on 13 October 2026. Every YouTube MCP server we found is built by a third party, on the YouTube Data API with your Google permission, or on yt-dlp for public video data."
+  - question: "Which YouTube MCP servers can upload videos?"
+    answer: "Of the twelve here, eight: Antwork, Composio, Metricool, post bridge, Postiz and Zapier are hosted, and youtube-uploader-mcp and Joancesar/youtube-mcp-server run on your machine. ZubeidHendricks/youtube-mcp-server, youtube-studio-mcp, mcp-youtube and mcp-server-youtube-transcript read data but do not upload."
+  - question: "Do I need my own Google Cloud project?"
+    answer: "Only for the servers you run yourself. youtube-uploader-mcp, Joancesar/youtube-mcp-server and youtube-studio-mcp all ask for your own OAuth client from a Google Cloud project with the YouTube APIs enabled. The hosted servers use their own Google app, so you just sign in with your YouTube account."
+  - question: "Are uploads from an MCP server forced to private?"
+    answer: "Not any more. Google's videos.insert documentation, updated on 8 October 2026, says 'Videos uploaded from unverified API projects are not restricted to private viewing mode.' If you do not set a privacy status, the upload 'defaults to public', although some uploads 'might default to private based on creator account settings'."
+  - question: "Can I upload to YouTube from Claude or ChatGPT?"
+    answer: "Yes, with a hosted server, because Claude on the web and ChatGPT only reach remote MCP servers. Add Antwork in Claude as a custom connector or in ChatGPT's developer mode with https://api.antwork.io/mcp, or use Composio, Zapier, Metricool, post bridge or Postiz. Local GitHub servers work in Claude Desktop, Claude Code, Cursor or VS Code."
+  - question: "Is there a free YouTube MCP server?"
+    answer: "Yes. All six GitHub servers here are free under the MIT license; the cost is setup time and your own Google Cloud project for the ones that upload. Antwork is free for two connected accounts, and Metricool says its MCP works on its Free plan."
+published: true
+---
+
+**We found no official YouTube MCP server.** None of the ones we checked is made by Google, and most of what turns up when you search "YouTube MCP" reads transcripts so your AI can summarise a video. Fewer servers can do the other job, putting a video on your channel, and they differ in one thing that decides your setup: whether they use their own Google app or ask you to create yours.
+
+This page sorts the twelve that come up most, using two sources only: **each vendor's own documentation or README**, and **YouTube's own API documentation** on Google for Developers. Everything was checked on 13 October 2026, and every row links to where the fact came from. For servers that post to every network, see [social media MCP servers compared](/compare/social-media-mcp-servers).
+
+## The three kinds of YouTube MCP server
+
+1. **Hosted, with their own Google app.** You sign in with your YouTube account once (OAuth) and the server uploads through the YouTube Data API. Nothing to install and no Google Cloud project. Antwork, Composio, Metricool, post bridge, Postiz and Zapier.
+2. **Self-hosted uploaders.** Open source, run on your machine, and connected to YouTube through **your own** OAuth client from a Google Cloud project. Free, with more setup. youtube-uploader-mcp and Joancesar/youtube-mcp-server.
+3. **Readers.** They fetch transcripts, search results or channel data, through yt-dlp or a YouTube API key, and cannot upload. ZubeidHendricks/youtube-mcp-server, youtube-studio-mcp, mcp-youtube and mcp-server-youtube-transcript.
+
+## What YouTube's API lets any MCP server do
+
+Every upload server calls the same method, `videos.insert`. What its documentation says decides what any of them can do:
+
+| Rule | What Google says | Source |
+| :--- | :--- | :--- |
+| Daily uploads | "100 calls per day", 1 unit each "in the Video Uploads quota bucket" | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| File size | "Maximum file size: 256GB", any `video/*` type | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Privacy | Defaults to public if you set nothing; "Videos uploaded from unverified API projects are not restricted to private viewing mode" | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Permission | One of the `youtube.upload`, `youtube`, `youtubepartner` or `youtube.force-ssl` scopes | [videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Shorts | A video "up to 3 minutes" long "with a square or vertical aspect ratio" | [YouTube Help](https://support.google.com/youtube/answer/12779649) |
+
+Three practical consequences:
+
+1. **A self-hosted server is bounded by your own project's quota.** The 100 daily upload calls belong to your Google Cloud project, so they are yours alone, and that is also the ceiling.
+2. **There is no separate Shorts upload.** A vertical or square video of three minutes or less becomes a Short; the server uploads it the same way as any other video.
+3. **"Uploads land private" is old advice.** Google's page, updated 8 October 2026, says uploads from unverified projects are not restricted to private.
+
+## Pick by job, not by star count
+
+- **Upload from Claude or ChatGPT with no setup.** A hosted server: Antwork, Metricool, post bridge or Postiz. You sign in with YouTube and never create a Google Cloud project.
+- **Upload as one step of an automation** (a finished edit, a new episode). Composio or Zapier, where YouTube is one toolkit among many.
+- **Free, and you do not mind setup.** youtube-uploader-mcp: MIT, uploads and schedules with your own Google OAuth client.
+- **You only need to read videos.** mcp-server-youtube-transcript or mcp-youtube for transcripts, ZubeidHendricks/youtube-mcp-server for search and channel data.
+
+## The 12 servers compared
+
+| Server | Hosting | YouTube actions | Uploads | Analytics | Auth | Price, as the vendor states it |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/docs/mcp) | Hosted | Upload a video or Short as public, unlisted or private | Yes, when you ask | Per-post engagement | Google sign-in, no Google Cloud project | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
+| [Composio](https://composio.dev/toolkits/youtube) | Hosted | 57 tools, including Upload video, playlists, comments, captions and Query YouTube Analytics | Yes | Yes | Managed OAuth app | Not stated |
+| [Metricool](https://claude.com/connectors/metricool-social-media-management) | Hosted | Schedules and updates posts to YouTube and 10 other networks | Yes | Yes | Sign-in | Works on Free ([Metricool](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) |
+| [post bridge](https://chatgpt.com/plugins/plugin_asdk_app_6a6a109fe5ac8191a5329c53684f11e8) | Hosted | Create, schedule and publish to YouTube and 9 other platforms | Yes | Views, likes and comments | Sign-in | Not stated |
+| [Postiz](https://chatgpt.com/plugins/plugin_asdk_app_6aaaf1a529808191a2a15fde824bb013) | Hosted, or self-host | Drafts or scheduled posts to YouTube and 10 other networks | Yes | Yes | Sign-in | Hosted from $29/month, or self-host ([pricing](https://postiz.com/pricing)) |
+| [Zapier MCP](https://zapier.com/mcp/youtube) | Hosted | Upload Video, Add Video to Playlist, Update Video Thumbnail | Yes | Get Report | Your Zapier account | Not stated |
+| [youtube-uploader-mcp](https://github.com/anwerj/youtube-uploader-mcp) | Your machine | Upload, schedule, playlists, thumbnails, subtitles | Yes | No | Your own Google OAuth client | Free, MIT |
+| [Joancesar/youtube-mcp-server](https://github.com/Joancesar/youtube-mcp-server) | Your machine | 40 tools, including upload, comments, Analytics and Reporting APIs | Yes | Yes | Your own Google OAuth client | Free, MIT |
+| [youtube-studio-mcp](https://github.com/i1s-abhishek/youtube-studio-mcp) | Your machine | Metadata, thumbnails, comments, analytics | No | Yes | Your own Google OAuth client | Free, MIT |
+| [ZubeidHendricks/youtube-mcp-server](https://github.com/ZubeidHendricks/youtube-mcp-server) | Your machine | Search videos and channels, transcripts | No | No | YouTube API key | Free, MIT |
+| [mcp-youtube](https://github.com/anaisbetts/mcp-youtube) | Your machine | Subtitles through yt-dlp | No | No | None; needs yt-dlp installed | Free, MIT |
+| [mcp-server-youtube-transcript](https://github.com/kimtaeyoon83/mcp-server-youtube-transcript) | Your machine | Transcripts of any video or Short | No | No | None | Free, MIT |
+
+"Not stated" means the vendor's own page does not say. It does not mean the feature is missing. Vendors change fast in this space, so open the linked page before relying on any single cell.
+
+## Upload servers, one by one
+
+<Vendor name="Antwork" docs="/docs/mcp" ours>
+
+A hosted MCP server at `https://api.antwork.io/mcp`, added to Claude as a custom connector, to ChatGPT in developer mode, or to Claude Code, Cursor and VS Code by URL. YouTube connects with Google's own sign-in and no Google Cloud project of your own. Videos and Shorts upload the same way, landscape or vertical, as public, unlisted or private, and every post lands as a draft first: publishing is a step you ask for. The same account also posts to LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok and Pinterest. Walkthrough: [Claude to YouTube](/automate/claude/youtube).
+
+<Limits>Antwork caps a video at 1 GB, far below YouTube's 256 GB, because the upload finishes inside one request on Antwork's servers. Unless you set a title, the first 100 characters of the text become the title. No playlists, comments or custom thumbnails yet.</Limits>
+
+</Vendor>
+
+<Vendor name="Composio" docs="https://composio.dev/toolkits/youtube">
+
+Composio's YouTube toolkit lists 57 tools, including "Upload video" and "Multipart upload video", playlists, comments, caption tracks and "Query YouTube Analytics". It uses a managed OAuth app, so you sign in with your normal YouTube account, and it refreshes tokens for you.
+
+<Limits>A developer toolkit rather than a ready connector: you wire it into an agent with a hosted MCP URL per session. Pricing for this toolkit is not stated on the page.</Limits>
+
+</Vendor>
+
+<Vendor name="Metricool" docs="https://claude.com/connectors/metricool-social-media-management">
+
+Metricool's MCP, listed in Claude's directory and in ChatGPT's, names YouTube among 11 networks. It creates, reads and updates scheduled posts, queries analytics and returns the best time to post. Metricool says its MCP works on any plan, including Free.
+
+<Limits>Metricool's [MCP FAQ](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) says inbox messages, comments and ad campaign management are not available through its MCP.</Limits>
+
+</Vendor>
+
+<Vendor name="post bridge" docs="https://chatgpt.com/plugins/plugin_asdk_app_6a6a109fe5ac8191a5329c53684f11e8">
+
+In ChatGPT's plugin directory, post bridge creates, schedules and publishes across 10 platforms, YouTube included, and its own example schedules one video to "TikTok, Instagram Reels and YouTube Shorts". It also pulls back views, likes and comments for published posts.
+
+<Limits>The listing names no plan requirement.</Limits>
+
+</Vendor>
+
+<Vendor name="Postiz" docs="https://chatgpt.com/plugins/plugin_asdk_app_6aaaf1a529808191a2a15fde824bb013">
+
+Open source, hosted or self-hosted. Its ChatGPT listing creates drafts or scheduled posts and names YouTube among 11 networks. Hosted plans start at $29 a month.
+
+<Limits>The ChatGPT listing does not say which Postiz plan it needs.</Limits>
+
+</Vendor>
+
+<Vendor name="Zapier MCP" docs="https://zapier.com/mcp/youtube">
+
+Zapier's YouTube page lists "Upload Video", with a title, description and video file required and privacy status, scheduled publish time and thumbnail optional, plus "Add Video to Playlist" and "Update Video Thumbnail". The server is at mcp.zapier.com.
+
+<Limits>Updating a thumbnail "requires a verified phone number" on your YouTube account, per the page.</Limits>
+
+</Vendor>
+
+<Vendor name="youtube-uploader-mcp" docs="https://github.com/anwerj/youtube-uploader-mcp">
+
+An MIT-licensed Go binary with 59 GitHub stars when we checked. It uploads, sets public, private or unlisted, schedules publish times, and after upload adds videos to playlists, uploads thumbnails under 2 MB and attaches subtitles. Its installer helps you download your OAuth client secret file and updates Claude Desktop's config.
+
+<Limits>You create the Google Cloud project and OAuth client yourself, and it runs locally, so it works in Claude Desktop, Claude Code, Cursor or VS Code, not on claude.ai or in ChatGPT.</Limits>
+
+</Vendor>
+
+<Vendor name="Joancesar/youtube-mcp-server" docs="https://github.com/Joancesar/youtube-mcp-server">
+
+A Python server with 40 tools across the YouTube Data, Analytics and Reporting APIs: uploads, playlists, comments, thumbnails, audience and retention analytics, bulk CSV reports and client-side quota tracking.
+
+<Limits>New, with no GitHub stars when we checked, and it needs "a Google Cloud project with YouTube APIs enabled" and your own OAuth credentials.</Limits>
+
+</Vendor>
+
+## Servers that only read
+
+- **[youtube-studio-mcp](https://github.com/i1s-abhishek/youtube-studio-mcp)** manages your own channel: metadata, thumbnails, comments and analytics, through your own Google OAuth desktop client. It does not upload videos.
+- **[ZubeidHendricks/youtube-mcp-server](https://github.com/ZubeidHendricks/youtube-mcp-server)**, with 582 GitHub stars when we checked, exposes 10 tools for searching videos and channels, finding creators and getting transcripts, with a YouTube API key.
+- **[mcp-youtube](https://github.com/anaisbetts/mcp-youtube)** "uses yt-dlp to download subtitles from YouTube" so Claude can summarise a video.
+- **[mcp-server-youtube-transcript](https://github.com/kimtaeyoon83/mcp-server-youtube-transcript)** gets the transcript of any video or Short URL, with an optional video-analysis tool that needs a TwelveLabs key.
+
+## How to connect a YouTube MCP server
+
+- **Hosted, in Claude:** Customize, then Connectors, then Add custom connector, and paste the server's URL. For Antwork that is `https://api.antwork.io/mcp`.
+- **Hosted, in ChatGPT:** turn on developer mode and create an app with the server's MCP URL and OAuth. See [the best ChatGPT apps for social media](/compare/chatgpt-apps-social-media) for which apps are in ChatGPT's own directory.
+- **Self-hosted:** create a Google Cloud project, enable the YouTube Data API, create an OAuth client, then add the server to Claude Desktop, Claude Code, Cursor or VS Code following its README.
+
+<TryPrompt prompt="Upload my latest video to YouTube as unlisted, with a title and description in my usual style. Show me the draft first." />
+
+## Before you give an AI upload rights
+
+- **Keep the first upload private or unlisted.** Check the title, description and thumbnail on YouTube before you make it public.
+- **Read the scope you grant.** `youtube.upload` only uploads; `youtube` and `youtube.force-ssl` can also manage your channel, comments and playlists.
+- **Mind the daily ceiling.** On a server you run yourself, 100 upload calls a day is all your project gets.
+
+More on posting to YouTube from your AI: [YouTube from Antwork](/socials/youtube).
