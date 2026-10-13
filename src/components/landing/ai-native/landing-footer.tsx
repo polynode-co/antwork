@@ -188,8 +188,8 @@ export function LandingFooter({
     // Aug 2026), DataForSEO 2026-10-12.
     // Added 2026-10-13 (DataForSEO, US): the Claude connectors listicle
     // (`claude connectors` 3,600/mo, KD 13; `best claude connectors` 390/mo,
-    // KD 5), the ChatGPT apps listicle (`best chatgpt apps` 1,300/mo, KD 24;
-    // `chatgpt connectors` 880/mo, KD 6), YouTube MCP servers (`youtube mcp`
+    // KD 5), the ChatGPT plugins listicle (`chatgpt plugins` 3,600/mo in Aug
+    // 2026, KD 7, after OpenAI renamed apps to plugins in July), YouTube MCP servers (`youtube mcp`
     // 320/mo + `youtube mcp server` 140/mo, KD 4-5) and Facebook MCP servers
     // (`facebook mcp` 260/mo, 590/mo since May 2026).
     {
@@ -197,7 +197,7 @@ export function LandingFooter({
       links: [
         { label: t('links.compare'), href: '/compare' },
         { label: t('links.claudeConnectorsSocial'), href: '/compare/claude-connectors-social-media' },
-        { label: t('links.chatgptAppsSocial'), href: '/compare/chatgpt-apps-social-media' },
+        { label: t('links.chatgptPluginsSocial'), href: '/compare/chatgpt-plugins-social-media' },
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.youtubeMcpServers'), href: '/compare/youtube-mcp-servers' },

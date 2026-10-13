@@ -221,6 +221,22 @@ const nextConfig = {
   // Redirects for renamed routes
   async redirects() {
     return [
+      // The ChatGPT listicle was published as `chatgpt-apps-social-media` on
+      // 2026-10-13 and renamed the same day: OpenAI now calls ChatGPT apps
+      // plugins (developers.openai.com/apps-sdk is titled "Plugins"), and US
+      // searches for `chatgpt plugins` rose from 720/mo to 3,600/mo by August
+      // 2026 while `best chatgpt apps` fell. Permanent, so any link or crawl of
+      // the first slug consolidates on the new one.
+      {
+        source: '/compare/chatgpt-apps-social-media',
+        destination: '/compare/chatgpt-plugins-social-media',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/compare/chatgpt-apps-social-media',
+        destination: '/:locale/compare/chatgpt-plugins-social-media',
+        permanent: true,
+      },
       // A short, stable link to the product video, for anywhere off this site:
       // a press kit, a directory listing, a post that wants the file itself.
       //
