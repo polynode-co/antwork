@@ -113,6 +113,12 @@ export default async function SkillsDocsPage({
           <P>{c.install.body}</P>
           <Pre>{c.install.code}</Pre>
           <P>{c.install.note}</P>
+          <Sub>Codex</Sub>
+          <P>{c.install.codexBody}</P>
+          <Pre>{c.install.codexCode}</Pre>
+          <Sub>{c.install.skillsCliTitle}</Sub>
+          <P>{c.install.skillsCliBody}</P>
+          <Pre>{c.install.skillsCliCode}</Pre>
           <Sub>claude.ai</Sub>
           <P>{c.install.claudeAiBody}</P>
           <P>
@@ -218,6 +224,18 @@ const CONTENT = {
         'You still connect Antwork as a connector. The ZIP is rebuilt from the GitHub repo on every change, so this link always serves the current version. On claude.ai the audit runs its five dimensions one after another instead of in parallel.',
       code: `/plugin marketplace add iker-gonzalez/antwork-skills
 /plugin install antwork-skills@antwork`,
+      codexBody:
+        'Codex reads the same plugin marketplace, so the first two commands add the skills and the Antwork MCP server, and the third signs you in.',
+      codexCode: `codex plugin marketplace add iker-gonzalez/antwork-skills
+codex plugin add antwork-skills@antwork
+codex mcp login antwork`,
+      skillsCliTitle: 'Any agent, with the skills CLI',
+      skillsCliBody:
+        'The skills CLI (skills.sh) installs the skills into Claude Code, Codex, Cursor and other agents. It installs skills only, so connect the Antwork MCP server once as well.',
+      skillsCliCode: `npx skills add iker-gonzalez/antwork-skills
+# then connect the server, for example:
+claude mcp add --transport http antwork https://api.antwork.io/mcp
+codex mcp add antwork --url https://api.antwork.io/mcp`,
       note:
         'Complete the OAuth prompt and you are done. Prefer not to use the plugin system? The repo ships an install script that copies the skills into ~/.claude/ instead. A free Antwork account is enough — there is no paid gate on MCP access.',
     },
@@ -228,6 +246,11 @@ const CONTENT = {
           name: 'antwork',
           description:
             'The router. Sends /antwork <command>, or a plain request, to whichever skill fits.',
+        },
+        {
+          name: 'antwork-ship',
+          description:
+            'Run /antwork ship inside a repo: it reads your recent commits, merged PRs or a release, picks the few worth posting, and drafts them per account in each account’s voice. Nothing goes out until you approve it.',
         },
         {
           name: 'antwork-calendar · antwork-campaign',
@@ -262,7 +285,7 @@ const CONTENT = {
         {
           question: 'Which assistants can use this?',
           answer:
-            'Claude Code through the plugin, and claude.ai through the ZIP. The underlying MCP server works with Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf and Gemini CLI, each with its own setup page in the docs.',
+            'Claude Code and Codex through the plugin, any agent the skills CLI supports (Cursor among them) with npx skills add, and claude.ai through the ZIP. The underlying MCP server works with Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf and Gemini CLI, each with its own setup page in the docs.',
         },
         {
           question: 'Is Antwork itself open source?',
@@ -311,6 +334,18 @@ const CONTENT = {
         'Antwork se sigue conectando como conector. El ZIP se regenera desde el repositorio de GitHub con cada cambio, así que este enlace sirve siempre la versión actual. En claude.ai la auditoría recorre sus cinco dimensiones una tras otra en lugar de en paralelo.',
       code: `/plugin marketplace add iker-gonzalez/antwork-skills
 /plugin install antwork-skills@antwork`,
+      codexBody:
+        'Codex lee el mismo marketplace de plugins, así que los dos primeros comandos añaden las skills y el servidor MCP de Antwork, y el tercero inicia la sesión.',
+      codexCode: `codex plugin marketplace add iker-gonzalez/antwork-skills
+codex plugin add antwork-skills@antwork
+codex mcp login antwork`,
+      skillsCliTitle: 'Cualquier agente, con la CLI de skills',
+      skillsCliBody:
+        'La CLI de skills (skills.sh) instala las skills en Claude Code, Codex, Cursor y otros agentes. Solo instala skills, así que conecta también una vez el servidor MCP de Antwork.',
+      skillsCliCode: `npx skills add iker-gonzalez/antwork-skills
+# después conecta el servidor, por ejemplo:
+claude mcp add --transport http antwork https://api.antwork.io/mcp
+codex mcp add antwork --url https://api.antwork.io/mcp`,
       note:
         'Completa el paso de OAuth y listo. ¿Prefieres no usar el sistema de plugins? El repositorio incluye un script que copia las skills en ~/.claude/. Basta con una cuenta gratuita de Antwork: el acceso por MCP no está limitado por plan.',
     },
@@ -321,6 +356,11 @@ const CONTENT = {
           name: 'antwork',
           description:
             'El enrutador. Dirige /antwork <comando>, o una petición normal, a la skill que corresponda.',
+        },
+        {
+          name: 'antwork-ship',
+          description:
+            'Ejecuta /antwork ship dentro de un repositorio: lee tus commits recientes, los PR fusionados o una release, elige los pocos que merecen un post y los redacta por cuenta, con la voz de cada cuenta. Nada sale hasta que lo apruebas.',
         },
         {
           name: 'antwork-calendar · antwork-campaign',
@@ -355,7 +395,7 @@ const CONTENT = {
         {
           question: '¿Qué asistentes pueden usarlo?',
           answer:
-            'Claude Code con el plugin, y claude.ai con el ZIP. El servidor MCP funciona con Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf y Gemini CLI, cada uno con su propia página de configuración en la documentación.',
+            'Claude Code y Codex con el plugin, cualquier agente que admita la CLI de skills (Cursor, entre otros) con npx skills add, y claude.ai con el ZIP. El servidor MCP funciona con Claude, ChatGPT, OpenClaw, Cursor, VS Code, Windsurf y Gemini CLI, cada uno con su propia página de configuración en la documentación.',
         },
         {
           question: '¿Antwork es de código abierto?',
