@@ -129,6 +129,7 @@ function render(locale: Locale): LocalizedEmail {
 export const firstPublishFailed: LifecycleEmail = {
   key: 'first-publish-failed',
   name: 'Service — first publish failed',
-  target: { kind: 'unpublished' },
+  // Draft workflow "First publish failed"; this deploy's sync writes the copy, then it is enabled.
+  target: { kind: 'hog_flow_action', id: '01a1349f-e323-0000-3445-60e16d23e769', actionId: 'email_user' },
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN, unsubscribe: false }),
 }

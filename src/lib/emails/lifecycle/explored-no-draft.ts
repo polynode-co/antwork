@@ -122,6 +122,7 @@ function render(locale: Locale): LocalizedEmail {
 export const exploredNoDraft: LifecycleEmail = {
   key: 'explored-no-draft',
   name: 'Activation — explored, never drafted',
-  target: { kind: 'unpublished' },
+  // Draft workflow "Explored, never drafted"; this deploy's sync writes the copy, then it is enabled.
+  target: { kind: 'hog_flow_action', id: '01a134a0-0109-0000-f70e-303f1811c506', actionId: 'email_user' },
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

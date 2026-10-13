@@ -74,7 +74,9 @@
       "key": "explored-no-draft",
       "name": "Activation — explored, never drafted",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a134a0-0109-0000-f70e-303f1811c506",
+        "actionId": "email_user"
       },
       "subject": "{% if person.properties.locale == 'es' %}Tu IA también puede escribir tu próximo post{% else %}Your AI can draft your next post too{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Ya has echado un vistazo. Prueba con un borrador con tu propia voz.{% else %}You have looked around. Try one draft, in your own voice.{% endif %}",
@@ -113,7 +115,9 @@
       "key": "first-publish-failed",
       "name": "Service — first publish failed",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a1349f-e323-0000-3445-60e16d23e769",
+        "actionId": "email_user"
       },
       "subject": "{% if person.properties.locale == 'es' %}Tu post de {{ event.properties.platform | replace: 'linkedin', 'LinkedIn' | replace: 'tiktok', 'TikTok' | replace: 'youtube', 'YouTube' | replace: 'instagram', 'Instagram' | replace: 'threads', 'Threads' | replace: 'facebook', 'Facebook' | replace: 'pinterest', 'Pinterest' | replace: 'x', 'X' }} no se ha publicado{% else %}Your {{ event.properties.platform | replace: 'linkedin', 'LinkedIn' | replace: 'tiktok', 'TikTok' | replace: 'youtube', 'YouTube' | replace: 'instagram', 'Instagram' | replace: 'threads', 'Threads' | replace: 'facebook', 'Facebook' | replace: 'pinterest', 'Pinterest' | replace: 'x', 'X' }} post did not go out{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Qué ha pasado y cómo publicarlo.{% else %}What happened, and how to get it out.{% endif %}",
