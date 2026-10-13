@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, CreditCard, LogOut, Menu, X } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
+import { useSubscriptionContext } from '@/contexts/subscription-context'
+import { hasBillingToManage } from '@/lib/billing/billing-portal-access'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { raisedClass } from '@/components/ui/raised-button'
@@ -27,6 +29,9 @@ export function LandingHeader() {
   const tNav = useTranslations('navigation')
   const [open, setOpen] = React.useState(false)
   const { user, userProfile, loading, logout } = useAuth()
+  const { subscription } = useSubscriptionContext()
+  // Same rule as the app's account menu: Billing only for someone paying.
+  const showBilling = hasBillingToManage(subscription)
   const router = useRouter()
   const pathname = usePathname()
   const scrolled = useScrolled()
@@ -215,16 +220,20 @@ export function LandingHeader() {
                         </div>
                       </div>
                     </DropdownMenuLabel>
-                    <DropdownMenuGroup className="py-1.5">
-                      <DropdownMenuItem
-                        onClick={() => router.push('/billing')}
-                        className={dropdownItemClasses}
-                      >
-                        <CreditCard />
-                        {tNav('billing')}
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator className="bg-rule my-0" />
+                    {showBilling && (
+                      <>
+                        <DropdownMenuGroup className="py-1.5">
+                          <DropdownMenuItem
+                            onClick={() => router.push('/billing')}
+                            className={dropdownItemClasses}
+                          >
+                            <CreditCard />
+                            {tNav('billing')}
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                        <DropdownMenuSeparator className="bg-rule my-0" />
+                      </>
+                    )}
                     <DropdownMenuItem
                       onClick={handleLogout}
                       className={cn(
@@ -337,21 +346,23 @@ export function LandingHeader() {
                   )}
                 </div>
               </div>
-              <Link
-                href="/billing"
-                onClick={() => setOpen(false)}
-                className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-3 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[15px] font-semibold text-ink"
-              >
-                <CreditCard className="w-3.5 h-3.5" />
-                {tNav('billing')}
-              </Link>
+              {showBilling && (
+                <Link
+                  href="/billing"
+                  onClick={() => setOpen(false)}
+                  className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-3 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[15px] font-semibold text-ink"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  {tNav('billing')}
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false)
                   handleLogout()
                 }}
-                className="mt-2.5 inline-flex items-center justify-center gap-2 px-4 py-3 font-sans text-[15px] font-semibold text-danger"
+                className={cn(showBilling ? 'mt-2.5' : 'mt-4', 'inline-flex items-center justify-center gap-2 px-4 py-3 font-sans text-[15px] font-semibold text-danger')}
               >
                 <LogOut className="w-3.5 h-3.5" />
                 {tNav('signOut')}

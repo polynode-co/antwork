@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { toast } from 'sonner';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
+import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 
 /**
  * Where a signed-in user goes when the Stripe portal is not the answer.
@@ -59,25 +60,22 @@ export default function BillingPage() {
         
         const subscription = await response.json();
         
-        if (subscription && subscription.subscriptionStatus === 'active') {
-          // User has active subscription, redirect to customer portal
-          if (subscription.stripeCustomerId) {
-            try {
-              const { StripeService } = await import('@/services/stripe-service');
-              const { url } = await StripeService.createCustomerPortalSession({
-                customerId: subscription.stripeCustomerId,
-                returnUrl: `${window.location.origin}/home`,
-              }, token);
+        // Same test as the menu item, so the link only shows where it leads to
+        // the portal.
+        if (hasBillingToManage(subscription)) {
+          try {
+            const { StripeService } = await import('@/services/stripe-service');
+            const { url } = await StripeService.createCustomerPortalSession({
+              customerId: subscription.stripeCustomerId,
+              returnUrl: `${window.location.origin}/home`,
+            }, token);
 
-              window.location.href = url;
-            } catch (error) {
-              // Reported: the user clicked "manage billing" and the portal did
-              // not open. Nothing else records why.
-              reportHandledError(error, 'billing.open_customer_portal');
-              toast.error(t('failedToOpen'));
-              router.push(BILLING_FALLBACK);
-            }
-          } else {
+            window.location.href = url;
+          } catch (error) {
+            // Reported: the user clicked "manage billing" and the portal did
+            // not open. Nothing else records why.
+            reportHandledError(error, 'billing.open_customer_portal');
+            toast.error(t('failedToOpen'));
             router.push(BILLING_FALLBACK);
           }
         } else {
