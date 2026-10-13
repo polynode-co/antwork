@@ -8636,6 +8636,10 @@
           "chatgptFacebook": "Post to Facebook from ChatGPT"
         },
         "linkedinMcpServers": "LinkedIn MCP servers",
+        "claudeConnectorsSocial": "Claude connectors",
+        "chatgptAppsSocial": "ChatGPT apps",
+        "youtubeMcpServers": "YouTube MCP servers",
+        "facebookMcpServers": "Facebook MCP servers",
         "instagramMcpServers": "Instagram MCP servers",
         "socialMediaMcpServers": "Social media MCP servers",
         "hootsuiteAlternatives": "Hootsuite alternatives",

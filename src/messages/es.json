@@ -8636,6 +8636,10 @@
           "chatgptFacebook": "Publica en Facebook desde ChatGPT"
         },
         "linkedinMcpServers": "Servidores MCP de LinkedIn",
+        "claudeConnectorsSocial": "Conectores de Claude",
+        "chatgptAppsSocial": "Apps de ChatGPT",
+        "youtubeMcpServers": "Servidores MCP de YouTube",
+        "facebookMcpServers": "Servidores MCP de Facebook",
         "instagramMcpServers": "Servidores MCP de Instagram",
         "socialMediaMcpServers": "Servidores MCP para redes sociales",
         "hootsuiteAlternatives": "Alternativas a Hootsuite",

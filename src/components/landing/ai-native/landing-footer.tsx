@@ -186,12 +186,22 @@ export function LandingFooter({
     // (2026-10-10), the vendor terms AI assistants answer from listicles.
     // Instagram MCP servers: `instagram mcp` 210/mo on Google India (480 in
     // Aug 2026), DataForSEO 2026-10-12.
+    // Added 2026-10-13 (DataForSEO, US): the Claude connectors listicle
+    // (`claude connectors` 3,600/mo, KD 13; `best claude connectors` 390/mo,
+    // KD 5), the ChatGPT apps listicle (`best chatgpt apps` 1,300/mo, KD 24;
+    // `chatgpt connectors` 880/mo, KD 6), YouTube MCP servers (`youtube mcp`
+    // 320/mo + `youtube mcp server` 140/mo, KD 4-5) and Facebook MCP servers
+    // (`facebook mcp` 260/mo, 590/mo since May 2026).
     {
       title: t('sections.compare'),
       links: [
         { label: t('links.compare'), href: '/compare' },
+        { label: t('links.claudeConnectorsSocial'), href: '/compare/claude-connectors-social-media' },
+        { label: t('links.chatgptAppsSocial'), href: '/compare/chatgpt-apps-social-media' },
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
+        { label: t('links.youtubeMcpServers'), href: '/compare/youtube-mcp-servers' },
+        { label: t('links.facebookMcpServers'), href: '/compare/facebook-mcp-servers' },
         { label: t('links.socialMediaMcpServers'), href: '/compare/social-media-mcp-servers' },
         { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
         { label: t('links.bufferAlternatives'), href: '/compare/buffer-alternatives' },
