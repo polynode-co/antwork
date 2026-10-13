@@ -809,7 +809,7 @@ const LABELS = {
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
         client === 'claude-desktop'
-          ? 'About two minutes, on a computer or in claude.ai in your phone browser.'
+          ? 'About two minutes, on a computer or in the Claude app on your phone.'
           : client === 'chatgpt'
             ? `A few minutes, in ${c} on the web or the desktop app.`
             : `A couple of minutes, in ${c}.`,
@@ -852,7 +852,7 @@ const LABELS = {
     urlCopied: (c: string) => `URL copied, paste it in ${c}`,
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
-        ? 'On your phone? Add the connector once in claude.ai in your browser, not in the Claude app. After that it is there in the Claude app too.'
+        ? 'On your phone? Add it in the Claude app: Settings, Connectors, Add custom connector. Once added, it is in claude.ai and the desktop app too.'
         : null,
     videoTitle: (s: number) => `Prefer to watch? The whole setup in ${s} seconds.`,
     promptsEyebrow: 'What you can ask',
@@ -1005,7 +1005,7 @@ const LABELS = {
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
         client === 'claude-desktop'
-          ? 'Unos dos minutos, en el ordenador o en claude.ai desde el navegador del móvil.'
+          ? 'Unos dos minutos, en el ordenador o en la app de Claude del móvil.'
           : client === 'chatgpt'
             ? `Unos minutos, en ${c} en la web o en la app de escritorio.`
             : `Un par de minutos, en ${c}.`,
@@ -1048,7 +1048,7 @@ const LABELS = {
     urlCopied: (c: string) => `URL copiada, pégala en ${c}`,
     mobileTip: (client: string): string | null =>
       client === 'claude-desktop'
-        ? '¿Desde el móvil? Añade el conector una vez en claude.ai desde el navegador, no en la app de Claude. Después también está en la app de Claude.'
+        ? '¿Desde el móvil? Añádelo en la app de Claude: Ajustes, Conectores, Añadir conector personalizado. Una vez añadido, también está en claude.ai y en la app de escritorio.'
         : null,
     videoTitle: (s: number) => `¿Prefieres verlo? Toda la configuración en ${s} segundos.`,
     promptsEyebrow: 'Qué puedes pedir',

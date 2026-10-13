@@ -701,7 +701,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: 'Does it work in the Claude desktop and mobile apps?',
-          answer: 'Yes. A connector you add in claude.ai is available in the Claude desktop app and in Claude on iOS and Android when you are signed in with the same account. Adding it is easiest in claude.ai in a browser; after that, ask from whichever app you have open.',
+          answer: 'Yes. A connector you add in claude.ai is available in the Claude desktop app and in Claude on iOS and Android when you are signed in with the same account. You can add it from any of them, including the phone app under Settings, Connectors; after that, ask from whichever app you have open.',
         },
         {
           question: 'Is this the same setup as Claude Code?',
@@ -739,7 +739,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           question: '¿Funciona en las apps de escritorio y móvil de Claude?',
-          answer: 'Sí. Un conector que añades en claude.ai está disponible en la app de escritorio de Claude y en Claude para iOS y Android cuando inicias sesión con la misma cuenta. Es más fácil añadirlo en claude.ai desde el navegador; después, pide lo que quieras desde la app que tengas abierta.',
+          answer: 'Sí. Un conector que añades en claude.ai está disponible en la app de escritorio de Claude y en Claude para iOS y Android cuando inicias sesión con la misma cuenta. Puedes añadirlo desde cualquiera, también desde la app del móvil en Ajustes, Conectores; después, pide lo que quieras desde la app que tengas abierta.',
         },
         {
           question: '¿Es la misma configuración que Claude Code?',

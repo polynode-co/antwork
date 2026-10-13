@@ -27,10 +27,10 @@ function dialogFor(client: ConnectCtaClient): string {
  * come back and add the connector. The connector's own OAuth step signs them
  * up, so the detour bought nothing.
  *
- * On a phone it only copies the URL: neither phone app can add a custom
- * connector (ChatGPT's Developer mode is web-only), and the dialog link can
- * open the app rather than the browser. The hero's connect card says to do it
- * once in the browser.
+ * On a phone it only copies the URL. The Claude app can add a custom
+ * connector (Settings, Connectors), but the claude.ai dialog link does not open
+ * that screen, so the clipboard is the handoff and the hero's connect card says
+ * where to paste it. ChatGPT's Developer mode is still web-only.
  */
 export function ConnectCta({
   client,

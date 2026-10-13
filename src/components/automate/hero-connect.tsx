@@ -40,7 +40,7 @@ const L = {
       step3Note: 'Then ask Claude to connect your social accounts.',
       name: 'Name',
       url: 'Remote MCP server URL',
-      phone: 'On a phone? Add it once in claude.ai in your browser, not the Claude app. It then works in the app too.',
+      phone: 'On a phone? In the Claude app: Settings, Connectors, Add custom connector. Paste the same name and URL.',
       plan: 'Free plan works. It allows one custom connector.',
     },
     chatgpt: {
@@ -74,7 +74,7 @@ const L = {
       step3Note: 'Después pide a Claude que conecte tus redes sociales.',
       name: 'Nombre',
       url: 'URL del servidor MCP remoto',
-      phone: '¿Desde el móvil? Añádelo una vez en claude.ai desde el navegador, no en la app de Claude. Después también funciona en la app.',
+      phone: '¿Desde el móvil? En la app de Claude: Ajustes, Conectores, Añadir conector personalizado. Pega el mismo nombre y URL.',
       plan: 'Funciona con el plan gratuito, que permite un conector personalizado.',
     },
     chatgpt: {
