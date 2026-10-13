@@ -5340,7 +5340,9 @@
         "title": "Which AI do you use?",
         "options": {
           "claude": "Claude",
+          "claude_code": "Claude Code",
           "chatgpt": "ChatGPT",
+          "codex": "Codex",
           "gemini": "Gemini",
           "cursor": "Cursor",
           "copilot": "Copilot",

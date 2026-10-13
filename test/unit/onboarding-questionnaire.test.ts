@@ -1,4 +1,4 @@
-import { parsePartialQuestionnaireAnswers, parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire'
+import { AI_TOOL_CLIENT, parsePartialQuestionnaireAnswers, parseQuestionnaireAnswers } from '@/lib/onboarding-questionnaire'
 
 describe('parseQuestionnaireAnswers', () => {
   const valid = { foundVia: 'reddit', aiTools: ['claude'], activeSocials: ['linkedin', 'bluesky'] }
@@ -16,6 +16,13 @@ describe('parseQuestionnaireAnswers', () => {
   it('rejects values outside the lists instead of dropping them', () => {
     expect(parseQuestionnaireAnswers({ ...valid, foundVia: 'tv' })).toBeNull()
     expect(parseQuestionnaireAnswers({ ...valid, aiTools: ['claude', 'hal9000'] })).toBeNull()
+  })
+
+  it('accepts the terminal clients, and maps them to their install steps', () => {
+    const parsed = parseQuestionnaireAnswers({ ...valid, aiTools: ['claude_code', 'codex'] })
+    expect(parsed?.aiTools).toEqual(['claude_code', 'codex'])
+    expect(AI_TOOL_CLIENT.claude_code).toBe('claude-code')
+    expect(AI_TOOL_CLIENT.codex).toBe('codex')
   })
 
   it('refuses "none" next to a tool', () => {

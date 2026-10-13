@@ -29,7 +29,12 @@ export type FoundVia = (typeof FOUND_VIA)[number]
 /** AI tools in use. Several. `none` is exclusive in the form. */
 export const AI_TOOLS = [
   'claude',
+  // Added 2026-10-13. Claude Code users connect through the claude.ai
+  // connector, so analytics counted them as Claude.
+  // Without the option nobody could say so here either.
+  'claude_code',
   'chatgpt',
+  'codex',
   'gemini',
   'cursor',
   'copilot',
@@ -46,7 +51,9 @@ export type AiTool = (typeof AI_TOOLS)[number]
  */
 export const AI_TOOL_CLIENT: Partial<Record<AiTool, string>> = {
   claude: 'claude-desktop',
+  claude_code: 'claude-code',
   chatgpt: 'chatgpt',
+  codex: 'codex',
   cursor: 'cursor',
   copilot: 'vscode',
   gemini: 'gemini-cli',
