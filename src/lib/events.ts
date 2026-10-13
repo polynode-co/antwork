@@ -76,6 +76,10 @@ export const EVENTS = {
   // named after its first account's handle automatically (#1720); this counts
   // the people who give it their brand's real name instead.
   WORKSPACE_RENAMED: 'workspace_renamed',
+  // "Draft one like this" on Home's recent posts, the imported posts of a
+  // connected account. `target` is where it opened (claude, chatgpt or
+  // compose); `rank` is the post's position, best first.
+  RECENT_POST_DRAFT_CLICKED: 'recent_post_draft_clicked',
   // The step before consent, and the only one we could not see.
   //
   // Every install path ends by handing the user to a third party — claude.ai's

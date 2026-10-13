@@ -29,6 +29,7 @@ import {
 import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
 import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/insights-panels'
 import { ActivationStrip } from '@/components/home/activation-strip'
+import { RecentPostsPanel } from '@/components/home/recent-posts-panel'
 import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
 import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
@@ -117,6 +118,10 @@ export default function WorkspaceHomePage() {
             <NeedsPanel needs={needs} base={base} hasAccounts={socialAccounts.length > 0} />
             <UpNextPanel posts={upcoming} accounts={socialAccounts} base={base} locale={locale} now={now} />
           </div>
+
+          {socialAccounts.length > 0 && (
+            <RecentPostsPanel workspaceId={workspaceId} accounts={socialAccounts} base={base} locale={locale} />
+          )}
 
           {socialAccounts.length > 0 && (
             <PulseSection pulse={pulse} range={range} onRange={setRange} base={base} locale={locale} />

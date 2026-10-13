@@ -1,89 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
-import type { SocialAccount, PlatformPost } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
+import { getFetcher, getRefreshFn } from '@/lib/platforms/common/post-fetchers';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
-
-/**
- * Platform-specific token refresh function loaders
- */
-async function getRefreshFn(
-  platform: string
-): Promise<((account: SocialAccount) => Promise<string>) | undefined> {
-  try {
-    switch (platform) {
-      case 'linkedin': {
-        const mod = await import('@/lib/platforms/linkedin/token');
-        return mod.refreshLinkedInToken;
-      }
-      case 'x': {
-        const mod = await import('@/lib/platforms/x/token');
-        return mod.refreshXToken;
-      }
-      case 'instagram': {
-        const mod = await import('@/lib/platforms/instagram/token');
-        return mod.refreshInstagramToken;
-      }
-      case 'facebook':
-        // Facebook uses long-lived page tokens that don't need refresh
-        return undefined;
-      case 'threads': {
-        const mod = await import('@/lib/platforms/threads/token');
-        return mod.refreshThreadsToken;
-      }
-      case 'youtube': {
-        const mod = await import('@/lib/platforms/youtube/token');
-        return mod.refreshYouTubeToken;
-      }
-      case 'pinterest': {
-        const mod = await import('@/lib/platforms/pinterest/token');
-        return mod.refreshPinterestToken;
-      }
-      default:
-        return undefined;
-    }
-  } catch {
-    // error-reporting: log-only — an unresolvable platform yields undefined,
-    // which the caller already branches on.
-    return undefined;
-  }
-}
-
-type FetcherModule = {
-  fetchHistoricalPosts: (
-    account: SocialAccount,
-    options?: { maxPosts?: number; sinceDate?: Date }
-  ) => Promise<PlatformPost[]>;
-};
-
-async function getFetcher(platform: string): Promise<FetcherModule | null> {
-  try {
-    switch (platform) {
-      case 'x': return await import('@/lib/platforms/x/fetcher');
-      case 'linkedin': return await import('@/lib/platforms/linkedin/fetcher');
-      case 'instagram': return await import('@/lib/platforms/instagram/fetcher');
-      case 'facebook': return await import('@/lib/platforms/facebook/fetcher');
-      case 'threads': return await import('@/lib/platforms/threads/fetcher');
-      case 'youtube': return await import('@/lib/platforms/youtube/fetcher');
-      case 'pinterest': return await import('@/lib/platforms/pinterest/fetcher');
-      default: return null;
-    }
-  } catch (error) {
-    // Reported. An unsupported platform returns null from the `default:` branch
-    // without throwing, so reaching this catch means a dynamic `import()` of one
-    // of OUR modules failed — a bundling or deploy defect. The previous comment
-    // called it "an unsupported platform has no fetcher", which downgraded a
-    // broken build to "this account has no posts".
-    await reportServerError(error, 'api.internal.load_platform_fetcher', {
-      platform,
-    });
-    return null;
-  }
-}
 
 /**
  * POST /api/internal/workspace/[workspaceId]/fetch-posts

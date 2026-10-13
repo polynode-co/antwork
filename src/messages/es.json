@@ -10004,6 +10004,13 @@
         "daysBasis": "La constancia importa más que el volumen."
       }
     },
+    "recentPosts": {
+      "title": "Tus publicaciones recientes",
+      "subtitle": "Lo que ya funcionó en tus cuentas",
+      "draftLikeThis": "Crear una parecida",
+      "open": "Abrir la publicación",
+      "prompt": "Con Antwork, redacta una nueva publicación de {platform} para {account} con el estilo de esta publicación mía: \"{excerpt}\". Lee antes mis publicaciones recientes para que suene a mí y pregúntame de qué debería tratar la nueva."
+    },
     "working": {
       "title": "Qué funciona",
       "evidence": "{lift}× la tasa de interacción, en {n} posts.",

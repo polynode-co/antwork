@@ -10004,6 +10004,13 @@
         "daysBasis": "Showing up often matters more than volume."
       }
     },
+    "recentPosts": {
+      "title": "Your recent posts",
+      "subtitle": "What already worked on your accounts",
+      "draftLikeThis": "Draft one like this",
+      "open": "Open the post",
+      "prompt": "Using Antwork, draft a new {platform} post for {account} in the style of this post of mine: \"{excerpt}\". Read my recent posts first so it sounds like me, and ask me what the new one should be about."
+    },
     "working": {
       "title": "What's working",
       "evidence": "{lift}× the engagement rate, across {n} posts.",
