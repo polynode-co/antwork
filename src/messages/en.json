@@ -9119,7 +9119,7 @@
       "eyebrow": "Setup done",
       "title": "Ask for your first {platform} drafts",
       "body": "Paste this into {client}. It reads your recent {platform} posts, drafts three in your voice, and checks with you before scheduling anything.",
-      "prompt": "Read my recent {platform} posts and draft my next 3 in the same voice. Show me the drafts first, then schedule the ones I approve for this week.",
+      "prompt": "Read the recent posts on my {platform} account \"{account}\" and draft the next 3 in the same voice. Show me the drafts first, then schedule the ones I approve for this week.",
       "copy": "Copy prompt",
       "copied": "Copied",
       "open": "Open {client}"

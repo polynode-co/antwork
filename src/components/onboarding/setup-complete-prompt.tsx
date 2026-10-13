@@ -8,7 +8,7 @@ import { useConnectedClientsPolling } from '@/components/onboarding/install-pane
 import { useWorkspace } from '@/contexts/workspace-context'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
-import { firstPromptPlatform } from '@/lib/first-prompt'
+import { firstPromptAccount, type FirstPromptAccount } from '@/lib/first-prompt'
 import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { cn } from '@/lib/utils'
@@ -30,11 +30,16 @@ function platformName(platform: SocialAccount['platform']): string {
   return name.replace(/\s*\(.*\)$/, '')
 }
 
+function mostRecentlyActive<C extends { lastActiveAt: string | null; createdAt: string | null }>(clients: readonly C[]): C {
+  const seen = (c: C) => Date.parse(c.lastActiveAt ?? c.createdAt ?? '') || 0
+  return clients.reduce((a, b) => (seen(b) > seen(a) ? b : a))
+}
+
 /**
  * The moment setup is done: an AI and an account are connected, nothing has
  * been drafted, and the next step happens in another app. This card names that
- * step with one prompt for the first account's platform. See
- * `firstPromptPlatform` for the rule and why it exists.
+ * step with one prompt for the first account that can publish. See
+ * `firstPromptAccount` for the rule and why it exists.
  *
  * Gone as soon as the workspace has any post, so nobody past the first draft
  * ever sees it.
@@ -43,7 +48,7 @@ export function SetupCompletePrompt({
   accounts,
   className,
 }: {
-  accounts: ReadonlyArray<Pick<SocialAccount, 'platform' | 'isActive' | 'connectedAt'>>
+  accounts: ReadonlyArray<FirstPromptAccount>
   className?: string
 }) {
   const t = useTranslations('connections.setupComplete')
@@ -60,20 +65,24 @@ export function SetupCompletePrompt({
     couldShow && !userProfile?.aiOptOutAt,
   )
 
-  const platform = firstPromptPlatform({
+  const account = firstPromptAccount({
     aiConnected: (clients?.length ?? 0) > 0,
     accounts,
     postsKnown,
     postCount: scheduledPosts.length,
   })
-  if (!platform || !clients?.length) return null
+  if (!account || !clients?.length) return null
 
-  const meta = matchMcpClient(clients[0].clientName)
+  // The client used most recently is the one the user will paste into.
+  const client = mostRecentlyActive(clients)
+  const meta = matchMcpClient(client.clientName)
   const clientId = meta?.id ?? 'other'
-  const clientName = meta?.name ?? clients[0].clientName
+  const clientName = meta?.name ?? client.clientName
+  const platform = account.platform
   const openUrl = meta ? OPEN_URL[meta.id] : undefined
   const name = platformName(platform)
-  const prompt = t('prompt', { platform: name })
+  const accountLabel = account.accountName || account.accountHandle || name
+  const prompt = t('prompt', { platform: name, account: accountLabel })
 
   const copy = async (action: 'copy' | 'open_app') => {
     try {
