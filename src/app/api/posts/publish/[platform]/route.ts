@@ -128,6 +128,10 @@ type PublishFailureReason =
   // `account_unhealthy`, which it was reported as (with "reconnect" advice)
   // until 2026-10-08.
   | 'account_unpaid'
+  // Bound to an account the user disconnected (`billingState: released`) or
+  // whose document is gone. Split from `account_unhealthy` on 2026-10-13: the
+  // fix is to move the post to another account, not to reconnect.
+  | 'account_disconnected'
   // The platform refused the account's token mid-publish (expired, revoked,
   // session invalidated): the connection died, not the post. Split out of
   // `platform_rejected` on 2026-10-07, which until then counted a dead token
@@ -463,6 +467,47 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
       }, { status: 402 });
+    }
+
+    // The user disconnected the account this post is bound to (or the doc is
+    // gone). Split from `account_unhealthy` on 2026-10-13: that branch told
+    // them to reconnect and reschedule, which does nothing when they
+    // reconnected a DIFFERENT account — the reconnect is a new document and
+    // this post still points at the released one. Two scheduled posts failed
+    // that way on 2026-10-13 after an X "use a different account" reconnect.
+    if (!account || account.billingState === 'released') {
+      const replacement = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('platform', '==', platform)
+        .where('isActive', '==', true)
+        .limit(1)
+        .get();
+      const replacementName = replacement.empty
+        ? null
+        : (replacement.docs[0].data().accountName as string | undefined) || null;
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: `This post is attached to a ${platform} account that was disconnected, so it was not published.`,
+        actionableAdvice: replacementName
+          ? `Open the post, switch it to ${replacementName}, and schedule it again.`
+          : `Connect a ${platform} account, open the post, choose that account, and schedule it again.`,
+      };
+      // Permanent: nothing about this account will change on its own.
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'account_disconnected', {
+        retryable: false,
+        has_replacement: !replacement.empty,
+      });
+      return NextResponse.json({
+        message: platformError.errorMessage, postId, platform,
+        status: 'failed', error: platformError,
+      }, { status: 410 });
     }
 
     const accountUsable =

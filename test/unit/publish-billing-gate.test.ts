@@ -48,3 +48,26 @@ describe('publish-post clears the previous attempt before queuing', () => {
     expect(QUEUE).toMatch(/errorMessage: FieldValue\.delete\(\)/)
   })
 })
+
+describe('publish on a disconnected account', () => {
+  // 2026-10-13: a user reconnected X as a different account, so the reconnect
+  // was a new document and two scheduled posts still pointed at the released
+  // one. They failed as `account_unhealthy`, advising a reconnect that could
+  // not help.
+  const branch = PUBLISH.slice(PUBLISH.indexOf("if (!account || account.billingState === 'released') {"))
+
+  it('is its own reason, checked before the reconnect advice', () => {
+    expect(PUBLISH.indexOf("if (!account || account.billingState === 'released') {")).toBeGreaterThan(-1)
+    expect(PUBLISH.indexOf("if (!account || account.billingState === 'released') {")).toBeLessThan(
+      PUBLISH.indexOf('const accountUsable =')
+    )
+    expect(branch.slice(0, 2200)).toMatch(/'account_disconnected'/)
+  })
+
+  it('tells the user to move the post, not to reconnect', () => {
+    const advice = branch.slice(0, 1600)
+    expect(advice).toMatch(/was disconnected/)
+    expect(advice).toMatch(/switch it to \$\{replacementName\}/)
+    expect(advice).not.toMatch(/Reconnect the/)
+  })
+})
