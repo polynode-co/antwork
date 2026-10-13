@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getAllPosts, getPostBySlug, getRelatedPosts, postExistsInLocale, formatPostDateShort, drawableCover } from '@/lib/blog';
 import { isNoindexPost } from '@/lib/blog-retired';
-import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, ogImageUrl } from '@/lib/seo';
+import { siteConfig, blogPostingStructuredData, breadcrumbStructuredData, faqStructuredData, ogImageUrl } from '@/lib/seo';
 import { StructuredData } from '@/components/seo/structured-data';
 import { createMdxComponents } from '@/components/blog/mdx-components';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -15,6 +15,7 @@ import { RelatedPosts } from '@/components/blog/related-posts';
 import { CtaSidebar } from '@/components/blog/blog-post-sidebar';
 import { BlogTableOfContents, ReadingProgressBar } from '@/components/blog/blog-table-of-contents';
 import { BlogTldr } from '@/components/blog/blog-tldr';
+import { CompareFaq } from '@/components/compare/compare-faq';
 import { ArticleByline, ArticleContextBar, AuthorCard, ARTICLE_CONTAINER, BYLINE_AUTHOR } from '@/components/blog/article-chrome';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
@@ -161,6 +162,10 @@ export default async function BlogPostPage({
       { name: 'Blog', url: `${siteConfig.url}${localePath}/blog` },
       { name: post.title, url: canonicalUrl },
     ]),
+    // Answer-first posts carry their questions in front matter; the same list
+    // renders as the FAQ band below, so the JSON-LD never claims a question
+    // the reader cannot see.
+    ...(post.faqs && post.faqs.length > 0 ? [faqStructuredData(post.faqs)] : []),
   ];
 
   const components = createMdxComponents('blog', {
@@ -285,6 +290,8 @@ export default async function BlogPostPage({
             </div>
           </aside>
         </div>
+
+        <CompareFaq faqs={post.faqs || []} title={post.faqTitle ?? t('faqTitle')} tocLabel={t('faqToc')} />
 
         <RelatedPosts posts={relatedPosts} />
       </article>

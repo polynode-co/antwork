@@ -19,6 +19,9 @@ export interface BlogPost {
   tags: string[];
   image?: string;
   tldr?: string[];
+  /** Optional FAQ band under the article, also emitted as FAQPage JSON-LD. */
+  faqs?: { question: string; answer: string }[];
+  faqTitle?: string;
   published: boolean;
   readingTime: string;
   content: string;

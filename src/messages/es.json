@@ -8464,7 +8464,9 @@
     "copied": "Copiado",
     "copyPrompt": "Copiar prompt",
     "tryItLabel": "Pruébalo en tu IA",
-    "tryItHint": "Funciona en Claude y ChatGPT una vez conectado Antwork."
+    "tryItHint": "Funciona en Claude y ChatGPT una vez conectado Antwork.",
+    "faqTitle": "Preguntas frecuentes",
+    "faqToc": "Preguntas frecuentes"
   },
   "comparePost": {
     "crumb": "Comparativas",

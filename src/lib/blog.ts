@@ -123,6 +123,8 @@ export function getPostBySlug(slug: string, locale: string = 'en'): BlogPost {
     tags: data.tags || [],
     image: data.image,
     tldr: data.tldr || [],
+    faqs: data.faqs || [],
+    faqTitle: data.faqTitle,
     published: data.published ?? true,
     readingTime: stats.text,
     content,
