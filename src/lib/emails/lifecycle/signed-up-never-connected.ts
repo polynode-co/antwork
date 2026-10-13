@@ -1,15 +1,9 @@
 import { emailText } from '../../email-layout'
-import { PLATFORM_ROWS, linkSection, linkSectionText, type Locale } from './blocks'
+import { INSTAGRAM_FIRST_ROWS as ROWS, linkSection, linkSectionText, type Locale } from './blocks'
 import { bilingualEmail, liquidFirstName, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'signed-up-never-connected'
-/**
- * Instagram first. Reordered here rather
- * than in `PLATFORM_ROWS`, which the welcome and connected-AI emails share.
- */
-const INSTAGRAM = PLATFORM_ROWS.find((row) => row.label === 'Instagram')
-const ROWS = INSTAGRAM ? [INSTAGRAM, ...PLATFORM_ROWS.filter((row) => row !== INSTAGRAM)] : PLATFORM_ROWS
 
 /**
  * One step, said once. The old copy ("has nothing to post to yet. Pick one")

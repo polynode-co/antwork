@@ -1,37 +1,56 @@
 import { emailText } from '../../email-layout'
-import {
-  PLATFORM_ROWS,
-  linkSection,
-  linkSectionText,
-  promptSection,
-  promptSectionText,
-  type Locale,
-} from './blocks'
+import { INSTAGRAM_FIRST_ROWS, linkSection, linkSectionText, type Locale } from './blocks'
 import { bilingualEmail, liquidFirstName, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'connected-ai-no-account'
+
+/** The AI client they connected, by name, or a fallback in their language. */
+const client = (fallback: string) => `{{ person.properties.mcp_client_name | default: '${fallback}' }}`
+
+/**
+ * A phone, by the OS of the last browser PostHog saw them in. For this group
+ * that is the consent page they approved the connector on, an hour earlier.
+ * `iOS` / `Android` are the values the Claude apps' sign-in sheet reports.
+ * Unset falls to the desktop copy, which reads fine on a phone too.
+ */
+const IS_PHONE = "person.properties['$os'] == 'iOS' or person.properties['$os'] == 'Android'"
+const phoneOnly = (body: string) => `{% if ${IS_PHONE} %}${body}{% endif %}`
+
+/**
+ * One action, said first. The old copy ("Give it an account to post to. Pick
+ * step for them: it says it works from the phone, and the phone branch says
+ * what the link will ask for (an Antwork sign-in, which that phone's browser
+ * has never had).
+ *
+ * The "ask your AI" line is real: `get_connection_urls` returns signed
+ * connect links, so it needs no web sign-in at all.
+ */
 const COPY = {
   en: {
-    subject: 'Your AI is connected. Give it an account to post to.',
-    preheader: 'One click on a platform below and your AI can post to it.',
+    subject: 'Connect the account you post on. It takes a minute, even from your phone.',
+    preheader: 'Tap a platform below and sign in. Your AI can then draft for it in your voice.',
     greeting: `Hi ${liquidFirstName('there')},`,
-    lead: "{{ person.properties.mcp_client_name | default: 'Your AI' }} is connected to Antwork, but your workspace has no social account, so it has nowhere to post. Pick one:",
-    label: 'Connect a social account',
-    promptLabel: 'Then paste this into your AI',
-    // No platform here: they have not connected one yet, and the list above offers eight.
-    prompts: ['Draft my next post in my voice from my recent posts, about what I am working on this week.'],
+    lead: `${client('Your AI')} is connected to Antwork, but it has nowhere to post yet. One step left: connect the account you post on most. It takes about a minute, and works from your phone too.`,
+    phone: `On your phone: tap a platform, sign in to Antwork with the email you used in ${client('your AI')}, and you go straight on to that platform's sign-in.`,
+    label: 'Connect the account you post on most',
+    after: `Once it is connected, ${client('your AI')} drafts posts in your own voice, learned from your recent posts there. Nothing is published until you say so.`,
+    /** Profiles cannot be posted to through Meta's API; only Pages can. */
+    facebook: 'Facebook needs a Facebook Page you manage. Personal profiles cannot be posted to.',
+    ask: `Or ask ${client('your AI')}: “Connect my Instagram to Antwork”. It replies with the link.`,
     reply: 'Stuck on something? Reply and tell me, I read every one.',
     reason: 'You get this because you connected an AI to Antwork but no social account.',
   },
   es: {
-    subject: 'Tu IA ya está conectada. Dale una cuenta en la que publicar.',
-    preheader: 'Un clic en una de estas redes y tu IA podrá publicar en ella.',
+    subject: 'Conecta la cuenta en la que publicas. Es un minuto, también desde el móvil.',
+    preheader: 'Toca una red e inicia sesión. Tu IA podrá escribir borradores con tu voz.',
     greeting: `Hola ${liquidFirstName('amigo')},`,
-    lead: "Has conectado {{ person.properties.mcp_client_name | default: 'tu IA' }} a Antwork, pero tu espacio de trabajo no tiene ninguna red social, así que no tiene dónde publicar. Elige una:",
-    label: 'Conecta una red social',
-    promptLabel: 'Después pega esto en tu IA',
-    prompts: ['Escribe un borrador de mi próximo post con mi voz, a partir de mis posts recientes, sobre lo que estoy haciendo esta semana.'],
+    lead: `Has conectado ${client('tu IA')} a Antwork, pero aún no tiene dónde publicar. Te queda un paso: conecta la cuenta en la que más publicas. Es cosa de un minuto, y funciona también desde el móvil.`,
+    phone: `Desde el móvil: toca una red, entra en Antwork con el correo que usaste en ${client('tu IA')} y pasarás directamente al inicio de sesión de esa red.`,
+    label: 'Conecta la cuenta en la que más publicas',
+    after: `Una vez conectada, ${client('tu IA')} escribe borradores con tu propia voz, aprendida de tus posts recientes en esa cuenta. No se publica nada hasta que tú lo digas.`,
+    facebook: 'Facebook necesita una página de Facebook que gestiones. No se puede publicar en perfiles personales.',
+    ask: `O pídeselo a ${client('tu IA')}: «Conecta mi Instagram a Antwork». Te responde con el enlace.`,
     reply: '¿Te has atascado en algo? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque conectaste una IA a Antwork pero ninguna red social.',
   },
@@ -46,8 +65,11 @@ function render(locale: Locale): LocalizedEmail {
     body: [
       emailText(c.greeting),
       emailText(c.lead),
-      linkSection(c.label, PLATFORM_ROWS, locale, CAMPAIGN),
-      promptSection(c.promptLabel, c.prompts),
+      phoneOnly(emailText(c.phone)),
+      linkSection(c.label, INSTAGRAM_FIRST_ROWS, locale, CAMPAIGN, { size: 'large' }),
+      emailText(c.after),
+      emailText(c.facebook),
+      emailText(c.ask),
       emailText(c.reply, { last: true }),
     ].join('\n'),
     text: [
@@ -55,9 +77,13 @@ function render(locale: Locale): LocalizedEmail {
       '',
       c.lead,
       '',
-      linkSectionText(c.label, PLATFORM_ROWS, locale, CAMPAIGN),
+      phoneOnly(`${c.phone}\n\n`) + linkSectionText(c.label, INSTAGRAM_FIRST_ROWS, locale, CAMPAIGN),
       '',
-      promptSectionText(c.promptLabel, c.prompts),
+      c.after,
+      '',
+      c.facebook,
+      '',
+      c.ask,
       '',
       c.reply,
     ].join('\n'),

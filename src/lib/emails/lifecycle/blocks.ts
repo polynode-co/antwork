@@ -54,6 +54,14 @@ export const PLATFORM_ROWS: LinkRow[] = [
   platformRow('pinterest', 'Pinterest'),
 ]
 
+/**
+ * `PLATFORM_ROWS` with Instagram on top. A copy, so the welcome email keeps the shared order.
+ */
+export const INSTAGRAM_FIRST_ROWS: LinkRow[] = [
+  ...PLATFORM_ROWS.filter((row) => row.label === 'Instagram'),
+  ...PLATFORM_ROWS.filter((row) => row.label !== 'Instagram'),
+]
+
 /** The client's `/automate/<slug>` setup page; `utm_content` says which one people pick. */
 function clientRow(slug: string, label: string, logo: string, height?: number): LinkRow {
   return {
@@ -80,17 +88,30 @@ export const CLIENT_ROWS: LinkRow[] = [
   clientRow('openclaw', 'OpenClaw', '/openclaw-logo.png'),
 ]
 
+/**
+ * `large` is for a list read on a phone, where the list is the whole email:
+ * rows about 52px tall instead of 40, over the 44pt touch target.
+ */
+export type LinkListSize = 'default' | 'large'
+
+const LIST_METRICS: Record<LinkListSize, { pad: number; logo: number; font: number; gutter: number }> = {
+  default: { pad: 10, logo: 20, font: 14, gutter: 32 },
+  large: { pad: 14, logo: 24, font: 16, gutter: 40 },
+}
+
 /** One row per item: logo, name, arrow, the whole row a link. */
-function linkList(rows: LinkRow[], locale: Locale, campaign: string): string {
+function linkList(rows: LinkRow[], locale: Locale, campaign: string, size: LinkListSize): string {
+  const m = LIST_METRICS[size]
   const trs = rows.map((row, index) => {
     const href = escapeHtml(row.href(locale, campaign))
     const border = index === rows.length - 1 ? '' : `border-bottom:1px solid ${rule};`
-    const cell = `padding:10px 0;${border}`
-    const h = row.height ?? 20
+    const cell = `padding:${m.pad}px 0;${border}`
+    const w = m.logo
+    const h = Math.round(((row.height ?? 20) * m.logo) / 20)
     return `<tr>
-    <td width="32" valign="middle" style="${cell}"><a href="${href}" style="text-decoration:none;"><img src="https://antwork.io${row.logo}" alt="" width="20" height="${h}" style="display:block;width:20px;height:${h}px;border:0;" /></a></td>
-    <td valign="middle" style="${cell}"><a href="${href}" style="font-family:${SANS};font-size:14px;font-weight:500;color:${ink};text-decoration:none;">${row.label}</a></td>
-    <td width="20" align="right" valign="middle" style="${cell}"><a href="${href}" style="font-family:${SANS};font-size:14px;color:${inkSoft};text-decoration:none;">&rarr;</a></td>
+    <td width="${m.gutter}" valign="middle" style="${cell}"><a href="${href}" style="text-decoration:none;"><img src="https://antwork.io${row.logo}" alt="" width="${w}" height="${h}" style="display:block;width:${w}px;height:${h}px;border:0;" /></a></td>
+    <td valign="middle" style="${cell}"><a href="${href}" style="${size === 'large' ? 'display:block;' : ''}font-family:${SANS};font-size:${m.font}px;font-weight:500;color:${ink};text-decoration:none;">${row.label}</a></td>
+    <td width="20" align="right" valign="middle" style="${cell}"><a href="${href}" style="font-family:${SANS};font-size:${m.font}px;color:${inkSoft};text-decoration:none;">&rarr;</a></td>
   </tr>`
   })
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;border-top:1px solid ${ruleStrong};border-bottom:1px solid ${ruleStrong};">
@@ -107,9 +128,10 @@ export function linkSection(
   heading: string,
   rows: LinkRow[],
   locale: Locale,
-  campaign: string
+  campaign: string,
+  { size = 'default' }: { size?: LinkListSize } = {}
 ): string {
-  return `${label(heading)}\n${linkList(rows, locale, campaign)}`
+  return `${label(heading)}\n${linkList(rows, locale, campaign, size)}`
 }
 
 export function linkSectionText(
