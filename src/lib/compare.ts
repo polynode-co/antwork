@@ -160,7 +160,22 @@ export function getComparePostBySlug(slug: string, locale: string = 'en'): Compa
     locale,
     `${slug}.mdx`
   );
+  return readComparePostFile(fullPath, slug);
+}
 
+/**
+ * The developers page (`/developers`) is written in the same frontmatter shape
+ * as a compare post, so it renders through the same components. It lives in
+ * `content/developers/<locale>.mdx`, outside `content/compare`, so it is never
+ * listed as a comparison.
+ */
+export function getDevelopersPage(locale: string = 'en'): ComparePost {
+  const file = path.join(process.cwd(), 'content', 'developers', `${locale}.mdx`);
+  const fallback = path.join(process.cwd(), 'content', 'developers', 'en.mdx');
+  return readComparePostFile(fs.existsSync(file) ? file : fallback, 'developers');
+}
+
+function readComparePostFile(fullPath: string, slug: string): ComparePost {
   const fileContents = fs.readFileSync(fullPath, 'utf8');
   const { data, content } = matter(fileContents);
   const stats = readingTime(content);

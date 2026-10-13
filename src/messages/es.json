@@ -8645,7 +8645,8 @@
         "bestTimeToPost": "Mejor hora para publicar",
         "troubleshooting": "Solución de problemas",
         "allApps": "Todas las apps de IA",
-        "allPlatforms": "Todas las plataformas"
+        "allPlatforms": "Todas las plataformas",
+        "developersApi": "API REST para desarrolladores"
       },
       "tagline": "Redes sociales, dentro de tu IA.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
@@ -9372,7 +9373,8 @@
       "rest": "API REST",
       "tools": "Herramientas",
       "reference": "Referencia"
-    }
+    },
+    "developersLink": "¿Construyes sobre la API? Lo que Antwork resuelve en cada plataforma"
   },
   "docsLimits": {
     "meta": {
@@ -10208,5 +10210,43 @@
         "hint": "Tus tableros"
       }
     }
+  },
+  "developersPage": {
+    "crumb": "Desarrolladores",
+    "eyebrow": "Desarrolladores · API REST · MCP · Skills",
+    "quickStart": "Para empezar",
+    "perPlatform": "Por plataforma",
+    "everyRowLinks": "cada fila enlaza con la documentación oficial de la plataforma",
+    "notStatedLegend": "= la documentación de la plataforma no lo dice",
+    "showOther": "Ver las otras {count} plataformas",
+    "docs": "Docs",
+    "keepBuilding": "Sigue construyendo",
+    "allDocs": "Toda la documentación",
+    "cards": [
+      {
+        "kicker": "API",
+        "title": "Referencia de la API",
+        "body": "Endpoints, campos, errores e idempotencia.",
+        "href": "/docs/api"
+      },
+      {
+        "kicker": "MCP",
+        "title": "Servidor MCP",
+        "body": "Conecta Claude, ChatGPT, Codex o Cursor.",
+        "href": "/docs/mcp"
+      },
+      {
+        "kicker": "Skills",
+        "title": "Skills para agentes y /antwork ship",
+        "body": "Convierte commits y versiones en publicaciones.",
+        "href": "/docs/skills"
+      },
+      {
+        "kicker": "Comparar",
+        "title": "Servidores MCP para redes sociales",
+        "body": "Cómo se comparan las opciones alojadas.",
+        "href": "/compare/social-media-mcp-servers"
+      }
+    ]
   }
 }

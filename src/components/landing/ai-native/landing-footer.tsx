@@ -168,6 +168,9 @@ export function LandingFooter({
         // `/docs/mcp` is here as well because it is the one page people arrive
         // looking for by name.
         { label: t('links.docs'), href: '/docs' },
+        // The REST API pitched at developers (2026-10-13): kept, not removed,
+        // as the surface for scripts, CI and agents without OAuth.
+        { label: t('links.developersApi'), href: '/developers' },
         { label: t('links.mcpServer'), href: '/docs/mcp' },
         { label: t('links.skills'), href: '/docs/skills' },
         { label: t('links.troubleshooting'), href: '/docs/mcp/troubleshooting' },

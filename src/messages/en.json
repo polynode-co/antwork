@@ -8645,7 +8645,8 @@
         "bestTimeToPost": "Best time to post",
         "troubleshooting": "Troubleshooting",
         "allApps": "All AI apps",
-        "allPlatforms": "All platforms"
+        "allPlatforms": "All platforms",
+        "developersApi": "REST API for developers"
       },
       "tagline": "Social media, inside your AI.",
       "copyright": "© 2026 Antwork by Polynode Technologies",
@@ -9372,7 +9373,8 @@
       "rest": "REST API",
       "tools": "Tools",
       "reference": "Reference"
-    }
+    },
+    "developersLink": "Building on the API? What Antwork handles per platform"
   },
   "docsLimits": {
     "meta": {
@@ -10208,5 +10210,43 @@
         "hint": "Your boards"
       }
     }
+  },
+  "developersPage": {
+    "crumb": "Developers",
+    "eyebrow": "Developers · REST API · MCP · Skills",
+    "quickStart": "Quick start",
+    "perPlatform": "Per platform",
+    "everyRowLinks": "every platform row links to its official developer docs",
+    "notStatedLegend": "= the platform docs do not say",
+    "showOther": "Show the other {count} platforms",
+    "docs": "Docs",
+    "keepBuilding": "Keep building",
+    "allDocs": "All docs",
+    "cards": [
+      {
+        "kicker": "API",
+        "title": "API reference",
+        "body": "Endpoints, fields, errors and idempotency.",
+        "href": "/docs/api"
+      },
+      {
+        "kicker": "MCP",
+        "title": "MCP server",
+        "body": "Connect Claude, ChatGPT, Codex or Cursor.",
+        "href": "/docs/mcp"
+      },
+      {
+        "kicker": "Skills",
+        "title": "Agent skills and /antwork ship",
+        "body": "Turn commits and releases into posts.",
+        "href": "/docs/skills"
+      },
+      {
+        "kicker": "Compare",
+        "title": "Social media MCP servers",
+        "body": "How the hosted options compare.",
+        "href": "/compare/social-media-mcp-servers"
+      }
+    ]
   }
 }

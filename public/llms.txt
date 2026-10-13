@@ -78,6 +78,7 @@ Each client hub links to a page per platform — LinkedIn, X, Instagram, Threads
 ## For developers
 
 - [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE; the MCP server takes no API keys.
+- [Antwork for developers](https://antwork.io/developers): The REST API (LinkedIn and X today) and the MCP server and agent skills (eight networks), with what each platform requires on your own and what Antwork already handles, sourced per platform.
 - [REST API](https://antwork.io/docs/api): Create, schedule, check, list and delete posts on connected LinkedIn and X accounts from your own server, authenticated with an API key created in account settings.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.
 - [Platform specifications](https://antwork.io/docs/platforms): Character limits, media formats, file sizes and duration ceilings per network, read from the same rules file the publishers validate against.

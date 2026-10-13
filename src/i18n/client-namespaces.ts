@@ -40,6 +40,7 @@ export const INTL_SCOPES = {
   about: ['about'],
   blog: ['blogListing', 'blogPost'],
   compare: ['blogPost'],
+  developers: ['blogPost'],
   contact: ['contact'],
   dataDeletionRequest: ['dataDeletion.request'],
   dataDeletionStatus: ['toasts.common'],

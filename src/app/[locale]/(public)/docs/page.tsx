@@ -84,6 +84,12 @@ export default async function DocsIndexPage({
         {t('titleLead')} <span className="text-flame">{t('titleAccent')}</span>
       </h1>
       <p className="max-w-[720px] font-sans text-[16px] md:text-[17px] leading-[28px] text-ink-soft">{t('lede')}</p>
+      <Link
+        href="/developers"
+        className="self-start font-sans text-[14px] font-semibold text-flame hover:text-ink transition-colors"
+      >
+        {t('developersLink')} →
+      </Link>
 
       {DOCS_SECTIONS.map((section) => {
         const pages = section.pages.filter((p) => p.href !== '/docs')
