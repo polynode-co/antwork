@@ -3,6 +3,7 @@ import { normalizeAccountAllowance } from '@/lib/billing/account-allowance';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
+import { DAILY_POST_CAP, countRecentPublishes } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
@@ -137,6 +138,10 @@ type PublishFailureReason =
   // `platform_rejected` on 2026-10-07, which until then counted a dead token
   // and a refused caption as the same thing.
   | 'token_invalid'
+  // The account hit Antwork's own rolling-24h cap for this platform
+  // (`DAILY_POST_CAP`, X only). Ours, not the platform's: it protects the
+  // app-wide API quota every user shares. Added 2026-10-13.
+  | 'daily_cap'
   | 'platform_rejected'
   | 'transient'
   // Reached its slot already marked failed — dead on arrival, usually because
@@ -543,6 +548,37 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
       }, { status: 410 });
+    }
+
+    // Per-account daily cap. After the account checks, so a dead connection
+    // still says "reconnect" rather than "too many posts".
+    const dailyCap = DAILY_POST_CAP[platform];
+    if (dailyCap !== undefined) {
+      const recent = await countRecentPublishes(accountId);
+      if (recent !== null && recent >= dailyCap) {
+        const platformError: PlatformError = {
+          status: 'failed',
+          errorMessage: `This ${platform} account already published ${dailyCap} posts in the last 24 hours, which is the most Antwork sends to one account in a day.`,
+          actionableAdvice: 'Schedule this post for later, at least a few hours after your most recent one.',
+        };
+        // Permanent for this task: retrying in seconds would hit the same
+        // count. The user reschedules it, which makes a new task.
+        await postRef.update({
+          [`platformStatus.${platform}`]: platformError,
+          status: 'failed',
+          errorMessage: platformError.errorMessage,
+          updatedAt: Timestamp.now(),
+        });
+        await capturePublishFailure(post, platform, postId, 'daily_cap', {
+          retryable: false,
+          daily_cap: dailyCap,
+          recent_publishes: recent,
+        });
+        return NextResponse.json({
+          message: platformError.errorMessage, postId, platform,
+          status: 'failed', error: platformError,
+        }, { status: 429 });
+      }
     }
 
     // Tag own-domain links, if the workspace asked for it.

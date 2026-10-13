@@ -17,6 +17,8 @@ const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).j
  * - `account_disconnected`: the post points at a released account, and
  *   reconnecting makes a NEW account document, so the post has to be moved.
  * - `account_unpaid`: the account was added but its checkout never finished.
+ * - `daily_cap`: Antwork's own per-account daily limit (`DAILY_POST_CAP`), so
+ *   schedule it for later.
  * - `platform_rejected`: the platform refused this post; the posts page shows
  *   the error and its advice on the failed row (`attention-panel.tsx`).
  * - anything else (`transient` on its last attempt, `already_failed`,
@@ -26,6 +28,7 @@ interface ReasonCopy {
   reconnect: (link: (label: string) => string) => string
   disconnected: string
   unpaid: (link: (label: string) => string) => string
+  dailyCap: string
   rejected: string
   other: string
 }
@@ -49,6 +52,7 @@ const COPY: Record<Locale, FailedCopy> = {
       disconnected: `The post is attached to a ${P} account that was disconnected. Open the post, switch it to a connected account, and schedule it again.`,
       unpaid: (link) =>
         `Adding that ${P} account was never finished, so it cannot publish yet. ${link('Finish adding it')}, then publish or schedule the post again.`,
+      dailyCap: `That ${P} account already reached the most posts Antwork sends to one account in 24 hours. Open the post and schedule it for later.`,
       rejected: `${P} refused the post. Open it in Antwork: the reason is on the post, along with what to change.`,
       other: 'Open it in Antwork to see what happened and try again.',
     },
@@ -65,6 +69,7 @@ const COPY: Record<Locale, FailedCopy> = {
       disconnected: `El post está asociado a una cuenta de ${P} que se desconectó. Abre el post, cámbialo a una cuenta conectada y vuelve a programarlo.`,
       unpaid: (link) =>
         `No terminaste de añadir esa cuenta de ${P}, así que todavía no puede publicar. ${link('Termina de añadirla')} y después publica o programa el post de nuevo.`,
+      dailyCap: `Esa cuenta de ${P} ya alcanzó el máximo de posts que Antwork publica en una cuenta en 24 horas. Abre el post y prográmalo para más tarde.`,
       rejected: `${P} rechazó el post. Ábrelo en Antwork: el motivo aparece en el propio post, junto con lo que hay que cambiar.`,
       other: 'Ábrelo en Antwork para ver qué ha pasado y volver a intentarlo.',
     },
@@ -80,6 +85,7 @@ function reasonBranch(lines: Record<keyof ReasonCopy, string>): string {
     `{% if ${is('token_invalid', 'account_unhealthy')} %}${lines.reconnect}`,
     `{% elsif ${is('account_disconnected')} %}${lines.disconnected}`,
     `{% elsif ${is('account_unpaid')} %}${lines.unpaid}`,
+    `{% elsif ${is('daily_cap')} %}${lines.dailyCap}`,
     `{% elsif ${is('platform_rejected')} %}${lines.rejected}`,
     `{% else %}${lines.other}{% endif %}`,
   ].join('')
@@ -96,6 +102,7 @@ function render(locale: Locale): LocalizedEmail {
     reconnect: c.lines.reconnect(link),
     disconnected: c.lines.disconnected,
     unpaid: c.lines.unpaid(link),
+    dailyCap: c.lines.dailyCap,
     rejected: c.lines.rejected,
     other: c.lines.other,
   })
