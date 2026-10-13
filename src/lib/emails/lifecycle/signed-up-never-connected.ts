@@ -1,6 +1,6 @@
-import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
-import { PLATFORM_ROWS, linkSection, linkSectionText } from './blocks'
-import { LIQUID_FIRST_NAME, UNSUBSCRIBE_LABEL, UNSUBSCRIBE_TEXT, lifecycleHtml } from './shell'
+import { emailText } from '../../email-layout'
+import { PLATFORM_ROWS, linkSection, linkSectionText, type Locale } from './blocks'
+import { bilingualEmail, liquidFirstName, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'signed-up-never-connected'
@@ -17,14 +17,63 @@ const ROWS = INSTAGRAM ? [INSTAGRAM, ...PLATFORM_ROWS.filter((row) => row !== IN
  * account's own recent posts (`get_post_context`), and nothing goes out
  * without them.
  */
-const LEAD = 'One step gets Antwork working for you: connect the account you post on most. Each link opens that platform’s sign-in.'
-const LABEL = 'Connect the account you post on most'
-const AFTER =
-  'Once it is connected, your AI drafts posts in your own voice, learned from your recent posts there. Nothing is published until you say so.'
-/** Profiles cannot be posted to through Meta's API; only Pages can. */
-const FACEBOOK = 'Facebook needs a Facebook Page you manage. Personal profiles cannot be posted to.'
-const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
-const PREHEADER = 'Connect one account and your AI can draft for it in your voice.'
+const COPY = {
+  en: {
+    subject: 'Connect the account you post on most',
+    preheader: 'Connect one account and your AI can draft for it in your voice.',
+    greeting: `Hi ${liquidFirstName('there')},`,
+    lead: 'One step gets Antwork working for you: connect the account you post on most. Each link opens that platform’s sign-in.',
+    label: 'Connect the account you post on most',
+    after:
+      'Once it is connected, your AI drafts posts in your own voice, learned from your recent posts there. Nothing is published until you say so.',
+    /** Profiles cannot be posted to through Meta's API; only Pages can. */
+    facebook: 'Facebook needs a Facebook Page you manage. Personal profiles cannot be posted to.',
+    reply: 'Stuck on something? Reply and tell me, I read every one.',
+    reason: 'You get this because you signed up for Antwork and have not connected an account.',
+  },
+  es: {
+    subject: 'Conecta la cuenta en la que más publicas',
+    preheader: 'Conecta una cuenta y tu IA podrá escribir borradores con tu voz.',
+    greeting: `Hola ${liquidFirstName('amigo')},`,
+    lead: 'Un solo paso pone Antwork a trabajar para ti: conecta la cuenta en la que más publicas. Cada enlace abre el inicio de sesión de esa red.',
+    label: 'Conecta la cuenta en la que más publicas',
+    after:
+      'Una vez conectada, tu IA escribe borradores con tu propia voz, aprendida de tus posts recientes en esa cuenta. No se publica nada hasta que tú lo digas.',
+    facebook: 'Facebook necesita una página de Facebook que gestiones. No se puede publicar en perfiles personales.',
+    reply: '¿Te has atascado en algo? Responde y cuéntamelo, leo todos.',
+    reason: 'Recibes esto porque te registraste en Antwork y aún no has conectado ninguna cuenta.',
+  },
+}
+
+function render(locale: Locale): LocalizedEmail {
+  const c = COPY[locale]
+  return {
+    subject: c.subject,
+    preheader: c.preheader,
+    reason: c.reason,
+    body: [
+      emailText(c.greeting),
+      emailText(c.lead),
+      linkSection(c.label, ROWS, locale, CAMPAIGN),
+      emailText(c.after),
+      emailText(c.facebook),
+      emailText(c.reply, { last: true }),
+    ].join('\n'),
+    text: [
+      c.greeting,
+      '',
+      c.lead,
+      '',
+      linkSectionText(c.label, ROWS, locale, CAMPAIGN),
+      '',
+      c.after,
+      '',
+      c.facebook,
+      '',
+      c.reply,
+    ].join('\n'),
+  }
+}
 
 /**
  * Sent when someone creates an account and connects nothing within 24 hours.
@@ -44,40 +93,5 @@ export const signedUpNeverConnected: LifecycleEmail = {
     actionId: 'email_user',
     libraryTemplateId: '01a03464-2128-0000-3000-cd12fe31202d',
   },
-  subject: 'Connect the account you post on most',
-  preheader: PREHEADER,
-  html: lifecycleHtml(
-    PREHEADER,
-    [
-      emailText(`Hi ${LIQUID_FIRST_NAME},`),
-      emailText(LEAD),
-      linkSection(LABEL, ROWS, 'en', CAMPAIGN),
-      emailText(AFTER),
-      emailText(FACEBOOK),
-      emailText(REPLY, { last: true }),
-      emailSignature(),
-    ].join('\n'),
-    {
-      reason: 'You get this because you signed up for Antwork and have not connected an account.',
-      campaign: 'signed-up-never-connected',
-      unsubscribeLabel: UNSUBSCRIBE_LABEL,
-    }
-  ),
-  text: [
-    `Hi ${LIQUID_FIRST_NAME},`,
-    '',
-    LEAD,
-    '',
-    linkSectionText(LABEL, ROWS, 'en', CAMPAIGN),
-    '',
-    AFTER,
-    '',
-    FACEBOOK,
-    '',
-    REPLY,
-    '',
-    emailSignatureText(),
-    '',
-    UNSUBSCRIBE_TEXT,
-  ].join('\n'),
+  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

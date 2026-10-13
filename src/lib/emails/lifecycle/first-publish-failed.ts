@@ -1,0 +1,134 @@
+import { emailButton, emailHeading, emailText, escapeHtml } from '../../email-layout'
+import type { Locale } from './blocks'
+import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, type LocalizedEmail } from './shell'
+import type { LifecycleEmail } from './types'
+
+const CAMPAIGN = 'first-publish-failed'
+const P = LIQUID_PLATFORM_NAME
+const REASON = 'event.properties.reason'
+const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).join(' or ')
+
+/**
+ * One line per failure class, matching what the publish route itself advises
+ * (`PublishFailureReason` and each branch's `actionableAdvice` in
+ * `src/app/api/posts/publish/[platform]/route.ts`):
+ *
+ * - `token_invalid` / `account_unhealthy`: the connection died, so reconnect.
+ * - `account_disconnected`: the post points at a released account, and
+ *   reconnecting makes a NEW account document, so the post has to be moved.
+ * - `account_unpaid`: the account was added but its checkout never finished.
+ * - `platform_rejected`: the platform refused this post; the posts page shows
+ *   the error and its advice on the failed row (`attention-panel.tsx`).
+ * - anything else (`transient` on its last attempt, `already_failed`,
+ *   `no_text`, ...): open the post.
+ */
+interface ReasonCopy {
+  reconnect: (link: (label: string) => string) => string
+  disconnected: string
+  unpaid: (link: (label: string) => string) => string
+  rejected: string
+  other: string
+}
+
+interface FailedCopy {
+  subject: string
+  preheader: string
+  lines: ReasonCopy
+  cta: string
+  reply: string
+  reason: string
+}
+
+const COPY: Record<Locale, FailedCopy> = {
+  en: {
+    subject: `Your ${P} post did not go out`,
+    preheader: 'What happened, and how to get it out.',
+    lines: {
+      reconnect: (link) =>
+        `Your ${P} connection stopped working, so Antwork could not post for you. ${link('Reconnect it')}, then publish or schedule the post again.`,
+      disconnected: `The post is attached to a ${P} account that was disconnected. Open the post, switch it to a connected account, and schedule it again.`,
+      unpaid: (link) =>
+        `Adding that ${P} account was never finished, so it cannot publish yet. ${link('Finish adding it')}, then publish or schedule the post again.`,
+      rejected: `${P} refused the post. Open it in Antwork: the reason is on the post, along with what to change.`,
+      other: 'Open it in Antwork to see what happened and try again.',
+    },
+    cta: 'Open your posts',
+    reply: 'Not sure what went wrong? Reply and tell me, I read every one.',
+    reason: 'You get this because a post of yours in Antwork failed to publish.',
+  },
+  es: {
+    subject: `Tu post de ${P} no se ha publicado`,
+    preheader: 'Qué ha pasado y cómo publicarlo.',
+    lines: {
+      reconnect: (link) =>
+        `Tu conexión con ${P} dejó de funcionar, así que Antwork no pudo publicar por ti. ${link('Vuelve a conectarla')} y después publica o programa el post de nuevo.`,
+      disconnected: `El post está asociado a una cuenta de ${P} que se desconectó. Abre el post, cámbialo a una cuenta conectada y vuelve a programarlo.`,
+      unpaid: (link) =>
+        `No terminaste de añadir esa cuenta de ${P}, así que todavía no puede publicar. ${link('Termina de añadirla')} y después publica o programa el post de nuevo.`,
+      rejected: `${P} rechazó el post. Ábrelo en Antwork: el motivo aparece en el propio post, junto con lo que hay que cambiar.`,
+      other: 'Ábrelo en Antwork para ver qué ha pasado y volver a intentarlo.',
+    },
+    cta: 'Abrir tus posts',
+    reply: '¿No sabes qué ha fallado? Responde y cuéntamelo, leo todos.',
+    reason: 'Recibes esto porque un post tuyo en Antwork no se pudo publicar.',
+  },
+}
+
+/** `{% if reconnect %}…{% elsif … %}…{% else %}…{% endif %}`, decided per send. */
+function reasonBranch(lines: Record<keyof ReasonCopy, string>): string {
+  return [
+    `{% if ${is('token_invalid', 'account_unhealthy')} %}${lines.reconnect}`,
+    `{% elsif ${is('account_disconnected')} %}${lines.disconnected}`,
+    `{% elsif ${is('account_unpaid')} %}${lines.unpaid}`,
+    `{% elsif ${is('platform_rejected')} %}${lines.rejected}`,
+    `{% else %}${lines.other}{% endif %}`,
+  ].join('')
+}
+
+function render(locale: Locale): LocalizedEmail {
+  const c = COPY[locale]
+  const connectionsUrl = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'reconnect' })
+  const postsUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'open-posts' })
+  const htmlLink = (label: string) =>
+    `<a href="${escapeHtml(connectionsUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${label}</a>`
+  const textLink = (label: string) => `${label} (${connectionsUrl})`
+  const lines = (link: (label: string) => string) => ({
+    reconnect: c.lines.reconnect(link),
+    disconnected: c.lines.disconnected,
+    unpaid: c.lines.unpaid(link),
+    rejected: c.lines.rejected,
+    other: c.lines.other,
+  })
+  return {
+    subject: c.subject,
+    preheader: c.preheader,
+    reason: c.reason,
+    body: [
+      emailHeading(c.subject),
+      emailText(reasonBranch(lines(htmlLink))),
+      emailButton(postsUrl, c.cta),
+      emailText(c.reply, { last: true }),
+    ].join('\n'),
+    text: [c.subject, '', reasonBranch(lines(textLink)), '', `${c.cta}: ${postsUrl}`, '', c.reply].join('\n'),
+  }
+}
+
+/**
+ * Sent the first time one of someone's posts fails to publish.
+ *
+ * Before this, a failed publish told nobody outside the app: the post row
+ * turns red on the posts page, and a scheduled post fails while its author is
+ * somewhere else. The connection-expiry email covers a token that is about to
+ * die; this covers the post that already did not go out, whatever the cause.
+ *
+ * Triggers on `post_publish_failed` with `retryable` false, so a transient
+ * attempt that Cloud Tasks will retry does not send it; masked per person so
+ * only the first failure does. No unsubscribe link, like the expiry notice:
+ * it is about a post they asked to go out.
+ */
+export const firstPublishFailed: LifecycleEmail = {
+  key: 'first-publish-failed',
+  name: 'Service — first publish failed',
+  target: { kind: 'unpublished' },
+  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN, unsubscribe: false }),
+}

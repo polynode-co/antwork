@@ -1,20 +1,18 @@
-import { emailButtonSecondary, emailSignature, emailSignatureText, emailText } from '../../email-layout'
-import { promptSection, promptSectionText } from './blocks'
+import { emailButtonSecondary, emailText } from '../../email-layout'
+import { promptSection, promptSectionText, type Locale } from './blocks'
 import {
-  LIQUID_FIRST_NAME,
-  UNSUBSCRIBE_LABEL,
-  UNSUBSCRIBE_TEXT,
+  bilingualEmail,
   fillSlots,
-  lifecycleHtml,
+  homeLink,
+  liquidFirstName,
   liquidMediaBranch,
   liquidMediaWord,
   liquidPlatformName,
-  withUtm,
+  type LocalizedEmail,
 } from './shell'
 import type { LifecycleEmail } from './types'
 
-const CLIENT = "{{ person.properties.mcp_client_name | default: 'your AI' }}"
-const PROMPT_LABEL = 'Paste into your AI'
+const CAMPAIGN = 'connected-ai-no-draft'
 /**
  * The platform they last connected, or "social" for someone with no
  * `last_connected_platform` yet ("my next social post" still reads). It used to say LinkedIn
@@ -25,10 +23,14 @@ const PROMPT_LABEL = 'Paste into your AI'
  */
 const SLOT = 'PLATFORMNAMESLOT'
 const PLATFORM_SLUG = 'person.properties.last_connected_platform'
-const PLATFORM = liquidPlatformName(PLATFORM_SLUG, 'social')
 const MEDIA_SLOT = 'MEDIAWORDSLOT'
-const fill = (rendered: string) =>
-  fillSlots(rendered, { [SLOT]: PLATFORM, [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG) })
+/** The fallback goes through the replace chain, so it must contain no slug (`x` included). */
+const PLATFORM_FALLBACK: Record<Locale, string> = { en: 'social', es: 'redes sociales' }
+const fill = (locale: Locale) => (rendered: string) =>
+  fillSlots(rendered, {
+    [SLOT]: liquidPlatformName(PLATFORM_SLUG, PLATFORM_FALLBACK[locale]),
+    [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG, { locale }),
+  })
 /**
  * For Instagram, TikTok, YouTube and Pinterest "draft my next post" gets a
  * caption back and then a request for an image, and attaching an image from
@@ -40,35 +42,92 @@ const fill = (rendered: string) =>
  */
 const branch = (media: string, text: string) => liquidMediaBranch(PLATFORM_SLUG, media, text)
 
-const LEAD = `Your account is connected to ${CLIENT}. The fastest way to see what Antwork does is to ask it for a draft. Paste one of these:`
-const LEAD_MEDIA = `Your account is connected to ${CLIENT}. ${SLOT} posts need a ${MEDIA_SLOT}, so start with the words: your AI writes the caption, you add the ${MEDIA_SLOT} in Antwork. Paste one of these:`
 /**
  * Every prompt ends in a draft. People who signed
+ *
+ * The media prompts are caption-only on purpose: create_post saves them and
+ * flags `mediaRequired`.
  */
-const PROMPTS = [
-  `Draft my next ${SLOT} post in my voice, about what I am working on this week. Show it to me before anything goes out.`,
-  `Read my recent ${SLOT} posts, suggest three ideas for the next one, then draft the best one.`,
-  `Plan my ${SLOT} posts for next week and show me the drafts before scheduling anything.`,
-]
-/** Caption-only drafts are allowed: create_post saves them and flags `mediaRequired`. */
-const PROMPTS_MEDIA = [
-  `Write the caption for my next ${SLOT} post in my voice, about what I am working on this week, and save it as a draft. I will add the ${MEDIA_SLOT} in Antwork.`,
-  `Read my recent ${SLOT} posts, suggest three ideas for the next one, then save the best one as a draft caption. I will add the ${MEDIA_SLOT} in Antwork.`,
-]
-const NOTE = 'Nothing is published until you say so.'
-const COMPOSE_URL = withUtm('https://antwork.io/home?to=compose', {
-  campaign: 'connected-ai-no-draft',
-  content: 'open-compose',
-})
-const CTA = 'Or write it in Antwork'
-/** The draft the AI saved is on the posts page; that is where the picture goes on. */
-const POSTS_URL = withUtm('https://antwork.io/home?to=posts', {
-  campaign: 'connected-ai-no-draft',
-  content: 'add-media',
-})
-const CTA_MEDIA = `Then add your ${MEDIA_SLOT} in Antwork`
-const REPLY = 'Stuck on something? Reply and tell me, I read every one.'
-const PREHEADER = 'One sentence to your AI gets you a first draft in your own voice.'
+const COPY = {
+  en: {
+    subject: 'Your first post is one sentence away',
+    preheader: 'One sentence to your AI gets you a first draft in your own voice.',
+    greeting: `Hi ${liquidFirstName('there')},`,
+    lead: "Your account is connected to {{ person.properties.mcp_client_name | default: 'your AI' }}. The fastest way to see what Antwork does is to ask it for a draft. Paste one of these:",
+    leadMedia: `Your account is connected to {{ person.properties.mcp_client_name | default: 'your AI' }}. ${SLOT} posts need a ${MEDIA_SLOT}, so start with the words: your AI writes the caption, you add the ${MEDIA_SLOT} in Antwork. Paste one of these:`,
+    promptLabel: 'Paste into your AI',
+    prompts: [
+      `Draft my next ${SLOT} post in my voice, about what I am working on this week. Show it to me before anything goes out.`,
+      `Read my recent ${SLOT} posts, suggest three ideas for the next one, then draft the best one.`,
+      `Plan my ${SLOT} posts for next week and show me the drafts before scheduling anything.`,
+    ],
+    promptsMedia: [
+      `Write the caption for my next ${SLOT} post in my voice, about what I am working on this week, and save it as a draft. I will add the ${MEDIA_SLOT} in Antwork.`,
+      `Read my recent ${SLOT} posts, suggest three ideas for the next one, then save the best one as a draft caption. I will add the ${MEDIA_SLOT} in Antwork.`,
+    ],
+    note: 'Nothing is published until you say so.',
+    cta: 'Or write it in Antwork',
+    ctaMedia: `Then add your ${MEDIA_SLOT} in Antwork`,
+    reply: 'Stuck on something? Reply and tell me, I read every one.',
+    reason: 'You get this because you connected an AI to Antwork and have not drafted yet.',
+  },
+  es: {
+    subject: 'Tu primer post está a una frase',
+    preheader: 'Una frase a tu IA y tendrás un primer borrador con tu propia voz.',
+    greeting: `Hola ${liquidFirstName('amigo')},`,
+    lead: "Tu cuenta está conectada a {{ person.properties.mcp_client_name | default: 'tu IA' }}. La forma más rápida de ver lo que hace Antwork es pedirle un borrador. Pega uno de estos:",
+    leadMedia: `Tu cuenta está conectada a {{ person.properties.mcp_client_name | default: 'tu IA' }}. Los posts de ${SLOT} necesitan ${MEDIA_SLOT}, así que empieza por el texto: tu IA lo escribe y tú añades tu ${MEDIA_SLOT} en Antwork. Pega uno de estos:`,
+    promptLabel: 'Pega esto en tu IA',
+    prompts: [
+      `Escribe un borrador de mi próximo post de ${SLOT} con mi voz, sobre lo que estoy haciendo esta semana. Enséñamelo antes de publicar nada.`,
+      `Lee mis posts recientes de ${SLOT}, propón tres ideas para el siguiente y escribe el borrador de la mejor.`,
+      `Planifica mis posts de ${SLOT} para la próxima semana y enséñame los borradores antes de programar nada.`,
+    ],
+    promptsMedia: [
+      `Escribe el texto de mi próximo post de ${SLOT} con mi voz, sobre lo que estoy haciendo esta semana, y guárdalo como borrador. Yo añadiré mi ${MEDIA_SLOT} en Antwork.`,
+      `Lee mis posts recientes de ${SLOT}, propón tres ideas para el siguiente y guarda el texto de la mejor como borrador. Yo añadiré mi ${MEDIA_SLOT} en Antwork.`,
+    ],
+    note: 'No se publica nada hasta que tú lo digas.',
+    cta: 'O escríbelo en Antwork',
+    ctaMedia: `Después añade tu ${MEDIA_SLOT} en Antwork`,
+    reply: '¿Te has atascado en algo? Responde y cuéntamelo, leo todos.',
+    reason: 'Recibes esto porque conectaste una IA a Antwork y aún no has escrito ningún borrador.',
+  },
+}
+
+function render(locale: Locale): LocalizedEmail {
+  const c = COPY[locale]
+  const f = fill(locale)
+  const composeUrl = homeLink(locale, 'compose', { campaign: CAMPAIGN, content: 'open-compose' })
+  /** The draft the AI saved is on the posts page; that is where the picture goes on. */
+  const postsUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'add-media' })
+  return {
+    subject: c.subject,
+    preheader: c.preheader,
+    reason: c.reason,
+    body: [
+      emailText(c.greeting),
+      branch(f(emailText(c.leadMedia)), emailText(c.lead)),
+      branch(f(promptSection(c.promptLabel, c.promptsMedia)), f(promptSection(c.promptLabel, c.prompts))),
+      emailText(c.note),
+      branch(f(emailButtonSecondary(postsUrl, c.ctaMedia)), emailButtonSecondary(composeUrl, c.cta)),
+      emailText(c.reply, { last: true }),
+    ].join('\n'),
+    text: [
+      c.greeting,
+      '',
+      branch(f(c.leadMedia), c.lead),
+      '',
+      branch(f(promptSectionText(c.promptLabel, c.promptsMedia)), f(promptSectionText(c.promptLabel, c.prompts))),
+      '',
+      c.note,
+      '',
+      branch(f(`${c.ctaMedia}: ${postsUrl}`), `${c.cta}: ${composeUrl}`),
+      '',
+      c.reply,
+    ].join('\n'),
+  }
+}
 
 /**
  * Sent when someone connects an AI client and has not drafted within three days.
@@ -87,40 +146,5 @@ export const connectedAiNoDraft: LifecycleEmail = {
     actionId: 'alert_iker',
     libraryTemplateId: '019feb8a-2566-0000-23ae-4769a88b9a2e',
   },
-  subject: 'Your first post is one sentence away',
-  preheader: PREHEADER,
-  html: lifecycleHtml(
-    PREHEADER,
-    [
-      emailText(`Hi ${LIQUID_FIRST_NAME},`),
-      branch(fill(emailText(LEAD_MEDIA)), emailText(LEAD)),
-      branch(fill(promptSection(PROMPT_LABEL, PROMPTS_MEDIA)), fill(promptSection(PROMPT_LABEL, PROMPTS))),
-      emailText(NOTE),
-      branch(fill(emailButtonSecondary(POSTS_URL, CTA_MEDIA)), emailButtonSecondary(COMPOSE_URL, CTA)),
-      emailText(REPLY, { last: true }),
-      emailSignature(),
-    ].join('\n'),
-    {
-      reason: 'You get this because you connected an AI to Antwork and have not drafted yet.',
-      campaign: 'connected-ai-no-draft',
-      unsubscribeLabel: UNSUBSCRIBE_LABEL,
-    }
-  ),
-  text: [
-    `Hi ${LIQUID_FIRST_NAME},`,
-    '',
-    branch(fill(LEAD_MEDIA), LEAD),
-    '',
-    branch(fill(promptSectionText(PROMPT_LABEL, PROMPTS_MEDIA)), fill(promptSectionText(PROMPT_LABEL, PROMPTS))),
-    '',
-    NOTE,
-    '',
-    branch(fill(`${CTA_MEDIA}: ${POSTS_URL}`), `${CTA}: ${COMPOSE_URL}`),
-    '',
-    REPLY,
-    '',
-    emailSignatureText(),
-    '',
-    UNSUBSCRIBE_TEXT,
-  ].join('\n'),
+  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

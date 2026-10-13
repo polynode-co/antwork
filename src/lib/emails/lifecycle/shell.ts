@@ -1,4 +1,6 @@
-import { emailBodyShell, escapeHtml } from '../../email-layout'
+import { emailBodyShell, emailSignature, emailSignatureText, escapeHtml } from '../../email-layout'
+import type { Locale } from './blocks'
+import type { LifecycleEmail } from './types'
 
 /**
  * The year the footer shows, as Liquid rather than a number.
@@ -94,8 +96,19 @@ export function liquidMediaBranch(expression: string, media: string, text: strin
  * are not live), otherwise "photo or video". Offering TikTok "a photo" would
  * send someone to upload the wrong thing.
  */
-export function liquidMediaWord(expression: string, { plural = false } = {}): string {
-  const [video, either] = plural ? ['videos', 'photos or videos'] : ['video', 'photo or video']
+export function liquidMediaWord(
+  expression: string,
+  { plural = false, locale = 'en' }: { plural?: boolean; locale?: Locale } = {}
+): string {
+  const words =
+    locale === 'es'
+      ? plural
+        ? ['vídeos', 'fotos o vídeos']
+        : ['vídeo', 'foto o vídeo']
+      : plural
+        ? ['videos', 'photos or videos']
+        : ['video', 'photo or video']
+  const [video, either] = words
   return `{% if ${expression} == 'tiktok' or ${expression} == 'youtube' %}${video}{% else %}${either}{% endif %}`
 }
 
@@ -117,7 +130,91 @@ export function fillSlots(rendered: string, slots: Record<string, string>): stri
  * account they rely on, the rest are activation marketing.
  */
 export const UNSUBSCRIBE_LABEL = 'Unsubscribe'
-export const UNSUBSCRIBE_TEXT = `${UNSUBSCRIBE_LABEL}: ${LIQUID_UNSUBSCRIBE_URL}`
+/** Spanish, as the welcome email words it. */
+const UNSUBSCRIBE_LABELS: Record<Locale, string> = { en: UNSUBSCRIBE_LABEL, es: 'Darse de baja' }
+
+/**
+ * The language to write to this person in.
+ *
+ * `locale` is `$set` on the person at signup (`src/lib/signup-event.ts`) and
+ * by the language switcher. Older and MCP-born accounts may have it unset, so
+ * anything but `es` gets English.
+ */
+export const LIQUID_IS_ES = "person.properties.locale == 'es'"
+
+/** `{% if es %}es{% else %}en{% endif %}`, decided per send. */
+export function liquidLocaleBranch(es: string, en: string): string {
+  return `{% if ${LIQUID_IS_ES} %}${es}{% else %}${en}{% endif %}`
+}
+
+/** One language's half of a single-step email. */
+export interface LocalizedEmail {
+  subject: string
+  preheader: string
+  /** Body markup, without the signature: {@link bilingualEmail} adds it. */
+  body: string
+  /** Plain text, without signature or unsubscribe line. */
+  text: string
+  /** Footer: why this reader got it. */
+  reason: string
+}
+
+/**
+ * Both languages of an email whose workflow has one email step, so the
+ * language has to be decided inside the step: subject, preheader, body, text,
+ * footer reason and unsubscribe label each branch on {@link LIQUID_IS_ES}.
+ *
+ * Subject and preheader live in the same `email` input object as the body,
+ * which PostHog renders as Liquid as a whole; the connection-expiry subject
+ * has carried Liquid since it shipped.
+ *
+ * The preheader and unsubscribe label are escaped by the shell, which would
+ * turn the branch's quotes into entities, so they go in as slots and the
+ * Liquid replaces them after rendering.
+ */
+export function bilingualEmail(
+  copy: Record<Locale, LocalizedEmail>,
+  { campaign, unsubscribe = true }: { campaign: string; unsubscribe?: boolean }
+): Pick<LifecycleEmail, 'subject' | 'preheader' | 'html' | 'text'> {
+  const { en, es } = copy
+  const html = lifecycleHtml(
+    'PREHEADERSLOT',
+    liquidLocaleBranch(`${es.body}\n${emailSignature('es')}`, `${en.body}\n${emailSignature('en')}`),
+    {
+      reason: liquidLocaleBranch(es.reason, en.reason),
+      campaign,
+      ...(unsubscribe ? { unsubscribeLabel: 'UNSUBSCRIBELABELSLOT' } : {}),
+    }
+  )
+  const text = (locale: Locale) =>
+    [
+      copy[locale].text,
+      '',
+      emailSignatureText(locale),
+      ...(unsubscribe ? ['', `${UNSUBSCRIBE_LABELS[locale]}: ${LIQUID_UNSUBSCRIBE_URL}`] : []),
+    ].join('\n')
+  return {
+    subject: liquidLocaleBranch(es.subject, en.subject),
+    preheader: liquidLocaleBranch(es.preheader, en.preheader),
+    html: fillSlots(html, {
+      PREHEADERSLOT: liquidLocaleBranch(escapeHtml(es.preheader), escapeHtml(en.preheader)),
+      UNSUBSCRIBELABELSLOT: liquidLocaleBranch(escapeHtml(UNSUBSCRIBE_LABELS.es), escapeHtml(UNSUBSCRIBE_LABELS.en)),
+    }),
+    text: liquidLocaleBranch(text('es'), text('en')),
+  }
+}
+
+/**
+ * A workspace page through `/home?to=`, in the reader's language. `/es/home`
+ * keeps the app in Spanish; `/home` is English (`localePrefix: 'as-needed'`).
+ */
+export function homeLink(
+  locale: Locale,
+  to: 'compose' | 'connections' | 'posts',
+  utm: { campaign: string; content: string }
+): string {
+  return withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/home?to=${to}`, utm)
+}
 
 /**
  * The recipient's first name, or a fallback in their own language.
@@ -136,8 +233,6 @@ export function liquidFirstName(fallback: string): string {
   return `{{ person.properties.displayName | split: ' ' | first | default: '${fallback}' }}`
 }
 
-/** The English default, for the emails that ship in one language only. */
-export const LIQUID_FIRST_NAME = liquidFirstName('there')
 
 /**
  * The Liquid test for an account that was born in an AI client rather than the

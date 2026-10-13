@@ -1,18 +1,18 @@
-import { emailButtonSecondary, emailSignature, emailSignatureText, emailText } from '../../email-layout'
-import { promptSection, promptSectionText } from './blocks'
+import { emailButtonSecondary, emailText } from '../../email-layout'
+import { promptSection, promptSectionText, type Locale } from './blocks'
 import {
-  LIQUID_FIRST_NAME,
   LIQUID_PLATFORM_NAME,
-  UNSUBSCRIBE_LABEL,
-  UNSUBSCRIBE_TEXT,
+  bilingualEmail,
   fillSlots,
-  lifecycleHtml,
+  homeLink,
+  liquidFirstName,
   liquidMediaBranch,
   liquidMediaWord,
-  withUtm,
+  type LocalizedEmail,
 } from './shell'
 import type { LifecycleEmail } from './types'
 
+const CAMPAIGN = 'drafted-never-published'
 /**
  * The platform of the draft that triggered the workflow. `post_created`
  * carries it on every event.
@@ -22,36 +22,83 @@ const branch = (media: string, text: string) => liquidMediaBranch(PLATFORM_SLUG,
 /** Plain slots, filled after escaping so the Liquid's quotes survive. */
 const SLOT = 'PLATFORMNAMESLOT'
 const MEDIA_SLOT = 'MEDIAWORDSLOT'
-const fill = (rendered: string) =>
-  fillSlots(rendered, { [SLOT]: LIQUID_PLATFORM_NAME, [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG) })
+const fill = (locale: Locale) => (rendered: string) =>
+  fillSlots(rendered, { [SLOT]: LIQUID_PLATFORM_NAME, [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG, { locale }) })
 
-const LEAD = 'Your draft has not gone out. Antwork never publishes without you, so tell your AI one of these:'
-const PROMPT_LABEL = 'Paste into your AI'
-const PROMPTS = [
-  'Publish my latest draft now.',
-  'Schedule my latest draft for tomorrow at 9am.',
-  'Make my latest draft shorter and drop the hashtags.',
-]
-const POSTS_URL = withUtm('https://antwork.io/home?to=posts', {
-  campaign: 'drafted-never-published',
-  content: 'open-drafts',
-})
-const CTA = 'Or open it in Antwork'
 /**
  * Instagram, TikTok, YouTube and Pinterest refuse to publish or schedule a
  * draft with no media, and attaching one from the chat breaks in Claude, so
  * "publish my latest draft" was a prompt that could only fail for them.
  * Their way out is the web composer, where uploads work.
  */
-const LEAD_MEDIA = `Your ${SLOT} draft has not gone out yet. ${SLOT} needs a ${MEDIA_SLOT} before a post can publish, so if your draft does not have one, add it in Antwork and publish or schedule it from there.`
-const MEDIA_URL = withUtm('https://antwork.io/home?to=posts', {
-  campaign: 'drafted-never-published',
-  content: 'add-media',
-})
-const CTA_MEDIA = `Add your ${MEDIA_SLOT} and publish`
-const NOTE_MEDIA = 'Nothing goes out until you press publish.'
-const REPLY = 'Something stopping you? Reply and tell me, I read every one.'
-const PREHEADER = 'Your draft is one step away from going out.'
+const COPY = {
+  en: {
+    subject: 'Your draft is ready when you are',
+    preheader: 'Your draft is one step away from going out.',
+    greeting: `Hi ${liquidFirstName('there')},`,
+    lead: 'Your draft has not gone out. Antwork never publishes without you, so tell your AI one of these:',
+    promptLabel: 'Paste into your AI',
+    prompts: [
+      'Publish my latest draft now.',
+      'Schedule my latest draft for tomorrow at 9am.',
+      'Make my latest draft shorter and drop the hashtags.',
+    ],
+    cta: 'Or open it in Antwork',
+    leadMedia: `Your ${SLOT} draft has not gone out yet. ${SLOT} needs a ${MEDIA_SLOT} before a post can publish, so if your draft does not have one, add it in Antwork and publish or schedule it from there.`,
+    ctaMedia: `Add your ${MEDIA_SLOT} and publish`,
+    noteMedia: 'Nothing goes out until you press publish.',
+    reply: 'Something stopping you? Reply and tell me, I read every one.',
+    reason: 'You get this because you have a draft in Antwork that has not been published.',
+  },
+  es: {
+    subject: 'Tu borrador está listo cuando tú lo estés',
+    preheader: 'A tu borrador le falta un paso para publicarse.',
+    greeting: `Hola ${liquidFirstName('amigo')},`,
+    lead: 'Tu borrador aún no se ha publicado. Antwork nunca publica sin ti, así que dile a tu IA una de estas:',
+    promptLabel: 'Pega esto en tu IA',
+    prompts: [
+      'Publica mi último borrador ahora.',
+      'Programa mi último borrador para mañana a las 9:00.',
+      'Haz mi último borrador más corto y quita los hashtags.',
+    ],
+    cta: 'O ábrelo en Antwork',
+    leadMedia: `Tu borrador de ${SLOT} aún no se ha publicado. ${SLOT} necesita ${MEDIA_SLOT} para publicar, así que si a tu borrador le falta, añade tu ${MEDIA_SLOT} en Antwork y publica o programa el post desde ahí.`,
+    ctaMedia: `Añade tu ${MEDIA_SLOT} y publica`,
+    noteMedia: 'No se publica nada hasta que pulses publicar.',
+    reply: '¿Algo te frena? Responde y cuéntamelo, leo todos.',
+    reason: 'Recibes esto porque tienes un borrador en Antwork que no se ha publicado.',
+  },
+}
+
+function render(locale: Locale): LocalizedEmail {
+  const c = COPY[locale]
+  const f = fill(locale)
+  const postsUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'open-drafts' })
+  const mediaUrl = homeLink(locale, 'posts', { campaign: CAMPAIGN, content: 'add-media' })
+  return {
+    subject: c.subject,
+    preheader: c.preheader,
+    reason: c.reason,
+    body: [
+      emailText(c.greeting),
+      branch(
+        [f(emailText(c.leadMedia)), f(emailButtonSecondary(mediaUrl, c.ctaMedia)), emailText(c.noteMedia)].join('\n'),
+        [emailText(c.lead), promptSection(c.promptLabel, c.prompts), emailButtonSecondary(postsUrl, c.cta)].join('\n')
+      ),
+      emailText(c.reply, { last: true }),
+    ].join('\n'),
+    text: [
+      c.greeting,
+      '',
+      branch(
+        [f(c.leadMedia), '', f(`${c.ctaMedia}: ${mediaUrl}`), '', c.noteMedia].join('\n'),
+        [c.lead, '', promptSectionText(c.promptLabel, c.prompts), '', `${c.cta}: ${postsUrl}`].join('\n')
+      ),
+      '',
+      c.reply,
+    ].join('\n'),
+  }
+}
 
 /**
  * Sent when someone drafts a post and does not publish or schedule it within
@@ -70,45 +117,5 @@ export const draftedNeverPublished: LifecycleEmail = {
     actionId: 'email_user',
     libraryTemplateId: '019feb8a-747b-0000-c687-d6d4185c57e0',
   },
-  subject: 'Your draft is ready when you are',
-  preheader: PREHEADER,
-  html: lifecycleHtml(
-    PREHEADER,
-    [
-      emailText(`Hi ${LIQUID_FIRST_NAME},`),
-      branch(
-        [
-          fill(emailText(LEAD_MEDIA)),
-          fill(emailButtonSecondary(MEDIA_URL, CTA_MEDIA)),
-          emailText(NOTE_MEDIA),
-        ].join('\n'),
-        [
-          emailText(LEAD),
-          promptSection(PROMPT_LABEL, PROMPTS),
-          emailButtonSecondary(POSTS_URL, CTA),
-        ].join('\n')
-      ),
-      emailText(REPLY, { last: true }),
-      emailSignature(),
-    ].join('\n'),
-    {
-      reason: 'You get this because you have a draft in Antwork that has not been published.',
-      campaign: 'drafted-never-published',
-      unsubscribeLabel: UNSUBSCRIBE_LABEL,
-    }
-  ),
-  text: [
-    `Hi ${LIQUID_FIRST_NAME},`,
-    '',
-    branch(
-      [fill(LEAD_MEDIA), '', fill(`${CTA_MEDIA}: ${MEDIA_URL}`), '', NOTE_MEDIA].join('\n'),
-      [LEAD, '', promptSectionText(PROMPT_LABEL, PROMPTS), '', `${CTA}: ${POSTS_URL}`].join('\n')
-    ),
-    '',
-    REPLY,
-    '',
-    emailSignatureText(),
-    '',
-    UNSUBSCRIBE_TEXT,
-  ].join('\n'),
+  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }
