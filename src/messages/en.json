@@ -5037,6 +5037,7 @@
     "dialog": {
       "disconnectTitle": "Disconnect Account",
       "disconnectDescription": "Are you sure you want to disconnect {accountName}? This will remove the connection and you'll need to reconnect to use it again.",
+      "disconnectScheduledWarning": "{count, plural, one {# scheduled post is} other {# scheduled posts are}} set to go out on {accountName}. After you disconnect, they will not publish. Reconnecting this same account keeps them; if you connect a different one, open each post and switch it over.",
       "cancel": "Cancel"
     },
     "toasts": {

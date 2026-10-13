@@ -5037,6 +5037,7 @@
     "dialog": {
       "disconnectTitle": "Desconectar Cuenta",
       "disconnectDescription": "¿Estás seguro de que quieres desconectar {accountName}? Esto eliminará la conexión y necesitarás reconectar para usarla nuevamente.",
+      "disconnectScheduledWarning": "{count, plural, one {# publicación programada saldrá} other {# publicaciones programadas saldrán}} en {accountName}. Si la desconectas, no se publicarán. Si vuelves a conectar esta misma cuenta, se mantienen; si conectas otra, abre cada publicación y cámbiala a la nueva.",
       "cancel": "Cancelar"
     },
     "toasts": {

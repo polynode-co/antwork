@@ -14,7 +14,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
 import { useSubscription } from '@/hooks/use-subscription';
 import { useOwnerAccountCount } from '@/hooks/use-owner-account-count';
@@ -585,9 +585,33 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   }, [currentWorkspace?.id, user?.uid, loadSocialAccounts]);
 
+  // How many scheduled posts would be stranded by the disconnect. They stay
+  // bound to this account and fail at their slot, and a reconnect of a
+  // DIFFERENT account does not rescue them (2026-10-13: two scheduled posts
+  // lost that way after an X "use a different account" reconnect). MCP's
+  // `disconnect_social_account` already tells the model this; the dialog
+  // never said it.
+  const [strandedScheduled, setStrandedScheduled] = useState<number | null>(null);
+
   const handleDisconnectAccount = (accountId: string, accountName: string, platform: string) => {
     setPendingDisconnect({ accountId, accountName, platform });
+    setStrandedScheduled(null);
     setDisconnectDialogOpen(true);
+    if (!currentWorkspace?.id) return;
+    getCountFromServer(
+      query(
+        collection(db, 'posts'),
+        where('workspaceId', '==', currentWorkspace.id),
+        where('accountId', '==', accountId),
+        where('status', '==', 'scheduled')
+      )
+    )
+      .then((snap) => setStrandedScheduled(snap.data().count))
+      .catch((error) => {
+        // error-reporting: log-only — the warning is a courtesy; the dialog
+        // still disconnects correctly without it.
+        console.warn('Could not count scheduled posts for the disconnect warning:', error);
+      });
   };
 
   const confirmDisconnect = async () => {
@@ -1107,6 +1131,14 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             <AlertDialogDescription>
               {tDialog('disconnectDescription', { accountName: pendingDisconnect?.accountName || '' })}
             </AlertDialogDescription>
+            {strandedScheduled !== null && strandedScheduled > 0 && (
+              <p className="font-sans text-[13px] leading-snug text-ink" role="note">
+                {tDialog('disconnectScheduledWarning', {
+                  count: strandedScheduled,
+                  accountName: pendingDisconnect?.accountName || '',
+                })}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>

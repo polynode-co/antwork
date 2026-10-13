@@ -3,7 +3,7 @@ import {
   assertSucceeds,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getCountFromServer } from 'firebase/firestore';
 import { createTestEnv, asUser, asAnon, asUnverifiedUser, seed } from './setup';
 
 /**
@@ -566,5 +566,21 @@ describe('default deny', () => {
 
   it('denies an entirely unknown collection', async () => {
     await assertFails(getDoc(doc(asUser(env, OWNER), 'not_a_collection/x')));
+  });
+
+  describe('disconnect dialog', () => {
+    // The Connections dialog counts the scheduled posts a disconnect strands.
+    it('lets a member count scheduled posts for an account in their workspace', async () => {
+      await assertSucceeds(
+        getCountFromServer(
+          query(
+            collection(asUser(env, OWNER), 'posts'),
+            where('workspaceId', '==', WS),
+            where('accountId', '==', 'acc_x'),
+            where('status', '==', 'scheduled')
+          )
+        )
+      );
+    });
   });
 });
