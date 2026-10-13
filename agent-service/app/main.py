@@ -20,6 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
 from app.analytics import errors, events, mcp_results
+from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.logging_config import configure_logging
 from app.mcp.auth import verify_oauth_token
@@ -631,6 +632,11 @@ class MCPRoutingMiddleware:
                             # — it varies per subsystem and must never be the
                             # thing a per-client breakdown groups on.
                             "mcp_client_info_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
+                            # The app, not the connection: Claude Code users who
+                            # added the connector on claude.ai register as
+                            # "Claude", so only this tells them apart. See
+                            # `app/analytics/client_surface.py`.
+                            "client_surface": client_surface(_CLIENT_NAME_CACHE.get(client_id)),
                         },
                     )
             set_client_name(_handshake_client_name(client_id))
@@ -772,6 +778,7 @@ class MCPRoutingMiddleware:
                         response_content_type,
                         b"".join(response_chunks),
                     )
+                    handshake_name = _handshake_client_name(client_id)
                     await analytics.capture_async(
                         distinct_id=token_data["userId"],
                         event=events.MCP_TOOL_INVOKED,
@@ -779,6 +786,11 @@ class MCPRoutingMiddleware:
                             "tool_name": tool_name,
                             "client_id": client_id,
                             "client_name": _canonical_client_name(client_id),
+                            # Handshake name and the app it maps to. Without
+                            # these a tool call from Claude Code is "Claude",
+                            # indistinguishable from claude.ai.
+                            "mcp_client_info_name": handshake_name or "Unknown",
+                            "client_surface": client_surface(handshake_name),
                             "status": "ok" if outcome.ok else "error",
                             "error_kind": outcome.kind,
                             "error_code": outcome.code,
@@ -802,6 +814,7 @@ class MCPRoutingMiddleware:
                         set_properties={
                             "mcp_last_tool_at": datetime.now(timezone.utc).isoformat(),
                             "mcp_last_tool_name": tool_name,
+                            "mcp_last_client_surface": client_surface(handshake_name),
                         },
                     )
                     # `tool_reported` and `tool` are both excluded on purpose.
