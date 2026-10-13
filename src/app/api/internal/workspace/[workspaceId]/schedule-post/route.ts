@@ -32,13 +32,39 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
 
+    // Both date refusals carry a machine code, like `schedule_too_far` below.
+    // As prose they reached the agent as a bare RuntimeError: `schedule_campaign`
+    // filed a $exception per post and told the model only "Failed to schedule.",
+    // so it retried six times and then published the posts immediately instead
+    // (prd, 2026-10-13: five posts, one past timestamp). `serverTime` is there so
+    // the model can see how far off its clock or timezone was.
     const scheduleDate = new Date(scheduledFor);
     if (isNaN(scheduleDate.getTime())) {
-      return NextResponse.json({ error: 'Invalid scheduledFor date' }, { status: 400 });
+      // error-reporting: log-only — a malformed date from the caller, refused as a product outcome
+      return NextResponse.json(
+        {
+          error: 'invalid_scheduled_for',
+          message: `"${String(scheduledFor).slice(0, 64)}" is not a valid ISO 8601 date and time. The draft is saved and was not scheduled.`,
+          postId,
+        },
+        { status: 400 }
+      );
     }
 
-    if (scheduleDate <= new Date()) {
-      return NextResponse.json({ error: 'scheduledFor must be in the future' }, { status: 400 });
+    const now = new Date();
+    if (scheduleDate <= now) {
+      // error-reporting: log-only — a time that has already passed, refused as a product outcome
+      return NextResponse.json(
+        {
+          error: 'schedule_in_past',
+          message:
+            `${scheduleDate.toISOString()} has already passed (server time ${now.toISOString()}). ` +
+            'The draft is saved and was not scheduled. Pick a later time, or publish it now if that is what the user wants.',
+          serverTime: now.toISOString(),
+          postId,
+        },
+        { status: 400 }
+      );
     }
 
     // Cloud Tasks refuses a scheduleTime more than 720h out. Unchecked, that

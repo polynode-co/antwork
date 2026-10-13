@@ -273,7 +273,13 @@ class TestFailureClass:
     """`ok=False` covers both "the product refused" and "the product broke"."""
 
     def test_machine_refusals_are_expected(self):
-        for code in ("over_character_limit", "account_needs_reconnect", "schedule_too_far"):
+        for code in (
+            "over_character_limit",
+            "account_needs_reconnect",
+            "schedule_too_far",
+            "schedule_in_past",
+            "invalid_scheduled_for",
+        ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": code})
             )

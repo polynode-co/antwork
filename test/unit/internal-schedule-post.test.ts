@@ -83,6 +83,27 @@ describe('POST /api/internal/workspace/[workspaceId]/schedule-post', () => {
     expect(stored.status).toBe('draft')
   })
 
+  it('refuses a time that has passed with a code the agent can act on', async () => {
+    const res = await schedule(new Date(Date.now() - 60_000))
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body.error).toBe('schedule_in_past')
+    expect(body.serverTime).toEqual(expect.any(String))
+    expect(commitPost).not.toHaveBeenCalled()
+    expect(stored.status).toBe('draft')
+  })
+
+  it('refuses a malformed date with a code', async () => {
+    const res = await POST(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({ postId: 'post-1', scheduledFor: 'not a date' }) } as any,
+      { params: Promise.resolve({ workspaceId: 'ws-1' }) }
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('invalid_scheduled_for')
+    expect(commitPost).not.toHaveBeenCalled()
+  })
+
   it('schedules a date inside the horizon', async () => {
     const res = await schedule(new Date(Date.now() + 29 * DAY))
     expect(res.status).toBe(200)

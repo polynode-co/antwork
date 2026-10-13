@@ -85,6 +85,11 @@ _EXPECTED_CODES = frozenset(
         # horizon, refused by the Next.js schedule route before anything is
         # written (#1436). The user picks an earlier date; nothing of ours to fix.
         "schedule_too_far",
+        # The same route refusing a time that has already passed, or a date it
+        # cannot parse. Prose until 2026-10-13, when one past timestamp on a
+        # five-post `schedule_campaign` filed five $exceptions.
+        "schedule_in_past",
+        "invalid_scheduled_for",
         # `request_upload_url` on a host that renders panels: no shell to PUT
         # with, so the model is sent to the card's Add media instead.
         "signed_upload_unavailable_on_this_host",
