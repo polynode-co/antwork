@@ -34,7 +34,7 @@ Step-by-step guides for the most asked-for pairs:
 - [Post to Instagram from Claude](https://antwork.io/automate/claude/instagram): Connect an Instagram account to Claude and publish from the chat
 - [Post to a Facebook Page from Claude](https://antwork.io/automate/claude/facebook): Publish and schedule Facebook Page posts from Claude, via Facebook login, no API key
 - [Post to TikTok from Claude](https://antwork.io/automate/claude/tiktok): Publish TikTok videos from Claude, with the audience you choose, public included
-- [Post to YouTube from Claude](https://antwork.io/automate/claude/youtube): A hosted YouTube connector for Claude: Google sign-in, no Google Cloud project, public uploads stay public
+- [Post to YouTube from Claude](https://antwork.io/automate/claude/youtube): A hosted YouTube connector for Claude: Google sign-in, no Google Cloud project, public, unlisted or private per video
 - [Post to X (Twitter) from Claude](https://antwork.io/automate/claude/x): Draft, schedule and publish X posts from Claude, counted the way X counts
 - [Post to LinkedIn from ChatGPT](https://antwork.io/automate/chatgpt/linkedin): What ChatGPT's own LinkedIn app does and doesn't do, and how to publish instead
 - [Connect ChatGPT to Instagram](https://antwork.io/automate/chatgpt/instagram): Draft and publish Instagram posts from ChatGPT

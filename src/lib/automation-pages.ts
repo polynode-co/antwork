@@ -239,9 +239,10 @@ export function isAutomationPair(client: string, platform: string): boolean {
  *   "Is there a YouTube MCP server that can upload videos from Claude?",
  *   ChatGPT cites only self-hosted GitHub projects and says you need your own
  *   Google Cloud project, YouTube Data API and OAuth client. Angle: Antwork is
- *   hosted, YouTube connects with Google's own sign-in, and because Antwork's
- *   Google project passed YouTube's API compliance audit, public uploads stay
- *   public.
+ *   hosted and YouTube connects with Google's own sign-in. (An older angle
+ *   also said unaudited projects' uploads are forced private; Google's
+ *   videos.insert page now says "Videos uploaded from unverified API projects are not restricted
+ *   to private viewing mode", so that claim was removed.)
  * - claude-desktop x x — `twitter mcp` 170/mo average (320 in July). `claude
  *   twitter` 590/mo and `claude x` 880/mo look bigger but are mostly people
  *   looking for Claude's (Anthropic's) own X account, so they are not counted
@@ -1689,8 +1690,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'YouTube takes files far larger than Antwork does. Antwork caps a video at 1 GB because the upload has to finish inside one request on our servers; that covers a half-hour 1080p export with room to spare.',
         },
         {
-          title: 'Public means public',
-          body: 'YouTube forces every upload from an unaudited API project to private. Antwork\'s project passed YouTube\'s API compliance audit, so a video you publish as public is public, and you can still pick unlisted or private per video.',
+          title: 'You pick who sees it',
+          body: 'Each video goes up as public, unlisted or private, whichever you choose, and a scheduled video stays private until its time comes. Antwork checks the visibility YouTube actually stored and logs it if it differs from what you asked for.',
         },
       ],
       keyFacts: [
@@ -1745,8 +1746,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
           body: 'YouTube acepta archivos mucho más grandes que Antwork. Antwork limita cada vídeo a 1 GB porque la subida tiene que terminar dentro de una sola petición en nuestros servidores; eso da para media hora en 1080p con margen.',
         },
         {
-          title: 'Público significa público',
-          body: 'YouTube deja en privado todo lo que sube un proyecto de API sin auditar. El proyecto de Antwork pasó la auditoría de cumplimiento de la API de YouTube, así que un vídeo que publicas como público es público, y puedes elegir oculto o privado en cada vídeo.',
+          title: 'Tú eliges quién lo ve',
+          body: 'Cada vídeo se sube como público, oculto o privado, el que elijas, y un vídeo programado queda privado hasta su hora. Antwork comprueba la visibilidad que YouTube guardó de verdad y lo registra si no coincide con la que pediste.',
         },
       ],
       keyFacts: [
@@ -2263,16 +2264,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       title: 'YouTube MCP for Claude: Upload Videos to YouTube From Claude | Antwork',
       description:
-        'Yes, Claude can upload to YouTube. Antwork is a hosted YouTube connector for Claude: sign in with Google once, no Google Cloud project or API key, and public uploads stay public.',
+        'Yes, Claude can upload to YouTube. Antwork is a hosted YouTube connector for Claude: sign in with Google once, no Google Cloud project or API key, and you choose public, unlisted or private for each video.',
       h1: ['Post to YouTube from', 'Claude', ''],
       subhead:
         'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
       answer:
-        'Yes. Claude can upload videos to YouTube through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your YouTube channel once on Google\'s own sign-in screen, and from then on Claude writes the title and description, then publishes or schedules your video from inside the conversation, as public, unlisted or private. There is no Google Cloud project to create, no YouTube Data API to enable and no OAuth client to configure, because Antwork runs the server. Antwork\'s Google project has passed YouTube\'s API compliance audit, which matters here: YouTube locks uploads from unaudited projects to private, so a video you publish as public through Antwork is actually public.',
+        'Yes. Claude can upload videos to YouTube through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your YouTube channel once on Google\'s own sign-in screen, and from then on Claude writes the title and description, then publishes or schedules your video from inside the conversation, as public, unlisted or private. There is no Google Cloud project to create, no YouTube Data API to enable and no OAuth client to configure, because Antwork runs the server.',
       boundary:
         'Antwork uploads and schedules videos to your own YouTube channel and reads the views and likes on them. It does not make or edit the video, set custom thumbnails, manage playlists, reply to comments, or browse and scrape other channels.',
       native:
-        'Claude does not upload to YouTube on its own. The YouTube MCP servers on GitHub are self-hosted: you run the server, create a Google Cloud project, enable the YouTube Data API and set up your own OAuth client, and YouTube keeps an unaudited project\'s uploads private. Antwork is hosted instead: you add it from Claude\'s connector settings, sign in with Google, and its tools appear like any other.',
+        'Claude does not upload to YouTube on its own. The YouTube MCP servers on GitHub are self-hosted: you run the server, create a Google Cloud project, enable the YouTube Data API and set up your own OAuth client. Antwork is hosted instead: you add it from Claude\'s connector settings, sign in with Google, and its tools appear like any other.',
       faq: [
         {
           question: 'Can Claude upload videos to YouTube?',
@@ -2282,12 +2283,12 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Do I need my own Google Cloud project or YouTube API key?',
           answer:
-            'No. Self-hosted YouTube MCP servers need both, plus an OAuth client you configure. Antwork already runs an audited Google project, so you only sign in with the Google account that owns your channel and approve the upload permission.',
+            'No. Self-hosted YouTube MCP servers need both, plus an OAuth client you configure. Antwork already runs its own Google project, so you only sign in with the Google account that owns your channel and approve the upload permission.',
         },
         {
           question: 'Will my YouTube uploads be public?',
           answer:
-            'Yes, when you choose public. Antwork has passed YouTube\'s API compliance audit, so YouTube honours the visibility you pick. You can also upload as unlisted or private, per video.',
+            'Yes, when you choose public. You pick public, unlisted or private for each video, and a scheduled video stays private until its publish time. Google\'s API documentation says uploads from unverified API projects are no longer restricted to private.',
         },
         {
           question: 'Can Claude post YouTube Shorts?',
@@ -2305,16 +2306,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'MCP de YouTube para Claude: sube vídeos a YouTube desde Claude | Antwork',
       description:
-        'Sí, Claude puede subir vídeos a YouTube. Antwork es un conector de YouTube alojado para Claude: inicias sesión con Google una vez, sin proyecto de Google Cloud ni clave de API, y lo público sale público.',
+        'Sí, Claude puede subir vídeos a YouTube. Antwork es un conector de YouTube alojado para Claude: inicias sesión con Google una vez, sin proyecto de Google Cloud ni clave de API, y eliges público, oculto o privado en cada vídeo.',
       h1: ['Publica en YouTube desde', 'Claude', ''],
       subhead:
         'Claude escribe el título y la descripción de tu vídeo, tú eliges si es público, oculto o privado, y se sube a tu canal ahora o programado cuando lo apruebas.',
       answer:
-        'Sí. Claude puede subir vídeos a YouTube a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu canal de YouTube una vez en la propia pantalla de inicio de sesión de Google, y a partir de ahí Claude escribe el título y la descripción y publica o programa tu vídeo desde la conversación, como público, oculto o privado. No hay que crear un proyecto de Google Cloud, ni activar la API de datos de YouTube, ni configurar un cliente OAuth, porque el servidor lo pone Antwork. El proyecto de Google de Antwork ha pasado la auditoría de cumplimiento de la API de YouTube, y eso importa: YouTube deja en privado lo que suben los proyectos sin auditar, así que un vídeo que publicas como público a través de Antwork es público de verdad.',
+        'Sí. Claude puede subir vídeos a YouTube a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu canal de YouTube una vez en la propia pantalla de inicio de sesión de Google, y a partir de ahí Claude escribe el título y la descripción y publica o programa tu vídeo desde la conversación, como público, oculto o privado. No hay que crear un proyecto de Google Cloud, ni activar la API de datos de YouTube, ni configurar un cliente OAuth, porque el servidor lo pone Antwork.',
       boundary:
         'Antwork sube y programa vídeos en tu propio canal de YouTube y lee sus visualizaciones y me gusta. No crea ni edita el vídeo, no pone miniaturas personalizadas, no gestiona listas de reproducción, no responde comentarios y no navega ni extrae datos de otros canales.',
       native:
-        'Claude no sube vídeos a YouTube por sí solo. Los servidores MCP de YouTube que hay en GitHub son para alojar tú: ejecutas el servidor, creas un proyecto de Google Cloud, activas la API de datos de YouTube y configuras tu propio cliente OAuth, y YouTube deja en privado lo que sube un proyecto sin auditar. Antwork, en cambio, está alojado: lo añades desde los ajustes de conectores de Claude, inicias sesión con Google y sus herramientas aparecen como las demás.',
+        'Claude no sube vídeos a YouTube por sí solo. Los servidores MCP de YouTube que hay en GitHub son para alojar tú: ejecutas el servidor, creas un proyecto de Google Cloud, activas la API de datos de YouTube y configuras tu propio cliente OAuth. Antwork, en cambio, está alojado: lo añades desde los ajustes de conectores de Claude, inicias sesión con Google y sus herramientas aparecen como las demás.',
       faq: [
         {
           question: '¿Puede Claude subir vídeos a YouTube?',
@@ -2324,12 +2325,12 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Necesito mi propio proyecto de Google Cloud o una clave de la API de YouTube?',
           answer:
-            'No. Los servidores MCP de YouTube autoalojados necesitan las dos cosas, además de un cliente OAuth que configuras tú. Antwork ya tiene un proyecto de Google auditado, así que solo inicias sesión con la cuenta de Google de tu canal y apruebas el permiso de subida.',
+            'No. Los servidores MCP de YouTube autoalojados necesitan las dos cosas, además de un cliente OAuth que configuras tú. Antwork ya tiene su propio proyecto de Google, así que solo inicias sesión con la cuenta de Google de tu canal y apruebas el permiso de subida.',
         },
         {
           question: '¿Serán públicos mis vídeos de YouTube?',
           answer:
-            'Sí, si eliges público. Antwork ha pasado la auditoría de cumplimiento de la API de YouTube, así que YouTube respeta la visibilidad que eliges. También puedes subirlos como ocultos o privados, vídeo a vídeo.',
+            'Sí, si eliges público. Eliges público, oculto o privado en cada vídeo, y un vídeo programado queda privado hasta su hora de publicación. La documentación de la API de Google dice que lo que suben los proyectos de API sin verificar ya no queda restringido a privado.',
         },
         {
           question: '¿Puede Claude publicar YouTube Shorts?',

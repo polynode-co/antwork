@@ -152,10 +152,10 @@ describe('the publisher stops assuming every video is a Short', () => {
     expect(publisher).toContain('rejectionReason')
   })
 
-  it('notices a privacy downgrade, which is what an unaudited project does', () => {
+  it('notices a privacy downgrade, whatever caused it', () => {
     expect(publisher).toContain('returnedStatus.privacyStatus')
     // A warning, not a throw: the video exists and the post did publish.
-    const block = publisher.slice(publisher.indexOf('// The audit safety net'))
+    const block = publisher.slice(publisher.indexOf('// The visibility safety net'))
     expect(block).toContain('console.warn')
   })
 })

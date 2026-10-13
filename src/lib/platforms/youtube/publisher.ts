@@ -398,10 +398,12 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     );
   }
 
-  // The audit safety net. An API project that has not passed YouTube's
-  // compliance audit has every upload forced to private no matter what
-  // `privacyStatus` asked for, and nothing in the response says so except this
-  // field disagreeing with the request. Logged rather than thrown: the video
+  // The visibility safety net. YouTube can store an upload as private even
+  // when `privacyStatus` asked for public or unlisted, and nothing in the
+  // response says so except this field disagreeing with the request. This was
+  // written for unaudited API projects, whose uploads used to be forced
+  // private; Google's videos.insert page (updated 2026-10-08) says they no
+  // longer are, but any other downgrade still shows up here. Logged rather than thrown: the video
   // exists and the post did publish, so failing it would be wrong — but a
   // silent downgrade to private is exactly the kind of thing nobody notices
   // until they wonder why a launch got no views.
@@ -412,7 +414,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   ) {
     console.warn(
       `YouTube stored this video as private although '${effectivePrivacy}' was requested. ` +
-        `This is what an unaudited API project does to every upload.`,
+        `Check the channel's status and the project's API compliance.`,
       { videoId, accountId: account.id }
     );
   }
