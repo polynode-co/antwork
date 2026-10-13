@@ -168,9 +168,9 @@ describe('the signature', () => {
     expect(welcomeEs.html).not.toContain('Founder, Antwork')
   })
 
-  it('ends the plain-text part with the same sign-off', () => {
-    expect(welcomeEn.text.trimEnd().endsWith('Iker González\nFounder, Antwork\nantwork.io')).toBe(true)
-    expect(welcomeEs.text.trimEnd().endsWith('Iker González\nFundador, Antwork\nantwork.io')).toBe(true)
+  it('ends the plain-text part with the same sign-off, then only the unsubscribe line', () => {
+    expect(welcomeEn.text.trimEnd().endsWith('Iker González\nFounder, Antwork\nantwork.io\n\nUnsubscribe: {{ unsubscribe_url }}')).toBe(true)
+    expect(welcomeEs.text.trimEnd().endsWith('Iker González\nFundador, Antwork\nantwork.io\n\nDarse de baja: {{ unsubscribe_url }}')).toBe(true)
   })
 })
 

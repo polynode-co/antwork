@@ -67,6 +67,59 @@ export function liquidPlatformName(expression: string, fallback?: string): strin
 }
 
 /**
+ * Instagram, TikTok, YouTube and Pinterest cannot publish text alone, so an
+ * email that asks the AI to "publish my draft" dead-ends for them: publish and
+ * schedule refuse a media-platform draft with no media, and attaching an image
+ * from the chat is the step that breaks in Claude. The web composer's upload
+ * works, so those emails send the picture through Antwork instead.
+ *
+ * Takes the Liquid expression holding the platform slug, because it lives on
+ * the person (`last_connected_platform`) for one email and on the trigger
+ * event (`event.properties.platform`) for others.
+ */
+const MEDIA_FIRST_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'pinterest'] as const
+
+/** The Liquid condition (no tags) for a platform that needs a photo or video. */
+export function liquidIsMediaFirst(expression: string): string {
+  return MEDIA_FIRST_PLATFORMS.map((p) => `${expression} == '${p}'`).join(' or ')
+}
+
+/** `{% if media-first %}media{% else %}text{% endif %}`, decided per send. */
+export function liquidMediaBranch(expression: string, media: string, text: string): string {
+  return `{% if ${liquidIsMediaFirst(expression)} %}${media}{% else %}${text}{% endif %}`
+}
+
+/**
+ * "video" for TikTok and YouTube, which take video only (TikTok photo posts
+ * are not live), otherwise "photo or video". Offering TikTok "a photo" would
+ * send someone to upload the wrong thing.
+ */
+export function liquidMediaWord(expression: string, { plural = false } = {}): string {
+  const [video, either] = plural ? ['videos', 'photos or videos'] : ['video', 'photo or video']
+  return `{% if ${expression} == 'tiktok' or ${expression} == 'youtube' %}${video}{% else %}${either}{% endif %}`
+}
+
+/**
+ * Put Liquid into rendered markup after the fact.
+ *
+ * `promptSection` and `emailText` callers escape their copy, which would turn
+ * the quotes inside a `{% %}` tag into entities PostHog cannot parse. So the
+ * copy carries a plain placeholder, and the Liquid replaces it once escaping is
+ * done.
+ */
+export function fillSlots(rendered: string, slots: Record<string, string>): string {
+  return Object.entries(slots).reduce((out, [slot, liquid]) => out.split(slot).join(liquid), rendered)
+}
+
+/**
+ * The footer link label on the nudges. Everything except the
+ * connection-expiry notice carries it: that one is a service message about an
+ * account they rely on, the rest are activation marketing.
+ */
+export const UNSUBSCRIBE_LABEL = 'Unsubscribe'
+export const UNSUBSCRIBE_TEXT = `${UNSUBSCRIBE_LABEL}: ${LIQUID_UNSUBSCRIBE_URL}`
+
+/**
  * The recipient's first name, or a fallback in their own language.
  *
  * Reads `displayName`, which is what the browser `identify` in

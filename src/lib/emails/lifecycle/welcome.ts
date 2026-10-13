@@ -15,7 +15,7 @@
  */
 import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { CLIENT_ROWS, PLATFORM_ROWS, linkSection, linkSectionText } from './blocks'
-import { LIQUID_IS_MCP, liquidFirstName, lifecycleHtml } from './shell'
+import { LIQUID_IS_MCP, LIQUID_UNSUBSCRIBE_URL, UNSUBSCRIBE_LABEL, liquidFirstName, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
 interface WelcomeCopy {
@@ -32,6 +32,7 @@ interface WelcomeCopy {
   reply: string
   /** Footer: why this reader got it. */
   reason: string
+  unsubscribe: string
 }
 
 const COPY: Record<'en' | 'es', WelcomeCopy> = {
@@ -46,6 +47,7 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
     outro: 'Then ask your AI to write and publish a post.',
     reply: 'Questions? Just reply, I read every one.',
     reason: 'You get this because you signed up for Antwork.',
+    unsubscribe: UNSUBSCRIBE_LABEL,
   },
   es: {
     subject: 'bienvenido a antwork',
@@ -58,6 +60,7 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
     outro: 'Después pide a tu IA que escriba y publique un post.',
     reply: '¿Dudas? Responde a este email, leo todos.',
     reason: 'Recibes esto porque te registraste en Antwork.',
+    unsubscribe: 'Darse de baja',
   },
 }
 
@@ -112,9 +115,15 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
     copy.reply,
     '',
     emailSignatureText(locale),
+    '',
+    `${copy.unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')
 
-  return { html: lifecycleHtml(copy.preheader, html, { reason: copy.reason, campaign: CAMPAIGN }), text }
+  return { html: lifecycleHtml(copy.preheader, html, {
+      reason: copy.reason,
+      campaign: CAMPAIGN,
+      unsubscribeLabel: copy.unsubscribe,
+    }), text }
 }
 
 export const welcomeEn: LifecycleEmail = {

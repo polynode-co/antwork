@@ -1,6 +1,6 @@
 import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { PLATFORM_ROWS, linkSection, linkSectionText, promptSection, promptSectionText } from './blocks'
-import { LIQUID_FIRST_NAME, lifecycleHtml } from './shell'
+import { LIQUID_FIRST_NAME, UNSUBSCRIBE_LABEL, UNSUBSCRIBE_TEXT, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'connected-ai-no-account'
@@ -64,7 +64,11 @@ export const connectedAiNoAccount: LifecycleEmail = {
       emailText(REPLY, { last: true }),
       emailSignature(),
     ].join('\n'),
-    { reason: 'You get this because you connected an AI to Antwork but no social account.', campaign: 'connected-ai-no-account' }
+    {
+      reason: 'You get this because you connected an AI to Antwork but no social account.',
+      campaign: 'connected-ai-no-account',
+      unsubscribeLabel: UNSUBSCRIBE_LABEL,
+    }
   ),
   text: [
     `Hi ${LIQUID_FIRST_NAME},`,
@@ -78,5 +82,7 @@ export const connectedAiNoAccount: LifecycleEmail = {
     REPLY,
     '',
     emailSignatureText(),
+    '',
+    UNSUBSCRIBE_TEXT,
   ].join('\n'),
 }
