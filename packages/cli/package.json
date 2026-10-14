@@ -37,11 +37,11 @@
   "homepage": "https://antwork.io",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/polynode-co/antwork.git",
+    "url": "git+https://github.com/a private repository.git",
     "directory": "packages/cli"
   },
   "bugs": {
-    "url": "https://github.com/polynode-co/antwork/issues"
+    "url": "https://github.com/a private repository/issues"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

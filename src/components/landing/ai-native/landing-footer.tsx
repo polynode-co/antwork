@@ -176,7 +176,7 @@ export function LandingFooter({
         { label: t('links.troubleshooting'), href: '/docs/mcp/troubleshooting' },
         {
           label: t('links.github'),
-          href: 'https://github.com/iker-gonzalez/antwork-skills',
+          href: 'https://github.com/polynode-co/antwork-skills',
           external: true,
         },
       ],
