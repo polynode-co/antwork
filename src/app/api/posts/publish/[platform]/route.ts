@@ -3,7 +3,7 @@ import { normalizeAccountAllowance } from '@/lib/billing/account-allowance';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
-import { DAILY_POST_CAP, countRecentPublishes } from '@/lib/posts/daily-cap';
+import { capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
@@ -139,8 +139,9 @@ type PublishFailureReason =
   // and a refused caption as the same thing.
   | 'token_invalid'
   // The account hit Antwork's own rolling-24h cap for this platform
-  // (`DAILY_POST_CAP`, X only). Ours, not the platform's: it protects the
-  // app-wide API quota every user shares. Added 2026-10-13.
+  // (`DAILY_POST_CAPS`, by platform and plan). Ours, not the platform's: it
+  // protects shared API quota and the app's standing with X and Meta. Added
+  // 2026-10-13 for X, every platform since 2026-10-14.
   | 'daily_cap'
   | 'platform_rejected'
   | 'transient'
@@ -177,7 +178,10 @@ async function capturePublishFailure(
   // `event` is the discriminator the metric filters on — keep it in step.
   log.warn('publish completed', {
     event: 'publish_completed',
-    outcome: 'failed',
+    // `capped` is a refusal we chose, not a publish that broke, so it stays
+    // out of the publish-failure metric and its alert. One account hitting its cap again and
+    // again would page as an X outage. The YouTube reserve's
+    outcome: reason === 'daily_cap' ? 'capped' : 'failed',
     platform,
     reason,
     postId,
@@ -552,14 +556,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
     // Per-account daily cap. After the account checks, so a dead connection
     // still says "reconnect" rather than "too many posts".
-    const dailyCap = DAILY_POST_CAP[platform];
-    if (dailyCap !== undefined) {
-      const recent = await countRecentPublishes(accountId);
-      if (recent !== null && recent >= dailyCap) {
+    const recent = await countRecentPublishes(accountId);
+    if (recent !== null) {
+      const ownerSnap = post.ownerId
+        ? await adminDb.collection('users').doc(post.ownerId).get()
+        : null;
+      const tier = capTierFromUser(ownerSnap?.data());
+      const dailyCap = dailyCapFor(platform, tier);
+      if (recent >= dailyCap) {
+        const paidCap = dailyCapFor(platform, 'paid');
         const platformError: PlatformError = {
           status: 'failed',
           errorMessage: `This ${platform} account already published ${dailyCap} posts in the last 24 hours, which is the most Antwork sends to one account in a day.`,
-          actionableAdvice: 'Schedule this post for later, at least a few hours after your most recent one.',
+          actionableAdvice:
+            tier === 'free' && paidCap > dailyCap
+              ? `Schedule this post for later, a few hours after your most recent one. Accounts on a paid plan can publish up to ${paidCap} a day.`
+              : 'Schedule this post for later, a few hours after your most recent one.',
         };
         // Permanent for this task: retrying in seconds would hit the same
         // count. The user reschedules it, which makes a new task.
@@ -572,12 +584,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         await capturePublishFailure(post, platform, postId, 'daily_cap', {
           retryable: false,
           daily_cap: dailyCap,
+          cap_tier: tier,
           recent_publishes: recent,
         });
+        // 200, not 429: the task did its job, which was to decide. Any non-2xx
+        // counts as a failed Cloud Tasks attempt and fires the task-failure
+        // alert, which one capped account would do all night.
         return NextResponse.json({
           message: platformError.errorMessage, postId, platform,
           status: 'failed', error: platformError,
-        }, { status: 429 });
+        }, { status: 200 });
       }
     }
 

@@ -16,7 +16,7 @@ jest.mock('@/lib/firebase-admin', () => ({
   adminDb: { collection: jest.fn(() => query) },
 }))
 
-import { DAILY_POST_CAP, countRecentPublishes } from '@/lib/posts/daily-cap'
+import { DAILY_POST_CAPS, capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap'
 
 const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
 const PUBLISH = read('src/app/api/posts/publish/[platform]/route.ts')
@@ -29,9 +29,38 @@ beforeEach(() => {
   where.mockReturnValue(query)
 })
 
-describe('DAILY_POST_CAP', () => {
-  it('caps X and nothing else', () => {
-    expect(DAILY_POST_CAP).toEqual({ x: 15 })
+describe('DAILY_POST_CAPS', () => {
+  const PLATFORMS = ['x', 'threads', 'instagram', 'linkedin', 'facebook', 'tiktok', 'pinterest', 'youtube'] as const
+
+  it('caps every platform on both tiers', () => {
+    for (const tier of ['free', 'paid'] as const) {
+      expect(Object.keys(DAILY_POST_CAPS[tier]).sort()).toEqual([...PLATFORMS].sort())
+    }
+  })
+
+  it('never gives a paying account less than a free one', () => {
+    for (const p of PLATFORMS) expect(dailyCapFor(p, 'paid')).toBeGreaterThanOrEqual(dailyCapFor(p, 'free'))
+  })
+
+  it('keeps X tight on free, where the shared API quota is', () => {
+    expect(dailyCapFor('x', 'free')).toBe(15)
+  })
+
+  it('leaves free Instagram room for 50 posts a day', () => {
+    expect(dailyCapFor('instagram', 'free')).toBeGreaterThanOrEqual(50)
+  })
+})
+
+describe('capTierFromUser', () => {
+  it('is paid with an account subscription', () => {
+    expect(capTierFromUser({ accountSubscriptionId: 'sub_1' })).toBe('paid')
+  })
+  it('is paid when comped (unlimited allowance)', () => {
+    expect(capTierFromUser({ accountAllowance: null })).toBe('paid')
+  })
+  it('is free otherwise, and when the document is missing', () => {
+    expect(capTierFromUser({ plan: 'free', subscriptionStatus: 'active' })).toBe('free')
+    expect(capTierFromUser(undefined)).toBe('free')
   })
 })
 
@@ -66,7 +95,7 @@ describe('countRecentPublishes', () => {
 })
 
 describe('the publish route', () => {
-  const capAt = PUBLISH.indexOf('const dailyCap = DAILY_POST_CAP[platform];')
+  const capAt = PUBLISH.indexOf('const recent = await countRecentPublishes(accountId);')
 
   it('checks the cap after the account checks and before publishing', () => {
     expect(capAt).toBeGreaterThan(PUBLISH.indexOf('if (!accountUsable) {'))
@@ -74,14 +103,24 @@ describe('the publish route', () => {
   })
 
   it('treats an unreadable count as under the cap', () => {
-    expect(PUBLISH.slice(capAt, capAt + 400)).toMatch(/recent !== null && recent >= dailyCap/)
+    expect(PUBLISH.slice(capAt, capAt + 200)).toMatch(/if \(recent !== null\) \{/)
   })
 
   it('fails the post as daily_cap, not retryable, and says to schedule later', () => {
-    const branch = PUBLISH.slice(capAt, capAt + 2000)
+    const branch = PUBLISH.slice(capAt, capAt + 3000)
     expect(branch).toMatch(/'daily_cap'/)
     expect(branch).toMatch(/retryable: false/)
     expect(branch).toMatch(/status: 'failed'/)
     expect(branch).toMatch(/Schedule this post for later/)
+  })
+
+  it('answers 200 so Cloud Tasks does not count a refusal as a failed attempt', () => {
+    const branch = PUBLISH.slice(capAt, capAt + 3000)
+    expect(branch).toMatch(/\{ status: 200 \}/)
+    expect(branch).not.toMatch(/status: 429/)
+  })
+
+  it('logs a capped post outside the publish-failure metric', () => {
+    expect(PUBLISH).toMatch(/outcome: reason === 'daily_cap' \? 'capped' : 'failed'/)
   })
 })
