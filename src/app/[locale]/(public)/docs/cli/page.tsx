@@ -20,7 +20,7 @@ import { CLI_VERSION } from '@/lib/cli-version'
 const INSTALL_COMMAND = 'npm install -g antwork'
 
 // There was a "build from source" block here, with a `git clone` of
-// polynode-co/antwork. That repository is private — anonymously GitHub
+// a private repository — anonymously GitHub
 // answers 404 for the page and 401 for git-upload-pack — so step one failed
 // for every reader of this public page, and the npm tarball ships only `dist/`,
 // so there is no second route to the source either. Restore the section if the

@@ -1942,7 +1942,7 @@
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
               "title": "\"Post stays as DRAFT after I asked to schedule it\"",
-              "body": "`create_post` only creates a draft. Your assistant must follow up with `schedule_post(post_id, scheduled_for)` or `publish_post(post_id)`. The companion Antwork Poster Skill (github.com/iker-gonzalez/antwork-skills) codifies this two-step so Claude doesn't skip it."
+              "body": "`create_post` only creates a draft. Your assistant must follow up with `schedule_post(post_id, scheduled_for)` or `publish_post(post_id)`. The companion Antwork Poster Skill (github.com/polynode-co/antwork-skills) codifies this two-step so Claude doesn't skip it."
             },
             {
               "id": "the-wrong-account-got-the-post-multiple-accounts",
