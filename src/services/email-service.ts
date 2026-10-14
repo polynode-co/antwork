@@ -68,7 +68,8 @@ export interface TestimonialNotificationData {
 
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
-  private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker from antwork <iker.gonzalez@mail.antwork.io>';
+  // Same sender name as the PostHog lifecycle emails (`EMAIL_FROM_NAME`).
+  private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker @ antwork 🐜 <iker.gonzalez@mail.antwork.io>';
   private static replyToEmail = 'iker.gonzalez@antwork.io';
   private static adminEmail = process.env.ADMIN_EMAIL || 'iker.gonzalez@antwork.io';
 

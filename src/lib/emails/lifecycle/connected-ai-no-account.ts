@@ -1,6 +1,6 @@
 import { emailText } from '../../email-layout'
 import { INSTAGRAM_FIRST_ROWS, linkSection, linkSectionText, type Locale } from './blocks'
-import { bilingualEmail, liquidFirstName, type LocalizedEmail } from './shell'
+import { bilingualEmail, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'connected-ai-no-account'
@@ -30,7 +30,7 @@ const COPY = {
   en: {
     subject: 'Connect the account you post on. It takes a minute, even from your phone.',
     preheader: 'Tap a platform below and sign in. Your AI can then draft for it in your voice.',
-    greeting: `Hi ${liquidFirstName('there')},`,
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: `${client('Your AI')} is connected to Antwork, but it has nowhere to post yet. One step left: connect the account you post on most. It takes about a minute, and works from your phone too.`,
     phone: `On your phone: tap a platform, sign in to Antwork with the email you used in ${client('your AI')}, and you go straight on to that platform's sign-in.`,
     label: 'Connect the account you post on most',
@@ -44,7 +44,7 @@ const COPY = {
   es: {
     subject: 'Conecta la cuenta en la que publicas. Es un minuto, también desde el móvil.',
     preheader: 'Toca una red e inicia sesión. Tu IA podrá escribir borradores con tu voz.',
-    greeting: `Hola ${liquidFirstName('amigo')},`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: `Has conectado ${client('tu IA')} a Antwork, pero aún no tiene dónde publicar. Te queda un paso: conecta la cuenta en la que más publicas. Es cosa de un minuto, y funciona también desde el móvil.`,
     phone: `Desde el móvil: toca una red, entra en Antwork con el correo que usaste en ${client('tu IA')} y pasarás directamente al inicio de sesión de esa red.`,
     label: 'Conecta la cuenta en la que más publicas',

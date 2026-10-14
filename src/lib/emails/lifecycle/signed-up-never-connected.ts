@@ -1,6 +1,6 @@
 import { emailText } from '../../email-layout'
 import { INSTAGRAM_FIRST_ROWS as ROWS, linkSection, linkSectionText, type Locale } from './blocks'
-import { bilingualEmail, liquidFirstName, type LocalizedEmail } from './shell'
+import { bilingualEmail, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'signed-up-never-connected'
@@ -15,7 +15,7 @@ const COPY = {
   en: {
     subject: 'Connect the account you post on most',
     preheader: 'Connect one account and your AI can draft for it in your voice.',
-    greeting: `Hi ${liquidFirstName('there')},`,
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: 'One step gets Antwork working for you: connect the account you post on most. Each link opens that platform’s sign-in.',
     label: 'Connect the account you post on most',
     after:
@@ -28,7 +28,7 @@ const COPY = {
   es: {
     subject: 'Conecta la cuenta en la que más publicas',
     preheader: 'Conecta una cuenta y tu IA podrá escribir borradores con tu voz.',
-    greeting: `Hola ${liquidFirstName('amigo')},`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: 'Un solo paso pone Antwork a trabajar para ti: conecta la cuenta en la que más publicas. Cada enlace abre el inicio de sesión de esa red.',
     label: 'Conecta la cuenta en la que más publicas',
     after:

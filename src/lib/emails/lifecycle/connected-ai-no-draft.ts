@@ -4,7 +4,7 @@ import {
   bilingualEmail,
   fillSlots,
   homeLink,
-  liquidFirstName,
+  liquidGreeting,
   liquidMediaBranch,
   liquidMediaWord,
   liquidPlatformName,
@@ -52,7 +52,7 @@ const COPY = {
   en: {
     subject: 'Your first post is one sentence away',
     preheader: 'One sentence to your AI gets you a first draft in your own voice.',
-    greeting: `Hi ${liquidFirstName('there')},`,
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: "Your account is connected to {{ person.properties.mcp_client_name | default: 'your AI' }}. The fastest way to see what Antwork does is to ask it for a draft. Paste one of these:",
     leadMedia: `Your account is connected to {{ person.properties.mcp_client_name | default: 'your AI' }}. ${SLOT} posts need a ${MEDIA_SLOT}, so start with the words: your AI writes the caption, you add the ${MEDIA_SLOT} in Antwork. Paste one of these:`,
     promptLabel: 'Paste into your AI',
@@ -74,7 +74,7 @@ const COPY = {
   es: {
     subject: 'Tu primer post está a una frase',
     preheader: 'Una frase a tu IA y tendrás un primer borrador con tu propia voz.',
-    greeting: `Hola ${liquidFirstName('amigo')},`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: "Tu cuenta está conectada a {{ person.properties.mcp_client_name | default: 'tu IA' }}. La forma más rápida de ver lo que hace Antwork es pedirle un borrador. Pega uno de estos:",
     leadMedia: `Tu cuenta está conectada a {{ person.properties.mcp_client_name | default: 'tu IA' }}. Los posts de ${SLOT} necesitan ${MEDIA_SLOT}, así que empieza por el texto: tu IA lo escribe y tú añades tu ${MEDIA_SLOT} en Antwork. Pega uno de estos:`,
     promptLabel: 'Pega esto en tu IA',

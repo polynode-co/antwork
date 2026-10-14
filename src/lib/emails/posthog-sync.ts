@@ -58,8 +58,17 @@ interface Design {
  * white message. Git owns it now, like the html.
  */
 export const EMAIL_BODY_BACKGROUND = '#ffffff'
+
+/**
+ * The sender name on every lifecycle email. Owned by git like the html: it was
+ * "Iker from Antwork", set by hand per step in the PostHog editor. The address
+ * and integration stay as PostHog has them; only the name is patched (deep
+ * merge). Keep in step with `EmailService.fromEmail` for transactional mail.
+ */
+export const EMAIL_FROM_NAME = 'Iker @ antwork 🐜'
 interface StepEmail {
   design?: Design
+  from?: { name?: string; email?: string }
   subject?: string
   preheader?: string
   text?: string
@@ -114,6 +123,7 @@ export function compareEmail(expected: SyncEmail, live: StepEmail): string[] {
   if ((live.design?.body?.values?.backgroundColor ?? '').toLowerCase() !== EMAIL_BODY_BACKGROUND) {
     problems.push('body background differs')
   }
+  if (live.from?.name !== EMAIL_FROM_NAME) problems.push('sender name differs')
   if (live.subject !== expected.subject) problems.push('subject differs')
   if (live.text !== expected.text) problems.push('text differs')
   if (live.preheader !== expected.preheader) problems.push('preheader differs')
@@ -188,7 +198,12 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
   await api.patch(`${path}actions/${target.actionId}/email/`, {
     base_updated_at: flow.updated_at,
     operations: designOperations(live.design, email.html),
-    email_patch: { subject: email.subject, preheader: email.preheader, text: email.text },
+    email_patch: {
+      subject: email.subject,
+      preheader: email.preheader,
+      text: email.text,
+      from: { name: EMAIL_FROM_NAME },
+    },
   })
 
   // The step-email endpoint can stage a draft or write the live workflow

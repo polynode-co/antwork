@@ -5,7 +5,7 @@ import {
   bilingualEmail,
   fillSlots,
   homeLink,
-  liquidFirstName,
+  liquidGreeting,
   liquidMediaBranch,
   liquidMediaWord,
   type LocalizedEmail,
@@ -35,7 +35,7 @@ const COPY = {
   en: {
     subject: 'Your draft is ready when you are',
     preheader: 'Your draft is one step away from going out.',
-    greeting: `Hi ${liquidFirstName('there')},`,
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: 'Your draft has not gone out. Antwork never publishes without you, so tell your AI one of these:',
     promptLabel: 'Paste into your AI',
     prompts: [
@@ -53,7 +53,7 @@ const COPY = {
   es: {
     subject: 'Tu borrador está listo cuando tú lo estés',
     preheader: 'A tu borrador le falta un paso para publicarse.',
-    greeting: `Hola ${liquidFirstName('amigo')},`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: 'Tu borrador aún no se ha publicado. Antwork nunca publica sin ti, así que dile a tu IA una de estas:',
     promptLabel: 'Pega esto en tu IA',
     prompts: [

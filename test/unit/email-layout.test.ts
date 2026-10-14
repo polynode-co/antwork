@@ -128,7 +128,12 @@ describe('user-supplied values reach the markup escaped', () => {
     // The welcome email no longer interpolates a name at render time — PostHog
     // does it per send from a Liquid tag — so the escaping surface that used to
     // matter here is the shell's own, covered above.
-    expect(welcomeEn.html).toContain("{{ person.properties.displayName")
+    // Since 2026-10-14 the greeting reads `name`, falling back to `displayName`,
+    // and drops the name entirely when neither is set (no "there" / "amigo").
+    expect(welcomeEn.html).toContain(
+      "{% assign first_name = person.properties.name | default: person.properties.displayName | split: ' ' | first %}"
+    )
+    expect(welcomeEn.html).not.toMatch(/default: '(there|amigo)'/)
   })
 })
 
@@ -171,8 +176,21 @@ describe('the signature', () => {
   })
 
   it('ends the plain-text part with the same sign-off, then only the unsubscribe line', () => {
-    expect(welcomeEn.text.trimEnd().endsWith('Iker González\nFounder, Antwork\nantwork.io\n\nUnsubscribe: {{ unsubscribe_url }}')).toBe(true)
-    expect(welcomeEs.text.trimEnd().endsWith('Iker González\nFundador, Antwork\nantwork.io\n\nDarse de baja: {{ unsubscribe_url }}')).toBe(true)
+    const profiles =
+      'LinkedIn: https://www.linkedin.com/in/ikgonzal\nX: https://x.com/ikerbuilds\nGitHub: https://github.com/iker-gonzalez'
+    expect(welcomeEn.text.trimEnd().endsWith(`Iker González\nFounder, Antwork\nantwork.io\n${profiles}\n\nUnsubscribe: {{ unsubscribe_url }}`)).toBe(true)
+    expect(welcomeEs.text.trimEnd().endsWith(`Iker González\nFundador, Antwork\nantwork.io\n${profiles}\n\nDarse de baja: {{ unsubscribe_url }}`)).toBe(true)
+  })
+
+  it('links LinkedIn, X and GitHub with the real marks', () => {
+    for (const [href, icon] of [
+      ['https://www.linkedin.com/in/ikgonzal', 'linkedin'],
+      ['https://x.com/ikerbuilds', 'x'],
+      ['https://github.com/iker-gonzalez', 'github'],
+    ]) {
+      expect(welcomeEn.html).toContain(`href="${href}"`)
+      expect(welcomeEn.html).toContain(`https://antwork.io/email/platforms/${icon}.png`)
+    }
   })
 })
 

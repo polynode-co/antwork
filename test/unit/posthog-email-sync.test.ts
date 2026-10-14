@@ -9,7 +9,7 @@ const email: SyncEmail = {
   text: 'new',
 }
 
-function flow(overrides: { html?: string; blocks?: number; draft?: unknown; status?: string; background?: string } = {}) {
+function flow(overrides: { html?: string; blocks?: number; draft?: unknown; status?: string; background?: string; fromName?: string } = {}) {
   const contents = Array.from({ length: overrides.blocks ?? 1 }, (_, i) => ({
     id: `block-${i}`,
     type: 'html',
@@ -26,6 +26,7 @@ function flow(overrides: { html?: string; blocks?: number; draft?: unknown; stat
           inputs: {
             email: {
               value: {
+                from: { name: overrides.fromName ?? 'Iker @ antwork 🐜', email: 'iker.gonzalez@antwork.io' },
                 subject: email.subject,
                 preheader: email.preheader,
                 text: email.text,
@@ -85,6 +86,13 @@ describe('lifecycle email sync', () => {
     expect(result).toMatchObject({ status: 'drifted', problems: ['body background differs'] })
   })
 
+  it('owns the sender name, patching only the name', async () => {
+    const { api, calls } = fakeApi(flow({ html: email.html, fromName: 'Iker from Antwork' }))
+    const [result] = await syncLifecycleEmails([email], api, { apply: true })
+    expect(result.problems).toEqual(['sender name differs'])
+    expect((calls[1].body as { email_patch: { from: unknown } }).email_patch.from).toEqual({ name: 'Iker @ antwork 🐜' })
+  })
+
   it('only reports drift when not applying', async () => {
     const { api, calls } = fakeApi(flow())
     const [result] = await syncLifecycleEmails([email], api, { apply: false })
@@ -105,7 +113,7 @@ describe('lifecycle email sync', () => {
           { op: 'update_content', id: 'block-0', patch: { values: { html: '<p>new</p>' } } },
           { op: 'update_body', patch: { values: { backgroundColor: '#ffffff' } } },
         ],
-        email_patch: { subject: email.subject, preheader: email.preheader, text: email.text },
+        email_patch: { subject: email.subject, preheader: email.preheader, text: email.text, from: { name: 'Iker @ antwork 🐜' } },
       },
     })
     expect(calls[2]).toEqual({ method: 'GET', path: '/hog_flows/flow-1/' })

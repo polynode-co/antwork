@@ -209,6 +209,24 @@ export function emailButtonPair(primary: string, secondary: string): string {
  * rounded with `border-radius`: Outlook ignores border-radius, and the PNG stays
  * round in every client. It is square (1:1), so no client can distort it.
  */
+/**
+ * Iker's profiles, shown as small marks under the sign-off. The PNGs are the
+ * real platform marks (`public/email/platforms/`), 64px served at 16px for
+ * retina; SVG is not an option in email.
+ */
+const SIGNATURE_PROFILES = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ikgonzal', icon: 'linkedin' },
+  { label: 'X', href: 'https://x.com/ikerbuilds', icon: 'x' },
+  { label: 'GitHub', href: 'https://github.com/iker-gonzalez', icon: 'github' },
+] as const;
+
+function signatureProfiles(): string {
+  return SIGNATURE_PROFILES.map(
+    (p) =>
+      `<a href="${p.href}" style="text-decoration:none;margin-right:10px;"><img src="https://antwork.io/email/platforms/${p.icon}.png" alt="${p.label}" width="16" height="16" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:middle;" /></a>`
+  ).join('');
+}
+
 export function emailSignature(locale: 'en' | 'es' = 'en'): string {
   const role = locale === 'es' ? 'Fundador, Antwork' : 'Founder, Antwork';
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;">
@@ -220,6 +238,7 @@ export function emailSignature(locale: 'en' | 'es' = 'en'): string {
       <strong style="font-family:${DISPLAY};font-size:14px;font-weight:600;">Iker González</strong><br />
       <span style="color:${inkMuted};">${role}</span><br />
       <a href="https://antwork.io" style="color:#C2410C;font-weight:600;text-decoration:none;"><img src="https://antwork.io/icon-192.png" alt="" width="14" height="14" style="display:inline-block;width:14px;height:14px;border:0;vertical-align:-2px;margin-right:5px;" />antwork.io</a>
+      <div style="margin-top:8px;line-height:16px;">${signatureProfiles()}</div>
     </td>
   </tr>
 </table>`;
@@ -227,7 +246,12 @@ export function emailSignature(locale: 'en' | 'es' = 'en'): string {
 
 /** The plain-text twin of {@link emailSignature}, for every email's text part. */
 export function emailSignatureText(locale: 'en' | 'es' = 'en'): string {
-  return ['Iker González', locale === 'es' ? 'Fundador, Antwork' : 'Founder, Antwork', 'antwork.io'].join('\n');
+  return [
+    'Iker González',
+    locale === 'es' ? 'Fundador, Antwork' : 'Founder, Antwork',
+    'antwork.io',
+    ...SIGNATURE_PROFILES.map((p) => `${p.label}: ${p.href}`),
+  ].join('\n');
 }
 
 export interface EmailShellOptions {

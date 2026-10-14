@@ -10,7 +10,7 @@ import {
   type ChangelogItem,
   type Segment,
 } from '../changelog-shared'
-import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidFirstName, withUtm } from './lifecycle/shell'
+import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidGreeting, withUtm } from './lifecycle/shell'
 
 /**
  * The monthly "what changed" email, rendered from the changelog files.
@@ -21,7 +21,7 @@ import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidFirstName, withUtm } from 
  *
  * Sent as a PostHog broadcast, which is why it renders through `lifecycleHtml`
  * (the year in the footer is Liquid, evaluated per send) and greets with
- * `liquidFirstName`. PostHog handles the unsubscribe link and the list; this
+ * `liquidGreeting`. PostHog handles the unsubscribe link and the list; this
  * only produces the message. `npm run changelog:email` writes it to `.tmp/`.
  */
 
@@ -37,7 +37,7 @@ export interface ChangelogEmail {
 const COPY = {
   en: {
     subject: (month: string) => `What's new in Antwork: ${month}`,
-    greeting: liquidFirstName('there'),
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     intro: (n: number) =>
       n === 1 ? 'Here is what changed in Antwork this month.' : `Here are the ${n} things that changed in Antwork this month.`,
     types: { new: 'New', improved: 'Improved', fixed: 'Fixed' } satisfies Record<ChangeType, string>,
@@ -48,7 +48,7 @@ const COPY = {
   },
   es: {
     subject: (month: string) => `Novedades de Antwork: ${month}`,
-    greeting: liquidFirstName('amigo'),
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     intro: (n: number) =>
       n === 1 ? 'Esto es lo que ha cambiado en Antwork este mes.' : `Estas son las ${n} cosas que han cambiado en Antwork este mes.`,
     types: { new: 'Nuevo', improved: 'Mejorado', fixed: 'Corregido' } satisfies Record<ChangeType, string>,
@@ -120,7 +120,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
   const html = lifecycleHtml(
     preheader,
     [
-      emailText(`${lang === 'es' ? 'Hola' : 'Hi'} ${copy.greeting},`),
+      emailText(copy.greeting),
       emailText(copy.intro(items.length)),
       sections,
       emailButton(pageUrl, copy.button),
@@ -131,7 +131,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
   )
 
   const text = [
-    `${lang === 'es' ? 'Hola' : 'Hi'} ${copy.greeting},`,
+    copy.greeting,
     '',
     copy.intro(items.length),
     ...CHANGE_TYPES.flatMap((type) => {
@@ -297,7 +297,7 @@ export function renderSegmentEmail(
   const lang: Locale = locale === 'es' ? 'es' : 'en'
   const copy = SEGMENT_COPY[lang][segment]
   const campaign = `changelog-${month}-${segment}`
-  const greeting = `${lang === 'es' ? 'Hola' : 'Hi'} ${COPY[lang].greeting},`
+  const greeting = COPY[lang].greeting
   const highlights = segmentHighlights(entries, segment)
   const pageUrl = withUtm(`${SITE}${COPY[lang].page}`, { campaign, content: 'changelog' })
 

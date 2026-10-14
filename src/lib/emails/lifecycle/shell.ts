@@ -229,8 +229,11 @@ export function homeLink(
  * for Spanish and "there" for English, and a Spanish email that opens "Hey
  * there" is the kind of seam that says nobody read it.
  */
-export function liquidFirstName(fallback: string): string {
-  return `{{ person.properties.displayName | split: ' ' | first | default: '${fallback}' }}`
+export function liquidGreeting(withName: (name: string) => string, withoutName: string): string {
+  return (
+    "{% assign first_name = person.properties.name | default: person.properties.displayName | split: ' ' | first %}" +
+    `{% if first_name != blank %}${withName('{{ first_name }}')}{% else %}${withoutName}{% endif %}`
+  )
 }
 
 

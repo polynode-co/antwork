@@ -4,7 +4,7 @@ import {
   bilingualEmail,
   fillSlots,
   homeLink,
-  liquidFirstName,
+  liquidGreeting,
   liquidMediaBranch,
   liquidMediaWord,
   liquidPlatformName,
@@ -37,7 +37,7 @@ const COPY = {
   en: {
     subject: 'Your AI can draft your next post too',
     preheader: 'You have looked around. Try one draft, in your own voice.',
-    greeting: `Hi ${liquidFirstName('there')},`,
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     meta: `About your ${SLOT} stats: Antwork cannot read them for every account yet, so the numbers can show as empty for now.`,
     lead: `Your AI has had a look at your ${SLOT} account. Next, ask it for a draft: it reads your recent posts and writes in your voice. Paste this:`,
     leadMedia: `Your AI has had a look at your ${SLOT} account. Next, ask it for a caption: it reads your recent posts and writes in your voice, and you add the ${MEDIA_SLOT} in Antwork. Paste this:`,
@@ -57,7 +57,7 @@ const COPY = {
   es: {
     subject: 'Tu IA también puede escribir tu próximo post',
     preheader: 'Ya has echado un vistazo. Prueba con un borrador con tu propia voz.',
-    greeting: `Hola ${liquidFirstName('amigo')},`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     meta: `Sobre tus estadísticas de ${SLOT}: Antwork aún no puede leerlas en todas las cuentas, así que por ahora los números pueden aparecer vacíos.`,
     lead: `Tu IA ya ha echado un vistazo a tu cuenta de ${SLOT}. Ahora pídele un borrador: lee tus posts recientes y escribe con tu voz. Pega esto:`,
     leadMedia: `Tu IA ya ha echado un vistazo a tu cuenta de ${SLOT}. Ahora pídele el texto de un post: lee tus posts recientes y escribe con tu voz, y tú añades tu ${MEDIA_SLOT} en Antwork. Pega esto:`,

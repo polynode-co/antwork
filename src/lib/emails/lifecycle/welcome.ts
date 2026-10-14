@@ -15,7 +15,7 @@
  */
 import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
 import { CLIENT_ROWS, PLATFORM_ROWS, linkSection, linkSectionText } from './blocks'
-import { LIQUID_IS_MCP, LIQUID_UNSUBSCRIBE_URL, UNSUBSCRIBE_LABEL, liquidFirstName, lifecycleHtml } from './shell'
+import { LIQUID_IS_MCP, LIQUID_UNSUBSCRIBE_URL, UNSUBSCRIBE_LABEL, liquidGreeting, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
 interface WelcomeCopy {
@@ -39,7 +39,7 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
   en: {
     subject: 'welcome to antwork',
     preheader: 'Two clicks and your AI can publish to your socials.',
-    greeting: `Hey ${liquidFirstName('there')},`,
+    greeting: liquidGreeting((n) => `Hey ${n},`, 'Hey,'),
     intro: 'Antwork lets your AI publish, schedule and analyze your social posts. Two steps:',
     introMcp: 'Your AI is already connected. One step left:',
     accountsLabel: 'Connect a social account',
@@ -52,7 +52,7 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
   es: {
     subject: 'bienvenido a antwork',
     preheader: 'Dos clics y tu IA podrá publicar en tus redes.',
-    greeting: `Hey ${liquidFirstName('amigo')},`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     intro: 'Antwork permite a tu IA publicar, programar y analizar tus posts. Dos pasos:',
     introMcp: 'Tu IA ya está conectada. Te queda un paso:',
     accountsLabel: 'Conecta una red social',
