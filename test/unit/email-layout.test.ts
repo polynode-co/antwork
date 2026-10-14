@@ -168,28 +168,31 @@ describe('the signature', () => {
 
   it('signs with name, role and a link to antwork.io, in the email\'s language', () => {
     expect(welcomeEn.html).toContain('Iker González')
-    expect(welcomeEn.html).toContain('Founder, Antwork')
+    expect(welcomeEn.html).toMatch(/Founder @ <a href="https:\/\/antwork\.io[^"]*"[^>]*>antwork<\/a>/)
     // Tagged with the email's campaign, so a click on the signature is attributed.
     expect(welcomeEn.html).toContain('href="https://antwork.io?utm_source=antwork&amp;utm_medium=email&amp;utm_campaign=welcome&amp;utm_content=home"')
-    expect(welcomeEs.html).toContain('Fundador, Antwork')
-    expect(welcomeEs.html).not.toContain('Founder, Antwork')
+    expect(welcomeEs.html).toContain('Fundador @ <a')
+    expect(welcomeEs.html).not.toContain('Founder @')
+    // No logo in the sign-off any more (2026-10-14); the header keeps the mark.
+    const signoff = welcomeEn.html.slice(welcomeEn.html.indexOf('iker-avatar.png'))
+    expect(signoff).not.toContain('icon-192.png')
   })
 
   it('ends the plain-text part with the same sign-off, then only the unsubscribe line', () => {
     const profiles =
       'LinkedIn: https://www.linkedin.com/in/ikgonzal\nX: https://x.com/ikerbuilds\nGitHub: https://github.com/iker-gonzalez'
-    expect(welcomeEn.text.trimEnd().endsWith(`Iker González\nFounder, Antwork\nantwork.io\n${profiles}\n\nUnsubscribe: {{ unsubscribe_url }}`)).toBe(true)
-    expect(welcomeEs.text.trimEnd().endsWith(`Iker González\nFundador, Antwork\nantwork.io\n${profiles}\n\nDarse de baja: {{ unsubscribe_url }}`)).toBe(true)
+    expect(welcomeEn.text.trimEnd().endsWith(`Iker González\nFounder @ antwork (https://antwork.io)\n${profiles}\n\nUnsubscribe: {{ unsubscribe_url }}`)).toBe(true)
+    expect(welcomeEs.text.trimEnd().endsWith(`Iker González\nFundador @ antwork (https://antwork.io)\n${profiles}\n\nDarse de baja: {{ unsubscribe_url }}`)).toBe(true)
   })
 
-  it('links LinkedIn, X and GitHub with the real marks', () => {
+  it('links LinkedIn, X and GitHub with the real marks, in one gray', () => {
     for (const [href, icon] of [
       ['https://www.linkedin.com/in/ikgonzal', 'linkedin'],
       ['https://x.com/ikerbuilds', 'x'],
       ['https://github.com/iker-gonzalez', 'github'],
     ]) {
       expect(welcomeEn.html).toContain(`href="${href}"`)
-      expect(welcomeEn.html).toContain(`https://antwork.io/email/platforms/${icon}.png`)
+      expect(welcomeEn.html).toContain(`https://antwork.io/email/social/${icon}.png`)
     }
   })
 })

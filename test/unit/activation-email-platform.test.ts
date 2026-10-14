@@ -36,7 +36,7 @@ describe('single-step lifecycle emails', () => {
       expect(part).toContain("{% if person.properties.locale == 'es' %}")
     }
     expect(email.html).not.toMatch(/PREHEADERSLOT|UNSUBSCRIBELABELSLOT/)
-    expect(email.text).toContain('Fundador, Antwork')
-    expect(email.text).toContain('Founder, Antwork')
+    expect(email.text).toContain('Fundador @ antwork')
+    expect(email.text).toContain('Founder @ antwork')
   })
 })
