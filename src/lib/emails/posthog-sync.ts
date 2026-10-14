@@ -45,8 +45,19 @@ interface DesignContent {
   values?: { html?: string }
 }
 interface Design {
-  body?: { rows?: Array<{ id: string; columns?: Array<{ contents?: DesignContent[] }> }> }
+  body?: {
+    rows?: Array<{ id: string; columns?: Array<{ contents?: DesignContent[] }> }>
+    values?: { backgroundColor?: string }
+  }
 }
+
+/**
+ * The editor body's own background, outside our html block. Never set by the
+ * repo before 2026-10-14, so each step kept whatever the PostHog editor gave
+ * it: cream (#F0ECE3) on some, grey (#F7F8F9) on others, as a band around the
+ * white message. Git owns it now, like the html.
+ */
+export const EMAIL_BODY_BACKGROUND = '#ffffff'
 interface StepEmail {
   design?: Design
   subject?: string
@@ -100,6 +111,9 @@ export function compareEmail(expected: SyncEmail, live: StepEmail): string[] {
   } else if (blocks[0].html !== expected.html) {
     problems.push('html differs')
   }
+  if ((live.design?.body?.values?.backgroundColor ?? '').toLowerCase() !== EMAIL_BODY_BACKGROUND) {
+    problems.push('body background differs')
+  }
   if (live.subject !== expected.subject) problems.push('subject differs')
   if (live.text !== expected.text) problems.push('text differs')
   if (live.preheader !== expected.preheader) problems.push('preheader differs')
@@ -114,9 +128,10 @@ export function compareEmail(expected: SyncEmail, live: StepEmail): string[] {
  * holding the repo's block takes its place.
  */
 export function designOperations(design: Design | undefined, html: string): unknown[] {
+  const background = { op: 'update_body', patch: { values: { backgroundColor: EMAIL_BODY_BACKGROUND } } }
   const blocks = htmlBlocks(design)
   if (blocks.length === 1) {
-    return [{ op: 'update_content', id: blocks[0].id, patch: { values: { html } } }]
+    return [{ op: 'update_content', id: blocks[0].id, patch: { values: { html } } }, background]
   }
   const rows = design?.body?.rows ?? []
   return [
@@ -125,6 +140,7 @@ export function designOperations(design: Design | undefined, html: string): unkn
       op: 'add_row',
       row: { cells: [1], columns: [{ contents: [{ type: 'html', values: { html } }], values: {} }], values: {} },
     },
+    background,
   ]
 }
 

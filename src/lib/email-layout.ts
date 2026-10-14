@@ -33,7 +33,6 @@ import { surfaceColors } from './colors';
 
 const {
   paper,
-  band,
   rule,
   ruleStrong,
   ink,
@@ -79,9 +78,9 @@ const CONTENT_WIDTH = 640;
  * framed by the client's own white chrome, and an off-white panel butted up
  * against that reads as a rendering fault rather than a warm ground.
  *
- * The warmth stays where it is doing work — `band` behind the steps panel and
- * the footer, which now have white to sit against and read as insets rather
- * than as a slightly different shade of the same thing.
+ * Insets, the footer and the PostHog editor's own body are white too (Iker,
+ * 2026-10-14: "just plain white"). Panels and the footer are set apart by
+ * their hairline rules, not by a tint.
  */
 const GROUND = '#FFFFFF';
 
@@ -149,7 +148,7 @@ export function emailButtonSecondary(href: string, label: string): string {
 }
 
 /**
- * The tinted inset the app uses for readouts and table headers: `band` ground,
+ * The inset the app uses for readouts and table headers: white ground,
  * hairline rule, no radius.
  */
 export function emailPanel(innerHtml: string, opts: { label?: string } = {}): string {
@@ -158,7 +157,7 @@ export function emailPanel(innerHtml: string, opts: { label?: string } = {}): st
     : '';
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
   <tr>
-    <td bgcolor="${band}" style="background-color:${band};border:1px solid ${rule};padding:20px;">${label}${innerHtml}</td>
+    <td bgcolor="${GROUND}" style="background-color:${GROUND};border:1px solid ${rule};padding:20px;">${label}${innerHtml}</td>
   </tr>
 </table>`;
 }
@@ -172,7 +171,7 @@ export function emailMetaRow(label: string, value: string): string {
 export function emailCode(text: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
   <tr>
-    <td bgcolor="${band}" style="background-color:${band};border:1px solid ${rule};border-left:2px solid ${flame};padding:16px 18px;font-family:${MONO};font-size:13px;line-height:1.5;color:${ink};word-break:break-word;">${text}</td>
+    <td bgcolor="${GROUND}" style="background-color:${GROUND};border:1px solid ${rule};border-left:2px solid ${flame};padding:16px 18px;font-family:${MONO};font-size:13px;line-height:1.5;color:${ink};word-break:break-word;">${text}</td>
   </tr>
 </table>`;
 }
@@ -325,7 +324,7 @@ export function emailBodyShell({
                 <td style="padding:32px;">${body}</td>
               </tr>
               <tr>
-                <td bgcolor="${band}" style="background-color:${band};border-top:1px solid ${rule};padding:16px 32px;">${footerHtml}</td>
+                <td bgcolor="${GROUND}" style="background-color:${GROUND};border-top:1px solid ${rule};padding:16px 32px;">${footerHtml}</td>
               </tr>
             </table>
           </td>

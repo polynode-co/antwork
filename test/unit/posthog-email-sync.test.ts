@@ -9,7 +9,7 @@ const email: SyncEmail = {
   text: 'new',
 }
 
-function flow(overrides: { html?: string; blocks?: number; draft?: unknown; status?: string } = {}) {
+function flow(overrides: { html?: string; blocks?: number; draft?: unknown; status?: string; background?: string } = {}) {
   const contents = Array.from({ length: overrides.blocks ?? 1 }, (_, i) => ({
     id: `block-${i}`,
     type: 'html',
@@ -29,7 +29,12 @@ function flow(overrides: { html?: string; blocks?: number; draft?: unknown; stat
                 subject: email.subject,
                 preheader: email.preheader,
                 text: email.text,
-                design: { body: { rows: [{ id: 'row-1', columns: [{ contents }] }] } },
+                design: {
+                  body: {
+                    rows: [{ id: 'row-1', columns: [{ contents }] }],
+                    values: { backgroundColor: overrides.background ?? '#ffffff' },
+                  },
+                },
               },
             },
           },
@@ -72,6 +77,14 @@ describe('lifecycle email sync', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET'])
   })
 
+  it('treats a cream or grey editor background as drift, so the sync paints it white', async () => {
+    // 2026-10-14: every workflow email sat on the editor's own #F0ECE3 or
+    // #F7F8F9 body, as a band around the white message.
+    const { api } = fakeApi(flow({ html: email.html, background: '#F0ECE3' }))
+    const [result] = await syncLifecycleEmails([email], api, { apply: false })
+    expect(result).toMatchObject({ status: 'drifted', problems: ['body background differs'] })
+  })
+
   it('only reports drift when not applying', async () => {
     const { api, calls } = fakeApi(flow())
     const [result] = await syncLifecycleEmails([email], api, { apply: false })
@@ -88,7 +101,10 @@ describe('lifecycle email sync', () => {
       path: '/hog_flows/flow-1/actions/email_user/email/',
       body: {
         base_updated_at: '2026-10-09T10:00:00Z',
-        operations: [{ op: 'update_content', id: 'block-0', patch: { values: { html: '<p>new</p>' } } }],
+        operations: [
+          { op: 'update_content', id: 'block-0', patch: { values: { html: '<p>new</p>' } } },
+          { op: 'update_body', patch: { values: { backgroundColor: '#ffffff' } } },
+        ],
         email_patch: { subject: email.subject, preheader: email.preheader, text: email.text },
       },
     })
@@ -105,7 +121,7 @@ describe('lifecycle email sync', () => {
     const { api, calls } = fakeApi(flow({ blocks: 2 }))
     await syncLifecycleEmails([email], api, { apply: true })
     const ops = (calls[1].body as { operations: Array<{ op: string }> }).operations
-    expect(ops.map((o) => o.op)).toEqual(['remove_row', 'add_row'])
+    expect(ops.map((o) => o.op)).toEqual(['remove_row', 'add_row', 'update_body'])
   })
 
   it('leaves a workflow with someone else’s unpublished draft alone', async () => {

@@ -64,10 +64,12 @@ describe('the shell ground', () => {
     expect(html).not.toContain('background-color:#FDFCF9')
   })
 
-  it('keeps the warmth where it does work', () => {
-    // `band` behind the steps panel and the footer now has white to sit
-    // against, so those read as insets rather than another shade of the ground.
-    expect(emailShell({ preheader: 'p', body: emailPanel('x') })).toContain('#FAF7F1')
+  it('is plain white throughout, panels and footer included', () => {
+    // 2026-10-14, at Iker's request: no cream anywhere. Panels and the footer
+    // are set apart by their hairline rules, not by a tint.
+    const html = emailShell({ preheader: 'p', body: emailPanel('x') })
+    expect(html).not.toContain('#FAF7F1')
+    expect(html).not.toMatch(/background-color:#(?!FFFFFF)[0-9A-F]{6};border:1px/i)
   })
 
   it('is one continuous ground, not an outlined card', () => {
