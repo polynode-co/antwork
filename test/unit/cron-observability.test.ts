@@ -94,6 +94,25 @@ describe('cron observability', () => {
   });
 });
 
+describe('known refusals stay out of the alert inputs', () => {
+  it('rates metrics refresh only over attempts that could have succeeded', () => {
+    const src = read(REFRESH_METRICS);
+    expect(src).toMatch(/PERMISSION_PENDING_BUCKETS = new Set\(\['threads:403', 'instagram:400'\]\)/);
+    expect(src).toMatch(/failure_rate_pct: Math\.round\(\(Math\.max\(ratedFailures, 0\) \/ ratedAttempts\)/);
+    expect(src).toContain('permission_pending: permissionPending');
+  });
+
+  it('keeps the publish worker and cron routes out of the latency alert', () => {
+    const metrics = read('terraform/app/logging_metrics.tf');
+    const runtime = read('terraform/app/monitoring_runtime.tf');
+    const metric = metrics.slice(metrics.indexOf('resource "google_logging_metric" "user_facing_latency"'));
+    expect(metric).toContain('NOT httpRequest.requestUrl:\\"/api/posts/publish/\\"');
+    expect(metric).toContain('NOT httpRequest.requestUrl:\\"/api/cron/\\"');
+    expect(runtime).toContain('google_logging_metric.user_facing_latency.name');
+    expect(runtime).not.toContain('run.googleapis.com/request_latencies\\"');
+  });
+});
+
 describe('outcome alerting', () => {
   const tf = read('terraform/app/monitoring.tf');
   const metrics = read('terraform/app/logging_metrics.tf');
@@ -194,7 +213,7 @@ describe('cloud run platform alerting', () => {
     // `user_facing_latency`, a log-based metric whose unit is s, not Cloud
     // Run's ms metric.
     const block = tf.slice(tf.indexOf('cloud_run_latency'));
-    expect(/threshold_value\s*=\s*5000\b/.test(block)).toBe(true);
+    expect(/threshold_value\s*=\s*5\b/.test(block)).toBe(true);
     expect(/duration\s*=\s*"900s"/.test(block)).toBe(true);
   });
 

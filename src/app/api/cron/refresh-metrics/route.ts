@@ -5,6 +5,9 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 
+/** `platform:status` buckets that mean a permission not granted yet, not a fault. */
+const PERMISSION_PENDING_BUCKETS = new Set(['threads:403', 'instagram:400']);
+
 export const dynamic = 'force-dynamic';
 
 /**
@@ -67,6 +70,15 @@ export async function GET(request: NextRequest) {
       .reduce((n, [, count]) => n + count, 0);
     const likelyPlatformFault = degraded > 0 && transportFailures === degraded;
 
+    //
+    // Remove the two buckets when the permissions are granted; from then on
+    // a 403 here is real again.
+    const permissionPending = Object.entries(errorBuckets)
+      .filter(([key]) => PERMISSION_PENDING_BUCKETS.has(key))
+      .reduce((n, [, count]) => n + count, 0);
+    const ratedAttempts = attempted - permissionPending;
+    const ratedFailures = result.failed - permissionPending;
+
     // The countable outcome, every run. Platform 429s and expired tokens are
     // real-world events to measure on a dashboard, not lines of our code to
     // change. Without this a run is indistinguishable from a run that did
@@ -102,13 +114,15 @@ export async function GET(request: NextRequest) {
       unreadable_buckets: result.unreadable,
       error_count: degraded,
       error_buckets: errorBuckets,
+      permission_pending: permissionPending,
       likely_platform_fault: likelyPlatformFault,
       // Computed here rather than by dividing two metrics in the alert, which
       // would need a PromQL condition. Omitted entirely when nothing was due,
       // so an idle tick contributes no point instead of a 0 that drags the
       // mean down and masks a real failure rate.
-      ...(attempted > 0
-        ? { failure_rate_pct: Math.round((result.failed / attempted) * 1000) / 10 }
+      // Over the attempts that could have succeeded: see `permissionPending`.
+      ...(ratedAttempts > 0
+        ? { failure_rate_pct: Math.round((Math.max(ratedFailures, 0) / ratedAttempts) * 1000) / 10 }
         : {}),
     });
 
