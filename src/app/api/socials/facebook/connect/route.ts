@@ -6,6 +6,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { markConnectOrigin } from '@/lib/socials/connect-origin';
 import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { facebookConnectScopes } from '@/lib/socials/facebook-scopes';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
   // pages_show_list: Required to retrieve pages via /me/accounts endpoint
   // pages_manage_posts: Required to post to pages
   // pages_read_engagement: Required to read post reactions, comments, shares, and insights
-  // read_insights: Required for post insights (impressions, engaged users)
+  // read_insights: Required for post insights (impressions, engaged users).
   //
   // business_management is NOT here by default, and that is the point. It is
   // genuinely required for pages owned by a Business portfolio — without it
@@ -90,13 +91,7 @@ export async function GET(request: NextRequest) {
   // connect attempts, no returns. So: ask for the plain page scopes
   // first, and let `no_facebook_pages` escalate to business access for the
   // users who actually need it (see the callback).
-  const scope = [
-    'pages_show_list',
-    'pages_manage_posts',
-    'pages_read_engagement',
-    'read_insights',
-    ...(businessAccess ? ['business_management'] : []),
-  ].join(',');
+  const scope = facebookConnectScopes({ userId, businessAccess }).join(',');
 
   // No `auth_type`. It used to be pinned to `reauthenticate`, which forces a
   // password re-entry on every attempt even for a user already logged into
