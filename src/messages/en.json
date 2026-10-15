@@ -10131,6 +10131,8 @@
       "body": "{client} drafts the coming days in each account's voice, on your own plan. Nothing goes out until you approve it.",
       "yourAi": "Your AI",
       "setUp": "Set up",
+      "in": "In",
+      "clientLabel": "AI app",
       "every": "Every",
       "at": "at",
       "draftsPerWeek": "drafts per week",

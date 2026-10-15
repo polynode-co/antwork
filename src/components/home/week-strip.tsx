@@ -120,7 +120,7 @@ export function WeekStrip({
           </span>
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="font-sans text-[13px] font-semibold text-ink">{tm('title')}</span>
-            <span className="font-sans text-[12px] leading-[1.4] text-ink-soft">{tm('body', { client: managerClient.name ?? tm('yourAi') })}</span>
+            <span className="font-sans text-[12px] leading-[1.4] text-ink-soft">{tm('body', { client: (managerClient.options.length === 1 && managerClient.client.name) || tm('yourAi') })}</span>
           </span>
           <span className="flex items-center gap-1 font-sans text-[12px] font-semibold text-ink shrink-0">
             {tm('setUp')}

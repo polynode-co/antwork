@@ -21,26 +21,22 @@ import {
   type AutopilotClient,
   type ManagerDay,
 } from '@/lib/manager/manager-prompt'
-import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
+import { managerClientOptions, type ManagerClient } from '@/lib/manager/manager-clients'
 import { cn } from '@/lib/utils'
 
-export interface ManagerClient {
-  id: McpClientId | 'other'
-  /** The app's name, or null when no AI is connected yet. */
-  name: string | null
-}
+export type { ManagerClient }
 
 /**
  * The AI the manager is set up in: the client the user called a tool from
- * most recently, resolved by app (`resolveMcpClient`), so a Claude Code user
- * gets Claude Code's setup and not claude.ai's.
+ * most recently by default, and any other connected one on request.
  */
-export function useManagerClient(): ManagerClient {
+export function useManagerClient(): { client: ManagerClient; options: ManagerClient[]; choose: (id: ManagerClient['id']) => void } {
   const { userProfile } = useAuth()
   const clients = useConnectedClientsPolling('authenticated', !userProfile?.aiOptOutAt)
-  if (!clients?.length) return { id: 'other', name: null }
-  const meta = resolveMcpClient(mostRecentlyActive(clients))
-  return { id: meta?.id ?? 'other', name: meta?.name ?? null }
+  const [chosen, choose] = useState<ManagerClient['id'] | null>(null)
+  const options = clients?.length ? managerClientOptions(clients) : []
+  const client = options.find((o) => o.id === chosen) ?? options[0] ?? { id: 'other' as const, name: null }
+  return { client, options, choose }
 }
 
 /**
@@ -57,7 +53,7 @@ export function useManagerClient(): ManagerClient {
 export function ManagerSetupForm() {
   const t = useTranslations('home.manager')
   const locale = useLocale() === 'es' ? 'es' : 'en'
-  const client = useManagerClient()
+  const { client, options, choose } = useManagerClient()
   const clientName = client.name ?? t('yourAi')
   const autopilot = isAutopilotClient(client.id) ? (client.id as AutopilotClient) : null
 
@@ -85,9 +81,41 @@ export function ManagerSetupForm() {
     </Select>
   )
 
+  const clientPicker =
+    options.length > 1 ? (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[13px] text-ink">
+        <span className="w-14 shrink-0 text-ink-soft">{t('in')}</span>
+        <div className="flex flex-wrap p-[3px] gap-0.5 border border-[#D8D3C9] rounded-[4px]" role="radiogroup" aria-label={t('clientLabel')}>
+          {options.map((o) => {
+            const on = o.id === client.id
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => choose(o.id)}
+                className={cn(
+                  'flex items-center gap-1.5 px-2.5 py-[5px] rounded-[3px] font-sans text-[12px] font-semibold transition-colors',
+                  on ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink',
+                )}
+              >
+                {o.logo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={o.logo} alt="" width={14} height={14} className={cn('h-3.5 w-3.5 object-contain', o.invert && on && 'invert')} />
+                )}
+                {o.name}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    ) : null
+
   if (!autopilot) {
     return (
       <div className="flex flex-col gap-4">
+        {clientPicker}
         <p className="font-sans text-[13px] leading-[19px] text-ink-soft max-w-[640px]">
           {t('runNow.intro', { client: clientName })}
         </p>
@@ -102,6 +130,7 @@ export function ManagerSetupForm() {
 
   return (
     <div className="flex flex-col gap-4">
+      {clientPicker}
       <div className="flex flex-col gap-3 font-sans text-[13px] text-ink">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="w-14 shrink-0 text-ink-soft">{t('every')}</span>

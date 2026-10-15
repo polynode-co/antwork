@@ -10131,6 +10131,8 @@
       "body": "{client} redacta los próximos días con la voz de cada cuenta, con tu propio plan. No se publica nada hasta que lo apruebes.",
       "yourAi": "Tu IA",
       "setUp": "Configurar",
+      "in": "En",
+      "clientLabel": "App de IA",
       "every": "Cada",
       "at": "a las",
       "draftsPerWeek": "borradores por semana",
