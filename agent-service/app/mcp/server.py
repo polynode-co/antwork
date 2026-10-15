@@ -648,7 +648,7 @@ def _post_account_id(post: dict) -> str | None:
 # ---------------------------------------------------------------------------
 
 # Mirrors `version` in server.json (the MCP registry entry).
-_SERVER_VERSION = "1.0.2"
+_SERVER_VERSION = "1.0.3"
 
 mcp = MCPServer(
     "Antwork",
