@@ -8858,7 +8858,7 @@
     "pricingPage": {
       "eyebrow": "PRECIOS · POR CUENTA",
       "headline": "Dos cuentas gratis.\n$5 al mes por cada una más.",
-      "description": "Sin niveles que comparar. Todo lo demás — publicaciones, espacios de trabajo, plataformas, voz basada en tus propias publicaciones — es ilimitado desde el primer día.",
+      "description": "Sin niveles que comparar. Los borradores, la programación, los espacios de trabajo, las plataformas y la voz basada en tus propias publicaciones son ilimitados desde el primer día.",
       "trust": "No hace falta tarjeta. Las primeras {free} cuentas son gratis para siempre.",
       "cta": "Empieza gratis",
       "calculator": {
@@ -8874,8 +8874,8 @@
         "more": "+{count, number} más",
         "features": {
           "posts": {
-            "title": "Publicaciones ilimitadas",
-            "sub": "en cada cuenta"
+            "title": "Borradores y programación ilimitados",
+            "sub": "con un límite diario de publicación por cuenta"
           },
           "ai": {
             "title": "Desde tu IA",
@@ -8928,7 +8928,7 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "No. Publicaciones, espacios de trabajo, campañas y medios son ilimitados en todas las cuentas. Lo único que se cuenta son las cuentas sociales conectadas."
+          "a": "Los borradores, la programación, los espacios de trabajo, las campañas y los medios son ilimitados. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
@@ -9386,7 +9386,7 @@
       "eyebrow": "Documentación",
       "title": "Límites y cuotas",
       "subtitle": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir.",
-      "lastUpdated": "31 ago 2026",
+      "lastUpdated": "15 oct 2026",
       "breadcrumbRoot": "Documentación",
       "breadcrumbCurrent": "Límites",
       "chips": {
@@ -9394,7 +9394,7 @@
         "postsLabel": "Publicaciones",
         "sourceLabel": "Origen",
         "sourceValue": "Derivado",
-        "postsValue": "Ilimitadas"
+        "postsValue": "Tope diario por cuenta"
       },
       "tocHelp": {
         "title": "Números, no estimaciones",
@@ -9452,6 +9452,18 @@
       "platforms": "Especificaciones",
       "pricing": "Precios",
       "mcp": "MCP"
+    },
+    "daily": {
+      "title": "Límites diarios de publicación",
+      "meta": "por cuenta",
+      "intro": "Los borradores, la programación, los espacios de trabajo y las campañas son ilimitados. Lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Las cuentas de pago tienen la cifra más alta.",
+      "colPlatform": "Plataforma",
+      "colLimit": "Publicaciones por cuenta en 24 horas",
+      "row": "{free} gratis · {paid} de pago",
+      "whyTitle": "Por qué hay un límite",
+      "whyBody": "Las plataformas restringen las cuentas que publican en ráfagas, y pueden restringir la aplicación que las envió, lo que dejaría sin publicar a todos los usuarios de Antwork. Estas cifras están en o por debajo de lo que toleran las plataformas, y por encima de lo que alcanza alguien que publica a mano.",
+      "refusedTitle": "Qué pasa al llegar al límite",
+      "refusedBody": "Programar una publicación en unas 24 horas que ya están llenas se rechaza al momento con `daily_cap_reached`, y el borrador se conserva. Prográmala unas horas más tarde. Una publicación que al salir sigue encontrando el periodo lleno se marca como fallida con el mismo motivo, y no se publica nada."
     }
   },
   "testimonialForm": {

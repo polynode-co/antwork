@@ -8858,7 +8858,7 @@
     "pricingPage": {
       "eyebrow": "PRICING · PER ACCOUNT",
       "headline": "Two accounts free.\n$5 a month for each one after.",
-      "description": "No tiers to compare. Everything else — posts, workspaces, platforms, voice matched from your own posts — is unlimited from the first day.",
+      "description": "No tiers to compare. Drafts, scheduling, workspaces, platforms and voice matched from your own posts are unlimited from the first day.",
       "trust": "No credit card required. The first {free} accounts stay free forever.",
       "cta": "Start free",
       "calculator": {
@@ -8874,8 +8874,8 @@
         "more": "+{count, number} more",
         "features": {
           "posts": {
-            "title": "Unlimited posts",
-            "sub": "on every account"
+            "title": "Unlimited drafts and scheduling",
+            "sub": "with a daily posting limit per account"
           },
           "ai": {
             "title": "From your AI",
@@ -8928,7 +8928,7 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "No. Posts, workspaces, campaigns and media are unlimited on every account. Connected social accounts are the only thing counted."
+          "a": "Drafts, scheduling, workspaces, campaigns and media are unlimited. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
@@ -9386,7 +9386,7 @@
       "eyebrow": "Docs",
       "title": "Limits and allowances",
       "subtitle": "What is included, what is metered, and what happens when a post cannot go out.",
-      "lastUpdated": "31 Aug 2026",
+      "lastUpdated": "15 Oct 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Limits",
       "chips": {
@@ -9394,7 +9394,7 @@
         "postsLabel": "Posts",
         "sourceLabel": "Source",
         "sourceValue": "Derived",
-        "postsValue": "Unlimited"
+        "postsValue": "Daily cap per account"
       },
       "tocHelp": {
         "title": "Numbers, not estimates",
@@ -9452,6 +9452,18 @@
       "platforms": "Platform specs",
       "pricing": "Pricing",
       "mcp": "MCP"
+    },
+    "daily": {
+      "title": "Daily posting limits",
+      "meta": "per account",
+      "intro": "Drafts, scheduling, workspaces and campaigns are unlimited. What is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Accounts on a paid plan get the higher figure.",
+      "colPlatform": "Platform",
+      "colLimit": "Posts per account, rolling 24 hours",
+      "row": "{free} free · {paid} paid",
+      "whyTitle": "Why there is a limit",
+      "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
+      "refusedTitle": "What happens at the limit",
+      "refusedBody": "Scheduling a post into a 24 hours that is already full is refused straight away with `daily_cap_reached`, and the draft is kept. Schedule it a few hours later. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published."
     }
   },
   "testimonialForm": {

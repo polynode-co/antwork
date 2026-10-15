@@ -21,6 +21,8 @@ import {
   MAX_VIDEO_PDF_UPLOAD_BYTES,
 } from '@/lib/media/upload-limits'
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
+import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
+import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
 
 /**
  * Limits, allowances and the post lifecycle.
@@ -106,6 +108,18 @@ export default async function LimitsDocsPage({
   // page must not keep claiming there is none.
   const postsMetered = Object.values(PLAN_LIMITS).some((p) => p.postsPerCycle !== null)
 
+  // Read from the constant the publish path and `commitPost` both enforce, so
+  // the table cannot promise a number the server does not give.
+  const dailyRows = (Object.keys(DAILY_POST_CAPS.free) as Array<keyof typeof DAILY_POST_CAPS.free>).map(
+    (platform) => ({
+      name: PLATFORM_BRAND[platform]?.name ?? platform,
+      desc: t('daily.row', {
+        free: String(DAILY_POST_CAPS.free[platform]),
+        paid: String(DAILY_POST_CAPS.paid[platform]),
+      }),
+    })
+  )
+
   const statusRows = (['draft', 'scheduled', 'published', 'failed'] as const).map((status) => ({
     name: status,
     desc: t(`lifecycle.status.${status}`),
@@ -132,6 +146,21 @@ export default async function LimitsDocsPage({
           />
           <Sub>{t('accounts.ceilingTitle')}</Sub>
           <P>{t('accounts.ceilingBody', { count: ceiling })}</P>
+        </>
+      ),
+    },
+    {
+      id: 'daily',
+      title: t('daily.title'),
+      headMeta: t('daily.meta'),
+      content: (
+        <>
+          <P>{t('daily.intro')}</P>
+          <ToolTable headers={{ name: t('daily.colPlatform'), desc: t('daily.colLimit') }} rows={dailyRows} />
+          <Sub>{t('daily.whyTitle')}</Sub>
+          <P>{t('daily.whyBody')}</P>
+          <Sub>{t('daily.refusedTitle')}</Sub>
+          <P>{renderInlineCode(t('daily.refusedBody'))}</P>
         </>
       ),
     },
