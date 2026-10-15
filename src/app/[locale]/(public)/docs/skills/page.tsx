@@ -280,7 +280,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: 'Do I need a paid Antwork account?',
           answer:
-            'No. Your first two connected accounts are free forever, with unlimited posts and workspaces, and there is no plan gate on MCP access. Beyond two accounts it is $5 per account per month — the limits change, not the capability.',
+            'No. Your first two connected accounts are free forever, with unlimited workspaces and no monthly post cap, and there is no plan gate on MCP access. Beyond two accounts it is $5 per account per month — the limits change, not the capability.',
         },
         {
           question: 'Which assistants can use this?',
@@ -390,7 +390,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: '¿Necesito una cuenta de pago de Antwork?',
           answer:
-            'No. Tus dos primeras cuentas conectadas son gratis para siempre, con publicaciones y espacios ilimitados, y el acceso por MCP no está limitado por plan. A partir de dos cuentas son 5 $ por cuenta al mes: cambian los límites, no las capacidades.',
+            'No. Tus dos primeras cuentas conectadas son gratis para siempre, con espacios ilimitados y sin tope mensual de publicaciones, y el acceso por MCP no está limitado por plan. A partir de dos cuentas son 5 $ por cuenta al mes: cambian los límites, no las capacidades.',
         },
         {
           question: '¿Qué asistentes pueden usarlo?',

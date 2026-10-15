@@ -13,7 +13,7 @@ tldr:
   - "Yes, Buffer has an official MCP server, at mcp.buffer.com/mcp. Claude and ChatGPT connect to it with a one-click OAuth approval from Buffer's Integrations page, and Buffer says MCP access is included on every plan, Free too."
   - "Through it your AI can create, schedule, edit and delete posts, save ideas, manage templates and read post metrics, on the 12 networks Buffer supports."
   - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows post previews inside the chat."
-  - "Buffer is the better pick for Bluesky, Mastodon, Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: 2 accounts free with unlimited posts, then $5 a month each."
+  - "Buffer is the better pick for Bluesky, Mastodon, Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: 2 accounts free with no monthly post cap, then $5 a month each."
   - "Every Buffer fact below links to Buffer's own page, last verified on 10 October 2026."
 faqs:
   - question: "Does Buffer have an MCP server?"
@@ -23,11 +23,11 @@ faqs:
   - question: "What's the difference between the Buffer MCP and Antwork?"
     answer: "Both let Claude or ChatGPT draft and schedule posts. Buffer's MCP is a door into Buffer's scheduler, with more networks, ideas and templates. Antwork is built around the chat: one call gives your AI the account's recent posts and their engagement before it drafts, a campaign sends a different text to each account in one step, and post previews render inside the conversation."
   - question: "Is the Buffer MCP free?"
-    answer: "Buffer says MCP access is included on every plan, including Free. The Free plan covers 3 channels with 10 scheduled posts per channel, and MCP calls share the plan's API request allowance (3,000 a month on Free, per Buffer's pricing page). Antwork's MCP is free for 2 connected accounts with unlimited posts, then $5 per account a month."
+    answer: "Buffer says MCP access is included on every plan, including Free. The Free plan covers 3 channels with 10 scheduled posts per channel, and MCP calls share the plan's API request allowance (3,000 a month on Free, per Buffer's pricing page). Antwork's MCP is free for 2 connected accounts with no monthly post cap, then $5 per account a month."
   - question: "Which is cheaper for managing more than 5 social channels?"
-    answer: "It depends on how many you connect. Buffer charges $5 per channel on Essentials and $10 on Team, so 5 channels run $25-50 a month before any discount on channels past the tenth. Antwork's first 2 accounts are free, then it is also $5 per account a month, with unlimited posts, so the difference is two free accounts and no per-post cap rather than a cheaper unit price."
+    answer: "It depends on how many you connect. Buffer charges $5 per channel on Essentials and $10 on Team, so 5 channels run $25-50 a month before any discount on channels past the tenth. Antwork's first 2 accounts are free, then it is also $5 per account a month, with no monthly post cap, so the difference is two free accounts and no queue limit rather than a cheaper unit price."
   - question: "Does Buffer have a free plan?"
-    answer: "Yes. Buffer's free plan covers 3 channels and 10 scheduled posts each, plus its AI Assistant and MCP access. Antwork's first 2 accounts are free forever, with unlimited posts and no card."
+    answer: "Yes. Buffer's free plan covers 3 channels and 10 scheduled posts each, plus its AI Assistant and MCP access. Antwork's first 2 accounts are free forever, with no monthly post cap and no card. Each account can publish up to 15 posts a day on X and 50 on Threads and Instagram."
 published: true
 ---
 
@@ -52,7 +52,7 @@ What Buffer's MCP does comes from three Buffer pages: the [Buffer MCP page](http
 | **Several accounts at once** | `create_post` targets one channel per call | One campaign writes a separate post per account, each with its own text, and schedules or publishes them together |
 | **Scheduling** | Create, schedule, publish now, edit, delete; manage the queue; ideas and post templates | Draft, schedule, publish now, edit, delete; calendar and post previews render inside Claude and ChatGPT |
 | **Analytics** | Per-post metrics and totals over up to 365 days; Buffer says metrics refresh once a day | Per-post engagement and engagement history, read back into the chat |
-| **Price for MCP access** | Included on every plan, Free too. Calls share the plan's API allowance: 3,000 requests a month on Free, 7,500 on Essentials, 15,000 on Team | Included. 2 accounts free with unlimited posts, then $5 per account a month. MCP calls are not metered |
+| **Price for MCP access** | Included on every plan, Free too. Calls share the plan's API allowance: 3,000 requests a month on Free, 7,500 on Essentials, 15,000 on Team | Included. 2 accounts free with no monthly post cap, then $5 per account a month. MCP calls are not metered |
 | **Setup in Claude** | Connect from Buffer's Integrations page and approve | Add a custom connector with the URL; works on every Claude plan, Free included (Free allows one custom connector) |
 | **Setup in ChatGPT** | Connect from Buffer's Integrations page and approve | Add the URL as an app with Developer mode switched on in ChatGPT |
 | **Other clients** | Any MCP client; Buffer lists Cursor, Raycast, Perplexity, Notion, Zapier, n8n, Manus, Antigravity | Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI, OpenClaw |
@@ -77,7 +77,7 @@ What Buffer's MCP does comes from three Buffer pages: the [Buffer MCP page](http
 | :--- | :--- | :--- |
 | **Founded** | 2026 | 2010 |
 | **Positioning** | An MCP server: your AI drafts and publishes | Scheduler app, with an MCP server and an AI Assistant |
-| **Free plan** | Yes: first 2 accounts, unlimited posts | Yes: 3 channels, 10 scheduled posts each |
+| **Free plan** | Yes: first 2 accounts, no monthly post cap, up to 15 posts a day per account on X and 50 on Threads and Instagram | Yes: 3 channels, 10 scheduled posts each |
 | **Paid pricing** | $5 per account a month after the first 2: [Antwork pricing](/pricing) | **$5/month per channel** (Essentials), $10/channel (Team): [Buffer pricing](https://buffer.com/pricing) |
 | **AI content** | Your own AI drafts, reading each account's recent posts first | AI Assistant in the composer, plus any assistant over MCP |
 | **Workflow** | Lives inside your AI chat | Web and mobile app, plus MCP |
@@ -95,7 +95,7 @@ Buffer also offers a real free tier: 3 channels, 10 scheduled posts each, the AI
 Prices as published by Buffer, last verified on 10 October 2026, monthly billing; yearly is $60 and $120 per channel. Paid plans have a 14-day free trial. Vendors change pricing without notice, so open the linked page before you decide anything on these numbers.
 </Callout>
 
-Antwork bills per connected account: first 2 accounts free, then $5 per account a month, with unlimited posts, workspaces and teammates. Buffer's Essentials unit price is the same $5, so for a handful of channels the bills are close; Antwork's first two accounts cost nothing and no plan caps how many posts you schedule.
+Antwork bills per connected account: first 2 accounts free, then $5 per account a month, with unlimited workspaces and teammates and no monthly post cap. Each account can publish up to 15 posts a day on X and 50 on Threads and Instagram. Buffer's Essentials unit price is the same $5, so for a handful of channels the bills are close; Antwork's first two accounts cost nothing and no plan caps how many posts you queue.
 
 ## Feature-by-feature
 
@@ -123,7 +123,7 @@ Each client's channels add to Buffer's bill. Antwork gives each client a workspa
 
 ### Antwork Pros
 - **Built for the chat**: Claude or ChatGPT drafts, previews and publishes without another app.
-- **Simple pricing**: first 2 accounts free, then $5 per account a month, with unlimited posts, workspaces and teammates.
+- **Simple pricing**: first 2 accounts free, then $5 per account a month, with unlimited workspaces and teammates and no monthly post cap. Each account can publish up to 15 posts a day on X and 50 on Threads and Instagram.
 - **Voice from your own posts**: your AI reads each account's recent posts before drafting.
 - **Campaigns across accounts** with a different text per account.
 

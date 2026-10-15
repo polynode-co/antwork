@@ -201,8 +201,8 @@ export const HUB = {
     {
       q: { en: 'Is there a free social media scheduler?', es: '¿Hay algún programador de redes sociales gratis?' },
       a: {
-        en: 'Antwork is free for {free} connected accounts on any of its eight platforms, with unlimited posts and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
-        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus ocho plataformas, con posts ilimitados y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
+        en: 'Antwork is free for {free} connected accounts on any of its eight platforms, with no monthly post cap and no card. Each extra account is ${price} a month. Most networks also have a free scheduler of their own, one platform at a time.',
+        es: 'Antwork es gratis para {free} cuentas conectadas en cualquiera de sus ocho plataformas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes. La mayoría de redes tienen además su propio programador gratis, de una en una.',
       },
     },
     {

@@ -5793,7 +5793,7 @@
           },
           {
             "question": "¿El generador de posts con IA es gratis?",
-            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, con publicaciones ilimitadas, y el generador de posts con IA está incluido. A partir de dos cuentas son 5 $ por cuenta al mes."
+            "answer": "Sí. Tus dos primeras cuentas conectadas son gratis para siempre, sin tope mensual de publicaciones, y el generador de posts con IA está incluido. A partir de dos cuentas son 5 $ por cuenta al mes."
           },
           {
             "question": "¿Cómo crear contenido para redes sociales con IA?",
@@ -5930,7 +5930,7 @@
           },
           {
             "question": "¿Antwork ofrece un planificador de redes sociales gratuito?",
-            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas sociales son gratis para siempre, con publicaciones ilimitadas y todas las funciones incluidas: programación multiplataforma, calendario de contenido, mejores horarios para publicar, generación de contenido con IA y automatización en las 8 plataformas soportadas. Sin tarjeta. Cada cuenta a partir de la segunda son 5 $ al mes, y si desconectas una, la factura baja."
+            "answer": "Sí, y no es una prueba. Tus 2 primeras cuentas sociales son gratis para siempre, sin tope mensual de publicaciones y con todas las funciones incluidas: programación multiplataforma, calendario de contenido, mejores horarios para publicar, generación de contenido con IA y automatización en las 8 plataformas soportadas. Sin tarjeta. Cada cuenta a partir de la segunda son 5 $ al mes, y si desconectas una, la factura baja."
           },
           {
             "question": "¿Cómo ahorra tiempo un gestor de redes sociales?",
@@ -8424,7 +8424,7 @@
           },
           {
             "question": "¿Es gratis?",
-            "answer": "Sí. La lista es gratis y no pide registro. Antwork es gratis para 2 cuentas conectadas con posts ilimitados; cada cuenta adicional cuesta 5 $ al mes."
+            "answer": "Sí. La lista es gratis y no pide registro. Antwork es gratis para 2 cuentas conectadas sin tope mensual de posts; cada cuenta adicional cuesta 5 $ al mes."
           }
         ]
       },
@@ -8858,7 +8858,7 @@
     "pricingPage": {
       "eyebrow": "PRECIOS · POR CUENTA",
       "headline": "Dos cuentas gratis.\n$5 al mes por cada una más.",
-      "description": "Sin niveles que comparar. Los borradores, la programación, los espacios de trabajo, las plataformas y la voz basada en tus propias publicaciones son ilimitados desde el primer día.",
+      "description": "Sin niveles que comparar. Los borradores, los espacios de trabajo, las plataformas y la voz basada en tus propias publicaciones son ilimitados desde el primer día, y no hay tope mensual de publicaciones.",
       "trust": "No hace falta tarjeta. Las primeras {free} cuentas son gratis para siempre.",
       "cta": "Empieza gratis",
       "calculator": {
@@ -8874,8 +8874,8 @@
         "more": "+{count, number} más",
         "features": {
           "posts": {
-            "title": "Borradores y programación ilimitados",
-            "sub": "con un límite diario de publicación por cuenta"
+            "title": "Sin tope mensual de publicaciones",
+            "sub": "Gratis: hasta 15 publicaciones al día por cuenta en X, 50 en Threads e Instagram"
           },
           "ai": {
             "title": "Desde tu IA",
@@ -8928,7 +8928,7 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Los borradores, la programación, los espacios de trabajo, las campañas y los medios son ilimitados. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. La tabla completa está en la página de Límites."
+          "a": "Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados, y no hay tope mensual de publicaciones. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
@@ -9456,7 +9456,7 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores, la programación, los espacios de trabajo y las campañas son ilimitados. Lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Las cuentas de pago tienen la cifra más alta.",
+      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados, y no hay tope mensual de publicaciones. Lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Las cuentas de pago tienen la cifra más alta.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
       "row": "{free} gratis · {paid} de pago",

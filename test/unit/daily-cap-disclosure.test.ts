@@ -34,3 +34,33 @@ it('builds the limits table from the cap constant, not typed numbers', () => {
   expect(page).toContain("from '@/lib/posts/daily-cap-limits'")
   expect(page).toContain('DAILY_POST_CAPS.free[platform]')
 })
+
+/**
+ * Comparison pages, the solutions pages, the socials hub and the pricing card
+ * quote the free figures in prose. Every quote is checked against the constant,
+ * so lowering a cap fails here until the copy says the new number.
+ */
+describe('every quoted free daily figure matches DAILY_POST_CAPS', () => {
+  const files = [
+    ...fs.readdirSync(path.join(process.cwd(), 'content/compare/en')).map((f) => `content/compare/en/${f}`),
+    ...fs.readdirSync(path.join(process.cwd(), 'content/compare/es')).map((f) => `content/compare/es/${f}`),
+    'src/messages/en.json',
+    'src/messages/es.json',
+  ]
+  const xQuote = /(\d+) (?:posts|publicaciones) (?:a day|al día)(?: per account| por cuenta)? (?:on|en) X\b/g
+  const metaQuote = /(\d+) (?:on|en) Threads (?:and|e) Instagram/g
+
+  it.each(files)('%s', (file) => {
+    const text = read(file)
+    for (const m of text.matchAll(xQuote)) expect(Number(m[1])).toBe(DAILY_POST_CAPS.free.x)
+    for (const m of text.matchAll(metaQuote)) {
+      expect(Number(m[1])).toBe(DAILY_POST_CAPS.free.threads)
+      expect(Number(m[1])).toBe(DAILY_POST_CAPS.free.instagram)
+    }
+  })
+
+  it('finds the quotes at all (the patterns still match the copy)', () => {
+    const all = files.map(read).join('\n')
+    expect([...all.matchAll(xQuote)].length).toBeGreaterThan(5)
+  })
+})

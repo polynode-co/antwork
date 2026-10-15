@@ -223,7 +223,7 @@ const CONTENT = {
         {
           question: 'Is it actually free to start?',
           answer:
-            'Two connected accounts free, unlimited posts, no card. That is a real month of posting for most companies at this size, not a seven-day trial.',
+            'Two connected accounts free, no monthly post cap, no card. That is a real month of posting for most companies at this size, not a seven-day trial.',
         },
         {
           question: 'Will it post something embarrassing?',
@@ -239,7 +239,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Write next week in the next ten minutes',
-      description: 'Two accounts free, unlimited posts, no card. Enough to find out whether this survives a real week.',
+      description: 'Two accounts free, no monthly post cap, no card. Enough to find out whether this survives a real week.',
       button: 'Start free',
     },
   },
@@ -390,7 +390,7 @@ const CONTENT = {
         {
           question: '¿De verdad se puede empezar gratis?',
           answer:
-            'Dos cuentas conectadas gratis, posts ilimitados, sin tarjeta. Para una empresa de este tamaño eso es un mes real de publicaciones, no una prueba de siete días.',
+            'Dos cuentas conectadas gratis, sin tope mensual de posts, sin tarjeta. Para una empresa de este tamaño eso es un mes real de publicaciones, no una prueba de siete días.',
         },
         {
           question: '¿Va a publicar algo embarazoso?',
@@ -406,7 +406,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Escribe la semana que viene en diez minutos',
-      description: 'Dos cuentas gratis, posts ilimitados, sin tarjeta. Suficiente para ver si esto aguanta una semana real.',
+      description: 'Dos cuentas gratis, sin tope mensual de posts, sin tarjeta. Suficiente para ver si esto aguanta una semana real.',
       button: 'Empieza gratis',
     },
   },

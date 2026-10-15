@@ -1293,7 +1293,7 @@ function baseFaq(
       {
         question: '¿Necesito una cuenta de pago?',
         answer:
-          'No. Tus dos primeras cuentas conectadas son gratis para siempre, con publicaciones y espacios ilimitados, y el acceso por MCP no está limitado por plan.',
+          'No. Tus dos primeras cuentas conectadas son gratis para siempre, con espacios ilimitados y sin tope mensual de publicaciones, y el acceso por MCP no está limitado por plan.',
       },
       {
         question: `¿Publica ${clientName} sin que yo lo vea?`,
@@ -1331,7 +1331,7 @@ function baseFaq(
     {
       question: 'Do I need a paid account?',
       answer:
-        'No. Your first two connected accounts are free forever, with unlimited posts and workspaces, and there is no plan gate on MCP access.',
+        'No. Your first two connected accounts are free forever, with unlimited workspaces and no monthly post cap, and there is no plan gate on MCP access.',
     },
     {
       question: `Will ${clientName} post without showing me first?`,

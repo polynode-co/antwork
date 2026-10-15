@@ -61,8 +61,8 @@ export const LANDING_V4 = {
     {
       q: { en: 'Is it free?', es: '¿Es gratis?' },
       a: {
-        en: 'Free for {free} connected accounts, with unlimited posts and no card. Each account after that is ${price} a month.',
-        es: 'Gratis para {free} cuentas conectadas, con posts ilimitados y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes.',
+        en: 'Free for {free} connected accounts, with no monthly post cap and no card. Each account after that is ${price} a month.',
+        es: 'Gratis para {free} cuentas conectadas, sin tope mensual de posts y sin tarjeta. Cada cuenta adicional cuesta {price} $ al mes.',
       },
     },
     {

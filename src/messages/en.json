@@ -5793,7 +5793,7 @@
           },
           {
             "question": "Is the AI social media post generator free?",
-            "answer": "Yes. Your first two connected accounts are free forever, with unlimited posts, and the AI post generator is included. Beyond two accounts it is $5 per account per month."
+            "answer": "Yes. Your first two connected accounts are free forever, with no monthly post cap, and the AI post generator is included. Beyond two accounts it is $5 per account per month."
           },
           {
             "question": "How is this different from other social media content creation tools?",
@@ -5930,7 +5930,7 @@
           },
           {
             "question": "Is there a free social media scheduling tool?",
-            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with unlimited posts and every feature included: multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and automation across all 8 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
+            "answer": "Yes, and it is not a trial. Your first 2 social accounts are free forever, with no monthly post cap and every feature included: multi-platform scheduling, content calendar, best time to post suggestions, AI content generation, and automation across all 8 supported platforms. No card. Every account after the first two is $5 a month, and disconnecting one drops the bill."
           },
           {
             "question": "How does social media automation save time?",
@@ -8424,7 +8424,7 @@
           },
           {
             "question": "Is this free?",
-            "answer": "Yes. The list is free and needs no signup. Antwork itself is free for 2 connected accounts with unlimited posts; each account after that is $5 a month."
+            "answer": "Yes. The list is free and needs no signup. Antwork itself is free for 2 connected accounts with no monthly post cap; each account after that is $5 a month."
           }
         ]
       },
@@ -8858,7 +8858,7 @@
     "pricingPage": {
       "eyebrow": "PRICING · PER ACCOUNT",
       "headline": "Two accounts free.\n$5 a month for each one after.",
-      "description": "No tiers to compare. Drafts, scheduling, workspaces, platforms and voice matched from your own posts are unlimited from the first day.",
+      "description": "No tiers to compare. Drafts, workspaces, platforms and voice matched from your own posts are unlimited from the first day, and there is no monthly post cap.",
       "trust": "No credit card required. The first {free} accounts stay free forever.",
       "cta": "Start free",
       "calculator": {
@@ -8874,8 +8874,8 @@
         "more": "+{count, number} more",
         "features": {
           "posts": {
-            "title": "Unlimited drafts and scheduling",
-            "sub": "with a daily posting limit per account"
+            "title": "No monthly post cap",
+            "sub": "Free: up to 15 posts a day per account on X, 50 on Threads and Instagram"
           },
           "ai": {
             "title": "From your AI",
@@ -8928,7 +8928,7 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Drafts, scheduling, workspaces, campaigns and media are unlimited. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. The full table is on the Limits page."
+          "a": "Drafts, workspaces, campaigns and media are unlimited, and there is no monthly post cap. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
@@ -9456,7 +9456,7 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts, scheduling, workspaces and campaigns are unlimited. What is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Accounts on a paid plan get the higher figure.",
+      "intro": "Drafts, workspaces and campaigns are unlimited, and there is no monthly post cap. What is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Accounts on a paid plan get the higher figure.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
       "row": "{free} free · {paid} paid",

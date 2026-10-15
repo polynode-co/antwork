@@ -190,7 +190,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Add your first two clients free',
-      description: 'Two connected accounts free, unlimited posts, no card. Enough to run one client end to end before you decide.',
+      description: 'Two connected accounts free, no monthly post cap, no card. Enough to run one client end to end before you decide.',
       button: 'Start free',
     },
   },
@@ -309,7 +309,7 @@ const CONTENT = {
     },
     cta: {
       title: 'Añade tus dos primeros clientes gratis',
-      description: 'Dos cuentas conectadas gratis, posts ilimitados, sin tarjeta. Suficiente para llevar un cliente de principio a fin antes de decidir.',
+      description: 'Dos cuentas conectadas gratis, sin tope mensual de posts, sin tarjeta. Suficiente para llevar un cliente de principio a fin antes de decidir.',
       button: 'Empieza gratis',
     },
   },

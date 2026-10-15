@@ -106,8 +106,8 @@ const APPROVE_TITLE: L = { en: 'Edit what you want, approve the rest', es: 'Edit
 const FREE_FAQ = (q: L, native?: L): FaqItem => ({
   q,
   a: {
-    en: `${native ? native.en + ' ' : ''}Antwork is free for {free} connected accounts with unlimited posts; each account after that is \${price} a month.`,
-    es: `${native ? native.es + ' ' : ''}Antwork es gratis para {free} cuentas conectadas con posts ilimitados; cada cuenta adicional cuesta {price} $ al mes.`,
+    en: `${native ? native.en + ' ' : ''}Antwork is free for {free} connected accounts with no monthly post cap; each account after that is \${price} a month.`,
+    es: `${native ? native.es + ' ' : ''}Antwork es gratis para {free} cuentas conectadas sin tope mensual de posts; cada cuenta adicional cuesta {price} $ al mes.`,
   },
 })
 
@@ -1068,8 +1068,8 @@ export const SOCIAL_COMMON = {
   approveEvery: { en: 'You approve every post before it is scheduled', es: 'Apruebas cada post antes de programarlo' },
   offerUnit: { en: 'for your first {free} accounts', es: 'por tus primeras {free} cuentas' },
   offerBody: {
-    en: 'After that it is ${price} a month per connected account. Unlimited posts on every account, no seats, no card to start.',
-    es: 'Después, {price} $ al mes por cuenta conectada. Posts ilimitados en todas las cuentas, sin usuarios que pagar, sin tarjeta para empezar.',
+    en: 'After that it is ${price} a month per connected account. No monthly post cap on any account, no seats, no card to start.',
+    es: 'Después, {price} $ al mes por cuenta conectada. Sin tope mensual de posts en ninguna cuenta, sin usuarios que pagar, sin tarjeta para empezar.',
   },
   seePricing: { en: 'See pricing', es: 'Ver precios' },
   faqTitle: { en: 'Scheduling on {platform}, answered', es: 'Programar en {platform}, respondido' },

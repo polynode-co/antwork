@@ -15,7 +15,7 @@ const META = {
   en: {
     title: 'Antwork pricing — $5 per social account',
     description:
-      'Your first 2 social accounts are free forever, with unlimited drafts, scheduling and workspaces and no card. Every account after that is $5 a month. Disconnect one and the bill drops.',
+      'Your first 2 social accounts are free forever, with no monthly post cap, unlimited workspaces and no card. Every account after that is $5 a month. Disconnect one and the bill drops.',
     keywords: [
       'Antwork pricing',
       'social media management pricing',
@@ -27,7 +27,7 @@ const META = {
   es: {
     title: 'Precios de Antwork — 5 $ por cuenta social',
     description:
-      'Tus primeras 2 cuentas sociales son gratis para siempre, con borradores, programación y espacios ilimitados y sin tarjeta. Cada cuenta adicional cuesta 5 $ al mes. Si desconectas una, la factura baja.',
+      'Tus primeras 2 cuentas sociales son gratis para siempre, sin tope mensual de publicaciones, con espacios ilimitados y sin tarjeta. Cada cuenta adicional cuesta 5 $ al mes. Si desconectas una, la factura baja.',
     keywords: [
       'precios Antwork',
       'precio gestión de redes sociales',
