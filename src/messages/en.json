@@ -1716,11 +1716,6 @@
               "name": "retry_failed_post",
               "kind": "destructive",
               "desc": "Retry a previously-failed publish — useful when a token was refreshed or rate limits cleared."
-            },
-            {
-              "name": "comment_post",
-              "kind": "destructive",
-              "desc": "Comment on a published LinkedIn post as the connected account."
             }
           ],
           "tab": "Publishing"

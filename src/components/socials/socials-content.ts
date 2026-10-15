@@ -239,8 +239,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       after: {
         kicker: { en: 'After it goes live', es: 'Cuando ya está publicado' },
-        title: { en: 'Add the first comment from the chat.', es: 'Añade el primer comentario desde el chat.' },
-        body: { en: 'Once a post is published, ask your AI to comment under it, like the link you kept out of the post.', es: 'Cuando el post ya está publicado, pide a tu IA que comente debajo, por ejemplo con el enlace que dejaste fuera del post.' },
+        title: { en: 'Ask how it did, from the chat.', es: 'Pregunta qué tal ha ido, desde el chat.' },
+        body: { en: 'Once a post is published, ask your AI for its impressions, reactions, comments and shares, and which posts did best.', es: 'Cuando el post ya está publicado, pide a tu IA sus impresiones, reacciones, comentarios y compartidos, y qué posts funcionaron mejor.' },
       },
     },
     compare: {

@@ -1716,11 +1716,6 @@
               "name": "retry_failed_post",
               "kind": "destructive",
               "desc": "Reintenta una publicación que falló — útil cuando un token se ha refrescado o se han limpiado rate limits."
-            },
-            {
-              "name": "comment_post",
-              "kind": "destructive",
-              "desc": "Comentar en un post de LinkedIn ya publicado con la cuenta conectada."
             }
           ],
           "tab": "Publicación"

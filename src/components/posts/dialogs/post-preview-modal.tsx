@@ -671,14 +671,6 @@ export function PostPreviewModal({
                   </div>
                 )}
               </div>
-
-              {/* The LinkedIn comment box was removed from this modal on
-                  2026-09-03. The feature itself is intact and reachable — the
-                  `comment_post` MCP tool, `/api/posts/comment` and
-                  `/api/internal/.../comment-post` all still work — because the
-                  the published ChatGPT app keeps its tool list, and changing it
-                  is a separate change. Removing the rest is tracked separately;
-                  do not delete the routes or the tool yet. */}
             </div>
 
             {/* Right: how it went over time, and what happened when */}

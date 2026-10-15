@@ -210,33 +210,6 @@ def delete_post(
     return _call(url, payload)
 
 
-def comment_post(
-    workspace_id: str,
-    text: str,
-    *,
-    post_id: str | None = None,
-    post_urn: str | None = None,
-    account_id: str | None = None,
-    parent_comment_urn: str | None = None,
-) -> dict[str, Any]:
-    """Call Next.js to create a comment on a LinkedIn post.
-
-    Either resolve the target from an Antwork post (``post_id``) or comment on
-    an explicit LinkedIn URN (``post_urn`` + ``account_id``).
-    """
-    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/comment-post"
-    payload: dict[str, Any] = {"text": text}
-    if post_id is not None:
-        payload["postId"] = post_id
-    if post_urn is not None:
-        payload["postUrn"] = post_urn
-    if account_id is not None:
-        payload["accountId"] = account_id
-    if parent_comment_urn is not None:
-        payload["parentCommentUrn"] = parent_comment_urn
-    return _call(url, payload)
-
-
 def fetch_posts(
     workspace_id: str,
     social_account_id: str,

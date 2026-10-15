@@ -248,18 +248,6 @@
         "destructive_justification": "A successful retry publishes irreversibly, and it can duplicate content if the earlier attempt actually reached the platform."
       }
     },
-    "comment_post": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      },
-      "justifications": {
-        "read_only_justification": "Creates a new comment or reply on a LinkedIn post under the connected account.",
-        "open_world_justification": "Publishes a comment on LinkedIn, where it is visible to that post's audience.",
-        "destructive_justification": "The comment is posted publicly under the user's identity and cannot be removed through this app."
-      }
-    },
     "list_media": {
       "annotations": {
         "readOnlyHint": true,
