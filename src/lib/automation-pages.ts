@@ -2490,9 +2490,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   },
   'chatgpt/instagram': {
     en: {
-      title: 'Connect ChatGPT to Instagram and Post From the Chat | Antwork',
+      // Retitled 2026-10-15: Google's AI Overview answers this query with analytics
+      // connectors, so the snippet has to say this one publishes.
+      title: 'Connect ChatGPT to Instagram: Post, Schedule and Reels | Antwork',
       description:
-        'Yes, ChatGPT can post to Instagram. Add Antwork as an app in ChatGPT\'s Developer mode, connect your Instagram professional account over OAuth, and ChatGPT writes captions, schedules and publishes. No API key.',
+        'ChatGPT can post to Instagram for you: captions in your voice, photos, carousels and Reels, published or scheduled when you approve. Free to start, no API key.',
       h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
@@ -2532,9 +2534,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_OCT12_UPDATED,
     },
     es: {
-      title: 'Conecta ChatGPT con Instagram y publica desde el chat | Antwork',
+      title: 'Conecta ChatGPT con Instagram: publica, programa y sube Reels | Antwork',
       description:
-        'Sí, ChatGPT puede publicar en Instagram. Añade Antwork como app en el Modo Desarrollador de ChatGPT, conecta tu cuenta profesional de Instagram por OAuth y ChatGPT escribe, programa y publica. Sin clave de API.',
+        'ChatGPT puede publicar en Instagram por ti: pies de foto con tu voz, fotos, carruseles y Reels, publicados o programados cuando lo apruebas. Gratis para empezar, sin clave de API.',
       h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
