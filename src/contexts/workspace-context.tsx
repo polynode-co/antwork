@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
@@ -27,6 +27,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [postsLoading, setPostsLoading] = useState(false);
+  // The user whose workspaces have loaded at least once. `loading` means "no
+  // list yet", not "a refresh is in flight": pages render a spinner in place of
+  // their content while it is true, so a refresh that set it again unmounted
+  // whatever had asked for the refresh. The first-account step's
+  // WorkspaceNameField refreshes on mount, and from 2026-10-12 that was an
+  // endless unmount/remount loop with a spinner on screen.
+  const loadedForUid = useRef<string | null>(null);
 
   const refreshData = useCallback(async () => {
     if (!user?.uid) {
@@ -35,7 +42,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      setLoading(true);
+      if (loadedForUid.current !== user.uid) setLoading(true);
 
       // Fetch all workspaces for the user
       const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
@@ -72,6 +79,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       // connection and becomes a product event instead.
       reportClientFailure(error, 'workspace_context.fetch_workspaces');
     } finally {
+      loadedForUid.current = user.uid;
       setLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

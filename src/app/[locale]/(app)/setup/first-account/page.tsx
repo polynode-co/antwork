@@ -238,7 +238,10 @@ function FirstAccountStep() {
     router.push('/home')
   }
 
-  if (loading || !currentWorkspace) return <BrandedLoading />
+  // Only until a workspace is selected. `loading` alone must not swap the step
+  // for a spinner: WorkspaceNameField refreshes the list on mount, and
+  // unmounting it here would make it mount, and refresh, again.
+  if (!currentWorkspace) return <BrandedLoading />
 
   const platformName = connected ? tPlatforms(`${connected}.name`) : ''
   const account = connected
