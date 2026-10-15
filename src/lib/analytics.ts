@@ -229,8 +229,16 @@ export const activation = {
    * `day` and `budget` are the schedule the user chose, so we can see which
    * cadence people actually pick.
    */
-  managerSetupCopied: (extra: { action: 'copy' | 'open_app'; days: string; budget: number }) => {
+  managerSetupCopied: (extra: { action: 'copy' | 'open_app'; days: string; budget: number; client_id: string }) => {
     trackEvent(EVENTS.MANAGER_SETUP_COPIED, extra)
+  },
+
+  managerRunOpened: (extra: { action: 'copy' | 'open_app'; client_id: string }) => {
+    trackEvent(EVENTS.MANAGER_RUN_OPENED, extra)
+  },
+
+  managerNudgeSet: (extra: { enabled: boolean; days?: string; budget?: number; client_id: string }) => {
+    trackEvent(EVENTS.MANAGER_NUDGE_SET, extra)
   },
 
   aiWalkthroughPlayed: (clientId: string) => {

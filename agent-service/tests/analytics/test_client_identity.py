@@ -152,10 +152,14 @@ def captured(monkeypatch):
     # which is the prd state of every stateless connection.
     monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude"})
     monkeypatch.setattr(main, "set_client_info_name", lambda cid, name: persisted.append((cid, name)))
+    surfaces: list[tuple[str, str]] = []
+    monkeypatch.setattr(main, "set_client_surface", lambda cid, s: surfaces.append((cid, s)))
+    main._CLIENT_SURFACE_WRITTEN.clear()
     main._CLIENT_NAME_CACHE.clear()
     main._OAUTH_CLIENT_NAME_CACHE.clear()
     main._SESSION_STARTED_SEEN.clear()
-    yield {"events": events, "persisted": persisted}
+    yield {"events": events, "persisted": persisted, "surfaces": surfaces}
+    main._CLIENT_SURFACE_WRITTEN.clear()
     main._CLIENT_NAME_CACHE.clear()
     main._OAUTH_CLIENT_NAME_CACHE.clear()
     main._SESSION_STARTED_SEEN.clear()
@@ -170,6 +174,8 @@ class TestThroughTheMiddleware:
         assert sessions[0]["mcp_client_info_name"] == "claude-ai"
         assert sessions[0]["client_surface"] == "claude_web"
         assert sessions[0]["protocol_version"] == "2026-07-28"
+        # The web app learns the app too, so it can tell Claude Code from claude.ai.
+        assert [s for _, s in captured["surfaces"]] == ["claude_web"]
         assert sessions[0]["rpc_method"] == "server/discover"
 
     async def test_tool_call_reports_the_app_from_meta(self, captured):

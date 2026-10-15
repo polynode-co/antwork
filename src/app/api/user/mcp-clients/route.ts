@@ -57,6 +57,10 @@ export async function GET(request: NextRequest) {
           clientName: data.client_name || 'Unknown Client',
           createdAt: data.created_at?.toDate?.()?.toISOString() || null,
           lastActiveAt: data.last_active_at?.toDate?.()?.toISOString() || null,
+          // The app the agent saw on this client's requests (claude_code,
+          // claude_web, chatgpt…). Tells Claude Code apart from claude.ai,
+          // which share the registration name "Claude". See `resolveMcpClient`.
+          surface: typeof data.last_client_surface === 'string' ? data.last_client_surface : null,
         };
       });
 

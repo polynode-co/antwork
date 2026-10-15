@@ -9945,6 +9945,11 @@
         "yourAi": "your AI",
         "cta": "Copy prompt"
       },
+      "managerRun": {
+        "title": "{count, plural, one {# empty day to fill} other {# empty days to fill}}",
+        "detail": "Your manager reminder is here. Send the prompt to {names} and it drafts them in each account's voice.",
+        "cta": "Open"
+      },
       "failed": {
         "title": "{count, plural, one {# post failed} other {# posts failed}}",
         "detail": "{count, plural, one {It did not go out.} other {They did not go out.}} See why, then retry or edit.",
@@ -10101,7 +10106,15 @@
     },
     "manager": {
       "title": "Let your AI fill the empty days every week",
-      "body": "Your own Claude drafts the coming week in each account's voice, on your Claude plan. Nothing goes out until you approve it.",
+      "body": "{client} drafts the coming days in each account's voice, on your own plan. Nothing goes out until you approve it.",
+      "yourAi": "Your AI",
+      "setUp": "Set up",
+      "reminderOn": "Reminders on",
+      "modesLabel": "How the manager runs",
+      "modes": {
+        "autopilot": "Runs by itself",
+        "reminder": "Reminder"
+      },
       "every": "Every",
       "at": "at",
       "draftsPerWeek": "drafts per week",
@@ -10124,16 +10137,35 @@
         "sunday": "Sun"
       },
       "daysLabel": "Days the manager runs",
-      "steps": {
-        "copy": "Copy the setup prompt.",
-        "paste": "Paste it in a new Claude chat with the Antwork connector on.",
-        "schedule": "Click Schedule on the card Claude shows. It runs once right away, so your first drafts arrive in minutes."
-      },
       "copy": "Copy setup prompt",
       "copied": "Copied",
-      "open": "Open in Claude",
-      "fineprint": "Needs a Claude Pro plan or higher. If you use Open in Claude, Claude shows a caution note above the prompt, as it does for any prompt opened from a link.",
-      "setUp": "Set up in Claude"
+      "steps": {
+        "claude-desktop": {
+          "copy": "Copy the setup prompt.",
+          "paste": "Paste it in a new Claude chat with the Antwork connector on.",
+          "schedule": "Click Schedule on the card Claude shows. It runs once right away, so your first drafts arrive in minutes."
+        },
+        "claude-code": {
+          "copy": "Copy the setup prompt.",
+          "paste": "Paste it into Claude Code. It starts with /schedule, which creates a cloud routine.",
+          "schedule": "Confirm the routine. It runs once right away, so your first drafts arrive in minutes."
+        }
+      },
+      "fineprint": {
+        "claude-desktop": "Needs a Claude Pro plan or higher. If you use Open in Claude, Claude shows a caution note above the prompt, as it does for any prompt opened from a link.",
+        "claude-code": "Needs a Claude Pro plan or higher. Cloud routines use the connectors on your claude.ai account, so Antwork has to be connected there too."
+      },
+      "open": "Open {client}",
+      "reminder": {
+        "introOpen": "On the days you pick, Antwork emails you a button that opens {client} with the drafting prompt ready. Send it and it drafts the empty days. Nothing goes out until you approve it.",
+        "introCopy": "On the days you pick, Antwork emails you and Home shows the drafting prompt to paste into {client}. It drafts the empty days, and nothing goes out until you approve it.",
+        "on": "On: {when} at {time}",
+        "turnOn": "Turn on reminders",
+        "save": "Save changes",
+        "saved": "Saved",
+        "turnOff": "Turn off",
+        "error": "Couldn't save. Try again."
+      }
     },
     "week": {
       "title": "This week",

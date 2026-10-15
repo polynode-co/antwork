@@ -29,7 +29,7 @@ from app.mcp.context import set_client_name, set_user_context
 from app.mcp.server import REGISTERED_TOOL_NAMES
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
-from app.oauth.storage import get_client, set_client_info_name, update_client_last_active
+from app.oauth.storage import get_client, set_client_info_name, set_client_surface, update_client_last_active
 
 # Structured JSON on stderr with an explicit `severity`, replacing the previous
 # plain-text basicConfig. See app/logging_config.py for why: every line this
@@ -207,6 +207,25 @@ _CLIENT_NAME_CACHE: dict[str, str] = {}
 # fragmented into four client names across the funnel, and which one landed on
 # a given tool call was a last-write-wins race against the cache above.
 _OAUTH_CLIENT_NAME_CACHE: dict[str, str] = {}
+
+# The app label last persisted per client_id on this pod, so the web app's
+# `last_client_surface` is written once per pod per client, not per request.
+# See `_remember_client_surface`.
+_CLIENT_SURFACE_WRITTEN: dict[str, str] = {}
+
+
+async def _remember_client_surface(client_id: str, name: str | None) -> None:
+    """Persist the client's app for the web app, when it is known and changed.
+
+    Awaited, like `set_client_info_name`: it runs once per pod per client, so
+    the latency is a one-off, and no write outlives its request.
+    """
+    surface = client_surface(name)
+    if surface in ("unknown", "other") or _CLIENT_SURFACE_WRITTEN.get(client_id) == surface:
+        return
+    _CLIENT_SURFACE_WRITTEN[client_id] = surface
+    await asyncio.to_thread(set_client_surface, client_id, surface)
+
 
 # Emitted `mcp_session_started` keyed by (user_id, client_id) -> monotonic time.
 # See `_should_emit_session_started`.
@@ -661,6 +680,9 @@ class MCPRoutingMiddleware:
                     },
                 )
             set_client_name(_handshake_client_name(client_id))
+            # Web app only (which AI to open, which setup to offer). Never
+            # read by a tool.
+            await _remember_client_surface(client_id, request_name or _CLIENT_NAME_CACHE.get(client_id))
 
         # Replay body to the MCP handler: yield the buffered body once, then
         # hand back the real `receive`.

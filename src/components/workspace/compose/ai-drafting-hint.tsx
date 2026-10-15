@@ -6,7 +6,7 @@ import { Bot } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
-import { matchMcpClient } from '@/lib/mcp-install'
+import { resolveMcpClient } from '@/lib/mcp-install'
 
 /**
  * Why the compose box is blank, said where the user is looking at it.
@@ -41,7 +41,7 @@ export function AiDraftingHint({ workspaceId }: { workspaceId: string }) {
     const latest = [...clients].sort((a, b) =>
       (b.lastActiveAt ?? b.createdAt ?? '').localeCompare(a.lastActiveAt ?? a.createdAt ?? '')
     )[0]
-    return matchMcpClient(latest.clientName)?.name ?? latest.clientName
+    return resolveMcpClient(latest)?.name ?? latest.clientName
   }, [clients])
 
   if (optedOut || clients === null) return null

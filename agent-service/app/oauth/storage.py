@@ -205,6 +205,28 @@ def set_client_info_name(client_id: str, name: str) -> None:
         logger.warning("[oauth] failed to persist client info name for client")
 
 
+def set_client_surface(client_id: str, surface: str) -> None:
+    """Persist which app this client is (`client_surface`) for the web app.
+
+    The web app reads it to pick the user's AI by app rather than by OAuth
+    registration name, which is "Claude" for claude.ai, the desktop app, mobile
+    and Claude Code alike. A separate field from `mcp_client_info_name` on
+    purpose: that one drives `host_supports_ui()`, and this one must never
+    change what a tool returns.
+
+    Fire-and-forget: a failed write leaves the web app on the registration
+    name, which is what it used before.
+    """
+    try:
+        get_db().collection(CLIENTS_COLLECTION).document(client_id).update({
+            "last_client_surface": surface,
+        })
+    except Exception:
+        # error-reporting: log-only — the fallback is the registration name,
+        # and the next pod to see this client retries the write.
+        logger.warning("[oauth] failed to persist client surface for client")
+
+
 def update_client_last_active(client_id: str, user_id: str) -> None:
     """Update last_active_at timestamp and user_id on an OAuth client (fire-and-forget)."""
     try:

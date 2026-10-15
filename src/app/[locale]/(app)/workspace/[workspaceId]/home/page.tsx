@@ -32,9 +32,11 @@ import { PulseSection, type PulseRange } from '@/components/home/insights-panels
 import { WeekStrip } from '@/components/home/week-strip'
 import { mostRecentlyActive, platformName } from '@/components/onboarding/setup-complete-prompt'
 import { firstPromptAccount } from '@/lib/first-prompt'
-import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
+import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { aiChatUrl } from '@/lib/ai-chat-url'
 import { activation } from '@/lib/analytics'
+import { managerRunPrompt } from '@/lib/manager/manager-prompt'
+import { localNow } from '@/lib/manager/nudge'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
@@ -90,7 +92,7 @@ export default function WorkspaceHomePage() {
     : null
   let firstPost: FirstPost | null = null
   if (promptAccount && clients?.length) {
-    const meta = matchMcpClient(mostRecentlyActive(clients).clientName)
+    const meta = resolveMcpClient(mostRecentlyActive(clients))
     const clientId: McpClientId | 'other' = meta?.id ?? 'other'
     const platform = platformName(promptAccount.platform)
     const account = promptAccount.accountName || promptAccount.accountHandle || platform
@@ -105,16 +107,37 @@ export default function WorkspaceHomePage() {
     }
   }
 
-  const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
-    aiSettled,
-    emptyWeek: false,
-    firstPost: firstPost?.account,
-  })
+  // The manager's reminder went out today (reminder mode, for AIs that cannot
+  // schedule): the row hands over the same prompt the email opens, which is
+  // the only way through for clients with no prefill link.
+  const nudge = userProfile?.managerNudge
+  const remindedToday = Boolean(nudge && nudge.lastSentOn === localNow(now, nudge.timeZone).date)
+  const managerRun: PromptRow | null =
+    nudge && remindedToday
+      ? (() => {
+          const clientId = clients?.length ? resolveMcpClient(mostRecentlyActive(clients))?.id ?? nudge.clientId : nudge.clientId
+          const prompt = managerRunPrompt(nudge, locale === 'es' ? 'es' : 'en')
+          return {
+            prompt,
+            clientId,
+            clientName: (clients?.length ? resolveMcpClient(mostRecentlyActive(clients))?.name : null) ?? tNeeds('firstPost.yourAi'),
+            url: aiChatUrl(clientId, prompt),
+          }
+        })()
+      : null
   const [range, setRange] = React.useState<PulseRange>(30)
   const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
   const pulse = buildPulse(perf, range, now)
   const working = findPatterns(perf, now)
   const week = buildWeek(scheduledPosts, working, now)
+  const emptyDays = week.filter(d => d.posts.length === 0).length
+
+  const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
+    aiSettled,
+    emptyWeek: false,
+    firstPost: firstPost?.account,
+    managerRun: managerRun && emptyDays > 0 ? { emptyDays, client: managerRun.clientName } : null,
+  })
 
   if ((postsLoading || accountsLoading) && scheduledPosts.length === 0 && socialAccounts.length === 0) {
     return (
@@ -157,7 +180,7 @@ export default function WorkspaceHomePage() {
             </div>
           </div>
 
-          {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
+          {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} managerRun={managerRun} />}
 
           <WeekStrip days={week} accounts={socialAccounts} base={base} locale={locale} />
 
@@ -170,17 +193,22 @@ export default function WorkspaceHomePage() {
   )
 }
 
-interface FirstPost {
-  account: string
+/** A prompt a Needs-you row hands to the user's AI. */
+interface PromptRow {
   prompt: string
   clientId: McpClientId | 'other'
   clientName: string
-  platform: string
   url: string | null
+}
+
+interface FirstPost extends PromptRow {
+  account: string
+  platform: string
 }
 
 const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: string }> = {
   firstPost: { icon: MessageSquarePlus, tone: 'bg-flame-tint text-flame', href: '/compose' },
+  managerRun: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/compose' },
   connectAccount: { icon: Plug, tone: 'bg-flame-tint text-flame', href: '/connections' },
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
   managerDrafts: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/posts?status=draft' },
@@ -191,7 +219,17 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   staleDrafts: { icon: FileClock, tone: 'bg-band text-ink-soft', href: '/posts' },
 }
 
-function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; firstPost: FirstPost | null }) {
+function NeedsPanel({
+  needs,
+  base,
+  firstPost,
+  managerRun,
+}: {
+  needs: Need[]
+  base: string
+  firstPost: FirstPost | null
+  managerRun: PromptRow | null
+}) {
   const t = useTranslations('home.needs')
   return (
     <section
@@ -235,7 +273,19 @@ function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; f
                 </p>
               </div>
               {need.kind === 'firstPost' && firstPost ? (
-                <FirstPostAction firstPost={firstPost} primary={i === 0} />
+                <PromptAction
+                  row={firstPost}
+                  primary={i === 0}
+                  onUse={action =>
+                    activation.aiFirstPromptCopied(firstPost.clientId, { surface: 'home_needs', platform: firstPost.platform, action })
+                  }
+                />
+              ) : need.kind === 'managerRun' && managerRun ? (
+                <PromptAction
+                  row={managerRun}
+                  primary={i === 0}
+                  onUse={action => activation.managerRunOpened({ action, client_id: managerRun.clientId })}
+                />
               ) : (
                 <Link
                   href={`${base}${href}` as never}
@@ -253,18 +303,26 @@ function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; f
 }
 
 /**
- * Opens the user's AI with the first-post prompt already in the chat. It also
- * copies the prompt, so a client that drops the prefill still has it one paste
- * away. A client with no such link (VS Code, Codex…) gets the copy alone.
+ * Opens the user's AI with a prompt already in the chat. It also copies the
+ * prompt, so a client that drops the prefill still has it one paste away. A
+ * client with no such link (VS Code, Codex…) gets the copy alone.
  */
-function FirstPostAction({ firstPost, primary }: { firstPost: FirstPost; primary: boolean }) {
+function PromptAction({
+  row,
+  primary,
+  onUse,
+}: {
+  row: PromptRow
+  primary: boolean
+  onUse: (action: 'copy' | 'open_app') => void
+}) {
   const t = useTranslations('home.needs.firstPost')
   const [copied, setCopied] = React.useState(false)
-  const { prompt, url, clientId, clientName, platform } = firstPost
+  const { prompt, url, clientName } = row
   const className = raisedClass(primary ? 'primary' : 'neutral', 'shrink-0 gap-1.5 px-3.5 py-2 text-[12px] font-semibold')
 
   const copy = async (action: 'copy' | 'open_app') => {
-    activation.aiFirstPromptCopied(clientId, { surface: 'home_needs', platform, action })
+    onUse(action)
     try {
       await navigator.clipboard.writeText(prompt)
     } catch {

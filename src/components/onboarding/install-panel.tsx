@@ -31,6 +31,8 @@ export interface ConnectedClient {
   /** Registration time. The API has always sent it; the stall check needs it. */
   createdAt: string | null
   lastActiveAt: string | null
+  /** The app behind the client, from the agent (`resolveMcpClient`). Null until it has called a tool. */
+  surface?: string | null
 }
 
 /** The last install handoff this session, or null if the user has not taken one.
@@ -372,8 +374,10 @@ function emit() {
 /** Ids only — the endpoint restamps `lastActiveAt`, which is not a change we care about. */
 function sameClients(a: ClientsSnapshot, b: ConnectedClient[]) {
   if (a === null || a.length !== b.length) return false
-  const ids = new Set(a.map((c) => c.clientId))
-  return b.every((c) => ids.has(c.clientId))
+  // The surface is part of the identity: it arrives after the first tool call
+  // and turns "Claude" into Claude Code.
+  const ids = new Set(a.map((c) => `${c.clientId}:${c.surface ?? ''}`))
+  return b.every((c) => ids.has(`${c.clientId}:${c.surface ?? ''}`))
 }
 
 function schedule(ms: number) {

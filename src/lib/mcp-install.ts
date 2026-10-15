@@ -334,6 +334,37 @@ export const MCP_CLIENTS: McpClientMeta[] = [
 export const INSTALL_GRID_CLIENTS = MCP_CLIENTS.filter((c) => !c.hideFromInstallGrid)
 
 /** Best-effort mapping from `client_name` returned by the API to our client meta. */
+/**
+ * The app behind a `client_surface` label (agent-service
+ * `app/analytics/client_surface.py`, stored as `last_client_surface` on the
+ * OAuth client). Claude's web, desktop and mobile apps share claude.ai.
+ */
+const SURFACE_CLIENT: Record<string, McpClientId> = {
+  claude_code: 'claude-code',
+  claude_web: 'claude-desktop',
+  claude_mobile: 'claude-desktop',
+  chatgpt: 'chatgpt',
+  codex: 'codex',
+  cursor: 'cursor',
+  vscode: 'vscode',
+  gemini_cli: 'gemini-cli',
+  openclaw: 'openclaw',
+}
+
+/**
+ * Which app a connected client is. The surface the agent saw on its requests
+ * wins: the OAuth registration name is "Claude" for claude.ai, the desktop
+ * app, mobile and Claude Code alike (Claude Code users were hidden
+ * that way), so the name alone sends a terminal user to claude.ai. The name is
+ * the fallback for clients that have not called a tool since the surface was
+ * recorded.
+ */
+export function resolveMcpClient(client: { clientName: string; surface?: string | null }): McpClientMeta | undefined {
+  const bySurface = client.surface ? SURFACE_CLIENT[client.surface] : undefined
+  if (bySurface) return MCP_CLIENTS.find((c) => c.id === bySurface)
+  return matchMcpClient(client.clientName)
+}
+
 export function matchMcpClient(rawName: string): McpClientMeta | undefined {
   const lower = rawName.toLowerCase()
   // exact name

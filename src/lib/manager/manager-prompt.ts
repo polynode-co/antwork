@@ -24,6 +24,19 @@
 
 export const MANAGER_CAMPAIGN_PREFIX = 'manager-'
 
+/**
+ * Apps that can run the manager unattended on a schedule. Proven for Claude
+ * (scheduled task, 2026-10-15); Claude Code's routines use the same
+ * claude.ai connectors. ChatGPT's scheduled tasks have not been shown to load
+ * a custom app, so ChatGPT and every other client get the reminder instead.
+ */
+export const AUTOPILOT_CLIENTS = ['claude-desktop', 'claude-code'] as const
+export type AutopilotClient = (typeof AUTOPILOT_CLIENTS)[number]
+
+export function isAutopilotClient(id: string | undefined): id is AutopilotClient {
+  return (AUTOPILOT_CLIENTS as readonly string[]).includes(id ?? '')
+}
+
 export const MANAGER_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const
 export type ManagerDay = (typeof MANAGER_DAYS)[number]
 
@@ -106,12 +119,40 @@ const DAY_LABEL: Record<'en' | 'es', Record<ManagerDay, string>> = {
  * already filled, and the user clicks Schedule. The wrapper is in the user's
  * language; the instructions stay in English.
  */
-export function managerSetupPrompt(settings: ManagerSettings, locale: 'en' | 'es' = 'en'): string {
+export function managerSetupPrompt(
+  settings: ManagerSettings,
+  locale: 'en' | 'es' = 'en',
+  client: AutopilotClient = 'claude-desktop',
+): string {
   const when = scheduleText(settings.days, locale)
+  let head: string
+  if (client === 'claude-code') {
+    // `/schedule` creates a cloud routine. It runs with the connectors on the
+    // user's claude.ai account, which is how Claude Code users often connect
+    // Antwork (they register as "Claude").
+    head =
+      locale === 'es'
+        ? `/schedule Crea una rutina llamada "Antwork manager" que se ejecute ${when} a las ${settings.time} (mi hora local), con el conector de Antwork, y ejecútala una vez ahora para probarla. Usa exactamente estas instrucciones:`
+        : `/schedule Create a routine named "Antwork manager" that runs ${when} at ${settings.time} (my local time) with the Antwork connector, and run it once now to test it. Use these instructions exactly:`
+  } else {
+    head =
+      locale === 'es'
+        ? `Crea una tarea programada llamada "Antwork manager" que se ejecute ${when} a las ${settings.time} (mi hora local), con notificaciones activadas, y que haga primero una ejecución ahora mismo para probarla. Usa exactamente estas instrucciones:`
+        : `Create a scheduled task named "Antwork manager" that runs ${when} at ${settings.time} (my local time), with notifications on, and do a first run right now to test it. Use these instructions exactly:`
+  }
+  return `${head}\n\n---\n${managerInstructions(settings)}\n---`
+}
+
+/**
+ * One run, now: what a reminder opens in an AI that cannot schedule. Same
+ * instructions as a scheduled run, so the drafts are tagged and reviewed the
+ * same way.
+ */
+export function managerRunPrompt(settings: Pick<ManagerSettings, 'days' | 'budget'>, locale: 'en' | 'es' = 'en'): string {
   const head =
     locale === 'es'
-      ? `Crea una tarea programada llamada "Antwork manager" que se ejecute ${when} a las ${settings.time} (mi hora local), con notificaciones activadas, y que haga primero una ejecución ahora mismo para probarla. Usa exactamente estas instrucciones:`
-      : `Create a scheduled task named "Antwork manager" that runs ${when} at ${settings.time} (my local time), with notifications on, and do a first run right now to test it. Use these instructions exactly:`
+      ? 'Ejecuta ahora mi gestor de Antwork. Usa exactamente estas instrucciones:'
+      : 'Run my Antwork manager once, now. Use these instructions exactly:'
   return `${head}\n\n---\n${managerInstructions(settings)}\n---`
 }
 

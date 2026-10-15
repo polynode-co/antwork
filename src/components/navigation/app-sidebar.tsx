@@ -25,7 +25,7 @@ import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
 import { normalizeAccountAllowance } from "@/lib/billing/account-allowance"
 import { activationProgress, type ActivationStep } from "@/lib/activation-checklist"
 import { activation } from "@/lib/analytics"
-import { matchMcpClient } from "@/lib/mcp-install"
+import { resolveMcpClient } from "@/lib/mcp-install"
 import { PLATFORM_BRAND, PLATFORM_ORDER, type SocialPlatform } from "@/components/socials/platform-brand"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
@@ -710,7 +710,7 @@ function AiClientsSection({
   const rows = React.useMemo(() => {
     const byKey = new Map<string, { name: string; logo?: string; invert?: boolean; lastActiveAt: string | null }>()
     for (const c of clients) {
-      const meta = matchMcpClient(c.clientName)
+      const meta = resolveMcpClient(c)
       const key = meta?.id ?? c.clientName
       const prev = byKey.get(key)
       if (prev && (prev.lastActiveAt ?? "") >= (c.lastActiveAt ?? "")) continue
@@ -825,7 +825,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }
 
   const aiCount = connectedClients
-    ? new Set(connectedClients.map((c) => matchMcpClient(c.clientName)?.id ?? c.clientName)).size
+    ? new Set(connectedClients.map((c) => resolveMcpClient(c)?.id ?? c.clientName)).size
     : null
 
   return (

@@ -9,7 +9,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
 import { firstPromptAccount, type FirstPromptAccount } from '@/lib/first-prompt'
-import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
+import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { aiChatUrl } from '@/lib/ai-chat-url'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { cn } from '@/lib/utils'
@@ -67,7 +67,7 @@ export function SetupCompletePrompt({
 
   // The client used most recently is the one the user will paste into.
   const client = mostRecentlyActive(clients)
-  const meta = matchMcpClient(client.clientName)
+  const meta = resolveMcpClient(client)
   const clientId = meta?.id ?? 'other'
   const clientName = meta?.name ?? client.clientName
   const platform = account.platform

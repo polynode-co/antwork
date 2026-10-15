@@ -43,6 +43,13 @@ export interface UserProfile {
   aiOptOutAt?: Date;
 
   /**
+   * The always-on manager's reminder mode, for AIs that cannot run it on a
+   * schedule. Written only by `/api/user/manager-nudge`; read by the
+   * manager-digest cron and Home. See `src/lib/manager/nudge.ts`.
+   */
+  managerNudge?: import('@/lib/manager/nudge').ManagerNudge;
+
+  /**
    * Latch so the `sign_up` analytics event fires exactly once per account.
    *
    * `isNewlyCreatedAuthUser` stays true for a user's whole first session, and
