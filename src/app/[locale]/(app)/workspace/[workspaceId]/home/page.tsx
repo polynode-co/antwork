@@ -4,8 +4,12 @@ import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import {
+  ArrowUpRight,
   Bot,
   CalendarX2,
+  Check,
+  ClipboardCopy,
+  MessageSquarePlus,
   FileClock,
   PenSquare,
   Plug,
@@ -26,7 +30,11 @@ import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
 import { buildWeek } from '@/lib/home/week'
 import { PulseSection, type PulseRange } from '@/components/home/insights-panels'
 import { WeekStrip } from '@/components/home/week-strip'
-import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
+import { mostRecentlyActive, platformName } from '@/components/onboarding/setup-complete-prompt'
+import { firstPromptAccount } from '@/lib/first-prompt'
+import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
+import { aiChatUrl } from '@/lib/ai-chat-url'
+import { activation } from '@/lib/analytics'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
@@ -52,7 +60,7 @@ export default function WorkspaceHomePage() {
   const locale = useLocale()
   const { workspaceId } = useParams<{ workspaceId: string }>()
   const { user, userProfile } = useAuth()
-  const { scheduledPosts, postsLoading } = useWorkspace()
+  const { currentWorkspace, scheduledPosts, loading, postsLoading } = useWorkspace()
   const { socialAccounts, loading: accountsLoading } = useSocialAccounts()
 
   // "Today" and "7 days from now" have to follow the clock while the page
@@ -69,7 +77,39 @@ export default function WorkspaceHomePage() {
   const clients = useConnectedClientsPolling('authenticated', !aiOptedOut)
   const aiSettled = aiOptedOut ? true : clients == null ? undefined : clients.length > 0
 
-  const needs = buildNeeds(socialAccounts, scheduledPosts, now, { aiSettled, emptyWeek: false })
+  // AI and an account connected, nothing drafted: the next step is asking the
+  // AI for a first post, so the item opens it with that prompt in the chat.
+  const tNeeds = useTranslations('home.needs')
+  const promptAccount = clients?.length
+    ? firstPromptAccount({
+        aiConnected: true,
+        accounts: socialAccounts,
+        postsKnown: Boolean(currentWorkspace) && !loading && !postsLoading,
+        postCount: scheduledPosts.length,
+      })
+    : null
+  let firstPost: FirstPost | null = null
+  if (promptAccount && clients?.length) {
+    const meta = matchMcpClient(mostRecentlyActive(clients).clientName)
+    const clientId: McpClientId | 'other' = meta?.id ?? 'other'
+    const platform = platformName(promptAccount.platform)
+    const account = promptAccount.accountName || promptAccount.accountHandle || platform
+    const prompt = tNeeds('firstPost.prompt', { platform, account })
+    firstPost = {
+      account,
+      prompt,
+      clientId,
+      clientName: meta?.name ?? tNeeds('firstPost.yourAi'),
+      platform: promptAccount.platform,
+      url: aiChatUrl(clientId, prompt),
+    }
+  }
+
+  const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
+    aiSettled,
+    emptyWeek: false,
+    firstPost: firstPost?.account,
+  })
   const [range, setRange] = React.useState<PulseRange>(30)
   const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
   const pulse = buildPulse(perf, range, now)
@@ -117,9 +157,7 @@ export default function WorkspaceHomePage() {
             </div>
           </div>
 
-          <SetupCompletePrompt accounts={socialAccounts} />
-
-          {needs.length > 0 && <NeedsPanel needs={needs} base={base} />}
+          {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
 
           <WeekStrip days={week} accounts={socialAccounts} base={base} locale={locale} />
 
@@ -132,7 +170,17 @@ export default function WorkspaceHomePage() {
   )
 }
 
+interface FirstPost {
+  account: string
+  prompt: string
+  clientId: McpClientId | 'other'
+  clientName: string
+  platform: string
+  url: string | null
+}
+
 const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: string }> = {
+  firstPost: { icon: MessageSquarePlus, tone: 'bg-flame-tint text-flame', href: '/compose' },
   connectAccount: { icon: Plug, tone: 'bg-flame-tint text-flame', href: '/connections' },
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
   managerDrafts: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/posts?status=draft' },
@@ -143,7 +191,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   staleDrafts: { icon: FileClock, tone: 'bg-band text-ink-soft', href: '/posts' },
 }
 
-function NeedsPanel({ needs, base }: { needs: Need[]; base: string }) {
+function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; firstPost: FirstPost | null }) {
   const t = useTranslations('home.needs')
   return (
     <section
@@ -186,17 +234,61 @@ function NeedsPanel({ needs, base }: { needs: Need[]; base: string }) {
                   {t(`${need.kind}.detail`, { count: need.count, days: need.days ?? 0, names })}
                 </p>
               </div>
-              <Link
-                href={`${base}${href}` as never}
-                className={raisedClass(i === 0 ? 'primary' : 'neutral', 'shrink-0 px-3.5 py-2 text-[12px] font-semibold')}
-              >
-                {t(`${need.kind}.cta`)}
-              </Link>
+              {need.kind === 'firstPost' && firstPost ? (
+                <FirstPostAction firstPost={firstPost} primary={i === 0} />
+              ) : (
+                <Link
+                  href={`${base}${href}` as never}
+                  className={raisedClass(i === 0 ? 'primary' : 'neutral', 'shrink-0 px-3.5 py-2 text-[12px] font-semibold')}
+                >
+                  {t(`${need.kind}.cta`)}
+                </Link>
+              )}
             </li>
           )
         })}
       </ul>
     </section>
+  )
+}
+
+/**
+ * Opens the user's AI with the first-post prompt already in the chat. It also
+ * copies the prompt, so a client that drops the prefill still has it one paste
+ * away. A client with no such link (VS Code, Codex…) gets the copy alone.
+ */
+function FirstPostAction({ firstPost, primary }: { firstPost: FirstPost; primary: boolean }) {
+  const t = useTranslations('home.needs.firstPost')
+  const [copied, setCopied] = React.useState(false)
+  const { prompt, url, clientId, clientName, platform } = firstPost
+  const className = raisedClass(primary ? 'primary' : 'neutral', 'shrink-0 gap-1.5 px-3.5 py-2 text-[12px] font-semibold')
+
+  const copy = async (action: 'copy' | 'open_app') => {
+    activation.aiFirstPromptCopied(clientId, { surface: 'home_needs', platform, action })
+    try {
+      await navigator.clipboard.writeText(prompt)
+    } catch {
+      // error-reporting: log-only — the clipboard is permission-gated; with a
+      // link the prompt is already in the chat.
+      return
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2400)
+  }
+
+  if (url) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => void copy('open_app')} className={className}>
+        {t('open', { client: clientName })}
+        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden />
+      </a>
+    )
+  }
+  return (
+    <button type="button" onClick={() => void copy('copy')} className={className}>
+      {copied ? <Check className="w-3.5 h-3.5" aria-hidden /> : <ClipboardCopy className="w-3.5 h-3.5" aria-hidden />}
+      {copied ? t('copied') : t('copy')}
+    </button>
   )
 }
 

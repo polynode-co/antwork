@@ -9935,6 +9935,16 @@
       "ordered": "Lo más urgente primero",
       "allClear": "Nada requiere tu atención. Todas las cuentas pueden publicar y hay algo en cola.",
       "noAccounts": "Aún no hay nada que revisar. Cuando conectes una cuenta, aquí aparecerán las publicaciones fallidas y las conexiones a punto de caducar.",
+      "firstPost": {
+        "title": "Pide a tu IA tus primeros posts",
+        "detail": "Para {names}: lee tus últimas publicaciones y redacta tres con tu estilo. Tú los apruebas antes de programar nada.",
+        "prompt": "Lee las últimas publicaciones de mi cuenta de {platform} \"{account}\" y redacta las 3 siguientes con el mismo estilo. Enséñame primero los borradores y después programa para esta semana los que apruebe.",
+        "open": "Abrir {client}",
+        "copy": "Copiar prompt",
+        "copied": "Copiado",
+        "yourAi": "tu IA",
+        "cta": "Copiar prompt"
+      },
       "failed": {
         "title": "{count, plural, one {# post falló} other {# posts fallaron}}",
         "detail": "{count, plural, one {No se publicó.} other {No se publicaron.}} Mira por qué y reinténtalo o edítalo.",

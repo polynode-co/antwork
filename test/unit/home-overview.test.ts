@@ -83,6 +83,12 @@ describe('buildNeeds', () => {
     expect(buildNeeds([account('a')], [], NOW, { emptyWeek: false })).toEqual([])
     expect(buildNeeds([account('a')], [], NOW).map(n => n.kind)).toEqual(['emptyWeek'])
   })
+
+  it('asks for a first post, naming the account, only when the caller says so', () => {
+    const needs = buildNeeds([account('a')], [], NOW, { aiSettled: true, emptyWeek: false, firstPost: 'Acme' })
+    expect(needs).toEqual([{ kind: 'firstPost', count: 0, names: ['Acme'], days: null }])
+    expect(buildNeeds([account('a')], [], NOW, { aiSettled: true, emptyWeek: false, firstPost: null })).toEqual([])
+  })
 })
 
 describe('upcomingPosts', () => {

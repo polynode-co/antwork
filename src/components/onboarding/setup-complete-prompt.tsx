@@ -10,27 +10,19 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { activation } from '@/lib/analytics'
 import { firstPromptAccount, type FirstPromptAccount } from '@/lib/first-prompt'
 import { matchMcpClient, type McpClientId } from '@/lib/mcp-install'
+import { aiChatUrl } from '@/lib/ai-chat-url'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { cn } from '@/lib/utils'
 import type { SocialAccount } from '@/types/database'
 
-/**
- * Where the client's chat opens, for the two whose web app has one. Every
- * other client is a desktop app or an editor, with no URL to send anyone to,
- * so the card offers only the copy.
- */
-const OPEN_URL: Partial<Record<McpClientId, string>> = {
-  'claude-desktop': 'https://claude.ai/new',
-  chatgpt: 'https://chatgpt.com/',
-}
-
 /** "X (Twitter)" reads badly mid-sentence; the prompt wants the short name. */
-function platformName(platform: SocialAccount['platform']): string {
+export function platformName(platform: SocialAccount['platform']): string {
   const name = getPlatformSpecs(platform)?.displayName ?? platform
   return name.replace(/\s*\(.*\)$/, '')
 }
 
-function mostRecentlyActive<C extends { lastActiveAt: string | null; createdAt: string | null }>(clients: readonly C[]): C {
+/** The client used most recently is the one the user will paste into. */
+export function mostRecentlyActive<C extends { lastActiveAt: string | null; createdAt: string | null }>(clients: readonly C[]): C {
   const seen = (c: C) => Date.parse(c.lastActiveAt ?? c.createdAt ?? '') || 0
   return clients.reduce((a, b) => (seen(b) > seen(a) ? b : a))
 }
@@ -79,10 +71,11 @@ export function SetupCompletePrompt({
   const clientId = meta?.id ?? 'other'
   const clientName = meta?.name ?? client.clientName
   const platform = account.platform
-  const openUrl = meta ? OPEN_URL[meta.id] : undefined
   const name = platformName(platform)
   const accountLabel = account.accountName || account.accountHandle || name
   const prompt = t('prompt', { platform: name, account: accountLabel })
+  // Opens the AI with the prompt already in the chat, where the client has a link for that.
+  const openUrl = aiChatUrl(clientId as McpClientId | 'other', prompt) ?? undefined
 
   const copy = async (action: 'copy' | 'open_app') => {
     try {

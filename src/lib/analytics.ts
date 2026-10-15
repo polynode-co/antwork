@@ -247,7 +247,7 @@ export const activation = {
    */
   aiFirstPromptCopied: (
     clientId: string,
-    extra: { surface: 'install_panel' | 'setup_complete' | 'blog' | 'compare'; platform?: string; action?: 'copy' | 'open_app' } = {
+    extra: { surface: 'install_panel' | 'setup_complete' | 'home_needs' | 'blog' | 'compare'; platform?: string; action?: 'copy' | 'open_app' } = {
       surface: 'install_panel',
     },
   ) => {

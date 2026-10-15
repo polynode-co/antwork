@@ -14,6 +14,7 @@ import { isManagerCampaign } from '@/lib/manager/manager-prompt'
 const DAY = 86_400_000
 
 export type NeedKind =
+  | 'firstPost'
   | 'connectAi'
   | 'connectAccount'
   | 'failed'
@@ -60,9 +61,14 @@ export function buildNeeds(
   accounts: SocialAccount[],
   posts: ScheduledPost[],
   now = Date.now(),
-  options: { aiSettled?: boolean; emptyWeek?: boolean } = {}
+  options: { aiSettled?: boolean; emptyWeek?: boolean; firstPost?: string | null } = {}
 ): Need[] {
   const needs: Need[] = []
+
+  // AI and an account are connected and nothing is drafted yet: the one step
+  // left is asking the AI for a first post. The caller decides (it holds the
+  // client poll); the value is the account the prompt names.
+  if (options.firstPost) needs.push({ kind: 'firstPost', count: 0, names: [options.firstPost], days: null })
 
   if (accounts.length === 0) needs.push({ kind: 'connectAccount', count: 0, names: [], days: null })
   if (options.aiSettled === false) needs.push({ kind: 'connectAi', count: 0, names: [], days: null })

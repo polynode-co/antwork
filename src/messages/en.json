@@ -9935,6 +9935,16 @@
       "ordered": "Most urgent first",
       "allClear": "Nothing needs you. Every account can publish and something is queued.",
       "noAccounts": "Nothing to check yet. Once an account is connected, failed posts and connections about to expire show up here.",
+      "firstPost": {
+        "title": "Ask your AI for your first posts",
+        "detail": "For {names}: it reads your recent posts and drafts three in your voice. You approve them before anything is scheduled.",
+        "prompt": "Read the recent posts on my {platform} account \"{account}\" and draft the next 3 in the same voice. Show me the drafts first, then schedule the ones I approve for this week.",
+        "open": "Open {client}",
+        "copy": "Copy prompt",
+        "copied": "Copied",
+        "yourAi": "your AI",
+        "cta": "Copy prompt"
+      },
       "failed": {
         "title": "{count, plural, one {# post failed} other {# posts failed}}",
         "detail": "{count, plural, one {It did not go out.} other {They did not go out.}} See why, then retry or edit.",
