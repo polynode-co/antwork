@@ -51,5 +51,6 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'token_invalid',
   'token_refresh_failed',
   'quota_exceeded',
+  'daily_cap_reached',
   'schedule_failed',
 ] as const

@@ -6,6 +6,7 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -135,6 +136,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         surface: 'internal_schedule',
       });
     } catch (error) {
+      if (isDailyCapRefusal(error)) {
+        // error-reporting: log-only — the account's daily cap, a product outcome
+        return NextResponse.json({ ...dailyCapRefusalPayload(error), postId }, { status: 429 });
+      }
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect

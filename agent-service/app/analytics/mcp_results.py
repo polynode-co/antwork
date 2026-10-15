@@ -85,6 +85,9 @@ _EXPECTED_CODES = frozenset(
         # horizon, refused by the Next.js schedule route before anything is
         # written (#1436). The user picks an earlier date; nothing of ours to fix.
         "schedule_too_far",
+        # The account's daily post cap, enforced when a post is committed
+        # (daily-cap.ts). A product limit the model answers by scheduling later.
+        "daily_cap_reached",
         # The same route refusing a time that has already passed, or a date it
         # cannot parse. Prose until 2026-10-13, when one past timestamp on a
         # five-post `schedule_campaign` filed five $exceptions.

@@ -5,6 +5,7 @@ import {
   type QuotaSnapshot,
   type QuotaSurface,
 } from '@/lib/quota-helpers';
+import { assertDailyCapRoom } from '@/lib/posts/daily-cap';
 
 /**
  * Committing a post.
@@ -80,6 +81,8 @@ export interface CommitPostResult {
  * Apply a committing status transition, subject to the plan's post quota.
  *
  * @throws PostQuotaExceededError when the quota is already spent.
+ * @throws DailyCapRefusal when the account already has its daily cap of posts
+ *   in the 24 hours before `deliverAt`.
  */
 export async function commitPost(input: CommitPostInput): Promise<CommitPostResult> {
   const adminDb = getAdminDb();
@@ -93,6 +96,17 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     ownerId,
     updatedAt: new Date(),
   };
+
+  // Per-account daily cap, before the plan quota: it applies to every plan, and
+  // a refusal here must not consume a quota slot. Throws `DailyCapRefusal`.
+  await assertDailyCapRoom({
+    postId,
+    ownerId,
+    workspaceId,
+    accountId: fields.accountId as string | undefined,
+    platform: fields.platform as string | undefined,
+    deliverAt,
+  });
 
   // Unlimited plans never open a transaction and never run the count query. This
   // is the cost guarantee: paid users pay nothing for the existence of the quota.

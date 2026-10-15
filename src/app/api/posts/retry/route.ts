@@ -4,6 +4,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { serverErrorResponse } from '@/lib/api-error';
 import { PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 
 const adminDb = getAdminDb();
@@ -51,6 +52,13 @@ export async function POST(request: NextRequest) {
       const { scheduledFor } = await requeueFailedPost(postDoc, postData.workspaceId as string, 'web_retry');
       return NextResponse.json({ success: true, postId, scheduledFor: scheduledFor.toISOString() });
     } catch (error) {
+      if (isDailyCapRefusal(error)) {
+        // error-reporting: log-only — the account's daily cap, a product outcome
+        return NextResponse.json(
+          { error: 'daily_cap_reached', message: dailyCapMessage(error), dailyCap: error.cap, postId },
+          { status: 429 },
+        );
+      }
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect

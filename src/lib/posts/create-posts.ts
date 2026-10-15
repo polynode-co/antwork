@@ -13,6 +13,7 @@ import type { UserTag } from '@/types/database';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
@@ -62,6 +63,7 @@ export type RejectionReason =
   | 'token_invalid'
   | 'token_refresh_failed'
   | 'quota_exceeded'
+  | 'daily_cap_reached'
   | 'not_bound'
   | 'schedule_failed'
   | 'pinterest_board_required';
@@ -112,6 +114,8 @@ export interface CreatePostsDiagnostics {
   pinterestBoardErrors: string[];
   /** Set on the first target refused by the plan limit. */
   quota?: PostQuotaExceededError['quota'];
+  /** Set on the first target refused by its account's daily cap. */
+  dailyCap?: DailyCapRefusal;
   /** Set on the first target whose post was written but could not be enqueued. */
   scheduleFailure?: { postId: string; message: string };
   /** Set on the first target that committed without an account to dispatch to. */
@@ -604,6 +608,20 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           // Compose renders this straight into a toast, so it stays a human
           // sentence. The machine code lives in `reason`.
           error: `You've used all ${error.quota.limit} posts on the ${error.quota.plan} plan for this cycle. Upgrade, or delete a scheduled post to free a slot.`,
+        });
+        continue;
+      }
+      if (isDailyCapRefusal(error)) {
+        // error-reporting: log-only — the account's daily cap, a product
+        // outcome. This target fails alone; the rest of a campaign proceeds.
+        if (!diagnostics.dailyCap) diagnostics.dailyCap = error;
+        results.set(target.ref, {
+          ref: target.ref,
+          accountId: target.accountId,
+          platform: target.platform,
+          status: 'rejected',
+          reason: 'daily_cap_reached',
+          error: dailyCapMessage(error),
         });
         continue;
       }

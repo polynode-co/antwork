@@ -9676,6 +9676,7 @@
         "token_invalid": "La conexión de la cuenta ha caducado. Vuelve a conectarla en Antwork.",
         "token_refresh_failed": "No se pudo renovar la conexión. Vuelve a conectarla en Antwork.",
         "quota_exceeded": "Has agotado las publicaciones de tu plan en este ciclo.",
+        "daily_cap_reached": "Esta cuenta ya tiene su máximo diario de publicaciones en las 24 horas anteriores a la hora pedida. Prográmala más tarde.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará."
       }
     },

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { dailyCapMessage, dailyCapRefusalPayload } from '@/lib/posts/daily-cap';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -291,7 +292,15 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
 
 /** The three ways a single-target request dies after validation passed. */
 function refusalForWriteFailure(result: CreatePostsResult): NextResponse | null {
-  const { quota, notBound, scheduleFailure } = result.diagnostics;
+  const { quota, dailyCap, notBound, scheduleFailure } = result.diagnostics;
+
+  if (dailyCap) {
+    // error-reporting: log-only — the account's daily cap, a product outcome
+    return NextResponse.json(
+      { ...dailyCapRefusalPayload(dailyCap), error: dailyCapMessage(dailyCap), code: 'daily_cap_reached' },
+      { status: 429 }
+    );
+  }
 
   if (quota) {
     return NextResponse.json(

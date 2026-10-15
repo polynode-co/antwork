@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
 import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
+import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 
 const adminDb = getAdminDb();
@@ -70,6 +71,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     try {
       ({ scheduledFor } = await requeueFailedPost(postDoc, params.workspaceId, 'internal_retry'));
     } catch (error) {
+      if (isDailyCapRefusal(error)) {
+        // error-reporting: log-only — the account's daily cap, a product outcome
+        return NextResponse.json({ ...dailyCapRefusalPayload(error), postId }, { status: 429 });
+      }
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect

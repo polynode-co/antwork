@@ -74,3 +74,126 @@ export async function countRecentPublishes(accountId: string, now = Date.now()):
     return null
   }
 }
+
+/**
+ * The daily cap, enforced when a post is committed rather than only when it
+ * publishes.
+ *
+ * At publish time alone, the cap let an AI schedule a burst of posts in a minute and then
+ * failed the excess hours later, one by one, on X and Threads alike. The
+ * model never heard about the limit, so it kept writing posts that could not
+ * go out. Refused at commit, the first post over the cap comes back with a
+ * code the model reads, and it stops.
+ *
+ * Counts the account's committed posts in the 24 hours before this one's
+ * delivery time. That is exactly the publish-time window when posts are
+ * scheduled in time order, which is how batches arrive. A post slotted in
+ * before posts already scheduled can still push a later one over, and the
+ * publish-time check stays as the backstop for that.
+ *
+ * Branded rather than relying on `instanceof`: a class thrown in one Next chunk
+ * and caught in another fails `instanceof` in production.
+ */
+export class DailyCapRefusal extends Error {
+  readonly isDailyCapRefusal = true
+  readonly platform: string
+  readonly cap: number
+  readonly tier: CapTier
+  readonly paidCap: number
+
+  constructor(opts: { platform: string; cap: number; tier: CapTier; paidCap: number }) {
+    super('daily_cap_reached')
+    this.name = 'DailyCapRefusal'
+    this.platform = opts.platform
+    this.cap = opts.cap
+    this.tier = opts.tier
+    this.paidCap = opts.paidCap
+  }
+}
+
+export function isDailyCapRefusal(error: unknown): error is DailyCapRefusal {
+  return !!error && typeof error === 'object' && (error as { isDailyCapRefusal?: unknown }).isDailyCapRefusal === true
+}
+
+/** One sentence a person can act on. Compose shows it as-is. */
+export function dailyCapMessage(refusal: DailyCapRefusal): string {
+  const upgrade =
+    refusal.tier === 'free' && refusal.paidCap > refusal.cap
+      ? ` Accounts on a paid plan can post up to ${refusal.paidCap} a day.`
+      : ''
+  return (
+    `This ${refusal.platform} account already has ${refusal.cap} posts in the 24 hours before this one, ` +
+    `the most Antwork sends to one account in a day. The draft is saved; schedule it at least a few hours later.${upgrade}`
+  )
+}
+
+/** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
+export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
+  return {
+    error: 'daily_cap_reached',
+    message: dailyCapMessage(refusal),
+    platform: refusal.platform,
+    dailyCap: refusal.cap,
+    capTier: refusal.tier,
+  }
+}
+
+/**
+ * Throw `DailyCapRefusal` when this account's 24 hours before `deliverAt`
+ * already hold the cap.
+ *
+ * One count aggregation on the existing `accountId + status + workspaceId +
+ * scheduledFor` index, plus the owner's user document for the tier and, when
+ * re-committing an existing post, that post. Fails open like
+ * `countRecentPublishes`: a Firestore hiccup must not stop a post.
+ */
+export async function assertDailyCapRoom(input: {
+  postId?: string
+  ownerId: string
+  workspaceId: string
+  accountId?: string
+  platform?: string
+  deliverAt: Date
+}): Promise<void> {
+  const { postId, ownerId, workspaceId, deliverAt } = input
+  try {
+    let { accountId, platform } = input
+    let selfInWindow = false
+    const windowStart = deliverAt.getTime() - WINDOW_MS
+
+    if (postId) {
+      const stored = (await adminDb.collection('posts').doc(postId).get()).data()
+      accountId = accountId ?? (stored?.accountId as string | undefined)
+      platform = platform ?? (stored?.platform as string | undefined)
+      const at = stored?.scheduledFor?.toDate?.() ?? stored?.scheduledFor
+      selfInWindow =
+        (stored?.status === 'scheduled' || stored?.status === 'published') &&
+        at instanceof Date &&
+        at.getTime() > windowStart &&
+        at.getTime() <= deliverAt.getTime()
+    }
+    if (!accountId || !platform || !(platform in DAILY_POST_CAPS.free)) return
+
+    const snap = await adminDb
+      .collection('posts')
+      .where('accountId', '==', accountId)
+      .where('status', 'in', ['scheduled', 'published'])
+      .where('workspaceId', '==', workspaceId)
+      .where('scheduledFor', '>', Timestamp.fromMillis(windowStart))
+      .where('scheduledFor', '<=', Timestamp.fromDate(deliverAt))
+      .orderBy('scheduledFor', 'desc')
+      .count()
+      .get()
+    const others = snap.data().count - (selfInWindow ? 1 : 0)
+
+    const owner = (await adminDb.collection('users').doc(ownerId).get()).data()
+    const tier = capTierFromUser(owner)
+    const cap = dailyCapFor(platform as Platform, tier)
+    if (others >= cap) {
+      throw new DailyCapRefusal({ platform, cap, tier, paidCap: dailyCapFor(platform as Platform, 'paid') })
+    }
+  } catch (error) {
+    if (isDailyCapRefusal(error)) throw error
+    await reportServerError(error, 'commit.daily_cap_count')
+  }
+}

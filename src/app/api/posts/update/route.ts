@@ -12,6 +12,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
+import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 
 const adminDb = getAdminDb();
@@ -397,6 +398,13 @@ export async function PUT(request: NextRequest) {
           fields: updateData,
         });
       } catch (error) {
+        if (isDailyCapRefusal(error)) {
+          // error-reporting: log-only — the account's daily cap, a product outcome
+          return NextResponse.json(
+            { error: dailyCapMessage(error), code: 'daily_cap_reached', dailyCap: error.cap },
+            { status: 429 }
+          );
+        }
         if (error instanceof PostQuotaExceededError) {
           // error-reporting: log-only — a plan limit refusal, answered with a 429 —
           // a product outcome, not a defect

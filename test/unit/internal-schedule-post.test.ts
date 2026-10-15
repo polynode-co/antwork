@@ -14,6 +14,7 @@
 import { POST } from '@/app/api/internal/workspace/[workspaceId]/schedule-post/route'
 import { CloudTasksService } from '@/services/cloud-tasks-service'
 import { commitPost } from '@/lib/posts/commit-post'
+import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -102,6 +103,17 @@ describe('POST /api/internal/workspace/[workspaceId]/schedule-post', () => {
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe('invalid_scheduled_for')
     expect(commitPost).not.toHaveBeenCalled()
+  })
+
+  it("returns the account's daily cap as a code the agent passes to the model", async () => {
+    ;(commitPost as jest.Mock).mockRejectedValueOnce(
+      new DailyCapRefusal({ platform: 'x', cap: 15, tier: 'free', paidCap: 50 })
+    )
+    const res = await schedule(new Date(Date.now() + 2 * DAY))
+    expect(res.status).toBe(429)
+    const body = await res.json()
+    expect(body).toMatchObject({ error: 'daily_cap_reached', dailyCap: 15, postId: 'post-1' })
+    expect(mint).not.toHaveBeenCalled()
   })
 
   it('schedules a date inside the horizon', async () => {
