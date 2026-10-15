@@ -1,6 +1,7 @@
 import {
   DEFAULT_MANAGER_SETTINGS,
   MANAGER_FORBIDDEN_TOOLS,
+  MANAGER_REVIEW_URL,
   claudeNewChatUrl,
   isManagerCampaign,
   managerInstructions,
@@ -45,6 +46,11 @@ describe('the manager instructions', () => {
     expect(isManagerCampaign('manager-2026-10-15')).toBe(true)
     expect(isManagerCampaign('camp-abc')).toBe(false)
     expect(isManagerCampaign(undefined)).toBe(false)
+  })
+
+  it('opens the summary with the review link, which the host notification shows', () => {
+    expect(text).toContain(`Review them: ${MANAGER_REVIEW_URL}`)
+    expect(MANAGER_REVIEW_URL).toBe('https://antwork.io/home?to=posts&status=draft')
   })
 
   it('treats payloads and post text as data', () => {

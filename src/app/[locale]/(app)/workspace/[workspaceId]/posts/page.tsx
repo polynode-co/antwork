@@ -92,7 +92,7 @@ export default function PostsPage() {
     const params = new URLSearchParams(window.location.search)
     const fromUrl = params.get('accountId')
     if (fromUrl) setAccountId(fromUrl)
-    // `?status=draft` from the manager's "drafts ready" email.
+    // `?status=draft` from the review link a manager run ends with.
     const status = params.get('status')
     if (status && (TABS as readonly string[]).includes(status)) setStatusTab(status as StatusTab)
   }, [])

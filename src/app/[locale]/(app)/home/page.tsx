@@ -242,7 +242,7 @@ function HomeRedirectContent() {
         const to = searchParams.get('to');
         if (to && (HOME_TARGETS as readonly string[]).includes(to)) {
           // `status` rides along to Posts so an email can open the Drafts tab
-          // (the manager's "drafts ready" email).
+          // (the review link a manager run ends with).
           const status = to === 'posts' ? searchParams.get('status') : null;
           const tail = status && /^(draft|scheduled|published|failed)$/.test(status) ? `?status=${status}` : '';
           router.replace(`/workspace/${targetWorkspace.id}/${to}${tail}`);
