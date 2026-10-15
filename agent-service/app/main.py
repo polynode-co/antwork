@@ -238,6 +238,39 @@ async def _remember_client_surface(client_id: str, name: str | None) -> None:
     await asyncio.to_thread(set_client_surface, client_id, surface)
 
 
+
+# Last known app per client_id, read back from `oauth_clients.last_client_surface`
+# for a tool call that names no client. Pod-local, one Firestore read per client
+# per pod; a miss is cached as "" so an unnamed client is not re-read per call.
+_CLIENT_SURFACE_READ: dict[str, str] = {}
+
+
+def _last_known_surface(client_id: str) -> str | None:
+    """This client's last named app, for a tool call that carries no name.
+
+    The case it exists for: a claude.ai connection names itself
+    on the 2026-07-28 protocol, but the calls its MCP-App iframes make (the
+    connection card polling `list_social_accounts`) arrive on 2025-11-25 with
+    no `_meta` and no `initialize`, so they reported "Unknown". Same OAuth client, same app, seconds apart.
+
+    Analytics ONLY, like `client_identity`: never feeds `_CLIENT_NAME_CACHE`,
+    which drives `host_supports_ui()`.
+    """
+    if is_api_key_client(client_id):
+        return None
+    surface = _CLIENT_SURFACE_WRITTEN.get(client_id) or _CLIENT_SURFACE_READ.get(client_id)
+    if surface is None:
+        try:
+            stored = (get_client(client_id) or {}).get("last_client_surface")
+        except Exception:
+            # error-reporting: log-only — a failed read leaves the call
+            # unidentified, which is what it was before this fallback.
+            logger.warning("[mcp] last-surface lookup failed for %s", client_id)
+            return None
+        surface = stored if isinstance(stored, str) else ""
+        _CLIENT_SURFACE_READ[client_id] = surface
+    return surface if surface and surface not in ("unknown", "other") else None
+
 # Emitted `mcp_session_started` keyed by (user_id, client_id) -> monotonic time.
 # See `_should_emit_session_started`.
 _SESSION_STARTED_SEEN: dict[tuple[str, str], float] = {}
@@ -893,7 +926,11 @@ class MCPRoutingMiddleware:
                     # The request's own `_meta` first: on the 2026-07-28
                     # protocol there is no handshake to fall back on.
                     analytics_name = request_name or handshake_name
-                    if not analytics_name:
+                    surface = client_surface(analytics_name)
+                    fallback_surface = None if analytics_name else _last_known_surface(client_id)
+                    if fallback_surface:
+                        surface = fallback_surface
+                    if not analytics_name and not fallback_surface:
                         # Feeds the `mcp_unidentified_tool_calls` log metric,
                         # whose alert fires when this becomes common.
                         logger.info(
@@ -911,9 +948,15 @@ class MCPRoutingMiddleware:
                             # these a tool call from Claude Code is "Claude",
                             # indistinguishable from claude.ai.
                             "mcp_client_info_name": analytics_name or "Unknown",
-                            "client_surface": client_surface(analytics_name),
+                            "client_surface": surface,
                             "client_name_source": (
-                                "request_meta" if request_name else ("handshake" if handshake_name else None)
+                                "request_meta"
+                                if request_name
+                                else (
+                                    "handshake"
+                                    if handshake_name
+                                    else ("last_surface" if fallback_surface else None)
+                                )
                             ),
                             "protocol_version": protocol_version,
                             "auth_method": token_data.get("authMethod") or "oauth",
@@ -940,7 +983,7 @@ class MCPRoutingMiddleware:
                         set_properties={
                             "mcp_last_tool_at": datetime.now(timezone.utc).isoformat(),
                             "mcp_last_tool_name": tool_name,
-                            "mcp_last_client_surface": client_surface(analytics_name),
+                            "mcp_last_client_surface": surface,
                         },
                     )
                     # `tool_reported` and `tool` are both excluded on purpose.

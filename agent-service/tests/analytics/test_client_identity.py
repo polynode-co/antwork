@@ -96,9 +96,9 @@ def _scope(method: str) -> dict:
     }
 
 
-async def _drive(method: str, params: dict) -> None:
+async def _drive(method: str, params: dict, *, meta: bool = True) -> None:
     body = json.dumps(
-        {"jsonrpc": "2.0", "id": 1, "method": method, "params": {**params, "_meta": _MODERN_META}}
+        {"jsonrpc": "2.0", "id": 1, "method": method, "params": {**params, **({"_meta": _MODERN_META} if meta else {})}}
     ).encode()
     delivered = False
 
@@ -155,11 +155,13 @@ def captured(monkeypatch):
     surfaces: list[tuple[str, str]] = []
     monkeypatch.setattr(main, "set_client_surface", lambda cid, s: surfaces.append((cid, s)))
     main._CLIENT_SURFACE_WRITTEN.clear()
+    main._CLIENT_SURFACE_READ.clear()
     main._CLIENT_NAME_CACHE.clear()
     main._OAUTH_CLIENT_NAME_CACHE.clear()
     main._SESSION_STARTED_SEEN.clear()
     yield {"events": events, "persisted": persisted, "surfaces": surfaces}
     main._CLIENT_SURFACE_WRITTEN.clear()
+    main._CLIENT_SURFACE_READ.clear()
     main._CLIENT_NAME_CACHE.clear()
     main._OAUTH_CLIENT_NAME_CACHE.clear()
     main._SESSION_STARTED_SEEN.clear()
@@ -198,3 +200,33 @@ class TestThroughTheMiddleware:
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
         assert "mcp_abc" not in main._CLIENT_NAME_CACHE
         assert captured["persisted"] == []
+
+    async def test_unnamed_call_inherits_the_clients_last_app(self, captured):
+        """prd 2026-10-15: claude.ai's iframe calls arrive with no `_meta` at all."""
+        async with _running_session_manager():
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
+        calls = [(p, s) for e, p, s in captured["events"] if e == "mcp_tool_invoked"]
+        props, person = calls[1]
+        assert props["mcp_client_info_name"] == "Unknown"
+        assert props["client_surface"] == "claude_web"
+        assert props["client_name_source"] == "last_surface"
+        assert person["mcp_last_client_surface"] == "claude_web"
+        assert "mcp_abc" not in main._CLIENT_NAME_CACHE
+
+    async def test_unnamed_call_reads_the_stored_surface_on_a_fresh_pod(self, captured, monkeypatch):
+        monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude", "last_client_surface": "claude_code"})
+        async with _running_session_manager():
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
+        props = [p for e, p, _ in captured["events"] if e == "mcp_tool_invoked"][0]
+        assert props["client_surface"] == "claude_code"
+        assert props["client_name_source"] == "last_surface"
+
+    async def test_unnamed_call_with_no_history_stays_unidentified(self, captured, caplog):
+        caplog.set_level("INFO", logger="app.main")
+        async with _running_session_manager():
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
+        props = [p for e, p, _ in captured["events"] if e == "mcp_tool_invoked"][0]
+        assert props["client_surface"] == "unknown"
+        assert props["client_name_source"] is None
+        assert "tool call from unidentified client" in caplog.text
