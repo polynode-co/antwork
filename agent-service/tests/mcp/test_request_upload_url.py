@@ -66,3 +66,14 @@ def test_a_shell_host_still_gets_the_url():
 
 def test_the_refusal_is_classified_expected():
     assert "signed_upload_unavailable_on_this_host" in mcp_results._EXPECTED_CODES
+
+
+def test_a_shell_host_is_told_what_blocks_the_put_and_how_to_fix_it():
+    # 2026-10-15: a claude.ai sandbox could not reach storage.googleapis.com,
+    # and the model fell back to base64 into the iframe-only upload tool.
+    result, _ = _call(ui=False, ui_actions=False)
+    hint = result["ifUploadBlocked"]
+    assert "storage.googleapis.com" in hint
+    assert "Settings > Capabilities" in hint
+    assert "Add media" in hint
+    assert "upload_media_inline" in hint

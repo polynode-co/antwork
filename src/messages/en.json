@@ -1986,6 +1986,21 @@
       "copy": "Copy",
       "copied": "Copied"
     },
+    "media": {
+      "title": "Attaching images and videos",
+      "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, attached to the post you name.",
+      "cardTitle": "Claude (web, desktop, mobile):",
+      "cardBody": "press Add media on the post card and pick the file from your device. It uploads and attaches in one step.",
+      "sandboxTitle": "Claude with code execution:",
+      "sandboxBody": "attach the file to the chat and ask Claude to add it to your post. Claude uploads it from its sandbox, which needs network access to `storage.googleapis.com`. On claude.ai, add that domain under Settings → Capabilities.",
+      "chatgptTitle": "ChatGPT:",
+      "chatgptBody": "attach the file to the chat and ask to add it. ChatGPT hands the file to Antwork directly.",
+      "terminalTitle": "Claude Code, Codex and other terminal clients:",
+      "terminalBody": "name the file on disk. The client uploads it directly, up to 1 GB for video and PDF.",
+      "libraryTitle": "Anywhere:",
+      "libraryBody": "upload on the Media page at antwork.io, then ask your AI to attach it from your library.",
+      "sandboxNote": "Allowing `storage.googleapis.com` lets Claude's sandbox reach any Google Cloud Storage address, not only Antwork's. Uploads go to a signed address that works once, for one file, for a few minutes. If you'd rather not allow it, Add media on the card does the same job."
+    },
     "limits": {
       "title": "Limits & quotas",
       "intro": "Antwork's own ceilings — the connected-account allowance, upload sizes and what each post status means — are on the limits page. What each network accepts is on the platform specifications.",

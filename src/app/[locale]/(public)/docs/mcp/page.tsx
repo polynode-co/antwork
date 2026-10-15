@@ -295,6 +295,27 @@ export default async function McpDocsPage({
       ),
     },
     {
+      // How a file gets from a conversation into Antwork, per client. The
+      // sandbox path (Claude with code execution) only works once the user
+      // allows storage.googleapis.com, which is a setting we cannot change for
+      // them; request_upload_url says the same when the upload is blocked.
+      id: 'media',
+      title: t('media.title'),
+      content: (
+        <>
+          <P>{t('media.intro')}</P>
+          <List
+            items={(['card', 'sandbox', 'chatgpt', 'terminal', 'library'] as const).map((k) => (
+              <React.Fragment key={k}>
+                <strong>{t(`media.${k}Title`)}</strong> {renderInlineCode(t(`media.${k}Body`))}
+              </React.Fragment>
+            ))}
+          />
+          <Callout>{renderInlineCode(t('media.sandboxNote'))}</Callout>
+        </>
+      ),
+    },
+    {
       id: 'limits',
       title: t('limits.title'),
       content: (

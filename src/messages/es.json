@@ -1986,6 +1986,21 @@
       "copy": "Copiar",
       "copied": "Copiado"
     },
+    "media": {
+      "title": "Adjuntar imágenes y vídeos",
+      "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, adjuntas al post que indiques.",
+      "cardTitle": "Claude (web, escritorio, móvil):",
+      "cardBody": "pulsa Add media en la tarjeta del post (la tarjeta está en inglés) y elige el archivo de tu dispositivo. Se sube y se adjunta en un paso.",
+      "sandboxTitle": "Claude con ejecución de código:",
+      "sandboxBody": "adjunta el archivo al chat y pide a Claude que lo añada a tu post. Claude lo sube desde su entorno aislado, que necesita acceso de red a `storage.googleapis.com`. En claude.ai, añade ese dominio en Settings → Capabilities.",
+      "chatgptTitle": "ChatGPT:",
+      "chatgptBody": "adjunta el archivo al chat y pide que lo añada. ChatGPT entrega el archivo a Antwork directamente.",
+      "terminalTitle": "Claude Code, Codex y otros clientes de terminal:",
+      "terminalBody": "indica el archivo en disco. El cliente lo sube directamente, hasta 1 GB para vídeo y PDF.",
+      "libraryTitle": "Desde cualquier sitio:",
+      "libraryBody": "súbelo en la página Medios de antwork.io y pide a tu IA que lo adjunte desde tu biblioteca.",
+      "sandboxNote": "Permitir `storage.googleapis.com` deja que el entorno de Claude llegue a cualquier dirección de Google Cloud Storage, no solo a la de Antwork. Las subidas van a una dirección firmada que sirve una vez, para un archivo, durante unos minutos. Si prefieres no permitirlo, Add media en la tarjeta hace lo mismo."
+    },
     "limits": {
       "title": "Límites y cuotas",
       "intro": "Los techos propios de Antwork (la cuota de cuentas conectadas, los tamaños de subida y qué significa cada estado) están en la página de límites. Lo que acepta cada red está en las especificaciones por plataforma.",

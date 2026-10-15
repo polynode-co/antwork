@@ -5972,6 +5972,20 @@ async def request_upload_url(
             f"mime_type='{mime_type}', byte_size={byte_size}, "
             f"attach_to_post_id=<id>) to finalize and attach in one step."
         ),
+        # The PUT goes to storage.googleapis.com. A sandbox with a network
+        # allowlist (Claude's code execution) refuses it until the user allows
+        # that domain. Seen 2026-10-15: blocked, the model base64-encoded the
+        # file into `upload_media_inline`, an iframe-only tool, which failed.
+        # Saying what blocks it, and the fix, stops that improvisation.
+        "ifUploadBlocked": (
+            "The PUT goes to storage.googleapis.com. If it cannot connect "
+            "(a sandbox network allowlist), the user can allow that domain: on "
+            "claude.ai under Settings > Capabilities, then retry the same PUT "
+            f"within {ttl_seconds // 60} minutes. Otherwise the user uploads the "
+            "file with Add media on the post card, or on the Media page at "
+            "antwork.io. Sending the file as base64 to `upload_media_inline` "
+            "does not work from here."
+        ),
     }
 
 
