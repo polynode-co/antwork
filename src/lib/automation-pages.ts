@@ -647,7 +647,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Connect the social account',
-          body: 'Ask OpenClaw to connect your account and it renders a panel with a button per platform. Authorize once and Antwork holds and refreshes that token for you.',
+          body: 'Ask OpenClaw to connect your account and it gives you a connect link per platform. Authorize once and Antwork holds and refreshes that token for you.',
         },
         {
           title: 'Add the skill (optional)',
@@ -665,7 +665,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Conecta la cuenta social',
-          body: 'Pide a OpenClaw que conecte tu cuenta y aparece un panel con un botón por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
+          body: 'Pide a OpenClaw que conecte tu cuenta y te da un enlace de conexión por plataforma. Autorizas una vez y Antwork guarda y renueva ese token por ti.',
         },
         {
           title: 'Añade la skill (opcional)',
@@ -1023,16 +1023,12 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
 export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAngle>> = {
   linkedin: {
     en: {
-      lede: 'LinkedIn is the one platform where the agent can also read and answer the comments, and the only one that takes a PDF as a post.',
+      lede: 'LinkedIn is the only platform that takes a PDF as a post, and the one place where a long post is not a mistake.',
       compareLink: {
         label: 'LinkedIn MCP servers compared: which post through the official API, and which drive your browser',
         href: '/compare/linkedin-mcp-servers',
       },
       only: [
-        {
-          title: 'It can reply to comments',
-          body: 'LinkedIn is the only platform Antwork implements commenting for. The agent can read the thread under a published post and reply in the same voice it wrote the post in. On every other platform it publishes and stops.',
-        },
         {
           title: 'A PDF is a carousel',
           body: 'LinkedIn accepts a document post — a PDF up to 100 MB that readers swipe through in the feed. Attach one and the agent posts it as a carousel. No other platform Antwork supports takes a document at all.',
@@ -1070,6 +1066,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       cannot: [
         'Search or scrape profiles, or enrich leads',
         'Send connection requests or direct messages',
+        'Comment on or reply to posts',
         'Read your feed or other people\'s posts',
         'Post anything you have not approved',
       ],
@@ -1078,20 +1075,15 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Draft a LinkedIn post about what we shipped this week, in my voice, and show me before it goes out.',
         'Turn this PDF into a LinkedIn carousel post and schedule it for Tuesday morning.',
         'What did my last five LinkedIn posts do? Show me impressions and engagement.',
-        'Someone commented on my last post. Read the thread and draft a reply.',
       ],
     },
     es: {
-      lede: 'LinkedIn es la única plataforma donde el agente además puede leer y responder los comentarios, y la única que acepta un PDF como publicación.',
+      lede: 'LinkedIn es la única plataforma que acepta un PDF como publicación, y el único sitio donde una publicación larga no es un error.',
       compareLink: {
         label: 'Servidores MCP de LinkedIn comparados: cuáles publican con la API oficial y cuáles controlan tu navegador',
         href: '/compare/linkedin-mcp-servers',
       },
       only: [
-        {
-          title: 'Puede responder comentarios',
-          body: 'LinkedIn es la única plataforma para la que Antwork implementa comentarios. El agente puede leer el hilo bajo una publicación y responder con la misma voz con la que la escribió. En el resto publica y se detiene ahí.',
-        },
         {
           title: 'Un PDF es un carrusel',
           body: 'LinkedIn acepta publicaciones de documento: un PDF de hasta 100 MB que se desliza en el feed. Adjunta uno y el agente lo publica como carrusel. Ninguna otra plataforma compatible con Antwork acepta documentos.',
@@ -1129,6 +1121,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       cannot: [
         'Buscar o extraer perfiles, o enriquecer leads',
         'Enviar invitaciones o mensajes directos',
+        'Comentar o responder a publicaciones',
         'Leer tu feed o las publicaciones de otras personas',
         'Publicar nada que no hayas aprobado',
       ],
@@ -1137,7 +1130,6 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Redacta un post de LinkedIn sobre lo que lanzamos esta semana, con mi voz, y enséñamelo antes de publicarlo.',
         'Convierte este PDF en un carrusel de LinkedIn y prográmalo para el martes por la mañana.',
         '¿Qué tal han ido mis últimos cinco posts de LinkedIn? Enséñame impresiones y engagement.',
-        'Alguien ha comentado mi último post. Lee el hilo y redacta una respuesta.',
       ],
     },
   },
@@ -1280,7 +1272,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
       keyFacts: [
         { title: 'Facebook Pages only', body: 'Meta lets apps post to Pages you manage, not to personal profiles.' },
-        { title: 'Text, images or a video', body: 'A post carries images or a video, not both at once.' },
+        { title: 'Text, images or a video', body: 'A post carries images or a video, not both at once. A Story is one photo or one video of up to 60 seconds.' },
       ],
       promptGroups: {
         create: [
@@ -1340,7 +1332,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
       keyFacts: [
         { title: 'Solo Páginas de Facebook', body: 'Meta deja que las apps publiquen en Páginas que gestionas, no en perfiles personales.' },
-        { title: 'Texto, imágenes o un vídeo', body: 'Una publicación lleva imágenes o un vídeo, no las dos cosas a la vez.' },
+        { title: 'Texto, imágenes o un vídeo', body: 'Una publicación lleva imágenes o un vídeo, no las dos cosas a la vez. Una Story es una foto o un vídeo de hasta 60 segundos.' },
       ],
       promptGroups: {
         create: [
@@ -1890,7 +1882,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `being driven on your behalf.`,
       boundary:
         `Antwork is a publishing connector, not a prospecting one. It drafts, schedules and publishes posts, ` +
-        `reads the engagement on posts you own, and replies to comments underneath them. It does not search ` +
+        `and reads the engagement on posts you own. It does not comment or reply, search ` +
         `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
       native:
         'Anthropic does not publish a first-party LinkedIn connector, but Claude supports custom connectors over MCP and Antwork is one. You add it from Claude\'s own connector settings and its tools become available like any other: no browser extension, no API key, and no intermediate workflow to maintain.',
@@ -1968,8 +1960,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `de navegador que instalar, ni ` +
         `una sesión abierta del navegador que alguien maneje por ti.`,
       boundary:
-        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
-        `engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ` +
+        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, y lee el ` +
+        `engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ` +
         `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
       native:
         'Anthropic no publica un conector propio de LinkedIn, pero Claude admite conectores personalizados sobre MCP y Antwork es uno. Lo añades desde los ajustes de conectores de Claude y sus herramientas quedan disponibles como las demás: sin extensión de navegador, sin clave de API y sin un flujo intermedio que mantener.',
@@ -2433,7 +2425,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You create an app in ChatGPT\'s Developer mode with Antwork\'s server URL, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
       boundary:
-        'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, reads the engagement on posts you own, and replies to comments underneath them. It does not look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
+        'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, and reads the engagement on posts you own. It does not comment or reply, look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
       native:
         'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT can add other apps over MCP in Developer mode, and Antwork is one built for posting: you create it with Antwork\'s server URL and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
@@ -2465,7 +2457,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Creas una app en el Modo Desarrollador de ChatGPT con la URL del servidor de Antwork, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
       boundary:
-        'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, lee el engagement de las publicaciones que son tuyas y responde a los comentarios que hay debajo. No busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
+        'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, y lee el engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
       native:
         'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. ChatGPT puede añadir otras apps sobre MCP en el Modo Desarrollador, y Antwork es una pensada para publicar: la creas con la URL del servidor de Antwork y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [

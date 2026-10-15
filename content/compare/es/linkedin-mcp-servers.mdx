@@ -73,7 +73,7 @@ Esta página ordena los doce que más aparecen usando solo dos fuentes: **la doc
 
 Cada servidor de esta página es de uno de tres tipos, y el tipo decide qué puede hacer y qué arriesga:
 
-1. **Alojados, sobre la API oficial de LinkedIn.** Inicias sesión con LinkedIn una vez (OAuth) y el servidor publica, comenta y reacciona a través de la API. Sin app de desarrollador, sin token que pegar, nada que instalar. Pensados para publicar; no pueden enviar mensajes directos ni solicitudes de conexión, porque LinkedIn los reserva a socios aprobados. Antwork, Kalovio, 2pr.io, Taplio y PostMCP.
+1. **Alojados, sobre la API oficial de LinkedIn.** Inicias sesión con LinkedIn una vez (OAuth) y el servidor publica a través de la API, y algunos también comentan y reaccionan. Sin app de desarrollador, sin token que pegar, nada que instalar. Pensados para publicar; no pueden enviar mensajes directos ni solicitudes de conexión, porque LinkedIn los reserva a socios aprobados. Antwork, Kalovio, 2pr.io, Taplio y PostMCP.
 2. **Puentes de automatización.** LinkedIn es un conector entre cientos, usado como un paso de un flujo más amplio. Composio y Zapier.
 3. **Automatización del navegador, casi siempre open source en GitHub.** El servidor controla tu sesión de LinkedIn iniciada, así que puede leer perfiles, buscar personas y enviar mensajes, y queda sujeto a las reglas de LinkedIn sobre acceso automatizado. stickerdaniel/linkedin-mcp-server y Linked API.
 
@@ -130,7 +130,7 @@ Tres consecuencias prácticas:
 
 Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA e inicias sesión con LinkedIn una vez. Se conecta con la app de LinkedIn de Antwork, aprobada para páginas de empresa, así que nunca registras una app de desarrollador ni pegas un token, y puedes revocar el acceso desde LinkedIn cuando quieras. Publica en perfiles personales y páginas de empresa, admite imágenes, vídeo y carruseles de documentos PDF, programa publicaciones y recupera impresiones, reacciones, comentarios y compartidos. Antes de redactar, tu IA lee tus publicaciones recientes en esa cuenta para que los borradores partan de cómo ya escribes, y cada post llega como borrador que puedes revisar antes de programarlo o publicarlo. Con la misma conexión cubre también X, Instagram, Threads, Facebook, TikTok, YouTube y Pinterest.
 
-<Limits>No envía mensajes directos, no envía solicitudes de conexión ni lee perfiles de otras personas, porque la API de LinkedIn no lo permite a apps normales.</Limits>
+<Limits>No comenta ni reacciona a publicaciones. No envía mensajes directos, no envía solicitudes de conexión ni lee perfiles de otras personas, porque la API de LinkedIn no lo permite a apps normales.</Limits>
 
 </Vendor>
 

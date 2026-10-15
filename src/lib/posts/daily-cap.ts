@@ -3,12 +3,12 @@ import { adminDb } from '@/lib/firebase-admin'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
-import { DAILY_POST_CAPS, type CapTier } from '@/lib/posts/daily-cap-limits'
+import { DAILY_POST_CAPS, QUEUED_POST_CAPS, type CapTier } from '@/lib/posts/daily-cap-limits'
 
 type Platform = SocialAccount['platform']
 
 // The figures live in an import-free module so public pages can render them.
-export { DAILY_POST_CAPS, type CapTier } from '@/lib/posts/daily-cap-limits'
+export { DAILY_POST_CAPS, QUEUED_POST_CAPS, type CapTier } from '@/lib/posts/daily-cap-limits'
 
 export function dailyCapFor(platform: Platform, tier: CapTier): number {
   return DAILY_POST_CAPS[tier][platform]
@@ -100,14 +100,6 @@ export class DailyCapRefusal extends Error {
 export function dailyCapCode(refusal: DailyCapRefusal): 'daily_cap_reached' | 'schedule_queue_full' {
   return refusal.kind === 'queue' ? 'schedule_queue_full' : 'daily_cap_reached'
 }
-
-/**
- * Most posts one account may have waiting at `scheduled` at once, like
- * Buffer's per-channel queue (10 on its free plan). Ours is generous: it stops
- * a runaway agent, not a busy calendar. An agent can queue hundreds of posts in one burst,
- * every one of them past its cap.
- */
-export const QUEUED_POST_CAPS: Record<CapTier, number> = { free: 100, paid: 1000 }
 
 export function isDailyCapRefusal(error: unknown): error is DailyCapRefusal {
   return !!error && typeof error === 'object' && (error as { isDailyCapRefusal?: unknown }).isDailyCapRefusal === true

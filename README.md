@@ -15,7 +15,7 @@ regenerate it.
 
 ## ✨ Key Features
 
-- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 44 tools — draft, schedule, publish, analyse — plus embedded MCP-App iframes (post card, calendar, media gallery) that render inside the AI client
+- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 36 tools — draft, schedule, publish, analyse — plus embedded MCP-App iframes (post card, calendar, media gallery) that render inside the AI client
 - **📅 Visual Calendar**: Schedule posts across all connected accounts from the web dashboard
 - **🔗 9 Platforms**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
 - **🗣 Per-Account Voice**: Voice profiles extracted from each account's own post history, so drafts sound like the account
@@ -337,10 +337,10 @@ platform validation and a live preview per platform.
 `src/app/api/internal/.../publish-post`, which dispatches to the matching
 client in `src/lib/platforms/<platform>/`.
 
-### Voice profiles
-`prepare_voice_analysis` returns an account's recent posts; the host LLM
-analyses them and `save_voice_analysis` stores the result on the account.
-Antwork does not run its own model for this.
+### Voice
+`get_post_context` returns an account's recent posts and the host LLM writes
+in that voice. Nothing is stored as a voice profile, and Antwork does not run
+its own model for this.
 
 ## 🚀 Deployment
 

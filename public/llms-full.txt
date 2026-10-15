@@ -24,7 +24,7 @@ Available in English and Spanish.
 - **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
 - **Interactive panels.** Post cards, a calendar and the media library render inside the AI client itself, so approving a draft is a click rather than a paragraph of instructions.
-- **Per-account pricing.** The first two connected accounts are free forever, with no card. Posts, drafts and workspaces are never metered.
+- **Per-account pricing.** The first two connected accounts are free forever, with no card. Drafts and workspaces are unlimited and there is no monthly post cap; each account has a daily posting limit per platform and holds up to 100 scheduled posts (1,000 on a paid plan).
 
 ---
 
@@ -44,7 +44,7 @@ A content calendar and automated publishing. A scheduled post is queued with a d
 
 ### MCP Apps (https://antwork.io/features/mcp-apps)
 
-Clickable panels — post cards, calendar, media gallery, connections — rendered inside the AI client.
+Clickable panels (post cards, calendar, media gallery) rendered inside the AI client.
 
 ### Analytics (https://antwork.io/features/analytics)
 
@@ -91,7 +91,7 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 
 The MCP server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE. Registration is open (RFC 7591), so a third-party client can register and connect on behalf of a consenting user.
 
-The MCP server takes no API keys. Its authorization server offers `authorization_code` and `refresh_token` and nothing else — no `client_credentials`, no device code — so every MCP token belongs to a user who approved it in a browser, which is also why the CLI cannot run in CI.
+The MCP server signs in with OAuth. Its authorization server offers `authorization_code` and `refresh_token` and nothing else (no `client_credentials`, no device code), so every OAuth token belongs to a user who approved it in a browser. Clients that cannot open a browser (CI jobs, the Claude Agent SDK, `codex exec`) send an Antwork API key as the bearer token instead, with the same tools and scopes: https://antwork.io/docs/mcp#headless. The CLI signs in only through the browser, so it cannot run in CI.
 
 For server-to-server use there is a separate REST API (https://antwork.io/docs/api) authenticated with an API key: keys are created in account settings, shown once, and stored only as a hash. It covers LinkedIn and X posts and the list of connected accounts.
 

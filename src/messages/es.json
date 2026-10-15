@@ -1461,7 +1461,7 @@
       "eyebrow": "Docs para desarrolladores",
       "title": "Servidor MCP de Antwork",
       "subtitle": "Documentación de referencia del servidor Model Context Protocol de Antwork — instalación, scopes OAuth, catálogo completo de tools, MCP Apps interactivas y solución de problemas.",
-      "lastUpdated": "13 de mayo de 2026",
+      "lastUpdated": "15 de octubre de 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Servidor MCP",
       "chips": {
@@ -1921,7 +1921,7 @@
             {
               "id": "pinterest-needs-a-board",
               "title": "\"Pinterest necesita un tablero\"",
-              "body": "Cada pin va a un tablero, así que la cuenta de Pinterest necesita al menos uno. Crea uno con Crear Tablero en la barra lateral de Compose, o en Pinterest, y elígelo antes de programar. Si no eliges ninguno, Antwork usa el primer tablero de la cuenta."
+              "body": "Cada pin va a un tablero, así que la cuenta de Pinterest necesita al menos uno. Crea uno con Crear Tablero en la barra lateral de Compose, con New board en los ajustes de Pinterest de la tarjeta del post, pidiéndoselo a tu IA, o en Pinterest, y elígelo antes de programar. Si no eliges ninguno, Antwork usa el primer tablero de la cuenta."
             },
             {
               "id": "post-needs-media",
@@ -1942,7 +1942,7 @@
             {
               "id": "publish-failed-on-one-platform-but-succeeded-on-",
               "title": "La publicación falla en una plataforma pero funciona en las demás",
-              "body": "`publish_post` devuelve el estado por plataforma. La causa más común es una cuenta social cuyo token expiró o se revocó desde la plataforma. Ejecuta `list_social_accounts` para encontrar cuentas con problemas y reconéctalas vía la URL de consentimiento que devuelve `get_connection_urls`, luego llama a `retry_failed_post`."
+              "body": "`publish_campaign` devuelve el estado de cada publicación. La causa más común es una cuenta social cuyo token expiró o se revocó desde la plataforma. Ejecuta `list_social_accounts` para encontrar cuentas con problemas y reconéctalas vía la URL de consentimiento que devuelve `get_connection_urls`, luego llama a `retry_failed_post`."
             },
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
@@ -1962,7 +1962,7 @@
             {
               "id": "rate-limits",
               "title": "Rate limits",
-              "body": "Antwork no limita la frecuencia de las llamadas a herramientas. Los límites que puedes alcanzar son los de las plataformas: LinkedIn permite unas 150 publicaciones al día y X unas 300 cada 3 horas, y ambas rechazan la petición en vez de encolarla, así que la publicación queda en `failed` con el motivo de la plataforma."
+              "body": "Antwork no mide las llamadas a herramientas. Lo que limita la publicación es el máximo diario de cada cuenta y su cola de publicaciones programadas (se rechazan con `daily_cap_reached` y `schedule_queue_full`; `get_post_context` indica el `dailyPostCap` de la cuenta), la separación mínima y la comprobación de duplicados en X y Threads (`posting_too_close`, `duplicate_post`), y los límites de las propias plataformas, que rechazan la petición en vez de encolarla, así que la publicación queda en `failed` con el motivo de la plataforma. Las cifras están en la página de límites."
             },
             {
               "id": "origin-blocked-cors-error-in-browser-based-clien",
@@ -1980,7 +1980,7 @@
       "title": "Adjuntar imágenes y vídeos",
       "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, adjuntas al post que indiques.",
       "cardTitle": "Claude (web, escritorio, móvil):",
-      "cardBody": "pulsa Add media en la tarjeta del post (la tarjeta está en inglés) y elige el archivo de tu dispositivo. Se sube y se adjunta en un paso.",
+      "cardBody": "pulsa Add media en la tarjeta del post (la tarjeta está en inglés) y elige el archivo de tu dispositivo, hasta 20 MB. Se sube y se adjunta en un paso.",
       "sandboxTitle": "Claude con ejecución de código:",
       "sandboxBody": "adjunta el archivo al chat y pide a Claude que lo añada a tu post. Claude lo sube desde su entorno aislado, que necesita acceso de red a `storage.googleapis.com`. En claude.ai, añade ese dominio en Settings → Capabilities.",
       "chatgptTitle": "ChatGPT:",
@@ -1993,7 +1993,7 @@
     },
     "limits": {
       "title": "Límites y cuotas",
-      "intro": "Los techos propios de Antwork (la cuota de cuentas conectadas, los tamaños de subida y qué significa cada estado) están en la página de límites. Lo que acepta cada red está en las especificaciones por plataforma.",
+      "intro": "Los techos propios de Antwork (la cuota de cuentas conectadas, los límites diarios y de cola por cuenta, los tamaños de subida y qué significa cada estado) están en la página de límites. Lo que acepta cada red está en las especificaciones por plataforma.",
       "linkLimits": "Límites y cuotas",
       "linkPlatforms": "Especificaciones por plataforma",
       "tokens": "El único límite propio de esta superficie: un token de acceso dura 5 minutos y uno de refresco 30 días, se renueva al usarlo y se puede revocar en cualquier momento con `/oauth/revoke`."
@@ -2016,7 +2016,7 @@
         "metaTitle": "Autenticación MCP — Documentación de Antwork",
         "metaDescription": "OAuth 2.1 con PKCE y registro dinámico de clientes: scopes, duración de los tokens, endpoints de descubrimiento y cómo se conecta un cliente de terceros en nombre de un usuario.",
         "title": "Autenticación",
-        "subtitle": "OAuth 2.1 con PKCE. El servidor MCP no emite claves de API ni las necesita.",
+        "subtitle": "OAuth 2.1 con PKCE. Los clientes sin navegador pueden enviar una clave de API en su lugar.",
         "breadcrumbCurrent": "Autenticación",
         "endpointsTitle": "Los endpoints",
         "endpointsIntro": "Todo lo de abajo lo sirve el servidor de autorización en `https://api.antwork.io`. Un cliente que lea los dos documentos de descubrimiento no necesita nada más de esta página.",
@@ -2048,8 +2048,8 @@
         ],
         "dcrTitle": "Conectar un cliente propio",
         "dcrBody": "El registro está abierto, así que puede conectarse un cliente MCP del que nadie ha oído hablar: `POST /oauth/register` con un nombre y una redirect URI, manda al usuario por `/oauth/authorize` e intercambia el código. La pantalla de consentimiento le nombra tu cliente al usuario, y el permiso es suyo y suyo es revocarlo. Así se conecta cada cliente de la lista de inicio rápido: no hay acuerdo privado con ninguno.",
-        "noCiTitle": "No hay acceso desatendido",
-        "noCiBody": "El servidor de autorización ofrece `authorization_code` y `refresh_token`, y nada más. Ni `client_credentials`, ni device code, ni clave de API. Cada token está ligado a un usuario que lo aprobó en un navegador, que es también la razón por la que el CLI no funciona en CI. Un servidor sin navegador donde mostrar una pantalla de consentimiento quiere la API REST, que sí usa claves."
+        "noCiTitle": "El acceso desatendido usa una clave de API",
+        "noCiBody": "El servidor de autorización ofrece `authorization_code` y `refresh_token`, y nada más: ni `client_credentials` ni device code, así que cada token OAuth está ligado a un usuario que lo aprobó en un navegador. Un cliente sin navegador (un trabajo de CI, el Agent SDK, `codex exec`) envía una clave de API de Antwork como token bearer, con las mismas herramientas y permisos; la página del servidor MCP muestra cómo configurarlo. El CLI solo inicia sesión con el navegador, y por eso no funciona en CI."
       },
       "tools": {
         "metaTitle": "Referencia de tools MCP — Documentación de Antwork",
@@ -2105,7 +2105,7 @@
       "notForTitle": "Lo que no es",
       "notForItems": [
         "No sustituye a la integración con IA: redactar con tu propia voz sigue funcionando mejor desde un asistente que puede leer tu perfil de voz.",
-        "No se puede usar en CI ni en cron. Abajo, en Automatización, está el motivo y qué haría falta cambiar.",
+        "No se puede usar en CI ni en cron. Abajo, en Automatización, está el motivo y qué usar en su lugar.",
         "No es una forma de evitar iniciar sesión. No hay claves de API."
       ]
     },
@@ -2169,7 +2169,7 @@
     },
     "toolsSection": {
       "title": "Llamar a herramientas",
-      "intro": "El servidor expone unas cuarenta herramientas y la CLI solo da atajo a las habituales. `antwork tool` llega al resto, así que nunca hay nada inaccesible por falta de un subcomando.",
+      "intro": "El servidor expone más de treinta herramientas y la CLI solo da atajo a las habituales. `antwork tool` llega al resto, así que nunca hay nada inaccesible por falta de un subcomando.",
       "typingTitle": "Cómo se interpretan los valores",
       "typingBody": "Los valores se interpretan por su forma, no adivinando desde un esquema:",
       "typingRows": [
@@ -2200,9 +2200,9 @@
     "automation": {
       "title": "Automatización y CI",
       "intro": "La CLI no funciona desatendida, y eso es una característica del servidor, no un olvido aquí.",
-      "body": "El servidor de autorización de Antwork solo ofrece los flujos de código de autorización y de actualización. No hay flujo de código de dispositivo ni credenciales de cliente, así que todo primer inicio de sesión por MCP o por el CLI necesita a una persona con un navegador. Los servidores desatendidos deberían usar la API REST, que se autentica con una clave.",
+      "body": "El servidor de autorización de Antwork solo ofrece los flujos de código de autorización y de actualización. No hay flujo de código de dispositivo ni credenciales de cliente, así que todo primer inicio de sesión por el CLI necesita a una persona con un navegador. Un trabajo desatendido puede llamar al servidor MCP directamente con una clave de API como token bearer, o usar la API REST, que también se autentica con una clave.",
       "warningTitle": "No pongas un token de actualización en CI",
-      "warningBody": "Rota cada vez que se usa, así que la primera ejecución lo consumiría y la segunda fallaría. Dar soporte real a la automatización requiere un tipo de flujo nuevo en el servidor; está en la hoja de ruta, no a un truco de distancia."
+      "warningBody": "Rota cada vez que se usa, así que la primera ejecución lo consumiría y la segunda fallaría. Envía en su lugar una clave de API al servidor MCP."
     },
     "environment": {
       "title": "Variables de entorno",
@@ -8741,8 +8741,7 @@
       "subhead": "Cuando le pides algo a Antwork, estos paneles interactivos aparecen dentro de tu chat.",
       "items": {
         "getPost": "Abre cualquier publicación para añadir media y luego programarla o publicarla.",
-        "getCalendar": "Publicaciones programadas en todas tus cuentas conectadas.",
-        "engagement": "Impresiones, me gusta y alcance a lo largo del tiempo."
+        "getCalendar": "Publicaciones programadas en todas tus cuentas conectadas."
       }
     },
     "testimonials": {
@@ -8939,7 +8938,7 @@
         },
         "q6": {
           "q": "¿Hay límite de publicaciones o espacios de trabajo?",
-          "a": "Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados, y no hay tope mensual de publicaciones. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. La tabla completa está en la página de Límites."
+          "a": "Los borradores, los espacios de trabajo, las campañas y los medios son ilimitados, y no hay tope mensual de publicaciones. Cada cuenta conectada puede publicar hasta un máximo diario por plataforma, por ejemplo 15 al día en X y 50 en Threads e Instagram, fijado por lo que toleran las propias plataformas. Las cuentas de pago tienen límites más altos. Cada cuenta puede tener además hasta 100 publicaciones programadas a la vez, o 1.000 en un plan de pago. La tabla completa está en la página de Límites."
         },
         "q7": {
           "q": "¿Cómo se paga?",
@@ -9292,7 +9291,7 @@
       },
       "limits": {
         "name": "Límites",
-        "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, cuotas, tamaños de subida y estados.",
+        "lede": "Qué está incluido, qué se mide y qué pasa cuando una publicación no puede salir. Cuentas, límites diarios y de cola, tamaños de subida y estados.",
         "meta": "2 cuentas gratis · derivado del código"
       },
       "index": {
@@ -9305,7 +9304,7 @@
       },
       "mcpAuth": {
         "name": "Autenticación",
-        "lede": "OAuth 2.1 con PKCE. El servidor MCP no emite claves de API ni las necesita.",
+        "lede": "OAuth 2.1 con PKCE. Los clientes sin navegador pueden enviar una clave de API en su lugar.",
         "meta": "OAuth 2.1 · PKCE"
       },
       "mcpTools": {
@@ -9391,7 +9390,7 @@
   "docsLimits": {
     "meta": {
       "title": "Límites y cuotas — Documentación de Antwork",
-      "description": "Cuentas incluidas, cuotas de publicaciones, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
+      "description": "Cuentas incluidas, límites diarios y de cola por cuenta, tamaños de subida y qué significa cada estado. Leído de las constantes que aplica el servidor."
     },
     "header": {
       "eyebrow": "Documentación",
@@ -9415,7 +9414,7 @@
     "accounts": {
       "title": "Cuentas conectadas",
       "meta": "{count} incluidas",
-      "intro": "Cada espacio de trabajo incluye {count} cuentas sociales conectadas sin coste. No hay periodo de prueba ni hace falta tarjeta para llegar a ese número. Lo único que se cuenta son las cuentas conectadas: las publicaciones no se miden en ningún plan.",
+      "intro": "Cada espacio de trabajo incluye {count} cuentas sociales conectadas sin coste. No hay periodo de prueba ni hace falta tarjeta para llegar a ese número. Lo único que pagas son las cuentas conectadas. Las publicaciones no tienen cuota mensual en ningún plan, solo los límites diarios y de cola de abajo.",
       "callout": "La cuota es por usuario, no por espacio de trabajo. Un segundo espacio no da cuentas extra, así que no hay nada que ganar repartiendo el trabajo entre varios.",
       "crossingTitle": "Superar la cuota",
       "crossingBody": "Conectar una más es una compra, no un rechazo. Lo que ocurre depende de si ya tenemos una tarjeta:",
@@ -9432,9 +9431,11 @@
     },
     "media": {
       "title": "Subida de archivos",
-      "intro": "Se aplican dos techos a lo que subes, antes de que la plataforma opine:",
+      "intro": "Estos techos se aplican a lo que subes, antes de que la plataforma opine:",
       "image": "Imágenes hasta {size}",
       "video": "Vídeo y PDF hasta {size}",
+      "inline": "Archivos añadidos con Add media en la tarjeta del post en tu IA, hasta {size}",
+      "link": "Archivos que tu IA añade desde un enlace, hasta {size}",
       "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores.",
       "platformLink": "Cifras exactas por red"
     },
@@ -9474,7 +9475,11 @@
       "whyTitle": "Por qué hay un límite",
       "whyBody": "Las plataformas restringen las cuentas que publican en ráfagas, y pueden restringir la aplicación que las envió, lo que dejaría sin publicar a todos los usuarios de Antwork. Estas cifras están en o por debajo de lo que toleran las plataformas, y por encima de lo que alcanza alguien que publica a mano.",
       "refusedTitle": "Qué pasa al llegar al límite",
-      "refusedBody": "Programar una publicación en unas 24 horas que ya están llenas se rechaza al momento con `daily_cap_reached`, y el borrador se conserva. Prográmala unas horas más tarde. Una publicación que al salir sigue encontrando el periodo lleno se marca como fallida con el mismo motivo, y no se publica nada."
+      "refusedBody": "Programar una publicación en unas 24 horas que ya están llenas se rechaza al momento con `daily_cap_reached`, y el borrador se conserva. Prográmala unas horas más tarde. Una publicación que al salir sigue encontrando el periodo lleno se marca como fallida con el mismo motivo, y no se publica nada.",
+      "queueTitle": "Publicaciones programadas por cuenta",
+      "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en el plan gratuito, y {paid} en uno de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
+      "spacingTitle": "X y Threads",
+      "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
     }
   },
   "testimonialForm": {
@@ -9797,7 +9802,7 @@
   },
   "apiKeys": {
     "title": "Claves de API",
-    "subtitle": "Claves para llamar a la API REST de Antwork desde tu propio servidor. Pertenecen a tu cuenta, no a un espacio de trabajo, y alcanzan todo lo que alcanza tu cuenta.",
+    "subtitle": "Claves para llamar a la API REST de Antwork desde tu propio servidor, o para conectar un cliente MCP que no puede abrir un navegador. Pertenecen a tu cuenta, no a un espacio de trabajo, y alcanzan todo lo que alcanza tu cuenta.",
     "docs": "Referencia de la API",
     "countChip": "{active, plural, one {# ACTIVA} other {# ACTIVAS}}",
     "countChipWithRevoked": "{active, plural, one {# ACTIVA} other {# ACTIVAS}} · {revoked, plural, one {# REVOCADA} other {# REVOCADAS}}",

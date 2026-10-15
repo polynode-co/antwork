@@ -50,6 +50,12 @@ export const MAX_IMAGE_UPLOAD_BYTES: number = rules.uploadLimits.imageBytes
  */
 export const MAX_VIDEO_PDF_UPLOAD_BYTES: number = rules.uploadLimits.videoPdfBytes
 
+/** A file the MCP post card sends inline (base64 through a tool call). */
+export const MAX_INLINE_UPLOAD_BYTES: number = rules.uploadLimits.inlineBytes
+
+/** A file the server fetches from a link (`upload_media`). */
+export const MAX_URL_FETCH_UPLOAD_BYTES: number = rules.uploadLimits.urlFetchBytes
+
 /**
  * The cap for a file, by what the browser reports it to be.
  *

@@ -164,7 +164,7 @@ const CONTENT = {
         {
           question: 'How many clients can I run?',
           answer:
-            'There is no cap on workspaces or posts. You pay per connected account: two are free, then $5 a month each, so the bill grows with your roster rather than with seats.',
+            'There is no cap on workspaces and no monthly post cap. You pay per connected account: two are free, then $5 a month each, so the bill grows with your roster rather than with seats.',
         },
         {
           question: 'Can one client see another?',
@@ -283,7 +283,7 @@ const CONTENT = {
         {
           question: '¿Cuántos clientes puedo llevar?',
           answer:
-            'No hay límite de espacios ni de posts. Pagas por cuenta conectada: dos son gratis y después 5 $ al mes cada una, así que la factura crece con tu cartera y no con usuarios.',
+            'No hay límite de espacios ni tope mensual de posts. Pagas por cuenta conectada: dos son gratis y después 5 $ al mes cada una, así que la factura crece con tu cartera y no con usuarios.',
         },
         {
           question: '¿Puede un cliente ver a otro?',

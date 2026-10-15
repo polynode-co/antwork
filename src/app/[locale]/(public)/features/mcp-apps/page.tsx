@@ -73,7 +73,7 @@ const CONTENT = {
         },
         {
           "title": "You act on it",
-          "description": "Switch workspace, open a post, attach an image. The change is saved, not just displayed."
+          "description": "Open a post, attach an image, schedule it. The change is saved, not just displayed."
         }
       ]
     },
@@ -156,7 +156,7 @@ const CONTENT = {
         },
         {
           "title": "Actúas sobre él",
-          "description": "Cambia de espacio, abre un post, adjunta una imagen. El cambio se guarda, no solo se muestra."
+          "description": "Abre un post, adjunta una imagen, prográmalo. El cambio se guarda, no solo se muestra."
         }
       ]
     },

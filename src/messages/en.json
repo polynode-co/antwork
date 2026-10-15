@@ -1461,7 +1461,7 @@
       "eyebrow": "Developer Docs",
       "title": "Antwork MCP Server",
       "subtitle": "Reference documentation for the Antwork Model Context Protocol server — setup, OAuth scopes, the full tool catalog, interactive MCP Apps, and troubleshooting.",
-      "lastUpdated": "May 13, 2026",
+      "lastUpdated": "October 15, 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "MCP Server",
       "chips": {
@@ -1921,7 +1921,7 @@
             {
               "id": "pinterest-needs-a-board",
               "title": "\"Pinterest requires a board\"",
-              "body": "Every pin goes to a board, so the Pinterest account needs at least one. Create one with Create Board in the Compose sidebar, or on Pinterest, and pick it before scheduling. If you don't pick one, Antwork uses the account's first board."
+              "body": "Every pin goes to a board, so the Pinterest account needs at least one. Create one with Create Board in the Compose sidebar, with New board in the post card's Pinterest settings, by asking your AI, or on Pinterest, and pick it before scheduling. If you don't pick one, Antwork uses the account's first board."
             },
             {
               "id": "post-needs-media",
@@ -1942,7 +1942,7 @@
             {
               "id": "publish-failed-on-one-platform-but-succeeded-on-",
               "title": "Publish failed on one platform but succeeded on others",
-              "body": "`publish_post` returns per-platform status. The most common cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `retry_failed_post`."
+              "body": "`publish_campaign` returns a status for each post. The most common cause is a social account whose token expired or was revoked from the platform side. Run `list_social_accounts` to find unhealthy accounts and reconnect them via the consent URL returned by `get_connection_urls`, then call `retry_failed_post`."
             },
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
@@ -1962,7 +1962,7 @@
             {
               "id": "rate-limits",
               "title": "Rate limits",
-              "body": "Antwork does not rate-limit tool calls. The limits you can hit are the platforms' own — LinkedIn allows roughly 150 posts a day and X roughly 300 per 3 hours, and both refuse the request rather than queue it, so the post lands as `failed` with the platform's reason on it."
+              "body": "Antwork does not meter tool calls. What limits posting is each account's daily maximum and its queue of scheduled posts (refused with `daily_cap_reached` and `schedule_queue_full`; `get_post_context` reports the account's `dailyPostCap`), the spacing and duplicate checks on X and Threads (`posting_too_close`, `duplicate_post`), and the platforms' own limits, which refuse the request rather than queue it, so the post lands as `failed` with the platform's reason on it. The figures are on the limits page."
             },
             {
               "id": "origin-blocked-cors-error-in-browser-based-clien",
@@ -1980,7 +1980,7 @@
       "title": "Attaching images and videos",
       "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, attached to the post you name.",
       "cardTitle": "Claude (web, desktop, mobile):",
-      "cardBody": "press Add media on the post card and pick the file from your device. It uploads and attaches in one step.",
+      "cardBody": "press Add media on the post card and pick the file from your device, up to 20 MB. It uploads and attaches in one step.",
       "sandboxTitle": "Claude with code execution:",
       "sandboxBody": "attach the file to the chat and ask Claude to add it to your post. Claude uploads it from its sandbox, which needs network access to `storage.googleapis.com`. On claude.ai, add that domain under Settings → Capabilities.",
       "chatgptTitle": "ChatGPT:",
@@ -1993,7 +1993,7 @@
     },
     "limits": {
       "title": "Limits & quotas",
-      "intro": "Antwork's own ceilings — the connected-account allowance, upload sizes and what each post status means — are on the limits page. What each network accepts is on the platform specifications.",
+      "intro": "Antwork's own ceilings (the connected-account allowance, the daily and queue limits per account, upload sizes and what each post status means) are on the limits page. What each network accepts is on the platform specifications.",
       "linkLimits": "Limits and allowances",
       "linkPlatforms": "Platform specifications",
       "tokens": "The one limit specific to this surface: an access token lasts 5 minutes and a refresh token 30 days, renewed on use and revocable at any time through `/oauth/revoke`."
@@ -2016,7 +2016,7 @@
         "metaTitle": "MCP authentication — Antwork docs",
         "metaDescription": "OAuth 2.1 with PKCE and dynamic client registration: scopes, token lifetimes, the discovery endpoints, and how a third-party client connects on a user’s behalf.",
         "title": "Authentication",
-        "subtitle": "OAuth 2.1 with PKCE. The MCP server issues no API keys and needs none.",
+        "subtitle": "OAuth 2.1 with PKCE. Headless clients can send an API key instead.",
         "breadcrumbCurrent": "Authentication",
         "endpointsTitle": "The endpoints",
         "endpointsIntro": "Everything below is served by the authorization server at `https://api.antwork.io`. A client that reads the two discovery documents needs nothing else from this page.",
@@ -2048,8 +2048,8 @@
         ],
         "dcrTitle": "Connecting a client of your own",
         "dcrBody": "Registration is open, so an MCP client nobody has heard of can connect: `POST /oauth/register` with a name and a redirect URI, send the user through `/oauth/authorize`, and exchange the code. The consent screen names your client to the user, and the grant is theirs to revoke. This is how every client on the quick-start list connects — there is no private arrangement for any of them.",
-        "noCiTitle": "There is no unattended access",
-        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else. No `client_credentials`, no device code and no API key. Every token is bound to a user who approved it in a browser, which is also why the CLI cannot run in CI. A server with no browser to put a consent screen in front of wants the REST API instead, which does use keys."
+        "noCiTitle": "Unattended access uses an API key",
+        "noCiBody": "The authorization server offers `authorization_code` and `refresh_token` and nothing else: no `client_credentials` and no device code, so every OAuth token is bound to a user who approved it in a browser. A client with no browser (a CI job, the Agent SDK, `codex exec`) sends an Antwork API key as the bearer token instead, with the same tools and scopes; the MCP server page shows the setup. The CLI signs in only through the browser, which is why it cannot run in CI."
       },
       "tools": {
         "metaTitle": "MCP tool reference — Antwork docs",
@@ -2105,7 +2105,7 @@
       "notForTitle": "What it is not",
       "notForItems": [
         "Not a replacement for the AI integration — drafting in your own voice still works best through an assistant that can read your voice profile.",
-        "Not usable in CI or cron. See Automation below for why, and what would have to change.",
+        "Not usable in CI or cron. See Automation below for why, and what to use instead.",
         "Not a way to avoid signing in. There are no API keys."
       ]
     },
@@ -2169,7 +2169,7 @@
     },
     "toolsSection": {
       "title": "Calling tools directly",
-      "intro": "The server exposes about forty tools and the CLI only gives shorthand to the common ones. `antwork tool` reaches the rest, so nothing is ever locked away behind a missing subcommand.",
+      "intro": "The server exposes more than thirty tools and the CLI only gives shorthand to the common ones. `antwork tool` reaches the rest, so nothing is ever locked away behind a missing subcommand.",
       "typingTitle": "How values are typed",
       "typingBody": "Values are typed by shape rather than guessed from a schema:",
       "typingRows": [
@@ -2200,9 +2200,9 @@
     "automation": {
       "title": "Automation and CI",
       "intro": "The CLI does not work unattended, and this is a property of the server rather than an omission here.",
-      "body": "Antwork's authorization server offers only the authorization-code and refresh-token grants. There is no device-code flow and no client-credentials grant, so every first sign-in through MCP or the CLI needs a human at a browser. Unattended servers should use the REST API, which authenticates with a key.",
+      "body": "Antwork's authorization server offers only the authorization-code and refresh-token grants. There is no device-code flow and no client-credentials grant, so every first sign-in through the CLI needs a human at a browser. An unattended job can call the MCP server directly with an API key as the bearer token, or use the REST API, which authenticates with a key too.",
       "warningTitle": "Do not put a refresh token in CI",
-      "warningBody": "It rotates on every use, so the first pipeline run would consume it and the second would fail. Supporting automation properly needs a new grant type on the server; it is on the roadmap rather than a workaround away."
+      "warningBody": "It rotates on every use, so the first pipeline run would consume it and the second would fail. Send an API key to the MCP server instead."
     },
     "environment": {
       "title": "Environment variables",
@@ -8741,8 +8741,7 @@
       "subhead": "When you ask Antwork to do something, these interactive panels appear right inside your chat.",
       "items": {
         "getPost": "Open any post to attach media, then schedule or publish it.",
-        "getCalendar": "Scheduled posts across every connected account.",
-        "engagement": "Impressions, likes, and reach over time."
+        "getCalendar": "Scheduled posts across every connected account."
       }
     },
     "testimonials": {
@@ -8939,7 +8938,7 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Drafts, workspaces, campaigns and media are unlimited, and there is no monthly post cap. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. The full table is on the Limits page."
+          "a": "Drafts, workspaces, campaigns and media are unlimited, and there is no monthly post cap. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. Each account can also hold up to 100 scheduled posts at a time, or 1,000 on a paid plan. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
@@ -9292,7 +9291,7 @@
       },
       "limits": {
         "name": "Limits",
-        "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, post quotas, upload sizes and post statuses.",
+        "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, daily and queue limits, upload sizes and post statuses.",
         "meta": "2 accounts free · derived from the code"
       },
       "index": {
@@ -9305,7 +9304,7 @@
       },
       "mcpAuth": {
         "name": "Authentication",
-        "lede": "OAuth 2.1 with PKCE. The MCP server issues no API keys and needs none.",
+        "lede": "OAuth 2.1 with PKCE. Headless clients can send an API key instead.",
         "meta": "OAuth 2.1 · PKCE"
       },
       "mcpTools": {
@@ -9391,7 +9390,7 @@
   "docsLimits": {
     "meta": {
       "title": "Limits and allowances — Antwork docs",
-      "description": "Connected-account allowance, post quotas, upload sizes and what each post status means. Read from the constants the server enforces."
+      "description": "Connected-account allowance, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
     },
     "header": {
       "eyebrow": "Docs",
@@ -9415,7 +9414,7 @@
     "accounts": {
       "title": "Connected accounts",
       "meta": "{count} included",
-      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number. Connected accounts are the only thing counted — posts are not metered on any plan.",
+      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number. Connected accounts are the only thing you pay for. Posts have no monthly quota on any plan, only the daily and queue limits below.",
       "callout": "The allowance is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
       "crossingTitle": "Crossing the allowance",
       "crossingBody": "Connecting one more is a purchase rather than a refusal. What happens next depends on whether we already have a card:",
@@ -9432,9 +9431,11 @@
     },
     "media": {
       "title": "Media uploads",
-      "intro": "Two ceilings apply to anything you upload, before the platform gets a say:",
+      "intro": "These ceilings apply to anything you upload, before the platform gets a say:",
       "image": "Images up to {size}",
       "video": "Video and PDF up to {size}",
+      "inline": "Files added with Add media on the post card in your AI, up to {size}",
+      "link": "Files your AI adds from a link, up to {size}",
       "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger.",
       "platformLink": "Exact figures per network"
     },
@@ -9474,7 +9475,11 @@
       "whyTitle": "Why there is a limit",
       "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
       "refusedTitle": "What happens at the limit",
-      "refusedBody": "Scheduling a post into a 24 hours that is already full is refused straight away with `daily_cap_reached`, and the draft is kept. Schedule it a few hours later. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published."
+      "refusedBody": "Scheduling a post into a 24 hours that is already full is refused straight away with `daily_cap_reached`, and the draft is kept. Schedule it a few hours later. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published.",
+      "queueTitle": "Scheduled posts per account",
+      "queueBody": "One account can hold up to {free} scheduled posts at a time on the free plan, and {paid} on a paid one. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
+      "spacingTitle": "X and Threads",
+      "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
     }
   },
   "testimonialForm": {
@@ -9797,7 +9802,7 @@
   },
   "apiKeys": {
     "title": "API keys",
-    "subtitle": "Keys for calling the Antwork REST API from your own server. They belong to your account, not to one workspace, and reach everything your account reaches.",
+    "subtitle": "Keys for calling the Antwork REST API from your own server, or for connecting an MCP client that cannot open a browser. They belong to your account, not to one workspace, and reach everything your account reaches.",
     "docs": "API reference",
     "countChip": "{active} ACTIVE",
     "countChipWithRevoked": "{active} ACTIVE · {revoked} REVOKED",

@@ -902,8 +902,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'Pinned to the right board', es: 'En el tablero correcto' },
       title: { en: 'Your AI knows your boards and asks before it pins.', es: 'Tu IA conoce tus tableros y pregunta antes de pinear.' },
       body: {
-        en: 'It sees the boards on your account and checks which one each pin belongs on. In the web app you can pick a board or create a new one without leaving the post. Video pins use your image, or the first frame, as the cover.',
-        es: 'Ve los tableros de tu cuenta y comprueba en cuál va cada pin. En la web puedes elegir un tablero o crear uno nuevo sin salir del post. Los pines de vídeo usan tu imagen, o el primer fotograma, como portada.',
+        en: 'It sees the boards on your account and checks which one each pin belongs on. In the web app, or on the post card in your AI, you can pick a board or create a new one without leaving the post. Video pins use your image, or the first frame, as the cover.',
+        es: 'Ve los tableros de tu cuenta y comprueba en cuál va cada pin. En la web, o en la tarjeta del post en tu IA, puedes elegir un tablero o crear uno nuevo sin salir del post. Los pines de vídeo usan tu imagen, o el primer fotograma, como portada.',
       },
       bullets: [
         { en: 'Image and video pins', es: 'Pines de imagen y de vídeo' },
@@ -923,7 +923,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule pins on Pinterest?', es: '¿Se pueden programar pines en Pinterest?' },
-        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead, with no cap on how many pins.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días, sin límite de pines.' },
+        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead, and an account can hold 100 scheduled pins at a time on the free plan, 1,000 on a paid one.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días, y una cuenta puede tener 100 pines programados a la vez en el plan gratuito, 1.000 en uno de pago.' },
         source: { label: 'Pinterest Help', href: 'https://help.pinterest.com/en-gb/business/article/schedule-pins' },
       },
       FREE_FAQ(

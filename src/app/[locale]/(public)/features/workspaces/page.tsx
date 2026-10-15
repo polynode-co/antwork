@@ -10,11 +10,11 @@ export const revalidate = 3600;
 const META = {
   "en": {
     "title": "Multiple brands in one account | Antwork",
-    "description": "One workspace per brand or client, each with its own accounts, voice and calendar. Switch from any panel in your AI."
+    "description": "One workspace per brand or client, each with its own accounts, voice and calendar. Ask your AI to switch at any point."
   },
   "es": {
     "title": "Varias marcas en una cuenta | Antwork",
-    "description": "Un espacio por marca o cliente, cada uno con sus cuentas, su voz y su calendario. Cambia desde cualquier panel en tu IA."
+    "description": "Un espacio por marca o cliente, cada uno con sus cuentas, su voz y su calendario. Pide a tu IA que cambie cuando quieras."
   }
 };
 
@@ -73,7 +73,7 @@ const CONTENT = {
         },
         {
           "title": "Switch when you need to",
-          "description": "From the header of any panel in the chat. Your AI is told the workspace changed."
+          "description": "Ask your AI to switch, in plain words. Every answer after that names the active workspace."
         }
       ]
     },
@@ -103,7 +103,7 @@ const CONTENT = {
       "items": [
         {
           "question": "Is there a limit?",
-          "answer": "Workspace count follows your plan's connected-account allowance."
+          "answer": "No. Workspaces are unlimited on every plan. What you pay for is connected accounts."
         },
         {
           "question": "How does my AI know which one?",
@@ -111,7 +111,7 @@ const CONTENT = {
         },
         {
           "question": "Can I switch mid-conversation?",
-          "answer": "Yes, from any panel header. Your assistant is told the context changed and re-reads what it needs."
+          "answer": "Yes. Tell your assistant which workspace to use; it switches, says so, and re-reads what it needs."
         }
       ]
     },
@@ -126,7 +126,7 @@ const CONTENT = {
         {
           "slug": "mcp-apps",
           "title": "Interactive panels",
-          "description": "Where the switcher lives."
+          "description": "Your calendar, posts and media, rendered in your chat."
         },
         {
           "slug": "analytics",
@@ -160,7 +160,7 @@ const CONTENT = {
         },
         {
           "title": "Cambia cuando lo necesites",
-          "description": "Desde la cabecera de cualquier panel. Tu IA recibe aviso del cambio."
+          "description": "Pide a tu IA que cambie, con tus palabras. Cada respuesta después indica el espacio activo."
         }
       ]
     },
@@ -190,7 +190,7 @@ const CONTENT = {
       "items": [
         {
           "question": "¿Hay límite?",
-          "answer": "El número de espacios sigue el límite de cuentas conectadas de tu plan."
+          "answer": "No. Los espacios son ilimitados en todos los planes. Lo que pagas son las cuentas conectadas."
         },
         {
           "question": "¿Cómo sabe mi IA cuál usar?",
@@ -198,7 +198,7 @@ const CONTENT = {
         },
         {
           "question": "¿Puedo cambiar a media conversación?",
-          "answer": "Sí, desde cualquier cabecera de panel. Tu asistente recibe el cambio y vuelve a leer lo que necesite."
+          "answer": "Sí. Dile a tu asistente qué espacio usar; cambia, te lo confirma y vuelve a leer lo que necesite."
         }
       ]
     },
@@ -213,7 +213,7 @@ const CONTENT = {
         {
           "slug": "mcp-apps",
           "title": "Paneles interactivos",
-          "description": "Donde vive el selector."
+          "description": "Tu calendario, tus posts y tu multimedia, en tu chat."
         },
         {
           "slug": "analytics",

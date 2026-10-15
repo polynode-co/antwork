@@ -34,3 +34,12 @@ export type CapTier = 'free' | 'paid'
  */
 export const DAILY_POST_CAPS: Record<CapTier, Record<Platform, number>> = rules.dailyPostCaps
 
+/**
+ * Most posts one account may have waiting at `scheduled` at once, like
+ * Buffer's per-channel queue (10 on its free plan). Ours is generous: it stops
+ * a runaway agent, not a busy calendar. An agent can queue hundreds of posts in one burst,
+ * every one of them past its cap.
+ *
+ * Here rather than in `daily-cap.ts` so /docs/limits can print it.
+ */
+export const QUEUED_POST_CAPS: Record<CapTier, number> = { free: 100, paid: 1000 }

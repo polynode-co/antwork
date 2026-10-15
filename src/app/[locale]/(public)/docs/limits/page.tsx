@@ -19,9 +19,11 @@ import { FREE_ACCOUNT_ALLOWANCE, SELF_SERVE_ACCOUNT_CEILING, PLAN_LIMITS } from 
 import {
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_VIDEO_PDF_UPLOAD_BYTES,
+  MAX_INLINE_UPLOAD_BYTES,
+  MAX_URL_FETCH_UPLOAD_BYTES,
 } from '@/lib/media/upload-limits'
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
-import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
+import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
 
 /**
@@ -161,6 +163,17 @@ export default async function LimitsDocsPage({
           <P>{t('daily.whyBody')}</P>
           <Sub>{t('daily.refusedTitle')}</Sub>
           <P>{renderInlineCode(t('daily.refusedBody'))}</P>
+          <Sub>{t('daily.queueTitle')}</Sub>
+          <P>
+            {renderInlineCode(
+              t('daily.queueBody', {
+                free: QUEUED_POST_CAPS.free.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US'),
+                paid: QUEUED_POST_CAPS.paid.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US'),
+              })
+            )}
+          </P>
+          <Sub>{t('daily.spacingTitle')}</Sub>
+          <P>{renderInlineCode(t('daily.spacingBody'))}</P>
         </>
       ),
     },
@@ -187,6 +200,8 @@ export default async function LimitsDocsPage({
             items={[
               t('media.image', { size: formatFileSize(MAX_IMAGE_UPLOAD_BYTES) }),
               t('media.video', { size: formatFileSize(MAX_VIDEO_PDF_UPLOAD_BYTES) }),
+              t('media.inline', { size: formatFileSize(MAX_INLINE_UPLOAD_BYTES) }),
+              t('media.link', { size: formatFileSize(MAX_URL_FETCH_UPLOAD_BYTES) }),
             ]}
           />
           <Callout>
