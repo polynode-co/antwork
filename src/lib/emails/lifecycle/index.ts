@@ -7,7 +7,6 @@ import { firstPublishFailed } from './first-publish-failed'
 import { signedUpNeverConnected } from './signed-up-never-connected'
 import { socialConnectionExpiring } from './social-connection-expiring'
 import { managerDraftsReady } from './manager-drafts-ready'
-import { managerNudge } from './manager-nudge'
 import { welcomeEn, welcomeEs } from './welcome'
 import type { LifecycleEmail } from './types'
 
@@ -33,5 +32,4 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   firstPublishFailed,
   socialConnectionExpiring,
   managerDraftsReady,
-  managerNudge,
 ]

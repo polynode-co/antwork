@@ -6,7 +6,6 @@ import { ChevronDown, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { AccountAvatar } from '@/components/workspace/account-avatar'
 import { ManagerSetupForm, useManagerClient } from '@/components/home/manager-setup-form'
-import { useAuth } from '@/components/auth/auth-context'
 import { homeCard, homeCardHead, homeCardTitle } from '@/components/home/card'
 import { cn } from '@/lib/utils'
 import type { WeekDay, WeekTip } from '@/lib/home/week'
@@ -35,7 +34,6 @@ export function WeekStrip({
   const tm = useTranslations('home.manager')
   const [setupOpen, setSetupOpen] = useState(false)
   const managerClient = useManagerClient()
-  const reminderOn = Boolean(useAuth().userProfile?.managerNudge)
   const scheduled = days.reduce((n, d) => n + d.posts.length, 0)
   const empty = days.filter((d) => d.posts.length === 0).length
   const dayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' })
@@ -125,7 +123,7 @@ export function WeekStrip({
             <span className="font-sans text-[12px] leading-[1.4] text-ink-soft">{tm('body', { client: managerClient.name ?? tm('yourAi') })}</span>
           </span>
           <span className="flex items-center gap-1 font-sans text-[12px] font-semibold text-ink shrink-0">
-            {reminderOn ? tm('reminderOn') : tm('setUp')}
+            {tm('setUp')}
             <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', setupOpen && 'rotate-180')} aria-hidden />
           </span>
         </button>

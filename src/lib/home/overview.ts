@@ -15,7 +15,6 @@ const DAY = 86_400_000
 
 export type NeedKind =
   | 'firstPost'
-  | 'managerRun'
   | 'connectAi'
   | 'connectAccount'
   | 'failed'
@@ -62,13 +61,7 @@ export function buildNeeds(
   accounts: SocialAccount[],
   posts: ScheduledPost[],
   now = Date.now(),
-  options: {
-    aiSettled?: boolean
-    emptyWeek?: boolean
-    firstPost?: string | null
-    /** The manager's reminder went out today and these days are empty. */
-    managerRun?: { emptyDays: number; client: string } | null
-  } = {}
+  options: { aiSettled?: boolean; emptyWeek?: boolean; firstPost?: string | null } = {}
 ): Need[] {
   const needs: Need[] = []
 
@@ -88,12 +81,6 @@ export function buildNeeds(
   )
   if (broken.length > 0) {
     needs.push({ kind: 'reconnect', count: broken.length, names: broken.map(accountName), days: null })
-  }
-
-  // The manager's reminder fired today: the prompt that fills the week is one
-  // click away, so it sits with the manager's own drafts.
-  if (options.managerRun) {
-    needs.push({ kind: 'managerRun', count: options.managerRun.emptyDays, names: [options.managerRun.client], days: null })
   }
 
   // Drafts the always-on manager wrote (campaignId manager-<date>), waiting

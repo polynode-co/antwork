@@ -237,10 +237,6 @@ export const activation = {
     trackEvent(EVENTS.MANAGER_RUN_OPENED, extra)
   },
 
-  managerNudgeSet: (extra: { enabled: boolean; days?: string; budget?: number; client_id: string }) => {
-    trackEvent(EVENTS.MANAGER_NUDGE_SET, extra)
-  },
-
   aiWalkthroughPlayed: (clientId: string) => {
     trackEvent(EVENTS.AI_WALKTHROUGH_PLAYED, { client_id: clientId })
   },

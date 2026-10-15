@@ -7,7 +7,6 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { log } from '@/lib/log';
 import { pickDigests, recentManagerCampaignIds, type ManagerDraft } from '@/lib/manager/digest';
-import { emptyDayCount, isNudgeDue, localNow, managerOpenUrl, runWindowDays, type ManagerNudge } from '@/lib/manager/nudge';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,9 +22,6 @@ export const dynamic = 'force-dynamic';
  *
  * Reads: one equality query (`campaignId in [...]` + `status == draft`, no
  * composite index needed) plus one user doc per owner with new drafts.
- *
- * Also sends the manager's reminders (`sendNudges`), for users whose AI cannot
- * run it on a schedule: same hourly cadence, so no second job.
  */
 export async function GET() {
   try {
@@ -97,73 +93,8 @@ export async function GET() {
       ...(digests.length > 0 ? { failure_rate_pct: Math.round((failed / digests.length) * 1000) / 10 } : {}),
     });
 
-    const nudges = await sendNudges(db, now);
-
-    return NextResponse.json({ success: true, drafts: drafts.length, digests: digests.length, sent, failed, nudges });
+    return NextResponse.json({ success: true, drafts: drafts.length, digests: digests.length, sent, failed });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.manager_digest');
   }
-}
-
-/**
- * Reminder mode (`src/lib/manager/nudge.ts`): for each user whose chosen day
- * and local time have come, count the empty days the run would cover and, if
- * there are any, emit `manager_nudge_due` with the link that opens their AI
- * with the prompt. `lastSentOn` is stamped either way, so a covered week is
- * checked once a day, not every hour.
- *
- * Reads: one query for users with a reminder, plus one posts range query
- * (`workspaceId` + `scheduledFor`, indexed) per user due this hour.
- */
-async function sendNudges(db: ReturnType<typeof getAdminDb>, now: number) {
-  const snap = await db.collection('users').where('managerNudge.budget', '>', 0).get();
-  let due = 0;
-  let emitted = 0;
-  let failed = 0;
-  for (const user of snap.docs) {
-    const nudge = user.data().managerNudge as ManagerNudge | undefined;
-    if (!nudge || !isNudgeDue(nudge, now)) continue;
-    due++;
-    try {
-      const local = localNow(now, nudge.timeZone);
-      const window = runWindowDays(nudge.days, local.day);
-      const posts = await db
-        .collection('posts')
-        .where('workspaceId', '==', nudge.workspaceId)
-        .where('scheduledFor', '>=', Timestamp.fromMillis(now - 86_400_000))
-        .where('scheduledFor', '<', Timestamp.fromMillis(now + window * 86_400_000))
-        .get();
-      const times = posts.docs
-        // What fills a day is what Home's week strip counts (`buildWeek`).
-        .filter((d) => !d.data().deletedAt && ['scheduled', 'published'].includes(d.data().status))
-        .map((d) => (d.data().scheduledFor instanceof Timestamp ? d.data().scheduledFor.toMillis() : NaN))
-        .filter((t) => !Number.isNaN(t));
-      const empty = emptyDayCount(times, now, window, nudge.timeZone);
-      // Stamp first, as with the digest: a lost email beats an hourly one.
-      await user.ref.update({ 'managerNudge.lastSentOn': local.date });
-      if (empty === 0) continue;
-      await captureServer(user.id, EVENTS.MANAGER_NUDGE_DUE, {
-        workspace_id: nudge.workspaceId,
-        empty_days: empty,
-        window_days: window,
-        client_id: nudge.clientId,
-        open_url: managerOpenUrl(nudge),
-      });
-      emitted++;
-    } catch (error) {
-      // error-reporting: log-only — one user's reminder failing must not stop
-      // the rest; it is counted below and retried next hour.
-      log.warn('manager nudge failed for user', { error: error instanceof Error ? error.message : String(error) });
-      failed++;
-    }
-  }
-  log.info('cron run completed', {
-    event: 'cron_run_completed',
-    job: 'manager_nudge',
-    matched: snap.size,
-    attempted: due,
-    updated: emitted,
-    failed,
-  });
-  return { users: snap.size, due, emitted, failed };
 }

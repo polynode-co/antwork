@@ -9946,11 +9946,6 @@
         "yourAi": "tu IA",
         "cta": "Copiar prompt"
       },
-      "managerRun": {
-        "title": "{count, plural, one {# día vacío por llenar} other {# días vacíos por llenar}}",
-        "detail": "Ha llegado tu recordatorio del gestor. Envía el prompt a {names} y los redactará con la voz de cada cuenta.",
-        "cta": "Abrir"
-      },
       "failed": {
         "title": "{count, plural, one {# post falló} other {# posts fallaron}}",
         "detail": "{count, plural, one {No se publicó.} other {No se publicaron.}} Mira por qué y reinténtalo o edítalo.",
@@ -10110,15 +10105,10 @@
       "body": "{client} redacta los próximos días con la voz de cada cuenta, con tu propio plan. No se publica nada hasta que lo apruebes.",
       "yourAi": "Tu IA",
       "setUp": "Configurar",
-      "reminderOn": "Recordatorios activos",
-      "modesLabel": "Cómo se ejecuta el gestor",
-      "modes": {
-        "autopilot": "Solo",
-        "reminder": "Recordatorio"
-      },
       "every": "Cada",
       "at": "a las",
       "draftsPerWeek": "borradores por semana",
+      "drafts": "borradores para la próxima semana",
       "days": {
         "monday": "lunes",
         "tuesday": "martes",
@@ -10157,15 +10147,11 @@
         "claude-code": "Necesita un plan Claude Pro o superior. Las rutinas en la nube usan los conectores de tu cuenta de claude.ai, así que Antwork tiene que estar conectado allí también."
       },
       "open": "Abrir {client}",
-      "reminder": {
-        "introOpen": "Los días que elijas, Antwork te envía un email con un botón que abre {client} con el prompt listo. Envíalo y redactará los días vacíos. No se publica nada hasta que lo apruebes.",
-        "introCopy": "Los días que elijas, Antwork te envía un email e Inicio muestra el prompt para pegarlo en {client}. Redactará los días vacíos y no se publica nada hasta que lo apruebes.",
-        "on": "Activo: {when} a las {time}",
-        "turnOn": "Activar recordatorios",
-        "save": "Guardar cambios",
-        "saved": "Guardado",
-        "turnOff": "Desactivar",
-        "error": "No se pudo guardar. Inténtalo de nuevo."
+      "runNow": {
+        "intro": "{client} aún no puede ejecutar el gestor de forma programada, así que ejecútalo ahora: lee las últimas publicaciones de cada cuenta y redacta la próxima semana con su voz. No se publica nada hasta que lo apruebes. El piloto automático semanal necesita Claude o Claude Code.",
+        "open": "Redactar mi semana en {client}",
+        "copy": "Copiar el prompt",
+        "fineprint": "Pégalo en un chat nuevo con el conector de Antwork activado."
       }
     },
     "week": {

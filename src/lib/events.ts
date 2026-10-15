@@ -104,11 +104,7 @@ export const EVENTS = {
   MANAGER_SETUP_COPIED: 'manager_setup_copied',
   // A manager run finished and left drafts for review (manager-digest cron). Triggers the "drafts ready" email.
   MANAGER_DRAFTS_READY: 'manager_drafts_ready',
-  // A manager reminder is due: the user's chosen day and time, with empty days to fill. Triggers the reminder email.
-  MANAGER_NUDGE_DUE: 'manager_nudge_due',
-  // The user turned the manager's reminder mode on, changed it, or turned it off.
-  MANAGER_NUDGE_SET: 'manager_nudge_set',
-  // The user opened or copied the manager's run prompt from Home's Needs-you row (reminder mode).
+  // The user opened or copied the one-off "draft my week now" prompt (AIs that cannot schedule the manager).
   MANAGER_RUN_OPENED: 'manager_run_opened',
   // The activation checklist on Connections. `opened` carries the step whose
   // link was followed, `dismissed` how many of the five were done when the

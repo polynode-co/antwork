@@ -35,8 +35,6 @@ import { firstPromptAccount } from '@/lib/first-prompt'
 import { resolveMcpClient, type McpClientId } from '@/lib/mcp-install'
 import { aiChatUrl } from '@/lib/ai-chat-url'
 import { activation } from '@/lib/analytics'
-import { managerRunPrompt } from '@/lib/manager/manager-prompt'
-import { localNow } from '@/lib/manager/nudge'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { Anty } from '@/components/brand/anty'
 import { cn } from '@/lib/utils'
@@ -107,36 +105,15 @@ export default function WorkspaceHomePage() {
     }
   }
 
-  // The manager's reminder went out today (reminder mode, for AIs that cannot
-  // schedule): the row hands over the same prompt the email opens, which is
-  // the only way through for clients with no prefill link.
-  const nudge = userProfile?.managerNudge
-  const remindedToday = Boolean(nudge && nudge.lastSentOn === localNow(now, nudge.timeZone).date)
-  const managerRun: PromptRow | null =
-    nudge && remindedToday
-      ? (() => {
-          const clientId = clients?.length ? resolveMcpClient(mostRecentlyActive(clients))?.id ?? nudge.clientId : nudge.clientId
-          const prompt = managerRunPrompt(nudge, locale === 'es' ? 'es' : 'en')
-          return {
-            prompt,
-            clientId,
-            clientName: (clients?.length ? resolveMcpClient(mostRecentlyActive(clients))?.name : null) ?? tNeeds('firstPost.yourAi'),
-            url: aiChatUrl(clientId, prompt),
-          }
-        })()
-      : null
   const [range, setRange] = React.useState<PulseRange>(30)
   const perf = React.useMemo(() => postPerformance(scheduledPosts), [scheduledPosts])
   const pulse = buildPulse(perf, range, now)
   const working = findPatterns(perf, now)
   const week = buildWeek(scheduledPosts, working, now)
-  const emptyDays = week.filter(d => d.posts.length === 0).length
-
   const needs = buildNeeds(socialAccounts, scheduledPosts, now, {
     aiSettled,
     emptyWeek: false,
     firstPost: firstPost?.account,
-    managerRun: managerRun && emptyDays > 0 ? { emptyDays, client: managerRun.clientName } : null,
   })
 
   if ((postsLoading || accountsLoading) && scheduledPosts.length === 0 && socialAccounts.length === 0) {
@@ -180,7 +157,7 @@ export default function WorkspaceHomePage() {
             </div>
           </div>
 
-          {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} managerRun={managerRun} />}
+          {needs.length > 0 && <NeedsPanel needs={needs} base={base} firstPost={firstPost} />}
 
           <WeekStrip days={week} accounts={socialAccounts} base={base} locale={locale} />
 
@@ -208,7 +185,6 @@ interface FirstPost extends PromptRow {
 
 const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: string }> = {
   firstPost: { icon: MessageSquarePlus, tone: 'bg-flame-tint text-flame', href: '/compose' },
-  managerRun: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/compose' },
   connectAccount: { icon: Plug, tone: 'bg-flame-tint text-flame', href: '/connections' },
   connectAi: { icon: Bot, tone: 'bg-flame-tint text-flame', href: '/connections' },
   managerDrafts: { icon: Sparkles, tone: 'bg-flame-tint text-flame', href: '/posts?status=draft' },
@@ -219,17 +195,7 @@ const NEED_STYLE: Record<Need['kind'], { icon: LucideIcon; tone: string; href: s
   staleDrafts: { icon: FileClock, tone: 'bg-band text-ink-soft', href: '/posts' },
 }
 
-function NeedsPanel({
-  needs,
-  base,
-  firstPost,
-  managerRun,
-}: {
-  needs: Need[]
-  base: string
-  firstPost: FirstPost | null
-  managerRun: PromptRow | null
-}) {
+function NeedsPanel({ needs, base, firstPost }: { needs: Need[]; base: string; firstPost: FirstPost | null }) {
   const t = useTranslations('home.needs')
   return (
     <section
@@ -279,12 +245,6 @@ function NeedsPanel({
                   onUse={action =>
                     activation.aiFirstPromptCopied(firstPost.clientId, { surface: 'home_needs', platform: firstPost.platform, action })
                   }
-                />
-              ) : need.kind === 'managerRun' && managerRun ? (
-                <PromptAction
-                  row={managerRun}
-                  primary={i === 0}
-                  onUse={action => activation.managerRunOpened({ action, client_id: managerRun.clientId })}
                 />
               ) : (
                 <Link

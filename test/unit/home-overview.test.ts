@@ -84,11 +84,6 @@ describe('buildNeeds', () => {
     expect(buildNeeds([account('a')], [], NOW).map(n => n.kind)).toEqual(['emptyWeek'])
   })
 
-  it('hands over the manager prompt on a reminder day, next to the manager drafts', () => {
-    const needs = buildNeeds([account('a')], [], NOW, { emptyWeek: false, managerRun: { emptyDays: 4, client: 'Codex' } })
-    expect(needs).toEqual([{ kind: 'managerRun', count: 4, names: ['Codex'], days: null }])
-  })
-
   it('asks for a first post, naming the account, only when the caller says so', () => {
     const needs = buildNeeds([account('a')], [], NOW, { aiSettled: true, emptyWeek: false, firstPost: 'Acme' })
     expect(needs).toEqual([{ kind: 'firstPost', count: 0, names: ['Acme'], days: null }])

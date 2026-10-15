@@ -9946,11 +9946,6 @@
         "yourAi": "your AI",
         "cta": "Copy prompt"
       },
-      "managerRun": {
-        "title": "{count, plural, one {# empty day to fill} other {# empty days to fill}}",
-        "detail": "Your manager reminder is here. Send the prompt to {names} and it drafts them in each account's voice.",
-        "cta": "Open"
-      },
       "failed": {
         "title": "{count, plural, one {# post failed} other {# posts failed}}",
         "detail": "{count, plural, one {It did not go out.} other {They did not go out.}} See why, then retry or edit.",
@@ -10110,15 +10105,10 @@
       "body": "{client} drafts the coming days in each account's voice, on your own plan. Nothing goes out until you approve it.",
       "yourAi": "Your AI",
       "setUp": "Set up",
-      "reminderOn": "Reminders on",
-      "modesLabel": "How the manager runs",
-      "modes": {
-        "autopilot": "Runs by itself",
-        "reminder": "Reminder"
-      },
       "every": "Every",
       "at": "at",
       "draftsPerWeek": "drafts per week",
+      "drafts": "drafts for the coming week",
       "days": {
         "monday": "Monday",
         "tuesday": "Tuesday",
@@ -10157,15 +10147,11 @@
         "claude-code": "Needs a Claude Pro plan or higher. Cloud routines use the connectors on your claude.ai account, so Antwork has to be connected there too."
       },
       "open": "Open {client}",
-      "reminder": {
-        "introOpen": "On the days you pick, Antwork emails you a button that opens {client} with the drafting prompt ready. Send it and it drafts the empty days. Nothing goes out until you approve it.",
-        "introCopy": "On the days you pick, Antwork emails you and Home shows the drafting prompt to paste into {client}. It drafts the empty days, and nothing goes out until you approve it.",
-        "on": "On: {when} at {time}",
-        "turnOn": "Turn on reminders",
-        "save": "Save changes",
-        "saved": "Saved",
-        "turnOff": "Turn off",
-        "error": "Couldn't save. Try again."
+      "runNow": {
+        "intro": "{client} can't run the manager on a schedule yet, so run it now: it reads each account's recent posts and drafts the coming week in their voice. Nothing goes out until you approve it. Weekly autopilot needs Claude or Claude Code.",
+        "open": "Draft my week in {client}",
+        "copy": "Copy the prompt",
+        "fineprint": "Paste it into a new chat with the Antwork connector on."
       }
     },
     "week": {
