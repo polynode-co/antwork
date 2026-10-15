@@ -445,6 +445,33 @@ def check_platform_settings_for_publish(platform: str, post: dict) -> dict | Non
     }
 
 
+def draft_settings_notice(platform: str, post: dict) -> dict | None:
+    """Draft-time form of `check_platform_settings_for_publish`. None = nothing to say.
+
+    The publish-time refusal arrives two calls late. On 2026-10-08 and 10-09
+    two users each drafted TikTok posts and only heard about the audience
+    setting when schedule_post refused, again and again, before anyone
+    told the person to open the card. Saying it in the create response lets
+    the model ask in the same turn it drafts. It is a notice, not a choice:
+    the setting is still the account owner's to make.
+    """
+    problem = check_platform_settings_for_publish(platform, post)
+    if not problem:
+        return None
+    return {
+        "setting": "privacyLevel",
+        "message": problem["message"],
+        "howToFix": (
+            "Before you schedule or publish this draft, ask the user to choose who "
+            "can see it under TikTok settings on the post card (or in the composer "
+            "via `postUrl`). schedule_post and publish_post refuse with "
+            "`tiktok_privacy_required` until they have, so wait for them to say "
+            "it is done."
+        ),
+        "blocksPublish": True,
+    }
+
+
 def check_text_for_publish(platform: str, text: str | None) -> dict | None:
     """Refuse to dispatch a post with no copy. None means OK.
 
@@ -488,4 +515,76 @@ def draft_media_notice(platform: str, media_urls: list[str] | None) -> dict | No
         "message": problem["message"],
         "howToFix": problem.get("howToFix", _FIX_HINT),
         "blocksPublish": True,
+    }
+
+
+def _media_word(requires: str) -> str:
+    return "a video" if requires == "video" else "an image or video"
+
+
+def _add_media_how(ui: bool, ui_actions: bool, *, card_shown: bool) -> str:
+    """How THIS host gets a file onto a draft, in words the model can relay.
+
+    The routes differ per host and only one works in each (see the server
+    `instructions` Media section): the Claude apps have the post card's Add
+    media button and nothing else for a local file; ChatGPT renders the card
+    but its buttons cannot call back, so it attaches a chat file server-side;
+    shell clients use the signed-URL upload.
+    """
+    if ui_actions:
+        if card_shown:
+            return "click **Add media** on the post card above and drop the file in"
+        return "open the draft with `get_post(post_id)` and click **Add media** on its card"
+    if ui:
+        return "attach the file to this chat; then call `attach_chatgpt_file(file=..., attach_to_post_id=<post_id>)`"
+    return (
+        "give you the file's path; then `request_upload_url` → `curl -X PUT` → "
+        "`register_uploaded_media(..., attach_to_post_id=<post_id>)`"
+    )
+
+
+def media_next_step(platform: str, *, ui: bool, ui_actions: bool, card_shown: bool) -> str | None:
+    """The user-facing next step for a draft that cannot publish without media.
+
+    `draft_media_notice` already tells the model the draft is blocked, with a
+    tool-by-tool fix written for the model. On 2026-10-09 a new user drafted
+    Instagram posts across requests and never attached anything:
+    the requirement reached the model, but nothing told it to hand the user the
+    one action that unblocks it. This is that sentence, for the host in use.
+    """
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    if not rule or not rule["requires"]:
+        return None
+    return (
+        f"Tell the user, in one line, that {rule['displayName']} needs "
+        f"{_media_word(rule['requires'])} on this post before it can go out, and "
+        f"ask them to {_add_media_how(ui, ui_actions, card_shown=card_shown)}. "
+        "If it is already in their Antwork library, `list_media` + `attach_media` "
+        "attaches it instead. Do not draft another version in the meantime."
+    )
+
+
+def media_first_notice(platform: str, *, ui: bool, ui_actions: bool) -> dict | None:
+    """Drafting-time heads-up for a platform that only publishes with media.
+
+    Returned by `get_post_context`, so the model raises it BEFORE writing the
+    copy: whether the user has the image or video ready decides whether the
+    draft can go out today. Nothing is blocked here.
+    """
+    rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
+    if not rule or not rule["requires"]:
+        return None
+    word = _media_word(rule["requires"])
+    return {
+        "requires": rule["requires"],
+        "message": (
+            f"{rule['displayName']} only publishes posts with {word}. Before "
+            f"drafting, ask the user whether they have {word} for this post "
+            "(a file, or something already in their Antwork library)."
+        ),
+        "howToAdd": (
+            f"After the draft exists, they {_add_media_how(ui, ui_actions, card_shown=True)}."
+            if ui_actions
+            else f"After the draft exists, ask them to {_add_media_how(ui, ui_actions, card_shown=True)}."
+        ),
     }

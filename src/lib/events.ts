@@ -143,6 +143,10 @@ export const EVENTS = {
   // half that joins a download to a person, so "did skill users post more"
   // has an answer.
   CLAUDE_SKILL_DOWNLOADED: 'claude_skill_downloaded',
+  // The "Is your Instagram a Professional account?" step in front of the
+  // Instagram connect. `answer` is `continue` or `not_yet`; a `not_yet` is a
+  // personal account caught before Instagram's login turned it away.
+  SOCIAL_CONNECT_PREREQ_ANSWERED: 'social_connect_prereq_answered',
   SOCIAL_CONNECT_STARTED: 'social_connect_started',
   // Emitted by the OAuth callback that writes the account, NOT the browser.
   // It used to fire from whichever page the browser happened to land on, and

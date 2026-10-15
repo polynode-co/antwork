@@ -4,6 +4,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
 import { PostQuotaExceededError, quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import { isPostingGuardRefusal, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 
 const adminDb = getAdminDb();
@@ -79,6 +80,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect
         return NextResponse.json({ ...quotaRefusalPayload(error), postId }, { status: 429 });
+      }
+      if (isPostingGuardRefusal(error)) {
+        // error-reporting: log-only — a platform-standing refusal (duplicate or
+        // burst on one account): a product outcome. Coded, so the agent's
+        // nextjs_client raises InternalRefusal and the tool re-emits it.
+        return NextResponse.json({ ...postingGuardRefusalPayload(error), postId }, { status: 409 });
       }
       throw error;
     }

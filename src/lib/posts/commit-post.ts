@@ -6,6 +6,7 @@ import {
   type QuotaSurface,
 } from '@/lib/quota-helpers';
 import { assertDailyCapRoom } from '@/lib/posts/daily-cap';
+import { assertPostingAllowed } from '@/lib/posts/posting-guards';
 
 /**
  * Committing a post.
@@ -78,8 +79,33 @@ export interface CommitPostResult {
 }
 
 /**
- * Apply a committing status transition, subject to the plan's post quota.
+ * What the posting guards check: the values being written, falling back to the
+ * stored post for anything the caller is not changing.
+ */
+async function guardSubject(
+  postId: string | undefined,
+  workspaceId: string,
+  deliverAt: Date,
+  fields: Record<string, unknown>,
+) {
+  const content = fields.content as { text?: unknown } | undefined;
+  let accountId = typeof fields.accountId === 'string' ? fields.accountId : undefined;
+  let platform = typeof fields.platform === 'string' ? fields.platform : undefined;
+  let text = typeof content?.text === 'string' ? content.text : undefined;
+  if (postId && (!accountId || !platform || text === undefined)) {
+    const stored = (await getAdminDb().collection('posts').doc(postId).get()).data() ?? {};
+    accountId ??= typeof stored.accountId === 'string' ? stored.accountId : undefined;
+    platform ??= typeof stored.platform === 'string' ? stored.platform : undefined;
+    text ??= typeof stored.content?.text === 'string' ? stored.content.text : undefined;
+  }
+  return { postId, workspaceId, accountId, platform, text, deliverAt };
+}
+
+/**
+ * Apply a committing status transition, subject to the posting guards and the
+ * plan's post quota.
  *
+ * @throws PostingGuardRefusal when the post would repeat or crowd another on its account.
  * @throws PostQuotaExceededError when the quota is already spent.
  * @throws DailyCapRefusal when the account already has its daily cap of posts
  *   in the 24 hours before `deliverAt`.
@@ -87,6 +113,10 @@ export interface CommitPostResult {
 export async function commitPost(input: CommitPostInput): Promise<CommitPostResult> {
   const adminDb = getAdminDb();
   const { postId, ownerId, workspaceId, toStatus, deliverAt, surface, fields = {} } = input;
+
+  // Platform-standing guards (duplicates, bursts) before the quota: a refused
+  // post must not consume a slot. Throws `PostingGuardRefusal`.
+  await assertPostingAllowed(await guardSubject(postId, workspaceId, deliverAt, fields));
 
   const writeFields = {
     ...fields,

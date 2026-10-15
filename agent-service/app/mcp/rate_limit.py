@@ -37,6 +37,19 @@ class SlidingWindowLimiter:
             hits.append(now)
             return 0.0
 
+    def peek(self, key: str, now: float | None = None) -> float:
+        """Seconds to wait if *key* is already over the limit; records nothing."""
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            hits = self._hits.get(key)
+            if not hits:
+                return 0.0
+            while hits and now - hits[0] >= self.window:
+                hits.popleft()
+            if len(hits) >= self.limit:
+                return self.window - (now - hits[0])
+            return 0.0
+
 
 # 20 URL uploads per user per 10 minutes.
 url_fetch_limiter = SlidingWindowLimiter(limit=20, window_seconds=600)

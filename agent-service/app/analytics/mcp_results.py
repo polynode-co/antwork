@@ -100,6 +100,15 @@ _EXPECTED_CODES = frozenset(
         # prose until 2026-10-12 and filed three `$exception`s for one ChatGPT
         # session re-publishing an edited post.
         "post_already_published",
+        # The transport's body limit (`main.py`) refusing a request bigger
+        # than any file we accept — an `upload_media_inline` past the image
+        # cap. Its code is the HTTP status: `read_tool_outcome` below.
+        "413",
+        # Platform-standing guards in commit-post (posting-guards.ts): a post
+        # repeating one already on the account, or landing within 30 minutes
+        # of another. Refusals the model acts on by rewording or rescheduling.
+        "duplicate_post",
+        "posting_too_close",
     }
 )
 
@@ -155,6 +164,11 @@ class ToolOutcome:
 
 
 OK = ToolOutcome(ok=True)
+
+
+def is_oversized_request(outcome: ToolOutcome) -> bool:
+    """The transport refused the request body as too large (HTTP 413)."""
+    return outcome.kind == "transport" and outcome.code == "413"
 
 
 class MCPToolError(Exception):

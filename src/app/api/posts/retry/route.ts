@@ -5,6 +5,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { serverErrorResponse } from '@/lib/api-error';
 import { PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 
 const adminDb = getAdminDb();
@@ -66,6 +67,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           { error: 'post_quota_exceeded', used: error.quota.used, limit: error.quota.limit, postId },
           { status: 429 },
+        );
+      }
+      if (isPostingGuardRefusal(error)) {
+        // error-reporting: log-only — a platform-standing refusal: a product outcome.
+        return NextResponse.json(
+          { error: error.code, message: postingGuardMessage(error), postId },
+          { status: 409 },
         );
       }
       throw error;

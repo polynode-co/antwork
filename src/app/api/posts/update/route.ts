@@ -13,6 +13,7 @@ import { EVENTS } from '@/lib/events';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 
 const adminDb = getAdminDb();
@@ -417,6 +418,18 @@ export async function PUT(request: NextRequest) {
               cycleEnd: error.quota.cycle.end.toISOString(),
             },
             { status: 429 }
+          );
+        }
+        if (isPostingGuardRefusal(error)) {
+          // error-reporting: log-only — a platform-standing refusal: a product
+          // outcome. `error` stays a sentence: compose shows it as the toast.
+          return NextResponse.json(
+            {
+              error: postingGuardMessage(error),
+              code: error.code,
+              ...(error.nextAvailableAt ? { nextAvailableAt: error.nextAvailableAt.toISOString() } : {}),
+            },
+            { status: 409 }
           );
         }
         throw error;

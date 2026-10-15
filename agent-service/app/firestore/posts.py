@@ -272,6 +272,25 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     }
 
 
+def workspace_has_posts(workspace_id: str) -> bool:
+    """Whether the workspace has ever had a post, at the cost of ONE read.
+
+    An existence check, not a count: `.limit(1)` on the single-field
+    `workspaceId` index bills one document read whether it matches or not.
+    Any status counts, drafts included. Deleted posts are gone (`delete_post`
+    is a hard delete); a `deletedAt` doc only exists inside a soft-deleted
+    workspace, which never resolves for a tool call.
+    """
+    docs = (
+        get_db()
+        .collection("posts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .limit(1)
+        .stream()
+    )
+    return any(True for _ in docs)
+
+
 def get_published_posts_for_account(
     workspace_id: str,
     account_id: str,
@@ -1036,6 +1055,57 @@ def find_posts_using_media(workspace_id: str, media_url: str) -> list[dict[str, 
         logger.warning("find_posts_using_media failed for workspace %s", workspace_id)
         return []
     return using
+
+
+def find_media_reuse_on_account(
+    account_id: str, exclude_post_id: str, media_urls: list[str]
+) -> list[dict[str, Any]]:
+    """The account's other scheduled or published posts carrying any of these files.
+
+    Instagram has demoted reposted media since 2026-04-30: the same image or
+    video going out twice on one account reads as unoriginal, and stops being
+    recommended. Matched on the storage path, for the reason
+    `find_posts_using_media` spells out.
+
+    Queried by `accountId` alone and filtered in memory, so it needs no
+    composite index. Best-effort: on failure it returns [] — this feeds a
+    warning, never a refusal.
+    """
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    targets = {str(u).split("?")[0] for u in media_urls if u}
+    if not account_id or not targets:
+        return []
+
+    reused: list[dict[str, Any]] = []
+    try:
+        docs = (
+            get_db()
+            .collection("posts")
+            .where(filter=FieldFilter("accountId", "==", account_id))
+            .stream()
+        )
+        for doc in docs:
+            if doc.id == exclude_post_id:
+                continue
+            data = doc.to_dict() or {}
+            if data.get("deletedAt") or data.get("status") not in ("scheduled", "published"):
+                continue
+            urls = (data.get("content") or {}).get("mediaUrls") or []
+            if any(str(u).split("?")[0] in targets for u in urls):
+                reused.append(
+                    {
+                        "id": doc.id,
+                        "status": data.get("status", ""),
+                        "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
+                    }
+                )
+    except Exception:
+        # error-reporting: log-only — a lookup behind an advisory warning. A
+        # failure means no warning, which is what the post had before.
+        logger.warning("find_media_reuse_on_account failed for account %s", account_id)
+        return []
+    return reused
 
 
 def delete_media_item(media_id: str) -> None:

@@ -629,7 +629,7 @@ function renderChips(known: SocialAccount[]) {
       continue;
     }
 
-    chip.addEventListener("click", async () => {
+    const launch = async () => {
       const label = PLATFORM_LABEL[platform];
       chip.disabled = true;
       const outcome = await handOffAuthUrl(url);
@@ -642,9 +642,88 @@ function renderChips(known: SocialAccount[]) {
         chip.disabled = false;
         if (span) span.textContent = label;
       }, 3000);
+    };
+
+    chip.addEventListener("click", () => {
+      if (platform === "instagram" && instagramCheckNeeded(connected.has("instagram"))) {
+        showInstagramCheck(launch);
+        return;
+      }
+      void launch();
     });
     chips.appendChild(chip);
   }
+}
+
+// ── Instagram account-type check ─────────────────────────────────────
+//
+//
+// No `social_connect_prereq_answered` event from here: the iframe's CSP
+// blocks every network path except tools/call, which carries error reports
+// only.
+
+const IG_CHECK_KEY = "antwork:instagram-professional-confirmed";
+
+function instagramCheckNeeded(hasInstagramAccount: boolean): boolean {
+  if (hasInstagramAccount) return false;
+  try {
+    return window.localStorage.getItem(IG_CHECK_KEY) !== "1";
+  } catch {
+    // error-reporting: log-only — storage is often blocked in a sandboxed
+    // iframe; asking again next time is the safe direction.
+    return true;
+  }
+}
+
+function rememberInstagramConfirmed() {
+  try {
+    window.localStorage.setItem(IG_CHECK_KEY, "1");
+  } catch {
+    // error-reporting: log-only — see `instagramCheckNeeded`.
+  }
+}
+
+function showInstagramCheck(onContinue: () => Promise<void>) {
+  document.getElementById("ig-check")?.remove();
+
+  const panel = el("div", {
+    id: "ig-check",
+    class: "ig-check",
+    role: "dialog",
+    "aria-labelledby": "ig-check-title",
+    tabindex: "-1",
+  });
+  const head = el("div", { class: "ig-check-head" });
+  head.appendChild(svgSpan("ig-check-icon", PLATFORM_SVG.instagram));
+  head.appendChild(
+    el(
+      "div",
+      { class: "ig-check-text" },
+      el("span", { id: "ig-check-title", class: "ig-check-title" }, "Is your Instagram a Professional account?"),
+      el(
+        "span",
+        { class: "ig-check-copy" },
+        "Requires a Professional account (Business or Creator). Personal account? Switch for free in the Instagram app: Settings > Account type and tools > Switch to professional account > Creator.",
+      ),
+    ),
+  );
+  panel.appendChild(head);
+
+  const actions = el("div", { class: "ig-check-actions" });
+  const yes = el("button", { class: "btn-raised", type: "button" }, "Yes, continue to Instagram") as HTMLButtonElement;
+  const notYet = el("button", { class: "ig-check-later", type: "button" }, "Not yet") as HTMLButtonElement;
+  yes.addEventListener("click", () => {
+    rememberInstagramConfirmed();
+    panel.remove();
+    void onContinue();
+  });
+  notYet.addEventListener("click", () => panel.remove());
+  actions.append(yes, notYet);
+  panel.appendChild(actions);
+
+  $("connect-chips").insertAdjacentElement("afterend", panel);
+  panel.scrollIntoView({ block: "nearest" });
+  panel.focus({ preventScroll: true });
 }
 
 function renderAll() {

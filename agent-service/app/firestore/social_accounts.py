@@ -77,6 +77,23 @@ def get_workspace_social_accounts(
     return [entry for entry, _ in raw_entries]
 
 
+def workspace_has_active_social_account(workspace_id: str) -> bool:
+    """Whether the workspace has an active connection, at the cost of ONE read.
+
+    Same filters as `get_workspace_social_accounts` (so no new index), but
+    `.limit(1)` and no avatar work: for callers that only need the yes/no.
+    """
+    docs = (
+        get_db()
+        .collection("social_accounts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("isActive", "==", True))
+        .limit(1)
+        .stream()
+    )
+    return any(True for _ in docs)
+
+
 def get_social_accounts_by_ids(account_ids: list[str]) -> dict[str, dict[str, Any]]:
     """Look up social accounts by document IDs. Returns {id: account_data}."""
     if not account_ids:

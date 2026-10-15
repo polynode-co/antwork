@@ -52,6 +52,33 @@ export const revalidate = 3600
 
 const SERVER_URL = 'https://api.antwork.io/mcp'
 
+// Exact snippets for headless clients. Hoisted so each copy button hands over
+// the same string that is on screen.
+const HEADLESS_CLAUDE_CODE = `claude mcp add --transport http antwork https://api.antwork.io/mcp \\
+  --header "Authorization: Bearer $ANTWORK_API_KEY"`
+
+const HEADLESS_CODEX = `[mcp_servers.antwork]
+url = "https://api.antwork.io/mcp"
+bearer_token_env_var = "ANTWORK_API_KEY"`
+
+const HEADLESS_SDK_TS = `mcpServers: {
+  antwork: {
+    type: "http",
+    url: "https://api.antwork.io/mcp",
+    headers: { Authorization: \`Bearer \${process.env.ANTWORK_API_KEY}\` },
+  },
+},
+allowedTools: ["mcp__antwork__*"],`
+
+const HEADLESS_SDK_PY = `mcp_servers={
+    "antwork": {
+        "type": "http",
+        "url": "https://api.antwork.io/mcp",
+        "headers": {"Authorization": f"Bearer {os.environ['ANTWORK_API_KEY']}"},
+    }
+},
+allowed_tools=["mcp__antwork__*"],`
+
 interface AppRow {
   tools: string
   name: string
@@ -109,6 +136,7 @@ export default async function McpDocsPage({
   setRequestLocale(locale)
   const messages = getMessages(locale)
   const t = createTranslator(messages, 'docsMcp')
+  const copy = { copyLabel: t('header.copyLabel'), copiedLabel: t('header.copiedLabel') }
 
   // The catalogue moved to `/docs/mcp/tools`; the chip still states its size,
   // from the same module that page counts with.
@@ -199,6 +227,41 @@ export default async function McpDocsPage({
                 </React.Fragment>
               ))}
           </Callout>
+        </>
+      ),
+    },
+    {
+      // Headless clients (Agent SDK, CI, `codex exec`) cannot open the OAuth
+      // consent screen, so they send a REST API key as the bearer token.
+      // See agent-service/app/mcp/api_keys.py.
+      id: 'headless',
+      title: t('headless.title'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('headless.intro'))}</P>
+          <P>
+            {renderInlineCode(t('headless.keyStep'))}{' '}
+            <Link href="/home?to=api-keys" className="text-[#FF6D1F] underline hover:no-underline">
+              {t('headless.keyLink')}
+            </Link>
+          </P>
+          <Sub>{t('headless.claudeCodeTitle')}</Sub>
+          <Pre label="Claude Code" copyValue={HEADLESS_CLAUDE_CODE} {...copy}>
+            {HEADLESS_CLAUDE_CODE}
+          </Pre>
+          <Sub>{t('headless.codexTitle')}</Sub>
+          <P>{renderInlineCode(t('headless.codexBody'))}</P>
+          <Pre label="~/.codex/config.toml" copyValue={HEADLESS_CODEX} {...copy}>
+            {HEADLESS_CODEX}
+          </Pre>
+          <Sub>{t('headless.sdkTitle')}</Sub>
+          <Pre label="TypeScript" copyValue={HEADLESS_SDK_TS} {...copy}>
+            {HEADLESS_SDK_TS}
+          </Pre>
+          <Pre label="Python" copyValue={HEADLESS_SDK_PY} {...copy}>
+            {HEADLESS_SDK_PY}
+          </Pre>
+          <Callout>{renderInlineCode(t('headless.scopesNote'))}</Callout>
         </>
       ),
     },

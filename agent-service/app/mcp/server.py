@@ -34,6 +34,7 @@ from app.firestore.posts import (
     attach_media_to_post,
     create_draft_post,
     delete_media_item,
+    find_media_reuse_on_account,
     find_posts_using_media,
     get_media_by_id,
     get_media_durations_by_url,
@@ -45,8 +46,12 @@ from app.firestore.posts import (
     get_workspace_posts,
     register_media_record,
     update_post,
+    workspace_has_posts,
 )
-from app.firestore.social_accounts import get_workspace_social_accounts
+from app.firestore.social_accounts import (
+    get_workspace_social_accounts,
+    workspace_has_active_social_account,
+)
 from app.firestore.workspace import (
     bump_connections_modified_at,
     get_connections_modified_at,
@@ -514,6 +519,61 @@ async def _stamp_connections(
                 "what you need from the new workspace before answering."
             )
     payload["activeWorkspace"] = active
+    return payload
+
+
+# ChatGPT flags imperative tool output as a "Suspicious Instruction".
+FIRST_DRAFT_NEXT_STEP = (
+    "This workspace has no posts yet. Its connected accounts are ready for a "
+    "first draft: get_post_context returns an account's recent posts as its "
+    "voice, and create_post saves a draft without publishing it."
+)
+
+
+async def _with_first_draft_hint(
+    payload: dict[str, Any], wid: str, *, has_active_account: bool | None = None
+) -> dict[str, Any]:
+    """Add `nextStep: FIRST_DRAFT_NEXT_STEP` to a workspace with accounts and no posts.
+
+    Costs at most two Firestore reads and usually one. The account side is
+    free whenever the caller already knows it (`has_active_account`) or the
+    stamp put `workspaceAccounts` on the payload, which is every
+    workspace-scoped result. The posts side is a `.limit(1)` existence check,
+    one read. Only when neither is known (whoami) does it pay for both, and it
+    asks about posts first there, because a workspace that has posts settles
+    the answer in one read.
+
+    Best-effort: a failed read ships the payload without the hint. Never
+    overwrites a `nextStep` the tool set itself, and skips error payloads.
+    """
+    if not isinstance(payload, dict) or payload.get("error") or "nextStep" in payload:
+        return payload
+
+    if has_active_account is None and isinstance(payload.get("workspaceAccounts"), list):
+        has_active_account = any(
+            a.get("isActive", True) for a in payload["workspaceAccounts"]
+        )
+    if has_active_account is None:
+        cached = peek_social_accounts(wid)
+        if cached is not None:
+            has_active_account = any(a.get("isActive", True) for a in cached)
+    if has_active_account is False:
+        return payload
+
+    try:
+        if await asyncio.to_thread(workspace_has_posts, wid):
+            return payload
+        if has_active_account is None and not await asyncio.to_thread(
+            workspace_has_active_social_account, wid
+        ):
+            return payload
+    except Exception as e:
+        # error-reporting: log-only — an advisory hint. The tool's own answer
+        # is complete without it.
+        logger.warning("[MCP first-draft hint] read failed: %s", e)
+        return payload
+
+    payload["nextStep"] = FIRST_DRAFT_NEXT_STEP
     return payload
 
 
@@ -1302,6 +1362,18 @@ async def whoami() -> dict[str, Any]:
             },
         }
 
+    # whoami is not workspace-scoped, so the hint resolves the workspace the
+    # same way a tool would with no `workspace_id` (single or default). That
+    # read has no side effects; an ambiguous user simply gets no hint.
+    try:
+        wid = await resolve_workspace_id(None)
+    except Exception as e:
+        # error-reporting: log-only — only the advisory hint depends on it.
+        logger.warning("[MCP whoami] workspace resolve failed: %s", e)
+        wid = None
+    if wid:
+        result = await _with_first_draft_hint(result, wid)
+
     return result
 
 
@@ -1641,10 +1713,11 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         if url:
             acct["reauthUrl"] = url
 
-    return await _stamp_connections(
+    payload = await _stamp_connections(
         {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid},
         wid,
     )
+    return await _with_first_draft_hint(payload, wid, has_active_account=bool(accounts))
 
 
 @mcp.tool(
@@ -1732,6 +1805,17 @@ async def disconnect_social_account(account_id: str, workspace_id: str | None = 
     )
 
 
+# A connection finishes in the platform's own window, often minutes later or
+# not at all. On 2026-10-08 a session called list_social_accounts again and again waiting on a
+# Facebook dialog the user had already abandoned.
+CONNECT_WAIT_NEXT_STEP = (
+    "The account appears only after the user finishes the platform's sign-in "
+    "window. Ask them to tell you when they are done, then call "
+    "list_social_accounts once. Do not call it in a loop to wait: nothing "
+    "changes until they finish, and if they gave up there is nothing to find."
+)
+
+
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True), meta=_CONNECTIONS_UI_META)
 @requires("read")
 async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]:
@@ -1785,6 +1869,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
             "alreadyConnected": sorted(connected),
             "notConnected": sorted(set(platforms) - connected),
             "workspaceId": wid,
+            "nextStep": CONNECT_WAIT_NEXT_STEP,
         },
         wid,
     )
@@ -1923,10 +2008,11 @@ async def fetch_platform_posts(
             total += len(posts)
         accounts_result.append(entry)
 
-    return await _stamp_connections(
+    payload = await _stamp_connections(
         {"accounts": accounts_result, "totalPosts": total, "workspaceId": wid},
         wid,
     )
+    return await _with_first_draft_hint(payload, wid)
 
 
 @mcp.tool(name="get_workspace_settings", annotations=_annot("Get workspace settings", read_only=True))
@@ -2281,7 +2367,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     }
     if unknown:
         payload["unknownAccountIds"] = unknown
-    return payload
+    return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
 @mcp.tool(annotations=_annot("Get post-drafting context", read_only=True, open_world=True))
@@ -2380,7 +2466,7 @@ async def get_post_context(
         sid, []
     )
 
-    return {
+    payload = {
         "workspace": {
             "id": wid,
             "name": workspace.get("name", ""),
@@ -2400,6 +2486,16 @@ async def get_post_context(
             **(await _pinterest_board_context(wid, account)),
         },
         "recentPosts": recent_posts,
+        # Instagram, TikTok, YouTube and Pinterest only publish with media.
+        # Raised here, before the copy is written, so the model asks the user
+        # whether they have the image first rather than after N drafts.
+        **(
+            {"mediaFirst": notice}
+            if (notice := platform_rules.media_first_notice(
+                platform, ui=host_supports_ui(), ui_actions=host_supports_ui_actions()
+            ))
+            else {}
+        ),
         # True when the host renders MCP-App iframes (claude.ai etc). Lets the
         # model pick the right media-attach path without trial-and-error.
         # `hostSupportsUi` says a panel renders; `hostSupportsUiActions` says
@@ -2408,6 +2504,8 @@ async def get_post_context(
         "hostSupportsUi": host_supports_ui(),
         "hostSupportsUiActions": host_supports_ui_actions(),
     }
+    # The account resolved above is active, so only the posts read is paid.
+    return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
 _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
@@ -2491,7 +2589,7 @@ async def get_performance(
     rows = report.get("rows") or []
     if not rows:
         empty = _to_tabular(_GET_PERFORMANCE_FIELDS, [])
-        return await _stamp_connections(
+        payload = await _stamp_connections(
             {
                 **empty,
                 "platformTotals": [],
@@ -2504,6 +2602,8 @@ async def get_performance(
             },
             wid,
         )
+        # Only the empty branch: a row is a published post, which settles it.
+        return await _with_first_draft_hint(payload, wid)
 
     def cell(row: dict[str, Any], field: str) -> Any:
         """A measured number, or None. Never a substituted zero."""
@@ -2915,6 +3015,7 @@ async def _draft_one_post(
     media_urls: list[str] | None = None,
     pinterest_board_id: str | None = None,
     platform_options: dict[str, Any] | None = None,
+    card_shown: bool = True,
 ) -> dict[str, Any]:
     """One draft, bound to one account.
 
@@ -3075,7 +3176,23 @@ async def _draft_one_post(
         # Task, where the answer reached nobody.
         media_notice = platform_rules.draft_media_notice(platform, media_urls or [])
         if media_notice:
+            # The user-facing step that unblocks it, for this host. Nested in
+            # the notice so create_campaign's rows carry it unchanged, and so
+            # it never collides with the top-level `nextStep` a dated draft
+            # gets. `card_shown` because create_campaign renders the posts
+            # table, not a post card with an Add media button.
+            media_notice["nextStep"] = platform_rules.media_next_step(
+                platform,
+                ui=host_supports_ui(),
+                ui_actions=host_supports_ui_actions(),
+                card_shown=card_shown,
+            )
             result["mediaRequired"] = media_notice
+        settings_notice = platform_rules.draft_settings_notice(
+            platform, {"accountId": account_id, "platformMetadata": platform_metadata}
+        )
+        if settings_notice:
+            result["settingsRequired"] = settings_notice
         if platform == "pinterest":
             effective_board = board_id or prefilled.get("boardId")
             if effective_board:
@@ -3857,7 +3974,21 @@ async def delete_post_tool(
             preserve_analytics=preserve_analytics,
             user_id=user_id,
         )
-        return {"success": True, "postId": post_id, **result}
+        response = {"success": True, "postId": post_id, **result}
+        # Instagram and TikTok offer no delete for these connections, so the
+        # cascade reports them instead of queueing a task that could only fail.
+        unsupported = result.get("platformDeletionUnsupported") or []
+        if unsupported:
+            names = " and ".join(
+                (platform_rules.PLATFORM_MEDIA_RULES.get(p) or {}).get("displayName", p)
+                for p in unsupported
+            )
+            response["platformDeletionNote"] = (
+                f"Antwork cannot delete posts from {names}. The post is removed "
+                f"from Antwork but is still live on {names}; it has to be "
+                "removed in that platform's own app."
+            )
+        return response
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete post {post_id}."}
@@ -4362,6 +4493,7 @@ async def create_campaign(
 
         drafted = await _draft_one_post(
             wid,
+            card_shown=False,
             text=text,
             account_id=account_id,
             hashtags=_normalize_hashtags(variant.get("hashtags")),
@@ -4390,7 +4522,7 @@ async def create_campaign(
             "status": "draft",
             **{
                 k: drafted[k]
-                for k in ("mediaRequired", "derivedTitle", "pinterestBoard", "prefilledSettings")
+                for k in ("mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard", "prefilledSettings")
                 if k in drafted
             },
             **{k: drafted[k] for k in ("characterCount", "characterLimit", "overLimit") if k in drafted},
@@ -4841,6 +4973,22 @@ async def attach_media(
         )
         if blocker:
             result["publishBlocker"] = blocker
+        # Also non-blocking: Instagram demotes media an account has already
+        # posted (originality rules, 2026-04-30). Reuse is sometimes deliberate,
+        # so the model hears it and tells the user rather than being refused.
+        if post.get("platform") == "instagram" and post.get("accountId") and media_urls:
+            reused = await asyncio.to_thread(
+                find_media_reuse_on_account, post["accountId"], post_id, media_urls
+            )
+            if reused:
+                result["originalityWarning"] = {
+                    "message": (
+                        "This media already went out on this Instagram account. "
+                        "Instagram shows reposted media to fewer people, so use a "
+                        "new image or video unless the repeat is intentional."
+                    ),
+                    "reusedIn": reused[:5],
+                }
         return result
     except Exception as e:
         logger.error("[MCP attach_media] Error: %s", e, exc_info=True)

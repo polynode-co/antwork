@@ -354,3 +354,21 @@ class TestDraftNotice:
 
     def test_text_platform_draft_is_clean(self):
         assert rules.draft_media_notice("linkedin", []) is None
+
+
+class TestDraftSettingsNotice:
+    """The TikTok audience requirement is said when drafting, not on the refusal."""
+
+    def test_a_tiktok_draft_without_an_audience_says_so(self):
+        notice = rules.draft_settings_notice("tiktok", {"accountId": "acc-1"})
+        assert notice["setting"] == "privacyLevel"
+        assert notice["blocksPublish"] is True
+        assert "post card" in notice["howToFix"]
+
+    def test_a_tiktok_draft_with_an_audience_says_nothing(self):
+        post = {"accountId": "acc-1", "platformMetadata": {"acc-1": {"privacyLevel": "SELF_ONLY"}}}
+        assert rules.draft_settings_notice("tiktok", post) is None
+
+    @pytest.mark.parametrize("platform", ["x", "linkedin", "instagram", "youtube", "pinterest"])
+    def test_other_platforms_say_nothing(self, platform):
+        assert rules.draft_settings_notice(platform, {"accountId": "acc-1"}) is None

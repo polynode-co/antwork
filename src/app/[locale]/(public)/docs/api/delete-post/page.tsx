@@ -44,7 +44,8 @@ export default async function DeletePostPage({ params }: { params: Promise<{ loc
   "object": "post_deleted",
   "id": "pQ7x...",
   "softDeleted": true,
-  "platformDeletionQueuedFor": ["linkedin"]
+  "platformDeletionQueuedFor": ["linkedin"],
+  "platformDeletionUnsupported": []
 }`}</Pre>
           <Callout>{renderInlineCode(t('remove.callout'))}</Callout>
         </>

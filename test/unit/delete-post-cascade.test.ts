@@ -126,4 +126,22 @@ describe('deletePostWithCascade engagement history', () => {
     });
     expect(postRef.delete).toHaveBeenCalled();
   });
+
+  it.each(['instagram', 'tiktok'])('reports %s as unsupported instead of queueing a task bound to fail', async (platform) => {
+    (CloudTasksService.schedulePostDeletion as jest.Mock).mockClear();
+    postRef.get.mockResolvedValue(
+      docSnap({
+        status: 'published',
+        workspaceId: 'ws1',
+        accountId: 'acc-1',
+        platformStatus: { [platform]: { status: 'success', postId: 'media-1' } },
+      })
+    );
+
+    const result = await deletePostWithCascade('p1', { deleteFromPlatforms: true });
+
+    expect(CloudTasksService.schedulePostDeletion).not.toHaveBeenCalled();
+    expect(result.platformDeletionQueuedFor).toEqual([]);
+    expect(result.platformDeletionUnsupported).toEqual([platform]);
+  });
 });

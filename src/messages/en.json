@@ -1517,6 +1517,17 @@
       "intro": "Every supported MCP client follows the same shape: register the server URL, then approve OAuth in your browser when prompted. The exact install affordance differs per client.",
       "perClientIntro": "Pick your client for step-by-step setup:"
     },
+    "headless": {
+      "title": "Connect from scripts, CI and the Agent SDK",
+      "intro": "The usual sign-in opens a browser for the consent screen. Clients that run headless (Claude Code driven by the Agent SDK, a CI job, `codex exec`) have no browser, so they authenticate with an Antwork API key instead, sent as the bearer token. Same tools, same scopes.",
+      "keyStep": "Create a key with the scopes you need and export it as `ANTWORK_API_KEY`. It is shown once.",
+      "keyLink": "Create an API key",
+      "claudeCodeTitle": "Claude Code",
+      "codexTitle": "Codex",
+      "codexBody": "Codex reads the token from the environment variable named in `bearer_token_env_var`, so the key never sits in the file.",
+      "sdkTitle": "Claude Agent SDK",
+      "scopesNote": "A key carries the scopes it was created with (`read`, `write`, `publish`, `media`), and each tool checks them like an OAuth token. Revoking the key, or disabling the account, cuts access within a minute. Keep it in a secret store, never in a repository."
+    },
     "authentication": {
       "title": "Authentication",
       "intro": "The Antwork MCP server implements OAuth 2.1 with PKCE and dynamic client registration (RFC 7591), so MCP clients can connect without you pre-registering each one. Tokens are scoped, revocable, and issued per-client.",
@@ -5238,6 +5249,11 @@
       },
       "retry": "Connect Facebook again",
       "dismiss": "Dismiss"
+    },
+    "instagramCheck": {
+      "title": "Is your Instagram a Professional account?",
+      "continue": "Yes, continue to Instagram",
+      "notYet": "Not yet"
     }
   },
   "calendarPage": {
@@ -9702,6 +9718,8 @@
         "token_refresh_failed": "The connection could not be refreshed. Reconnect it in Antwork.",
         "quota_exceeded": "Your plan's post allowance for this cycle is used up.",
         "daily_cap_reached": "This account already has its daily maximum of posts in the 24 hours before the requested time. Schedule it later.",
+        "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
+        "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out."
       }
     },
@@ -9723,7 +9741,7 @@
       "title": "Cancelling and deleting",
       "intro": "`DELETE /api/v1/posts/{id}` cancels a scheduled post or removes a draft. A published post is soft-deleted so its engagement history survives, and disappears from every read on this API either way. Needs the `write` scope.",
       "platformBody": "The post on the platform is left alone unless you ask. `?deleteFromPlatform=true` also queues deletion of the live post, which is irreversible and visible to other people. Removing a post from Antwork and deleting it from LinkedIn are different intentions, so the API does not guess.",
-      "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does."
+      "callout": "`softDeleted: true` in the response means the document survives for analytics, not that the post is still visible. `platformDeletionQueuedFor` lists the platforms a deletion was queued for, which happens in the background like publishing does. `platformDeletionUnsupported` lists platforms that offer no way to delete a post (Instagram and TikTok): remove it in their app."
     },
     "platformsAnd": "and",
     "sections": {

@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+import { RaisedButton } from '@/components/ui/raised-button';
+import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
+import { trackEvent } from '@/lib/analytics';
+import { EVENTS } from '@/lib/events';
+
+/**
+ * "Is your Instagram a Professional account?", asked before we send anyone to
+ * Instagram.
+ *
+ * Instagram refuses personal accounts on its own login screen, so the user
+ * on the page, but as a one-line hint, and the free switch path was not where
+ * they clicked.
+ *
+ * Asked once per browser: a "continue" is remembered, and a workspace that
+ * already has an Instagram account skips it, so a returning user is not asked
+ * again on every connect.
+ */
+
+const STORAGE_KEY = 'antwork:instagram-professional-confirmed';
+
+export function instagramCheckNeeded(hasInstagramAccount: boolean): boolean {
+  if (hasInstagramAccount) return false;
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) !== '1';
+  } catch {
+    // error-reporting: log-only — storage blocked (private window) means we
+    // ask again next time, which is the safe direction.
+    return true;
+  }
+}
+
+function rememberConfirmed() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, '1');
+  } catch {
+    // error-reporting: log-only — see `instagramCheckNeeded`.
+  }
+}
+
+export function InstagramAccountCheck({
+  surface,
+  onContinue,
+  onCancel,
+}: {
+  /** Where the question was asked, for `social_connect_prereq_answered`. */
+  surface: 'connections' | 'first_account';
+  onContinue: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations('socials.instagramCheck');
+  const tPlatforms = useTranslations('socials.platforms');
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  // Opens below the whole picker, which on a phone is a screen away from the
+  // Instagram button that was just tapped. Same scroll as
+  // `FacebookPageRecovery`: `scrollTop` on the nearest scrolling ancestor,
+  // because the Connections scrollport sits under an `overflow-hidden` shell
+  // that stops `scrollIntoView`. Only when it is not already fully visible.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    let scroller: HTMLElement | null = node.parentElement;
+    while (scroller) {
+      const overflowY = getComputedStyle(scroller).overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
+      scroller = scroller.parentElement;
+    }
+    const container = scroller ?? document.scrollingElement;
+    if (container) {
+      const box = node.getBoundingClientRect();
+      const top = scroller ? scroller.getBoundingClientRect().top : 0;
+      const bottom = scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+      if (box.top < top || box.bottom > bottom) {
+        // 96, not a hairline: the mobile tab bar covers the bottom ~80px.
+        container.scrollTop += box.bottom - bottom + 96;
+      }
+    }
+    node.focus({ preventScroll: true });
+  }, []);
+
+  const answer = (value: 'continue' | 'not_yet') => {
+    trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: value, surface });
+    if (value === 'continue') {
+      rememberConfirmed();
+      onContinue();
+    } else {
+      onCancel();
+    }
+  };
+
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="dialog"
+      aria-labelledby="instagram-check-title"
+      className="flex flex-col gap-3 py-3.5 pl-3 pr-3.5 bg-flame-tint border-l-[3px] border-l-flame border-y border-r border-y-rule border-r-rule rounded-r-[4px] text-left outline-none"
+    >
+      <div className="flex items-start gap-[11px]">
+        <Image
+          src={PLATFORM_BRAND.instagram.logo}
+          alt=""
+          width={18}
+          height={18}
+          className="object-contain w-[18px] h-[18px] shrink-0 mt-[1px]"
+          unoptimized
+        />
+        <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
+          <p id="instagram-check-title" className="font-sans text-[13.5px] font-semibold text-ink">
+            {t('title')}
+          </p>
+          <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
+            {tPlatforms('instagram.requirement')}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-[29px]">
+        <RaisedButton
+          variant="primary"
+          onClick={() => answer('continue')}
+          className="px-4 py-2 rounded-[4px] font-sans text-[13px] font-semibold"
+        >
+          {t('continue')}
+        </RaisedButton>
+        <button
+          type="button"
+          onClick={() => answer('not_yet')}
+          className="font-sans text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-ink"
+        >
+          {t('notYet')}
+        </button>
+      </div>
+    </div>
+  );
+}

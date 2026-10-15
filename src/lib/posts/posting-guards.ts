@@ -1,0 +1,197 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+
+/**
+ * Guards that keep a connected account in good standing with its platform.
+ *
+ * Two rules, both from the platforms' own policies rather than from engagement
+ * folklore:
+ *
+ * - **Duplicates.** X's automation rules forbid "duplicative or substantially
+ *   similar" posts on one account. Threads applies the same anti-spam reading.
+ * - **Bursts.** X splits its daily posting limits into half-hour windows. One account
+ * published X and Threads posts through Antwork in bursts minutes apart (2026-10-13) — the
+ *   pattern both platforms restrict, and one that can put the whole app's API
+ *   access at risk, not only that user's account.
+ *
+ * Applied in `commitPost`, the one door every schedule and publish goes
+ * through, so no surface (compose, MCP, retry, REST) can skip them. Drafts are
+ * never checked: a draft commits to nothing.
+ */
+
+/** Platforms whose own rules these guards enforce. */
+export const GUARDED_PLATFORMS = new Set(['x', 'threads']);
+
+/** Minimum time between two committed posts on one account. */
+export const MIN_GAP_MS = 30 * 60 * 1000;
+
+/** How far back a new post is compared against the account's earlier ones. */
+const DUPLICATE_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Word-set overlap at or above which two posts count as substantially similar. */
+const SIMILARITY_THRESHOLD = 0.85;
+
+/** Below this many distinct words, only an exact match counts: short posts legitimately overlap. */
+const MIN_WORDS_FOR_SIMILARITY = 8;
+
+export type PostingGuardCode = 'duplicate_post' | 'posting_too_close';
+
+/**
+ * A guard declined the commit.
+ *
+ * Branded rather than relying on `instanceof` alone: a class thrown in one Next
+ * chunk and caught in another fails `instanceof` in production.
+ */
+export class PostingGuardRefusal extends Error {
+  readonly isPostingGuardRefusal = true;
+  readonly code: PostingGuardCode;
+  readonly platform: string;
+  /** For `posting_too_close`: the earliest time this post could go out. */
+  readonly nextAvailableAt?: Date;
+  /** For `duplicate_post`: the earlier post it repeats. */
+  readonly duplicateOf?: string;
+
+  constructor(opts: {
+    code: PostingGuardCode;
+    platform: string;
+    nextAvailableAt?: Date;
+    duplicateOf?: string;
+  }) {
+    super(opts.code);
+    this.name = 'PostingGuardRefusal';
+    this.code = opts.code;
+    this.platform = opts.platform;
+    this.nextAvailableAt = opts.nextAvailableAt;
+    this.duplicateOf = opts.duplicateOf;
+  }
+}
+
+export function isPostingGuardRefusal(error: unknown): error is PostingGuardRefusal {
+  return !!error && typeof error === 'object' && (error as { isPostingGuardRefusal?: unknown }).isPostingGuardRefusal === true;
+}
+
+const PLATFORM_NAME: Record<string, string> = { x: 'X', threads: 'Threads' };
+
+/** One sentence a person can act on. Compose and the REST API show this as-is. */
+export function postingGuardMessage(refusal: PostingGuardRefusal): string {
+  const name = PLATFORM_NAME[refusal.platform] ?? refusal.platform;
+  if (refusal.code === 'duplicate_post') {
+    return `This repeats a post already on this ${name} account. ${name} treats repeated posts as spam, so change the wording before posting it again.`;
+  }
+  const when = refusal.nextAvailableAt ? ` The earliest free slot is ${refusal.nextAvailableAt.toISOString()}.` : '';
+  return `Another post goes out on this ${name} account within 30 minutes of this one. ${name} limits accounts that post in bursts, so space them at least 30 minutes apart.${when}`;
+}
+
+/** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
+export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
+  return {
+    error: refusal.code,
+    message: postingGuardMessage(refusal),
+    platform: refusal.platform,
+    ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),
+    ...(refusal.duplicateOf ? { duplicateOf: refusal.duplicateOf } : {}),
+  };
+}
+
+/** Lowercased words, with links, mentions and punctuation removed. */
+export function wordsOf(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[@#]\w+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** True when two posts say the same thing, allowing for small edits. */
+export function isSubstantiallySimilar(a: string, b: string): boolean {
+  const wa = wordsOf(a);
+  const wb = wordsOf(b);
+  if (wa.length === 0 || wb.length === 0) return false;
+  if (wa.join(' ') === wb.join(' ')) return true;
+  const sa = new Set(wa);
+  const sb = new Set(wb);
+  if (Math.min(sa.size, sb.size) < MIN_WORDS_FOR_SIMILARITY) return false;
+  let shared = 0;
+  for (const w of sa) if (sb.has(w)) shared++;
+  return shared / (sa.size + sb.size - shared) >= SIMILARITY_THRESHOLD;
+}
+
+interface CommittedPost {
+  id: string;
+  at: Date;
+  text: string;
+}
+
+/**
+ * The earliest time at or after `wanted` that sits at least MIN_GAP_MS from every
+ * other committed post on the account.
+ */
+export function nextFreeSlot(wanted: Date, others: Date[]): Date {
+  let candidate = wanted.getTime();
+  const sorted = others.map((d) => d.getTime()).sort((a, b) => a - b);
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const t of sorted) {
+      if (Math.abs(t - candidate) < MIN_GAP_MS) {
+        candidate = t + MIN_GAP_MS;
+        moved = true;
+      }
+    }
+  }
+  return new Date(candidate);
+}
+
+/**
+ * Throw `PostingGuardRefusal` when committing this post would break either rule.
+ *
+ * One query, on the existing `accountId + status + workspaceId + scheduledFor`
+ * index: the account's committed posts from two weeks back to half an hour past
+ * delivery. At most 60 reads per commit.
+ */
+export async function assertPostingAllowed(input: {
+  postId?: string;
+  workspaceId: string;
+  accountId?: string;
+  platform?: string;
+  text?: string;
+  deliverAt: Date;
+}): Promise<void> {
+  const { postId, workspaceId, accountId, platform, deliverAt } = input;
+  if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return;
+
+  const snap = await getAdminDb()
+    .collection('posts')
+    .where('accountId', '==', accountId)
+    .where('status', 'in', ['scheduled', 'published'])
+    .where('workspaceId', '==', workspaceId)
+    .where('scheduledFor', '>=', new Date(deliverAt.getTime() - DUPLICATE_LOOKBACK_MS))
+    .where('scheduledFor', '<=', new Date(deliverAt.getTime() + MIN_GAP_MS))
+    .orderBy('scheduledFor', 'desc')
+    .limit(60)
+    .get();
+
+  const others: CommittedPost[] = [];
+  for (const doc of snap.docs) {
+    if (doc.id === postId) continue;
+    const data = doc.data();
+    if (data.deletedAt) continue;
+    const at = data.scheduledFor?.toDate?.() ?? data.scheduledFor;
+    if (!(at instanceof Date)) continue;
+    others.push({ id: doc.id, at, text: String(data.content?.text ?? '') });
+  }
+
+  const text = input.text ?? '';
+  const duplicate = text ? others.find((o) => isSubstantiallySimilar(o.text, text)) : undefined;
+  if (duplicate) {
+    throw new PostingGuardRefusal({ code: 'duplicate_post', platform, duplicateOf: duplicate.id });
+  }
+
+  if (others.some((o) => Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
+    throw new PostingGuardRefusal({
+      code: 'posting_too_close',
+      platform,
+      nextAvailableAt: nextFreeSlot(deliverAt, others.map((o) => o.at)),
+    });
+  }
+}

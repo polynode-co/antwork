@@ -14,6 +14,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion'
 import type { PlatformError, PlatformSuccess, ScheduledPost } from '@/types/database'
 
 export interface DeletePostConfirmResult {
@@ -32,8 +33,6 @@ interface DeletePostConfirmationDialogProps {
   post?: Pick<ScheduledPost, 'status' | 'platformStatus'> | null
 }
 
-// TikTok is currently not deletable via API — offering the option would be misleading.
-const DELETABLE_PLATFORMS = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'pinterest'] as const
 
 const PLATFORM_LABELS: Record<string, string> = {
   linkedin: 'LinkedIn',
@@ -69,8 +68,8 @@ export function DeletePostConfirmationDialog({
   const tCommon = useTranslations('common')
   const isPublished = post?.status === 'published'
   const publishedPlatforms = getPublishedPlatforms(post?.platformStatus)
-  const deletablePublishedPlatforms = publishedPlatforms.filter(p => (DELETABLE_PLATFORMS as readonly string[]).includes(p))
-  const nonDeletablePublishedPlatforms = publishedPlatforms.filter(p => !(DELETABLE_PLATFORMS as readonly string[]).includes(p))
+  const deletablePublishedPlatforms = publishedPlatforms.filter(canDeleteFromPlatform)
+  const nonDeletablePublishedPlatforms = publishedPlatforms.filter(p => !canDeleteFromPlatform(p))
 
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set())
 
@@ -131,16 +130,20 @@ export function DeletePostConfirmationDialog({
                 {PLATFORM_LABELS[platform] || platform}
               </label>
             ))}
-            {nonDeletablePublishedPlatforms.length > 0 && (
-              <p className="font-sans text-[12px] text-ink-muted leading-[1.5]">
-                {t('notDeletableNote', {
-                  platforms: nonDeletablePublishedPlatforms
-                    .map(p => PLATFORM_LABELS[p] || p)
-                    .join(', '),
-                })}
-              </p>
-            )}
           </div>
+        )}
+
+        {/* Outside the checkbox block: a post has one platform, so for a
+            TikTok or Instagram post that block never renders and the note
+            inside it never reached anyone. */}
+        {isPublished && nonDeletablePublishedPlatforms.length > 0 && (
+          <p className="font-sans text-[12px] text-ink-muted leading-[1.5]">
+            {t('notDeletableNote', {
+              platforms: nonDeletablePublishedPlatforms
+                .map(p => PLATFORM_LABELS[p] || p)
+                .join(', '),
+            })}
+          </p>
         )}
 
         <AlertDialogFooter>

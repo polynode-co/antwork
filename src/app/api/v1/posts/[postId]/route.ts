@@ -107,6 +107,7 @@ export async function DELETE(
         // from every read on this API either way.
         softDeleted: result.softDeleted,
         platformDeletionQueuedFor: result.platformDeletionQueuedFor,
+        platformDeletionUnsupported: result.platformDeletionUnsupported,
       },
       { headers },
     );

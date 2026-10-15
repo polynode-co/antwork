@@ -1517,6 +1517,17 @@
       "intro": "Cada cliente MCP soportado sigue el mismo patrón: registra la URL del servidor y aprueba OAuth en tu navegador cuando se te pida. La forma exacta de instalar varía según el cliente.",
       "perClientIntro": "Elige tu cliente para ver la configuración paso a paso:"
     },
+    "headless": {
+      "title": "Conectar desde scripts, CI y el Agent SDK",
+      "intro": "El inicio de sesión normal abre un navegador para la pantalla de consentimiento. Los clientes que funcionan sin interfaz (Claude Code ejecutado desde el Agent SDK, un trabajo de CI, `codex exec`) no tienen navegador, así que se autentican con una clave de API de Antwork, enviada como token bearer. Las mismas herramientas y los mismos permisos.",
+      "keyStep": "Crea una clave con los permisos que necesites y expórtala como `ANTWORK_API_KEY`. Solo se muestra una vez.",
+      "keyLink": "Crear una clave de API",
+      "claudeCodeTitle": "Claude Code",
+      "codexTitle": "Codex",
+      "codexBody": "Codex lee el token de la variable de entorno indicada en `bearer_token_env_var`, así que la clave nunca queda en el archivo.",
+      "sdkTitle": "Claude Agent SDK",
+      "scopesNote": "Una clave lleva los permisos con los que se creó (`read`, `write`, `publish`, `media`), y cada herramienta los comprueba igual que con un token OAuth. Si revocas la clave o se desactiva la cuenta, el acceso se corta en menos de un minuto. Guárdala en un gestor de secretos, nunca en un repositorio."
+    },
     "authentication": {
       "title": "Autenticación",
       "intro": "El servidor MCP de Antwork implementa OAuth 2.1 con PKCE y registro dinámico de clientes (RFC 7591), de forma que los clientes MCP pueden conectarse sin que tengas que pre-registrarlos uno a uno. Los tokens son scoped, revocables y emitidos por cliente.",
@@ -5238,6 +5249,11 @@
       },
       "retry": "Volver a conectar Facebook",
       "dismiss": "Cerrar"
+    },
+    "instagramCheck": {
+      "title": "¿Tu Instagram es una cuenta profesional?",
+      "continue": "Sí, continuar a Instagram",
+      "notYet": "Todavía no"
     }
   },
   "calendarPage": {
@@ -9702,6 +9718,8 @@
         "token_refresh_failed": "No se pudo renovar la conexión. Vuelve a conectarla en Antwork.",
         "quota_exceeded": "Has agotado las publicaciones de tu plan en este ciclo.",
         "daily_cap_reached": "Esta cuenta ya tiene su máximo diario de publicaciones en las 24 horas anteriores a la hora pedida. Prográmala más tarde.",
+        "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
+        "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará."
       }
     },
@@ -9723,7 +9741,7 @@
       "title": "Cancelar y borrar",
       "intro": "`DELETE /api/v1/posts/{id}` cancela una publicación programada o elimina un borrador. Una publicación ya publicada se borra de forma lógica para conservar su histórico de engagement, y en cualquier caso desaparece de todas las lecturas de esta API. Necesita el permiso `write`.",
       "platformBody": "La publicación en la plataforma se queda como está salvo que lo pidas. `?deleteFromPlatform=true` encola además el borrado de la publicación en vivo, que es irreversible y visible para otras personas. Quitar una publicación de Antwork y borrarla de LinkedIn son intenciones distintas, así que la API no lo adivina.",
-      "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación."
+      "callout": "`softDeleted: true` en la respuesta significa que el documento sobrevive para analítica, no que la publicación siga visible. `platformDeletionQueuedFor` lista las plataformas para las que se encoló un borrado, que ocurre en segundo plano igual que la publicación. `platformDeletionUnsupported` lista las plataformas que no permiten borrar una publicación (Instagram y TikTok): elimínala desde su aplicación."
     },
     "platformsAnd": "y",
     "sections": {

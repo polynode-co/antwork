@@ -24,8 +24,15 @@ from app.analytics.client_identity import request_client_name, request_protocol_
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.logging_config import configure_logging
+from app.mcp.api_keys import (
+    API_KEY_CLIENT_NAME,
+    is_api_key_client,
+    looks_like_api_key,
+    verify_api_key,
+)
 from app.mcp.auth import verify_oauth_token
 from app.mcp.context import set_client_name, set_user_context
+from app.mcp.rate_limit import SlidingWindowLimiter
 from app.mcp.server import REGISTERED_TOOL_NAMES
 from app.mcp.server import mcp as mcp_server
 from app.oauth.router import router as oauth_router
@@ -127,6 +134,7 @@ MCP_MAX_REQUEST_BODY_BYTES = 30 * 1024 * 1024
 # the transport stays stateless with plain JSON responses, and DNS-rebinding
 # protection stays off because the service is reached through the load balancer
 # under a different Host than it binds.
+
 _ = mcp_server.streamable_http_app(
     stateless_http=True,
     json_response=True,
@@ -220,6 +228,9 @@ async def _remember_client_surface(client_id: str, name: str | None) -> None:
     Awaited, like `set_client_info_name`: it runs once per pod per client, so
     the latency is a one-off, and no write outlives its request.
     """
+    if is_api_key_client(client_id):
+        # No `oauth_clients` document to write to.
+        return
     surface = client_surface(name)
     if surface in ("unknown", "other") or _CLIENT_SURFACE_WRITTEN.get(client_id) == surface:
         return
@@ -231,6 +242,32 @@ async def _remember_client_surface(client_id: str, name: str | None) -> None:
 # See `_should_emit_session_started`.
 _SESSION_STARTED_SEEN: dict[tuple[str, str], float] = {}
 _SESSION_DEDUP_WINDOW_SECONDS = 30 * 60
+
+# API-key Bearer tokens (see `app/mcp/api_keys.py`). Failed attempts are limited
+# per client address, so a key-guessing sweep is slow and costs one Firestore
+# read per distinct key id per minute at most (negative results are cached).
+# A 256-bit secret is not guessable anyway; this is about cost and noise.
+# Successful calls are limited per key, generously: a CI job or agent loop is
+# legitimate traffic, a runaway one should not take the instance with it.
+_API_KEY_FAILURE_LIMITER = SlidingWindowLimiter(limit=30, window_seconds=600)
+_API_KEY_REQUEST_LIMITER = SlidingWindowLimiter(limit=600, window_seconds=60)
+
+
+def _client_address(headers: dict[bytes, bytes], scope: Scope) -> str:
+    """First X-Forwarded-For hop (Cloud Run sits behind the load balancer)."""
+    forwarded = headers.get(b"x-forwarded-for", b"").decode().split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    client = scope.get("client")
+    return client[0] if client else "unknown"
+
+
+def _too_many_requests(retry_after: float) -> StarletteJSONResponse:
+    return StarletteJSONResponse(
+        {"error": "rate_limited", "error_description": "Too many requests. Retry later."},
+        status_code=429,
+        headers={"Retry-After": str(max(1, int(retry_after) + 1))},
+    )
 
 # How much of a `tools/call` response to hold in memory while classifying it.
 # The JSON-RPC envelope that says whether the call failed sits at the front of
@@ -245,6 +282,9 @@ def _canonical_client_name(client_id: str) -> str:
     `client_name` groups one connection as one client. Memoized because the
     tool-call path is hot and this would otherwise be a Firestore read per call.
     """
+    if is_api_key_client(client_id):
+        # Not an `oauth_clients` document; there is no registration to read.
+        return API_KEY_CLIENT_NAME
     cached = _OAUTH_CLIENT_NAME_CACHE.get(client_id)
     if cached:
         return cached
@@ -283,6 +323,10 @@ def _handshake_client_name(client_id: str) -> str | None:
     cached = _CLIENT_NAME_CACHE.get(client_id)
     if cached:
         return cached
+    if is_api_key_client(client_id):
+        # Only this pod's handshake cache knows an API-key session's client;
+        # there is no `oauth_clients` document to fall back to.
+        return None
     try:
         name = (get_client(client_id) or {}).get("mcp_client_info_name")
     except Exception:
@@ -477,10 +521,30 @@ class MCPRoutingMiddleware:
             return
 
         token = auth_header.removeprefix("Bearer ").strip()
-        token_data = verify_oauth_token(token)
-        if not token_data:
-            await _unauthorized_response(error="invalid_token")(scope, receive, send)
-            return
+        if looks_like_api_key(token):
+            # Headless clients (Agent SDK, CI, `codex exec`) cannot complete
+            # the browser OAuth flow, so they authenticate with a REST API key.
+            # See `app/mcp/api_keys.py`. The token is never logged.
+            address = _client_address(headers, scope)
+            wait = _API_KEY_FAILURE_LIMITER.peek(address)
+            if wait:
+                await _too_many_requests(wait)(scope, receive, send)
+                return
+            token_data = await asyncio.to_thread(verify_api_key, token)
+            if not token_data:
+                _API_KEY_FAILURE_LIMITER.retry_after(address)
+                await _unauthorized_response(error="invalid_token")(scope, receive, send)
+                return
+            wait = _API_KEY_REQUEST_LIMITER.retry_after(token_data["keyId"])
+            if wait:
+                await _too_many_requests(wait)(scope, receive, send)
+                return
+        else:
+            token_data = verify_oauth_token(token)
+            if not token_data:
+                await _unauthorized_response(error="invalid_token")(scope, receive, send)
+                return
+            token_data["authMethod"] = "oauth"
 
         # MCP StreamableHTTP defines an OPTIONAL listening channel (GET /mcp) that
         # streams server-initiated SSE notifications. We're stateless (no server-
@@ -540,7 +604,7 @@ class MCPRoutingMiddleware:
 
         # Track MCP client activity (fire-and-forget)
         client_id = token_data.get("clientId")
-        if client_id:
+        if client_id and not is_api_key_client(client_id):
             import threading
             threading.Thread(
                 target=update_client_last_active,
@@ -637,8 +701,10 @@ class MCPRoutingMiddleware:
                 if isinstance(name, str) and name:
                     _CLIENT_NAME_CACHE[client_id] = name
                     # Also persisted, because this pod is not the only one
-                    # that needs it — see `_handshake_client_name`.
-                    await asyncio.to_thread(set_client_info_name, client_id, name)
+                    # that needs it — see `_handshake_client_name`. API-key
+                    # sessions have no `oauth_clients` document to persist to.
+                    if not is_api_key_client(client_id):
+                        await asyncio.to_thread(set_client_info_name, client_id, name)
             # One event per MCP session, which is what "is this user still
             # using Antwork through their AI?" actually means. Tool-level
             # volume is a separate event (`mcp_tool_invoked`, below) so that
@@ -677,6 +743,8 @@ class MCPRoutingMiddleware:
                         "client_surface": client_surface(session_name),
                         "protocol_version": protocol_version,
                         "rpc_method": rpc_method,
+                        # oauth | api_key. The key itself never travels.
+                        "auth_method": token_data.get("authMethod") or "oauth",
                     },
                 )
             set_client_name(_handshake_client_name(client_id))
@@ -848,6 +916,7 @@ class MCPRoutingMiddleware:
                                 "request_meta" if request_name else ("handshake" if handshake_name else None)
                             ),
                             "protocol_version": protocol_version,
+                            "auth_method": token_data.get("authMethod") or "oauth",
                             "status": "ok" if outcome.ok else "error",
                             "error_kind": outcome.kind,
                             "error_code": outcome.code,
@@ -884,7 +953,15 @@ class MCPRoutingMiddleware:
                     # two issues under two fingerprints, and split its occurrence
                     # count in half. `transport` and `protocol` stay reported —
                     # nothing in-process saw those.
-                    if not outcome.ok and outcome.kind not in ("tool_reported", "tool"):
+                    #
+                    # A 413 is the body limit above refusing a file bigger than
+                    # any we accept. The user's file, not our code: counted on the
+                    # event, never filed.
+                    if (
+                        not outcome.ok
+                        and outcome.kind not in ("tool_reported", "tool")
+                        and not mcp_results.is_oversized_request(outcome)
+                    ):
                         await analytics.capture_exception_async(
                             token_data["userId"],
                             mcp_results.exception_for(outcome, tool_name),

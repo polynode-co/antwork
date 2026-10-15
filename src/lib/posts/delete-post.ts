@@ -1,3 +1,4 @@
+import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
@@ -34,6 +35,8 @@ export interface DeletePostResult {
   postId: string;
   softDeleted: boolean;
   platformDeletionQueuedFor: string[];
+  /** Asked for, published there, but the platform offers no way to delete it: remove it in the platform's app. */
+  platformDeletionUnsupported: string[];
 }
 
 /**
@@ -122,6 +125,7 @@ export async function deletePostWithCascade(
 
   // Queue platform-side deletion first — we need platformStatus[platform].postId intact.
   let queuedPlatforms: string[] = [];
+  let unsupportedPlatforms: string[] = [];
   if (options.deleteFromPlatforms) {
     const publishedPlatforms = getPublishedPlatforms(post);
     if (options.deleteFromPlatforms === true) {
@@ -131,6 +135,9 @@ export async function deletePostWithCascade(
         SUPPORTED_PLATFORMS.includes(p as SupportedPlatform) && publishedPlatforms.includes(p as SupportedPlatform)
       );
     }
+    // Reported, not queued: a task here could only fail (see platform-deletion.ts).
+    unsupportedPlatforms = queuedPlatforms.filter(p => !canDeleteFromPlatform(p));
+    queuedPlatforms = queuedPlatforms.filter(canDeleteFromPlatform);
     // Single-account: at most one published platform per post.
     if (queuedPlatforms.length > 0) {
       const platform = queuedPlatforms[0];
@@ -178,5 +185,10 @@ export async function deletePostWithCascade(
     await postRef.delete();
   }
 
-  return { postId, softDeleted, platformDeletionQueuedFor: queuedPlatforms };
+  return {
+    postId,
+    softDeleted,
+    platformDeletionQueuedFor: queuedPlatforms,
+    platformDeletionUnsupported: unsupportedPlatforms,
+  };
 }

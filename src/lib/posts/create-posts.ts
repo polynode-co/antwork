@@ -14,6 +14,7 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
+import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
@@ -66,7 +67,10 @@ export type RejectionReason =
   | 'daily_cap_reached'
   | 'not_bound'
   | 'schedule_failed'
-  | 'pinterest_board_required';
+  | 'pinterest_board_required'
+  // Platform-standing guards, see posting-guards.ts.
+  | 'duplicate_post'
+  | 'posting_too_close';
 
 export interface ResolvedTarget {
   /** The value the caller sent: a social_account doc ID, or a bare platform name on the legacy path. */
@@ -622,6 +626,19 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           status: 'rejected',
           reason: 'daily_cap_reached',
           error: dailyCapMessage(error),
+        });
+        continue;
+      }
+      if (isPostingGuardRefusal(error)) {
+        // error-reporting: log-only — a platform-standing refusal: a product
+        // outcome. The target fails alone; the others still go.
+        results.set(target.ref, {
+          ref: target.ref,
+          accountId: target.accountId,
+          platform: target.platform,
+          status: 'rejected',
+          reason: error.code,
+          error: postingGuardMessage(error),
         });
         continue;
       }

@@ -396,3 +396,13 @@ class TestFailureClass:
 
     def test_transport_and_protocol_failures_are_unexpected(self):
         assert mcp_results.read_tool_outcome(503, "application/json", b"").expected is False
+
+    def test_an_oversized_request_is_expected_and_not_filed(self):
+        # The transport's body limit refusing a file past the upload cap is the
+        # user's file, not our code: counted on the event, never an issue.
+        outcome = mcp_results.read_tool_outcome(413, "text/plain", b"Request body too large")
+        assert outcome.expected is True
+        assert mcp_results.is_oversized_request(outcome) is True
+        assert mcp_results.is_oversized_request(
+            mcp_results.read_tool_outcome(503, "application/json", b"")
+        ) is False
