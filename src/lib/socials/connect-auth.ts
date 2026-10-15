@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { verifyIdToken } from '@/lib/firebase-admin';
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token';
+import { verifyConnectTicket } from '@/lib/socials/connect-ticket';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
 /**
@@ -13,8 +13,9 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
  * from one of two sources and NOTHING else:
  *
  *   - a valid signed MCP connect token (the MCP server is the authority), or
- *   - a Firebase ID token, checked for revocation so a disabled or
- *     signed-out user is refused, whose uid is taken as authoritative.
+ *   - a web connect ticket (`connect-ticket.ts`), which the browser got by
+ *     presenting its Firebase ID token in a header. The ID token itself never
+ *     rides in this URL: request URLs are logged, and it signs in as the user.
  *
  * Then it confirms the uid owns or belongs to the target workspace. The
  * query-string `userId` is never trusted; it is only read for the pre-auth
@@ -47,26 +48,16 @@ export async function resolveConnectPrincipal(
   }
 
   const workspaceId = searchParams.get('workspaceId');
-  const token = searchParams.get('token');
   if (!workspaceId) {
     return { ok: false, status: 400, error: 'Missing workspaceId' };
   }
-  if (!token) {
+  const ticket = verifyConnectTicket(searchParams.get('ticket'));
+  // A ticket for another workspace is refused like no ticket at all: it was
+  // minted for one target, after a membership check on that target.
+  if (!ticket || ticket.wid !== workspaceId) {
     return { ok: false, status: 401, error: 'Sign-in required' };
   }
-
-  let uid: string;
-  try {
-    // checkRevoked: a token minted before the user was disabled or before a
-    // session revoke is rejected here, which a plain decode would still honour
-    // for up to an hour.
-    const decoded = await verifyIdToken(token, true);
-    uid = decoded.uid;
-  } catch {
-    // error-reporting: log-only — a rejected ID token (expired, revoked, or a
-    // disabled user) is the check working, and returning 401 is the outcome.
-    return { ok: false, status: 401, error: 'Invalid or expired sign-in' };
-  }
+  const uid = ticket.uid;
 
   if (!(await isWorkspaceMember(uid, workspaceId))) {
     return { ok: false, status: 403, error: 'Not a member of this workspace' };

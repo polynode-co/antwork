@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client';
 import { reportHandledError } from '@/lib/error-reporting';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
@@ -772,11 +773,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       url.searchParams.set('switchAccount', 'true');
     }
 
-    // Every connect route now authenticates the initiator with a Firebase ID
-    // token (not just Threads), so the server never trusts the query-string
-    // userId. Attach it for all platforms.
-    const token = await user.getIdToken();
-    url.searchParams.set('token', token);
+    // The connect route authenticates the initiator and never trusts the
+    // query-string userId. It takes a two-minute ticket, not the ID token:
+    // this URL is logged, and an ID token in it signs in as the user.
+    try {
+      url.searchParams.set('ticket', await fetchConnectTicket(user, workspaceId));
+    } catch (error) {
+      reportClientFailure(error, 'socials_tab.connect_ticket', { platform });
+      toast.error(tToasts('connectStartFailed'));
+      return;
+    }
 
     markConnectStarted(platform);
     window.location.href = url.toString();

@@ -21,6 +21,8 @@ import { matchMcpClient } from '@/lib/mcp-install'
 import { includedRemaining, normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { markConnectStarted } from '@/lib/connections/pending-connect'
+import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client'
+import { reportClientFailure } from '@/lib/client-failure'
 import { parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
 import {
   FROM_CONSENT_PARAM,
@@ -212,11 +214,18 @@ function FirstAccountStep() {
     trackEvent(EVENTS.FIRST_ACCOUNT_PLATFORM_CHOSEN, { client_name: client, platform })
     markFirstAccountSetup(client)
     // The same start SocialsTab makes: the route authenticates the initiator by
-    // ID token and never trusts the query-string userId.
+    // a short-lived connect ticket (never the ID token, which would be logged
+    // with the URL) and never trusts the query-string userId.
     const url = new URL(`/api/socials/${platform}/connect`, window.location.origin)
     url.searchParams.set('workspaceId', currentWorkspace.id)
     url.searchParams.set('userId', user.uid)
-    url.searchParams.set('token', await user.getIdToken())
+    try {
+      url.searchParams.set('ticket', await fetchConnectTicket(user, currentWorkspace.id))
+    } catch (error) {
+      reportClientFailure(error, 'first_account.connect_ticket', { platform })
+      setStarting(null)
+      return
+    }
     markConnectStarted(platform)
     window.location.assign(url.toString())
   }

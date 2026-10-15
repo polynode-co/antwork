@@ -5046,6 +5046,7 @@
       "reauthLoading": "Initiating reauthentication for {accountName}...",
       "reauthRedirecting": "Redirecting to {platform}...",
       "reauthError": "Failed to reauthenticate",
+      "connectStartFailed": "Couldn't start the connection. Please try again.",
       "mustBeLoggedIn": "You must be logged in to connect social accounts",
       "mustBeLoggedInRefresh": "You must be logged in to refresh accounts",
       "mustBeLoggedInReauth": "You must be logged in to reauthenticate accounts",

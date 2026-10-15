@@ -78,6 +78,7 @@ describe('resolveConnectPrincipal', () => {
     jest.doMock('@/lib/workspace-access', () => ({ isWorkspaceMember: member }))
     jest.doMock('@/lib/firebase-admin', () => ({ verifyIdToken: verify }))
     mcp.mockReset(); member.mockReset(); verify.mockReset()
+    process.env.MCP_CONNECT_SECRET = 'ticket-test-secret'
   })
 
   const run = async (qs: string) => {
@@ -98,32 +99,56 @@ describe('resolveConnectPrincipal', () => {
     expect(await run('mcpToken=good')).toMatchObject({ ok: false, status: 403 })
   })
 
-  it('refuses the web path with no ID token, even if userId is supplied', async () => {
+  const ticketFor = async (uid: string, wid: string, now?: number) => {
+    const { mintConnectTicket } = await import('@/lib/socials/connect-ticket')
+    return mintConnectTicket(uid, wid, now) as string
+  }
+
+  it('refuses the web path with no ticket, even if userId is supplied', async () => {
     mcp.mockReturnValue(null)
     expect(await run('workspaceId=w1&userId=u1')).toMatchObject({ ok: false, status: 401 })
     expect(member).not.toHaveBeenCalled()
   })
 
-  it('takes the uid from the verified token, not the query string', async () => {
-    mcp.mockReturnValue(null)
-    verify.mockResolvedValue({ uid: 'real-user' })
-    member.mockResolvedValue(true)
-    const res = await run('workspaceId=w1&userId=someone-else&token=abc')
-    expect(res).toEqual({ ok: true, principal: { userId: 'real-user', workspaceId: 'w1', surface: 'web' } })
-    expect(verify).toHaveBeenCalledWith('abc', true) // checkRevoked
-  })
-
-  it('refuses a revoked or disabled user (verifyIdToken throws)', async () => {
-    mcp.mockReturnValue(null)
-    verify.mockRejectedValue(new Error('auth/id-token-revoked'))
-    expect(await run('workspaceId=w1&userId=u1&token=abc')).toMatchObject({ ok: false, status: 401 })
-  })
-
-  it('refuses a verified user who is not a workspace member', async () => {
+  it('no longer accepts a raw ID token in the URL', async () => {
     mcp.mockReturnValue(null)
     verify.mockResolvedValue({ uid: 'u1' })
+    member.mockResolvedValue(true)
+    expect(await run('workspaceId=w1&userId=u1&token=abc')).toMatchObject({ ok: false, status: 401 })
+    expect(verify).not.toHaveBeenCalled()
+  })
+
+  it('takes the uid from the signed ticket, not the query string', async () => {
+    mcp.mockReturnValue(null)
+    member.mockResolvedValue(true)
+    const t = await ticketFor('real-user', 'w1')
+    const res = await run(`workspaceId=w1&userId=someone-else&ticket=${encodeURIComponent(t)}`)
+    expect(res).toEqual({ ok: true, principal: { userId: 'real-user', workspaceId: 'w1', surface: 'web' } })
+  })
+
+  it('refuses a ticket minted for another workspace', async () => {
+    mcp.mockReturnValue(null)
+    member.mockResolvedValue(true)
+    const t = await ticketFor('u1', 'w2')
+    expect(await run(`workspaceId=w1&ticket=${encodeURIComponent(t)}`)).toMatchObject({ ok: false, status: 401 })
+  })
+
+  it('refuses an expired or tampered ticket', async () => {
+    mcp.mockReturnValue(null)
+    member.mockResolvedValue(true)
+    const old = await ticketFor('u1', 'w1', Date.now() - 3 * 60_000)
+    expect(await run(`workspaceId=w1&ticket=${encodeURIComponent(old)}`)).toMatchObject({ ok: false, status: 401 })
+    const t = await ticketFor('u1', 'w1')
+    const [, sig] = t.split('.')
+    const forged = `${Buffer.from(JSON.stringify({ uid: 'attacker', wid: 'w1', exp: 9e9 })).toString('base64url')}.${sig}`
+    expect(await run(`workspaceId=w1&ticket=${encodeURIComponent(forged)}`)).toMatchObject({ ok: false, status: 401 })
+  })
+
+  it('refuses a ticket holder who has since left the workspace', async () => {
+    mcp.mockReturnValue(null)
     member.mockResolvedValue(false)
-    expect(await run('workspaceId=w1&userId=u1&token=abc')).toMatchObject({ ok: false, status: 403 })
+    const t = await ticketFor('u1', 'w1')
+    expect(await run(`workspaceId=w1&ticket=${encodeURIComponent(t)}`)).toMatchObject({ ok: false, status: 403 })
   })
 })
 
