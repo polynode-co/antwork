@@ -9959,6 +9959,21 @@
         "title": "{count, plural, one {# borrador esperando} other {# borradores esperando}}",
         "detail": "El más antiguo tiene {days} días. Prográmalo o bórralo.",
         "cta": "Revisar borradores"
+      },
+      "connectAccount": {
+        "title": "Conecta la cuenta en la que más publicas",
+        "detail": "Instagram, LinkedIn, X, TikTok y 4 más. Tus dos primeras cuentas son gratis.",
+        "cta": "Conectar cuenta"
+      },
+      "connectAi": {
+        "title": "Conecta tu IA",
+        "detail": "Añade Antwork a Claude o ChatGPT para que pueda preparar y programar posts por ti.",
+        "cta": "Conectar IA"
+      },
+      "managerDrafts": {
+        "title": "{count, plural, one {# borrador de tu gestor de IA está listo} other {# borradores de tu gestor de IA están listos}}",
+        "detail": "Escritos con la voz de cada cuenta. Léelos, cambia lo que no te convenza y programa los que te gusten.",
+        "cta": "Revisar borradores"
       }
     },
     "upNext": {
@@ -10075,10 +10090,8 @@
       }
     },
     "manager": {
-      "eyebrow": "Gestor siempre activo",
-      "dismiss": "Ocultar",
-      "title": "Que tu IA prepare los posts de la próxima semana, cada semana",
-      "body": "Tu propio Claude revisa tu calendario y lo que funcionó, y prepara los borradores de la semana con la voz de cada cuenta. Usa tu plan de Claude, y no se publica nada hasta que tú lo apruebes.",
+      "title": "Que tu IA llene los días vacíos cada semana",
+      "body": "Tu propio Claude prepara la próxima semana con la voz de cada cuenta, con tu plan de Claude. No se publica nada hasta que tú lo apruebes.",
       "every": "Cada",
       "at": "a las",
       "draftsPerWeek": "borradores por semana",
@@ -10099,7 +10112,21 @@
       "copy": "Copiar prompt",
       "copied": "Copiado",
       "open": "Abrir en Claude",
-      "fineprint": "Necesita un plan Claude Pro o superior. Si usas Abrir en Claude, Claude muestra un aviso sobre el prompt, como con cualquier prompt abierto desde un enlace."
+      "fineprint": "Necesita un plan Claude Pro o superior. Si usas Abrir en Claude, Claude muestra un aviso sobre el prompt, como con cualquier prompt abierto desde un enlace.",
+      "setUp": "Configurar en Claude"
+    },
+    "week": {
+      "title": "Esta semana",
+      "summary": "{scheduled, plural, =0 {Nada programado} one {# programado} other {# programados}} · {empty, plural, =0 {ningún día vacío} one {# día vacío} other {# días vacíos}}",
+      "calendar": "Abrir calendario",
+      "today": "Hoy",
+      "nothingYet": "Nada aún",
+      "draft": "Borrador",
+      "published": "Publicado",
+      "untitled": "Post sin título",
+      "tipBestDay": "Tu mejor día",
+      "tipWorks": "Lo que funciona",
+      "tipLift": "{lift}× la interacción"
     }
   },
   "workspaceSupport": {

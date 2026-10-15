@@ -9959,6 +9959,21 @@
         "title": "{count, plural, one {# draft waiting} other {# drafts waiting}}",
         "detail": "The oldest is {days} days old. Schedule it or clear it out.",
         "cta": "Review drafts"
+      },
+      "connectAccount": {
+        "title": "Connect the account you post to most",
+        "detail": "Instagram, LinkedIn, X, TikTok and 4 more. Your first two accounts are free.",
+        "cta": "Connect account"
+      },
+      "connectAi": {
+        "title": "Connect your AI",
+        "detail": "Add Antwork to Claude or ChatGPT so it can draft and schedule posts for you.",
+        "cta": "Connect AI"
+      },
+      "managerDrafts": {
+        "title": "{count, plural, one {# draft from your AI manager is ready} other {# drafts from your AI manager are ready}}",
+        "detail": "Written in each account's voice. Read them, change anything that is off, and schedule the ones you like.",
+        "cta": "Review drafts"
       }
     },
     "upNext": {
@@ -10075,10 +10090,8 @@
       }
     },
     "manager": {
-      "eyebrow": "Always-on manager",
-      "dismiss": "Hide",
-      "title": "Let your AI draft next week's posts, every week",
-      "body": "Your own Claude checks your calendar and what performed, then drafts the coming week's posts in each account's voice. It uses your Claude plan, and nothing goes out until you approve it.",
+      "title": "Let your AI fill the empty days every week",
+      "body": "Your own Claude drafts the coming week in each account's voice, on your Claude plan. Nothing goes out until you approve it.",
       "every": "Every",
       "at": "at",
       "draftsPerWeek": "drafts per week",
@@ -10099,7 +10112,21 @@
       "copy": "Copy setup prompt",
       "copied": "Copied",
       "open": "Open in Claude",
-      "fineprint": "Needs a Claude Pro plan or higher. If you use Open in Claude, Claude shows a caution note above the prompt, as it does for any prompt opened from a link."
+      "fineprint": "Needs a Claude Pro plan or higher. If you use Open in Claude, Claude shows a caution note above the prompt, as it does for any prompt opened from a link.",
+      "setUp": "Set up in Claude"
+    },
+    "week": {
+      "title": "This week",
+      "summary": "{scheduled, plural, =0 {Nothing scheduled} one {# scheduled} other {# scheduled}} · {empty, plural, =0 {no empty days} one {# empty day} other {# empty days}}",
+      "calendar": "Open calendar",
+      "today": "Today",
+      "nothingYet": "Nothing yet",
+      "draft": "Draft",
+      "published": "Out",
+      "untitled": "Untitled post",
+      "tipBestDay": "Your best day",
+      "tipWorks": "What works",
+      "tipLift": "{lift}× the engagement"
     }
   },
   "workspaceSupport": {

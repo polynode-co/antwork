@@ -1,5 +1,6 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
+import { isManagerCampaign } from '@/lib/manager/manager-prompt'
 
 /**
  * What the workspace Home shows, computed from data the app already holds:
@@ -12,7 +13,15 @@ import { connectionExpiry, daysUntil } from '@/lib/socials/account-attention'
 
 const DAY = 86_400_000
 
-export type NeedKind = 'failed' | 'reconnect' | 'expiring' | 'emptyWeek' | 'staleDrafts'
+export type NeedKind =
+  | 'connectAi'
+  | 'connectAccount'
+  | 'failed'
+  | 'reconnect'
+  | 'managerDrafts'
+  | 'expiring'
+  | 'emptyWeek'
+  | 'staleDrafts'
 
 export interface Need {
   kind: NeedKind
@@ -36,16 +45,27 @@ const time = (d: Date | undefined | null): number => (d ? new Date(d).getTime() 
 const accountName = (a: SocialAccount) => a.accountName || a.accountHandle || a.platform
 
 /**
- * Ordered by what it costs to ignore. Posts that already failed come first
- * (something the user expected did not happen), then accounts that cannot
- * publish, then accounts that will stop, then the empty week, then drafts.
+ * Ordered by what it costs to ignore. Setup comes first while it is missing
+ * (nothing else can happen without an account or an AI), then posts that
+ * already failed (something the user expected did not happen), accounts that
+ * cannot publish, drafts the AI manager left for review, accounts that will
+ * stop, the empty week, then other drafts.
+ *
+ * Every item is derived and leaves when its cause is resolved; Home has no
+ * dismiss. `aiSettled` is undefined when the caller does not know yet (the
+ * client poll has not answered), which shows no AI item rather than a wrong one.
+ * Home renders the week itself, so it passes `emptyWeek: false`.
  */
 export function buildNeeds(
   accounts: SocialAccount[],
   posts: ScheduledPost[],
-  now = Date.now()
+  now = Date.now(),
+  options: { aiSettled?: boolean; emptyWeek?: boolean } = {}
 ): Need[] {
   const needs: Need[] = []
+
+  if (accounts.length === 0) needs.push({ kind: 'connectAccount', count: 0, names: [], days: null })
+  if (options.aiSettled === false) needs.push({ kind: 'connectAi', count: 0, names: [], days: null })
 
   const failed = posts.filter(p => p.status === 'failed' && !p.deletedAt)
   if (failed.length > 0) needs.push({ kind: 'failed', count: failed.length, names: [], days: null })
@@ -55,6 +75,13 @@ export function buildNeeds(
   )
   if (broken.length > 0) {
     needs.push({ kind: 'reconnect', count: broken.length, names: broken.map(accountName), days: null })
+  }
+
+  // Drafts the always-on manager wrote (campaignId manager-<date>), waiting
+  // for the user. Counted apart from stale drafts: these are fresh by design.
+  const managerDrafts = posts.filter(p => p.status === 'draft' && !p.deletedAt && isManagerCampaign(p.campaignId))
+  if (managerDrafts.length > 0) {
+    needs.push({ kind: 'managerDrafts', count: managerDrafts.length, names: [], days: null })
   }
 
   const expiring = accounts.filter(a => a.tokenHealthStatus === 'expiring_soon')
@@ -70,7 +97,7 @@ export function buildNeeds(
     })
   }
 
-  if (accounts.length > 0) {
+  if (accounts.length > 0 && options.emptyWeek !== false) {
     const horizon = now + EMPTY_WEEK_DAYS * DAY
     const upcoming = posts.some(p => {
       const t = time(p.scheduledFor)
@@ -80,7 +107,7 @@ export function buildNeeds(
   }
 
   const stale = posts.filter(p => {
-    if (p.status !== 'draft' || p.deletedAt) return false
+    if (p.status !== 'draft' || p.deletedAt || isManagerCampaign(p.campaignId)) return false
     const t = time(p.createdAt)
     return Number.isFinite(t) && now - t >= STALE_DRAFT_DAYS * DAY
   })
