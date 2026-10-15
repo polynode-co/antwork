@@ -10073,6 +10073,33 @@
           "cta": "Add a link to the next one"
         }
       }
+    },
+    "manager": {
+      "eyebrow": "Always-on manager",
+      "dismiss": "Hide",
+      "title": "Let your AI draft next week's posts, every week",
+      "body": "Your own Claude checks your calendar and what performed, then drafts the coming week's posts in each account's voice. It uses your Claude plan, and nothing goes out until you approve it.",
+      "every": "Every",
+      "at": "at",
+      "draftsPerWeek": "drafts per week",
+      "days": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
+      },
+      "steps": {
+        "copy": "Copy the setup prompt.",
+        "paste": "Paste it in a new Claude chat with the Antwork connector on.",
+        "schedule": "Click Schedule on the card Claude shows. It runs once right away, so your first drafts arrive in minutes."
+      },
+      "copy": "Copy setup prompt",
+      "copied": "Copied",
+      "open": "Open in Claude",
+      "fineprint": "Needs a Claude Pro plan or higher. If you use Open in Claude, Claude shows a caution note above the prompt, as it does for any prompt opened from a link."
     }
   },
   "workspaceSupport": {

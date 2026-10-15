@@ -29,6 +29,7 @@ import {
 import { buildPulse, findPatterns, postPerformance } from '@/lib/home/insights'
 import { PulseSection, WorkingPanel, type PulseRange } from '@/components/home/insights-panels'
 import { ActivationStrip } from '@/components/home/activation-strip'
+import { ManagerSetupCard } from '@/components/home/manager-setup-card'
 import { RecentPostsPanel } from '@/components/home/recent-posts-panel'
 import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
 import { Anty } from '@/components/brand/anty'
@@ -113,6 +114,8 @@ export default function WorkspaceHomePage() {
           <SetupCompletePrompt accounts={socialAccounts} />
 
           <ActivationStrip accountCount={socialAccounts.length} />
+
+          <ManagerSetupCard accountCount={socialAccounts.filter((a) => a.isActive !== false).length} />
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-stretch">
             <NeedsPanel needs={needs} base={base} hasAccounts={socialAccounts.length > 0} />

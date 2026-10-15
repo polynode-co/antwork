@@ -223,6 +223,16 @@ export const activation = {
     })
   },
 
+  /**
+   * The always-on manager's setup prompt left the page. `action` is `open_app`
+   * when it went through "Open in Claude", which also prefills the chat.
+   * `day` and `budget` are the schedule the user chose, so we can see which
+   * cadence people actually pick.
+   */
+  managerSetupCopied: (extra: { action: 'copy' | 'open_app'; day: string; budget: number }) => {
+    trackEvent(EVENTS.MANAGER_SETUP_COPIED, extra)
+  },
+
   aiWalkthroughPlayed: (clientId: string) => {
     trackEvent(EVENTS.AI_WALKTHROUGH_PLAYED, { client_id: clientId })
   },

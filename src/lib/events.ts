@@ -100,6 +100,8 @@ export const EVENTS = {
   // client connects.
   AI_WALKTHROUGH_PLAYED: 'ai_walkthrough_played',
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
+  // The always-on manager's setup prompt, copied or opened in Claude (Home card).
+  MANAGER_SETUP_COPIED: 'manager_setup_copied',
   // The activation checklist on Connections. `opened` carries the step whose
   // link was followed, `dismissed` how many of the five were done when the
   // user hid it, so a checklist people close at 1 of 5 reads differently from

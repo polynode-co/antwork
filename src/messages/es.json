@@ -10073,6 +10073,33 @@
           "cta": "Añade un enlace al siguiente"
         }
       }
+    },
+    "manager": {
+      "eyebrow": "Gestor siempre activo",
+      "dismiss": "Ocultar",
+      "title": "Que tu IA prepare los posts de la próxima semana, cada semana",
+      "body": "Tu propio Claude revisa tu calendario y lo que funcionó, y prepara los borradores de la semana con la voz de cada cuenta. Usa tu plan de Claude, y no se publica nada hasta que tú lo apruebes.",
+      "every": "Cada",
+      "at": "a las",
+      "draftsPerWeek": "borradores por semana",
+      "days": {
+        "monday": "lunes",
+        "tuesday": "martes",
+        "wednesday": "miércoles",
+        "thursday": "jueves",
+        "friday": "viernes",
+        "saturday": "sábado",
+        "sunday": "domingo"
+      },
+      "steps": {
+        "copy": "Copia el prompt de configuración.",
+        "paste": "Pégalo en un chat nuevo de Claude con el conector de Antwork activado.",
+        "schedule": "Pulsa Programar en la tarjeta que muestra Claude. Se ejecuta una vez al momento, así que tus primeros borradores llegan en minutos."
+      },
+      "copy": "Copiar prompt",
+      "copied": "Copiado",
+      "open": "Abrir en Claude",
+      "fineprint": "Necesita un plan Claude Pro o superior. Si usas Abrir en Claude, Claude muestra un aviso sobre el prompt, como con cualquier prompt abierto desde un enlace."
     }
   },
   "workspaceSupport": {
