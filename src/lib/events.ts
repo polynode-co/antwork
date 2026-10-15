@@ -102,6 +102,8 @@ export const EVENTS = {
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
   // The always-on manager's setup prompt, copied or opened in Claude (Home card).
   MANAGER_SETUP_COPIED: 'manager_setup_copied',
+  // A manager run finished and left drafts for review (manager-digest cron). Triggers the "drafts ready" email.
+  MANAGER_DRAFTS_READY: 'manager_drafts_ready',
   // The activation checklist on Connections. `opened` carries the step whose
   // link was followed, `dismissed` how many of the five were done when the
   // user hid it, so a checklist people close at 1 of 5 reads differently from

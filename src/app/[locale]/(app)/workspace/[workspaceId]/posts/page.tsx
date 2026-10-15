@@ -89,8 +89,12 @@ export default function PostsPage() {
   // reading it during render would hydrate against a server pass that saw no
   // query string.
   React.useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('accountId')
+    const params = new URLSearchParams(window.location.search)
+    const fromUrl = params.get('accountId')
     if (fromUrl) setAccountId(fromUrl)
+    // `?status=draft` from the manager's "drafts ready" email.
+    const status = params.get('status')
+    if (status && (TABS as readonly string[]).includes(status)) setStatusTab(status as StatusTab)
   }, [])
 
   const rows: PostRow[] = React.useMemo(

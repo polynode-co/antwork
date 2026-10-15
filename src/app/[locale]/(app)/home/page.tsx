@@ -241,7 +241,11 @@ function HomeRedirectContent() {
         // An allowlist, not a path: this must never become an open redirect.
         const to = searchParams.get('to');
         if (to && (HOME_TARGETS as readonly string[]).includes(to)) {
-          router.replace(`/workspace/${targetWorkspace.id}/${to}`);
+          // `status` rides along to Posts so an email can open the Drafts tab
+          // (the manager's "drafts ready" email).
+          const status = to === 'posts' ? searchParams.get('status') : null;
+          const tail = status && /^(draft|scheduled|published|failed)$/.test(status) ? `?status=${status}` : '';
+          router.replace(`/workspace/${targetWorkspace.id}/${to}${tail}`);
           return;
         }
         const needsConnections = Boolean(query) || !userProfile?.onboardingCompletedAt;
