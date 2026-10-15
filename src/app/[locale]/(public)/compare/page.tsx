@@ -72,7 +72,7 @@ const TOOLS: {
   { name: 'Postiz', logo: '/compare/logos/postiz.png', alternatives: 'postiz-alternatives', kind: { en: 'Open source', es: 'Código abierto' } },
 ];
 
-const MCP_SLUGS = ['linkedin-mcp-servers', 'instagram-mcp-servers', 'facebook-mcp-servers', 'social-media-mcp-servers', 'claude-connectors-social-media', 'chatgpt-plugins-social-media', 'youtube-mcp-servers'] as const;
+const MCP_SLUGS = ['linkedin-mcp-servers', 'instagram-mcp-servers', 'facebook-mcp-servers', 'social-media-mcp-servers', 'claude-connectors-social-media', 'chatgpt-plugins-social-media', 'youtube-mcp-servers', 'pinterest-mcp-servers'] as const;
 
 const JUMP: { slug: string; label: L10n; unit: L10n }[] = [
   { slug: 'hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' }, unit: { en: 'picks', es: 'opciones' } },
@@ -82,6 +82,7 @@ const JUMP: { slug: string; label: L10n; unit: L10n }[] = [
   { slug: 'instagram-mcp-servers', label: { en: 'Instagram MCP servers', es: 'Servidores MCP de Instagram' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'facebook-mcp-servers', label: { en: 'Facebook MCP servers', es: 'Servidores MCP de Facebook' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'youtube-mcp-servers', label: { en: 'YouTube MCP servers', es: 'Servidores MCP de YouTube' }, unit: { en: 'checked', es: 'revisados' } },
+  { slug: 'pinterest-mcp-servers', label: { en: 'Pinterest MCP servers', es: 'Servidores MCP de Pinterest' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'social-media-mcp-servers', label: { en: 'Social media MCP servers', es: 'Servidores MCP de redes sociales' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'claude-connectors-social-media', label: { en: 'Claude connectors for social media', es: 'Conectores de Claude para redes sociales' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'chatgpt-plugins-social-media', label: { en: 'ChatGPT plugins for social media', es: 'Plugins de ChatGPT para redes sociales' }, unit: { en: 'checked', es: 'revisados' } },

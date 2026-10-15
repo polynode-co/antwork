@@ -1,0 +1,186 @@
+---
+title: "Los mejores servidores MCP de Pinterest en 2026: 12 comparados para crear y programar Pines"
+seoTitle: "Mejores servidores MCP de Pinterest en 2026 (12 comparados)"
+description: "El servidor MCP propio de Pinterest está anunciado pero no lanzado. Revisamos 12 servidores MCP de Pinterest con su propia documentación y las reglas de la API de Pinterest: cuáles crean Pines, cuáles hacen carruseles y tableros, cuáles solo extraen datos, y cuánto cuestan."
+date: "2026-10-15"
+updated: "2026-10-15"
+author: "Iker G."
+tags: ["Pinterest MCP", "MCP", "Pinterest", "Pines", "Claude", "ChatGPT"]
+shortTitle: "Servidores MCP de Pinterest"
+category: "Servidores MCP"
+itemCount: 12
+itemNoun: "servidores"
+tableHeading: "Los 12 servidores comparados"
+cellsLinked: true
+faqTitle: "Servidores MCP de Pinterest: preguntas frecuentes"
+shortAnswer:
+  - job: "Pines, carruseles, tableros y analíticas en un solo sitio"
+    pick: "Markifact"
+  - job: "Más herramientas de Pinterest en una plataforma de automatización"
+    pick: "Composio"
+  - job: "Crear un Pin como un paso de un flujo"
+    pick: "Zapier o Activepieces"
+  - job: "Buscar y descargar imágenes de Pinterest, gratis"
+    pick: "terryso/mcp-pinterest"
+  - job: "Pines que parten de tus propios Pines"
+    pick: "Antwork"
+    ours: true
+disclosure: "Construimos Antwork, uno de los servidores de publicación de la lista. Aparece con sus límites, y cuando otra herramienta es mejor para un trabajo, esta página lo dice."
+methodology:
+  - "Solo la documentación, los precios o el README de cada proveedor"
+  - "Contrastado con la documentación para desarrolladores de Pinterest"
+  - "No lo indica = la página del proveedor no lo dice"
+tldr:
+  - "Pinterest ha anunciado un servidor MCP oficial en api.pinterest.com/mcp, pero el 15 de octubre de 2026 su página todavía te pide apuntarte para saber cuándo se lance. El anuncio de junio de Pinterest habla de campañas, analíticas e insights de palabras clave, desarrollado con socios alfa del mundo publicitario. Todos los servidores que puedes usar hoy son de terceros."
+  - "Todo Pin necesita una imagen o un vídeo. No existen Pines solo de texto, así que cualquier servidor MCP de Pinterest necesita tus archivos antes de publicar nada."
+  - "Si usas un servidor con tu propia app de desarrollador de Pinterest, revisa antes su nivel de acceso. La documentación de Pinterest dice que 'all Pins and Boards created with Trial access are only visible to their creator as Sandbox entities' (con acceso de prueba, los Pines y tableros solo los ve quien los crea), y el acceso estándar exige un vídeo de demostración aunque seas el único usuario."
+  - "Los servidores alojados que te conectan con tu cuenta de Pinterest (Antwork, Markifact, PostOnce, Composio, Zapier) se saltan ese paso: usan su propia app aprobada. Upload-Post y Ayrshare usan en cambio una clave de API propia."
+  - "Uno de los doce no publica nada: terryso/mcp-pinterest extrae imágenes para buscarlas y descargarlas, y posiciona bien para esta búsqueda."
+  - "Cada dato enlaza a la página del propio proveedor o a la documentación para desarrolladores de Pinterest, revisada el 15 de octubre de 2026."
+faqs:
+  - question: "¿Tiene Pinterest un servidor MCP oficial?"
+    answer: "Anunciado, no lanzado. La página para desarrolladores de Pinterest describe un servidor en https://api.pinterest.com/mcp para herramientas 'such as Claude, Cursor, and VS Code', capaz de buscar Pines, explorar y gestionar tableros, detectar tendencias y consultar datos de audiencia. El 15 de octubre de 2026 sigue diciendo 'Be the first to know when it launches' (entérate el primero cuando se lance), y sus preguntas frecuentes sobre precio, cuentas de desarrollador y disponibilidad no tienen respuesta. El anuncio de junio de 2026 nombra agencias de publicidad como socios alfa."
+  - question: "¿Puede un servidor MCP publicar Pines en mi cuenta de Pinterest?"
+    answer: "Sí. Antwork, Markifact, PostOnce, PostEverywhere, Upload-Post, Ayrshare, Composio, Zapier y Activepieces crean Pines, igual que los servidores alojados por ti clugtu/pinterest-mcp y collactivelabs/pinterest-mcp-server. Cada Pin necesita una imagen o un vídeo y va a un tablero, así que el servidor te pregunta cuál o usa el que nombres."
+  - question: "¿Por qué nadie ve los Pines que creo con un servidor MCP de GitHub?"
+    answer: "Lo más probable es que tu app de desarrollador tenga acceso de prueba (Trial). La página de niveles de acceso de Pinterest dice que 'all Pins and Boards created with Trial access are only visible to their creator as Sandbox entities'. Para publicar con normalidad necesitas acceso estándar, y Pinterest pide un vídeo de tu app completando una acción, y del flujo OAuth 'if you are the only intended user' (aunque seas el único usuario). Los servidores alojados ya tienen ese acceso."
+  - question: "¿Puede un servidor MCP de Pinterest hacer Pines de carrusel o de vídeo?"
+    answer: "Algunos sí. Markifact documenta carruseles de dos a cinco imágenes y Pines de vídeo con portada, PostOnce documenta carruseles de hasta cinco imágenes y Pines de vídeo de 4 segundos a 5 minutos, y la API de Pinterest de Ayrshare admite hasta cinco imágenes y pide una miniatura para el vídeo. Antwork publica una imagen o un vídeo por Pin, con una imagen de portada para el vídeo. PostEverywhere dice que los agentes no pueden poner la portada de un vídeo, así que esos Pines se terminan en su editor."
+  - question: "¿Hay un MCP de Pinterest para Claude?"
+    answer: "Todavía no uno de Anthropic ni de Pinterest. Añades un servidor de terceros a Claude como conector personalizado (claude.ai y Claude Desktop) o con `claude mcp add` (Claude Code). Los servidores alojados con inicio de sesión, como Antwork, Markifact y PostOnce, funcionan en claude.ai. Los servidores locales de GitHub solo funcionan en Claude Desktop o Claude Code."
+  - question: "¿Hay algún servidor MCP de Pinterest gratis?"
+    answer: "Sí. Los tres servidores de GitHub de esta página son gratuitos y de código abierto (clugtu/pinterest-mcp y terryso/mcp-pinterest tienen licencia MIT). El plan gratuito Hobby de Composio incluye llamadas a través de su app gestionada de Pinterest, Activepieces es gratis para empezar y se puede alojar, el servidor de Upload-Post funciona en su plan gratuito, y Antwork da gratis las dos primeras cuentas conectadas."
+published: true
+---
+
+**El servidor MCP propio de Pinterest todavía no ha salido.** Pinterest ha anunciado uno en `api.pinterest.com/mcp`, pero su página sigue recogiendo registros para el lanzamiento. Los servidores que puedes usar hoy son de terceros, y hacen trabajos muy distintos. Unos crean y programan Pines con su propia app aprobada por Pinterest. Otros meten una sola acción, "Create Pin", dentro de una plataforma de automatización. Y uno de los resultados más visibles solo extrae imágenes.
+
+Esta página ordena los doce que más aparecen, con dos únicas fuentes: **la documentación o el README de cada proveedor** y **la documentación para desarrolladores de Pinterest** en developers.pinterest.com. Todo se revisó el 15 de octubre de 2026, y cada fila enlaza a donde sale el dato. Para servidores que publican en todas las redes, no solo en Pinterest, mira [servidores MCP de redes sociales comparados](/es/compare/social-media-mcp-servers).
+
+## Los cuatro tipos de servidor MCP de Pinterest
+
+Cada servidor de la lista es de uno de estos cuatro tipos, y el tipo decide lo que puede hacer y qué configuración necesita:
+
+1. **Publicadores alojados.** Conectas Pinterest una vez y pides a tu IA que haga Pines. Antwork, Markifact, PostOnce y PostEverywhere te conectan con inicio de sesión; Upload-Post y Ayrshare te dan una clave de API para pegar.
+2. **Plataformas de automatización.** Pinterest es un conector entre cientos, usado como un paso de un flujo más amplio. Composio, Zapier y Activepieces.
+3. **Alojados por ti con tu propia app.** Código abierto en GitHub. Registras una app de Pinterest, pones su client ID y su secreto en un archivo de configuración y lo ejecutas en tu equipo. clugtu/pinterest-mcp y collactivelabs/pinterest-mcp-server.
+4. **Extractores.** Buscan y descargan imágenes públicas de Pinterest sin la API, y no pueden publicar. terryso/mcp-pinterest.
+
+## Lo que la API de Pinterest permite a cualquier servidor MCP
+
+Antes de comparar herramientas, conviene saber qué permite la API de Pinterest. Eso decide lo que cualquier servidor MCP de Pinterest puede hacer bien, y responde a la mayoría de los "por qué mi IA no puede hacer X en Pinterest".
+
+| Lo que quieres que haga la IA | ¿API oficial? | Qué saber | Fuente |
+| :--- | :--- | :--- | :--- |
+| Crear un Pin con una imagen o un vídeo | Sí, `POST /v5/pins` | Todo Pin necesita un archivo y un tablero. Los Pines de vídeo necesitan imagen de portada | [Create Pin](https://developers.pinterest.com/docs/api/v5/pins-create) |
+| Hacer Pines que vean otras personas, desde tu propia app | Acceso estándar | Con acceso de prueba, Pines y tableros "are only visible to their creator as Sandbox entities" (solo los ve quien los crea) | [Niveles de acceso](https://developers.pinterest.com/docs/key-concepts/access-tiers/) |
+| Conseguir el acceso estándar | Revisión de la app | Pinterest pide un vídeo de tu app completando una acción, y del flujo OAuth aunque seas el único usuario | [Niveles de acceso](https://developers.pinterest.com/docs/key-concepts/access-tiers/) |
+| Probar sin publicar de verdad | Sí, el sandbox | `api-sandbox.pinterest.com`, solo v5, con un token de sandbox | [Sandbox](https://developers.pinterest.com/docs/developer-tools/sandbox/) |
+| Crear, editar y borrar tableros | Sí | Los tableros y sus secciones tienen sus propios endpoints | [Boards](https://developers.pinterest.com/docs/api/v5/boards-create) |
+| Leer analíticas de Pines y de la cuenta | Sí | Impresiones, guardados, clics en el Pin y clics salientes | [Analíticas de la cuenta](https://developers.pinterest.com/docs/api/v5/user_account-analytics) |
+
+Tres consecuencias prácticas:
+
+1. **Sin archivo no hay Pin.** Pinterest no tiene Pines solo de texto, así que un asistente que solo escribe texto no puede publicar. Necesita tu imagen o tu vídeo, o uno que genere antes.
+2. **Una app de desarrollador nueva publica en un sandbox.** Con acceso de prueba, los Pines y tableros de un servidor alojado por ti solo los ves tú, hasta que Pinterest concede el acceso estándar. Los servidores alojados ya lo tienen, y es buena parte de lo que les pagas.
+3. **El vídeo necesita portada.** Un Pin de vídeo sin imagen de portada falla. Unos servidores la crean por ti y otros te la dejan a ti.
+
+## Elige según el trabajo
+
+- **Publicar tus propios Pines desde Claude o ChatGPT.** Usa un servidor alojado que te conecte con tu cuenta de Pinterest. Antwork, Markifact y PostOnce funcionan así en claude.ai y ChatGPT, sin app de desarrollador y sin claves en el chat.
+- **Carruseles, gestión de tableros y analíticas detalladas.** Markifact documenta la oferta orgánica más amplia de la lista: carruseles, vídeo con portada, tableros y secciones, y métricas de Pines y de vídeo.
+- **Crear un Pin como último paso de una automatización** (un artículo nuevo del blog, un producto nuevo en la tienda). Zapier, Composio o Activepieces.
+- **Buscar y descargar imágenes de Pinterest para un tablero de inspiración.** terryso/mcp-pinterest, gratis, en tu equipo, solo lectura.
+
+## Los 12 servidores comparados
+
+| Servidor | Se conecta a Pinterest con | ¿Pegas una clave o token? | Tipos de Pin | Tableros | Programación | Analíticas | Precio, según el proveedor |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [Antwork](/es/docs/mcp) | API oficial v5, app de Antwork (OAuth) | No | Una imagen o un vídeo (con portada) | Publica en el tablero que elijas | Sí | Impresiones y guardados | 2 cuentas gratis, luego 5 $ por cuenta al mes ([precios](/es/pricing)) |
+| [Markifact](https://www.markifact.com/pinterest-mcp) | API oficial (OAuth) | No | Imagen, carrusel de 2 a 5, vídeo con portada | Lista, crea, edita y borra tableros y secciones | No lo indica | Impresiones, guardados, clics en el Pin y salientes, vídeo | "Get started free"; planes no indicados |
+| [PostOnce](https://github.com/postoncehq/pinterest-mcp) | API oficial, inicio de sesión con PostOnce | No en Claude y ChatGPT; una clave de API en Codex y Cursor | Imagen, carrusel de hasta 5, vídeo de 4 s a 5 min | Elige un tablero; no lista ni crea tableros | Sí | No | 7 días gratis, sin tarjeta; luego de pago |
+| [PostEverywhere](https://posteverywhere.ai/mcp/pinterest) | No lo indica | No lo indica | Pines con archivo; los agentes no pueden poner portada al vídeo | Nombra el tablero en tu petición | Sí, o guarda un borrador | Skill de rendimiento de publicaciones | Desde 9 $ al mes; prueba de 7 días con tarjeta |
+| [Upload-Post](https://www.upload-post.com/mcp/pinterest/) | Tu cuenta de Upload-Post | Sí, una clave de API en `mcp.json` | Pines con título, descripción y enlace | Lista tus tableros | Sí | Impresiones y guardados | Plan gratuito; de pago desde 24 $ al mes |
+| [Ayrshare](https://www.ayrshare.com/docs/apis/post/social-networks/pinterest) | Vinculas Pinterest en Ayrshare | Sí, una clave de API como cabecera Bearer ([configuración](https://www.ayrshare.com/docs/additional/mcp-action-connect)) | Imagen, carrusel de hasta 5, vídeo con miniatura | ID de tablero, o tu tablero por defecto | Sí | Sí ([MCP](https://www.ayrshare.com/docs/additional/mcp-action-server)) | Planes de API desde 149 $ al mes ([precios](https://www.ayrshare.com/pricing/)) |
+| [Composio](https://composio.dev/toolkits/pinterest) | App OAuth gestionada por Composio, o la tuya | No | Crea, edita, guarda y borra Pines | Tableros y secciones | No lo indica | Analíticas de cuenta y de Pines, Pines top, tendencias | Plan gratuito Hobby con 100.000 llamadas al mes |
+| [Zapier MCP](https://zapier.com/mcp/pinterest) | Conexión gestionada por Zapier | No | Create Pin | Solo disparadores (New Board, New Pin) | No lo indica | No | Cada llamada gasta dos tareas de tu plan ([MCP](https://zapier.com/mcp)) |
+| [Activepieces](https://www.activepieces.com/mcp/pinterest) | OAuth | No | Crea y borra Pines | Crea, edita y busca tableros | No lo indica | No | Gratis para empezar; código abierto (MIT), se puede alojar |
+| [clugtu/pinterest-mcp](https://github.com/clugtu/pinterest-mcp) | API oficial v5, **tu propia** app | Sí, un client ID y un secreto | Crea, edita y borra Pines | Sí | No lo indica | Analíticas de Pines y de cuenta, tendencias | Gratis, MIT |
+| [collactivelabs/pinterest-mcp-server](https://github.com/collactivelabs/pinterest-mcp-server) | API de Pinterest, **tu propia** app | Sí, un app ID y un secreto | Crea y consulta Pines | Lista, crea y consulta tableros | No | No | Gratis; GitHub no detecta archivo de licencia |
+| [terryso/mcp-pinterest](https://github.com/terryso/mcp-pinterest) | Extracción, sin API | No | No publica | No | No | No | Gratis, MIT |
+
+"No lo indica" significa que la página del propio proveedor no lo dice. No significa que la función no exista. Los proveedores cambian rápido en este terreno, así que abre la página enlazada antes de fiarte de una celda concreta.
+
+## Servidores de publicación, uno a uno
+
+<Vendor name="Antwork" docs="/es/docs/mcp" ours>
+
+Un servidor MCP alojado en `https://api.antwork.io/mcp`. Añades la URL a tu app de IA, inicias sesión en Antwork y conectas Pinterest una vez en la propia pantalla de inicio de sesión de Pinterest. Solo pide acceso a Pines, tableros y lectura de la cuenta (`pins:read`, `pins:write`, `boards:read`, `boards:write`, `user_accounts:read`), así que no hay app de desarrollador ni clave. Cada Pin lleva una imagen (JPG o PNG, hasta 32 MB) o un vídeo (MP4 o MOV, hasta 15 minutos) con imagen de portada, un título de hasta 100 caracteres y una descripción de hasta 800. Si tu cuenta tiene varios tableros, tu IA te pregunta cuál. Antes de redactar, tu IA lee tus Pines recientes y cómo funcionaron, así que los nuevos parten de lo que ya funciona en tu cuenta, y cada Pin queda como borrador que apruebas antes de programarlo o publicarlo. Después lee las impresiones y los guardados. La misma conexión cubre Instagram, LinkedIn, X, Facebook, Threads, TikTok y YouTube. Más sobre [Pinterest en Antwork](/es/socials/pinterest).
+
+<Limits>Una imagen o un vídeo por Pin: sin carruseles. No pone enlace de destino en el Pin, no añade texto alternativo y no crea tableros desde el chat. No lee los clics en el Pin ni gestiona anuncios de Pinterest.</Limits>
+
+</Vendor>
+
+<Vendor name="Markifact" docs="https://www.markifact.com/pinterest-mcp">
+
+El servidor orgánico de Pinterest más completo de esta página. Su página describe Pines de una imagen, carruseles de dos a cinco imágenes y Pines de vídeo con portada aparte opcional, con tablero, sección, título, descripción, texto alternativo y enlace de destino. Lista, crea, edita y borra tableros, e informa de impresiones, guardados, clics en el Pin, clics salientes y métricas de vídeo. Las escrituras pasan por ti: "every organic write waits for your approval" (cada escritura espera tu aprobación), mientras que las lecturas se ejecutan al momento. Te conectas con OAuth y no necesitas app de desarrollador. Nombra Claude, ChatGPT, Cursor, Codex y Gemini CLI, y ofrece aparte un MCP de anuncios de Pinterest. La página no indica precios.
+
+</Vendor>
+
+<Vendor name="PostOnce" docs="https://github.com/postoncehq/pinterest-mcp">
+
+Un servidor alojado en `https://postonce.to/mcp`, con un repositorio con licencia MIT. En Claude y ChatGPT lo añades como conector personalizado e inicias sesión, sin clave de API; en Codex y Cursor configuras una clave de API como variable de entorno. Publica o programa Pines de imagen, carruseles de hasta cinco imágenes y Pines de vídeo de 4 segundos a 5 minutos, guarda borradores y edita o cancela Pines programados, con título, enlace e ID de tablero. Dice claramente lo que no hace: texto alternativo, secciones de tablero, crear o listar tableros, analíticas, comentarios y editar un Pin ya publicado. La cuenta es "free for 7 days, no card" (gratis 7 días, sin tarjeta).
+
+</Vendor>
+
+<Vendor name="PostEverywhere" docs="https://posteverywhere.ai/mcp/pinterest">
+
+Un programador de publicaciones con servidor MCP alojado y API incluidos en todos los planes, desde 9 $ al mes tras una prueba de 7 días que pide tarjeta. Tu agente escribe el título y la descripción, trae el archivo desde una URL y publica, programa o guarda un borrador; el tablero lo nombras en tu petición. Un límite honesto en su propia página: los Pines de vídeo necesitan una portada que los agentes no pueden poner, así que esos se terminan en el editor.
+
+</Vendor>
+
+<Vendor name="Upload-Post y Ayrshare">
+
+Dos API de publicación pensadas para desarrolladores que se autentican con una clave propia. El servidor MCP de código abierto de Upload-Post publica un Pin con título, descripción y enlace, lista tus tableros, gestiona los Pines programados y trae impresiones y guardados; funciona en el plan gratuito, y los de pago empiezan en 24 $ al mes. La API de Pinterest de Ayrshare admite ID de tablero, título, enlace de destino, texto alternativo, carruseles de hasta cinco imágenes y vídeo con miniatura obligatoria. Su servidor MCP se autentica con una cabecera Bearer fija, que los conectores personales de claude.ai no pueden enviar, así que úsalo desde Claude Code, Cursor o tu propio agente.
+
+</Vendor>
+
+<Vendor name="Composio, Zapier y Activepieces">
+
+Composio tiene el kit de Pinterest más amplio de las plataformas de automatización: 27 herramientas a través de una app OAuth gestionada, que cubren Pines, tableros, secciones, analíticas de cuenta y de Pines, Pines top y tendencias de palabras clave, inspiración y producto. Su plan gratuito Hobby incluye 100.000 llamadas al mes. El MCP de Pinterest de Zapier tiene una sola acción de escritura, Create Pin, más disparadores para tableros, seguidores y Pines nuevos, a dos tareas por llamada. Activepieces es de código abierto (MIT) con seis herramientas de Pinterest, entre ellas Create Pin y Create Board, y su servidor MCP va incluido en todos los planes, también en las instalaciones propias. Los tres encajan mejor con un Pin disparado por algo fuera del chat que con redactar dentro de él.
+
+</Vendor>
+
+<Vendor name="clugtu y collactivelabs" docs="https://github.com/clugtu/pinterest-mcp">
+
+La vía de hacerlo tú. clugtu/pinterest-mcp (MIT, actualizado por última vez en marzo de 2026) envuelve la API v5: crea, edita y borra Pines, gestiona tableros, busca Pines y lee analíticas de Pines y de cuenta. Necesita una cuenta de empresa de Pinterest y una app registrada. collactivelabs/pinterest-mcp-server aparece arriba en "pinterest mcp server", pero tiene siete herramientas para datos del usuario, tableros y Pines y no se actualiza desde mayo de 2025. Los dos se ejecutan en local con las credenciales de tu propia app, así que funcionan en Claude Desktop, Claude Code y Cursor, no en claude.ai ni ChatGPT. Recuerda la regla del sandbox: hasta que Pinterest dé a tu app acceso estándar, los Pines que crean solo los ves tú.
+
+</Vendor>
+
+## Servidores que solo leen
+
+**terryso/mcp-pinterest** es uno de los resultados más visibles para "pinterest mcp", y hace otro trabajo. Busca en Pinterest por palabra clave y devuelve o descarga imágenes, con un navegador sin interfaz en vez de la API de Pinterest, así que no necesita clave y no puede publicar. Tiene licencia MIT y se actualizó por última vez en julio de 2025. Útil para reunir imágenes de referencia para un tablero de inspiración; no para gestionar una cuenta. ([GitHub](https://github.com/terryso/mcp-pinterest))
+
+## El servidor MCP propio de Pinterest
+
+La página para desarrolladores de Pinterest describe un servidor oficial en `https://api.pinterest.com/mcp`, que funciona con herramientas como Claude, Cursor y VS Code, y que puede buscar Pines, explorar y gestionar tableros, detectar tendencias y consultar datos de audiencia. El [anuncio de junio de 2026](https://newsroom.pinterest.com/news/cannes-2026/) lo enfoca en campañas, analíticas e insights de palabras clave, con agencias de publicidad como socios alfa. El 15 de octubre de 2026 la página sigue diciendo "Be the first to know when it launches", y sus preguntas frecuentes sobre precio, cuentas de desarrollador y disponibilidad no tienen respuesta. Cuando salga, comprueba si crea Pines orgánicos; nada de lo publicado hasta ahora dice que lo haga. ([página para desarrolladores](https://developers.pinterest.com/about-pinterest-mcp/))
+
+## Cómo conectar un servidor MCP de Pinterest
+
+Los pasos son los mismos para cualquier servidor alojado. Aquí van con la URL de Antwork; cámbiala por la de tu proveedor.
+
+- **Claude (claude.ai y Claude Desktop):** Ajustes → Conectores → Añadir conector personalizado, pega `https://api.antwork.io/mcp`, inicia sesión y pide a Claude que conecte Pinterest; lo apruebas en la propia pantalla de Pinterest. Todos los pasos en [la guía de Claude](/es/automate/claude).
+- **ChatGPT:** activa el Modo desarrollador en Ajustes → Seguridad e inicio de sesión, abre Plugins en la barra lateral, pulsa + y pega la URL. ChatGPT solo acepta servidores remotos, así que los servidores locales de GitHub no funcionan aquí. Paso a paso: [la guía de ChatGPT](/es/automate/chatgpt).
+- **Claude Code:** ejecuta `claude mcp add antwork --transport http https://api.antwork.io/mcp` y luego `/mcp` para iniciar sesión.
+- **Cursor:** añade la URL como servidor MCP remoto en los ajustes de MCP de Cursor.
+
+Luego pide algo concreto:
+
+<TryPrompt prompt="Convierte esta foto de producto en un Pin para mi tablero de Recetas, con un título y una descripción al estilo de mis Pines que mejor funcionan, y prográmalo para el domingo por la mañana." />
+
+## Antes de dar a una IA permiso para publicar
+
+- **Mejor OAuth que claves pegadas.** Un permiso OAuth se puede revocar desde los ajustes de Pinterest. Un secreto de cliente o una clave de API en un archivo de configuración va a donde vaya ese archivo.
+- **Mantén un paso de revisión.** Un asistente con permiso para publicar y una web no fiable en su contexto puede acabar publicando por instrucciones ajenas. Elige un servidor que cree borradores y publique solo cuando lo pidas expresamente.
+- **Revisa qué cubre el permiso.** El permiso de escritura en tableros deja a un servidor borrar tableros, y en Pinterest borrar un tablero borra todos sus Pines.
+- **Usa imágenes sobre las que tengas derechos.** Un extractor facilita reunir Pines de otras personas; volver a publicarlos como tuyos es otra cosa.

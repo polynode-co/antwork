@@ -204,6 +204,7 @@ export function LandingFooter({
         { label: t('links.linkedinMcpServers'), href: '/compare/linkedin-mcp-servers' },
         { label: t('links.instagramMcpServers'), href: '/compare/instagram-mcp-servers' },
         { label: t('links.youtubeMcpServers'), href: '/compare/youtube-mcp-servers' },
+        { label: t('links.pinterestMcpServers'), href: '/compare/pinterest-mcp-servers' },
         { label: t('links.facebookMcpServers'), href: '/compare/facebook-mcp-servers' },
         { label: t('links.socialMediaMcpServers'), href: '/compare/social-media-mcp-servers' },
         { label: t('links.hootsuiteAlternatives'), href: '/compare/hootsuite-alternatives' },
