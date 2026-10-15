@@ -26,7 +26,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/services/email-service', () => ({ EmailService: { sendSignupHeldNotification: jest.fn(async () => undefined) } }))
 
-import { checkNewSignup, isDisposableEmail, isSignupHeldError, SignupHeldError, signupIp } from '@/lib/signup-gate'
+import { checkNewSignup, isDisposableEmail, isSignupHeldError, SignupHeldError } from '@/lib/signup-gate'
 import { captureServer } from '@/lib/server-analytics'
 import { EmailService } from '@/services/email-service'
 
@@ -47,14 +47,6 @@ describe('signals', () => {
     expect(isDisposableEmail('x@eu.yopmail.com')).toBe(true)
     expect(isDisposableEmail('x@gmail.com')).toBe(false)
     expect(isDisposableEmail(null)).toBe(false)
-  })
-
-  it('trusts the hop the load balancer appended, not what the client sent', () => {
-    const h = (v: string) => new Headers({ 'x-forwarded-for': v })
-    expect(signupIp(h('6.6.6.6, 203.0.113.9, 35.191.0.1'))).toBe('203.0.113.9')
-    expect(signupIp(h('203.0.113.9, 35.191.0.1'))).toBe('203.0.113.9')
-    expect(signupIp(h('203.0.113.9'))).toBe('203.0.113.9')
-    expect(signupIp(new Headers())).toBeNull()
   })
 })
 

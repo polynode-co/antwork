@@ -70,22 +70,6 @@ export function isDisposableEmail(email: string | null | undefined): boolean {
   return false
 }
 
-/**
- * The client IP as Google's load balancer saw it.
- *
- * The LB appends "<client>, <lb>" to whatever `x-forwarded-for` the client
- * sent, so the first entry is the caller's to forge and the second-to-last is
- * the one we can trust. With a single entry there is no LB hop to strip.
- */
-export function signupIp(headers: Headers): string | null {
-  const parts = (headers.get('x-forwarded-for') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  if (parts.length >= 2) return parts[parts.length - 2]
-  return parts[0] ?? null
-}
-
 function ipKey(ip: string): string {
   return createHash('sha256').update(`signup-ip:${ip}`).digest('hex').slice(0, 40)
 }

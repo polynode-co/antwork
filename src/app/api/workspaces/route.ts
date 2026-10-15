@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
-import { isSignupHeldError, signupIp } from '@/lib/signup-gate';
+import { isSignupHeldError } from '@/lib/signup-gate';
+import { callerIp } from '@/lib/rate-limit';
 
 /**
  * POST /api/workspaces
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
       website: typeof body.website === 'string' ? body.website : null,
       settings: typeof body.settings === 'object' ? body.settings : null,
       provision,
-      ip: signupIp(request.headers),
+      ip: callerIp(request.headers),
     });
 
     return NextResponse.json(result);

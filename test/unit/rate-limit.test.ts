@@ -66,10 +66,20 @@ describe('rateLimit', () => {
 })
 
 describe('callerIp', () => {
-  it('takes the client from the front of x-forwarded-for', () => {
-    // Behind the load balancer the list is client, then our own hops. Reading
-    // the last entry would rate-limit the proxy instead of the caller.
-    const h = new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1, 10.0.0.2' })
+  it('takes the rightmost address that is not one of our or Google\'s hops', () => {
+    const h = (v: string) => new Headers({ 'x-forwarded-for': v })
+    // Real prd shape: client, then our LB's forwarding-rule IP.
+    expect(callerIp(h('203.0.113.7, 35.244.176.104'))).toBe('203.0.113.7')
+    // Google proxy and private hops after it are skipped too.
+    expect(callerIp(h('203.0.113.7, 35.244.176.104, 35.191.10.4'))).toBe('203.0.113.7')
+    expect(callerIp(h('203.0.113.7, 10.0.0.1, 10.0.0.2'))).toBe('203.0.113.7')
+    // Domain-mapped dev: just the client.
+    expect(callerIp(h('203.0.113.7'))).toBe('203.0.113.7')
+  })
+
+  it('ignores whatever the caller put at the front of the header', () => {
+    // A forged first entry used to pick the rate-limit bucket.
+    const h = new Headers({ 'x-forwarded-for': '6.6.6.6, 203.0.113.7, 35.244.176.104' })
     expect(callerIp(h)).toBe('203.0.113.7')
   })
 
