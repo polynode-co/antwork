@@ -102,6 +102,8 @@ export const EVENTS = {
   AI_FIRST_PROMPT_COPIED: 'ai_first_prompt_copied',
   // The always-on manager's setup prompt, copied or opened in Claude (Home card).
   MANAGER_SETUP_COPIED: 'manager_setup_copied',
+  // A new account was held at its first workspace by the signup gate (`lib/signup-gate.ts`). `reason`: disposable_email | ip_velocity.
+  SIGNUP_HELD: 'signup_held',
   // A manager run finished and left drafts for review (manager-digest cron). Triggers the "drafts ready" email.
   MANAGER_DRAFTS_READY: 'manager_drafts_ready',
   // The user opened or copied the one-off "draft my week now" prompt (AIs that cannot schedule the manager).

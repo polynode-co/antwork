@@ -1,5 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
+import { checkNewSignup, SignupHeldError } from '@/lib/signup-gate';
 
 /**
  * Workspace creation. One implementation, three callers.
@@ -33,6 +34,8 @@ export interface CreateWorkspaceInput {
    * as ambiguous.
    */
   provision?: boolean;
+  /** The caller's IP for the signup gate's velocity check; null on the agent's path, which has none. */
+  ip?: string | null;
 }
 
 export interface CreateWorkspaceResult {
@@ -61,6 +64,11 @@ function normalizeWebsite(raw: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Throws `SignupHeldError` when the signup gate holds a brand-new account (see
+ * `lib/signup-gate.ts`). Runs after the adopt check, so an account that
+ * already owns a workspace is never re-checked on the provision path.
+ */
 export async function createWorkspaceForUser(
   input: CreateWorkspaceInput
 ): Promise<CreateWorkspaceResult> {
@@ -82,6 +90,9 @@ export async function createWorkspaceForUser(
       return { workspaceId: doc.id, name: doc.get('name') ?? name, adopted: true };
     }
   }
+
+  const gate = await checkNewSignup(userId, input.ip ?? null);
+  if (gate.held) throw new SignupHeldError(gate.reason);
 
   const now = Timestamp.now();
   const workspaceRef = await adminDb.collection('workspaces').add({

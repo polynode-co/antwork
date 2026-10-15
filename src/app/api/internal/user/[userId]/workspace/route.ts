@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
+import { isSignupHeldError } from '@/lib/signup-gate';
 
 /**
  * POST /api/internal/user/[userId]/workspace
@@ -26,12 +27,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  let provision = false;
   try {
     // error-reporting: log-only — an unparseable body means no name and no
     // provision flag, which the check below answers with the same 400.
     const body = await request.json().catch(() => ({}));
     const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : null;
-    const provision = body.provision === true;
+    provision = body.provision === true;
     if (!name && !provision) {
       return NextResponse.json({ error: 'A workspace name is required' }, { status: 400 });
     }
@@ -45,6 +47,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
 
     return NextResponse.json(result);
   } catch (error) {
+    // Held by the signup gate. The provision call sits on the OAuth token
+    // exchange, which must succeed and must not file an `$exception` for an
+    // expected outcome, so it gets a 200 with no workspace; the agent logs it
+    // as provisioned-nothing. A named create (the `create_workspace` tool) is
+    // a real refusal.
+    if (isSignupHeldError(error)) {
+      return provision
+        ? NextResponse.json({ held: true, workspaceId: null, adopted: false })
+        : NextResponse.json({ error: 'Account is being reviewed', code: 'SIGNUP_HELD' }, { status: 403 });
+    }
     return serverErrorResponse(error, 'api.internal.workspace_create', {
       distinctId: params.userId,
       body: { error: 'Failed to create workspace' },

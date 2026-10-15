@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
+import { isSignupHeldError, signupIp } from '@/lib/signup-gate';
 
 /**
  * POST /api/workspaces
@@ -39,10 +40,16 @@ export async function POST(request: NextRequest) {
       website: typeof body.website === 'string' ? body.website : null,
       settings: typeof body.settings === 'object' ? body.settings : null,
       provision,
+      ip: signupIp(request.headers),
     });
 
     return NextResponse.json(result);
   } catch (error) {
+    // The signup gate held a new account: an expected outcome, already
+    // recorded as `signup_held`. The onboarding page shows a review notice.
+    if (isSignupHeldError(error)) {
+      return NextResponse.json({ error: 'Your account is being reviewed', code: 'SIGNUP_HELD' }, { status: 403 });
+    }
     return serverErrorResponse(error, 'api.workspaces.create', {
       distinctId: userId,
       body: { error: 'Failed to create workspace' },

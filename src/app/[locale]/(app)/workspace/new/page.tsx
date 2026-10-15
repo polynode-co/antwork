@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { reportHandledError } from '@/lib/error-reporting'
 import { useAuth } from '@/components/auth/auth-context'
@@ -17,7 +17,10 @@ import { SETUP_PARAM, firstAccountPath, parseSetupClient } from '@/lib/connectio
  * Reached two ways: `/home` sends a brand-new account here to get its first
  * workspace, and the sidebar switcher's "Create workspace" sends everyone else.
  *
- * There is no refusal state, because no plan caps how many workspaces an
+ * The one refusal is the signup gate (`lib/signup-gate.ts`): a brand-new
+ * account it holds gets a review notice instead of a workspace.
+ *
+ * There is no plan-limit refusal state, because no plan caps how many workspaces an
  * account may hold. There used to be one, and it was reachable by exactly the
  * people it should never have applied to: the browser's workspace list lags the
  * server, so a brand-new account whose workspace already existed server-side
@@ -43,6 +46,7 @@ export default function NewWorkspacePage() {
   const { user, loading: authLoading } = useAuth()
   const { workspaces, loading: workspaceLoading } = useWorkspace()
   const { subscription, loading: subscriptionLoading } = useSubscription()
+  const [held, setHeld] = useState(false)
   const creatingRef = useRef(false)
   const navigatedRef = useRef(false)
   // Resolved during render, not inside the effect: a string compares by value,
@@ -89,6 +93,11 @@ export default function NewWorkspacePage() {
           // error-reporting: log-only — the throw below carries the failure;
           // this only decides whether we can name a reason in it.
           const failure = await createRes.json().catch(() => ({}))
+          // Held for review by the signup gate: expected, recorded server-side.
+          if (failure.code === 'SIGNUP_HELD') {
+            setHeld(true)
+            return
+          }
           throw new Error(failure.error || 'Failed to create workspace')
         }
         const { workspaceId } = await createRes.json()
@@ -148,6 +157,17 @@ export default function NewWorkspacePage() {
     subscription,
     errorMessage,
   ])
+
+  if (held) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-paper px-4">
+        <div className="flex max-w-[440px] flex-col gap-2 text-center">
+          <h1 className="font-sans text-[20px] font-semibold text-ink">{t('held.title')}</h1>
+          <p className="font-sans text-[14px] leading-[21px] text-ink-soft">{t('held.body')}</p>
+        </div>
+      </div>
+    )
+  }
 
   return <BrandedLoading message={t('loading')} />
 }

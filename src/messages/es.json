@@ -5321,7 +5321,11 @@
   "onboarding": {
     "workspaceSetup": {
       "loading": "Preparando tu espacio de trabajo",
-      "error": "No hemos podido preparar tu espacio de trabajo. Inténtalo de nuevo."
+      "error": "No hemos podido preparar tu espacio de trabajo. Inténtalo de nuevo.",
+      "held": {
+        "title": "Estamos revisando tu cuenta",
+        "body": "Algunos registros pasan una revisión manual rápida antes de poder publicar. Suele tardar menos de un día, así que vuelve entonces o escribe a iker.gonzalez@antwork.io."
+      }
     },
     "questionnaire": {
       "pickAll": "Elige todas las que apliquen",

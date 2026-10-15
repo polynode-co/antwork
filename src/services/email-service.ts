@@ -128,6 +128,46 @@ export class EmailService {
   }
 
   /**
+   * Tell the admin the signup gate held a new account (`lib/signup-gate.ts`).
+   * Sent in every environment: unlike the signup heads-up, it asks for an
+   * action, and a held account waits until someone takes it. Plain text, as
+   * the name and email are the stranger's own.
+   */
+  static async sendSignupHeldNotification(data: {
+    userId: string
+    email: string | null
+    displayName: string | null
+    reason: string
+  }): Promise<void> {
+    const env = process.env.NEXT_PUBLIC_ENV || 'dev'
+    try {
+      await this.getResendClient().emails.send({
+        from: this.fromEmail,
+        replyTo: this.replyToEmail,
+        to: this.adminEmail,
+        subject: `⏸️ Signup held${env === 'prd' ? '' : ` (${env})`} - ${data.email ?? data.userId}`,
+        text: [
+          'The signup gate held a new account at its first workspace.',
+          '',
+          `Reason: ${data.reason}`,
+          `Email: ${data.email ?? 'none'}`,
+          `Name: ${data.displayName ?? 'not provided'}`,
+          `User ID: ${data.userId}`,
+          `Environment: ${env}`,
+          '',
+          'It has no workspace, so it cannot connect accounts or post.',
+          `To release it, set status to "passed" on Firestore signup_checks/${data.userId}; their next visit creates the workspace.`,
+          'To block it, disable the user in Firebase Auth.',
+        ].join('\n'),
+      })
+    } catch (error) {
+      // error-reporting: log-only — the hold itself is recorded (signup_checks
+      // doc + signup_held event); this is the heads-up about it.
+      console.error('Failed to send signup-held notification:', error)
+    }
+  }
+
+  /**
    * Deliver a contact-form message to the admin inbox.
    *
    * Sent in every environment, unlike `sendNewUserNotification`. That one is a

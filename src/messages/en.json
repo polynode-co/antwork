@@ -5321,7 +5321,11 @@
   "onboarding": {
     "workspaceSetup": {
       "loading": "Setting up your workspace",
-      "error": "Could not set up your workspace. Please try again."
+      "error": "Could not set up your workspace. Please try again.",
+      "held": {
+        "title": "We're reviewing your account",
+        "body": "Some sign-ups get a quick manual check before they can post. It usually takes less than a day, so come back then, or write to iker.gonzalez@antwork.io."
+      }
     },
     "questionnaire": {
       "pickAll": "Pick all that apply",
