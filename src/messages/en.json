@@ -8517,20 +8517,6 @@
     "addAccount": "Add account",
     "newPost": "New post",
     "docs": "Docs & prompts",
-    "setup": {
-      "label": "Get started",
-      "progress": "{done} of {total}",
-      "steps": {
-        "ai": "Connect your AI",
-        "account": "Connect an account",
-        "draft": "Draft your first post"
-      },
-      "cta": {
-        "ai": "Connect your AI",
-        "account": "Connect an account",
-        "draft": "Draft a post"
-      }
-    },
     "accounts": {
       "label": "Accounts",
       "add": "Connect an account",

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { ArrowRight, BookOpen, Bot, Calendar, ChartColumn, Check, ChevronsUpDown, FileText, House, Image as ImageIcon, LifeBuoy, Plus, Settings, TriangleAlert } from 'lucide-react'
+import { BookOpen, Bot, Calendar, ChartColumn, Check, ChevronsUpDown, FileText, House, Image as ImageIcon, LifeBuoy, Plus, Settings, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -23,8 +23,6 @@ import { useConnectedClientsPolling, type ConnectedClient } from "@/components/o
 import { useOwnerAccountCount } from "@/hooks/use-owner-account-count"
 import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
 import { normalizeAccountAllowance } from "@/lib/billing/account-allowance"
-import { activationProgress, type ActivationStep } from "@/lib/activation-checklist"
-import { activation } from "@/lib/analytics"
 import { resolveMcpClient } from "@/lib/mcp-install"
 import { PLATFORM_BRAND, PLATFORM_ORDER, type SocialPlatform } from "@/components/socials/platform-brand"
 import { ACCOUNT_PRICE_USD } from "@/components/pricing/plan-data"
@@ -449,106 +447,6 @@ function NewPostButton({ href, muted }: { href: string; muted: boolean }) {
   )
 }
 
-/** The first three activation steps: the ones that stand between a signup and a first draft. */
-const SETUP_STEPS = ["ai", "account", "draft"] as const satisfies readonly ActivationStep[]
-
-const SETUP_HREF: Record<(typeof SETUP_STEPS)[number], string> = {
-  ai: "connections",
-  account: "connections?addAccount=1",
-  draft: "compose",
-}
-
-/**
- * Setup, on every page, until there is a first draft.
- *
- * A new account can stall before its first draft at three
- * different places (no AI, no account, connected but never asked for a post),
- * and Home's strip only reaches the ones who go back to Home. Same derived
- * steps as that strip (`activationProgress`), so the two can never disagree;
- * it stops at the draft because past that the strip's later steps take over.
- *
- * Shown on every workspace page, Home included: it is the rail's constant
- * reminder, and hiding it on one route made it look like setup had finished.
- */
-function SetupCard({
-  workspaceId,
-  aiSettled,
-  aiKnown,
-  accountCount,
-}: {
-  workspaceId: string
-  aiSettled: boolean
-  /** False until the first client poll lands; the card waits rather than guess. */
-  aiKnown: boolean
-  accountCount: number
-}) {
-  const t = useTranslations("sidebar.setup")
-  const { scheduledPosts, loading, postsLoading } = useWorkspace()
-
-  if (!aiKnown || loading || postsLoading) return null
-
-  const progress = activationProgress({ aiSettled, accountCount, posts: scheduledPosts })
-  const doneCount = SETUP_STEPS.filter((s) => progress.done[s]).length
-  if (doneCount === SETUP_STEPS.length) return null
-  const next = SETUP_STEPS.find((s) => !progress.done[s])!
-
-  return (
-    <div className="mt-3 w-full flex flex-col gap-2.5 p-[13px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[9px] font-semibold tracking-[0.13em] uppercase text-[#8C857D]">
-          {t("label")}
-        </span>
-        <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-          {t("progress", { done: doneCount, total: SETUP_STEPS.length })}
-        </span>
-      </div>
-      <div className="flex items-center gap-1" aria-hidden>
-        {SETUP_STEPS.map((s) => (
-          <span key={s} className={cn("flex-1 h-[5px] rounded-[3px]", progress.done[s] ? "bg-flame" : "bg-rule")} />
-        ))}
-      </div>
-      <ol className="flex flex-col gap-[7px]">
-        {SETUP_STEPS.map((s) => {
-          const done = progress.done[s]
-          const current = s === next
-          return (
-            <li key={s} className="flex items-center gap-[9px]">
-              {done ? (
-                <span className="flex items-center justify-center w-4 h-4 rounded-full bg-ok shrink-0">
-                  <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
-                </span>
-              ) : (
-                <span
-                  className={cn(
-                    "w-4 h-4 rounded-full border-[1.5px] shrink-0",
-                    current ? "bg-flame-tint border-flame" : "bg-paper border-rule-strong",
-                  )}
-                />
-              )}
-              <span
-                className={cn(
-                  "font-sans text-[12px]",
-                  done ? "text-[#8C857D] line-through" : current ? "font-semibold text-ink" : "text-ink-soft",
-                )}
-              >
-                {t(`steps.${s}`)}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-      <Link
-        href={`/workspace/${workspaceId}/${SETUP_HREF[next]}` as never}
-        onClick={() => activation.activationChecklistOpened(next, doneCount, "sidebar")}
-        className="w-full inline-flex items-center justify-center gap-[7px] px-2.5 py-2.5 bg-flame border-[1.5px] border-ink rounded-[3px] hover:brightness-105 transition"
-      >
-        <span className="font-sans text-[12px] font-semibold text-white">{t(`cta.${next}`)}</span>
-        <ArrowRight className="w-3 h-3 text-white" strokeWidth={2.5} />
-      </Link>
-    </div>
-  )
-}
-
 type Health = "ok" | "warn" | "broken"
 
 function healthOf(a: SocialAccount): Health {
@@ -845,12 +743,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           accountCount={socialAccounts.length}
           aiCount={aiCount}
           accountCounts={workspaceAccountCounts}
-        />
-        <SetupCard
-          workspaceId={wsId}
-          aiSettled={aiOptedOut || (connectedClients?.length ?? 0) > 0}
-          aiKnown={aiOptedOut || connectedClients !== null}
-          accountCount={socialAccounts.length}
         />
         <div className="pt-3.5">
           <NewPostButton href={`/workspace/${wsId}/compose`} muted={socialAccounts.length === 0} />

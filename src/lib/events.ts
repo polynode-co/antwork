@@ -106,12 +106,6 @@ export const EVENTS = {
   MANAGER_DRAFTS_READY: 'manager_drafts_ready',
   // The user opened or copied the one-off "draft my week now" prompt (AIs that cannot schedule the manager).
   MANAGER_RUN_OPENED: 'manager_run_opened',
-  // The activation checklist on Connections. `opened` carries the step whose
-  // link was followed, `dismissed` how many of the five were done when the
-  // user hid it, so a checklist people close at 1 of 5 reads differently from
-  // one closed at 4 of 5.
-  ACTIVATION_CHECKLIST_OPENED: 'activation_checklist_opened',
-  ACTIVATION_CHECKLIST_DISMISSED: 'activation_checklist_dismissed',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //

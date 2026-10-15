@@ -8517,20 +8517,6 @@
     "addAccount": "Añadir cuenta",
     "newPost": "Nueva publicación",
     "docs": "Documentación y prompts",
-    "setup": {
-      "label": "Primeros pasos",
-      "progress": "{done} de {total}",
-      "steps": {
-        "ai": "Conecta tu IA",
-        "account": "Conecta una cuenta",
-        "draft": "Escribe tu primera publicación"
-      },
-      "cta": {
-        "ai": "Conecta tu IA",
-        "account": "Conecta una cuenta",
-        "draft": "Escribir una publicación"
-      }
-    },
     "accounts": {
       "label": "Cuentas",
       "add": "Conectar una cuenta",

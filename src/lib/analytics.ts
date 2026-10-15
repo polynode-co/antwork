@@ -263,22 +263,6 @@ export const activation = {
     })
   },
 
-  // `placement` separates Home's strip from the sidebar's setup card, which
-  // offers the same next step on every page. Not `surface`: that is the
-  // registered web/mcp super property, and an event-level value would replace it.
-  // Absent on events before 2026-10-12, which were all the strip.
-  activationChecklistOpened: (
-    step: string,
-    stepsDone: number,
-    placement: 'home_strip' | 'sidebar' = 'home_strip',
-  ) => {
-    trackEvent(EVENTS.ACTIVATION_CHECKLIST_OPENED, { step, steps_done: stepsDone, placement })
-  },
-
-  activationChecklistDismissed: (stepsDone: number) => {
-    trackEvent(EVENTS.ACTIVATION_CHECKLIST_DISMISSED, { steps_done: stepsDone })
-  },
-
   // Deliberately no `postPublished`. Publishing is asynchronous — even "post
   // now" only queues a Cloud Task — so the browser can assert an intent to
   // publish but never a publish. `post_published` is emitted by the worker in
