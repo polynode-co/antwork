@@ -4151,6 +4151,8 @@
       "vsUsualNote": "frente a la mediana de tus últimas {count} publicaciones en {platform}",
       "staleValue": "Última lectura {date}. La lectura más reciente falló, así que puede estar desactualizado.",
       "notMeasured": "Aún sin medir",
+      "notAvailableYet": "Aún no disponible",
+      "awaitingPermission": "{platform} solo comparte este dato con las apps a las que deja leer estadísticas, así que aún no está disponible aquí.",
       "firstDays": "{basis} · primeros 7 días",
       "dayShort": "D{n}",
       "dayOneShare": "El {pct}% llegó el primer día.",

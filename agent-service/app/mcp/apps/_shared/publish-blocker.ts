@@ -4,7 +4,7 @@ import { textLimitFor } from "./platform-text-limits";
 // Only a URL that is recognisably NOT a video can fail the video rule here. A
 // URL with no usable extension is left to the server, which looks its type up
 // in the media library — guessing would disable the button on a real video.
-function isKnownNonVideo(url: string): boolean {
+export function isKnownNonVideo(url: string): boolean {
   return /\.(jpe?g|png|gif|webp|avif|heic|pdf)(\?|$)/i.test(url);
 }
 

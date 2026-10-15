@@ -79,3 +79,21 @@ export function resolveRedirect(
 
   return { redirectTo: target, remember: target };
 }
+
+/**
+ * The guard's /login redirect, carrying the page the visitor asked for.
+ *
+ * It used to push a bare `/login`, so every deep link opened signed out lost
+ * its destination: the consent page's first-account tab (`/es/home?setup=…`)
+ * landed on Connections instead of the step (2026-10-13), and the lifecycle
+ * emails' `/home?to=posts` links landed on the default page. `currentPath` is
+ * the browser's own path + query, locale prefix included, so `/login` and
+ * `/auth/finish` can send the user back in the language they were reading
+ * (see `splitLocalePrefix`).
+ */
+export function withReturnUrl(target: string, currentPath: string | null | undefined): string {
+  if (target !== '/login' || !currentPath || !currentPath.startsWith('/')) return target;
+  // Never point /login back at itself.
+  if (/^\/(?:[a-z]{2}\/)?login(?:[/?#]|$)/.test(currentPath)) return target;
+  return `${target}?returnUrl=${encodeURIComponent(currentPath)}`;
+}

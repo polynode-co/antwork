@@ -221,8 +221,15 @@ def get_workspace_posts(
     )
 
 
-def get_post_by_id(post_id: str) -> dict[str, Any] | None:
-    """Retrieve a single post by ID."""
+def get_post_by_id(post_id: str, inline_previews: bool = True) -> dict[str, Any] | None:
+    """Retrieve a single post by ID.
+
+    `inline_previews=False` skips `mediaPreviews`, the base64 thumbnails only
+    an MCP-app iframe reads. Building them fetches every attachment (and runs
+    ffmpeg for a video), and they are the bulk of the payload: two images made
+    an `update_post` result 184K characters. Pass False for a read that only
+    checks the post, and `host_supports_ui()` for one returned to the host.
+    """
     from app.storage.firebase_storage import ensure_firebase_token
 
     doc = get_db().collection("posts").document(post_id).get()
@@ -256,7 +263,7 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
         # (None entries for non-images / oversized / fetch failures). Fanned
         # out in parallel — carousels of 4–10 images would otherwise add
         # multi-second latency to get_post.
-        "mediaPreviews": _parallel_inline(content.get("mediaUrls") or []),
+        "mediaPreviews": _parallel_inline(content.get("mediaUrls") or []) if inline_previews else [],
         "metrics": metrics,
         "platformMetrics": per_platform_metrics,
         "metricsUpdatedAt": _timestamp_to_iso(data.get("metricsUpdatedAt")),
@@ -896,6 +903,8 @@ def get_post_metrics_history(
         deltas: dict[str, dict[str, int | None]] = {}
         span: dict[str, int] = {}
         unreadable: dict[str, list[str]] = {}
+        shown: dict[str, Any] = {}
+        withheld_by_platform: dict[str, list[str]] = {}
         for platform_name, today_metrics in platforms.items():
             meta = row["meta"].get(platform_name) or {}
             prev = prev_by_platform.get(platform_name)
@@ -904,14 +913,27 @@ def get_post_metrics_history(
                 gap = _days_between(prev[0], row["date"])
                 if gap and gap > 1:
                     span[platform_name] = gap
-            if meta.get("degraded"):
-                unreadable[platform_name] = meta["degraded"]
+            withheld = never_measured_fields(
+                platform_name,
+                {"metrics": today_metrics or {}, "degradedFields": meta.get("degraded") or []},
+            )
+            carried = [f for f in (meta.get("degraded") or []) if f not in withheld]
+            if carried:
+                unreadable[platform_name] = carried
+            # A copy for display: the raw row stays the baseline for tomorrow's
+            # diff, while the withheld placeholder is shown as null, not 0.
+            shown[platform_name] = dict(today_metrics or {})
+            if withheld:
+                withheld_by_platform[platform_name] = withheld
+                for f in withheld:
+                    shown[platform_name][f] = None
+                    deltas[platform_name][f] = None
             prev_by_platform[platform_name] = (row["date"], today_metrics or {})
         if cutoff is not None and row["date"] < cutoff:
             continue
         out_row: dict[str, Any] = {
             "date": row["date"],
-            "cumulative": platforms,
+            "cumulative": shown,
             "deltas": deltas,
             "recordedAt": row["recordedAt"],
         }
@@ -921,6 +943,9 @@ def get_post_metrics_history(
             # Carried forward from an earlier read; their delta is 0 by
             # construction, not because nothing happened.
             out_row["unreadableFields"] = unreadable
+        if withheld_by_platform:
+            # Never released by the platform (see `never_measured_fields`).
+            out_row["awaitingPermissionFields"] = withheld_by_platform
         rows.append(out_row)
 
     return rows
@@ -1255,6 +1280,32 @@ _CORE_METRIC_FIELDS = ("likes", "comments", "shares", "impressions")
 _OPTIONAL_METRIC_FIELDS = ("saves", "clicks", "reach", "bookmarks")
 
 
+# Instagram and Threads withhold views, reach, saves and shares from a token
+# without the insights permission. The refresh then stores a placeholder 0 and lists the field in `degradedFields`,
+# the same record a failed read leaves. The difference is the value: a failed
+# read carries the last real number forward, a withheld field carries 0. Kept in
+# step with `src/lib/metrics/unmeasured.ts` and `UNMEASURED_RETRY_PLATFORMS` in
+# `src/lib/metrics/refresh-cadence.ts`, which the web app reads for the same
+# judgement.
+UNMEASURED_RETRY_PLATFORMS = ("instagram", "threads")
+AWAITING_PLATFORM_PERMISSION = "awaiting_platform_permission"
+
+
+def never_measured_fields(platform: str | None, pm: dict[str, Any] | None) -> list[str]:
+    """Fields the platform has never released for this post, in stored order."""
+    if not platform or platform not in UNMEASURED_RETRY_PLATFORMS or not isinstance(pm, dict):
+        return []
+    metrics = pm.get("metrics") if isinstance(pm.get("metrics"), dict) else {}
+    out: list[str] = []
+    for field in pm.get("degradedFields") or []:
+        if not isinstance(field, str):
+            continue
+        value = metrics.get(field)
+        if value is None or (isinstance(value, (int, float)) and not isinstance(value, bool) and value == 0):
+            out.append(field)
+    return out
+
+
 def summarize_platform_metrics(
     platform_metrics: dict[str, Any] | None, bound_platform: str | None
 ) -> tuple[dict[str, Any] | None, dict[str, dict[str, Any]]]:
@@ -1276,10 +1327,16 @@ def summarize_platform_metrics(
       older reading. It is passed through as `unreadableFields` so the model
       can say so instead of quoting it as current — the web app's metric
       cells already mark these "unreadable".
+    - **A withheld field read as 0 views.** Instagram and Threads release
+      views, reach, saves and shares only once Meta grants the insights
+      permission; until then the stored 0 is a placeholder. Those fields are
+      `None`, out of every total, and named in `unavailableFields` with the
+      reason `awaiting_platform_permission`.
     """
     per_platform: dict[str, dict[str, Any]] = {}
     totals: dict[str, Any] = {}
     unreadable: set[str] = set()
+    unavailable: dict[str, str] = {}
 
     for platform_name, pm in (platform_metrics or {}).items():
         if bound_platform and platform_name != bound_platform:
@@ -1290,20 +1347,32 @@ def summarize_platform_metrics(
         if not m or not isinstance(m, dict):
             continue
 
+        withheld = set(never_measured_fields(platform_name, pm))
+
         flat: dict[str, Any] = {}
         for field in _CORE_METRIC_FIELDS + _OPTIONAL_METRIC_FIELDS:
             value = m.get(field)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
+                value = None
+            # The stored 0 is the refresh's placeholder, not a reading: null,
+            # and left out of the total, so it never reads as "0 views".
+            if field in withheld:
                 value = None
             if field in _CORE_METRIC_FIELDS or value is not None:
                 flat[field] = value
             if field in _CORE_METRIC_FIELDS and value is not None:
                 totals[field] = (totals.get(field) or 0) + value
 
-        degraded = [f for f in (pm.get("degradedFields") or []) if isinstance(f, str)]
+        degraded = [
+            f for f in (pm.get("degradedFields") or []) if isinstance(f, str) and f not in withheld
+        ]
         if degraded:
             flat["unreadableFields"] = degraded
             unreadable.update(degraded)
+        if withheld:
+            reasons = {f: AWAITING_PLATFORM_PERMISSION for f in sorted(withheld)}
+            flat["unavailableFields"] = reasons
+            unavailable.update(reasons)
         fetched_at = pm.get("fetchedAt")
         if fetched_at is not None:
             flat["fetchedAt"] = _timestamp_to_iso(fetched_at)
@@ -1315,4 +1384,6 @@ def summarize_platform_metrics(
     summary: dict[str, Any] = {f: totals.get(f) for f in _CORE_METRIC_FIELDS}
     if unreadable:
         summary["unreadableFields"] = sorted(unreadable)
+    if unavailable:
+        summary["unavailableFields"] = dict(sorted(unavailable.items()))
     return summary, per_platform

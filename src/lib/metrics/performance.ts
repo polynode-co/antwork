@@ -326,7 +326,7 @@ export function summarise(rows: PerformanceRow[]): PlatformSummary[] {
     // the platform's API rather than a measurement we are still missing.
     const skipped = platformRows
       .flatMap((r) => Object.values(r.metrics))
-      .filter((c) => c.state === 'unreadable' || c.state === 'never_fetched').length;
+      .filter((c) => c.state === 'unreadable' || c.state === 'never_fetched' || c.state === 'awaiting_permission').length;
 
     const engagement = sumCells(
       platformRows.flatMap((r) => ENGAGEMENT_FIELDS.map((f) => r.metrics[f])),

@@ -30,6 +30,7 @@ import { translatePlatformError } from '@/lib/error-translations'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
+import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
 import { capabilityVariantFor } from '@/lib/metrics/capabilities'
 import type { ReachDay } from '@/lib/metrics/post-reach-series'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
@@ -357,7 +358,7 @@ export function PostPreviewModal({
   const syncedStamp = stamp(post.metricsUpdatedAt)
 
   // What the reader can expect next, from the cron's own age ladder.
-  const cadence = refreshCadence(toDate(post.publishedAt))
+  const cadence = refreshCadence(toDate(post.publishedAt), new Date(), { unmeasured: hasUnmeasuredField(post) })
 
   // The dialog's accessible name is the post's first line, the hook the user wrote.
   const title = contentText.split('\n').map(l => l.trim()).find(Boolean) || tDetails('untitled')

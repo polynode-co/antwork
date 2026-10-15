@@ -67,12 +67,20 @@ export type RefreshCadence = 'sixHourly' | 'daily' | 'everyThreeDays' | 'ended'
  */
 export function refreshCadence(
   publishedAt: Date | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /**
+   * Whether the post still holds a field its platform has never released
+   * (`hasUnmeasuredField`). Such a post keeps refreshing past the 30-day
+   * window, on the slowest tier, until UNMEASURED_MAX_AGE_DAYS.
+   */
+  opts: { unmeasured?: boolean } = {}
 ): RefreshCadence | null {
   if (!publishedAt) return null
 
   const ageDays = (now.getTime() - publishedAt.getTime()) / 86_400_000
-  if (ageDays >= METRICS_MAX_AGE_DAYS) return 'ended'
+  if (ageDays >= METRICS_MAX_AGE_DAYS) {
+    return opts.unmeasured && ageDays < UNMEASURED_MAX_AGE_DAYS ? 'everyThreeDays' : 'ended'
+  }
 
   const tier = REFRESH_TIERS.find((t) => ageDays < t.maxAgeDays) ?? REFRESH_TIERS[REFRESH_TIERS.length - 1]
   if (tier.minIntervalMs === 0) return 'sixHourly'

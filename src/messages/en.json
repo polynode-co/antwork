@@ -4151,6 +4151,8 @@
       "vsUsualNote": "vs. the median of your last {count} {platform} posts",
       "staleValue": "Last read {date}. The latest read failed, so this may be out of date.",
       "notMeasured": "Not measured yet",
+      "notAvailableYet": "Not available yet",
+      "awaitingPermission": "{platform} shares this only with apps it allows to read insights, so it isn't available here yet.",
       "firstDays": "{basis} · first 7 days",
       "dayShort": "D{n}",
       "dayOneShare": "{pct}% of it came on the first day.",

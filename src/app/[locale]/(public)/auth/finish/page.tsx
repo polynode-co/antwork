@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label';
 import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { classifyAuthFailure, extractAuthErrorCode, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
-import { safeReturnPath } from '@/lib/safe-return-url';
+import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
+import { locales } from '@/i18n/config';
 
 type Phase = 'completing' | 'needEmail' | 'error' | 'resent';
 
@@ -61,7 +62,13 @@ function FinishContent() {
 
     if (returnUrl) {
       // Same-origin only: see safe-return-url.ts for the open redirect this closes.
-      router.push(appendWebsite(safeReturnPath(returnUrl, window.location.origin)));
+      // The continue URL has no locale prefix, so this page's locale need not
+      // be the reader's: a locale-prefixed return path carries its own.
+      const { href, locale } = splitLocalePrefix(
+        appendWebsite(safeReturnPath(returnUrl, window.location.origin)),
+        locales
+      );
+      router.push(href, locale ? { locale } : undefined);
       return;
     }
 

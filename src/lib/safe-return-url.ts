@@ -29,3 +29,24 @@ export function safeReturnPath(raw: string | null | undefined, origin: string, f
     return fallback
   }
 }
+
+/**
+ * Split a return path into a locale-free href and the locale its prefix named.
+ *
+ * `/login` and `/auth/finish` navigate with next-intl's router, which prefixes
+ * the *current* locale itself: `/es/home` pushed from `/es/login` became
+ * `/es/es/home`, and a locale-free `/home` pushed from `/auth/finish` (always
+ * English, the magic link's continue URL has no prefix) dropped a Spanish
+ * reader into English. Pushing `{ href, locale }` is right from either page.
+ * A path without a known prefix comes back unchanged with no locale, so the
+ * page's own locale applies, which is what a locale-free email link means.
+ */
+export function splitLocalePrefix(
+  path: string,
+  locales: readonly string[]
+): { href: string; locale?: string } {
+  const match = /^\/([^/?#]+)(?=[/?#]|$)(.*)$/.exec(path);
+  if (!match || !locales.includes(match[1])) return { href: path };
+  const rest = match[2];
+  return { href: rest.startsWith('/') ? rest : `/${rest}`, locale: match[1] };
+}

@@ -100,8 +100,13 @@ export function PerformanceBand({
             </span>
           )}
         </div>
-        <span className="font-sans text-[11.5px] text-ink-muted">
-          {comparison ? t('vsUsualNote', { count: peers, platform: platformName }) : reachValue === null ? t('notMeasured') : null}
+        <span
+          className="font-sans text-[11.5px] text-ink-muted"
+          title={reach.state === 'awaiting_permission' ? t('awaitingPermission', { platform: platformName }) : undefined}
+        >
+          {comparison ? t('vsUsualNote', { count: peers, platform: platformName })
+            : reach.state === 'awaiting_permission' ? t('notAvailableYet')
+            : reachValue === null ? t('notMeasured') : null}
         </span>
       </div>
 
@@ -121,8 +126,12 @@ export function PerformanceBand({
               >
                 {cell.value !== null ? formatMetricNumber(cell.value) : '—'}
               </span>
-              <span className="font-sans text-[11px] text-ink-muted truncate">
-                {isSummable(cell) && reachValue ? t('ofViews', { pct: percent(cell.value, reachValue), basis: basisLabel.toLowerCase() }) : ' '}
+              <span
+                className="font-sans text-[11px] text-ink-muted truncate"
+                title={cell.state === 'awaiting_permission' ? t('awaitingPermission', { platform: platformName }) : undefined}
+              >
+                {cell.state === 'awaiting_permission' ? t('notAvailableYet')
+                  : isSummable(cell) && reachValue ? t('ofViews', { pct: percent(cell.value, reachValue), basis: basisLabel.toLowerCase() }) : ' '}
               </span>
             </div>
           )

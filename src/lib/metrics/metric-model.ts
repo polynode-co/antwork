@@ -82,7 +82,15 @@ export type MetricState =
    */
   | 'unreadable'
   /** No successful read yet — a new post, or one past the 30-day refresh horizon. */
-  | 'never_fetched';
+  | 'never_fetched'
+  /**
+   * The platform has not released this field to Antwork yet: Instagram and
+   * Threads views, reach, saves and shares on a token without the insights
+   * permission. Unlike `unreadable` there is no earlier real reading, so
+   * `value` is null rather than the placeholder 0 the guard stored. See
+   * `isNeverMeasured`.
+   */
+  | 'awaiting_permission';
 
 /** A measured number. */
 export function measured(
@@ -106,6 +114,11 @@ export function unsupported(reason: UnsupportedReason): MetricCell {
  */
 export function unreadable(carried: number | null, asOf?: string): MetricCell {
   return { value: carried, state: 'unreadable', asOf };
+}
+
+/** Withheld by the platform until it grants a permission. Never a 0. */
+export function awaitingPermission(opts: { basis?: ReachBasis; asOf?: string } = {}): MetricCell {
+  return { value: null, state: 'awaiting_permission', ...opts };
 }
 
 /** Never successfully read. */

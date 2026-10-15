@@ -11,7 +11,8 @@ import re
 import threading
 import time
 import uuid
-from urllib.parse import quote, unquote
+from dataclasses import dataclass
+from urllib.parse import quote, unquote, urlparse
 
 import httpx
 from cachetools import TTLCache
@@ -908,39 +909,79 @@ def sniff_media_type(data: bytes) -> str | None:
     return None
 
 
-def upload_from_url(
+_IMAGE_MAX_BYTES = 10 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class UrlUploadFailure:
+    """Why a URL could not become a stored media file.
+
+    `code` is stable and machine-readable; `status` is the remote's HTTP
+    status when that is the reason. Every one of these is the caller's link
+    (or the remote host), never a line of ours, so they are log lines only.
+    """
+
+    code: str
+    status: int | None = None
+    size: int | None = None
+    max_size: int | None = None
+
+
+def _url_host_only(url: str) -> str:
+    """The hostname of `url`, for logs. The path and query can be a signed
+    URL's credential, so they are never logged."""
+    try:
+        return (urlparse(url).hostname or "").lower() or "<no host>"
+    except ValueError:
+        # error-reporting: log-only — an unparseable URL has no host to log.
+        return "<unparseable>"
+
+
+def _looks_like_html(data: bytes) -> bool:
+    head = data[:512].lstrip().lower()
+    return head.startswith((b"<!doctype html", b"<html", b"<head", b"<body")) or b"<html" in head
+
+
+def fetch_and_upload_from_url(
     workspace_id: str,
     source_url: str,
     *,
     prefix: str = "logo",
-) -> str | None:
+) -> str | UrlUploadFailure:
     """Download a media file from *source_url* and upload it to Firebase Storage.
 
-    Supports images, PDFs, and videos. Returns the public download URL, or None on failure.
+    Supports images, PDFs, and videos. Returns the public download URL, or a
+    `UrlUploadFailure` naming why not, so a caller can tell the user (or the
+    model) what to do about it instead of a generic "failed".
     """
+    host = _url_host_only(source_url)
     try:
         with httpx.Client(timeout=60) as client:
             resp = safe_get(client, source_url, max_bytes=_UPLOAD_MAX_BYTES)
         if resp.status_code != 200:
             # error-reporting: log-only — a user-supplied URL that answers
             # non-200 is their link, not a line of our code.
-            logger.warning("upload_from_url: %s -> %d", source_url, resp.status_code)
-            return None
+            logger.warning("upload_from_url: %s -> %d", host, resp.status_code)
+            return UrlUploadFailure("remote_http_error", status=resp.status_code)
         data = resp.content
 
         # The bytes decide what this is, not the server's Content-Type.
         content_type = sniff_media_type(data)
         if content_type is None:
-            logger.warning("upload_from_url: %s is not a supported image, video or PDF", source_url)
-            return None
+            code = "not_a_file" if _looks_like_html(data) else "unsupported_type"
+            logger.warning("upload_from_url: %s is not a supported image, video or PDF (%s)", host, code)
+            return UrlUploadFailure(code)
 
         # Size limits: 100 MB for PDFs/videos (LinkedIn doc cap), 10 MB for images
         is_pdf = content_type == "application/pdf"
         is_video = content_type.startswith("video/")
-        max_size = _UPLOAD_MAX_BYTES if (is_pdf or is_video) else 10 * 1024 * 1024
-        if len(data) < 100 or len(data) > max_size:
-            logger.warning("Invalid file size from %s: %d bytes (max %d)", source_url, len(data), max_size)
-            return None
+        max_size = _UPLOAD_MAX_BYTES if (is_pdf or is_video) else _IMAGE_MAX_BYTES
+        if len(data) < 100:
+            logger.warning("upload_from_url: %s returned %d bytes", host, len(data))
+            return UrlUploadFailure("empty_file", size=len(data))
+        if len(data) > max_size:
+            logger.warning("upload_from_url: %s is %d bytes (max %d)", host, len(data), max_size)
+            return UrlUploadFailure("too_large", size=len(data), max_size=max_size)
 
         # From the sniffed type, never the URL: a `.svg` or `.html` path on a
         # PNG would otherwise name the stored object after the caller's claim.
@@ -958,25 +999,40 @@ def upload_from_url(
         base_url = f"https://firebasestorage.googleapis.com/v0/b/{bucket.name}/o/{encoded_path}?alt=media"
         download_url = f"{base_url}&token={token}" if token else base_url
 
-        logger.info("Uploaded %s to Storage: %s", source_url, download_url)
+        logger.info("Uploaded media from %s to Storage: %s", host, storage_path)
         return download_url
     except ResponseTooLarge:
         # error-reporting: log-only — the caller's file is over the cap.
-        logger.warning("upload_from_url: %s exceeds %d bytes", source_url, _UPLOAD_MAX_BYTES)
-        return None
+        logger.warning("upload_from_url: %s exceeds %d bytes", host, _UPLOAD_MAX_BYTES)
+        return UrlUploadFailure("too_large", max_size=_UPLOAD_MAX_BYTES)
     except BlockedUrl as exc:
         # error-reporting: log-only — a refused URL is the caller's input
         # (often a deliberate probe), and each one filing an `$exception`
         # would hand the repair loop a PR to write per attempt.
-        logger.warning("upload_from_url: refused %s: %s", source_url, exc)
-        return None
+        logger.warning("upload_from_url: refused %s: %s", host, exc)
+        return UrlUploadFailure("blocked_url")
+    except httpx.TimeoutException as exc:
+        # error-reporting: log-only — a slow third-party host.
+        logger.warning("upload_from_url: fetch timed out for %s: %s", host, type(exc).__name__)
+        return UrlUploadFailure("fetch_timeout")
     except httpx.HTTPError as exc:
         # error-reporting: log-only — fetch of an arbitrary third-party URL.
-        logger.warning("upload_from_url: fetch failed for %s: %s", source_url, exc)
-        return None
+        logger.warning("upload_from_url: fetch failed for %s: %s", host, type(exc).__name__)
+        return UrlUploadFailure("fetch_failed")
     except Exception:
-        logger.exception("Failed to upload file from %s", source_url)
-        return None
+        logger.exception("Failed to upload file from %s", host)
+        return UrlUploadFailure("storage_failed")
+
+
+def upload_from_url(
+    workspace_id: str,
+    source_url: str,
+    *,
+    prefix: str = "logo",
+) -> str | None:
+    """`fetch_and_upload_from_url` for callers that only need the URL or None."""
+    result = fetch_and_upload_from_url(workspace_id, source_url, prefix=prefix)
+    return result if isinstance(result, str) else None
 
 
 # ---------------------------------------------------------------------------

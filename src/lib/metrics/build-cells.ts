@@ -1,7 +1,9 @@
 import { CUMULATIVE_METRIC_FIELDS, type CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
 import type { PlatformMetrics } from '@/types/database';
 import { capabilityFor, reachBasisFor, type CapabilityVariant } from './capabilities';
+import { isNeverMeasured } from './unmeasured';
 import {
+  awaitingPermission,
   measured,
   neverFetched,
   unreadable,
@@ -71,6 +73,14 @@ export function buildMetricCells(
       field === 'impressions' || field === 'reach'
         ? rowBasis[field] ?? reachBasisFor(platform, variant)
         : undefined;
+
+    // Withheld by the platform, never measured: the 0 is the guard's
+    // placeholder, not a reading, so it must not reach the screen as one.
+    // Keeps its basis so the label still says "Views", not "Impressions".
+    if (isNeverMeasured(platform, field, stored)) {
+      cells[field] = awaitingPermission({ basis, asOf });
+      continue;
+    }
 
     // Carried forward by `applyMonotonicGuard` after a failed read. Still shown
     // — a stale number beats a blank as long as the staleness is visible — but

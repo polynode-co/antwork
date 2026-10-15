@@ -78,3 +78,12 @@ class TestSchemaAdmitsNulls:
         assert out["likes"] is None
         assert out["impressions"] is None
         assert 0 not in out.values()
+
+
+class TestAwaitingPermissionColumns:
+    def test_every_metric_table_names_withheld_fields(self):
+        """Instagram/Threads fields Meta has not released are null, with the reason in a column."""
+        from app.mcp.server import _ENGAGEMENT_HISTORY_FIELDS, _GET_PERFORMANCE_FIELDS, _POST_HISTORY_FIELDS
+
+        for fields in (_GET_PERFORMANCE_FIELDS, _ENGAGEMENT_HISTORY_FIELDS, _POST_HISTORY_FIELDS):
+            assert ("awaitingPermission", "STRING") in fields

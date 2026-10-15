@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 import { useSubscription } from '@/hooks/use-subscription';
 import { isExemptFromPaymentGuard } from '@/lib/auth-utils';
-import { resolveRedirect } from '@/lib/auth-redirect';
+import { resolveRedirect, withReturnUrl } from '@/lib/auth-redirect';
 import { requiresEmailVerification } from '@/lib/email-verification';
 import { useTranslations } from 'next-intl';
 
@@ -193,8 +193,13 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
     if (!redirectTo) return;
 
-    debugLog(`🔒 AuthGuard: ${authState.status}, redirecting to ${redirectTo}`);
-    router.push(redirectTo);
+    // /login gets the page the visitor asked for, so signing in lands there
+    // rather than on the default page (see `withReturnUrl`). Appended here,
+    // after the decision, so the once-per-decision memo still compares the
+    // bare target.
+    const href = withReturnUrl(redirectTo, `${window.location.pathname}${window.location.search}`);
+    debugLog(`🔒 AuthGuard: ${authState.status}, redirecting to ${href}`);
+    router.push(href);
   }, [authState.status, router]);
 
   // Render based on auth state

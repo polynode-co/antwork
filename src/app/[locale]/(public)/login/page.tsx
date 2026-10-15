@@ -18,7 +18,8 @@ import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
 import { requiresEmailVerification } from '@/lib/email-verification';
 import { ALLOWLIST_REJECTED_CODE, classifyAuthFailure, extractAuthErrorCode, suggestsEmailFallback } from '@/lib/auth-error';
-import { safeReturnPath } from '@/lib/safe-return-url';
+import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
+import { locales } from '@/i18n/config';
 
 // Convert Firebase OAuth error codes to user-friendly messages.
 function getAuthErrorMessage(errorCode: string, t: ReturnType<typeof useTranslations<'login.errors'>>): string {
@@ -497,7 +498,13 @@ function AuthPageContent() {
       // Same-origin only: see safe-return-url.ts for the open redirect this closes.
       const path = safeReturnPath(returnUrl, window.location.origin);
       const separator = path.includes('?') ? '&' : '?';
-      router.push(websiteParam ? `${path}${separator}website=${encodeURIComponent(websiteParam)}` : path);
+      // A locale-prefixed path (the app guard sends one) goes back in its own
+      // locale rather than being prefixed a second time by the router.
+      const { href, locale } = splitLocalePrefix(
+        websiteParam ? `${path}${separator}website=${encodeURIComponent(websiteParam)}` : path,
+        locales
+      );
+      router.push(href, locale ? { locale } : undefined);
     } else if (websiteParam) {
       router.push(`/home?website=${encodeURIComponent(websiteParam)}`);
     } else {

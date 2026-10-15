@@ -32,7 +32,7 @@ def stored(monkeypatch):
         writes.append(kwargs)
         return True
 
-    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: post)
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid, *_: post)
     monkeypatch.setattr(server, "update_post", _update_post)
     monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
     monkeypatch.setattr(server, "get_user_id", lambda: "u1")

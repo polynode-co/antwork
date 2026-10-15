@@ -4,7 +4,11 @@ import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/l
 import type { ReachBasis } from '@/lib/metrics/metric-model';
 import type { SocialAccount, ScheduledPost, PlatformSuccess, PostMetrics } from '@/types/database';
 import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/metrics';
-import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, UNMEASURED_RETRY_PLATFORMS } from '@/lib/metrics/refresh-cadence';
+import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS } from '@/lib/metrics/refresh-cadence';
+import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
+
+// Re-exported: the refresh's own tests read it from here.
+export { hasUnmeasuredField };
 import { log } from '@/lib/log';
 import {
   CUMULATIVE_METRIC_FIELDS,
@@ -784,23 +788,6 @@ export async function fetchAllPostMetrics(
   });
 
   return result;
-}
-
-/**
- * Whether the post's bound platform has a field it has never measured: marked
- * degraded on the last read and still holding the placeholder 0. A field carried
- * forward from a real earlier reading is degraded too but holds that reading, so
- * it does not count, and neither does any platform outside
- * UNMEASURED_RETRY_PLATFORMS.
- */
-export function hasUnmeasuredField(post: Pick<ScheduledPost, 'platform' | 'platformMetrics'>): boolean {
-  const platform = post.platform;
-  if (!platform || !UNMEASURED_RETRY_PLATFORMS.includes(platform)) return false;
-  const stored = post.platformMetrics?.[platform as MetricsPlatformKey] as
-    | { metrics?: Partial<Record<CumulativeMetricField, number>>; degradedFields?: CumulativeMetricField[] | null }
-    | undefined;
-  if (!stored?.degradedFields?.length) return false;
-  return stored.degradedFields.some((f) => (stored.metrics?.[f] ?? 0) === 0);
 }
 
 /** Pull the platform-side postId out of a platformStatus entry. */

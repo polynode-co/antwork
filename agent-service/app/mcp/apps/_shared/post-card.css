@@ -976,6 +976,12 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* A counter the platform has not released yet: text, not a number, and
+   quieter than one, so it never reads as a score. */
+.post-card-root .metric-pending {
+  font-family: var(--font-sans, inherit);
+  color: var(--text-meta);
+}
 
 /* Character meter. The track is the platform limit; the fill is what the
    draft spends of it, so "nearly full" is legible before the number is
@@ -1522,4 +1528,366 @@
   .post-card-root .settings-row { flex-wrap: wrap; }
   .post-card-root .settings-select,
   .post-card-root .settings-input { flex-basis: 100%; }
+}
+
+/* ── Native preview + checks rail ─────────────────────────────────────────
+ *
+ * The card reviews the post as the platform will show it (LinkedIn, X and
+ * Instagram get a feed-shaped frame; the rest keep the generic card above),
+ * next to the checks that decide whether it can be sent and the times to
+ * send it at. Wide card: the rail is a right column. Narrow card (a phone,
+ * or a host that gives the iframe little room): the rail folds into two chip
+ * rows under the preview. The breakpoint reads the card's own width, not the
+ * viewport's, because posts-table and calendar host it too. */
+.post-card-root {
+  /* The frame is the platform's own surface: white in a light host. */
+  --nv-bg: #FFFFFF;
+  --nv-sub: #666666;
+}
+@media (prefers-color-scheme: dark) {
+  .post-card-root { --nv-bg: var(--bg-2); --nv-sub: var(--text-dim); }
+}
+.post-card-root .card-shell { container: pcard / inline-size; }
+
+.post-card-root .pc-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.post-card-root .pc-preview { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.post-card-root .card.is-native .pc-preview {
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--bg);
+}
+
+/* The meta strip names the target for the native frame. */
+.post-card-root .meta-target { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); font-weight: 600; font-size: 12.5px; }
+.post-card-root .meta-target:empty { display: none; }
+.post-card-root .meta-target-icon { display: inline-flex; width: 14px; height: 14px; flex-shrink: 0; }
+.post-card-root .meta-target-icon svg { width: 14px; height: 14px; fill: currentColor; }
+.post-card-root .meta-target-icon[data-platform="linkedin"] { color: #0A66C2; }
+.post-card-root .meta-target-platform::after { content: " ·"; }
+.post-card-root .meta-target-platform:last-child::after { content: ""; }
+.post-card-root .meta-target-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── The frame ── */
+.post-card-root .nv {
+  display: flex;
+  flex-direction: column;
+  background: var(--nv-bg);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--text);
+}
+.post-card-root .nv .avatar { width: 40px; height: 40px; }
+.post-card-root .nv .avatar-initials { font-size: 13px; }
+.post-card-root .nv-author { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; min-width: 0; }
+.post-card-root .nv-names { min-width: 0; }
+.post-card-root .nv-name { font-size: 13.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-card-root .nv-sub { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--nv-sub); white-space: nowrap; }
+.post-card-root .nv-sub svg { width: 11px; height: 11px; }
+
+.post-card-root .nv-text { position: relative; padding: 0 14px 10px; }
+.post-card-root .nv .body-text { font-size: 13.5px; line-height: 20px; }
+.post-card-root .nv .editor-field { padding: 0 14px 10px; }
+.post-card-root .nv-clamp .body-text { display: inline; }
+.post-card-root .nv-clamp.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--nv-lines, 3);
+  line-clamp: var(--nv-lines, 3);
+  overflow: hidden;
+}
+.post-card-root .nv-more {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  padding: 0 0 0 6px;
+  border: 0;
+  background: var(--nv-bg);
+  box-shadow: -14px 0 10px var(--nv-bg);
+  color: var(--nv-sub);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.post-card-root .nv-more:hover { text-decoration: underline; }
+.post-card-root .nv-more[hidden] { display: none; }
+.post-card-root .nv .hashtags { font-size: 13px; }
+
+/* Media in the platform's shape. */
+.post-card-root .nv-media { position: relative; display: grid; gap: 2px; background: #000; }
+.post-card-root .nv-cell { position: relative; overflow: hidden; background: #1a1a1a; cursor: zoom-in; min-height: 0; }
+.post-card-root .nv-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post-card-root .nv-cell.video { cursor: pointer; }
+.post-card-root .nv-cell.video::after {
+  content: "▶";
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(0,0,0,0.65); color: #fff; font-size: 15px;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  padding-left: 3px;
+  pointer-events: none;
+}
+.post-card-root .nv-cell-ph {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font: 700 10.5px/1 var(--font-mono); letter-spacing: 0.1em; color: #bbb;
+}
+.post-card-root .nv-more-count {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55); color: #fff; font-size: 18px; font-weight: 600;
+}
+.post-card-root .nv-media-linkedin.nv-n1 .nv-cell { aspect-ratio: 1.91 / 1; }
+.post-card-root .nv-media-linkedin:not(.nv-n1) { grid-template-columns: 1fr 1fr; }
+.post-card-root .nv-media-linkedin:not(.nv-n1) .nv-cell { aspect-ratio: 1 / 1; }
+.post-card-root .nv-media-linkedin.nv-n3 .nv-cell:first-child { grid-column: 1 / -1; aspect-ratio: 2 / 1; }
+.post-card-root .nv-media-x {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 14px;
+  overflow: hidden;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.post-card-root .nv-media-x:not(.nv-n1) { grid-template-columns: 1fr 1fr; }
+.post-card-root .nv-media-x.nv-n3,
+.post-card-root .nv-media-x.nv-n4 { grid-template-rows: 1fr 1fr; }
+.post-card-root .nv-media-x.nv-n3 .nv-cell:first-child { grid-row: 1 / -1; }
+.post-card-root .nv-media-instagram .nv-cell { aspect-ratio: 1 / 1; }
+.post-card-root .nv-carousel-count {
+  position: absolute; top: 10px; right: 10px;
+  padding: 3px 8px; border-radius: 10px;
+  background: rgba(0,0,0,0.7); color: #fff; font-size: 11px; font-weight: 600;
+}
+.post-card-root .nv-media-empty {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 2 / 1;
+  padding: 16px;
+  background: var(--bg-4);
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* The greyed action row: what the feed draws, with nothing to count yet. */
+.post-card-root .nv-engage { display: flex; align-items: center; color: var(--text-meta); font-size: 12px; font-weight: 600; user-select: none; }
+.post-card-root .nv-engage-item { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; }
+.post-card-root .nv-engage svg { width: 15px; height: 15px; flex-shrink: 0; }
+.post-card-root .nv-engage-linkedin { justify-content: space-between; padding: 4px 10px 6px; border-top: 1px solid var(--border); }
+.post-card-root .nv-engage-x { justify-content: space-between; max-width: 380px; padding: 0 0 8px; margin-left: -6px; }
+.post-card-root .nv-engage-instagram { gap: 8px; padding: 8px 8px 4px; color: var(--text); }
+.post-card-root .nv-engage-instagram svg { width: 21px; height: 21px; }
+.post-card-root .nv-engage-instagram .nv-push { margin-left: auto; }
+
+/* X: avatar in its own column, everything else hangs off the name line. */
+.post-card-root .nv-x {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 12px 14px 0;
+}
+.post-card-root .nv-x > * { grid-column: 2; }
+.post-card-root .nv-x > .nv-author { display: contents; }
+.post-card-root .nv-x .avatar { grid-column: 1; grid-row: 1 / span 4; }
+.post-card-root .nv-x .nv-names { grid-column: 2; }
+.post-card-root .nv-x .nv-line { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.post-card-root .nv-x .nv-name { font-weight: 700; }
+.post-card-root .nv-x .nv-sub { overflow: hidden; text-overflow: ellipsis; }
+.post-card-root .nv-x .nv-text,
+.post-card-root .nv-x .editor-field { padding: 2px 0 10px; }
+.post-card-root .nv-x .body-text { font-size: 14px; }
+
+/* Instagram: a square post, caption under the actions, username first. */
+.post-card-root .nv-instagram { width: 100%; max-width: 300px; align-self: center; }
+.post-card-root .nv-instagram .nv-author { padding: 9px 12px; }
+.post-card-root .nv-instagram .avatar { width: 32px; height: 32px; }
+.post-card-root .nv-instagram .nv-name { font-size: 13px; }
+.post-card-root .nv-dots { margin-left: auto; display: inline-flex; color: var(--text); }
+.post-card-root .nv-dots svg { width: 18px; height: 18px; }
+.post-card-root .nv-instagram .nv-text,
+.post-card-root .nv-instagram .editor-field { padding: 4px 12px 12px; }
+.post-card-root .nv-instagram .nv-more { right: 12px; bottom: 12px; }
+.post-card-root .nv-instagram .body-text { font-size: 13px; line-height: 19px; }
+.post-card-root .nv-caption-name { font-weight: 600; font-size: 13px; }
+
+/* Editing tools under the frame. */
+.post-card-root .pc-tools { display: flex; flex-direction: column; }
+.post-card-root .pc-tools .settings { margin-top: 0; }
+.post-card-root .media-strip.compact { gap: 6px; padding: 2px; margin-top: 0; }
+.post-card-root .media-strip.compact .media-strip-cell { width: 44px; height: 44px; flex-basis: 44px; }
+.post-card-root .media-strip.compact .media-strip-remove { top: 2px; right: 2px; width: 16px; height: 16px; font-size: 12px; }
+.post-card-root .media-strip.compact .media-strip-cell.video::after { width: 20px; height: 20px; font-size: 9px; }
+.post-card-root .media-strip.compact .media-type-badge { display: none; }
+.post-card-root .media-strip.compact .media-strip-add {
+  flex: 0 0 auto;
+  width: auto;
+  height: 32px;
+  flex-direction: row;
+  gap: 6px;
+  padding: 0 11px;
+}
+.post-card-root .media-strip.compact .media-strip-add svg { width: 14px; height: 14px; }
+.post-card-root .media-strip.compact .media-strip-add-label { font-size: 12px; }
+
+/* ── The rail ── */
+.post-card-root .pc-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-2);
+}
+.post-card-root .pc-eyebrow {
+  font: 600 9.5px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-meta);
+}
+.post-card-root .pc-eyebrow.not-ready { color: var(--red); }
+.post-card-root .pc-rail-section { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.post-card-root .pc-checks > .pc-eyebrow { display: none; }
+.post-card-root .pc-check-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Narrow: each check is a chip. */
+.post-card-root .pc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--green-tint);
+  color: var(--green);
+}
+.post-card-root .pc-check.state-warn { background: #FDF6EC; color: var(--amber); }
+.post-card-root .pc-check.state-bad { background: var(--red-tint); color: var(--red); }
+@media (prefers-color-scheme: dark) {
+  .post-card-root .pc-check.state-warn { background: rgba(217, 119, 6, 0.14); }
+}
+.post-card-root .pc-check svg { width: 12px; height: 12px; flex-shrink: 0; }
+.post-card-root .pc-check-title,
+.post-card-root .pc-check-sub,
+.post-card-root .pc-meter { display: none; }
+.post-card-root .pc-check-short { white-space: nowrap; }
+
+.post-card-root .pc-times > .pc-eyebrow { font-size: 0; letter-spacing: 0; }
+.post-card-root .pc-times > .pc-eyebrow::after {
+  content: "Suggested:";
+  font: 500 11.5px/1 var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-meta);
+}
+.post-card-root .pc-time-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.post-card-root .pc-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+  border: 1.5px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: 500 12px/1.3 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.post-card-root .pc-time:disabled { opacity: 0.6; cursor: default; }
+.post-card-root .pc-time:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .pc-time:not(.selected):not(:disabled):hover { border-color: var(--text-meta); }
+}
+.post-card-root .pc-time.selected { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+.post-card-root .pc-time-dot { display: none; }
+.post-card-root .pc-time-tag { font: 500 10px/1 var(--font-mono); color: var(--accent); }
+.post-card-root .pc-rail-note { flex-basis: 100%; font-size: 11px; color: var(--amber); }
+
+/* The bar's left half on a draft: how to change it. */
+.post-card-root .action-hint { gap: 7px; font-size: 11.5px; color: var(--text-quiet); }
+.post-card-root .action-hint svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+/* Narrow card: the buttons share the bar and the hint steps aside. */
+@container pcard (max-width: 599px) {
+  .post-card-root .card.has-rail ~ .footer-actions .action-hint,
+  .post-card-root .footer-actions .action-hint { display: none; }
+  .post-card-root .footer-actions .action-links { flex: 1; flex-wrap: nowrap; }
+  .post-card-root .footer-actions .action-links .btn { flex: 1 1 0; justify-content: center; min-width: 0; padding: 9px 10px; }
+  .post-card-root .footer-actions .action-links .publish-link { flex: 0 0 auto; }
+  .post-card-root .card.is-native .pc-preview { padding: 10px; }
+  .post-card-root .nv-instagram { max-width: none; }
+  /* Shorter than the platform's square on a phone, so the caption and the
+     rail still fit above the bar; the crop is the same centre the feed keeps. */
+  .post-card-root .nv-media-instagram .nv-cell { aspect-ratio: auto; height: 190px; }
+  .post-card-root .nv-media-linkedin .nv-cell { aspect-ratio: auto; height: 170px; }
+  .post-card-root .nv-media-linkedin.nv-n1 .nv-cell { aspect-ratio: 1.91 / 1; height: auto; }
+}
+
+/* Wide card: the rail is a column beside the preview. */
+@container pcard (min-width: 600px) {
+  .post-card-root .card.has-rail .pc-main { flex-direction: row; }
+  .post-card-root .card.has-rail .pc-rail {
+    flex: 0 0 228px;
+    width: 228px;
+    gap: 20px;
+    padding: 16px 16px;
+    border-top: 0;
+    border-left: 1.5px solid var(--border-2);
+    background: var(--bg-2);
+  }
+  .post-card-root .pc-rail-section { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
+  .post-card-root .pc-checks > .pc-eyebrow { display: block; }
+  .post-card-root .pc-check-list { flex-direction: column; flex-wrap: nowrap; gap: 11px; }
+  .post-card-root .pc-check,
+  .post-card-root .pc-check.state-warn,
+  .post-card-root .pc-check.state-bad {
+    display: grid;
+    grid-template-columns: 15px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    padding: 0;
+    background: none;
+  }
+  .post-card-root .pc-check svg { width: 15px; height: 15px; margin-top: 1px; }
+  .post-card-root .pc-check-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .post-card-root .pc-check-title { display: block; font-size: 12px; font-weight: 600; color: var(--text); }
+  .post-card-root .pc-check-sub { display: block; font-size: 11px; font-weight: 400; line-height: 1.35; color: var(--text-quiet); }
+  .post-card-root .pc-check-short { display: none; }
+  .post-card-root .pc-meter { display: block; height: 4px; margin-top: 3px; background: var(--border-2); border-radius: 2px; overflow: hidden; }
+  .post-card-root .pc-meter-fill { display: block; height: 100%; background: var(--green); border-radius: 2px; }
+  .post-card-root .state-warn .pc-meter-fill { background: var(--amber); }
+  .post-card-root .state-bad .pc-meter-fill { background: var(--red); }
+
+  .post-card-root .pc-times > .pc-eyebrow { font-size: 9.5px; letter-spacing: 0.1em; }
+  .post-card-root .pc-times > .pc-eyebrow::after { content: none; }
+  .post-card-root .pc-time-list { flex-direction: column; flex-wrap: nowrap; }
+  .post-card-root .pc-time { width: 100%; padding: 7px 10px; }
+  .post-card-root .pc-time-dot {
+    display: inline-block;
+    width: 13px; height: 13px;
+    flex-shrink: 0;
+    border: 1.5px solid var(--text-meta);
+    border-radius: 50%;
+  }
+  .post-card-root .pc-time.selected .pc-time-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 3px, transparent 3.5px); }
+  .post-card-root .pc-time-tag { margin-left: auto; }
+  .post-card-root .pc-rail-note { font-size: 11px; line-height: 1.35; }
+}
+
+/* The post scrolls inside the card when the host caps its height, and only
+   the post: the rail, the schedule row and the action bar keep their place,
+   so the checks and Schedule / Publish now never scroll out of reach. Where
+   nothing caps the card (posts-table, calendar), this changes nothing. */
+.post-card-root .card.has-rail .pc-preview { overflow-y: auto; min-height: 0; }
+.post-card-root .card.has-rail .pc-rail { flex-shrink: 0; }
+@container pcard (min-width: 600px) {
+  .post-card-root .card.has-rail .pc-rail { overflow-y: auto; }
+}
+@container pcard (max-width: 599px) {
+  .post-card-root .meta-bar { margin-bottom: 0; }
+  .post-card-root .footer-actions:has(.action-links) .foot-spacer { display: none; }
+  .post-card-root .footer-actions .pc-schedule-btn svg { display: none; }
 }

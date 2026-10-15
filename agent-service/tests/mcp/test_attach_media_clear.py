@@ -35,7 +35,7 @@ def stored(monkeypatch):
     }
     writes: list[list[str]] = []
 
-    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: post)
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid, *_: post)
     monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
     monkeypatch.setattr(server, "get_user_id", lambda: "u1")
     monkeypatch.setattr(

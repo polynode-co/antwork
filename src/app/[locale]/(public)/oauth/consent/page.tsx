@@ -340,9 +340,18 @@ export default function OAuthConsentPage() {
     // in agent-service, so a user who reaches this screen and backs out is
     // otherwise indistinguishable from one who never arrived. Deny is the
     // interesting half: `ai_client_connected` counts approvals already.
+    //
+    // The setup-step properties say why someone did or did not get the step:
+    // `has_accounts` is null when the account check had not resolved by the
+    // click, `touch_device` means the step is never offered, and
+    // `setup_tab_blocked` (only when offered) means the browser refused the tab.
     trackEvent(EVENTS.MCP_CONSENT_DECIDED, {
       decision: action,
       client_name: clientName,
+      setup_step_offered: offersSetupStep,
+      has_accounts: hasAccounts,
+      touch_device: !opensTabs,
+      ...(action === 'approve' && offersSetupStep ? { setup_tab_blocked: setupTab === null } : {}),
     })
 
     try {

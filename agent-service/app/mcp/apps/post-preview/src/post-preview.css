@@ -80,3 +80,10 @@ body.is-revision #wrapper > * { min-height: 0; }
 .pp-revision-line .pp-link { margin-left: auto; }
 .pp-revision.is-open { display: flex; flex-direction: column; gap: 8px; min-height: 100%; }
 .pp-revision-card { flex: 1; display: flex; flex-direction: column; }
+
+/* The card is exactly the frame, not at least the frame: the post scrolls
+   inside the card (see post-card.css) and the action bar stays pinned to the
+   frame's bottom edge, so Schedule and Publish now are always one tap away. */
+#wrapper > .post-card-root,
+#wrapper > .pp-stack { height: 100%; min-height: 0; }
+.pp-card-host > .post-card-root { min-height: 0; }

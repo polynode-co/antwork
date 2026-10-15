@@ -30,6 +30,7 @@ from app import analytics
 from app.analytics import errors, events
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
+    UNMEASURED_RETRY_PLATFORMS,
     append_media_to_post,
     attach_media_to_post,
     create_draft_post,
@@ -81,6 +82,8 @@ from app.mcp.rate_limit import url_fetch_limiter
 from app.mcp.weighted_count import weighted_length
 from app.storage.firebase_storage import (
     InvalidMediaPayload,
+    UrlUploadFailure,
+    fetch_and_upload_from_url,
     finalize_signed_upload,
     mint_signed_upload_url,
     probe_video_duration_seconds,
@@ -2529,6 +2532,10 @@ _GET_PERFORMANCE_FIELDS: list[tuple[str, str]] = [
     # Counters carried forward from an earlier failed read rather than measured
     # on this one. Comma-separated, empty when the row is clean.
     ("degraded", "STRING"),
+    # Counters the platform has never released for this post, so their cell is
+    # null rather than 0: Instagram and Threads views, reach, saves and shares
+    # without the insights permission. Comma-separated.
+    ("awaitingPermission", "STRING"),
 ]
 
 
@@ -2613,6 +2620,12 @@ async def get_performance(
     flat_rows: list[dict[str, Any]] = []
     for row in rows[:clamped]:
         impressions_cell = (row.get("metrics") or {}).get("impressions") or {}
+        # The read model marks a field the platform has never released as
+        # `awaiting_permission` (src/lib/metrics/build-cells.ts).
+        awaiting = sorted(
+            f for f, c in (row.get("metrics") or {}).items()
+            if isinstance(c, dict) and c.get("state") == "awaiting_permission"
+        )
         flat_rows.append({
             "postId": row.get("postId"),
             "text": row.get("text", ""),
@@ -2625,7 +2638,8 @@ async def get_performance(
             "impressions": cell(row, "impressions"),
             "reachBasis": impressions_cell.get("basis"),
             "totalEngagement": row.get("engagement"),
-            "degraded": ",".join(row.get("degraded") or []),
+            "degraded": ",".join(f for f in (row.get("degraded") or []) if f not in awaiting),
+            "awaitingPermission": ",".join(awaiting),
         })
 
     payload = _to_tabular(_GET_PERFORMANCE_FIELDS, flat_rows)
@@ -2656,6 +2670,10 @@ _ENGAGEMENT_HISTORY_FIELDS: list[tuple[str, str]] = [
     # forward from a failed read, or rebased because the counter changed
     # meaning. Comma-separated, null when the row is clean.
     ("degraded", "STRING"),
+    # Fields this platform has not released to Antwork yet, shown as null:
+    # Instagram and Threads views and shares without the insights
+    # permission. Comma-separated, null when none.
+    ("awaitingPermission", "STRING"),
 ]
 
 
@@ -2782,15 +2800,30 @@ async def get_engagement_history(
                 set(degraded_map.get(platform_name) or [])
                 | set(rebased_map.get(platform_name) or [])
             )
+            # A daily row holds deltas, not lifetime values, so "never
+            # measured" cannot be told apart from "failed today" here. On the
+            # platforms whose gap is a pending permission, a degraded 0 is
+            # shown as null with the reason, rather than as a day nobody saw.
+            withheld = (
+                sorted(
+                    f for f in (degraded_map.get(platform_name) or [])
+                    if f in ("likes", "comments", "shares", "impressions")
+                    and (_metric_or_none(m, f) or 0) == 0
+                )
+                if platform_name in UNMEASURED_RETRY_PLATFORMS
+                else []
+            )
+            artefacts = [f for f in artefacts if f not in withheld]
             rows.append({
                 "date": date_key,
                 "platform": platform_name,
-                "likes": _metric_or_none(m, "likes"),
-                "comments": _metric_or_none(m, "comments"),
-                "shares": _metric_or_none(m, "shares"),
-                "impressions": _metric_or_none(m, "impressions"),
+                "likes": None if "likes" in withheld else _metric_or_none(m, "likes"),
+                "comments": None if "comments" in withheld else _metric_or_none(m, "comments"),
+                "shares": None if "shares" in withheld else _metric_or_none(m, "shares"),
+                "impressions": None if "impressions" in withheld else _metric_or_none(m, "impressions"),
                 "reachBasis": basis_by_platform.get(platform_name),
                 "degraded": ", ".join(artefacts) if artefacts else None,
+                "awaitingPermission": ", ".join(withheld) if withheld else None,
             })
         # The workspace-wide row keeps likes/comments/shares — those mean the
         # same thing on every platform, so they add. `impressions` does NOT:
@@ -2812,6 +2845,7 @@ async def get_engagement_history(
                 else None
             ),
             "degraded": None,
+            "awaitingPermission": None,
         })
 
     payload = _to_tabular(_ENGAGEMENT_HISTORY_FIELDS, rows)
@@ -2862,7 +2896,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         post_id: The post ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, host_supports_ui())
     if not post:
         return {"error": "Post not found."}
     # Verify user has access to the post's workspace
@@ -2909,6 +2943,9 @@ _POST_HISTORY_FIELDS: list[tuple[str, str]] = [
     ("dailyImpressions", "INTEGER"),
     ("spanDays", "INTEGER"),
     ("unreadableFields", "STRING"),
+    # Never released by the platform, so the cumulative and daily cells are
+    # null rather than 0 (Instagram/Threads without the insights permission).
+    ("awaitingPermission", "STRING"),
 ]
 
 
@@ -2918,7 +2955,7 @@ async def _post_engagement_history(
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """`get_engagement_history(post_id=...)`: one post's per-day metrics, long format."""
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -2974,6 +3011,7 @@ async def _post_engagement_history(
                 "dailyImpressions": _metric_or_none(d, "impressions"),
                 "spanDays": (day.get("spanDays") or {}).get(platform_name, 1),
                 "unreadableFields": ",".join((day.get("unreadableFields") or {}).get(platform_name, [])) or None,
+                "awaitingPermission": ",".join((day.get("awaitingPermissionFields") or {}).get(platform_name, [])) or None,
             })
 
     payload = _to_tabular(_POST_HISTORY_FIELDS, rows)
@@ -3495,7 +3533,7 @@ async def update_post_tool(
     from app.firestore.social_accounts import get_social_account
 
     # Resolve workspace from the post itself
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3725,12 +3763,11 @@ async def update_post_tool(
         # Return the freshly persisted post so the post-card UI doesn't have
         # to do a second get_post round-trip after every save — one read on
         # the server is much cheaper than a full iframe-to-server hop.
-        fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
+        fresh = await asyncio.to_thread(get_post_by_id, post_id, host_supports_ui()) or {}
         response = {
             "success": True,
             "postId": post_id,
             "updatedFields": updated_fields,
-            "post": fresh,
             **fresh,
             **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
             # Every update_post call the model makes paints a new post-preview
@@ -3775,7 +3812,7 @@ async def update_post_tool(
 
 async def _card_owned_post(post_id: str, workspace_id: str | None) -> tuple[dict, str] | dict:
     """The post and its workspace when the caller may edit it, else an error."""
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3920,11 +3957,10 @@ async def set_tiktok_post_options(
         updated_by=get_user_id(),
         platform_metadata_patch={post.get("accountId") or "": checked["patch"]},
     )
-    fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
+    fresh = await asyncio.to_thread(get_post_by_id, post_id, host_supports_ui()) or {}
     return {
         "success": True,
         "postId": post_id,
-        "post": fresh,
         **fresh,
         "platformOptions": platform_settings.describe(fresh),
         "publishBlocker": _publish_blockers(fresh),
@@ -3957,7 +3993,7 @@ async def delete_post_tool(
             False for drafts/scheduled. Pass False to force hard-delete.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4089,7 +4125,7 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[st
         post_id: The post ID returned by create_post.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4195,7 +4231,7 @@ async def schedule_post(
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future and at most 30 days ahead.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4748,7 +4784,7 @@ async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> di
         post_id: The failed post ID to retry.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4820,7 +4856,7 @@ async def comment_post(
     # Resolve + authorize the target when commenting on an Antwork post.
     resolved_account_id = account_id
     if post_id:
-        post = await asyncio.to_thread(get_post_by_id, post_id)
+        post = await asyncio.to_thread(get_post_by_id, post_id, False)
         if not post or post.get("workspaceId") != wid:
             return {"error": "Post not found."}
         if (post.get("platform") or "") != "linkedin":
@@ -4939,7 +4975,7 @@ async def attach_media(
             Empty list clears the post's media.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = await asyncio.to_thread(get_post_by_id, post_id, False)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -5224,7 +5260,7 @@ async def attach_chatgpt_file(
         }
 
         if attach_to_post_id:
-            post = await asyncio.to_thread(get_post_by_id, attach_to_post_id)
+            post = await asyncio.to_thread(get_post_by_id, attach_to_post_id, False)
             if not post or post.get("workspaceId") != wid:
                 response["attached"] = False
                 response["attachError"] = (
@@ -5251,6 +5287,71 @@ async def attach_chatgpt_file(
     except Exception as e:
         logger.error("[MCP attach_chatgpt_file] Error: %s", e, exc_info=True)
         return {"error": "Failed to attach the file from ChatGPT."}
+
+
+_LOCAL_FILE_HINT = (
+    "If the user has the file locally, use `request_upload_url` + `register_uploaded_media` instead."
+)
+
+
+def _mb(n: int) -> str:
+    return f"{round(n / (1024 * 1024))} MB"
+
+
+def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
+    """The `upload_media` error for a URL that did not become a file.
+
+    One message per cause, each naming what to do next, because the old
+    single "Failed to download file from URL" sent models back to the same
+    link (many calls, including chatgpt.com
+    and claude.ai conversation pages that can never be a file).
+    """
+    if failure.code == "remote_http_error":
+        status = failure.status
+        if status in (401, 403):
+            why = f"The host refused the download (HTTP {status}): the link needs a login or blocks automated downloads."
+        elif status in (404, 410):
+            why = f"The host says the file does not exist (HTTP {status}). The link may be wrong or expired."
+        elif status is not None and status >= 500:
+            why = f"The host had an error (HTTP {status}). Trying again later may work."
+        else:
+            why = f"The host answered HTTP {status} instead of the file."
+        msg = f"{why} Ask the user for a direct, public link to the file. {_LOCAL_FILE_HINT}"
+    elif failure.code == "not_a_file":
+        msg = (
+            "That link is a web page, not a file: a chat or share page (for example a chatgpt.com "
+            "or claude.ai conversation link) or a gallery page. Pass a direct link to the image, "
+            f"video or PDF itself. {_LOCAL_FILE_HINT}"
+        )
+    elif failure.code == "unsupported_type":
+        msg = (
+            "The link downloaded, but the file is not a supported type. Supported: PNG, JPEG, GIF, "
+            "WebP, AVIF, MP4, MOV, WebM and PDF (not SVG or HEIC)."
+        )
+    elif failure.code == "too_large":
+        size = f" ({_mb(failure.size)})" if failure.size else ""
+        cap = f"The limit is {_mb(failure.max_size)} for this file type. " if failure.max_size else ""
+        msg = (
+            f"The file is too large{size}. {cap}Images can be up to 10 MB, video and PDF up to "
+            "100 MB. Ask the user for a smaller version."
+        )
+    elif failure.code == "empty_file":
+        msg = "The link returned an empty or truncated file. Ask the user for a working direct link."
+    elif failure.code == "blocked_url":
+        msg = "That URL is not a public internet address, so it cannot be fetched. Use a public https link."
+    elif failure.code == "fetch_timeout":
+        msg = f"The host took too long to send the file. Try again. {_LOCAL_FILE_HINT}"
+    elif failure.code == "fetch_failed":
+        msg = (
+            "Could not connect to that host (DNS, TLS or connection error). Check the link is a "
+            f"public https URL. {_LOCAL_FILE_HINT}"
+        )
+    else:
+        msg = "The file downloaded but could not be stored. Try again."
+    out: dict[str, Any] = {"error": msg, "code": failure.code}
+    if failure.status is not None:
+        out["httpStatus"] = failure.status
+    return out
 
 
 @mcp.tool(annotations=_annot("Upload media from URL", open_world=True))
@@ -5308,11 +5409,11 @@ async def upload_media(
         logger.info("[MCP upload_media] workspace=%s, url=%s, mime=%s", wid, image_url, mime_type)
         try:
             url = await asyncio.wait_for(
-                asyncio.to_thread(upload_from_url, wid, image_url, prefix="upload"),
+                asyncio.to_thread(fetch_and_upload_from_url, wid, image_url, prefix="upload"),
                 timeout=60,
             )
-            if not url:
-                return {"error": "Failed to download file from URL. Check the URL is valid, accessible, and within size limits (100MB for PDFs/videos, 10MB for images)."}
+            if isinstance(url, UrlUploadFailure):
+                return _url_upload_failure_response(url)
         except asyncio.TimeoutError:
             # error-reporting: log-only — deliberately. No `exc_info`, so the
             # bridge in `analytics/errors.py` leaves it alone: a 60s timeout
@@ -5759,7 +5860,7 @@ async def register_uploaded_media(
     }
 
     if attach_to_post_id:
-        post = await asyncio.to_thread(get_post_by_id, attach_to_post_id)
+        post = await asyncio.to_thread(get_post_by_id, attach_to_post_id, False)
         if not post or post.get("workspaceId") != wid:
             response["attached"] = False
             response["attachError"] = (

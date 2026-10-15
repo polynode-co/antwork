@@ -19,6 +19,17 @@ import { buildBackBar, buildBackButton } from "./back-bar";
 import { textLimitFor } from "./platform-text-limits";
 import { publishBlocker } from "./publish-blocker";
 import { appendMediaThumb } from "./media-thumb";
+import {
+  NATIVE_PLATFORMS,
+  feedLineClamp,
+  feedMoreLabel,
+  nativeAuthorRow,
+  nativeEngagement,
+  nativeMedia,
+  type NativeMediaItem,
+} from "./post-native";
+import { postChecks, type CheckState } from "./post-checks";
+import { suggestedTimes, upcomingSlots } from "./suggested-times";
 
 export interface PostPayload {
   id?: string;
@@ -116,7 +127,9 @@ const PLATFORMS_WITH_SETTINGS = new Set(["instagram", "pinterest", "youtube", "t
  */
 export interface MetricCell {
   value: number | null;
-  state: "measured" | "unsupported" | "unreadable" | "never_fetched";
+  // `awaiting_permission`: the platform has not released this field to Antwork
+  // yet (Instagram/Threads views without the insights permission).
+  state: "measured" | "unsupported" | "unreadable" | "never_fetched" | "awaiting_permission";
   basis?: string;
   reason?: string;
   asOf?: string;
@@ -565,6 +578,9 @@ export function mountPostCard(
   let isScheduling = false;
   /** Local `YYYY-MM-DDTHH:mm` while `isScheduling`. */
   let scheduleDraft = "";
+  /** Set by startSchedule: the picker row opens at the card's foot, which a
+   *  long post can push below the fold of the card's own scroll. */
+  let revealScheduleRow = false;
   // Settings panel. The lookup (boards, TikTok creator info) is a live call to
   // the platform, so it runs when the panel opens, once per post.
   let settingsOpen = false;
@@ -585,6 +601,13 @@ export function mountPostCard(
   let tiktokDraft: Record<string, unknown> | null = null;
   // Media reorder: the index being dragged within the strip.
   let reorderFrom: number | null = null;
+  // The native frame clamps long copy the way the feed does; "more" opens it.
+  let textExpanded = false;
+  // The suggested time the user picked in the rail, as local
+  // `YYYY-MM-DDTHH:mm`. Null means "the first one offered".
+  let pickedSlot: string | null = null;
+  // The checks rail, repainted on its own while typing (see paintRail).
+  let railEl: HTMLElement | null = null;
   // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
   // plus the post's own `postAccount`, so the author block renders the real
   // avatar/name/handle on first paint. The full list is fetched only when
@@ -647,6 +670,9 @@ export function mountPostCard(
     );
   }
   metaBar.appendChild(statusEl);
+  // Where it goes, for the native frame (the generic card says it in its head).
+  const targetEl = el("span", { class: "meta-target" });
+  metaBar.appendChild(targetEl);
   metaBar.appendChild(whenEl);
   metaBar.appendChild(idEl);
   metaBar.appendChild(headerActions);
@@ -774,6 +800,17 @@ export function mountPostCard(
       : "";
     const id = postId();
     idEl.textContent = id ? "#" + id.slice(0, 8) : "";
+    targetEl.innerHTML = "";
+    const platform = activePlatform || "linkedin";
+    if (NATIVE_PLATFORMS.has(platform)) {
+      const acct = _resolveCardHeadAccount(platform);
+      const icon = el("span", { class: "meta-target-icon", "data-platform": platform });
+      icon.innerHTML = PLATFORM_SVG[platform] || "";
+      targetEl.appendChild(icon);
+      targetEl.appendChild(el("span", { class: "meta-target-platform" }, PLATFORM_LABEL[platform] || platform));
+      const name = acct?.accountName?.trim() || acct?.accountHandle?.trim();
+      if (name) targetEl.appendChild(el("span", { class: "meta-target-name" }, name));
+    }
   }
 
   function renderTabs() {
@@ -892,9 +929,12 @@ export function mountPostCard(
     host.appendChild(row);
   }
 
-  function renderMediaStrip(host: HTMLElement, urls: string[]) {
+  /** The editable media row. `compact` is the native frame's: the frame
+   *  already shows the media large, so this is just thumbnails to remove,
+   *  reorder or add to, with the drop/paste hint folded into a tooltip. */
+  function renderMediaStrip(host: HTMLElement, urls: string[], compact = false) {
     const previews = post.mediaPreviews || [];
-    const strip = el("div", { class: "media-strip" });
+    const strip = el("div", { class: "media-strip" + (compact ? " compact" : "") });
     const allItems: LightboxItem[] = urls.map((u, idx) => ({
       url: u,
       preview: previews[idx] ?? mediaPreviewByUrl.get(u) ?? null,
@@ -1033,6 +1073,10 @@ export function mountPostCard(
     });
 
     host.appendChild(strip);
+    if (compact) {
+      addBtn.title = "Add media. You can also drag & drop or paste an image, video, or PDF.";
+      return;
+    }
     // Discoverability: drag-drop + paste are invisible without a nudge. One
     // quiet caption under the strip tells the user the affordance exists.
     host.appendChild(
@@ -1536,36 +1580,8 @@ export function mountPostCard(
     void commitMediaUrls(urls);
   }
 
-  function renderCard() {
-    // Read before the wipe below destroys the node holding it.
-    const liveTa = cardHost.querySelector<HTMLTextAreaElement>(".body-text-edit");
-    const caret =
-      liveTa && document.activeElement === liveTa
-        ? { start: liveTa.selectionStart, end: liveTa.selectionEnd }
-        : null;
-    const focusedSetting =
-      (document.activeElement as HTMLElement | null)?.getAttribute?.("data-settings-key") ?? null;
-    cardHost.innerHTML = "";
-    const platform = activePlatform || "linkedin";
-    const card = el("div", {
-      class: "card" + (isEditing ? " editing" : ""),
-      "data-platform": platform,
-    });
-
-    // Head — populated from the connected social account when available;
-    // falls back to "Your account / @you" placeholders before list_social_accounts
-    // resolves (or when no account is connected for this platform yet).
-    // Visual mirrors the target-card pattern in the platform picker: a
-    // round profile pic with a small platform badge overlapping the
-    // bottom-right corner. The standalone "THREADS" / "LINKEDIN" text pill
-    // on the right is gone — the icon badge carries the same signal more
-    // compactly.
-    const head = el("div", { class: "card-head" });
-    // If a specific account is selected for this platform via the picker
-    // (editDraft.platforms contains its id), prefer that account so the
-    // card head reflects what the user actually chose to publish from.
-    // Otherwise fall back to the first connected account for the platform.
-    const account = _resolveCardHeadAccount(platform);
+  /** The round profile picture, with the platform badge for the generic head. */
+  function buildAvatar(account: SocialAccount | undefined, platform: string, withBadge: boolean): HTMLElement {
     const avatar = el("div", { class: "avatar" });
     const avatarPic = el("div", { class: "avatar-pic" });
     const avatarSrc = account?.profileImageDataUrl || account?.profileImageUrl;
@@ -1589,131 +1605,418 @@ export function mountPostCard(
       );
     }
     avatar.appendChild(avatarPic);
-    if (PLATFORM_SVG[platform]) {
+    if (withBadge && PLATFORM_SVG[platform]) {
       const badge = el("div", { class: "avatar-platform-badge", "data-platform": platform });
       badge.innerHTML = PLATFORM_SVG[platform];
       avatar.appendChild(badge);
     }
-    head.appendChild(avatar);
-    const meta = el("div", {});
-    const authorName = account?.accountName?.trim() || "Your account";
-    const handleStr = account?.accountHandle?.trim();
-    const authorSub = handleStr
-      ? (handleStr.startsWith("@") ? handleStr : "@" + handleStr)
-      : platformHandle(platform);
-    meta.appendChild(el("div", { class: "author" }, authorName));
-    meta.appendChild(el("div", { class: "author-sub" }, authorSub));
-    head.appendChild(meta);
-    card.appendChild(head);
+    return avatar;
+  }
 
-    // Body
-    const body = el("div", { class: "card-body" });
-    const draft = editDraft;
-    const editing = isEditing && draft !== null;
-    const hasPerPlatform = editing
-      ? Object.values(draft!.platformTexts).some((v) => v && v.trim())
-      : Boolean(post.platformTexts && Object.values(post.platformTexts).some((v) => v && v.trim()));
+  /** The open editor: a textarea in the copy's place, at the copy's measure. */
+  function buildEditor(
+    platform: string,
+    draft: EditDraft,
+    caret: { start: number; end: number } | null,
+  ): HTMLElement {
     // When the post targets multiple platforms, every edit must be scoped to the
     // active tab — otherwise typing on one platform rewrites the base text and
     // silently changes the copy on every other platform too.
-    const editPerPlatform = editing && (hasPerPlatform || targetPlatforms().length > 1);
-
-
-    if (editing) {
-      const initialText = editPerPlatform
-        ? (draft!.platformTexts[platform] ?? draft!.text ?? "")
-        : draft!.text;
-      const ta = el("textarea", {
-        class: "body-text body-text-edit",
-        rows: "1",
-        placeholder: "Write your post…",
-        "aria-label": "Post text",
-      }) as HTMLTextAreaElement;
-      ta.value = initialText;
-      ta.addEventListener("input", () => {
-        if (editPerPlatform) draft!.platformTexts[platform] = ta.value;
-        else draft!.text = ta.value;
-        autosize(ta);
-        renderCharMeter();
-      });
-      // Commit and abandon from the keyboard. Everything else in this card is
-      // a click away, but the one control the user is already inside is the
-      // text — reaching for the mouse to save what you just typed is the
-      // longest path in the editor.
-      ta.addEventListener("keydown", (ev) => {
-        if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
-          ev.preventDefault();
-          if (!isSaving && !isPublishing) void saveEdits();
-        } else if (ev.key === "Escape") {
-          ev.preventDefault();
-          cancelEdit();
-        }
-      });
-      body.appendChild(el("div", { class: "editor-field" }, ta));
-      requestAnimationFrame(() => {
-        autosize(ta);
-        // Two different restores, and they are not the same event.
-        //
-        // `pendingEditorFocus` is set once when the editor opens, so Edit puts
-        // the caret in the text instead of leaving the user to click into it.
-        //
-        // `caret` is the re-render case. Attaching media, switching account or
-        // clearing a schedule all run `render()`, which rebuilds this textarea
-        // from scratch — so a user who was mid-sentence lost the caret to the
-        // top of the box and, on a long draft, their scroll position with it.
-        if (pendingEditorFocus) {
-          pendingEditorFocus = false;
-          ta.focus();
-          const at = Math.min(pendingEditorCaret ?? ta.value.length, ta.value.length);
-          pendingEditorCaret = null;
-          ta.setSelectionRange(at, at);
-        } else if (caret) {
-          ta.focus();
-          ta.setSelectionRange(
-            Math.min(caret.start, ta.value.length),
-            Math.min(caret.end, ta.value.length),
-          );
-        }
-      });
-    } else {
-      const text = platformText(platform);
-      const textEl = el("div", { class: "body-text" + (text.trim() ? "" : " empty") });
-      textEl.textContent = text.trim() || "(no caption)";
-      if (canEdit()) {
-        // The paragraph is the editor's entry point. No pencil, no form: the
-        // cursor says "text", the click puts a caret where it landed.
-        textEl.classList.add("clickable");
-        textEl.setAttribute("tabindex", "0");
-        textEl.setAttribute("aria-label", "Post text. Click to edit.");
-        // The div shows the trimmed text; the textarea holds the raw value.
-        const leading = text.length - text.trimStart().length;
-        textEl.addEventListener("click", (ev) => {
-          if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
-          // A drag to copy a sentence ends in a click too. Leave the
-          // selection alone; the textarea can be selected in just the same way.
-          if (window.getSelection()?.toString()) return;
-          const at = text.trim()
-            ? caretOffsetFromPoint(textEl, ev.clientX, ev.clientY)
-            : 0;
-          startEdit("text", at === null ? null : at + leading);
-        });
-        textEl.addEventListener("keydown", (ev) => {
-          if (ev.key !== "Enter" && ev.key !== " ") return;
-          if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
-          ev.preventDefault();
-          startEdit("text", null);
-        });
+    const hasPerPlatform = Object.values(draft.platformTexts).some((v) => v && v.trim());
+    const editPerPlatform = hasPerPlatform || targetPlatforms().length > 1;
+    const initialText = editPerPlatform
+      ? (draft.platformTexts[platform] ?? draft.text ?? "")
+      : draft.text;
+    const ta = el("textarea", {
+      class: "body-text body-text-edit",
+      rows: "1",
+      placeholder: "Write your post…",
+      "aria-label": "Post text",
+    }) as HTMLTextAreaElement;
+    ta.value = initialText;
+    ta.addEventListener("input", () => {
+      if (editPerPlatform) draft.platformTexts[platform] = ta.value;
+      else draft.text = ta.value;
+      autosize(ta);
+      renderCharMeter();
+      paintRail();
+    });
+    // Commit and abandon from the keyboard. Everything else in this card is
+    // a click away, but the one control the user is already inside is the
+    // text — reaching for the mouse to save what you just typed is the
+    // longest path in the editor.
+    ta.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        if (!isSaving && !isPublishing) void saveEdits();
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        cancelEdit();
       }
-      body.appendChild(textEl);
-      if (post.hashtags && post.hashtags.length > 0 && !text.includes("#")) {
-        const tags = post.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ");
-        body.appendChild(el("div", { class: "hashtags" }, tags));
+    });
+    requestAnimationFrame(() => {
+      autosize(ta);
+      // Two different restores, and they are not the same event.
+      //
+      // `pendingEditorFocus` is set once when the editor opens, so Edit puts
+      // the caret in the text instead of leaving the user to click into it.
+      //
+      // `caret` is the re-render case. Attaching media, switching account or
+      // clearing a schedule all run `render()`, which rebuilds this textarea
+      // from scratch — so a user who was mid-sentence lost the caret to the
+      // top of the box and, on a long draft, their scroll position with it.
+      if (pendingEditorFocus) {
+        pendingEditorFocus = false;
+        ta.focus();
+        const at = Math.min(pendingEditorCaret ?? ta.value.length, ta.value.length);
+        pendingEditorCaret = null;
+        ta.setSelectionRange(at, at);
+      } else if (caret) {
+        ta.focus();
+        ta.setSelectionRange(
+          Math.min(caret.start, ta.value.length),
+          Math.min(caret.end, ta.value.length),
+        );
       }
+    });
+    return el("div", { class: "editor-field" }, ta);
+  }
+
+  /**
+   * The copy, read-only, and the editor's entry point. In a native frame it
+   * is clamped to the feed's fold with the platform's "more"; the paragraph
+   * keeps its one text node either way, so a click maps to a caret offset.
+   */
+  function buildReadText(platform: string, igHandle: string | undefined): HTMLElement {
+    const text = platformText(platform);
+    const native = NATIVE_PLATFORMS.has(platform);
+    const inline = platform === "instagram";
+    const textEl = el(inline ? "span" : "div", { class: "body-text" + (text.trim() ? "" : " empty") });
+    textEl.textContent = text.trim() || "(no caption)";
+    if (canEdit()) {
+      // The paragraph is the editor's entry point. No pencil, no form: the
+      // cursor says "text", the click puts a caret where it landed.
+      textEl.classList.add("clickable");
+      textEl.setAttribute("tabindex", "0");
+      textEl.setAttribute("aria-label", "Post text. Click to edit.");
+      // The div shows the trimmed text; the textarea holds the raw value.
+      const leading = text.length - text.trimStart().length;
+      textEl.addEventListener("click", (ev) => {
+        if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
+        // A drag to copy a sentence ends in a click too. Leave the
+        // selection alone; the textarea can be selected in just the same way.
+        if (window.getSelection()?.toString()) return;
+        const at = text.trim()
+          ? caretOffsetFromPoint(textEl, ev.clientX, ev.clientY)
+          : 0;
+        startEdit("text", at === null ? null : at + leading);
+      });
+      textEl.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
+        ev.preventDefault();
+        startEdit("text", null);
+      });
+    }
+    const tags =
+      post.hashtags && post.hashtags.length > 0 && !text.includes("#")
+        ? post.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ")
+        : "";
+    if (!native) {
+      if (!tags) return textEl;
+      const wrap = el("div", {}, textEl);
+      wrap.appendChild(el("div", { class: "hashtags" }, tags));
+      return wrap;
     }
 
-    renderMedia(body);
-    renderSettings(body);
-    card.appendChild(body);
+    const wrap = el("div", { class: "nv-text" });
+    const clampHost = el("div", { class: "nv-clamp" });
+    if (inline) {
+      clampHost.appendChild(el("span", { class: "nv-caption-name" }, igHandle || "you"));
+      clampHost.appendChild(document.createTextNode(" "));
+    }
+    clampHost.appendChild(textEl);
+    wrap.appendChild(clampHost);
+    if (tags) wrap.appendChild(el("div", { class: "hashtags" }, tags));
+    const lines = feedLineClamp(platform);
+    if (lines && !textExpanded && text.trim()) {
+      clampHost.classList.add("clamped");
+      clampHost.style.setProperty("--nv-lines", String(lines));
+      const more = el("button", { class: "nv-more", type: "button" }, feedMoreLabel(platform)) as HTMLButtonElement;
+      more.hidden = true;
+      more.addEventListener("click", () => {
+        textExpanded = true;
+        renderCard();
+      });
+      wrap.appendChild(more);
+      // Only a text that actually runs past the fold gets the link.
+      requestAnimationFrame(() => {
+        if (clampHost.scrollHeight > clampHost.clientHeight + 1) more.hidden = false;
+        else clampHost.classList.remove("clamped");
+      });
+    }
+    return wrap;
+  }
+
+  /** The post's media in the platform's frame, or null when there is none. */
+  function buildNativeMedia(platform: string): HTMLElement | null {
+    const urls = attachedMedia();
+    const previews = post.mediaPreviews || [];
+    const items: NativeMediaItem[] = urls.map((u, i) => ({
+      url: u,
+      preview: previews[i] ?? mediaPreviewByUrl.get(u) ?? null,
+      kind: isVideo(u) ? "video" : isPdf(u) ? "pdf" : "image",
+    }));
+    const lightboxItems: LightboxItem[] = items.map((it) => ({ url: it.url, preview: it.preview }));
+    return nativeMedia(platform, items, (i) => {
+      // Videos open in the host: the sandbox cannot play them in place.
+      if (items[i].kind === "video") void openVideoUrl(items[i].url);
+      else openLightbox(lightboxItems, i);
+    });
+  }
+
+  /** One schedulable time on offer, as the rail and the button name it. */
+  interface Slot {
+    local: string;
+    at: Date;
+    tag: string;
+  }
+
+  /**
+   * The times the rail offers, at most three: the draft's own proposed time
+   * first when it is still ahead (`create_post` pre-fills one), then the
+   * suggestions. No history reaches the card, so those are the common
+   * fallbacks and carry no "your usual" tag.
+   */
+  function scheduleSlots(): Slot[] {
+    const now = new Date();
+    const out: Slot[] = [];
+    const status = (post.status || "draft").toLowerCase();
+    if (status === "draft" && post.scheduledFor) {
+      const at = new Date(post.scheduledFor);
+      if (at.getTime() > now.getTime()) {
+        out.push({ local: toLocalDatetime(post.scheduledFor), at, tag: "Proposed" });
+      }
+    }
+    for (const s of upcomingSlots(suggestedTimes([]), now)) {
+      if (out.length >= 3) break;
+      const local = toLocalDatetime(s.at.toISOString());
+      if (out.some((o) => o.local === local)) continue;
+      out.push({ local, at: s.at, tag: s.basis === "yours" ? "Your usual" : "" });
+    }
+    return out;
+  }
+
+  function selectedSlot(): Slot | null {
+    const slots = scheduleSlots();
+    return slots.find((s) => s.local === pickedSlot) ?? slots[0] ?? null;
+  }
+
+  /** "Tue 9:30", in the viewer's locale for the day. */
+  function slotLabel(at: Date): string {
+    const day = at.toLocaleDateString(undefined, { weekday: "short" });
+    return `${day} ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")}`;
+  }
+
+  const CHECK_ICON: Record<CheckState, string> = {
+    ok: "M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3",
+    warn: "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01",
+    bad: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M15 9l-6 6 M9 9l6 6",
+  };
+
+  /**
+   * The checks rail: is it ready, and when should it go. A right column on a
+   * wide card, two chip rows under the preview on a narrow one (CSS decides,
+   * off the card's own width). Repainted alone on every keystroke.
+   */
+  function paintRail() {
+    if (!railEl) return;
+    railEl.innerHTML = "";
+    const platform = postPlatform() || activePlatform || "linkedin";
+    const text = isEditing && editDraft ? editDraft.text : post.text || "";
+    const bound = post.postAccount?.id === post.accountId ? post.postAccount : undefined;
+    const checks = postChecks({
+      platform,
+      text,
+      mediaUrls: attachedMedia(),
+      settings: tiktokDraft ? {} : storedSettings(),
+      tokenHealthStatus: (bound ?? _resolveCardHeadAccount(platform))?.tokenHealthStatus,
+    });
+    const ready = !checks.some((c) => c.state === "bad");
+
+    const checksEl = el("div", { class: "pc-rail-section pc-checks" });
+    checksEl.appendChild(
+      el("div", { class: "pc-eyebrow" + (ready ? "" : " not-ready") }, ready ? "Ready to post" : "Not ready yet"),
+    );
+    const list = el("div", { class: "pc-check-list" });
+    for (const c of checks) {
+      const row = el("div", { class: `pc-check state-${c.state}` });
+      row.title = c.sub ? `${c.title}. ${c.sub}` : c.title;
+      row.appendChild(svgIcon(CHECK_ICON[c.state]));
+      const col = el("div", { class: "pc-check-col" });
+      col.appendChild(el("div", { class: "pc-check-title" }, c.title));
+      col.appendChild(el("div", { class: "pc-check-short" }, c.short));
+      if (c.meter) {
+        const meter = el("span", { class: "pc-meter" });
+        const fill = el("span", { class: "pc-meter-fill" });
+        fill.style.width = `${Math.round(Math.min(c.meter.used / c.meter.limit, 1) * 100)}%`;
+        meter.appendChild(fill);
+        col.appendChild(meter);
+      }
+      if (c.sub) col.appendChild(el("div", { class: "pc-check-sub" }, c.sub));
+      row.appendChild(col);
+      list.appendChild(row);
+    }
+    checksEl.appendChild(list);
+    railEl.appendChild(checksEl);
+
+    const status = (post.status || "draft").toLowerCase();
+    if (!(isScheduling || (!isEditing && status === "draft"))) return;
+    const timesEl = el("div", { class: "pc-rail-section pc-times" });
+    timesEl.appendChild(el("div", { class: "pc-eyebrow" }, "Suggested times"));
+    const chips = el("div", { class: "pc-time-list" });
+    const current = isScheduling ? scheduleDraft : selectedSlot()?.local;
+    for (const slot of scheduleSlots()) {
+      const on = slot.local === current;
+      const chip = el("button", {
+        class: "pc-time" + (on ? " selected" : ""),
+        type: "button",
+        "aria-pressed": String(on),
+      }) as HTMLButtonElement;
+      chip.appendChild(el("span", { class: "pc-time-dot" }));
+      chip.appendChild(el("span", { class: "pc-time-label" }, slotLabel(slot.at)));
+      if (slot.tag) chip.appendChild(el("span", { class: "pc-time-tag" }, slot.tag));
+      chip.disabled = isSaving;
+      chip.addEventListener("click", () => {
+        pickedSlot = slot.local;
+        if (isScheduling) {
+          // Same as moving the picker: the pending value changes, nothing commits.
+          scheduleDraft = slot.local;
+          renderCard();
+          renderActions();
+        } else {
+          paintRail();
+          renderActions();
+        }
+      });
+      chips.appendChild(chip);
+    }
+    timesEl.appendChild(chips);
+    // A proposal that has already gone by is not offered; say so, because a
+    // user who read "proposed for 9:00" might still believe it is booked.
+    if (status === "draft" && post.scheduledFor && new Date(post.scheduledFor).getTime() <= Date.now()) {
+      const passed = scheduleWhen(post);
+      if (passed) timesEl.appendChild(el("div", { class: "pc-rail-note" }, passed));
+    }
+    railEl.appendChild(timesEl);
+  }
+
+  function renderCard() {
+    // Read before the wipe below destroys the node holding it.
+    const liveTa = cardHost.querySelector<HTMLTextAreaElement>(".body-text-edit");
+    const caret =
+      liveTa && document.activeElement === liveTa
+        ? { start: liveTa.selectionStart, end: liveTa.selectionEnd }
+        : null;
+    const focusedSetting =
+      (document.activeElement as HTMLElement | null)?.getAttribute?.("data-settings-key") ?? null;
+    cardHost.innerHTML = "";
+    const platform = activePlatform || "linkedin";
+    const native = NATIVE_PLATFORMS.has(platform);
+    // The rail is for a post that can still be sent: its checks are the
+    // reasons Schedule / Publish are (or are not) enabled, and its times feed
+    // Schedule. A published or failed post has neither question left.
+    const showRail = canEdit();
+    const card = el("div", {
+      class:
+        "card" +
+        (isEditing ? " editing" : "") +
+        (native ? " is-native" : "") +
+        (showRail ? " has-rail" : ""),
+      "data-platform": platform,
+    });
+    const main = el("div", { class: "pc-main" });
+    const preview = el("div", { class: "pc-preview" });
+    main.appendChild(preview);
+    card.appendChild(main);
+
+    // If a specific account is selected for this platform via the picker
+    // (editDraft.platforms contains its id), prefer that account so the
+    // card head reflects what the user actually chose to publish from.
+    // Otherwise fall back to the first connected account for the platform.
+    const account = _resolveCardHeadAccount(platform);
+    const draft = editDraft;
+    const editing = isEditing && draft !== null;
+
+    if (native) {
+      // The post as the platform's feed draws it. The text inside is the same
+      // click-to-edit paragraph as the generic card, so editing is unchanged:
+      // the textarea takes the copy's place inside the frame.
+      const frame = el("div", { class: `nv nv-${platform}` });
+      const handle = account?.accountHandle?.trim().replace(/^@/, "") || undefined;
+      frame.appendChild(
+        nativeAuthorRow(
+          platform,
+          { name: account?.accountName?.trim() || handle || "Your account", handle },
+          buildAvatar(account, platform, false),
+        ),
+      );
+      const textBlock = editing ? buildEditor(platform, draft!, caret) : buildReadText(platform, handle);
+      const media = buildNativeMedia(platform);
+      if (platform === "instagram") {
+        frame.appendChild(
+          media ??
+            el("div", { class: "nv-media-empty" }, "No image yet. Instagram needs an image or a video."),
+        );
+        frame.appendChild(nativeEngagement(platform));
+        frame.appendChild(textBlock);
+      } else {
+        frame.appendChild(textBlock);
+        if (media) frame.appendChild(media);
+        frame.appendChild(nativeEngagement(platform));
+      }
+      preview.appendChild(frame);
+      // Editing tools sit under the frame, not in it: they are not part of
+      // what the audience will see.
+      if (canEdit()) {
+        const tools = el("div", { class: "pc-tools" });
+        renderMediaStrip(tools, attachedMedia(), true);
+        renderSettings(tools);
+        if (tools.childElementCount > 0) preview.appendChild(tools);
+      }
+    } else {
+      // Head — populated from the connected social account when available;
+      // falls back to "Your account / @you" placeholders before
+      // list_social_accounts resolves (or when no account is connected for
+      // this platform yet). A round profile pic with a small platform badge
+      // overlapping the bottom-right corner, as in the platform picker.
+      const head = el("div", { class: "card-head" });
+      head.appendChild(buildAvatar(account, platform, true));
+      const meta = el("div", {});
+      const authorName = account?.accountName?.trim() || "Your account";
+      const handleStr = account?.accountHandle?.trim();
+      const authorSub = handleStr
+        ? (handleStr.startsWith("@") ? handleStr : "@" + handleStr)
+        : platformHandle(platform);
+      meta.appendChild(el("div", { class: "author" }, authorName));
+      meta.appendChild(el("div", { class: "author-sub" }, authorSub));
+      head.appendChild(meta);
+      preview.appendChild(head);
+
+      const body = el("div", { class: "card-body" });
+      body.appendChild(editing ? buildEditor(platform, draft!, caret) : buildReadText(platform, undefined));
+      renderMedia(body);
+      renderSettings(body);
+      preview.appendChild(body);
+    }
+
+    if (showRail) {
+      railEl = el("div", { class: "pc-rail" });
+      paintRail();
+      main.appendChild(railEl);
+    } else {
+      railEl = null;
+    }
 
     // Foot — the schedule, and only the schedule. The character readout lives
     // in the action bar, beside the buttons that commit the text it counts.
@@ -1791,6 +2094,10 @@ export function mountPostCard(
       foot.appendChild(clearHost);
       paintTail();
       card.appendChild(foot);
+      if (revealScheduleRow) {
+        revealScheduleRow = false;
+        requestAnimationFrame(() => foot.scrollIntoView({ block: "nearest" }));
+      }
     }
     cardHost.appendChild(card);
     if (focusedSetting) {
@@ -1859,6 +2166,7 @@ export function mountPostCard(
   const ICON_CALENDAR_D =
     "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
   const ICON_SEND_D = "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z";
+  const ICON_PENCIL_D = "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z";
   const ICON_EYE_D = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
   const ICON_HEART_D =
     "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.7 1.1-1a5.5 5.5 0 0 0 0-7.8z";
@@ -1957,6 +2265,14 @@ export function mountPostCard(
       }
       return readout;
     }
+    // A draft's bar says how to change it; its time lives in the rail now,
+    // as a pickable chip, and in the Schedule button's label.
+    if (!isScheduling && canEdit() && (post.status || "draft").toLowerCase() === "draft") {
+      const hint = el("div", { class: "action-readout action-hint" });
+      hint.appendChild(svgIcon(ICON_PENCIL_D));
+      hint.appendChild(el("span", {}, "Click the text to edit"));
+      return hint;
+    }
     const when =
       formatWhen(post.publishedAt, "Published") ||
       scheduleWhen(post);
@@ -1981,9 +2297,12 @@ export function mountPostCard(
   function renderMetrics(): HTMLElement | null {
     const cells = post.metricCells;
     if (!cells) return null;
+    // A withheld counter is shown as such rather than dropped: with reach
+    // missing and likes present, a card that silently omitted it read as if
+    // views were simply not a thing on Instagram.
     const shown = METRIC_ROW.filter((m) => {
       const cell = cells[m.field];
-      return cell && cell.state === "measured" && cell.value !== null;
+      return cell && ((cell.state === "measured" && cell.value !== null) || cell.state === "awaiting_permission");
     });
     if (shown.length === 0) return null;
 
@@ -1992,6 +2311,12 @@ export function mountPostCard(
       const cell = cells[m.field]!;
       const item = el("span", { class: "metric" });
       item.appendChild(svgIcon(m.icon));
+      if (cell.state === "awaiting_permission") {
+        item.appendChild(el("span", { class: "metric-value metric-pending" }, "Not available yet"));
+        item.title = `${m.label}: ${post.platform === "threads" ? "Threads" : "Instagram"} does not share this for this account yet.`;
+        row.appendChild(item);
+        continue;
+      }
       item.appendChild(
         el("span", { class: "metric-value" }, formatCount(cell.value as number)),
       );
@@ -2022,8 +2347,9 @@ export function mountPostCard(
     const readout = isScheduling ? null : renderReadout();
     if (readout) actionsEl.appendChild(readout);
 
+    // The reason, when there is one, is in the checks rail beside the post
+    // (and in the disabled buttons' tooltips); here it only disables.
     const blocker = canEdit() ? currentBlocker() : null;
-    if (blocker) actionsEl.appendChild(el("span", { class: "action-blocker" }, blocker));
 
     if (isScheduling) {
       // Two buttons, because there are exactly two things to do here. The
@@ -2035,12 +2361,18 @@ export function mountPostCard(
       cancel.addEventListener("click", cancelSchedule);
       actionsEl.appendChild(cancel);
 
+      const pending = scheduleDraft ? new Date(scheduleDraft) : null;
       const confirm = el(
         "button",
         { class: "btn btn-primary", type: "button" },
-        isSaving ? "Scheduling…" : "Schedule",
+        isSaving
+          ? "Scheduling…"
+          : pending && !isNaN(pending.getTime())
+            ? `Schedule · ${slotLabel(pending)}`
+            : "Schedule",
       ) as HTMLButtonElement;
       confirm.disabled = isSaving || !scheduleDraft || !!blocker;
+      if (blocker) confirm.title = blocker;
       confirm.addEventListener("click", () => { void commitSchedule(); });
       actionsEl.appendChild(confirm);
       return;
@@ -2058,7 +2390,7 @@ export function mountPostCard(
       if (canEdit()) {
         if (status === "scheduled") {
           controls.appendChild(
-            actionButton("Reschedule", ICON_CALENDAR_D, startSchedule, isUnscheduling),
+            actionButton("Reschedule", ICON_CALENDAR_D, () => startSchedule(), isUnscheduling),
           );
           controls.appendChild(
             actionButton(
@@ -2069,9 +2401,19 @@ export function mountPostCard(
             ),
           );
         } else if (status === "draft") {
-          controls.appendChild(
-            actionButton("Schedule", ICON_CALENDAR_D, startSchedule, !!blocker),
+          // Names the time it will offer, so one tap opens the picker already
+          // on it. Still a picker, not a commit: the date is shown before it
+          // is booked, as on /compose.
+          const slot = selectedSlot();
+          const schedule = actionButton(
+            slot ? `Schedule · ${slotLabel(slot.at)}` : "Schedule",
+            ICON_CALENDAR_D,
+            () => startSchedule(slot?.local),
+            !!blocker,
           );
+          schedule.classList.add("pc-schedule-btn");
+          if (blocker) schedule.title = blocker;
+          controls.appendChild(schedule);
           // Straight into the editor's confirm step: it names the account the
           // post is about to land on, which a bare button in this bar cannot.
           const publish = actionButton("Publish now", ICON_SEND_D, () => {
@@ -2080,6 +2422,7 @@ export function mountPostCard(
             render();
           }, !!blocker);
           publish.classList.add("btn-primary");
+          if (blocker) publish.title = blocker;
           controls.appendChild(publish);
         }
       }
@@ -3389,11 +3732,12 @@ export function mountPostCard(
   // Everything below is the narrow path: the card stays as it renders, a date
   // picker appears under it, and one call commits. No draft object, because
   // nothing about the post except its time is in play.
-  function startSchedule() {
+  function startSchedule(prefill?: string) {
     if (!canEdit() || isSaving || isPublishing || isUnscheduling) return;
     isScheduling = true;
     saveError = null;
-    scheduleDraft = post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "";
+    scheduleDraft = prefill || (post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "");
+    revealScheduleRow = true;
     render();
   }
 
@@ -3823,6 +4167,8 @@ export function mountPostCard(
       settingsError = null;
       tiktokDraft = null;
       settingsTextDrafts.clear();
+      textExpanded = false;
+      pickedSlot = null;
       closeMediaPicker();
     }
     post = p;
