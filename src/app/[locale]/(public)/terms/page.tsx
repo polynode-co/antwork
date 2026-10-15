@@ -85,6 +85,8 @@ export default async function TermsPage({
           <Sub>{tSections('serviceUsage.usageLimits.title')}</Sub>
           <P>{tSections('serviceUsage.usageLimits.content1')}</P>
           <P>{tSections('serviceUsage.usageLimits.content2')}</P>
+          <Sub>{tSections('serviceUsage.enforcement.title')}</Sub>
+          <P>{tSections('serviceUsage.enforcement.content')}</P>
         </>
       ),
     },

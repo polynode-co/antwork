@@ -1339,13 +1339,22 @@
             "Publicar o transmitir cualquier contenido que sea ilegal, dañino, amenazante, abusivo, acosador, difamatorio, vulgar, obsceno o de otra manera objetable",
             "Suplantar a cualquier persona o entidad, o declarar falsamente o tergiversar tu afiliación con una persona o entidad",
             "Usar sistemas automatizados para acceder al Servicio de una manera que envíe más mensajes de solicitud de los que un humano puede producir razonablemente",
-            "Interferir con o interrumpir el Servicio o servidores o redes conectadas al Servicio"
+            "Interferir con o interrumpir el Servicio o servidores o redes conectadas al Servicio",
+            "Publicar spam: publicaciones masivas, repetitivas o casi idénticas entre cuentas o días, o contenido cuyo fin principal sea manipular la interacción (cebos de interacción, follow por follow, amplificación artificial)",
+            "Crear cuentas de forma masiva o mediante registros automatizados, usar direcciones de email desechables o abrir varias cuentas para eludir los límites del plan o una suspensión",
+            "Publicar en cuentas sociales que no estás autorizado a gestionar",
+            "Incumplir las normas de las plataformas en las que publicas, incluidas sus políticas de spam, automatización y autenticidad",
+            "Sondear, escanear o probar la seguridad del Servicio sin nuestro permiso por escrito"
           ]
         },
         "usageLimits": {
           "title": "Límites de Uso",
-          "content1": "Tu uso del Servicio puede estar sujeto a limitaciones basadas en tu plan de suscripción, incluyendo pero no limitado a: número de cuentas sociales, posts programados por mes, créditos de IA por mes, número de espacios de trabajo, límites de almacenamiento y límites de tasa de API.",
-          "content2": "Los créditos de IA se consumen cuando usas funciones con IA como generación de contenido, planificación de campañas y optimización de posts. Los créditos se calculan basados en el uso real de tokens de nuestros modelos de IA. Los créditos no utilizados no se transfieren al siguiente ciclo de facturación a menos que se especifique lo contrario."
+          "content1": "Tu uso del Servicio está sujeto a límites según tu plan, incluidos el número de cuentas sociales y espacios de trabajo, cuántas publicaciones puede hacer cada cuenta al día en cada plataforma, el almacenamiento y los límites de tasa de la API.",
+          "content2": "Antwork no ejecuta modelos de IA por ti. La redacción ocurre en el asistente de IA que conectas, bajo los términos y el plan de ese proveedor."
+        },
+        "enforcement": {
+          "title": "Cumplimiento",
+          "content": "Podemos limitar, retener o rechazar publicaciones, pausar la publicación, o suspender o cerrar cuentas que incumplan estas normas, incluida la actividad automatizada o masiva. Cuando sea posible, te explicaremos el motivo. Los límites de publicación se aplican en todos los planes y existen para mantener tus cuentas dentro de las normas de cada plataforma."
         }
       },
       "intellectualProperty": {

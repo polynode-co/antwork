@@ -1339,13 +1339,22 @@
             "Post or transmit any content that is illegal, harmful, threatening, abusive, harassing, defamatory, vulgar, obscene, or otherwise objectionable",
             "Impersonate any person or entity, or falsely state or misrepresent your affiliation with a person or entity",
             "Use automated systems to access the Service in a manner that sends more request messages than a human can reasonably produce",
-            "Interfere with or disrupt the Service or servers or networks connected to the Service"
+            "Interfere with or disrupt the Service or servers or networks connected to the Service",
+            "Publish spam: bulk, repetitive or near-duplicate posts across accounts or days, or content whose main purpose is to game engagement (engagement bait, follow-for-follow, artificial amplification)",
+            "Create accounts in bulk or through automated sign-ups, use disposable email addresses, or open several accounts to get around plan limits or a suspension",
+            "Publish to social accounts you are not authorized to manage",
+            "Break the rules of the platforms you publish to, including their spam, automation and authenticity policies",
+            "Probe, scan or test the security of the Service without our written permission"
           ]
         },
         "usageLimits": {
           "title": "Usage Limits",
-          "content1": "Your use of the Service may be subject to limitations based on your subscription plan, including but not limited to: number of social accounts, scheduled posts per month, AI credits per month, number of workspaces, storage limits, and API rate limits.",
-          "content2": "AI credits are consumed when you use AI-powered features such as content generation, campaign planning, and post optimization. Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the next billing cycle unless otherwise specified."
+          "content1": "Your use of the Service is subject to limits based on your plan, including the number of social accounts and workspaces, how many posts each account can publish per day on each platform, storage, and API rate limits.",
+          "content2": "Antwork does not run AI models for you. Drafting happens in the AI assistant you connect, under that provider's own terms and plan."
+        },
+        "enforcement": {
+          "title": "Enforcement",
+          "content": "We may limit, hold or refuse posts, pause publishing, or suspend or close accounts that break these rules, including activity that is automated or in bulk. Where practical we will tell you why. Posting limits apply on every plan and exist to keep your accounts within each platform's rules."
         }
       },
       "intellectualProperty": {
