@@ -1,6 +1,6 @@
 """Error reports from the MCP-App iframes.
 
-The iframes (post-card, calendar, media-gallery, and the since-deleted
+The iframes (post-card, and the since-deleted calendar, media-gallery,
 posts-table and connections-panel) had sixty-six ``catch`` blocks and no error
 reporting of any kind — no PostHog, no ``window.onerror``, no boundary. For MCP
 users that is the entire product surface, and it was completely dark.
@@ -45,12 +45,10 @@ logger = logging.getLogger(__name__)
 #: to `unknown` and the per-app dimension never worked once.
 #:
 #: The shared modules are not apps. A failure inside `post-card` while it is
-#: mounted in the calendar reports `app="calendar"`, `scope="post_card.…"`,
+#: mounted in the preview reports `app="post-preview"`, `scope="post_card.…"`,
 #: which is the more useful pair anyway.
 _KNOWN_APPS = frozenset(
     {
-        "calendar",
-        "media-gallery",
         "post-preview",
     }
 )

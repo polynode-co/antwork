@@ -65,7 +65,9 @@ const unclassified = sites.filter((site) => !site.compliant)
  */
 const ROOT_MINIMUMS: Array<[string, number]> = [
   ['src', 450],
-  ['agent-service/app/mcp/apps', 50],
+  // 46 since the calendar and media-gallery apps went (2026-10-15); the
+  // floor guards against the root vanishing, not against fewer catches.
+  ['agent-service/app/mcp/apps', 40],
 ]
 
 describe('catch coverage', () => {

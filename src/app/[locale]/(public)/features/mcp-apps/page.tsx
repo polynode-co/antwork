@@ -9,12 +9,12 @@ export const revalidate = 3600;
 
 const META = {
   "en": {
-    "title": "Interactive panels inside your AI | Antwork",
-    "description": "Antwork renders real panels inside Claude and ChatGPT — a calendar, a post preview, your media library — so you act on your posts without leaving the chat."
+    "title": "Your post, rendered inside your AI | Antwork",
+    "description": "Antwork renders each post as a real card inside Claude and ChatGPT, where you add media and schedule or publish it without leaving the chat."
   },
   "es": {
-    "title": "Paneles interactivos dentro de tu IA | Antwork",
-    "description": "Antwork muestra paneles reales dentro de Claude y ChatGPT — calendario, vista previa, biblioteca — para que actúes sobre tus posts sin salir del chat."
+    "title": "Tu post, renderizado dentro de tu IA | Antwork",
+    "description": "Antwork muestra cada post como una tarjeta real dentro de Claude y ChatGPT, donde añades multimedia y lo programas o publicas sin salir del chat."
   }
 };
 
@@ -57,23 +57,23 @@ const CONTENT = {
   "en": {
     "hero": {
       "title": "Your AI renders the actual product",
-      "subtitle": "Ask for your calendar and a calendar appears in the chat — not a description of one. Three panels render inside the assistant, and you click them.",
+      "subtitle": "Draft a post and the post itself appears in the chat, not a description of it. You add media, schedule it or publish it right there.",
       "cta": "Connect your AI"
     },
     "howItWorks": {
-      "title": "How the panels work",
+      "title": "How the post card works",
       "steps": [
         {
-          "title": "Ask for something",
-          "description": "Your calendar, a post, your media. The tool that answers also ships a panel."
+          "title": "Ask for a post",
+          "description": "Draft one, open one, or change one. The tool that answers also ships the card."
         },
         {
-          "title": "The panel renders in the chat",
+          "title": "The card renders in the chat",
           "description": "It runs inside the assistant, scoped to the workspace the answer came from."
         },
         {
           "title": "You act on it",
-          "description": "Open a post, attach an image, schedule it. The change is saved, not just displayed."
+          "description": "Attach an image, schedule it, publish it. The change is saved, not just displayed."
         }
       ]
     },
@@ -81,16 +81,20 @@ const CONTENT = {
       "title": "What renders",
       "items": [
         {
-          "title": "Calendar",
-          "description": "The week or month with your scheduled posts, and the workspace it belongs to."
-        },
-        {
           "title": "Post preview",
-          "description": "A single post as it will appear, where you add media and schedule or publish it."
+          "description": "A single post as it will appear, with one line saying whether it is ready to go."
         },
         {
-          "title": "Media gallery",
-          "description": "Your uploaded images and video, attachable to a draft from the panel."
+          "title": "Your media, inside the card",
+          "description": "Upload new images and video, or reuse what is already in your library, without leaving the post."
+        },
+        {
+          "title": "Schedule or publish",
+          "description": "Pick a time or send it now from the card. Text changes happen in the chat or in the web composer."
+        },
+        {
+          "title": "Everything else in the chat",
+          "description": "Your calendar, post lists and media library arrive as a plain answer with a link to the matching page."
         }
       ]
     },
@@ -99,11 +103,11 @@ const CONTENT = {
       "items": [
         {
           "question": "Which AI tools support this?",
-          "answer": "Any MCP client that supports the UI extension. Claude renders the panels today; support elsewhere depends on the host."
+          "answer": "Any MCP client that supports the UI extension, including Claude and ChatGPT. Everywhere else you get the same post as text with a link to it."
         },
         {
           "question": "Do I still need the web app?",
-          "answer": "No for day-to-day work. The panels cover the calendar, posts and media; the chat covers the rest."
+          "answer": "Not for day-to-day work. The card and the chat cover drafting, media and scheduling; the web app is one link away for the full calendar and library."
         },
         {
           "question": "Is it read-only?",
@@ -117,12 +121,12 @@ const CONTENT = {
         {
           "slug": "scheduling",
           "title": "Scheduling",
-          "description": "The calendar the panel renders."
+          "description": "The calendar your scheduled posts land on."
         },
         {
           "slug": "media",
           "title": "Media",
-          "description": "The library the gallery panel shows."
+          "description": "The library the card attaches from."
         },
         {
           "slug": "connect-your-ai",
@@ -140,23 +144,23 @@ const CONTENT = {
   "es": {
     "hero": {
       "title": "Tu IA muestra el producto real",
-      "subtitle": "Pide tu calendario y aparece un calendario en el chat, no una descripción. Tres paneles se renderizan dentro del asistente, y puedes usarlos.",
+      "subtitle": "Redacta un post y el propio post aparece en el chat, no una descripción. Ahí mismo añades multimedia, lo programas o lo publicas.",
       "cta": "Conecta tu IA"
     },
     "howItWorks": {
-      "title": "Cómo funcionan los paneles",
+      "title": "Cómo funciona la tarjeta del post",
       "steps": [
         {
-          "title": "Pides algo",
-          "description": "Tu calendario, un post, tu multimedia. La herramienta que responde también envía un panel."
+          "title": "Pides un post",
+          "description": "Redactar uno, abrirlo o cambiarlo. La herramienta que responde también envía la tarjeta."
         },
         {
-          "title": "El panel aparece en el chat",
+          "title": "La tarjeta aparece en el chat",
           "description": "Se ejecuta dentro del asistente, con el espacio de trabajo del que vino la respuesta."
         },
         {
           "title": "Actúas sobre él",
-          "description": "Abre un post, adjunta una imagen, prográmalo. El cambio se guarda, no solo se muestra."
+          "description": "Adjunta una imagen, prográmalo, publícalo. El cambio se guarda, no solo se muestra."
         }
       ]
     },
@@ -164,16 +168,20 @@ const CONTENT = {
       "title": "Qué se renderiza",
       "items": [
         {
-          "title": "Calendario",
-          "description": "La semana o el mes con tus posts programados, y el espacio al que pertenecen."
-        },
-        {
           "title": "Vista previa",
-          "description": "Un post tal como se verá, donde añades multimedia y lo programas o publicas."
+          "description": "Un post tal como se verá, con una línea que dice si está listo para salir."
         },
         {
-          "title": "Galería",
-          "description": "Tus imágenes y vídeos subidos, adjuntables a un borrador desde el panel."
+          "title": "Tu multimedia, dentro de la tarjeta",
+          "description": "Sube imágenes y vídeos nuevos, o reutiliza lo que ya tienes en tu biblioteca, sin salir del post."
+        },
+        {
+          "title": "Programa o publica",
+          "description": "Elige una hora o envíalo ya desde la tarjeta. El texto se cambia en el chat o en el editor web."
+        },
+        {
+          "title": "Todo lo demás, en el chat",
+          "description": "Tu calendario, tus listas de posts y tu biblioteca llegan como respuesta normal con un enlace a la página correspondiente."
         }
       ]
     },
@@ -182,11 +190,11 @@ const CONTENT = {
       "items": [
         {
           "question": "¿Qué herramientas de IA lo soportan?",
-          "answer": "Cualquier cliente MCP con soporte de extensión de UI. Hoy Claude renderiza los paneles; el resto depende del host."
+          "answer": "Cualquier cliente MCP con soporte de extensión de UI, incluidos Claude y ChatGPT. En el resto recibes el mismo post como texto con un enlace."
         },
         {
           "question": "¿Sigo necesitando la web?",
-          "answer": "No para el día a día. Los paneles cubren calendario, posts y multimedia; el chat cubre el resto."
+          "answer": "No para el día a día. La tarjeta y el chat cubren redacción, multimedia y programación; la web está a un enlace para el calendario completo y la biblioteca."
         },
         {
           "question": "¿Es solo lectura?",
@@ -200,12 +208,12 @@ const CONTENT = {
         {
           "slug": "scheduling",
           "title": "Programación",
-          "description": "El calendario que muestra el panel."
+          "description": "El calendario donde caen tus posts programados."
         },
         {
           "slug": "media",
           "title": "Multimedia",
-          "description": "La biblioteca que muestra la galería."
+          "description": "La biblioteca desde la que adjunta la tarjeta."
         },
         {
           "slug": "connect-your-ai",

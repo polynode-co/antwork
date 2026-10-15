@@ -507,9 +507,9 @@ def get_workspace_media(
     """Retrieve media from the workspace media library.
 
     `inline_previews` controls `previewDataUrl` — a base64 thumbnail per item,
-    present so the media-gallery iframe can show a grid. Sandbox iframes are
-    origin-isolated and cannot load external images, so inlining is the only
-    way that grid renders.
+    present so the post card's media picker can show a grid. Sandbox iframes
+    are origin-isolated and cannot load external images, so inlining is the
+    only way that grid renders.
 
     Pass False when nothing will render it. This is the largest payload the
     MCP server produces: one prd `list_media` call on 2026-08-30 inlined 48

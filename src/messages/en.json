@@ -1736,7 +1736,7 @@
             {
               "name": "get_calendar",
               "kind": "read",
-              "desc": "Week or month calendar of scheduled and published posts, for seeing the schedule laid out by day. Renders as an interactive calendar in MCP App clients. For what is coming up as a list, use `list_posts` with a date range."
+              "desc": "Week or month calendar of scheduled and published posts, for seeing the schedule laid out by day. Answers in text with a link to the calendar page. For what is coming up as a list, use `list_posts` with a date range."
             }
           ],
           "tab": "Analytics"
@@ -1800,7 +1800,7 @@
     },
     "mcpApps": {
       "title": "MCP Apps (interactive UI)",
-      "intro1": "Several tools render interactive iframes when invoked from a host that supports the ",
+      "intro1": "The post tools render an interactive iframe when invoked from a host that supports the ",
       "introLinkLabel": "MCP Apps spec",
       "intro2": " (claude.ai, Claude Code ≥ 0.5). The iframe calls back to the same MCP server over the host bridge — no extra auth needed.",
       "apps": [
@@ -1808,16 +1808,6 @@
           "tools": "`get_post`, `create_post`, `update_post`",
           "name": "post-preview",
           "desc": "the post as the platform shows it, one status line saying whether it is ready to post, Add media (uploads + library reuse), schedule/publish actions, an \"Edit in Antwork\" link to the web composer for text changes, and a \"View on X\" link once published."
-        },
-        {
-          "tools": "`get_calendar`",
-          "name": "calendar",
-          "desc": "week grid (a day strip with that day's agenda on narrow screens) and month view of scheduled + published posts."
-        },
-        {
-          "tools": "`list_media`",
-          "name": "media-gallery",
-          "desc": "thumbnail grid of the workspace library — reuse media across posts without re-uploading."
         }
       ]
     },

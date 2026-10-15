@@ -321,6 +321,13 @@ def _post_edit_url(wid: str | None, post_id: str | None) -> str | None:
     return f"{base}/workspace/{wid}/compose?postId={post_id}"
 
 
+def _workspace_page_url(wid: str, page: str) -> str:
+    """A page of the workspace in the web app, e.g. `calendar` or `media`."""
+    from app.config import NEXTJS_PUBLIC_URL
+
+    return f"{NEXTJS_PUBLIC_URL.rstrip('/')}/workspace/{wid}/{page}"
+
+
 NO_WORKSPACE_MSG = (
     "Multiple workspaces — pass `workspace_id` (the user's preferred one, "
     "or pick from the `workspaces` list in this response). After this one "
@@ -1257,9 +1264,7 @@ def requires(scope: str):
 # MCP App resources (interactive UIs rendered in MCP clients)
 # ---------------------------------------------------------------------------
 
-_CALENDAR_HTML = Path(__file__).parent / "apps" / "calendar" / "dist" / "mcp-app.html"
 _POST_PREVIEW_HTML = Path(__file__).parent / "apps" / "post-preview" / "dist" / "mcp-app.html"
-_MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" / "mcp-app.html"
 
 
 def _serve_app_html(path: Path) -> str:
@@ -1315,16 +1320,6 @@ def _widget_meta(subdomain: str) -> dict[str, Any]:
 
 
 @mcp.resource(
-    "ui://antwork/calendar.html",
-    mime_type="text/html;profile=mcp-app",
-    meta=_widget_meta("calendar"),
-)
-async def calendar_app_ui() -> str:
-    """Interactive calendar view for scheduled and published posts."""
-    return _serve_app_html(_CALENDAR_HTML)
-
-
-@mcp.resource(
     "ui://antwork/post-preview.html",
     mime_type="text/html;profile=mcp-app",
     meta=_widget_meta("post-preview"),
@@ -1334,26 +1329,17 @@ async def post_preview_app_ui() -> str:
     return _serve_app_html(_POST_PREVIEW_HTML)
 
 
-@mcp.resource(
-    "ui://antwork/media-gallery.html",
-    mime_type="text/html;profile=mcp-app",
-    meta=_widget_meta("media-gallery"),
-)
-async def media_gallery_app_ui() -> str:
-    """Thumbnail-grid view of the workspace media library."""
-    return _serve_app_html(_MEDIA_GALLERY_HTML)
-
-
 # Tools that return post-shaped payloads light up the same preview app via
 # `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
 _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
 
-# list_media renders the gallery.
-_MEDIA_UI_META = {"ui": {"resourceUri": "ui://antwork/media-gallery.html"}}
-
-# list_posts, create_campaign and the connection tools render nothing: a list
-# of posts or links reads better as the model's own text than as a table or a
-# panel, and each iframe is a bundle the host loads on every call.
+# Everything else renders nothing: a list of posts, media, calendar days or
+# links reads better as the model's own text than as a table or a panel, and
+# each iframe is a bundle the host loads on every call. `get_calendar` and
+# `list_media` had their own iframes until 2026-10-15; in prd,
+# neither was needed:
+# the gallery's buttons went unused. Both now answer in text with a link
+# to the matching page of the web app (`calendarUrl`, `libraryUrl`).
 
 # Tools only an iframe calls. `ui.visibility: ["app"]` is the MCP Apps rule
 # (the host MUST leave the tool out of the model's list and still accept the
@@ -1726,8 +1712,8 @@ async def list_posts(
     newest-first. Text only: `get_post(post_id)` shows one of them as a card.
 
     `status="scheduled"` with `date_from` / `date_to` lists what is coming
-    up in a window, soonest first. `get_calendar` shows the same posts on a
-    week / month grid instead.
+    up in a window, soonest first. `get_calendar` groups the same posts by
+    day instead.
 
     Args:
         status: "draft", "scheduled", "published", or "failed".
@@ -5053,7 +5039,7 @@ async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> di
         return {"error": f"Failed to retry post {post_id}."}
 
 
-@mcp.tool(annotations=_annot("List media library", read_only=True), meta=_MEDIA_UI_META)
+@mcp.tool(annotations=_annot("List media library", read_only=True))
 @requires("read")
 async def list_media(
     media_type: str | None = None,
@@ -5066,7 +5052,8 @@ async def list_media(
     Returns uploaded images, videos, and PDF documents with URLs that can be
     attached to posts. Use this to find existing media before creating posts
     for visual platforms like Instagram, TikTok, or Pinterest, or for
-    LinkedIn document posts.
+    LinkedIn document posts. When the user wants to browse the library
+    themselves, give them `libraryUrl`, the library page in the web app.
 
     For libraries larger than `limit`, the response includes `nextCursor` —
     pass it back as `cursor` to fetch the next page. `nextCursor` is null
@@ -5090,6 +5077,8 @@ async def list_media(
         media_type=normalized_type,
         limit=clamped,
         cursor_id=cursor or None,
+        # The post card's media picker calls this over the bridge and draws
+        # these previews; the model has no use for them.
         inline_previews=_inline_previews_for_host(),
     )
     return {
@@ -5097,6 +5086,7 @@ async def list_media(
         "totalCount": len(items),
         "workspaceId": wid,
         "nextCursor": next_cursor,
+        "libraryUrl": _workspace_page_url(wid, "media"),
     }
 
 
@@ -6189,26 +6179,24 @@ async def _fetch_recent_posts_for_platforms(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(
-    annotations=_annot("View content calendar", read_only=True),
-    meta={"ui": {"resourceUri": "ui://antwork/calendar.html"}},
-)
+@mcp.tool(annotations=_annot("View content calendar", read_only=True))
 @requires("read")
 async def get_calendar(
     date_from: str | None = None,
     date_to: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Lay the workspace's posts out on a week / month calendar grid.
+    """The workspace's posts grouped by day, for a week / month view.
 
-    The grid is the answer when the user asks to see their calendar or
-    their schedule laid out by day. A question about what is scheduled or
+    The answer when the user asks to see their calendar or their schedule
+    laid out by day. A question about what is scheduled or
     coming up is a list question: `list_posts` with `status="scheduled"`
     and `date_from` / `date_to` returns the same posts in order.
 
     Returns posts grouped by date (YYYY-MM-DD), each with id, text,
-    platform, status and time. On MCP Apps clients this renders the
-    interactive calendar.
+    platform, status and time. Lay them out by day in your reply, and give
+    the user `calendarUrl`, the calendar page in the web app, for the full
+    view.
 
     Args:
         date_from: Start date (ISO 8601, e.g., "2026-03-24"). Defaults to the
@@ -6224,7 +6212,7 @@ async def get_calendar(
     # Fetch scheduled + published posts
     posts = await asyncio.to_thread(get_workspace_posts, wid, limit=200)
 
-    # Determine date range. The grid opens on the current week, so a default
+    # Determine date range. A calendar reads from the start of the week, so a default
     # that started today left the days already gone this week reading
     # "No posts" even when something went out on them.
     if not date_from:
@@ -6268,9 +6256,9 @@ async def get_calendar(
             "dateRange": {"from": date_from, "to": date_to},
             "totalPosts": sum(len(v) for v in calendar.values()),
             "workspaceId": wid,
+            "calendarUrl": _workspace_page_url(wid, "calendar"),
         },
         wid,
-        with_avatars=True,
     )
 
 

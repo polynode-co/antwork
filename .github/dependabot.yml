@@ -54,13 +54,9 @@ updates:
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
 
-  # ── MCP-App iframes (three separate bundles) ──────────────────────────
-  # One entry covers all three; they share a dependency set, so a single
-  # grouped PR is the right unit of review.
+  # ── MCP-App iframe (post-preview, the one bundle left) ────────────────
   - package-ecosystem: npm
     directories:
-      - /agent-service/app/mcp/apps/calendar
-      - /agent-service/app/mcp/apps/media-gallery
       - /agent-service/app/mcp/apps/post-preview
     schedule:
       interval: weekly

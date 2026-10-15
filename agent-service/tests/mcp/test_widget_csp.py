@@ -22,7 +22,7 @@ from app.mcp import server
 APPS_DIR = Path(server.__file__).resolve().parent / "apps"
 
 #: The app directories, each holding the `mcp-app.html` Vite builds from.
-APP_NAMES = ("calendar", "post-preview", "media-gallery")
+APP_NAMES = ("post-preview",)
 
 #: Anything that would need a `connect-src` entry. `openLink` and the tool
 #: bridge both go through `window.parent.postMessage`, which is not covered by

@@ -1736,7 +1736,7 @@
             {
               "name": "get_calendar",
               "kind": "read",
-              "desc": "Calendario semanal o mensual de posts programados y publicados, para ver la planificación día a día. Renderiza como calendario interactivo en clientes con MCP Apps. Para ver lo próximo como lista, usa `list_posts` con un rango de fechas."
+              "desc": "Calendario semanal o mensual de posts programados y publicados, para ver la planificación día a día. Responde en texto con un enlace a la página del calendario. Para ver lo próximo como lista, usa `list_posts` con un rango de fechas."
             }
           ],
           "tab": "Analítica"
@@ -1800,7 +1800,7 @@
     },
     "mcpApps": {
       "title": "MCP Apps (UI interactiva)",
-      "intro1": "Varias tools renderizan iframes interactivos cuando se llaman desde un host que soporta la ",
+      "intro1": "Las tools de posts renderizan un iframe interactivo cuando se llaman desde un host que soporta la ",
       "introLinkLabel": "spec MCP Apps",
       "intro2": " (claude.ai, Claude Code ≥ 0.5). El iframe llama de vuelta al mismo servidor MCP por el host bridge — sin auth adicional.",
       "apps": [
@@ -1808,16 +1808,6 @@
           "tools": "`get_post`, `create_post`, `update_post`",
           "name": "post-preview",
           "desc": "el post tal como lo muestra la plataforma, una línea de estado que dice si está listo para publicar, Add media (subida + reuso desde la biblioteca), acciones de schedule/publish, un enlace \"Edit in Antwork\" al compositor web para cambiar el texto y un enlace \"View on X\" una vez publicado."
-        },
-        {
-          "tools": "`get_calendar`",
-          "name": "calendar",
-          "desc": "semana en cuadrícula (en pantallas estrechas, una tira de días con la agenda del día elegido) y vista mensual de posts programados + publicados."
-        },
-        {
-          "tools": "`list_media`",
-          "name": "media-gallery",
-          "desc": "grid de miniaturas de la biblioteca del workspace — reutiliza media entre posts sin volver a subirla."
         }
       ]
     },

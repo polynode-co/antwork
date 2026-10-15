@@ -363,7 +363,7 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Reads scheduled and published posts in a date range and renders them as a calendar view.",
+        "read_only_justification": "Reads scheduled and published posts in a date range and returns them grouped by day, with a link to the calendar page in the web app.",
         "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }
@@ -473,7 +473,7 @@
       "user_prompt": "Show my content calendar for the next 30 days.",
       "file_attachment_urls": null,
       "tools_triggered": "get_calendar",
-      "expected_output": "Renders a calendar view covering today through 30 days from today, listing each scheduled post with its account and time, including any post scheduled earlier in the conversation. If nothing is scheduled in that range, the calendar renders empty for that range.",
+      "expected_output": "Lists, day by day, the posts scheduled from the start of this week through 30 days from today, each with its account and time, including any post scheduled earlier in the conversation, and links to the calendar page in the web app. If nothing is scheduled in that range, it says so.",
       "expected_output_url": null
     },
     {

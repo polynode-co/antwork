@@ -1,9 +1,10 @@
 """The MCP apps that ship, and the `editUrl` the post card links to.
 
-Only three apps remain (post-preview, calendar, media-gallery): a list of posts
-or a set of connect links reads better as the model's own text than as a table
-or a panel. The post card shows its text read-only and links to the web
-composer for text changes, so every post result carries that link.
+Only post-preview remains: a list of posts, media, calendar days or connect
+links reads better as the model's own text than as a table or a panel. The post
+card shows its text read-only and links to the web composer for text changes,
+so every post result carries that link; the calendar and the media library
+answer with a link to their page instead.
 """
 
 from __future__ import annotations
@@ -12,7 +13,14 @@ import pytest
 
 from app.mcp import server
 
-TEXT_ONLY = ("list_posts", "create_campaign", "get_connection_urls", "disconnect_social_account")
+TEXT_ONLY = (
+    "list_posts",
+    "create_campaign",
+    "get_connection_urls",
+    "disconnect_social_account",
+    "get_calendar",
+    "list_media",
+)
 
 
 def _tools() -> dict:
@@ -49,14 +57,10 @@ def test_post_tools_still_render_the_card():
         assert tools[name].meta["ui"]["resourceUri"] == "ui://antwork/post-preview.html"
 
 
-def test_only_the_three_apps_are_registered_as_resources():
+def test_only_the_post_preview_is_registered_as_a_resource():
     uris = {str(r.uri) for r in server.mcp._resource_manager.list_resources()}
     apps = {u for u in uris if u.startswith("ui://antwork/")}
-    assert apps == {
-        "ui://antwork/calendar.html",
-        "ui://antwork/post-preview.html",
-        "ui://antwork/media-gallery.html",
-    }
+    assert apps == {"ui://antwork/post-preview.html"}
 
 
 def test_no_tool_description_promises_a_deleted_app():
@@ -64,6 +68,7 @@ def test_no_tool_description_promises_a_deleted_app():
         text = (tool.description or "").lower()
         assert "posts-table" not in text and "posts table" not in text, tool.name
         assert "connections panel" not in text and "connections-panel" not in text, tool.name
+        assert "interactive calendar" not in text and "gallery" not in text, tool.name
 
 
 def test_edit_url_points_at_the_composer(monkeypatch):
@@ -71,6 +76,32 @@ def test_edit_url_points_at_the_composer(monkeypatch):
     assert server._post_edit_url("ws1", "p1") == "https://dev.antwork.io/workspace/ws1/compose?postId=p1"
     assert server._post_edit_url(None, "p1") is None
     assert server._post_edit_url("ws1", "") is None
+
+
+def test_workspace_page_url(monkeypatch):
+    monkeypatch.setattr("app.config.NEXTJS_PUBLIC_URL", "https://dev.antwork.io/")
+    assert server._workspace_page_url("ws1", "calendar") == "https://dev.antwork.io/workspace/ws1/calendar"
+
+
+async def test_get_calendar_links_to_the_calendar_page(monkeypatch):
+    monkeypatch.setattr("app.config.NEXTJS_PUBLIC_URL", "https://antwork.io")
+    monkeypatch.setattr(server, "_resolve_wid", _async("ws1"))
+    monkeypatch.setattr(server, "get_workspace_posts", lambda *_a, **_k: [])
+
+    async def _passthrough(payload, *_a, **_k):
+        return payload
+
+    monkeypatch.setattr(server, "_stamp_connections", _passthrough)
+    result = await server.get_calendar()
+    assert result["calendarUrl"] == "https://antwork.io/workspace/ws1/calendar"
+
+
+async def test_list_media_links_to_the_library_page(monkeypatch):
+    monkeypatch.setattr("app.config.NEXTJS_PUBLIC_URL", "https://antwork.io")
+    monkeypatch.setattr(server, "_resolve_wid", _async("ws1"))
+    monkeypatch.setattr(server, "get_workspace_media", lambda *_a, **_k: ([], None))
+    result = await server.list_media()
+    assert result["libraryUrl"] == "https://antwork.io/workspace/ws1/media"
 
 
 async def test_get_post_carries_edit_url(monkeypatch):

@@ -250,10 +250,7 @@ function startSizeReporter() {
  * the feature existed. A separate required field makes the contract explicit and
  * the compiler enforce it.
  */
-export type AppSlug =
-  | "calendar"
-  | "media-gallery"
-  | "post-preview";
+export type AppSlug = "post-preview";
 
 export interface ConnectOptions {
   appInfo: { name: string; version: string };

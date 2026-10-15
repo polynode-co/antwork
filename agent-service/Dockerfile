@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
 # Stage 1 — MCP App iframes
 #
-# Each app under app/mcp/apps/<name>/ (calendar, post-preview, media-gallery)
-# is a Vite project that builds to a single
+# Each app under app/mcp/apps/<name>/ (today only post-preview) is a Vite
+# project that builds to a single
 # dist/mcp-app.html, which server.py serves as a ui://antwork/...html resource.
 # Directories prefixed with _ (e.g. _shared) are shared modules imported via
 # ../../_shared/, not deployable apps.

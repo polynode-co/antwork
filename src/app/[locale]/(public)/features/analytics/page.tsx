@@ -111,7 +111,7 @@ const CONTENT = {
         },
         {
           "question": "Do I need a dashboard?",
-          "answer": "No. The answer arrives in the chat, and the calendar panel shows the same posts if you want to scan them."
+          "answer": "No. The answer arrives in the chat, and the calendar page in the web app shows the same posts if you want to scan them."
         }
       ]
     },
@@ -198,7 +198,7 @@ const CONTENT = {
         },
         {
           "question": "¿Necesito un dashboard?",
-          "answer": "No. La respuesta llega al chat, y el panel del calendario muestra los mismos posts si prefieres verlos."
+          "answer": "No. La respuesta llega al chat, y la página del calendario en la web muestra los mismos posts si prefieres verlos."
         }
       ]
     },

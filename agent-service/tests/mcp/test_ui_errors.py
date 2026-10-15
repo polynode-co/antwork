@@ -75,24 +75,24 @@ class TestFingerprint:
 
 class TestPayload:
     def test_names_the_exception_type_usefully(self, reported):
-        ui_errors.report_ui_error(message="boom", scope="s", app="calendar")
+        ui_errors.report_ui_error(message="boom", scope="s", app="post-preview")
 
         exception = reported[0]["exception"]
         # `UiError` rather than a bare `Exception`, so the issue list is
         # triageable instead of a wall of identical titles.
         assert type(exception).__name__ == "UiError"
-        assert "calendar" in str(exception)
+        assert "post-preview" in str(exception)
 
     def test_carries_the_browser_stack_as_a_property(self, reported):
         ui_errors.report_ui_error(
-            message="boom", scope="s", app="calendar", stack="at a\nat b"
+            message="boom", scope="s", app="post-preview", stack="at a\nat b"
         )
 
         assert reported[0]["browser_stack"] == "at a\nat b"
 
     def test_truncates_a_runaway_stack(self, reported):
         ui_errors.report_ui_error(
-            message="boom", scope="s", app="calendar", stack="x" * 99_999
+            message="boom", scope="s", app="post-preview", stack="x" * 99_999
         )
 
         assert len(reported[0]["browser_stack"]) == ui_errors._MAX_STACK
@@ -193,7 +193,7 @@ class TestTheClientAndServerAgreeOnAppNames:
 
         # Every app, not one fewer — `post-preview` was missing from the server
         # set entirely on the first pass.
-        assert set(connect_slugs) == {"calendar", "media-gallery", "post-preview"}
+        assert set(connect_slugs) == {"post-preview"}
 
     def test_the_slug_matches_the_directory_name(self):
         for directory, slug in self._connect_slugs().items():
@@ -262,13 +262,13 @@ class TestSuppressionIsCountedNotErased:
         assert reported[0]["suppressed_since_last"] == 317
 
     def test_defaults_to_zero(self, reported):
-        ui_errors.report_ui_error(message="boom", scope="s", app="calendar")
+        ui_errors.report_ui_error(message="boom", scope="s", app="post-preview")
 
         assert reported[0]["suppressed_since_last"] == 0
 
     def test_a_negative_count_cannot_be_injected(self, reported):
         ui_errors.report_ui_error(
-            message="boom", scope="s", app="calendar", suppressed_since_last=-5
+            message="boom", scope="s", app="post-preview", suppressed_since_last=-5
         )
 
         assert reported[0]["suppressed_since_last"] == 0
