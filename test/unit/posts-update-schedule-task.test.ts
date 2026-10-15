@@ -18,10 +18,15 @@ const update = jest.fn(async (fields: Record<string, unknown>) => {
   stored = { ...stored, ...fields }
 })
 const get = jest.fn(async () => ({ exists: true, data: () => stored }))
+// The social account a draft is bound to, for the platform backfill.
+let account: Record<string, unknown> | undefined
+const getAccount = jest.fn(async () => ({ exists: !!account, data: () => account }))
 
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
-    collection: jest.fn(() => ({ doc: jest.fn(() => ({ get, update })) })),
+    collection: jest.fn((name: string) => ({
+      doc: jest.fn(() => (name === 'social_accounts' ? { get: getAccount } : { get, update })),
+    })),
   })),
 }))
 jest.mock('firebase-admin/firestore', () => ({
@@ -66,6 +71,7 @@ const mint = CloudTasksService.updateScheduledPost as jest.Mock
 describe('PUT /api/posts/update scheduling', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    account = undefined
     stored = {
       workspaceId: 'ws-1',
       ownerId: 'uid-1',
@@ -73,6 +79,25 @@ describe('PUT /api/posts/update scheduling', () => {
       status: 'draft',
       scheduledFor: ts(new Date(Date.now() + 3 * DAY)),
     }
+  })
+
+  it('heals a draft saved with an account but no platform, then schedules it', async () => {
+    delete stored.platform
+    stored.accountId = 'acc-fb'
+    account = { workspaceId: 'ws-1', platform: 'facebook' }
+    const res = await send({ status: 'scheduled' })
+    expect(res.status).toBe(200)
+    expect(mint).toHaveBeenCalledWith(null, 'post-1', expect.any(Date), 'facebook')
+    expect(stored.platform).toBe('facebook')
+  })
+
+  it("does not borrow the platform of another workspace's account", async () => {
+    delete stored.platform
+    stored.accountId = 'acc-other'
+    account = { workspaceId: 'ws-2', platform: 'facebook' }
+    const res = await send({ status: 'scheduled' })
+    expect(res.status).toBe(400)
+    expect(mint).not.toHaveBeenCalled()
   })
 
   it('creates a task when a draft is scheduled at its stored time', async () => {

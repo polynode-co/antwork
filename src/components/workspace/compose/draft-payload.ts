@@ -31,6 +31,14 @@ export interface TargetDraftInput {
 export interface TargetDraftPayload {
   content: { text: string; mediaUrls: string[]; userTags?: UserTag[] }
   accountId: string | undefined
+  /**
+   * The account's platform, written beside `accountId`. Every server path
+   * (scheduling, publishing, the posting guards) reads the post's own
+   * `platform`, so a draft saved without it showed as Facebook in the list and
+   * then refused to schedule: "post is not bound to a connected social account"
+   * (dev, 2026-10-15).
+   */
+  platform?: string
   scheduledFor: Date
   platformMetadata?: Record<string, Record<string, unknown>>
 }
@@ -51,6 +59,7 @@ export function buildTargetDraftPayload(input: TargetDraftInput): TargetDraftPay
       ...(tags.length > 0 && { userTags: tags }),
     },
     accountId,
+    ...(platform && { platform }),
     scheduledFor: input.scheduledFor,
     ...(own !== undefined && accountId && { platformMetadata: { [accountId]: own } }),
   }

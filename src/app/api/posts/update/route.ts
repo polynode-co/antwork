@@ -310,7 +310,26 @@ export async function PUT(request: NextRequest) {
     }
 
     if (taskDate) {
-      const platformToUse = (postData?.platform as string | undefined) ?? '';
+      let platformToUse = (updateData.platform as string | undefined) ?? (postData?.platform as string | undefined) ?? '';
+      // A draft bound to an account but saved without its platform: the
+      // composer's direct draft save dropped it
+      // Read it off the account and write it
+      // back, so the post heals instead of refusing a schedule its list row
+      // says should work.
+      if (!platformToUse && typeof postData?.accountId === 'string') {
+        try {
+          const accountSnap = await adminDb.collection('social_accounts').doc(postData.accountId).get();
+          const accountData = accountSnap.exists ? accountSnap.data() : undefined;
+          if (accountData?.workspaceId === postData.workspaceId && typeof accountData?.platform === 'string') {
+            platformToUse = accountData.platform;
+            updateData.platform = platformToUse;
+          }
+        } catch (err) {
+          // error-reporting: log-only — falls through to the refusal below,
+          // which tells the user to pick the account again
+          console.warn('[posts/update] platform backfill lookup failed:', err);
+        }
+      }
       if (!platformToUse) {
         return NextResponse.json(
           { error: 'Cannot reschedule: post is not bound to a connected social account.' },

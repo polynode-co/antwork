@@ -72,6 +72,12 @@ describe('buildTargetDraftPayload', () => {
     expect(buildTargetDraftPayload({ ...base, accountId: 'acc-li', forkedTexts }).content.text).toBe('shared body')
   })
 
+  it("writes the account's platform beside it, which every scheduling path reads", () => {
+    expect(buildTargetDraftPayload({ ...base, accountId: 'acc-x' }).platform).toBe('x')
+    expect(buildTargetDraftPayload({ ...base, accountId: 'acc-unknown' })).not.toHaveProperty('platform')
+    expect(buildTargetDraftPayload({ ...base, accountId: undefined })).not.toHaveProperty('platform')
+  })
+
   it('carries media and schedule through unchanged', () => {
     const payload = buildTargetDraftPayload({ ...base, accountId: 'acc-li' })
     expect(payload.content.mediaUrls).toEqual(['https://cdn/a.png'])
