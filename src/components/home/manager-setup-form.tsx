@@ -51,7 +51,7 @@ export function useManagerClient(): ManagerClient {
  *   subscription.
  *
  * Lives in the footer of Home's This week strip, opened on demand. The
- * controls are the app's own: day chips in the Pulse range's segmented style,
+ * controls are the app's own: one day in the Pulse range's segmented style,
  * compose's clock for the time, and the design system's Select for the budget.
  */
 export function ManagerSetupForm() {
@@ -65,10 +65,10 @@ export function ManagerSetupForm() {
   const [time, setTime] = useState<string>(DEFAULT_MANAGER_SETTINGS.time)
   const [budget, setBudget] = useState<number>(DEFAULT_MANAGER_SETTINGS.budget)
 
-  // At least one day stays on: a schedule that never runs is not a setting.
-  const toggleDay = (d: ManagerDay) =>
-    setDays((cur) => (cur.includes(d) ? (cur.length > 1 ? cur.filter((x) => x !== d) : cur) : [...cur, d]))
-  const dayList = MANAGER_DAYS.filter((d) => days.includes(d))
+  // One run a week: each run drafts the whole coming week, so "drafts per
+  // week" is exactly one run's budget. Several days split the budget across
+  // runs, which was harder to explain and added nothing (Iker, 2026-10-15).
+  const dayList = days
 
   const budgetSelect = (
     <Select value={String(budget)} onValueChange={(v) => setBudget(Number(v))}>
@@ -105,16 +105,17 @@ export function ManagerSetupForm() {
       <div className="flex flex-col gap-3 font-sans text-[13px] text-ink">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="w-14 shrink-0 text-ink-soft">{t('every')}</span>
-          <div className="flex flex-wrap p-[3px] gap-0.5 border border-[#D8D3C9] rounded-[4px]" role="group" aria-label={t('daysLabel')}>
+          <div className="flex flex-wrap p-[3px] gap-0.5 border border-[#D8D3C9] rounded-[4px]" role="radiogroup" aria-label={t('daysLabel')}>
             {MANAGER_DAYS.map((d) => {
               const on = days.includes(d)
               return (
                 <button
                   key={d}
                   type="button"
-                  aria-pressed={on}
+                  role="radio"
+                  aria-checked={on}
                   aria-label={t(`days.${d}`)}
-                  onClick={() => toggleDay(d)}
+                  onClick={() => setDays([d])}
                   className={cn(
                     'min-w-[44px] px-2.5 py-[5px] rounded-[3px] font-sans text-[12px] font-semibold transition-colors',
                     on ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink',

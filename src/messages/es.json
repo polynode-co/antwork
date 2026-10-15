@@ -10114,7 +10114,7 @@
         "saturday": "Sáb",
         "sunday": "Dom"
       },
-      "daysLabel": "Días en que se ejecuta",
+      "daysLabel": "Día en que se ejecuta",
       "copy": "Copiar prompt",
       "copied": "Copiado",
       "steps": {

@@ -10114,7 +10114,7 @@
         "saturday": "Sat",
         "sunday": "Sun"
       },
-      "daysLabel": "Days the manager runs",
+      "daysLabel": "Day the manager runs",
       "copy": "Copy setup prompt",
       "copied": "Copied",
       "steps": {
