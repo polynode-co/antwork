@@ -5733,10 +5733,12 @@ async def request_upload_url(
 ) -> dict[str, Any]:
     """Mint a short-lived signed PUT URL for a direct upload to GCS.
 
-    PREREQUISITE: do NOT call this until you have a tool response showing
-    `hostSupportsUi: false` (typically from a prior `get_post(post_id)` or
-    `get_post_context` call). This flow needs a shell to `curl` with, and
-    no host that renders a panel gives the model one.
+    Shell hosts only: the URL is useless without a `curl` to PUT the file
+    with. In the Claude apps (claude.ai, desktop, mobile) and ChatGPT this
+    tool always refuses with `signed_upload_unavailable_on_this_host` and
+    creates nothing, so calling it there, once or in parallel per file,
+    only costs round-trips. A tool response showing `hostSupportsUi: false`
+    (from `get_post(post_id)` or `get_post_context`) confirms a shell host.
 
     On `hostSupportsUi: true` hosts, check `hostSupportsUiActions` to see
     what to do instead:
