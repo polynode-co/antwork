@@ -60,6 +60,9 @@ _EXPECTED_CODES = frozenset(
     {
         "over_character_limit",
         "account_needs_reconnect",
+        # An account connected past the allowance whose checkout is not
+        # finished. A billing state the user resolves on the web.
+        "account_pending_payment",
         "post_quota_exceeded",
         "scheduled_time_required",
         # The pre-flight content rules in `platform_rules.py`. Every one of

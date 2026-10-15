@@ -69,7 +69,6 @@ const COMPOSE_ACCEPT_TYPES =
   'image/jpeg,image/jpg,image/png,image/gif,image/webp,image/avif,video/*,application/pdf'
 const EMPTY_FORKED_TEXTS: Record<string, string> = {}
 const EMPTY_USER_TAGS: UserTag[] = []
-const EMPTY_X_COMMUNITY_CONFIGS = {} as Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
 
 interface ComposeCanvasProps {
   workspaceId: string
@@ -127,9 +126,6 @@ interface ComposeCanvasProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
-  // X Community configuration props
-  xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
-  onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   /**
    * Per-account copy, keyed by account ID.
    *
@@ -375,9 +371,6 @@ export function ComposeCanvas({
   // YouTube configuration props
   youtubeConfigs = EMPTY_YOUTUBE_CONFIGS,
   onYoutubeConfigChange,
-  // X Community configuration props
-  xCommunityConfigs = EMPTY_X_COMMUNITY_CONFIGS,
-  onXCommunityConfigChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
@@ -1600,8 +1593,6 @@ export function ComposeCanvas({
           onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
-          xCommunityConfigs={xCommunityConfigs}
-          onXCommunityConfigChange={onXCommunityConfigChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -1753,8 +1744,6 @@ export function ComposeCanvas({
                   onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
                   youtubeConfigs={youtubeConfigs}
                   onYoutubeConfigChange={onYoutubeConfigChange}
-                  xCommunityConfigs={xCommunityConfigs}
-                  onXCommunityConfigChange={onXCommunityConfigChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'

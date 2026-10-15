@@ -156,13 +156,6 @@ export default async function CreatePostPage({ params }: { params: Promise<{ loc
         <>
           <P>{renderInlineCode(t('options.intro'))}</P>
           <ToolTable rows={optionRows} headers={{ name: t('options.headers.name'), desc: t('options.headers.desc') }} />
-          <Pre label="options">{`{
-  "accounts": ["acc_x"],
-  "text": "Shipped the API today.",
-  "options": {
-    "x": { "communityId": "1493446837214", "shareWithFollowers": true }
-  }
-}`}</Pre>
           <Callout>{renderInlineCode(t('options.strictCallout'))}</Callout>
         </>
       ),

@@ -30,3 +30,18 @@ def _seed_request_context():
     context.set_user_context("test-user", ["read", "write"])
     context.set_client_name("test-client")
     yield
+
+
+@pytest.fixture(autouse=True)
+def _no_pending_payment_read(monkeypatch):
+    """Keep the pending-payment lookup off Firestore unless a test opts in.
+
+    `_stamp_connections` runs it on every workspace-scoped result, and most
+    tests patch only the reads they care about. Unpatched, it would reach a
+    real Firestore client, which stalls on this machine rather than failing.
+    """
+    from app.firestore import social_accounts
+
+    monkeypatch.setattr(
+        social_accounts, "get_workspace_pending_payment_accounts", lambda _wid: []
+    )

@@ -9,9 +9,9 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
+import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 
 const EYEBROW = 'font-mono text-[10px] font-semibold uppercase tracking-[0.14em]'
-const MAX_NAME_LENGTH = 60
 
 /**
  * The workspace's name, editable in place, on the step's connected screen.
@@ -53,7 +53,7 @@ export function WorkspaceNameField({ client }: { client: string }) {
   }
 
   const save = async () => {
-    const next = draft.trim().slice(0, MAX_NAME_LENGTH)
+    const next = draft.trim().slice(0, WORKSPACE_NAME_MAX_LENGTH)
     if (!next || next === name) {
       setEditing(false)
       return
@@ -91,7 +91,7 @@ export function WorkspaceNameField({ client }: { client: string }) {
             onKeyDown={(e) => {
               if (e.key === 'Escape') setEditing(false)
             }}
-            maxLength={MAX_NAME_LENGTH}
+            maxLength={WORKSPACE_NAME_MAX_LENGTH}
             placeholder={t('placeholder')}
             aria-label={t('label')}
             disabled={saving}

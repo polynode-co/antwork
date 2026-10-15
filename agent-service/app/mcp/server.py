@@ -67,6 +67,7 @@ from app.mcp import nextjs_client, pinterest_boards, platform_rules, post_defaul
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
 from app.mcp.context import (
+    cache_pending_payment_accounts,
     cache_social_accounts,
     get_client_name,
     get_default_workspace_switched_at,
@@ -75,6 +76,7 @@ from app.mcp.context import (
     get_user_workspaces,
     host_supports_ui,
     host_supports_ui_actions,
+    peek_pending_payment_accounts,
     peek_social_accounts,
     resolve_workspace_id,
 )
@@ -379,10 +381,15 @@ async def _stamp_connections(
     surfaces intent so the assistant can mention the switch upfront.
     """
     try:
-        connections_ts, switch_ts = await asyncio.gather(
+        connections_ts, switch_ts, pending_payment = await asyncio.gather(
             asyncio.to_thread(get_connections_modified_at, wid),
             get_default_workspace_switched_at(),
+            # Concurrent with the stamps so it adds no latency. Never raises.
+            _pending_payment_accounts(wid),
         )
+        # gather() runs it as a Task with a copied context, so the memo it
+        # wrote is invisible here. Record it in this request's context.
+        cache_pending_payment_accounts(wid, pending_payment)
     except Exception as e:
         # error-reporting: log-only — the stamps are a staleness hint for the
         # LLM. Without them it re-reads instead of trusting its cache.
@@ -467,6 +474,13 @@ async def _stamp_connections(
             # this existed, so a failure here costs a round-trip, not the render.
             logger.warning("[MCP _stamp_connections] account preload failed: %s", e)
             cached_accounts = None
+    # Accounts waiting on payment ride alongside, never inside
+    # `workspaceAccounts`: the iframes' platform pickers read that list as
+    # "accounts you can post to", and these cannot post. Present only when
+    # there are some, so the common result carries nothing extra.
+    if pending_payment and "pendingPaymentAccounts" not in payload:
+        payload["pendingPaymentAccounts"] = pending_payment
+
     if cached_accounts is not None:
         payload["workspaceAccounts"] = [
             {
@@ -609,14 +623,19 @@ def _build_reauth_url(
     account_id: str,
     mcp_token: str | None,
 ) -> str | None:
-    """Per-account OAuth reauth URL, or None if the token can't be minted or
-    the platform doesn't support refresh-via-OAuth (Threads).
+    """Per-account OAuth reauth URL, or None if the token can't be minted.
+
+    Every platform's connect route honours `reauthenticate=true&accountId=…`,
+    Threads included: its callback writes the fresh token onto that exact
+    document (`resolveReauthTargetDoc`), so posts bound to it don't orphan.
+    Threads used to be excluded here, which sent its users to the plain
+    connect link instead.
     """
     from urllib.parse import urlencode
 
     from app.config import NEXTJS_PUBLIC_URL
 
-    if not mcp_token or not platform or not account_id or platform == "threads":
+    if not mcp_token or not platform or not account_id:
         return None
     base = NEXTJS_PUBLIC_URL.rstrip("/")
     qs = urlencode({
@@ -629,6 +648,66 @@ def _build_reauth_url(
     return f"{base}/api/socials/{platform}/connect?{qs}"
 
 
+def _build_resume_checkout_url(wid: str) -> str:
+    """Where a user finishes paying for an account parked as `pending_payment`.
+
+    The workspace's Connections page, which lists every account waiting on
+    payment with its own "Finish setup" button. That button posts to
+    `api/socials/[accountId]/resume-checkout` with the user's Firebase session,
+    which an MCP link cannot carry, so the link opens the page rather than the
+    checkout itself. No token: the page sits behind the user's normal sign-in.
+    """
+    from app.config import NEXTJS_PUBLIC_URL
+
+    base = NEXTJS_PUBLIC_URL.rstrip("/")
+    return f"{base}/workspace/{wid}/connections"
+
+
+PENDING_PAYMENT_MESSAGE = (
+    "Connected beyond the plan's free account allowance and waiting on payment. "
+    "It cannot publish until checkout is finished. Share the resumeCheckoutUrl "
+    "with the user."
+)
+
+
+async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
+    """The workspace's accounts parked as `billingState: pending_payment`.
+
+    These are `isActive: false`, so every active-only account list leaves them
+    out and the user who just connected one is told nothing is there. Each
+    entry carries `resumeCheckoutUrl`, the same place the web app sends them.
+
+    Memoized per request; best-effort, since it only ever adds to a result.
+    """
+    cached = peek_pending_payment_accounts(wid)
+    if cached is not None:
+        return cached
+    from app.firestore import social_accounts as _social_accounts
+
+    try:
+        rows = await asyncio.to_thread(
+            _social_accounts.get_workspace_pending_payment_accounts, wid
+        )
+    except Exception as e:
+        # error-reporting: log-only — an addition to a result that is complete
+        # without it; the user still sees the account on the web.
+        logger.warning("[MCP pending-payment accounts] read failed: %s", e)
+        return []
+    url = _build_resume_checkout_url(wid)
+    pending = [
+        {
+            **row,
+            "isActive": False,
+            "billingState": "pending_payment",
+            "resumeCheckoutUrl": url,
+            "message": PENDING_PAYMENT_MESSAGE,
+        }
+        for row in rows
+    ]
+    cache_pending_payment_accounts(wid, pending)
+    return pending
+
+
 async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
     """Pre-flight health check for a single-account post.
 
@@ -637,8 +716,9 @@ async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
       - One issue dict otherwise:
           `{issue, accountId?, platform?, accountName?, accountHandle?,
             tokenHealthStatus?, reauthUrl?, message}`
-        where `issue` is "needs_reconnect" or "account_not_connected". The LLM
-        surfaces `message` + `reauthUrl` to the user.
+        where `issue` is "needs_reconnect", "pending_payment" or
+        "account_not_connected". The LLM surfaces `message` + `reauthUrl`
+        (or `resumeCheckoutUrl`) to the user.
 
     Single-account model: every post binds to exactly one account via
     post.accountId. Callers extract that ID and pass it here; we don't peek
@@ -657,6 +737,23 @@ async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
     from app.mcp.connect_token import mint_connect_token
 
     account = await asyncio.to_thread(get_social_account, account_id)
+    if (
+        account
+        and account.get("workspaceId") == wid
+        and account.get("billingState") == "pending_payment"
+    ):
+        # Parked past the allowance, not broken: reconnecting would not help,
+        # finishing the checkout does.
+        return [{
+            "accountId": account_id,
+            "platform": account.get("platform", ""),
+            "accountName": account.get("accountName", ""),
+            "accountHandle": account.get("accountHandle", ""),
+            "issue": "pending_payment",
+            "billingState": "pending_payment",
+            "resumeCheckoutUrl": _build_resume_checkout_url(wid),
+            "message": PENDING_PAYMENT_MESSAGE,
+        }]
     if not account or account.get("workspaceId") != wid or not account.get("isActive"):
         return [{
             "accountId": account_id,
@@ -698,6 +795,29 @@ async def _check_account_health(wid: str, account_id: str | None) -> list[dict]:
             "posting. Share the reauthUrl with the user."
         ),
     }]
+
+
+def _pending_payment_refusal(issues: list[dict], verb: str) -> dict[str, Any] | None:
+    """The refusal for a post whose account is waiting on payment, else None.
+
+    Its own code rather than `account_needs_reconnect`: a reconnect does not
+    help an account that is parked until checkout completes, and telling the
+    user to reconnect sends them through OAuth only to be parked again.
+    """
+    pending = [i for i in issues if i.get("issue") == "pending_payment"]
+    if not pending:
+        return None
+    return {
+        "error": "account_pending_payment",
+        "message": (
+            f"Cannot {verb}: the target account was connected beyond the free "
+            "account allowance and is waiting on payment. Tell the user and "
+            "share the resumeCheckoutUrl so they can finish checkout, then try "
+            "again."
+        ),
+        "resumeCheckoutUrl": pending[0].get("resumeCheckoutUrl"),
+        "issues": issues,
+    }
 
 
 def _post_account_id(post: dict) -> str | None:
@@ -1512,13 +1632,13 @@ async def create_workspace(
     workspace by passing `workspace_id` (its returned ID or its name).
 
     Args:
-        name: Workspace name (required, 1–50 characters).
+        name: Workspace name (required, 1–60 characters).
     """
     if not name or not name.strip():
         return {"error": "Workspace name is required."}
     trimmed = name.strip()
-    if len(trimmed) > 50:
-        return {"error": "Workspace name must be 50 characters or fewer."}
+    if len(trimmed) > 60:
+        return {"error": "Workspace name must be 60 characters or fewer."}
 
     user_id = get_user_id()
 
@@ -1694,9 +1814,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     cache_social_accounts(wid, accounts)
 
     # Attach a per-account reauth URL so the connections panel can offer a
-    # one-click "Re-auth" affordance when a token goes stale. Threads tokens
-    # cannot be refreshed via OAuth — surface that explicitly so the UI can
-    # nudge the user to disconnect + reconnect instead.
+    # one-click "Re-auth" affordance when a token goes stale.
     user_id = get_user_id()
     try:
         mcp_token = mint_connect_token(user_id, wid)
@@ -1716,10 +1834,14 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         if url:
             acct["reauthUrl"] = url
 
-    payload = await _stamp_connections(
-        {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid},
-        wid,
-    )
+    result: dict[str, Any] = {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
+    # Connected past the allowance and not yet paid for: `isActive: false`, so
+    # absent from `accounts`. Listed apart, with the link that finishes it,
+    # rather than letting a just-connected account read as never connected.
+    pending = await _pending_payment_accounts(wid)
+    if pending:
+        result["pendingPaymentAccounts"] = pending
+    payload = await _stamp_connections(result, wid)
     return await _with_first_draft_hint(payload, wid, has_active_account=bool(accounts))
 
 
@@ -3120,7 +3242,9 @@ async def _draft_one_post(
     # surface the reconnect prompt now so we don't waste a turn drafting only
     # to hard-block at publish/schedule.
     health_issues = await _check_account_health(wid, account_id)
-    needs_reconnect = [i for i in health_issues if i.get("issue") == "needs_reconnect"]
+    needs_reconnect = [
+        i for i in health_issues if i.get("issue") in ("needs_reconnect", "pending_payment")
+    ]
 
     try:
         post_id = await asyncio.to_thread(
@@ -4190,6 +4314,8 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[st
     # accounts (publish/[platform]/route.ts) and the user thinks the post
     # went out when it didn't.
     health_issues = await _check_account_health(wid, target_account_id)
+    if pending_refusal := _pending_payment_refusal(health_issues, "publish"):
+        return await _stamp_connections({**pending_refusal, "postId": post_id}, wid)
     if health_issues:
         return await _stamp_connections({
             "error": "account_needs_reconnect",
@@ -4290,6 +4416,8 @@ async def schedule_post(
     # wrong account, scheduling to the broken one" footgun.
     target_account_id = _post_account_id(post)
     health_issues = await _check_account_health(wid, target_account_id)
+    if pending_refusal := _pending_payment_refusal(health_issues, "schedule"):
+        return await _stamp_connections({**pending_refusal, "postId": post_id}, wid)
     if health_issues:
         return await _stamp_connections({
             "error": "account_needs_reconnect",
@@ -4366,6 +4494,8 @@ async def _campaign_dispatch_guards(post: dict, wid: str, *, verb: str) -> dict 
         return blocker
 
     health_issues = await _check_account_health(wid, _post_account_id(post))
+    if pending_refusal := _pending_payment_refusal(health_issues, verb):
+        return pending_refusal
     if health_issues:
         return {
             "error": "account_needs_reconnect",
@@ -5172,9 +5302,13 @@ async def attach_chatgpt_file(
             return {
                 "error": (
                     "Could not store the file. It may exceed the size limit "
-                    "(10 MB for images, 100 MB for video and PDF), or the "
-                    "download link from ChatGPT may have expired — those are "
-                    "short-lived, so ask the user to re-attach and try again."
+                    "(10 MB for images, 100 MB for video and PDF from a "
+                    "ChatGPT attachment), or the download link from ChatGPT "
+                    "may have expired — those are short-lived, so ask the "
+                    "user to re-attach and try again. A bigger video or PDF "
+                    "(up to 1 GB) can be uploaded on the Media page of the "
+                    "antwork.io web app and then attached with `list_media` + "
+                    "`attach_media`."
                 )
             }
 
@@ -5232,7 +5366,21 @@ _LOCAL_FILE_HINT = (
 
 
 def _mb(n: int) -> str:
+    if n >= 1024 * 1024 * 1024:
+        return f"{round(n / (1024 * 1024 * 1024))} GB"
     return f"{round(n / (1024 * 1024))} MB"
+
+
+# Where a file past the link-fetch cap can still go. A link is fetched whole
+# into the agent's memory, so that path stops at `urlFetchBytes`; the
+# signed-URL upload and the web app's Media page stream straight to storage and
+# take video and PDF up to `videoPdfBytes`, the same ceiling the web has.
+_BIG_FILE_HINT = (
+    f"Video and PDF up to {_mb(upload_size_cap_for_mime('video/mp4') or 0)} can still be "
+    "added: with a shell, use `request_upload_url` + `register_uploaded_media`; "
+    "otherwise ask the user to upload it on the Media page of the antwork.io web "
+    "app, then attach it with `list_media` + `attach_media`."
+)
 
 
 def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
@@ -5269,8 +5417,8 @@ def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
         size = f" ({_mb(failure.size)})" if failure.size else ""
         cap = f"The limit is {_mb(failure.max_size)} for this file type. " if failure.max_size else ""
         msg = (
-            f"The file is too large{size}. {cap}Images can be up to 10 MB, video and PDF up to "
-            "100 MB. Ask the user for a smaller version."
+            f"The file is too large to fetch from a link{size}. {cap}Images can be up to "
+            f"{_mb(upload_size_cap_for_mime('image/png') or 0)}. {_BIG_FILE_HINT}"
         )
     elif failure.code == "empty_file":
         msg = "The link returned an empty or truncated file. Ask the user for a working direct link."
@@ -5619,8 +5767,8 @@ async def request_upload_url(
 
     Supported mime types:
       - Images: image/png, image/jpeg, image/gif, image/webp, image/avif (≤ 10 MB)
-      - Videos: video/mp4, video/quicktime, video/webm (≤ 100 MB)
-      - Documents: application/pdf (≤ 100 MB)
+      - Videos: video/mp4, video/quicktime, video/webm (≤ 1 GB)
+      - Documents: application/pdf (≤ 1 GB)
 
     Args:
         mime_type: One of the supported mime types above.
@@ -6034,7 +6182,7 @@ async def update_workspace_tool(
     Only the fields passed change; everything else is left as it is.
 
     Args:
-        name: The workspace / brand name (50 characters max).
+        name: The workspace / brand name (60 characters max).
         website: Brand website URL.
         logo_url: URL to the brand logo image.
         timezone: IANA timezone for scheduling, e.g. "Europe/Madrid".
@@ -6059,8 +6207,8 @@ async def update_workspace_tool(
         trimmed = name.strip()
         if not trimmed:
             return {"error": "Workspace name cannot be empty."}
-        if len(trimmed) > 50:
-            return {"error": "Workspace name must be 50 characters or fewer."}
+        if len(trimmed) > 60:
+            return {"error": "Workspace name must be 60 characters or fewer."}
         updates["name"] = trimmed
         updated_fields.append("name")
     # https only, with a real hostname, or empty to clear. Both values are

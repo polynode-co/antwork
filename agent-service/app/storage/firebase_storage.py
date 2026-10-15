@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 import logging
 import math
 import os
@@ -12,6 +13,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
 import httpx
@@ -20,6 +22,14 @@ from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
 from app.storage.safe_fetch import BlockedUrl, ResponseTooLarge, safe_get
+
+# Upload ceilings, from the generated mirror of the web app's
+# `platform-rules.json` (`uploadLimits`). One definition for the web's media
+# page and routes, this module, and the post card's local upload; edit the
+# canonical JSON and run `npm run platform-rules`.
+_UPLOAD_LIMITS: dict[str, int] = json.loads(
+    (Path(__file__).resolve().parents[1] / "mcp" / "platform_rules.json").read_text()
+)["uploadLimits"]
 
 logger = logging.getLogger(__name__)
 
@@ -876,7 +886,12 @@ def upload_image_to_storage(
     return f"{base_url}&token={token}" if token else base_url
 
 
-_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
+# A link is fetched whole into memory (`safe_get` buffers the body) before it
+# is stored, on a service with 1 GiB of RAM, so this path stays well under the
+# store's own 1 GB video cap. Bigger files go through the signed-URL upload
+# (`request_upload_url`) or the web app's Media page, which never touch our
+# memory; the `too_large` refusal says so.
+_UPLOAD_MAX_BYTES = _UPLOAD_LIMITS["urlFetchBytes"]
 
 
 def sniff_media_type(data: bytes) -> str | None:
@@ -909,7 +924,7 @@ def sniff_media_type(data: bytes) -> str | None:
     return None
 
 
-_IMAGE_MAX_BYTES = 10 * 1024 * 1024
+_IMAGE_MAX_BYTES = _UPLOAD_LIMITS["imageBytes"]
 
 
 @dataclass(frozen=True)
@@ -972,7 +987,7 @@ def fetch_and_upload_from_url(
             logger.warning("upload_from_url: %s is not a supported image, video or PDF (%s)", host, code)
             return UrlUploadFailure(code)
 
-        # Size limits: 100 MB for PDFs/videos (LinkedIn doc cap), 10 MB for images
+        # Size limits: the URL-fetch cap for PDFs/videos, the image cap for images.
         is_pdf = content_type == "application/pdf"
         is_video = content_type.startswith("video/")
         max_size = _UPLOAD_MAX_BYTES if (is_pdf or is_video) else _IMAGE_MAX_BYTES
@@ -1056,11 +1071,11 @@ _ALLOWED_UPLOAD_MIMES_IMAGE = frozenset(
 _ALLOWED_UPLOAD_MIMES_VIDEO = frozenset({"video/mp4", "video/quicktime", "video/webm"})
 _ALLOWED_UPLOAD_MIMES_DOC = frozenset({"application/pdf"})
 
-_MAX_BYTES_IMAGE = 10 * 1024 * 1024
-# Mirrors MAX_VIDEO_PDF_UPLOAD_BYTES in src/lib/media/upload-limits.ts, which
-# carries the reasoning. There is no generator between the two: a change here
-# needs the same change there.
-_MAX_BYTES_VIDEO_PDF = 1024 * 1024 * 1024
+_MAX_BYTES_IMAGE = _UPLOAD_LIMITS["imageBytes"]
+# The same number as MAX_VIDEO_PDF_UPLOAD_BYTES in
+# src/lib/media/upload-limits.ts, which carries the reasoning. Both read
+# `uploadLimits` from the platform rules.
+_MAX_BYTES_VIDEO_PDF = _UPLOAD_LIMITS["videoPdfBytes"]
 
 _MIME_TO_EXT = {
     "image/png": "png",

@@ -163,7 +163,7 @@ class TestUpdateWorkspace:
         }]
 
     async def test_refusals_write_nothing(self):
-        for kwargs in ({}, {"name": "   "}, {"name": "x" * 51}, {"preferred_times": ["9am"]}):
+        for kwargs in ({}, {"name": "   "}, {"name": "x" * 61}, {"preferred_times": ["9am"]}):
             result, writes = await self._call(**kwargs)
             assert "error" in result, kwargs
             assert writes == []

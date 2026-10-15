@@ -94,6 +94,36 @@ def workspace_has_active_social_account(workspace_id: str) -> bool:
     return any(True for _ in docs)
 
 
+def get_workspace_pending_payment_accounts(workspace_id: str) -> list[dict[str, Any]]:
+    """Accounts in the workspace that were connected but are waiting on payment.
+
+    An account connected past the free allowance is parked as
+    `billingState: pending_payment` with `isActive: false` until its Stripe
+    checkout completes (`src/lib/socials/account-billing.ts`). The active-only
+    query above cannot see it, so without this the MCP surface reported an
+    account the user had just connected as simply absent. One read when there
+    are none. Equality-only filters, so no composite
+    index.
+    """
+    docs = (
+        get_db()
+        .collection("social_accounts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("billingState", "==", "pending_payment"))
+        .stream()
+    )
+    out: list[dict[str, Any]] = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        out.append({
+            "id": doc.id,
+            "platform": data.get("platform", ""),
+            "accountName": data.get("accountName", ""),
+            "accountHandle": data.get("accountHandle", ""),
+        })
+    return out
+
+
 def get_social_accounts_by_ids(account_ids: list[str]) -> dict[str, dict[str, Any]]:
     """Look up social accounts by document IDs. Returns {id: account_data}."""
     if not account_ids:

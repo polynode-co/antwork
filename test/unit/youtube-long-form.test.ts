@@ -51,15 +51,16 @@ describe('the rules file describes YouTube, not Shorts', () => {
 })
 
 describe('upload limits', () => {
-  it('the two sides of the limit agree, having no generator between them', () => {
+  it('the two sides of the limit agree, both reading the platform rules', () => {
     const python = readFileSync(
       join(process.cwd(), 'agent-service/app/storage/firebase_storage.py'),
       'utf8'
     )
-    const match = python.match(/_MAX_BYTES_VIDEO_PDF = ([\d\s*]+)\n/)
-    expect(match).not.toBeNull()
-    // eslint-disable-next-line no-eval
-    expect(eval(match![1])).toBe(MAX_VIDEO_PDF_UPLOAD_BYTES)
+    expect(python).toMatch(/^_MAX_BYTES_VIDEO_PDF = _UPLOAD_LIMITS\["videoPdfBytes"\]$/m)
+    const mirror = JSON.parse(
+      readFileSync(join(process.cwd(), 'agent-service/app/mcp/platform_rules.json'), 'utf8')
+    )
+    expect(mirror.uploadLimits.videoPdfBytes).toBe(MAX_VIDEO_PDF_UPLOAD_BYTES)
   })
 
   it('reads a gigabyte cap as GB, not as 1024 MB', () => {

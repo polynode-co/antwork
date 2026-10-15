@@ -93,9 +93,6 @@ interface ComposeSidebarProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
-  // X Community configuration props
-  xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
-  onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Callback to report which platforms are in reels section (for validation)
   validationErrors?: string[]
   platformCharacterLimit?: number
@@ -165,8 +162,6 @@ export function ComposeSidebar({
   onInstagramFacebookPostConfigChange,
   youtubeConfigs,
   onYoutubeConfigChange,
-  xCommunityConfigs,
-  onXCommunityConfigChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   validationErrors = [],
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -564,8 +559,6 @@ export function ComposeSidebar({
               onInstagramFacebookPostConfigChange={onInstagramFacebookPostConfigChange}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
-              xCommunityConfigs={xCommunityConfigs}
-              onXCommunityConfigChange={onXCommunityConfigChange}
               isReadOnly={isReadOnly}
             />
           </div>

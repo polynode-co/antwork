@@ -276,6 +276,7 @@ class TestFailureClass:
         for code in (
             "over_character_limit",
             "account_needs_reconnect",
+            "account_pending_payment",
             "schedule_too_far",
             "schedule_in_past",
             "invalid_scheduled_for",

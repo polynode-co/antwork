@@ -93,35 +93,6 @@ describe('selectAttention', () => {
     expect(picked?.others).toBe(0)
   })
 
-  it('withholds the in-place reconnect for threads', () => {
-    // `api/socials/[accountId]/reauthenticate` returns 400 for threads, so the
-    // button would be a guaranteed failure.
-    const picked = selectAttention(
-      [account({ id: 't', platform: 'threads', tokenHealthStatus: 'needs_reconnection' })],
-      NOW
-    )
-    expect(picked?.canReauthInPlace).toBe(false)
-  })
-
-  it.each([
-    'linkedin',
-    'x',
-    'facebook',
-    'instagram',
-    'youtube',
-    'tiktok',
-    'pinterest',
-  ] as const)(
-    'offers the in-place reconnect for %s',
-    (platform) => {
-      const picked = selectAttention(
-        [account({ id: platform, platform, tokenHealthStatus: 'expired' })],
-        NOW
-      )
-      expect(picked?.canReauthInPlace).toBe(true)
-    }
-  )
-
   it('does not report a day count for a non-expiring failure', () => {
     const picked = selectAttention(
       [account({ tokenHealthStatus: 'expired', expiresAt: inDays(-3) })],
@@ -145,10 +116,12 @@ describe('daysUntil', () => {
   })
 })
 
-describe('the threads carve-out tracks the route', () => {
-  it('is the only platform the reauth route refuses', () => {
-    // If a second platform starts returning 400 here, the banner would offer it
-    // a button that cannot work. This fails when that happens.
+describe('the banner reconnect button tracks the route', () => {
+  it('no platform is refused by the reauth route', () => {
+    // The banner offers Reconnect for every platform (Threads included since
+    // its connect route honours reauthenticate + accountId). If a platform
+    // starts returning 400 here, the banner would offer a button that cannot
+    // work. This fails when that happens.
     const route = readFileSync(
       join(process.cwd(), 'src/app/api/socials/[accountId]/reauthenticate/route.ts'),
       'utf8'
@@ -156,7 +129,7 @@ describe('the threads carve-out tracks the route', () => {
     const refused = [...route.matchAll(/case '(\w+)':\s*(?:\/\/[^\n]*\n\s*)*return NextResponse\.json\(/g)].map(
       (m) => m[1]
     )
-    expect(refused).toEqual(['threads'])
+    expect(refused).toEqual([])
   })
 })
 

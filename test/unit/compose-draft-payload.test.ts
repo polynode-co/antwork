@@ -138,8 +138,14 @@ describe('compose page wiring', () => {
     expect(PAGE).toMatch(/campaignPlatformMetadata\(siblings\)/)
   })
 
-  it('restores X community choices from the local snapshot', () => {
-    expect(PAGE).toMatch(/xCommunityConfigs:\s*persistedState\?\.xCommunityConfigs/)
+  it('restores per-account options from the local snapshot', () => {
+    expect(PAGE).toMatch(/youtubeConfigs:\s*persistedState\?\.youtubeConfigs/)
+  })
+
+  it('no longer offers or persists an X community', () => {
+    // Community posting was removed from every surface; an old snapshot's
+    // `xCommunityConfigs` is simply never read.
+    expect(PAGE).not.toMatch(/xCommunityConfigs/)
   })
 
   it('builds every client draft write with the shared payload builder', () => {

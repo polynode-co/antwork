@@ -62,6 +62,16 @@ class TestMirrorMatchesCanonical:
             "Run `npm run platform-rules` and commit both files."
         )
 
+    @pytest.mark.skipif(
+        not _CANONICAL.exists(),
+        reason="canonical file is in the Next.js tree, absent from the agent Docker image",
+    )
+    def test_upload_limits_match(self):
+        assert _load(_MIRROR)["uploadLimits"] == _load(_CANONICAL)["uploadLimits"], (
+            "upload limits drifted from src/lib/platforms/common/platform-rules.json. "
+            "Run `npm run platform-rules` and commit both files."
+        )
+
     def test_mirror_is_marked_generated(self):
         # Someone editing the mirror directly is the other way this drifts, and
         # the only warning they get is this key.

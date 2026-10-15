@@ -31,11 +31,20 @@ const PYTHON = fs.readFileSync(
   'utf8'
 );
 
-/** `_MAX_BYTES_IMAGE = 10 * 1024 * 1024` → 10485760. */
+/**
+ * Both sides now read `uploadLimits` from the platform rules: the TypeScript
+ * from the canonical JSON, the Python from the generated mirror
+ * (`test_platform_rules_sync.py` holds the mirror to the canonical file).
+ */
+const MIRROR = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), 'agent-service/app/mcp/platform_rules.json'), 'utf8')
+) as { uploadLimits: Record<string, number> };
+
+/** `_MAX_BYTES_IMAGE = _UPLOAD_LIMITS["imageBytes"]` → the mirror's value. */
 function pythonCap(name: string): number {
-  const m = PYTHON.match(new RegExp(`^${name}\\s*=\\s*(\\d+)\\s*\\*\\s*1024\\s*\\*\\s*1024`, 'm'));
+  const m = PYTHON.match(new RegExp(`^${name}\\s*=\\s*_UPLOAD_LIMITS\\["(\\w+)"\\]`, 'm'));
   if (!m) throw new Error(`${name} not found in firebase_storage.py, or its shape changed`);
-  return Number(m[1]) * 1024 * 1024;
+  return MIRROR.uploadLimits[m[1]];
 }
 
 describe('the upload ceiling is one number', () => {

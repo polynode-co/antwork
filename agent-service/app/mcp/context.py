@@ -26,6 +26,11 @@ _client_name: ContextVar[str | None] = ContextVar("mcp_client_name", default=Non
 _social_accounts_cache: ContextVar[dict[str, list[dict[str, Any]]] | None] = ContextVar(
     "mcp_social_accounts", default=None
 )
+# Accounts waiting on payment, keyed by workspace id. Loaded at most once per
+# request: `list_social_accounts` and the stamp on its result both want them.
+_pending_payment_cache: ContextVar[dict[str, list[dict[str, Any]]] | None] = ContextVar(
+    "mcp_pending_payment_accounts", default=None
+)
 
 
 def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
@@ -33,6 +38,7 @@ def set_user_context(user_id: str, scopes: list[str] | None = None) -> None:
     _scopes.set(frozenset(scopes or []))
     _workspaces_cache.set(None)
     _social_accounts_cache.set(None)
+    _pending_payment_cache.set(None)
 
 
 # MCP host UI capability detection.
@@ -382,3 +388,14 @@ def peek_social_accounts(workspace_id: str) -> list[dict[str, Any]] | None:
     `get_workspace_social_accounts` themselves.
     """
     return (_social_accounts_cache.get() or {}).get(workspace_id)
+
+
+def cache_pending_payment_accounts(workspace_id: str, accounts: list[dict[str, Any]]) -> None:
+    """Record the workspace's pending-payment accounts, for this request only."""
+    current = _pending_payment_cache.get() or {}
+    _pending_payment_cache.set({**current, workspace_id: accounts})
+
+
+def peek_pending_payment_accounts(workspace_id: str) -> list[dict[str, Any]] | None:
+    """Pending-payment accounts if this request already loaded them. Never fetches."""
+    return (_pending_payment_cache.get() or {}).get(workspace_id)

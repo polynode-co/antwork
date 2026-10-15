@@ -114,9 +114,6 @@ interface ComposeActionsProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig> // accountId -> config
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
-  // X Community configuration props
-  xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }> // accountId -> config
-  onXCommunityConfigChange?: (accountId: string, config: { communityId?: string; communityName?: string; shareWithFollowers?: boolean }) => void
   // Callback to report which platforms are in reels section (for validation)
   isReadOnly?: boolean
 }
@@ -182,9 +179,6 @@ export function ComposeActions({
   // YouTube configuration props
   youtubeConfigs = {},
   onYoutubeConfigChange,
-  // X Community configuration props
-  xCommunityConfigs = {},
-  onXCommunityConfigChange,
   // Reels platforms callback
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
@@ -362,68 +356,6 @@ export function ComposeActions({
     })
   }, [socialAccounts, editPlatforms])
 
-  // Whether any group below has something to show.
-  // Get selected X accounts
-  const selectedXAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => {
-      const isSelected = editPlatforms.includes(account.id)
-      return account.platform.toLowerCase() === 'x' && isSelected
-    })
-  }, [socialAccounts, editPlatforms])
-
-  // X Communities search state
-  const [xCommunitySearchQuery, setXCommunitySearchQuery] = React.useState<Record<string, string>>({})
-  const [xCommunitySearchResults, setXCommunitySearchResults] = React.useState<Record<string, Array<{ id: string; name: string; description: string; memberCount: number }>>>({})
-  const [xCommunitySearchLoading, setXCommunitySearchLoading] = React.useState<Record<string, boolean>>({})
-  const xCommunitySearchTimeoutRef = React.useRef<Record<string, NodeJS.Timeout>>({})
-
-  const searchXCommunities = React.useCallback(async (accountId: string, query: string) => {
-    if (!query.trim() || !user?.uid || !workspaceId) return
-
-    setXCommunitySearchLoading(prev => ({ ...prev, [accountId]: true }))
-    try {
-      const token = await user.getIdToken()
-      const response = await fetch(
-        `/api/socials/x/communities?accountId=${encodeURIComponent(accountId)}&workspaceId=${encodeURIComponent(workspaceId)}&query=${encodeURIComponent(query)}`,
-        { headers: { 'Authorization': `Bearer ${token}` } }
-      )
-
-      if (!response.ok) {
-        console.error(`Failed to search X communities for account ${accountId}:`, response.statusText)
-        setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
-        return
-      }
-
-      const data = await response.json()
-      setXCommunitySearchResults(prev => ({ ...prev, [accountId]: data.communities || [] }))
-    } catch (error) {
-      // error-reporting: log-only — search over a third-party API; the empty
-      // result set below is a valid answer and the field stays usable.
-      console.error(`Error searching X communities:`, error)
-      setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
-    } finally {
-      setXCommunitySearchLoading(prev => ({ ...prev, [accountId]: false }))
-    }
-  }, [user, workspaceId])
-
-  const handleXCommunitySearch = React.useCallback((accountId: string, query: string) => {
-    setXCommunitySearchQuery(prev => ({ ...prev, [accountId]: query }))
-
-    // Clear previous timeout
-    if (xCommunitySearchTimeoutRef.current[accountId]) {
-      clearTimeout(xCommunitySearchTimeoutRef.current[accountId])
-    }
-
-    if (!query.trim()) {
-      setXCommunitySearchResults(prev => ({ ...prev, [accountId]: [] }))
-      return
-    }
-
-    // Debounce search
-    xCommunitySearchTimeoutRef.current[accountId] = setTimeout(() => {
-      searchXCommunities(accountId, query)
-    }, 400)
-  }, [searchXCommunities])
 
   // Track which accounts we've attempted to fetch (to prevent infinite loops)
   // Initialize from localStorage to persist across page refreshes
@@ -1222,122 +1154,6 @@ export function ComposeActions({
                         className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
                       />
                     </PlatformOptionField>
-                  </div>
-                )
-              })}
-              </div>
-            </>
-          )}
-
-          {/* X Community Configuration - Hidden until X fixes their Communities API (503 errors) */}
-          {/* TODO: Re-enable when X Communities API is stable */}
-          {false && selectedXAccounts.length > 0 && (
-            <>
-              <div className="border-t border-rule"></div>
-              <div className="flex flex-col gap-4">
-                {selectedXAccounts.map(account => {
-                const config = xCommunityConfigs[account.id] || {}
-                const searchQuery = xCommunitySearchQuery[account.id] || ''
-                const searchResults = xCommunitySearchResults[account.id] || []
-                const isSearching = xCommunitySearchLoading[account.id] || false
-
-                return (
-                  <div key={account.id} className="flex flex-col gap-4">
-                    {/* This panel never migrated: it drew its own 20px logo and
-                        a `text-sm` label while the other five moved to the
-                        shared header, and put its explanation in a tooltip
-                        rather than on the page. */}
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
-
-                    <PlatformOptionField
-                      label={t('xCommunity')}
-                      hint={t('tooltips.xCommunity')}
-                    >
-
-                      {/* Show selected community or search input */}
-                      {config.communityId ? (
-                        <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-paper border-[1.5px] border-rule-strong rounded-[4px]">
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-sans text-[13px] font-semibold text-ink truncate">{config.communityName || config.communityId}</span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              if (onXCommunityConfigChange) {
-                                onXCommunityConfigChange(account.id, { communityId: undefined, communityName: undefined, shareWithFollowers: false })
-                              }
-                            }}
-                            disabled={isReadOnly}
-                            className="h-6 w-6 p-0 shrink-0"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="relative">
-                          <Input
-                            value={searchQuery}
-                            onChange={(e) => handleXCommunitySearch(account.id, e.target.value)}
-                            placeholder={t('searchCommunity')}
-                            disabled={isReadOnly}
-                            className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
-                          />
-                          {/* Search results dropdown */}
-                          {(searchResults.length > 0 || isSearching) && searchQuery.trim() && (
-                            <div className="absolute z-50 w-full mt-1 border-[1.5px] border-ink bg-paper shadow-[0_3px_0_0_theme(colors.lift)] max-h-48 overflow-auto">
-                              {isSearching ? (
-                                <div className="flex items-center justify-center py-3">
-                                  <Loader2 className="h-4 w-4 animate-spin text-ink-faint" />
-                                </div>
-                              ) : (
-                                searchResults.map(community => (
-                                  <button
-                                    key={community.id}
-                                    type="button"
-                                    className="w-full px-3 py-2.5 text-left hover:bg-band transition-colors"
-                                    onClick={() => {
-                                      if (onXCommunityConfigChange) {
-                                        onXCommunityConfigChange(account.id, {
-                                          communityId: community.id,
-                                          communityName: community.name,
-                                          shareWithFollowers: false,
-                                        })
-                                      }
-                                      setXCommunitySearchQuery(prev => ({ ...prev, [account.id]: '' }))
-                                      setXCommunitySearchResults(prev => ({ ...prev, [account.id]: [] }))
-                                    }}
-                                  >
-                                    <div className="font-sans text-[13px] font-semibold text-ink">{community.name}</div>
-                                    {community.description && (
-                                      <div className="font-sans text-[11.5px] text-ink-muted truncate">{community.description}</div>
-                                    )}
-                                  </button>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </PlatformOptionField>
-
-                    {/* Share with followers toggle - only show when community is selected */}
-                    {config.communityId && (
-                      <PlatformOptionToggle
-                        label={t('shareWithFollowers')}
-                        hint={t('tooltips.xShareWithFollowers')}
-                        checked={config.shareWithFollowers || false}
-                        disabled={isReadOnly}
-                        onCheckedChange={(checked) => {
-                          if (onXCommunityConfigChange) {
-                            onXCommunityConfigChange(account.id, { shareWithFollowers: checked })
-                          }
-                        }}
-                      />
-                    )}
                   </div>
                 )
               })}

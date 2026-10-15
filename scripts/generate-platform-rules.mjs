@@ -48,6 +48,13 @@ const APPS_MEDIA = join(
   repoRoot,
   'agent-service/app/mcp/apps/_shared/platform-media-rules.ts'
 )
+// The post card's local upload caps. Same reason as the two above: the iframe
+// cannot reach the JSON, and a hand-copied 100 MB is exactly how its cap drifted
+// from both the web's and what the transport can actually carry.
+const APPS_UPLOAD = join(
+  repoRoot,
+  'agent-service/app/mcp/apps/_shared/upload-limits.ts'
+)
 
 const HEADER_NOTE =
   'GENERATED FILE — do not edit. Source: src/lib/platforms/common/platform-rules.json. ' +
@@ -80,6 +87,17 @@ const mediaEntries = Object.entries(canonical.platforms || {})
       `  ${platform}: { displayName: ${JSON.stringify(rule.displayName)}, ` +
       `requires: ${JSON.stringify(requires)}, maxTotalItems: ${rule.maxTotalItems ?? 'null'} },`
     )
+  })
+  .join('\n')
+
+const uploadLimits = canonical.uploadLimits || {}
+const uploadEntries = ['imageBytes', 'videoPdfBytes', 'inlineBytes', 'urlFetchBytes']
+  .map((key) => {
+    if (!Number.isInteger(uploadLimits[key])) {
+      console.error(`platform-rules.json: uploadLimits.${key} must be an integer byte count`)
+      process.exit(1)
+    }
+    return `  ${key}: ${uploadLimits[key]},`
   })
   .join('\n')
 
@@ -119,6 +137,20 @@ const outputs = [
       '};\n\n' +
       '/** Platforms that publish without any text. */\n' +
       `export const CAPTION_OPTIONAL: readonly string[] = ${JSON.stringify(canonical.captionOptional || [])};\n`,
+  },
+  {
+    path: APPS_UPLOAD,
+    contents:
+      `/* ${HEADER_NOTE} */\n\n` +
+      '/**\n' +
+      ' * Upload ceilings in bytes. imageBytes / videoPdfBytes: what the media store\n' +
+      ' * accepts. inlineBytes: the most a file sent base64 through an MCP tool call\n' +
+      ' * can be (the transport body limit). urlFetchBytes: the server-side fetch of\n' +
+      ' * a link, which holds the whole file in memory.\n' +
+      ' */\n' +
+      'export const UPLOAD_LIMITS = {\n' +
+      `${uploadEntries}\n` +
+      '} as const;\n',
   },
 ]
 

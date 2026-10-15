@@ -175,10 +175,6 @@ export default function ComposePage() {
     instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
-    // `xCommunityConfigs` is deliberately here now: it was the one per-account
-    // config typed out of this shape, so an X community choice was the only
-    // setting a reload silently dropped.
-    xCommunityConfigs?: Record<string, { communityId?: string; communityName?: string; shareWithFollowers?: boolean }>
     forkedTexts?: Record<string, string>
     // LinkedIn mention chips. Without these a reload kept the "@Acme" text and
     // lost the URN behind it, so the post went out as plain text.
@@ -298,8 +294,6 @@ export default function ComposePage() {
       instagramReelConfigs: persistedState?.instagramReelConfigs || {},
       instagramFacebookPostConfigs: persistedState?.instagramFacebookPostConfigs || {},
       youtubeConfigs: persistedState?.youtubeConfigs || {},
-      // Saved below like every other config, and was the one never read back.
-      xCommunityConfigs: persistedState?.xCommunityConfigs || {},
     },
   })
 
@@ -327,7 +321,6 @@ export default function ComposePage() {
     instagramReelConfigs, handleInstagramReelConfigChange,
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
-    xCommunityConfigs, handleXCommunityConfigChange,
     loadPlatformConfigsFromPost, restorePlatformConfigs, buildPlatformMetadata,
   } = editor
 
@@ -692,7 +685,7 @@ export default function ComposePage() {
         setCampaignEdit(campaign && !asClone ? campaign.edit : null)
 
         // Per-account options (TikTok privacy, YouTube title, Pinterest board,
-        // X community...). Each campaign target stored only its own entry, so
+        // ...). Each campaign target stored only its own entry, so
         // the set is gathered back from every sibling under its account.
         const configSource: ScheduledPost = campaign
           ? { ...draftPost, platformMetadata: campaignPlatformMetadata(siblings) }
@@ -892,14 +885,13 @@ export default function ComposePage() {
         instagramReelConfigs,
         instagramFacebookPostConfigs,
         youtubeConfigs,
-        xCommunityConfigs,
         forkedTexts,
         userTags,
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, xCommunityConfigs, forkedTexts, userTags, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, forkedTexts, userTags, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -2338,8 +2330,6 @@ export default function ComposePage() {
               onInstagramFacebookPostConfigChange={handleInstagramFacebookPostConfigChange}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={handleYoutubeConfigChange}
-              xCommunityConfigs={xCommunityConfigs}
-              onXCommunityConfigChange={handleXCommunityConfigChange}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is

@@ -4381,9 +4381,6 @@
       "creating": "Creating...",
       "create": "Create",
       "cancel": "Cancel",
-      "xCommunity": "Community",
-      "searchCommunity": "Search for a community...",
-      "shareWithFollowers": "Share with followers",
       "tooltips": {
         "publishPost": "One post per account. Each platform decides the format from what you attach — a vertical video becomes a Reel or a Short on its own.",
         "pinterestBoard": "Boards organize your pins by theme or topic, like folders for your content. Select an existing board or create a new one.",
@@ -4407,8 +4404,6 @@
         "youtubePrivacyPrivate": "Only you can view your video. Useful for drafts or personal content.",
         "youtubePrivacyUnlisted": "Anyone with the link can view your video, but it won't appear in search results or your channel.",
         "refreshBoards": "Refresh boards list from Pinterest",
-        "xCommunity": "Post to an X Community you're a member of. Search by name to find your communities. Leave empty to post to your timeline.",
-        "xShareWithFollowers": "When enabled, your community post will also appear on your main timeline for all your followers to see.",
         "youtubeTitle": "The video's title on YouTube. Left empty, the first 100 characters of your post are used, which is what Antwork has always done.",
         "youtubeCategory": "How YouTube files the video. People & Blogs is the default and is a safe choice for most content.",
         "youtubeMadeForKids": "Required by YouTube on every upload. Turn this on only if the video is directed at children — it disables comments and personalised ads."
@@ -5038,7 +5033,6 @@
       "headlineNeedsReconnection": "needs reconnecting",
       "consequenceSoon": "Scheduled posts on this account will fail after that.",
       "consequenceNow": "Scheduled posts on this account are already failing.",
-      "reconnectManually": "Disconnect it and connect it again to fix this.",
       "othersAlso": "{count, plural, one {# other account also needs attention.} other {# other accounts also need attention.}}",
       "reconnect": "Reconnect"
     },

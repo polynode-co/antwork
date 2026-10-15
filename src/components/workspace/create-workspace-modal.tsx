@@ -13,6 +13,7 @@ import { DatabaseService } from '@/services/database-service'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
 import { timezoneOptions, resolveLocalZone } from '@/lib/timezones'
+import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ALLOWED_LOGO_MIME = [
@@ -263,7 +264,7 @@ export function CreateWorkspaceModal({
                 onChange={(e) => setName(e.target.value)}
                 disabled={submitting}
                 autoFocus
-                maxLength={60}
+                maxLength={WORKSPACE_NAME_MAX_LENGTH}
                 placeholder={t('namePlaceholder')}
                 className="w-full px-3 py-[11px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[14px] text-ink placeholder:text-ink-faint caret-flame focus:outline-none focus:ring-2 focus:ring-flame/25 disabled:opacity-50"
               />

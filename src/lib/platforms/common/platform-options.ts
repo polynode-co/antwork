@@ -4,8 +4,7 @@ import type { Platform } from './text-validations';
  * The typed, public home for what `ScheduledPost.platformMetadata` holds.
  *
  * Internally that field is an untyped escape hatch keyed by account ID, with a
- * different ad-hoc shape per platform — `{communityId}` on X, `{boardId}` on
- * Pinterest, `{publishType}` on Facebook and Instagram, a whole config object
+ * different ad-hoc shape per platform — `{boardId}` on Pinterest, `{publishType}` on Facebook and Instagram, a whole config object
  * on TikTok and YouTube. That is survivable while the only writers ship in this
  * repo. Handing it to a developer raw is not: there is nothing to validate
  * against, no way to say what a platform accepts, and a typo becomes a post
@@ -28,13 +27,22 @@ export interface OptionFieldSpec {
   validate: (value: unknown) => string | null;
 }
 
-const boolean: OptionFieldSpec = {
-  validate: v => (typeof v === 'boolean' ? null : 'must be a boolean'),
+/**
+ * The field validators a platform entry is built from. Exported because no
+ * shipped platform uses them right now (X's community fields were the only
+ * ones), and the mapper's behaviour is still tested against a spec built here.
+ */
+export const OPTION_VALIDATORS = {
+  boolean: {
+    validate: (v: unknown) => (typeof v === 'boolean' ? null : 'must be a boolean'),
+  } satisfies OptionFieldSpec,
+  nonEmptyString: {
+    validate: (v: unknown) =>
+      typeof v === 'string' && v.trim().length > 0 ? null : 'must be a non-empty string',
+  } satisfies OptionFieldSpec,
 };
 
-const nonEmptyString: OptionFieldSpec = {
-  validate: v => (typeof v === 'string' && v.trim().length > 0 ? null : 'must be a non-empty string'),
-};
+export type PlatformOptionsSpec = Partial<Record<Platform, Record<string, OptionFieldSpec>>>;
 
 /**
  * What each platform accepts, and nothing more.
@@ -43,14 +51,11 @@ const nonEmptyString: OptionFieldSpec = {
  * metadata at all, so every option key is an error — and an empty entry says
  * "shipped, takes nothing", which an absent entry would not.
  */
-export const PLATFORM_OPTIONS: Partial<Record<Platform, Record<string, OptionFieldSpec>>> = {
+export const PLATFORM_OPTIONS: PlatformOptionsSpec = {
   linkedin: {},
-  x: {
-    /** Post into an X Community rather than the timeline. */
-    communityId: nonEmptyString,
-    /** Community posts only: also surface it to followers. */
-    shareWithFollowers: boolean,
-  },
+  // Took `communityId` / `shareWithFollowers` (post into an X Community) until
+  // community posting was removed from every surface. Shipped, takes nothing.
+  x: {},
 };
 
 export function isPublicApiPlatform(platform: string): platform is Platform {
@@ -76,10 +81,13 @@ export interface MappedPlatformOptions {
 /**
  * Validate `options` against the targets it will be applied to, and fan
  * platform-level settings out onto each account of that platform.
+ *
+ * `specs` is only ever passed by tests; the routes use the shipped table.
  */
 export function mapPlatformOptions(
   options: unknown,
   targets: ReadonlyArray<{ accountId: string | null; platform: Platform | null }>,
+  specs: PlatformOptionsSpec = PLATFORM_OPTIONS,
 ): MappedPlatformOptions {
   const platformMetadata: Record<string, Record<string, unknown>> = {};
   const errors: OptionError[] = [];
@@ -93,7 +101,7 @@ export function mapPlatformOptions(
   const targetedPlatforms = new Set(targets.map(t => t.platform).filter((p): p is Platform => !!p));
 
   for (const [platform, raw] of Object.entries(options as Record<string, unknown>)) {
-    const spec = PLATFORM_OPTIONS[platform as Platform];
+    const spec = specs[platform as Platform];
 
     if (!spec) {
       errors.push({

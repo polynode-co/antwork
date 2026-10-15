@@ -76,12 +76,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
         connectUrl = `${baseUrl}/api/socials/facebook/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
       case 'threads':
-        // Threads requires a token, we'll need to handle this differently
-        // For now, return an error suggesting manual reconnect
-        return NextResponse.json(
-          { error: 'Threads reauthentication requires manual reconnection. Please disconnect and reconnect your account.' },
-          { status: 400 }
-        );
+        // Same as every other platform. This used to refuse with a 400 and a
+        // "disconnect and reconnect" message, but the Threads connect route
+        // reads `reauthenticate` + `accountId` and its callback writes the new
+        // token onto that exact document (`resolveReauthTargetDoc`), so the
+        // in-place reconnect works and keeps the posts bound to the account.
+        connectUrl = `${baseUrl}/api/socials/threads/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
       case 'youtube':
         connectUrl = `${baseUrl}/api/socials/youtube/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;

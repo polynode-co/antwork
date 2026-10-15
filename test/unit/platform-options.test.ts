@@ -8,8 +8,29 @@
  * still satisfy every happy-path test.
  */
 
-import { mapPlatformOptions, PLATFORM_OPTIONS, isPublicApiPlatform } from '@/lib/platforms/common/platform-options'
+import {
+  mapPlatformOptions as mapShipped,
+  OPTION_VALIDATORS,
+  PLATFORM_OPTIONS,
+  isPublicApiPlatform,
+  type PlatformOptionsSpec,
+} from '@/lib/platforms/common/platform-options'
 import type { Platform } from '@/lib/platforms/common/text-validations'
+
+/**
+ * No shipped platform takes an option since X Community posting was removed,
+ * so the mapper's validation and fan-out are exercised against this table:
+ * the same validators, shaped like the X entry that used to ship.
+ */
+const SPEC: PlatformOptionsSpec = {
+  linkedin: {},
+  x: {
+    communityId: OPTION_VALIDATORS.nonEmptyString,
+    shareWithFollowers: OPTION_VALIDATORS.boolean,
+  },
+}
+const mapPlatformOptions = (options: unknown, targets: Parameters<typeof mapShipped>[1]) =>
+  mapShipped(options, targets, SPEC)
 
 const target = (accountId: string, platform: Platform | null) => ({ accountId, platform })
 
@@ -30,9 +51,20 @@ describe('the shipped surface', () => {
     expect(isPublicApiPlatform('linkedin')).toBe(true)
     expect(isPublicApiPlatform('tiktok')).toBe(false)
   })
+
+  it('takes no X option: community posting is gone', () => {
+    expect(PLATFORM_OPTIONS.x).toEqual({})
+    const { errors, platformMetadata } = mapShipped(
+      { x: { communityId: 'c-1', shareWithFollowers: true } },
+      [X],
+    )
+    expect(platformMetadata).toEqual({})
+    expect(errors.map(e => e.param)).toEqual(['options.x.communityId', 'options.x.shareWithFollowers'])
+    expect(errors[0].message).toBe('x accepts no options')
+  })
 })
 
-describe('accepting what X takes', () => {
+describe('accepting what a platform takes', () => {
   it('fans a platform-level option onto every account of that platform', () => {
     const second = target('acc-x2', 'x')
     const { platformMetadata, errors } = mapPlatformOptions(

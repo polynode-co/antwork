@@ -27,6 +27,7 @@ import { StorageService } from '@/services/storage-service'
 import { auth } from '@/lib/firebase'
 import { resolveLocalZone, timezoneOptions, zoneLabel } from '@/lib/timezones'
 import { cn } from '@/lib/utils'
+import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024
 const ALLOWED_LOGO_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/gif', 'image/webp']
@@ -523,7 +524,7 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                 value={form.name}
                 onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder={t('namePlaceholder')}
-                maxLength={50}
+                maxLength={WORKSPACE_NAME_MAX_LENGTH}
                 disabled={!currentWorkspace || saving}
                 className="w-full px-[13px] py-[11px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[14px] text-ink placeholder:text-ink-faint caret-flame focus:outline-none focus:ring-2 focus:ring-flame/25 disabled:opacity-50"
               />

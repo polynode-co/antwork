@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
+import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
 
 /**
  * POST /api/internal/user/[userId]/workspace
@@ -36,6 +37,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     provision = body.provision === true;
     if (!name && !provision) {
       return NextResponse.json({ error: 'A workspace name is required' }, { status: 400 });
+    }
+    const tooLong = workspaceNameTooLong(name);
+    if (tooLong) {
+      return NextResponse.json(tooLong, { status: 400 });
     }
 
     const result = await createWorkspaceForUser({

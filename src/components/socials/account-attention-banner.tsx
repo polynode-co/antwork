@@ -37,10 +37,10 @@ export function AccountAttentionBanner({
 
   if (!attention) return null;
 
-  const { account, kind, days, others, canReauthInPlace } = attention;
+  const { account, kind, days, others } = attention;
   const platformLabel =
     PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND]?.name ?? account.platform;
-  const showButton = canReauthInPlace && Boolean(onReauthenticate);
+  const showButton = Boolean(onReauthenticate);
 
   let headline: string;
   if (kind === 'expired') headline = t('headlineExpired');
@@ -62,7 +62,7 @@ export function AccountAttentionBanner({
           {account.accountName} · {platformLabel} {headline}
         </p>
         <p className="font-sans text-[12.5px] text-ink-soft">
-          {canReauthInPlace ? consequence : `${consequence} ${t('reconnectManually')}`}
+          {consequence}
           {others > 0 ? ` ${t('othersAlso', { count: others })}` : ''}
         </p>
       </div>

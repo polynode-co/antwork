@@ -1,11 +1,15 @@
+import rules from '@/lib/platforms/common/platform-rules.json'
+
 /**
  * What the media store actually accepts, per kind.
  *
- * These mirror `_MAX_BYTES_IMAGE` / `_MAX_BYTES_VIDEO_PDF` in
- * `agent-service/app/storage/firebase_storage.py`, which is where uploads are
- * really refused — `upload_size_cap_for_mime` gates both the signed-URL flow
- * and `upload_media_inline`. Keep the two in step; there is no generator
- * between them, so a change here needs the same change there.
+ * The numbers live in `platform-rules.json` (`uploadLimits`), which
+ * `scripts/generate-platform-rules.mjs` mirrors into the agent-service. There
+ * `_MAX_BYTES_IMAGE` / `_MAX_BYTES_VIDEO_PDF` in
+ * `agent-service/app/storage/firebase_storage.py` read the same values, which
+ * is where uploads are really refused, and the post card reads
+ * `apps/_shared/upload-limits.ts`. Edit the JSON and run
+ * `npm run platform-rules`; there is nothing to keep in step by hand.
  *
  * They exist because the same limit was written down four different ways and
  * only one of them was enforced anywhere a user could hit it:
@@ -27,7 +31,7 @@
  */
 
 /** Images: png, jpeg, gif, webp, avif. */
-export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024
+export const MAX_IMAGE_UPLOAD_BYTES: number = rules.uploadLimits.imageBytes
 
 /**
  * Video (mp4, mov, webm) and PDF.
@@ -44,7 +48,7 @@ export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024
  * inside the budget. Going higher is a Terraform change first, not a change
  * here.
  */
-export const MAX_VIDEO_PDF_UPLOAD_BYTES = 1024 * 1024 * 1024
+export const MAX_VIDEO_PDF_UPLOAD_BYTES: number = rules.uploadLimits.videoPdfBytes
 
 /**
  * The cap for a file, by what the browser reports it to be.

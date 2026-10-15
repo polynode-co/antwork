@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { DEFAULT_WORKSPACE_NAME } from '@/lib/workspace-provisioning';
+import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit';
 
 /**
  * Names a workspace after its first connected account, while it still has the
@@ -20,8 +21,6 @@ import { DEFAULT_WORKSPACE_NAME } from '@/lib/workspace-provisioning';
 
 /** Names nobody chose: the current default and the one it replaced. */
 export const PLACEHOLDER_WORKSPACE_NAMES: readonly string[] = [DEFAULT_WORKSPACE_NAME, 'My Workspace'];
-
-const MAX_NAME_LENGTH = 60;
 
 export function isPlaceholderWorkspaceName(name: unknown): boolean {
   return typeof name === 'string' && PLACEHOLDER_WORKSPACE_NAMES.includes(name.trim());
@@ -55,7 +54,7 @@ export function pickWorkspaceName(accounts: AccountForNaming[]): string | null {
     .sort((a, b) => connectedMillis(a) - connectedMillis(b));
   const brand = named.find((a) => a.accountType === 'organization' || a.accountType === 'page') ?? named[0];
   if (!brand) return null;
-  const name = (brand.accountName as string).trim().replace(/^@+/, '').slice(0, MAX_NAME_LENGTH).trim();
+  const name = (brand.accountName as string).trim().replace(/^@+/, '').slice(0, WORKSPACE_NAME_MAX_LENGTH).trim();
   return name && !isPlaceholderWorkspaceName(name) ? name : null;
 }
 

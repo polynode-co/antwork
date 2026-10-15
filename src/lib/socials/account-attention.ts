@@ -30,14 +30,6 @@ const UNHEALTHY = new Set(['expiring_soon', 'expired', 'needs_reconnection']);
  */
 const CANNOT_PUBLISH = new Set(['expired', 'needs_reconnection']);
 
-/**
- * Threads' reauth endpoint refuses in place — its token exchange can't be
- * replayed, so `api/socials/[accountId]/reauthenticate` returns 400 and tells
- * the user to disconnect and reconnect. Offering a Reconnect button for it
- * would hand out a guaranteed failure.
- */
-const NO_IN_PLACE_REAUTH = new Set(['threads']);
-
 export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection';
 
 export interface Attention {
@@ -47,8 +39,6 @@ export interface Attention {
   days: number | null;
   /** How many OTHER accounts are also unhealthy. */
   others: number;
-  /** False when the only fix is disconnect + reconnect. */
-  canReauthInPlace: boolean;
 }
 
 export function daysUntil(expiresAt: Date | undefined, now = Date.now()): number | null {
@@ -132,6 +122,5 @@ export function selectAttention(
     kind,
     days: kind === 'expiring' ? daysUntil(connectionExpiry(worst), now) : null,
     others: unhealthy.length - 1,
-    canReauthInPlace: !NO_IN_PLACE_REAUTH.has(worst.platform),
   };
 }

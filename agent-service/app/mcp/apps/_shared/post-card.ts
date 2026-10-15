@@ -17,6 +17,7 @@ import { openLightbox, type LightboxItem } from "./lightbox";
 import { mountDateTimePicker } from "./datetime-picker";
 import { buildBackBar, buildBackButton } from "./back-bar";
 import { textLimitFor } from "./platform-text-limits";
+import { UPLOAD_LIMITS } from "./upload-limits";
 import { publishBlocker } from "./publish-blocker";
 import { appendMediaThumb } from "./media-thumb";
 import {
@@ -1103,15 +1104,15 @@ export function mountPostCard(
     const accepted: File[] = [];
     const rejected: { file: File; reason: string }[] = [];
     for (const f of usable) {
-      const { cap, label } = localUploadCapFor(f);
-      if (f.size > cap) rejected.push({ file: f, reason: `too large (max ${label})` });
+      const { cap, label, hint } = localUploadCapFor(f);
+      if (f.size > cap) rejected.push({ file: f, reason: `too large (max ${label}). ${hint}`.trim() });
       else accepted.push(f);
     }
     if (rejected.length > 0) {
       flashStripNotice(
         rejected.length === 1
-          ? `${rejected[0].file.name}: ${rejected[0].reason}.`
-          : `${rejected.length} files skipped (too large).`,
+          ? `${rejected[0].file.name}: ${rejected[0].reason}`
+          : `${rejected.length} files skipped (too large, ${CAPS_SUMMARY}). ${BIG_FILE_HINT}`,
       );
     }
     if (accepted.length === 0) return;
@@ -2766,18 +2767,38 @@ export function mountPostCard(
     pickerLoadingMore = false;
   }
 
-  // Mime-aware caps mirror the server (firebase_storage.upload_size_cap_for_mime):
-  // images cap at 10 MB, videos and PDFs at 100 MB. Base64-over-postMessage
-  // scales linearly with file size; 100 MB still rides the bridge fine.
-  const MAX_LOCAL_UPLOAD_BYTES_IMAGE = 10 * 1024 * 1024;
-  const MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF = 100 * 1024 * 1024;
+  // Caps come from the platform rules (`uploadLimits`, generated into
+  // ./upload-limits). Images take the store's own cap. Video and PDF do NOT:
+  // the card sends the file base64 through `upload_media_inline`, and the MCP
+  // transport refuses a request body past 30 MiB (agent-service main.py), so
+  // `inlineBytes` is the most this path can carry. It used to say 100 MB, and
+  // every file between ~22 and 100 MB was accepted here and then died as an
+  // HTTP 413. Bigger files go through the web app's Media page, which uploads
+  // straight to storage up to the store's cap and shows up in the picker.
+  const MAX_LOCAL_UPLOAD_BYTES_IMAGE = UPLOAD_LIMITS.imageBytes;
+  const MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF = Math.min(
+    UPLOAD_LIMITS.inlineBytes,
+    UPLOAD_LIMITS.videoPdfBytes,
+  );
 
-  function localUploadCapFor(file: File): { cap: number; label: string } {
+  function formatCap(bytes: number): string {
+    const mb = bytes / (1024 * 1024);
+    return mb >= 1024 ? `${Math.round(mb / 1024)} GB` : `${Math.round(mb)} MB`;
+  }
+
+  const IMAGE_CAP_LABEL = formatCap(MAX_LOCAL_UPLOAD_BYTES_IMAGE);
+  const VIDEO_PDF_CAP_LABEL = formatCap(MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF);
+  const BIG_FILE_HINT =
+    `Bigger video or PDF (up to ${formatCap(UPLOAD_LIMITS.videoPdfBytes)}): upload it on the ` +
+    "Media page at antwork.io, then pick it from your library here.";
+  const CAPS_SUMMARY = `max ${IMAGE_CAP_LABEL} for images, ${VIDEO_PDF_CAP_LABEL} for videos/PDFs here`;
+
+  function localUploadCapFor(file: File): { cap: number; label: string; hint: string } {
     const mime = file.type || "";
     if (mime.startsWith("video/") || mime === "application/pdf") {
-      return { cap: MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF, label: "100 MB" };
+      return { cap: MAX_LOCAL_UPLOAD_BYTES_VIDEO_PDF, label: VIDEO_PDF_CAP_LABEL, hint: BIG_FILE_HINT };
     }
-    return { cap: MAX_LOCAL_UPLOAD_BYTES_IMAGE, label: "10 MB" };
+    return { cap: MAX_LOCAL_UPLOAD_BYTES_IMAGE, label: IMAGE_CAP_LABEL, hint: "" };
   }
 
   // Keep only files whose mime matches the picker's accept set. Drag/drop and
@@ -3160,11 +3181,11 @@ export function mountPostCard(
     const accepted: File[] = [];
     const rejected: { file: File; reason: string }[] = [];
     for (const f of files) {
-      const { cap, label } = localUploadCapFor(f);
+      const { cap, label, hint } = localUploadCapFor(f);
       if (f.size > cap) {
         rejected.push({
           file: f,
-          reason: `Too large (${Math.round(f.size / 1024 / 1024)} MB). Max ${label}.`,
+          reason: `Too large (${Math.round(f.size / 1024 / 1024)} MB). Max ${label} here. ${hint}`.trim(),
         });
       } else {
         accepted.push(f);
@@ -3180,7 +3201,7 @@ export function mountPostCard(
         { class: "media-picker-status error" },
         rejected.length === 1
           ? `${rejected[0].file.name}: ${rejected[0].reason}`
-          : `${rejected.length} files were too large (max 10 MB for images, 100 MB for videos/PDFs).`,
+          : `${rejected.length} files were too large (${CAPS_SUMMARY}). ${BIG_FILE_HINT}`,
       );
       body.prepend(banner);
       setTimeout(() => banner.remove(), 5000);
@@ -3213,7 +3234,7 @@ export function mountPostCard(
         { class: "media-picker-status error" },
         rejected.length === 1
           ? `Skipped ${rejected[0].file.name}: ${rejected[0].reason}`
-          : `${rejected.length} files were too large to upload (max 10 MB for images, 100 MB for videos/PDFs).`,
+          : `${rejected.length} files were too large to upload (${CAPS_SUMMARY}). ${BIG_FILE_HINT}`,
       );
       overlay.appendChild(note);
     }

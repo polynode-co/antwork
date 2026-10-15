@@ -287,9 +287,14 @@ describe('request validation', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('maps accepted options onto the account, not the platform', async () => {
-    await post({ accounts: ['acc-x'], text: 'hi', options: { x: { communityId: 'c-1' } } })
-    expect(create.mock.calls[0][0].platformMetadata).toEqual({ 'acc-x': { communityId: 'c-1' } })
+  it('refuses an X community, which no surface posts to any more', async () => {
+    const json = await (await post({
+      accounts: ['acc-x'], text: 'hi', options: { x: { communityId: 'c-1' } },
+    })).json()
+
+    expect(json.error.code).toBe('invalid_option')
+    expect(json.error.param).toBe('options.x.communityId')
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('surfaces a workspace that cannot be resolved as a request error', async () => {
