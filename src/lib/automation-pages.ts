@@ -2578,9 +2578,13 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   },
   'chatgpt/x': {
     en: {
-      title: 'Post to X (Twitter) From ChatGPT | Antwork',
+      // Retitled 2026-10-15 to the pattern of the LinkedIn and Facebook leaves. And
+      // 2026-10-21: the title and description lead with the price, the usual
+      // follow-up question.
+      // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
+      title: 'ChatGPT X (Twitter) Integration: Post and Schedule From ChatGPT | Antwork',
       description:
-        'Yes, ChatGPT can post to X. Add Antwork as an app in ChatGPT\'s Developer mode, approve X once over OAuth, and ChatGPT drafts, schedules and publishes posts from the chat, counted the way X counts them. No API key.',
+        'ChatGPT can post to X for you: drafts in your voice, fitted to X\'s character limit, published or scheduled when you approve. Free to start, no API key.',
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
@@ -2610,9 +2614,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_UPDATED,
     },
     es: {
-      title: 'Publica en X (Twitter) desde ChatGPT | Antwork',
+      title: 'ChatGPT y X (Twitter): publica y programa desde ChatGPT | Antwork',
       description:
-        'Sí, ChatGPT puede publicar en X. Añade Antwork como app en el Modo Desarrollador de ChatGPT, aprueba X una vez por OAuth y ChatGPT redacta, programa y publica desde el chat, contando como cuenta X. Sin clave de API.',
+        'ChatGPT puede publicar en X por ti: borradores con tu voz, ajustados al límite de caracteres de X, publicados o programados cuando lo apruebas. Gratis para empezar, sin clave de API.',
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',
