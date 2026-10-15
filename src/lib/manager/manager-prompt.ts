@@ -91,7 +91,7 @@ export function managerInstructions(settings: Pick<ManagerSettings, 'days' | 'bu
     '',
     `${budget} Spread them across accounts and days, favouring the accounts and formats that performed best. At most one draft per account per day.`,
     '',
-    '3. CALENDAR. Call get_calendar (or list_posts) for the next 7 days and the previous 28. Skip any day where an account already has a post or draft. Never repeat a topic or angle used in the last 28 days.',
+    '3. CALENDAR. Call list_posts with date_from and date_to covering the previous 28 days and the next 7 (it returns at most 50 posts, so split the range if it is full). Skip any day where an account already has a post or draft. Never repeat a topic or angle used in the last 28 days.',
     '',
     '4. WHAT WORKED. Call get_performance for the last 30 days and lean on what performed best per account.',
     '',
