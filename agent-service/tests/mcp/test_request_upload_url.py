@@ -1,10 +1,11 @@
 """`request_upload_url` hands out a signed URL only where something can PUT to it.
 
 On 2026-10-06 a Claude user's model asked for four upload URLs in 17 seconds
-for one sale's images. Each response said "discard this signed URL", the model
-did not, and nothing reached the bucket: two drafts sat with no media and no
-error anywhere. On a host that renders panels there is no shell, so the tool
-now refuses outright and names the path that works.
+for one sale's images and nothing reached the bucket, so the tool refused on
+every host that renders panels. The Claude apps' code execution sandbox can
+PUT once the user allows storage.googleapis.com, so since 2026-10-15 only
+ChatGPT, whose runtime never can, is refused; Claude gets the URL with the fix
+for a blocked PUT spelled out.
 """
 
 from __future__ import annotations
@@ -42,12 +43,13 @@ def _call(ui: bool, ui_actions: bool, minted=("https://signed", "workspaces/ws-1
     return result, mint
 
 
-def test_claude_gets_no_url_and_is_sent_to_the_card():
+def test_claude_gets_the_url_for_its_sandbox():
     result, mint = _call(ui=True, ui_actions=True)
-    assert result["error"] == "signed_upload_unavailable_on_this_host"
-    assert "Add media" in result["howToFix"]
-    assert "signedUrl" not in result
-    mint.assert_not_called()
+    assert result["signedUrl"] == "https://signed"
+    assert "sandbox" in result["instruction"]
+    hint = result["ifUploadBlocked"]
+    assert "storage.googleapis.com" in hint and "Add media" in hint
+    mint.assert_called_once()
 
 
 def test_chatgpt_gets_no_url_and_is_sent_to_its_upload_tools():

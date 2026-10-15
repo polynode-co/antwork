@@ -1777,7 +1777,7 @@
             {
               "name": "request_upload_url",
               "kind": "write",
-              "desc": "Mint a short-lived signed PUT URL for a direct upload. For hosts without a media picker."
+              "desc": "Mint a short-lived signed PUT URL for a direct upload, from a shell or from Claude's code execution sandbox (allow storage.googleapis.com in its settings)."
             },
             {
               "name": "register_uploaded_media",

@@ -1777,7 +1777,7 @@
             {
               "name": "request_upload_url",
               "kind": "write",
-              "desc": "Generar una URL PUT firmada y de corta vida para subir directo. Para hosts sin selector de medios."
+              "desc": "Generar una URL PUT firmada y de corta vida para subir directo, desde una shell o desde el sandbox de ejecución de código de Claude (permite storage.googleapis.com en sus ajustes)."
             },
             {
               "name": "register_uploaded_media",

@@ -1131,10 +1131,18 @@ mcp = MCPServer(
         "the user one short sentence: 'Click Add media on the card above "
         "and drop your file.' The picker uploads + calls `update_post` to "
         "attach in one step; `update_post` is host-visible so the attach "
-        "appears in your next turn and you're done. STOP HERE — do NOT "
-        "fall back to signed-URL. On ChatGPT, a file the user already "
-        "attached to the conversation can go straight to "
-        "`attach_chatgpt_file(file=..., attach_to_post_id=<id>)` instead.\n"
+        "appears in your next turn and you're done. One exception, the "
+        "Claude apps only: when the file is ALREADY attached to this chat "
+        "and you can run code with it in your sandbox, upload it yourself "
+        "rather than make the user pick it again: `request_upload_url` → "
+        "`curl -X PUT` from the sandbox → `register_uploaded_media(..., "
+        "attach_to_post_id=<id>)`. If the PUT cannot connect, follow the "
+        "response's `ifUploadBlocked` (the user allows "
+        "`storage.googleapis.com` once in Settings > Capabilities) or fall "
+        "back to Add media. Without a sandbox, do not call it. On ChatGPT, "
+        "a file the user already attached to the conversation can go "
+        "straight to `attach_chatgpt_file(file=..., attach_to_post_id=<id>)` "
+        "instead.\n"
         "    * `hostSupportsUiActions: false` AND `hostSupportsUi: false` "
         "(Claude Code / Cursor / other shell-having CLI clients) — no "
         "iframe, but you have a shell. Use the signed-URL flow: (1) "
@@ -1162,10 +1170,11 @@ mcp = MCPServer(
         "tell the user to add the file on the Media page of the "
         "antwork.io web app and finish with `list_media` + "
         "`attach_media`.\n"
-        "  Calling `request_upload_url` first is a common mistake: it is "
-        "useless on every host that renders a panel, AND on hosts where "
-        "the service account lacks signing perms. `get_post` first costs "
-        "you nothing — its response is data you'd want anyway.\n"
+        "  Calling `request_upload_url` first is a common mistake: on "
+        "ChatGPT it always refuses, on the Claude apps it is only for a "
+        "chat-attached file you can PUT from your sandbox, and it fails "
+        "where the service account lacks signing perms. `get_post` first "
+        "costs you nothing — its response is data you'd want anyway.\n"
         "- PUBLIC URL: `upload_media(image_url=...)` downloads a public "
         "HTTPS URL server-side and stores it (good for AI-generated "
         "images already hosted somewhere). Follow up with `attach_media` "
@@ -5808,20 +5817,22 @@ async def request_upload_url(
 ) -> dict[str, Any]:
     """Mint a short-lived signed PUT URL for a direct upload to GCS.
 
-    Shell hosts only: the URL is useless without a `curl` to PUT the file
-    with. In the Claude apps (claude.ai, desktop, mobile) and ChatGPT this
-    tool always refuses with `signed_upload_unavailable_on_this_host` and
-    creates nothing, so calling it there, once or in parallel per file,
-    only costs round-trips. A tool response showing `hostSupportsUi: false`
-    (from `get_post(post_id)` or `get_post_context`) confirms a shell host.
+    Only for something that can PUT the file: a shell, or the code
+    execution sandbox in the Claude apps. A tool response showing
+    `hostSupportsUi: false` (from `get_post(post_id)` or `get_post_context`)
+    confirms a shell host.
 
-    On `hostSupportsUi: true` hosts, check `hostSupportsUiActions` to see
-    what to do instead:
-      - `true` (the Claude apps, web and desktop): use the post-card's
-        Add media button —
-        `get_post(post_id)` renders the card and its picker uploads +
-        auto-attaches via `update_post` in one step.
-      - `false` (ChatGPT): the card's buttons cannot call back either, so
+    On `hostSupportsUi: true` hosts, check `hostSupportsUiActions`:
+      - `true` (the Claude apps, web, desktop and mobile): the post card's
+        Add media button is the default — `get_post(post_id)` renders the
+        card and its picker uploads + auto-attaches in one step. Call this
+        tool there only for a file already attached to the chat that you
+        can run code with in your sandbox, and PUT it from the sandbox.
+        If the PUT cannot connect, `ifUploadBlocked` says how the user
+        allows the domain.
+      - `false` (ChatGPT): this tool refuses with
+        `signed_upload_unavailable_on_this_host` and creates nothing.
+        The card's buttons cannot call back either, so
         there is no picker AND no shell. Use `upload_media_inline` for a
         chat-attached file, `upload_media` for a public URL, or send the
         user to the web app's Media page and finish with `list_media` +
@@ -5878,36 +5889,33 @@ async def request_upload_url(
     ui = host_supports_ui()
     ui_actions = host_supports_ui_actions()
 
-    # Refuse on any host that renders a panel, rather than hand over a URL with
-    # "discard this". A host that renders panels has no shell to PUT with, and
-    # the model ignored that instruction: on 2026-10-06 a Claude user's model
-    # asked four times in 17 seconds for one sale's images, got four URLs, and
-    # nothing ever reached the bucket. The drafts sat with no media and nothing
-    # told the user. An error is harder to skip than advice beside a success.
-    if ui:
+    # Refuse where nothing can PUT: ChatGPT renders the card but its runtime
+    # cannot reach storage.googleapis.com at all.
+    #
+    # This used to refuse on the Claude apps too. On 2026-10-06 a Claude user's
+    # model asked four times in 17 seconds for one sale's images, got four
+    # URLs, and nothing ever reached the bucket. But the Claude apps run code
+    # in a sandbox that holds the files attached to the chat, and it reaches
+    # storage.googleapis.com once the user allows that domain; refusing sent
+    # those users to re-pick the same file from disk on the card. So Claude
+    # gets the URL, the instructions limit it to a chat-attached file the
+    # sandbox can PUT, `ifUploadBlocked` names the fix for the 10-06 failure,
+    # and `register_uploaded_media` refuses a blob that never arrived.
+    if ui and not ui_actions:
         return {
             "error": "signed_upload_unavailable_on_this_host",
             "message": (
-                "This host cannot upload to a signed URL (no shell), so none was "
+                "This host cannot reach the upload storage, so no signed URL was "
                 "created. Files attached to this chat cannot be sent to Antwork "
                 "from here."
             ),
             "howToFix": (
-                (
-                    "Tell the user to press Add media on the post card and pick "
-                    "the files from their device: call `get_post(post_id)` to show "
-                    "the card if it is not on screen. It uploads and attaches in "
-                    "one step. Do not call this tool again."
-                )
-                if ui_actions
-                else (
-                    "Use `attach_chatgpt_file(file=…, attach_to_post_id=…)` for a "
-                    "file attached to this conversation, `upload_media(image_url=…)` "
-                    "for one already on the web, or `upload_media_inline` for a "
-                    "small image you hold. Failing those, the user uploads on the "
-                    "Media page at antwork.io and you finish with `list_media` + "
-                    "`attach_media`. Do not call this tool again."
-                )
+                "Use `attach_chatgpt_file(file=…, attach_to_post_id=…)` for a "
+                "file attached to this conversation, `upload_media(image_url=…)` "
+                "for one already on the web, or `upload_media_inline` for a "
+                "small image you hold. Failing those, the user uploads on the "
+                "Media page at antwork.io and you finish with `list_media` + "
+                "`attach_media`. Do not call this tool again."
             ),
             "hostSupportsUi": ui,
             "hostSupportsUiActions": ui_actions,
@@ -5933,11 +5941,11 @@ async def request_upload_url(
         "signedUrl": signed_url,
         "gcsPath": gcs_path,
         "expiresInSeconds": ttl_seconds,
-        # Only reached on a host with no panel, so the shell is the way in.
+        # A shell, or the Claude apps' code execution sandbox.
         "hostSupportsUi": ui,
         "hostSupportsUiActions": ui_actions,
         "instruction": (
-            f"Run: curl -X PUT --upload-file <local_path> "
+            f"Run (in your shell or code execution sandbox): curl -X PUT --upload-file <local_path> "
             f"-H 'Content-Type: {mime_type}' '{signed_url}'. "
             f"On HTTP 200, call register_uploaded_media(gcs_path='{gcs_path}', "
             f"mime_type='{mime_type}', byte_size={byte_size}, "
