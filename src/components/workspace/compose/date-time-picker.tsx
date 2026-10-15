@@ -302,6 +302,35 @@ export function ClockTimePicker({
   )
 }
 
+/**
+ * The time half of `DateTimePicker` on its own: an ink-edged trigger that opens
+ * the clock. `value` is 24h "HH:MM".
+ */
+export function TimeField({ value, onChange, className }: { value: string; onChange: (time: string) => void; className?: string }) {
+  const t = useTranslations('common')
+  const locale = useLocale()
+  const [open, setOpen] = useState(false)
+  const display = value
+    ? new Date(`2000-01-01T${value}`).toLocaleTimeString(locale === 'es' ? 'es-ES' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : t('selectTime')
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className={cn(triggerClass, className)}>
+        <Clock className="h-[14px] w-[14px] text-[#8C857D] flex-shrink-0" />
+        <span className="truncate tabular-nums">{display}</span>
+      </PopoverTrigger>
+      <PopoverContent className={popoverSurfaceClass} align="start">
+        <div className="h-[2px] w-full bg-flame" />
+        <ClockTimePicker value={value} onChange={onChange} onClose={() => setOpen(false)} locale={locale} />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 export function DateTimePicker({
   date,
   time,
@@ -313,7 +342,6 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const t = useTranslations('common')
   const locale = useLocale()
-  const [timePopoverOpen, setTimePopoverOpen] = useState(false)
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
@@ -335,15 +363,6 @@ export function DateTimePicker({
     if (onDateTimeUpdate && date) {
       onDateTimeUpdate(date, value)
     }
-  }
-
-  const formatDisplayTime = (timeStr: string) => {
-    if (!timeStr) return t('selectTime')
-    return new Date(`2000-01-01T${timeStr}`).toLocaleTimeString(locale === 'es' ? 'es-ES' : 'en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    })
   }
 
   return (
@@ -386,21 +405,7 @@ export function DateTimePicker({
         </PopoverContent>
       </Popover>
 
-      <Popover open={timePopoverOpen} onOpenChange={setTimePopoverOpen}>
-        <PopoverTrigger className={triggerClass}>
-          <Clock className="h-[14px] w-[14px] text-[#8C857D] flex-shrink-0" />
-          <span className="truncate tabular-nums">{formatDisplayTime(time)}</span>
-        </PopoverTrigger>
-        <PopoverContent className={popoverSurfaceClass} align="start">
-          <div className="h-[2px] w-full bg-flame" />
-          <ClockTimePicker
-            value={time}
-            onChange={handleTimeSelect}
-            onClose={() => setTimePopoverOpen(false)}
-            locale={locale}
-          />
-        </PopoverContent>
-      </Popover>
+      <TimeField value={time} onChange={handleTimeSelect} />
     </div>
   )
 }

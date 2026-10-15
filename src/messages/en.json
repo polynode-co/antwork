@@ -10114,6 +10114,16 @@
         "saturday": "Saturday",
         "sunday": "Sunday"
       },
+      "daysShort": {
+        "monday": "Mon",
+        "tuesday": "Tue",
+        "wednesday": "Wed",
+        "thursday": "Thu",
+        "friday": "Fri",
+        "saturday": "Sat",
+        "sunday": "Sun"
+      },
+      "daysLabel": "Days the manager runs",
       "steps": {
         "copy": "Copy the setup prompt.",
         "paste": "Paste it in a new Claude chat with the Antwork connector on.",

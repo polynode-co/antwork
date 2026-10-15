@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowUpRight, Check, ClipboardCopy } from 'lucide-react'
 import { raisedButtonClass } from '@/components/ui/raised-button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { TimeField } from '@/components/workspace/compose/date-time-picker'
 import { activation } from '@/lib/analytics'
 import {
   DEFAULT_MANAGER_SETTINGS,
@@ -11,14 +13,9 @@ import {
   MANAGER_DAYS,
   claudeNewChatUrl,
   managerSetupPrompt,
-  type ManagerBudget,
   type ManagerDay,
 } from '@/lib/manager/manager-prompt'
-
-const TIMES = ['07:07', '08:07', '09:07', '10:07', '12:07', '17:07', '19:07'] as const
-
-const selectClass =
-  'h-8 px-2 rounded-[3px] border border-rule bg-paper font-sans text-[13px] text-ink focus:outline-none focus:border-ink'
+import { cn } from '@/lib/utils'
 
 /**
  * Sets up the always-on manager: a scheduled task in the user's own Claude that
@@ -30,16 +27,24 @@ const selectClass =
  * never a card to dismiss. Copy is the primary action; "Open in Claude"
  * prefills the chat but Claude shows a caution banner above prefilled prompts,
  * so the fine print says so.
+ *
+ * The controls are the app's own: day chips in the Pulse range's segmented
+ * style (any number of days), compose's clock for the time, and the design
+ * system's Select for the budget.
  */
 export function ManagerSetupForm() {
   const t = useTranslations('home.manager')
   const locale = useLocale() === 'es' ? 'es' : 'en'
-  const [day, setDay] = useState<ManagerDay>(DEFAULT_MANAGER_SETTINGS.day)
+  const [days, setDays] = useState<ManagerDay[]>(DEFAULT_MANAGER_SETTINGS.days)
   const [time, setTime] = useState<string>(DEFAULT_MANAGER_SETTINGS.time)
-  const [budget, setBudget] = useState<ManagerBudget>(DEFAULT_MANAGER_SETTINGS.budget)
+  const [budget, setBudget] = useState<number>(DEFAULT_MANAGER_SETTINGS.budget)
   const [copied, setCopied] = useState(false)
 
-  const prompt = managerSetupPrompt({ day, time, budget }, locale)
+  const prompt = managerSetupPrompt({ days, time, budget }, locale)
+
+  // At least one day stays on: a task that never runs is not a setting.
+  const toggleDay = (d: ManagerDay) =>
+    setDays((cur) => (cur.includes(d) ? (cur.length > 1 ? cur.filter((x) => x !== d) : cur) : [...cur, d]))
 
   const copy = async (action: 'copy' | 'open_app') => {
     try {
@@ -49,48 +54,54 @@ export function ManagerSetupForm() {
       // in Claude" still carries the prompt in its URL.
       if (action === 'copy') return
     }
-    activation.managerSetupCopied({ action, day, budget })
+    activation.managerSetupCopied({ action, days: MANAGER_DAYS.filter((d) => days.includes(d)).join(','), budget })
     setCopied(true)
     setTimeout(() => setCopied(false), 2400)
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[13px] text-ink">
-        <label className="flex items-center gap-2">
-          {t('every')}
-          <select value={day} onChange={(e) => setDay(e.target.value as ManagerDay)} className={selectClass}>
-            {MANAGER_DAYS.map((d) => (
-              <option key={d} value={d}>
-                {t(`days.${d}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          {t('at')}
-          <select value={time} onChange={(e) => setTime(e.target.value)} className={selectClass}>
-            {TIMES.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          <select
-            value={budget}
-            onChange={(e) => setBudget(Number(e.target.value) as ManagerBudget)}
-            className={selectClass}
-          >
-            {MANAGER_BUDGETS.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-          {t('draftsPerWeek')}
-        </label>
+      <div className="flex flex-col gap-3 font-sans text-[13px] text-ink">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="w-14 shrink-0 text-ink-soft">{t('every')}</span>
+          <div className="flex flex-wrap p-[3px] gap-0.5 border border-[#D8D3C9] rounded-[4px]" role="group" aria-label={t('daysLabel')}>
+            {MANAGER_DAYS.map((d) => {
+              const on = days.includes(d)
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t(`days.${d}`)}
+                  onClick={() => toggleDay(d)}
+                  className={cn(
+                    'min-w-[44px] px-2.5 py-[5px] rounded-[3px] font-sans text-[12px] font-semibold transition-colors',
+                    on ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink',
+                  )}
+                >
+                  {t(`daysShort.${d}`)}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="w-14 shrink-0 text-ink-soft">{t('at')}</span>
+          <TimeField value={time} onChange={setTime} className="flex-none w-[140px]" />
+          <Select value={String(budget)} onValueChange={(v) => setBudget(Number(v))}>
+            <SelectTrigger className="w-[88px]" aria-label={t('draftsPerWeek')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MANAGER_BUDGETS.map((b) => (
+                <SelectItem key={b} value={String(b)}>
+                  {b}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-ink-soft">{t('draftsPerWeek')}</span>
+        </div>
       </div>
 
       <ol className="flex flex-col gap-1 font-sans text-[13px] leading-[19px] text-ink-soft list-decimal pl-5">

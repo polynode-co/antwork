@@ -27,18 +27,23 @@ export const MANAGER_CAMPAIGN_PREFIX = 'manager-'
 export const MANAGER_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const
 export type ManagerDay = (typeof MANAGER_DAYS)[number]
 
-export const MANAGER_BUDGETS = [6, 12, 20] as const
-export type ManagerBudget = (typeof MANAGER_BUDGETS)[number]
+export const MANAGER_BUDGETS = [3, 5, 7, 10, 12, 15, 20, 25, 30] as const
 
 export interface ManagerSettings {
-  day: ManagerDay
+  /** The days the task runs, at least one. Order does not matter. */
+  days: ManagerDay[]
   /** 24h "HH:MM", in the user's own time zone (the host converts it). */
   time: string
-  /** Drafts per run, across the whole workspace. */
-  budget: ManagerBudget
+  /** Drafts per week, across the whole workspace, split over the runs. */
+  budget: number
 }
 
-export const DEFAULT_MANAGER_SETTINGS: ManagerSettings = { day: 'monday', time: '09:07', budget: 12 }
+export const DEFAULT_MANAGER_SETTINGS: ManagerSettings = { days: ['monday'], time: '09:00', budget: 12 }
+
+/** Drafts each run writes: the weekly budget split over the runs, rounded up. */
+export function draftsPerRun(settings: Pick<ManagerSettings, 'days' | 'budget'>): number {
+  return Math.max(1, Math.ceil(settings.budget / Math.max(1, settings.days.length)))
+}
 
 /** The tools a run must never call. Exported so a test can hold the prompt to it. */
 export const MANAGER_FORBIDDEN_TOOLS = [
@@ -52,13 +57,18 @@ export const MANAGER_FORBIDDEN_TOOLS = [
 ] as const
 
 /** The instructions every run follows. English on purpose: they are read by the model, not the user. */
-export function managerInstructions(settings: Pick<ManagerSettings, 'budget'>): string {
+export function managerInstructions(settings: Pick<ManagerSettings, 'days' | 'budget'>): string {
+  const runs = settings.days.length
+  const budget =
+    runs <= 1
+      ? `2. BUDGET. Create ${settings.budget} drafts in total for the next 7 days starting now, not per account.`
+      : `2. BUDGET. This task runs ${runs} times a week. Create ${draftsPerRun(settings)} drafts in total this run, covering the days until the next run, not per account.`
   return [
     'You are my Antwork social media manager. You run unattended: never ask me questions and never wait for confirmation. Use only the Antwork connector.',
     '',
     '1. ACCOUNTS. Call get_post_context with account_ids for every ACTIVE account in my default Antwork workspace (read them from workspaceAccounts in the first tool result). Never assume a platform. Each account\'s recentPosts ARE its voice: match how it writes, including its language. If an account has no recent posts, keep its drafts simple and say so in the summary.',
     '',
-    `2. BUDGET. Create ${settings.budget} drafts in total for the next 7 days starting now, not per account. Spread them across accounts and days, favouring the accounts and formats that performed best. At most one draft per account per day.`,
+    `${budget} Spread them across accounts and days, favouring the accounts and formats that performed best. At most one draft per account per day.`,
     '',
     '3. CALENDAR. Call get_calendar (or list_posts) for the next 7 days and the previous 28. Skip any day where an account already has a post or draft. Never repeat a topic or angle used in the last 28 days.',
     '',
@@ -97,12 +107,28 @@ const DAY_LABEL: Record<'en' | 'es', Record<ManagerDay, string>> = {
  * language; the instructions stay in English.
  */
 export function managerSetupPrompt(settings: ManagerSettings, locale: 'en' | 'es' = 'en'): string {
-  const day = DAY_LABEL[locale][settings.day]
+  const when = scheduleText(settings.days, locale)
   const head =
     locale === 'es'
-      ? `Crea una tarea programada llamada "Antwork manager" que se ejecute cada ${day} a las ${settings.time} (mi hora local), con notificaciones activadas, y que haga primero una ejecución ahora mismo para probarla. Usa exactamente estas instrucciones:`
-      : `Create a scheduled task named "Antwork manager" that runs every ${day} at ${settings.time} (my local time), with notifications on, and do a first run right now to test it. Use these instructions exactly:`
+      ? `Crea una tarea programada llamada "Antwork manager" que se ejecute ${when} a las ${settings.time} (mi hora local), con notificaciones activadas, y que haga primero una ejecución ahora mismo para probarla. Usa exactamente estas instrucciones:`
+      : `Create a scheduled task named "Antwork manager" that runs ${when} at ${settings.time} (my local time), with notifications on, and do a first run right now to test it. Use these instructions exactly:`
   return `${head}\n\n---\n${managerInstructions(settings)}\n---`
+}
+
+const WEEKDAYS: readonly ManagerDay[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+
+/** "every day", "every weekday", "every Monday and Thursday", in week order. */
+export function scheduleText(days: readonly ManagerDay[], locale: 'en' | 'es' = 'en'): string {
+  const set = new Set(days)
+  const ordered = MANAGER_DAYS.filter((d) => set.has(d))
+  if (ordered.length === 7) return locale === 'es' ? 'todos los días' : 'every day'
+  if (ordered.length === 5 && WEEKDAYS.every((d) => set.has(d))) {
+    return locale === 'es' ? 'de lunes a viernes' : 'every weekday'
+  }
+  const names = ordered.map((d) => DAY_LABEL[locale][d])
+  const and = locale === 'es' ? ' y ' : ' and '
+  const list = names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')}${and}${names[names.length - 1]}`
+  return locale === 'es' ? `cada ${list}` : `every ${list}`
 }
 
 /** `claude.ai/new?q=` pre-fills the composer. Claude shows a caution banner above prefilled prompts. */

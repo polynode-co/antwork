@@ -229,7 +229,7 @@ export const activation = {
    * `day` and `budget` are the schedule the user chose, so we can see which
    * cadence people actually pick.
    */
-  managerSetupCopied: (extra: { action: 'copy' | 'open_app'; day: string; budget: number }) => {
+  managerSetupCopied: (extra: { action: 'copy' | 'open_app'; days: string; budget: number }) => {
     trackEvent(EVENTS.MANAGER_SETUP_COPIED, extra)
   },
 

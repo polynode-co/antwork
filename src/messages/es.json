@@ -10114,6 +10114,16 @@
         "saturday": "sábado",
         "sunday": "domingo"
       },
+      "daysShort": {
+        "monday": "Lun",
+        "tuesday": "Mar",
+        "wednesday": "Mié",
+        "thursday": "Jue",
+        "friday": "Vie",
+        "saturday": "Sáb",
+        "sunday": "Dom"
+      },
+      "daysLabel": "Días en que se ejecuta",
       "steps": {
         "copy": "Copia el prompt de configuración.",
         "paste": "Pégalo en un chat nuevo de Claude con el conector de Antwork activado.",
