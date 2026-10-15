@@ -659,7 +659,7 @@ class MCPRoutingMiddleware:
         # line turns that join into a glance.
         rpc_method = parsed_body.get("method") if isinstance(parsed_body, dict) else None
         # Who is calling and on which protocol revision, read off this request.
-        # Analytics only: these never feed `host_supports_ui()`.
+        # The name also routes `host_supports_ui()` — see `set_client_name` below.
         request_name = request_client_name(parsed_body)
         protocol_version = request_protocol_version(
             parsed_body,
@@ -780,7 +780,20 @@ class MCPRoutingMiddleware:
                         "auth_method": token_data.get("authMethod") or "oauth",
                     },
                 )
-            set_client_name(_handshake_client_name(client_id))
+            # UI routing reads the name THIS request carries first. The
+            # stateless 2026-07-28 protocol has no `initialize`, so claude.ai
+            # names itself only in `_meta`; routing on the handshake alone
+            # left every such connection unidentified, i.e. "no UI". The
+            # visible cost (prd 2026-10-15): `list_media` stopped inlining
+            # previews, so the post card's picker showed IMG/VIDEO boxes for
+            # everything uploaded since September.
+            #
+            # Persisted when this pod has nothing yet, so a call that arrives
+            # without `_meta` (claude.ai's iframe calls) resolves on any pod.
+            if request_name and not _CLIENT_NAME_CACHE.get(client_id):
+                _CLIENT_NAME_CACHE[client_id] = request_name
+                await asyncio.to_thread(set_client_info_name, client_id, request_name)
+            set_client_name(request_name or _handshake_client_name(client_id))
             # Web app only (which AI to open, which setup to offer). Never
             # read by a tool.
             await _remember_client_surface(client_id, request_name or _CLIENT_NAME_CACHE.get(client_id))

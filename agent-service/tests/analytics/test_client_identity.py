@@ -193,26 +193,40 @@ class TestThroughTheMiddleware:
         assert props["client_name"] == "Claude"  # registration, unchanged
         assert person["mcp_last_client_surface"] == "claude_web"
 
-    async def test_never_feeds_the_ui_routing_cache(self, captured):
-        """`host_supports_ui()` reads these; changing them changes live replies."""
+    async def test_meta_name_routes_the_ui_and_is_persisted_once(self, captured, monkeypatch):
+        """prd 2026-10-15: claude.ai on 2026-07-28 never sends `initialize`, so
+        routing on the handshake alone treated it as a host with no UI."""
+        routed: list[str | None] = []
+        monkeypatch.setattr(main, "set_client_name", routed.append)
         async with _running_session_manager():
             await _drive("server/discover", {})
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
-        assert "mcp_abc" not in main._CLIENT_NAME_CACHE
+        assert routed == ["claude-ai", "claude-ai"]
+        assert main._CLIENT_NAME_CACHE["mcp_abc"] == "claude-ai"
+        assert captured["persisted"] == [("mcp_abc", "claude-ai")]
+
+    async def test_unnamed_call_routes_on_the_persisted_name(self, captured, monkeypatch):
+        routed: list[str | None] = []
+        monkeypatch.setattr(main, "set_client_name", routed.append)
+        monkeypatch.setattr(
+            main, "get_client", lambda cid: {"client_name": "Claude", "mcp_client_info_name": "claude-ai"}
+        )
+        async with _running_session_manager():
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
+        assert routed == ["claude-ai"]
         assert captured["persisted"] == []
 
-    async def test_unnamed_call_inherits_the_clients_last_app(self, captured):
+    async def test_unnamed_call_inherits_the_name_an_earlier_call_carried(self, captured):
         """prd 2026-10-15: claude.ai's iframe calls arrive with no `_meta` at all."""
         async with _running_session_manager():
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
             await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}}, meta=False)
         calls = [(p, s) for e, p, s in captured["events"] if e == "mcp_tool_invoked"]
         props, person = calls[1]
-        assert props["mcp_client_info_name"] == "Unknown"
+        assert props["mcp_client_info_name"] == "claude-ai"
         assert props["client_surface"] == "claude_web"
-        assert props["client_name_source"] == "last_surface"
+        assert props["client_name_source"] == "handshake"
         assert person["mcp_last_client_surface"] == "claude_web"
-        assert "mcp_abc" not in main._CLIENT_NAME_CACHE
 
     async def test_unnamed_call_reads_the_stored_surface_on_a_fresh_pod(self, captured, monkeypatch):
         monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude", "last_client_surface": "claude_code"})

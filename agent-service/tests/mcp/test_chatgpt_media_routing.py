@@ -88,7 +88,7 @@ class TestHandshakeNameSurvivesTheInstance:
         # `tools/call` on another Cloud Run instance saw None — which resolves
         # to "no UI". prd logged `client=None` for `attach_chatgpt_file` while
         # `get_post` six seconds later reported `hostSupportsUi: true`.
-        assert "set_client_name(_handshake_client_name(client_id))" in MAIN
+        assert "set_client_name(request_name or _handshake_client_name(client_id))" in MAIN
         assert "def _handshake_client_name(" in MAIN
         assert 'get_client(client_id) or {}).get("mcp_client_info_name")' in MAIN
 
