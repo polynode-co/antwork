@@ -20,6 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import analytics
 from app.analytics import errors, events, mcp_results
+from app.analytics.client_identity import request_client_name, request_protocol_version
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.logging_config import configure_logging
@@ -541,6 +542,13 @@ class MCPRoutingMiddleware:
         # streams, because the arrival line above knows only the size. A second
         # line turns that join into a glance.
         rpc_method = parsed_body.get("method") if isinstance(parsed_body, dict) else None
+        # Who is calling and on which protocol revision, read off this request.
+        # Analytics only: these never feed `host_supports_ui()`.
+        request_name = request_client_name(parsed_body)
+        protocol_version = request_protocol_version(
+            parsed_body,
+            dict(scope.get("headers", [])).get(b"mcp-protocol-version", b"").decode("latin-1") or None,
+        )
         logger.info(
             "[MCP middleware] POST /mcp method=%s notification=%s",
             rpc_method or "?",
@@ -612,33 +620,46 @@ class MCPRoutingMiddleware:
                     # Also persisted, because this pod is not the only one
                     # that needs it — see `_handshake_client_name`.
                     await asyncio.to_thread(set_client_info_name, client_id, name)
-                # One event per MCP session, which is what "is this user still
-                # using Antwork through their AI?" actually means. Tool-level
-                # volume is a separate event (`mcp_tool_invoked`, below) so that
-                # read-only tools cannot swamp the activation funnel.
-                #
-                # Deduped: a single connection handshakes once per client
-                # subsystem, so one event per handshake counted ~3x.
-                if _should_emit_session_started(token_data["userId"], client_id):
-                    await analytics.capture_async(
-                        distinct_id=token_data["userId"],
-                        event=events.MCP_SESSION_STARTED,
-                        properties={
-                            "client_id": client_id,
-                            # OAuth registration name, so this groups with
-                            # `ai_client_connected` and `mcp_tool_invoked`.
-                            "client_name": _canonical_client_name(client_id),
-                            # The handshake name, kept separately for debugging
-                            # — it varies per subsystem and must never be the
-                            # thing a per-client breakdown groups on.
-                            "mcp_client_info_name": _CLIENT_NAME_CACHE.get(client_id) or "Unknown",
-                            # The app, not the connection: Claude Code users who
-                            # added the connector on claude.ai register as
-                            # "Claude", so only this tells them apart. See
-                            # `app/analytics/client_surface.py`.
-                            "client_surface": client_surface(_CLIENT_NAME_CACHE.get(client_id)),
-                        },
-                    )
+            # One event per MCP session, which is what "is this user still
+            # using Antwork through their AI?" actually means. Tool-level
+            # volume is a separate event (`mcp_tool_invoked`, below) so that
+            # read-only tools cannot swamp the activation funnel.
+            #
+            # A session opens with `initialize` on the 2025-11-25 protocol and
+            # with `server/discover` on the stateless 2026-07-28 one, which has
+            # no `initialize` at all. Counting only the first made most
+            # current Claude and ChatGPT connections invisible here.
+            #
+            # Deduped: a single connection handshakes once per client
+            # subsystem, so one event per handshake counted ~3x.
+            if rpc_method in ("initialize", "server/discover") and _should_emit_session_started(
+                token_data["userId"], client_id
+            ):
+                # The name for analytics comes off the request itself, never
+                # from the UI-routing cache when the request carries one. See
+                # `app/analytics/client_identity.py`.
+                session_name = request_name or _CLIENT_NAME_CACHE.get(client_id)
+                await analytics.capture_async(
+                    distinct_id=token_data["userId"],
+                    event=events.MCP_SESSION_STARTED,
+                    properties={
+                        "client_id": client_id,
+                        # OAuth registration name, so this groups with
+                        # `ai_client_connected` and `mcp_tool_invoked`.
+                        "client_name": _canonical_client_name(client_id),
+                        # The handshake name, kept separately for debugging
+                        # — it varies per subsystem and must never be the
+                        # thing a per-client breakdown groups on.
+                        "mcp_client_info_name": session_name or "Unknown",
+                        # The app, not the connection: Claude Code users who
+                        # added the connector on claude.ai register as
+                        # "Claude", so only this tells them apart. See
+                        # `app/analytics/client_surface.py`.
+                        "client_surface": client_surface(session_name),
+                        "protocol_version": protocol_version,
+                        "rpc_method": rpc_method,
+                    },
+                )
             set_client_name(_handshake_client_name(client_id))
 
         # Replay body to the MCP handler: yield the buffered body once, then
@@ -779,6 +800,16 @@ class MCPRoutingMiddleware:
                         b"".join(response_chunks),
                     )
                     handshake_name = _handshake_client_name(client_id)
+                    # The request's own `_meta` first: on the 2026-07-28
+                    # protocol there is no handshake to fall back on.
+                    analytics_name = request_name or handshake_name
+                    if not analytics_name:
+                        # Feeds the `mcp_unidentified_tool_calls` log metric,
+                        # whose alert fires when this becomes common.
+                        logger.info(
+                            "[mcp] tool call from unidentified client protocol=%s",
+                            protocol_version or "?",
+                        )
                     await analytics.capture_async(
                         distinct_id=token_data["userId"],
                         event=events.MCP_TOOL_INVOKED,
@@ -789,8 +820,12 @@ class MCPRoutingMiddleware:
                             # Handshake name and the app it maps to. Without
                             # these a tool call from Claude Code is "Claude",
                             # indistinguishable from claude.ai.
-                            "mcp_client_info_name": handshake_name or "Unknown",
-                            "client_surface": client_surface(handshake_name),
+                            "mcp_client_info_name": analytics_name or "Unknown",
+                            "client_surface": client_surface(analytics_name),
+                            "client_name_source": (
+                                "request_meta" if request_name else ("handshake" if handshake_name else None)
+                            ),
+                            "protocol_version": protocol_version,
                             "status": "ok" if outcome.ok else "error",
                             "error_kind": outcome.kind,
                             "error_code": outcome.code,
@@ -814,7 +849,7 @@ class MCPRoutingMiddleware:
                         set_properties={
                             "mcp_last_tool_at": datetime.now(timezone.utc).isoformat(),
                             "mcp_last_tool_name": tool_name,
-                            "mcp_last_client_surface": client_surface(handshake_name),
+                            "mcp_last_client_surface": client_surface(analytics_name),
                         },
                     )
                     # `tool_reported` and `tool` are both excluded on purpose.

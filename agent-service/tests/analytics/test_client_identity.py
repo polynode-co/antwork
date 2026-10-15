@@ -1,0 +1,194 @@
+"""Client identity off the request, for the stateless 2026-07-28 protocol.
+
+The stateless revision has no `initialize`; the client stamps its name into
+every request's `_meta`, and the middleware only read `initialize`. So current Claude and ChatGPT tool calls reported `mcp_client_info_name: "Unknown"` and connected people showed no app at all.
+
+The other guarantee pinned here is what this must NOT do: the name it reads is
+for analytics and never reaches the UI-routing cache, because that decides what
+a live conversation is told and is a separate, held change.
+"""
+
+from __future__ import annotations
+
+import json
+from contextlib import asynccontextmanager
+
+import anyio
+import pytest
+
+from app import main
+from app.analytics.client_identity import (
+    CLIENT_INFO_META_KEY,
+    PROTOCOL_VERSION_META_KEY,
+    request_client_name,
+    request_protocol_version,
+)
+
+_MODERN_META = {
+    PROTOCOL_VERSION_META_KEY: "2026-07-28",
+    CLIENT_INFO_META_KEY: {"name": "claude-ai", "version": "1.0"},
+    "io.modelcontextprotocol/clientCapabilities": {},
+}
+
+
+class TestRequestClientName:
+    def test_reads_the_stateless_meta_stamp(self):
+        body = {"method": "tools/call", "params": {"name": "whoami", "_meta": _MODERN_META}}
+        assert request_client_name(body) == "claude-ai"
+
+    def test_reads_the_legacy_initialize_shape(self):
+        body = {"method": "initialize", "params": {"clientInfo": {"name": "claude-code"}}}
+        assert request_client_name(body) == "claude-code"
+
+    def test_absent_is_none_not_unknown(self):
+        """"Unknown" is the event's label for absence; the helper must not invent it."""
+        assert request_client_name({"method": "tools/call", "params": {"name": "x"}}) is None
+        assert request_client_name(None) is None
+        assert request_client_name([{"method": "tools/call"}]) is None
+
+    def test_malformed_meta_is_ignored(self):
+        body = {"params": {"_meta": {CLIENT_INFO_META_KEY: "claude-ai"}}}
+        assert request_client_name(body) is None
+        body = {"params": {"_meta": {CLIENT_INFO_META_KEY: {"name": 42}}}}
+        assert request_client_name(body) is None
+
+    def test_is_bounded(self):
+        body = {"params": {"_meta": {CLIENT_INFO_META_KEY: {"name": "x" * 5000}}}}
+        assert len(request_client_name(body)) == 100
+
+
+class TestRequestProtocolVersion:
+    def test_meta_first(self):
+        body = {"params": {"_meta": _MODERN_META}}
+        assert request_protocol_version(body, "2025-11-25") == "2026-07-28"
+
+    def test_initialize_params(self):
+        body = {"method": "initialize", "params": {"protocolVersion": "2025-11-25"}}
+        assert request_protocol_version(body) == "2025-11-25"
+
+    def test_header_last(self):
+        assert request_protocol_version({"params": {}}, "2025-06-18") == "2025-06-18"
+        assert request_protocol_version({"params": {}}, None) is None
+
+
+# --- through the middleware -------------------------------------------------
+
+
+def _scope(method: str) -> dict:
+    return {
+        "type": "http",
+        "method": "POST",
+        "path": "/mcp",
+        "raw_path": b"/mcp",
+        "root_path": "",
+        "http_version": "1.1",
+        "scheme": "https",
+        "query_string": b"",
+        "server": ("api.antwork.io", 443),
+        "client": ("203.0.113.1", 1234),
+        "headers": [
+            (b"host", b"api.antwork.io"),
+            (b"content-type", b"application/json"),
+            (b"accept", b"application/json, text/event-stream"),
+            (b"mcp-protocol-version", b"2026-07-28"),
+            (b"mcp-method", method.encode()),
+        ],
+    }
+
+
+async def _drive(method: str, params: dict) -> None:
+    body = json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": method, "params": {**params, "_meta": _MODERN_META}}
+    ).encode()
+    delivered = False
+
+    async def receive():
+        nonlocal delivered
+        if not delivered:
+            delivered = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        return None
+
+    token_data = {"userId": "uid-1", "scopes": [], "clientId": "mcp_abc"}
+    with anyio.move_on_after(5):
+        await main.MCPRoutingMiddleware(app=None)._handle_authenticated(
+            _scope(method), receive, send, token_data
+        )
+
+
+@asynccontextmanager
+async def _running_session_manager():
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    from app.mcp.server import mcp as mcp_server
+
+    mcp_server.streamable_http_app(
+        stateless_http=True,
+        json_response=True,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    )
+    async with mcp_server.session_manager.run():
+        yield
+
+
+@pytest.fixture
+def captured(monkeypatch):
+    events: list[tuple[str, dict, dict | None]] = []
+
+    async def fake_capture(distinct_id, event, properties=None, set_properties=None, **_):
+        events.append((event, properties or {}, set_properties))
+
+    async def fake_exception(*_a, **_k):
+        return None
+
+    persisted: list[tuple[str, str]] = []
+    monkeypatch.setattr(main.analytics, "capture_async", fake_capture)
+    monkeypatch.setattr(main.analytics, "capture_exception_async", fake_exception)
+    monkeypatch.setattr(main, "update_client_last_active", lambda *a, **k: None)
+    # The OAuth registration says "Claude"; there is no stored handshake name,
+    # which is the prd state of every stateless connection.
+    monkeypatch.setattr(main, "get_client", lambda cid: {"client_name": "Claude"})
+    monkeypatch.setattr(main, "set_client_info_name", lambda cid, name: persisted.append((cid, name)))
+    main._CLIENT_NAME_CACHE.clear()
+    main._OAUTH_CLIENT_NAME_CACHE.clear()
+    main._SESSION_STARTED_SEEN.clear()
+    yield {"events": events, "persisted": persisted}
+    main._CLIENT_NAME_CACHE.clear()
+    main._OAUTH_CLIENT_NAME_CACHE.clear()
+    main._SESSION_STARTED_SEEN.clear()
+
+
+class TestThroughTheMiddleware:
+    async def test_discover_opens_a_session_with_the_app_named(self, captured):
+        async with _running_session_manager():
+            await _drive("server/discover", {})
+        sessions = [p for e, p, _ in captured["events"] if e == "mcp_session_started"]
+        assert len(sessions) == 1
+        assert sessions[0]["mcp_client_info_name"] == "claude-ai"
+        assert sessions[0]["client_surface"] == "claude_web"
+        assert sessions[0]["protocol_version"] == "2026-07-28"
+        assert sessions[0]["rpc_method"] == "server/discover"
+
+    async def test_tool_call_reports_the_app_from_meta(self, captured):
+        async with _running_session_manager():
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
+        calls = [(p, s) for e, p, s in captured["events"] if e == "mcp_tool_invoked"]
+        assert len(calls) == 1
+        props, person = calls[0]
+        assert props["mcp_client_info_name"] == "claude-ai"
+        assert props["client_surface"] == "claude_web"
+        assert props["client_name_source"] == "request_meta"
+        assert props["protocol_version"] == "2026-07-28"
+        assert props["client_name"] == "Claude"  # registration, unchanged
+        assert person["mcp_last_client_surface"] == "claude_web"
+
+    async def test_never_feeds_the_ui_routing_cache(self, captured):
+        """`host_supports_ui()` reads these; changing them changes live replies."""
+        async with _running_session_manager():
+            await _drive("server/discover", {})
+            await _drive("tools/call", {"name": "not_a_real_tool", "arguments": {}})
+        assert "mcp_abc" not in main._CLIENT_NAME_CACHE
+        assert captured["persisted"] == []
