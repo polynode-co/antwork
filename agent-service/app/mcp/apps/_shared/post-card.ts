@@ -1,35 +1,32 @@
 // Antwork shared post-card component.
 //
-// Renders a post the way it'll appear on each target platform, with tabs
-// to flip between them. When `editable: true`, the copy of a draft or
-// scheduled post is the editor: clicking it swaps the paragraph for a
-// textarea in the same place, with the caret where the click landed, and
-// the action bar becomes Cancel / Save. Nothing else unfolds. Save calls
-// `update_post` and renders the persisted post it returns.
+// Renders a post the way it will appear on its platform, with one status line
+// under the header saying whether it can go out. The text is display-only: it
+// changes in the chat (`update_post`) or in the web composer, which the
+// footer's "Edit in Antwork" link opens. When `editable: true`, a draft or
+// scheduled post gets the three things a card does better than chat: Add
+// media, Schedule (suggested times or the picker) and Publish now.
 //
-// Used by post-preview/mcp-app.ts (full iframe surface) and
-// posts-table/mcp-app.ts (row-detail modal). Both include
-// _shared/post-card.css for layout/styling.
+// Used by post-preview/mcp-app.ts (full iframe surface) and calendar's detail
+// page. Both include _shared/post-card.css for layout/styling.
 
 import "./post-card.css";
 import { callServerTool, getHostCapabilities, openLink, reportUiError, ToolResultError } from "./ui-bridge";
 import { openLightbox, type LightboxItem } from "./lightbox";
 import { mountDateTimePicker } from "./datetime-picker";
 import { buildBackBar, buildBackButton } from "./back-bar";
-import { textLimitFor } from "./platform-text-limits";
 import { UPLOAD_LIMITS } from "./upload-limits";
 import { publishBlocker } from "./publish-blocker";
 import { appendMediaThumb } from "./media-thumb";
 import {
   NATIVE_PLATFORMS,
   feedLineClamp,
-  feedMoreLabel,
   nativeAuthorRow,
   nativeEngagement,
   nativeMedia,
   type NativeMediaItem,
 } from "./post-native";
-import { postChecks, type CheckState } from "./post-checks";
+import { postStatusLine } from "./post-status";
 import { suggestedTimes, upcomingSlots } from "./suggested-times";
 
 export interface PostPayload {
@@ -43,7 +40,7 @@ export interface PostPayload {
   platforms?: string[];
   /** Canonical single-account binding (new shape). When set, this is the
    *  source of truth; `platforms[0]` is kept in sync server-side as a
-   *  back-compat mirror so older readers (calendar, posts-table) still work. */
+   *  back-compat mirror so older readers (calendar) still work. */
   accountId?: string;
   /** Platform name derived from `accountId` (linkedin, x, ...). Kept in
    *  sync server-side with `accountId`. */
@@ -74,6 +71,9 @@ export interface PostPayload {
   /** The settings this post's platform offers, built by the server's
    *  `platform_options.describe` so the card and the model read one schema. */
   platformOptions?: PlatformOptionsBlock | null;
+  /** The post open in the web composer, built by the server. The card's
+   *  "Edit in Antwork" link: text changes happen there or in chat. */
+  editUrl?: string;
 }
 
 export interface PlatformOptionField {
@@ -161,14 +161,16 @@ export interface SocialAccount {
 }
 
 export interface MountPostCardOptions {
-  /** Show Edit affordance + inline-editable fields. Default: false. */
+  /** Offer the card's actions (Add media, Schedule, Publish now, platform
+   *  settings) on a draft or scheduled post. The text is never editable
+   *  here. Default: false. */
   editable?: boolean;
   /** Called with the fresh payload after a successful save. */
   onSaved?: (post: PostPayload) => void;
   /**
    * When provided, the actions row gets a "Close" button that calls this.
-   * Lets host modals (e.g. posts-table detail) render Edit + Close on the
-   * same line instead of stacking the post-card footer above their own.
+   * Lets a host modal put its Close in the card's own strip instead of
+   * stacking the post-card footer above its own.
    */
   onClose?: () => void;
   /**
@@ -181,7 +183,7 @@ export interface MountPostCardOptions {
   /**
    * Put the exit in the card's own meta strip, naming where it lands.
    *
-   * The hosts that show a post as a page — posts-table, calendar — used to
+   * A host that shows a post as a page — the calendar — used to
    * stack their own back bar above the card, which drew two boxes: their shell
    * with a "‹ POSTS" bar, and the card's shell under it with its own strip. So
    * a detail page was a card inside a card, and opening the media picker made
@@ -206,18 +208,6 @@ interface ToolResultParams {
   structuredContent?: unknown;
 }
 
-interface EditDraft {
-  text: string;
-  platformTexts: Record<string, string>;
-  scheduledFor: string;
-  /** Mix of platform names and/or account IDs. Normalized to mostly
-   *  account IDs once `accounts` is loaded — see normalizeEditDraftPlatforms. */
-  platforms: string[];
-  /** Internal: tracks the size of `accounts` the platforms array was last
-   *  normalized against, so we don't re-normalize on every render. */
-  __normalizedFor?: number;
-}
-
 const PLATFORMS = [
   "linkedin", "x", "instagram", "facebook",
   "threads", "tiktok", "youtube", "pinterest",
@@ -235,8 +225,7 @@ const PLATFORM_LABEL: Record<string, string> = {
   pinterest: "Pinterest",
 };
 
-// Brand glyphs (Simple Icons paths, CC0). Same set used by the
-// connections-panel iframe — kept inline here so both apps stay
+// Brand glyphs (Simple Icons paths, CC0). Kept inline so each app stays
 // self-contained without a shared icon bundle. The 24×24 viewBox plus
 // fill via currentColor lets us recolor per badge background in CSS.
 //
@@ -355,34 +344,6 @@ function platformHandle(p: string): string {
     case "pinterest": return "Your account";
     default: return "";
   }
-}
-
-function autosize(ta: HTMLTextAreaElement) {
-  ta.style.height = "auto";
-  ta.style.height = ta.scrollHeight + "px";
-}
-
-/** The character offset under a click on `host`, which holds one text node.
- *  Null when the browser cannot say (or the point misses the text), in which
- *  case the caller falls back to the end of the text. */
-function caretOffsetFromPoint(host: HTMLElement, x: number, y: number): number | null {
-  // Standard API first (Firefox, Chrome 128+), WebKit's older one second.
-  // Typed by hand: lib.dom's coverage of the standard one varies by version.
-  const doc = document as Document & {
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
-  };
-  let node: Node | null = null;
-  let offset = 0;
-  if (typeof doc.caretPositionFromPoint === "function") {
-    const pos = doc.caretPositionFromPoint(x, y);
-    if (pos) { node = pos.offsetNode; offset = pos.offset; }
-  } else if (typeof doc.caretRangeFromPoint === "function") {
-    const range = doc.caretRangeFromPoint(x, y);
-    if (range) { node = range.startContainer; offset = range.startOffset; }
-  }
-  if (!node || node.nodeType !== Node.TEXT_NODE || !host.contains(node)) return null;
-  return offset;
 }
 
 // Hand the raw media URL to the host so its browser plays the video natively
@@ -517,6 +478,33 @@ function readToolError(raw: unknown): string | null {
   return null;
 }
 
+/** Where "Edit in Antwork" points when a payload carries no `editUrl`. The
+ *  server sends one on every post result, so this is a fallback only. */
+const APP_BASE_FALLBACK = "https://antwork.io";
+
+/** Which platforms a publish_post report says failed. */
+function readPublishFailures(raw: unknown): {
+  allFailed: boolean;
+  summary: string | null;
+} {
+  const payload = readResultPayload(raw);
+  const platforms = payload.platforms;
+  if (!platforms || typeof platforms !== "object" || Array.isArray(platforms)) {
+    return { allFailed: false, summary: null };
+  }
+  const failed: string[] = [];
+  let total = 0;
+  for (const [name, entry] of Object.entries(platforms as Record<string, unknown>)) {
+    total++;
+    if (entry && typeof entry === "object" && (entry as { status?: unknown }).status === "failed") {
+      const err = (entry as { error?: unknown }).error;
+      failed.push(typeof err === "string" && err ? `${name}: ${err}` : name);
+    }
+  }
+  if (failed.length === 0) return { allFailed: false, summary: null };
+  return { allFailed: failed.length === total, summary: `Failed on ${failed.join("; ")}` };
+}
+
 export function extractPost(raw: unknown): PostPayload | null {
   const params = (raw ?? {}) as ToolResultParams;
   if (params.structuredContent && typeof params.structuredContent === "object") {
@@ -549,36 +537,19 @@ export function mountPostCard(
 
   let post: PostPayload = initial;
   let activePlatform = "";
-  let isEditing = false;
   let isSaving = false;
   let isPublishing = false;
   let saveError: string | null = null;
-  let editDraft: EditDraft | null = null;
-  // First click on Post now flips this true and re-renders the actions row
+  // First click on Publish now flips this true and re-renders the actions row
   // into a confirm/cancel pair — safety gate against accidental live publish
-  // (drafted with AI, didn't fully review, fat-fingered). Reset on cancelEdit,
-  // on confirm, on confirm-row Cancel.
+  // (drafted with AI, didn't fully review, fat-fingered). Reset on confirm and
+  // on the confirm row's Cancel.
   let awaitingPublishConfirm = false;
-  /** Set when the editor opens, consumed by the first renderCard after it. */
-  let pendingEditorFocus = false;
-  /** Where the caret goes when `pendingEditorFocus` is consumed: the offset
-   *  of the click that opened the editor, or the end of the text when null. */
-  let pendingEditorCaret: number | null = null;
-  // What the open editor exposes. "text" is the click-on-the-copy path — the
-  // textarea, the meter and Cancel/Save, and nothing else unfolds, for the
-  // same reason schedule mode below keeps the card read-only: the user asked
-  // for one control, so one control appears. "full" is the Publish-now path,
-  // whose confirm step needs the account picker to name where the post is
-  // about to land.
-  let editScope: "text" | "full" = "full";
-  // Unschedule runs straight from the read-only bar, so it needs its own
-  // in-flight flag; the others all pass through isSaving / isPublishing.
+  // Unschedule runs straight from the bar, so it needs its own in-flight
+  // flag; the others all pass through isSaving / isPublishing.
   let isUnscheduling = false;
-  // Picking a time, WITHOUT opening the editor. Schedule and Reschedule used
-  // to call startEdit, which is how choosing a date came to mean unfolding a
-  // textarea, a media picker and an account picker — every control except the
-  // one the user clicked for. This mode keeps the card read-only and puts the
-  // same compose-page picker under it, which is what /compose does.
+  // Picking a time: the card stays as it renders and the compose page's
+  // picker, with the suggested times, opens under it.
   let isScheduling = false;
   /** Local `YYYY-MM-DDTHH:mm` while `isScheduling`. */
   let scheduleDraft = "";
@@ -608,23 +579,14 @@ export function mountPostCard(
   let newBoardDraft: string | null = null;
   // Media reorder: the index being dragged within the strip.
   let reorderFrom: number | null = null;
-  // The native frame clamps long copy the way the feed does; "more" opens it.
-  let textExpanded = false;
-  // The suggested time the user picked in the rail, as local
-  // `YYYY-MM-DDTHH:mm`. Null means "the first one offered".
+  // The suggested time the user picked, as local `YYYY-MM-DDTHH:mm`. Null
+  // means "the first one offered".
   let pickedSlot: string | null = null;
-  // The checks rail, repainted on its own while typing (see paintRail).
-  let railEl: HTMLElement | null = null;
-  // Seed with whatever the mount caller pre-fetched (posts-table, calendar)
-  // plus the post's own `postAccount`, so the author block renders the real
-  // avatar/name/handle on first paint. The full list is fetched only when
-  // the account picker needs it — see ensureAccounts().
-  let accounts: SocialAccount[] = opts.seedAccounts ? [...opts.seedAccounts] : [];
-  let accountsFetch: Promise<void> | null = null;
-  // True once `accounts` is the workspace's full list, not just the seed and
-  // the post's own account. The picker waits for it: a list of one would
-  // read as "this is the only account you can publish to".
-  let accountsListed = false;
+  // Seed with whatever the mount caller pre-fetched (calendar) plus the
+  // post's own `postAccount`, so the author block renders the real
+  // avatar/name/handle on first paint. Nothing fetches the full list: the
+  // card no longer moves a post between accounts.
+  const accounts: SocialAccount[] = opts.seedAccounts ? [...opts.seedAccounts] : [];
 
   // The bound account rides on the post itself; prefer it over a seeded copy,
   // which may be the lean shape with no avatar.
@@ -663,11 +625,8 @@ export function mountPostCard(
   const statusEl = el("span", { class: "status status-draft" });
   statusEl.appendChild(el("span", { class: "dot" }));
   statusEl.appendChild(document.createTextNode("draft"));
-  const whenEl = el("span", { class: "meta-when" });
-  const idEl = el("span", { class: "meta-id" });
-  // Shell-level utility actions (edit, close) live in this top-right zone
-  // as icon-only buttons. The footer is reserved for commitment actions
-  // (Save/Cancel), so the user never has to hunt for them while editing.
+  // Shell-level utility actions (close) live in this top-right zone as
+  // icon-only buttons. The footer is reserved for commitment actions.
   const headerActions = el("div", { class: "header-actions" });
   // Leads the strip: the exit is the first thing on the row, in the corner
   // every other page in these apps puts it.
@@ -676,20 +635,13 @@ export function mountPostCard(
       buildBackButton(opts.backTo.to, opts.backTo.onBack),
     );
   }
-  metaBar.appendChild(statusEl);
-  // Where it goes, for the native frame (the generic card says it in its head).
+  // Where it goes: the account, then the platform, then the status pill.
   const targetEl = el("span", { class: "meta-target" });
   metaBar.appendChild(targetEl);
-  metaBar.appendChild(whenEl);
-  metaBar.appendChild(idEl);
+  metaBar.appendChild(statusEl);
   metaBar.appendChild(headerActions);
-  // Platform picker — only visible in edit mode. Sits between the meta
-  // bar and the platform tabs so users can scope where this post will
-  // publish (add/remove platforms) before drafting the per-platform copy
-  // in the tabs below.
-  const platformPickerEl = el("div", { class: "platform-picker" });
-  platformPickerEl.style.display = "none";
-  const tabsEl = el("div", { class: "tabs" });
+  // The status line: ready, or the one thing in the way. See renderStatusLine.
+  const statusLineEl = el("div", { class: "pc-status" });
   const cardHost = el("div", { class: "card-host" });
   const errorHost = el("div", { class: "error-host" });
   errorHost.style.display = "none";
@@ -700,8 +652,7 @@ export function mountPostCard(
   // content, so `renderCard()` can still blow it away on every render.
   const shell = el("div", { class: "card-shell" });
   shell.appendChild(metaBar);
-  shell.appendChild(platformPickerEl);
-  shell.appendChild(tabsEl);
+  shell.appendChild(statusLineEl);
   shell.appendChild(cardHost);
   shell.appendChild(errorHost);
   shell.appendChild(actionsEl);
@@ -710,12 +661,9 @@ export function mountPostCard(
 
   function targetPlatforms(): Platform[] {
     // Single-account model: prefer the flat `platform` / `accountId` fields.
-    // editDraft.platforms (set by the picker) overrides for in-progress edits.
     // Fall back to the legacy `platforms[0]` array on any pre-migration docs.
     let entry: string | undefined;
-    if (isEditing && editDraft && editDraft.platforms.length > 0) {
-      entry = editDraft.platforms[0];
-    } else if (post.platform) {
+    if (post.platform) {
       entry = post.platform;
     } else if (post.accountId) {
       entry = post.accountId;
@@ -733,14 +681,7 @@ export function mountPostCard(
   }
 
   function _resolveCardHeadAccount(platform: string): SocialAccount | undefined {
-    // Single-account: the bound accountId is the source of truth. During
-    // edit, the picker may have switched it.
-    if (isEditing && editDraft) {
-      for (const entry of editDraft.platforms) {
-        const acct = accounts.find((a) => a.id === entry);
-        if (acct && acct.platform === platform) return acct;
-      }
-    }
+    // Single-account: the bound accountId is the source of truth.
     if (post.accountId) {
       const acct = accounts.find((a) => a.id === post.accountId);
       if (acct && acct.platform === platform) return acct;
@@ -785,6 +726,9 @@ export function mountPostCard(
     return null;
   }
 
+  /** Whether the card offers its actions: a draft or scheduled post, on a
+   *  card mounted `editable`. Says nothing about the text, which never
+   *  edits here. */
   function canEdit(): boolean {
     if (!editable) return false;
     if (!postId()) return false;
@@ -798,52 +742,15 @@ export function mountPostCard(
     statusEl.innerHTML = "";
     statusEl.appendChild(el("span", { class: "dot" }));
     statusEl.appendChild(document.createTextNode(status));
-    // The when moved into the action bar, where it sits next to the buttons
-    // that would change it. Kept in the strip only while editing, when the
-    // action bar is carrying the character meter instead.
-    whenEl.textContent = isEditing
-      ? (formatWhen(post.publishedAt, "Published") ||
-         scheduleWhen(post) || "")
-      : "";
-    const id = postId();
-    idEl.textContent = id ? "#" + id.slice(0, 8) : "";
     targetEl.innerHTML = "";
     const platform = activePlatform || "linkedin";
-    if (NATIVE_PLATFORMS.has(platform)) {
-      const acct = _resolveCardHeadAccount(platform);
-      const icon = el("span", { class: "meta-target-icon", "data-platform": platform });
-      icon.innerHTML = PLATFORM_SVG[platform] || "";
-      targetEl.appendChild(icon);
-      targetEl.appendChild(el("span", { class: "meta-target-platform" }, PLATFORM_LABEL[platform] || platform));
-      const name = acct?.accountName?.trim() || acct?.accountHandle?.trim();
-      if (name) targetEl.appendChild(el("span", { class: "meta-target-name" }, name));
-    }
-  }
-
-  function renderTabs() {
-    tabsEl.innerHTML = "";
-    const targets = targetPlatforms();
-    // Hide tabs only when there's nothing to switch between. During editing with
-    // multiple platforms, keep them visible so the user can pick which platform's
-    // copy they're editing — otherwise a single textarea silently rewrites every
-    // platform's text via the base field.
-    if (targets.length <= 1) {
-      tabsEl.style.display = "none";
-      return;
-    }
-    tabsEl.style.display = "";
-    for (const p of targets) {
-      const btn = el("button", {
-        class: "tab" + (p === activePlatform ? " active" : ""),
-        type: "button",
-      }, PLATFORM_LABEL[p] || p);
-      btn.addEventListener("click", () => {
-        activePlatform = p;
-        renderTabs();
-        renderCard();
-      });
-      tabsEl.appendChild(btn);
-    }
+    const acct = _resolveCardHeadAccount(platform);
+    const icon = el("span", { class: "meta-target-icon", "data-platform": platform });
+    icon.innerHTML = PLATFORM_SVG[platform] || "";
+    targetEl.appendChild(icon);
+    const name = acct?.accountName?.trim() || acct?.accountHandle?.trim();
+    if (name) targetEl.appendChild(el("span", { class: "meta-target-name" }, name));
+    targetEl.appendChild(el("span", { class: "meta-target-platform" }, PLATFORM_LABEL[platform] || platform));
   }
 
   function renderMedia(host: HTMLElement) {
@@ -1272,7 +1179,7 @@ export function mountPostCard(
     settingsError = null;
     render();
     try {
-      // Same ordering as saveEdits: a media write still in flight lands first.
+      // Same ordering as publishNow: a media write still in flight lands first.
       if (mediaCommitPromise) {
         try {
           await mediaCommitPromise;
@@ -1301,7 +1208,7 @@ export function mountPostCard(
         opts.onSaved?.(post);
       }
     } catch (e) {
-      // error-reporting: log-only — same reasoning as saveEdits.
+      // error-reporting: log-only — same reasoning as publishNow.
       settingsError = e instanceof Error ? e.message : String(e);
     } finally {
       settingsSaving = false;
@@ -1654,7 +1561,7 @@ export function mountPostCard(
 
   /** Why the post's commit buttons are disabled right now, or null. */
   function currentBlocker(): string | null {
-    const text = isEditing && editDraft ? editDraft.text : post.text || "";
+    const text = post.text || "";
     const values = tiktokDraft ? {} : storedSettings();
     return publishBlocker(postPlatform(), text, attachedMedia(), values);
   }
@@ -1700,79 +1607,12 @@ export function mountPostCard(
     return avatar;
   }
 
-  /** The open editor: a textarea in the copy's place, at the copy's measure. */
-  function buildEditor(
-    platform: string,
-    draft: EditDraft,
-    caret: { start: number; end: number } | null,
-  ): HTMLElement {
-    // When the post targets multiple platforms, every edit must be scoped to the
-    // active tab — otherwise typing on one platform rewrites the base text and
-    // silently changes the copy on every other platform too.
-    const hasPerPlatform = Object.values(draft.platformTexts).some((v) => v && v.trim());
-    const editPerPlatform = hasPerPlatform || targetPlatforms().length > 1;
-    const initialText = editPerPlatform
-      ? (draft.platformTexts[platform] ?? draft.text ?? "")
-      : draft.text;
-    const ta = el("textarea", {
-      class: "body-text body-text-edit",
-      rows: "1",
-      placeholder: "Write your post…",
-      "aria-label": "Post text",
-    }) as HTMLTextAreaElement;
-    ta.value = initialText;
-    ta.addEventListener("input", () => {
-      if (editPerPlatform) draft.platformTexts[platform] = ta.value;
-      else draft.text = ta.value;
-      autosize(ta);
-      renderCharMeter();
-      paintRail();
-    });
-    // Commit and abandon from the keyboard. Everything else in this card is
-    // a click away, but the one control the user is already inside is the
-    // text — reaching for the mouse to save what you just typed is the
-    // longest path in the editor.
-    ta.addEventListener("keydown", (ev) => {
-      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
-        ev.preventDefault();
-        if (!isSaving && !isPublishing) void saveEdits();
-      } else if (ev.key === "Escape") {
-        ev.preventDefault();
-        cancelEdit();
-      }
-    });
-    requestAnimationFrame(() => {
-      autosize(ta);
-      // Two different restores, and they are not the same event.
-      //
-      // `pendingEditorFocus` is set once when the editor opens, so Edit puts
-      // the caret in the text instead of leaving the user to click into it.
-      //
-      // `caret` is the re-render case. Attaching media, switching account or
-      // clearing a schedule all run `render()`, which rebuilds this textarea
-      // from scratch — so a user who was mid-sentence lost the caret to the
-      // top of the box and, on a long draft, their scroll position with it.
-      if (pendingEditorFocus) {
-        pendingEditorFocus = false;
-        ta.focus();
-        const at = Math.min(pendingEditorCaret ?? ta.value.length, ta.value.length);
-        pendingEditorCaret = null;
-        ta.setSelectionRange(at, at);
-      } else if (caret) {
-        ta.focus();
-        ta.setSelectionRange(
-          Math.min(caret.start, ta.value.length),
-          Math.min(caret.end, ta.value.length),
-        );
-      }
-    });
-    return el("div", { class: "editor-field" }, ta);
-  }
-
   /**
-   * The copy, read-only, and the editor's entry point. In a native frame it
-   * is clamped to the feed's fold with the platform's "more"; the paragraph
-   * keeps its one text node either way, so a click maps to a caret offset.
+   * The copy, read-only and always in full: the card is where the post is
+   * reviewed, so nothing is cut. In a native frame a thin marker shows where
+   * the feed folds it behind "more". Text changes happen in chat or in the web
+   * composer ("Edit in Antwork"), never here: the card keeps only what it
+   * does better than chat (media, schedule, publish).
    */
   function buildReadText(platform: string, igHandle: string | undefined): HTMLElement {
     const text = platformText(platform);
@@ -1780,31 +1620,6 @@ export function mountPostCard(
     const inline = platform === "instagram";
     const textEl = el(inline ? "span" : "div", { class: "body-text" + (text.trim() ? "" : " empty") });
     textEl.textContent = text.trim() || "(no caption)";
-    if (canEdit()) {
-      // The paragraph is the editor's entry point. No pencil, no form: the
-      // cursor says "text", the click puts a caret where it landed.
-      textEl.classList.add("clickable");
-      textEl.setAttribute("tabindex", "0");
-      textEl.setAttribute("aria-label", "Post text. Click to edit.");
-      // The div shows the trimmed text; the textarea holds the raw value.
-      const leading = text.length - text.trimStart().length;
-      textEl.addEventListener("click", (ev) => {
-        if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
-        // A drag to copy a sentence ends in a click too. Leave the
-        // selection alone; the textarea can be selected in just the same way.
-        if (window.getSelection()?.toString()) return;
-        const at = text.trim()
-          ? caretOffsetFromPoint(textEl, ev.clientX, ev.clientY)
-          : 0;
-        startEdit("text", at === null ? null : at + leading);
-      });
-      textEl.addEventListener("keydown", (ev) => {
-        if (ev.key !== "Enter" && ev.key !== " ") return;
-        if (isScheduling || isSaving || isPublishing || isUnscheduling) return;
-        ev.preventDefault();
-        startEdit("text", null);
-      });
-    }
     const tags =
       post.hashtags && post.hashtags.length > 0 && !text.includes("#")
         ? post.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ")
@@ -1817,29 +1632,32 @@ export function mountPostCard(
     }
 
     const wrap = el("div", { class: "nv-text" });
-    const clampHost = el("div", { class: "nv-clamp" });
+    const body = el("div", { class: "nv-body" });
     if (inline) {
-      clampHost.appendChild(el("span", { class: "nv-caption-name" }, igHandle || "you"));
-      clampHost.appendChild(document.createTextNode(" "));
+      body.appendChild(el("span", { class: "nv-caption-name" }, igHandle || "you"));
+      body.appendChild(document.createTextNode(" "));
     }
-    clampHost.appendChild(textEl);
-    wrap.appendChild(clampHost);
+    body.appendChild(textEl);
+    wrap.appendChild(body);
     if (tags) wrap.appendChild(el("div", { class: "hashtags" }, tags));
+    // Where the feed would fold it: a dashed hairline under its last visible
+    // line, only when the text runs past it. Measured after layout, off the
+    // body's own line height, so it follows the platform's type. No inline
+    // label: any text on the line sits on top of the copy; the tooltip says it.
     const lines = feedLineClamp(platform);
-    if (lines && !textExpanded && text.trim()) {
-      clampHost.classList.add("clamped");
-      clampHost.style.setProperty("--nv-lines", String(lines));
-      const more = el("button", { class: "nv-more", type: "button" }, feedMoreLabel(platform)) as HTMLButtonElement;
-      more.hidden = true;
-      more.addEventListener("click", () => {
-        textExpanded = true;
-        renderCard();
-      });
-      wrap.appendChild(more);
-      // Only a text that actually runs past the fold gets the link.
+    if (lines && text.trim()) {
+      const fold = el("div", { class: "nv-fold", "aria-hidden": "true" });
+      fold.hidden = true;
+      body.appendChild(fold);
       requestAnimationFrame(() => {
-        if (clampHost.scrollHeight > clampHost.clientHeight + 1) more.hidden = false;
-        else clampHost.classList.remove("clamped");
+        const lh = parseFloat(getComputedStyle(textEl).lineHeight);
+        if (!lh) return;
+        const top = lines * lh;
+        if (body.scrollHeight > top + lh / 2) {
+          fold.style.top = `${top}px`;
+          fold.hidden = false;
+          body.title = "The dashed line marks where the feed cuts the post behind \"more\".";
+        }
       });
     }
     return wrap;
@@ -1862,7 +1680,7 @@ export function mountPostCard(
     });
   }
 
-  /** One schedulable time on offer, as the rail and the button name it. */
+  /** One schedulable time on offer, as the chips and the button name it. */
   interface Slot {
     local: string;
     at: Date;
@@ -1870,7 +1688,7 @@ export function mountPostCard(
   }
 
   /**
-   * The times the rail offers, at most three: the draft's own proposed time
+   * The times on offer, at most three: the draft's own proposed time
    * first when it is still ahead (`create_post` pre-fills one), then the
    * suggestions. No history reaches the card, so those are the common
    * fallbacks and carry no "your usual" tag.
@@ -1905,121 +1723,139 @@ export function mountPostCard(
     return `${day} ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")}`;
   }
 
-  const CHECK_ICON: Record<CheckState, string> = {
-    ok: "M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3",
+  const ICON_CHECK_CIRCLE_D = "M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01l-3-3";
+  const ICON_X_CIRCLE_D = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M15 9l-6 6 M9 9l6 6";
+  const STATUS_ICON: Record<string, string> = {
+    ok: ICON_CHECK_CIRCLE_D,
+    published: ICON_CHECK_CIRCLE_D,
     warn: "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01",
-    bad: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M15 9l-6 6 M9 9l6 6",
+    bad: ICON_X_CIRCLE_D,
+    failed: ICON_X_CIRCLE_D,
+    scheduled: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2",
   };
 
   /**
-   * The checks rail: is it ready, and when should it go. A right column on a
-   * wide card, two chip rows under the preview on a narrow one (CSS decides,
-   * off the card's own width). Repainted alone on every keystroke.
+   * The one line under the header: ready to post, or the single thing in the
+   * way and the button that fixes it. It replaced the checks rail, which took
+   * a column of ticks to answer that one question. Same checks underneath
+   * (`postChecks`), so the line and the disabled buttons cannot disagree.
    */
-  function paintRail() {
-    if (!railEl) return;
-    railEl.innerHTML = "";
+  function renderStatusLine() {
+    statusLineEl.innerHTML = "";
     const platform = postPlatform() || activePlatform || "linkedin";
-    const text = isEditing && editDraft ? editDraft.text : post.text || "";
     const bound = post.postAccount?.id === post.accountId ? post.postAccount : undefined;
-    const checks = postChecks({
+    const ps = post.platformStatus?.[platform];
+    const line = postStatusLine({
       platform,
-      text,
+      text: post.text || "",
       mediaUrls: attachedMedia(),
       settings: tiktokDraft ? {} : storedSettings(),
       tokenHealthStatus: (bound ?? _resolveCardHeadAccount(platform))?.tokenHealthStatus,
+      status: post.status,
+      scheduledFor: post.scheduledFor,
+      publishedAt: post.publishedAt,
+      publishedUrl: ps?.publishedUrl,
+      errorMessage: ps?.errorMessage,
     });
-    const ready = !checks.some((c) => c.state === "bad");
+    statusLineEl.className = `pc-status tone-${line.tone}`;
+    statusLineEl.appendChild(svgIcon(STATUS_ICON[line.tone]));
+    const text = el("div", { class: "pc-status-text" });
+    text.appendChild(el("span", { class: "pc-status-main" }, line.main));
+    if (line.detail) text.appendChild(el("span", { class: "pc-status-detail" }, ` · ${line.detail}`));
+    if (line.short) text.appendChild(el("span", { class: "pc-status-short" }, ` · ${line.short}`));
+    statusLineEl.appendChild(text);
 
-    const checksEl = el("div", { class: "pc-rail-section pc-checks" });
-    checksEl.appendChild(
-      el("div", { class: "pc-eyebrow" + (ready ? "" : " not-ready") }, ready ? "Ready to post" : "Not ready yet"),
-    );
-    const list = el("div", { class: "pc-check-list" });
-    for (const c of checks) {
-      const row = el("div", { class: `pc-check state-${c.state}` });
-      row.title = c.sub ? `${c.title}. ${c.sub}` : c.title;
-      row.appendChild(svgIcon(CHECK_ICON[c.state]));
-      const col = el("div", { class: "pc-check-col" });
-      col.appendChild(el("div", { class: "pc-check-title" }, c.title));
-      col.appendChild(el("div", { class: "pc-check-short" }, c.short));
-      if (c.meter) {
-        const meter = el("span", { class: "pc-meter" });
-        const fill = el("span", { class: "pc-meter-fill" });
-        fill.style.width = `${Math.round(Math.min(c.meter.used / c.meter.limit, 1) * 100)}%`;
-        meter.appendChild(fill);
-        col.appendChild(meter);
+    const fixButton = (label: string, onClick: () => void): HTMLButtonElement => {
+      const btn = el("button", { class: "pc-status-fix", type: "button" }, label) as HTMLButtonElement;
+      btn.disabled = isSaving || isPublishing || isUnscheduling;
+      btn.addEventListener("click", onClick);
+      return btn;
+    };
+    const label = line.fixLabel || "";
+    if (line.fix === "media" && canEdit()) {
+      statusLineEl.appendChild(fixButton(label, () => { void openMediaPicker(); }));
+    } else if (line.fix === "settings" && canEdit() && hasSettings()) {
+      statusLineEl.appendChild(fixButton(label, () => {
+        settingsOpen = true;
+        void loadSettingsLookup();
+        render();
+      }));
+    } else if (line.fix === "reschedule" && canEdit() && !isScheduling) {
+      statusLineEl.appendChild(fixButton(label, () => startSchedule()));
+    } else if (line.fix === "text") {
+      const url = editLinkUrl();
+      if (url && "openLinks" in getHostCapabilities()) {
+        // error-reporting: log-only — the host declined to open a link.
+        statusLineEl.appendChild(fixButton(label, () => { void openLink(url).catch(() => {}); }));
       }
-      if (c.sub) col.appendChild(el("div", { class: "pc-check-sub" }, c.sub));
-      row.appendChild(col);
-      list.appendChild(row);
+    } else if (line.fix === "view") {
+      renderPublishLinks(statusLineEl, platform);
     }
-    checksEl.appendChild(list);
-    railEl.appendChild(checksEl);
+  }
 
-    const status = (post.status || "draft").toLowerCase();
-    if (!(isScheduling || (!isEditing && status === "draft"))) return;
-    const timesEl = el("div", { class: "pc-rail-section pc-times" });
-    timesEl.appendChild(el("div", { class: "pc-eyebrow" }, "Suggested times"));
-    const chips = el("div", { class: "pc-time-list" });
-    const current = isScheduling ? scheduleDraft : selectedSlot()?.local;
+  /** The web composer for this post: the server's `editUrl`, else built here. */
+  function editLinkUrl(): string | null {
+    if (post.editUrl) return post.editUrl;
+    const id = postId();
+    const wid = postWorkspaceId();
+    return id && wid ? `${APP_BASE_FALLBACK}/workspace/${wid}/compose?postId=${encodeURIComponent(id)}` : null;
+  }
+
+  /** "Edit in Antwork": where the text changes. Absent when the host cannot
+   *  open links, the same rule as the published post's "View on" link. */
+  function buildEditLink(): HTMLElement | null {
+    const url = editLinkUrl();
+    if (!url || !("openLinks" in getHostCapabilities())) return null;
+    const btn = el("button", { class: "pc-edit-link", type: "button" }) as HTMLButtonElement;
+    btn.appendChild(svgIcon(ICON_PENCIL_D));
+    btn.appendChild(el("span", {}, "Edit in Antwork"));
+    btn.title = "Open this post in the Antwork composer to change its text";
+    // error-reporting: log-only — the host declined to open a link; nothing
+    // further is possible from an iframe.
+    btn.addEventListener("click", () => { void openLink(url).catch(() => {}); });
+    return btn;
+  }
+
+  /** The suggested times under the picker while scheduling. */
+  function renderTimeChips(host: HTMLElement, onPick: (local: string) => void) {
+    host.innerHTML = "";
     for (const slot of scheduleSlots()) {
-      const on = slot.local === current;
+      const on = slot.local === scheduleDraft;
       const chip = el("button", {
         class: "pc-time" + (on ? " selected" : ""),
         type: "button",
         "aria-pressed": String(on),
       }) as HTMLButtonElement;
-      chip.appendChild(el("span", { class: "pc-time-dot" }));
       chip.appendChild(el("span", { class: "pc-time-label" }, slotLabel(slot.at)));
       if (slot.tag) chip.appendChild(el("span", { class: "pc-time-tag" }, slot.tag));
       chip.disabled = isSaving;
-      chip.addEventListener("click", () => {
-        pickedSlot = slot.local;
-        if (isScheduling) {
-          // Same as moving the picker: the pending value changes, nothing commits.
-          scheduleDraft = slot.local;
-          renderCard();
-          renderActions();
-        } else {
-          paintRail();
-          renderActions();
-        }
-      });
-      chips.appendChild(chip);
+      chip.addEventListener("click", () => onPick(slot.local));
+      host.appendChild(chip);
     }
-    timesEl.appendChild(chips);
-    // A proposal that has already gone by is not offered; say so, because a
-    // user who read "proposed for 9:00" might still believe it is booked.
-    if (status === "draft" && post.scheduledFor && new Date(post.scheduledFor).getTime() <= Date.now()) {
-      const passed = scheduleWhen(post);
-      if (passed) timesEl.appendChild(el("div", { class: "pc-rail-note" }, passed));
+  }
+
+  /** Instagram's square with nothing in it: says so, and offers the fix. */
+  function buildMediaSlot(): HTMLElement {
+    const slot = el("div", { class: "nv-media-empty" });
+    slot.appendChild(el("div", { class: "nv-media-empty-msg" }, "Instagram needs an image or a video"));
+    if (canEdit()) {
+      const add = el("button", { class: "btn nv-media-empty-add", type: "button" }) as HTMLButtonElement;
+      add.appendChild(svgIcon(ICON_UPLOAD_D));
+      add.appendChild(document.createTextNode("Add media"));
+      add.addEventListener("click", () => { void openMediaPicker(); });
+      slot.appendChild(add);
     }
-    railEl.appendChild(timesEl);
+    return slot;
   }
 
   function renderCard() {
-    // Read before the wipe below destroys the node holding it.
-    const liveTa = cardHost.querySelector<HTMLTextAreaElement>(".body-text-edit");
-    const caret =
-      liveTa && document.activeElement === liveTa
-        ? { start: liveTa.selectionStart, end: liveTa.selectionEnd }
-        : null;
     const focusedSetting =
       (document.activeElement as HTMLElement | null)?.getAttribute?.("data-settings-key") ?? null;
     cardHost.innerHTML = "";
     const platform = activePlatform || "linkedin";
     const native = NATIVE_PLATFORMS.has(platform);
-    // The rail is for a post that can still be sent: its checks are the
-    // reasons Schedule / Publish are (or are not) enabled, and its times feed
-    // Schedule. A published or failed post has neither question left.
-    const showRail = canEdit();
     const card = el("div", {
-      class:
-        "card" +
-        (isEditing ? " editing" : "") +
-        (native ? " is-native" : "") +
-        (showRail ? " has-rail" : ""),
+      class: "card" + (native ? " is-native" : ""),
       "data-platform": platform,
     });
     const main = el("div", { class: "pc-main" });
@@ -2027,18 +1863,11 @@ export function mountPostCard(
     main.appendChild(preview);
     card.appendChild(main);
 
-    // If a specific account is selected for this platform via the picker
-    // (editDraft.platforms contains its id), prefer that account so the
-    // card head reflects what the user actually chose to publish from.
-    // Otherwise fall back to the first connected account for the platform.
+    // The bound account, else the first connected account for the platform.
     const account = _resolveCardHeadAccount(platform);
-    const draft = editDraft;
-    const editing = isEditing && draft !== null;
 
     if (native) {
-      // The post as the platform's feed draws it. The text inside is the same
-      // click-to-edit paragraph as the generic card, so editing is unchanged:
-      // the textarea takes the copy's place inside the frame.
+      // The post as the platform's feed draws it, text read-only.
       const frame = el("div", { class: `nv nv-${platform}` });
       const handle = account?.accountHandle?.trim().replace(/^@/, "") || undefined;
       frame.appendChild(
@@ -2048,13 +1877,10 @@ export function mountPostCard(
           buildAvatar(account, platform, false),
         ),
       );
-      const textBlock = editing ? buildEditor(platform, draft!, caret) : buildReadText(platform, handle);
+      const textBlock = buildReadText(platform, handle);
       const media = buildNativeMedia(platform);
       if (platform === "instagram") {
-        frame.appendChild(
-          media ??
-            el("div", { class: "nv-media-empty" }, "No image yet. Instagram needs an image or a video."),
-        );
+        frame.appendChild(media ?? buildMediaSlot());
         frame.appendChild(nativeEngagement(platform));
         frame.appendChild(textBlock);
       } else {
@@ -2063,11 +1889,14 @@ export function mountPostCard(
         frame.appendChild(nativeEngagement(platform));
       }
       preview.appendChild(frame);
-      // Editing tools sit under the frame, not in it: they are not part of
-      // what the audience will see.
+      // Media and settings sit under the frame, not in it: they are not part
+      // of what the audience will see.
       if (canEdit()) {
         const tools = el("div", { class: "pc-tools" });
-        renderMediaStrip(tools, attachedMedia(), true);
+        // An empty Instagram square already carries Add media; a second one
+        // under it would be the same button twice.
+        const slotOffersMedia = platform === "instagram" && attachedMedia().length === 0 && directUploads.length === 0;
+        if (!slotOffersMedia) renderMediaStrip(tools, attachedMedia(), true);
         renderSettings(tools);
         if (tools.childElementCount > 0) preview.appendChild(tools);
       }
@@ -2091,95 +1920,53 @@ export function mountPostCard(
       preview.appendChild(head);
 
       const body = el("div", { class: "card-body" });
-      body.appendChild(editing ? buildEditor(platform, draft!, caret) : buildReadText(platform, undefined));
+      body.appendChild(buildReadText(platform, undefined));
       renderMedia(body);
       renderSettings(body);
       preview.appendChild(body);
     }
 
-    if (showRail) {
-      railEl = el("div", { class: "pc-rail" });
-      paintRail();
-      main.appendChild(railEl);
-    } else {
-      railEl = null;
-    }
-
-    // Foot — the schedule, and only the schedule. The character readout lives
-    // in the action bar, beside the buttons that commit the text it counts.
-    //
-    // There used to be two schedule controls in the editor: this row, and the
-    // primary button, which restated the same datetime in its label
-    // ("Schedule · 2 Sept, 18:00"). Two places showing one value is two places
-    // to disagree, and the one people reached for — the field — was the one
-    // still wearing the old dashed-outline styling. So the field is the
-    // control, rebuilt in the card's own language, and the button just names
-    // the commitment.
-    if ((editing && editScope === "full") || isScheduling) {
+    // The schedule picker, under the card, with the suggested times beside it.
+    // The card stays as it renders: picking a time is the only thing in play.
+    if (isScheduling) {
       const foot = el("div", { class: "card-foot sched-row" });
       foot.appendChild(el("span", { class: "sched-eyebrow" }, "SCHEDULE"));
-
-      // The compose page's picker, not the browser's. A native
-      // `datetime-local` opens Chrome's blue calendar, which shares no
-      // typeface, accent or grid with the control the same person uses on
-      // /compose — and cannot be styled to.
-      const readValue = () => (isScheduling ? scheduleDraft : draft!.scheduledFor);
-      const writeValue = (next: string) => {
-        if (isScheduling) scheduleDraft = next;
-        else draft!.scheduledFor = next;
-      };
-
-      const clearHost = el("span", { class: "sched-tail" });
+      const tail = el("span", { class: "sched-tail" });
+      const chips = el("div", { class: "pc-time-list" });
       const paintTail = () => {
-        clearHost.innerHTML = "";
-        if (isScheduling) {
-          // No Clear here. Clearing means "keep this a draft", which is
-          // Cancel in this mode, and for a scheduled post it is Unschedule in
-          // the bar the user just came from. A third spelling of it would be
-          // the only control on screen that does nothing new.
-          if (!readValue()) {
-            clearHost.appendChild(
-              el("span", { class: "sched-hint" }, "Pick a date and time"),
-            );
-          }
-          return;
-        }
-        if (draft!.scheduledFor) {
-          const clear = el(
-            "button",
-            { class: "sched-clear", type: "button", title: "Clear the schedule and keep this a draft" },
-            "Clear",
-          ) as HTMLButtonElement;
-          clear.addEventListener("click", () => {
-            writeValue("");
-            picker.setValue("");
-            picker.close();
-            paintTail();
-            renderActions();
-          });
-          clearHost.appendChild(clear);
-        } else {
-          // Says what an unset schedule means. Without it the only way to
-          // learn that no date is a legal state is to notice the button
-          // changed.
-          clearHost.appendChild(
-            el("span", { class: "sched-hint" }, "Leave unset to save as a draft"),
-          );
-        }
+        tail.innerHTML = "";
+        if (!scheduleDraft) tail.appendChild(el("span", { class: "sched-hint" }, "Pick a date and time"));
       };
-
+      const pick = (local: string) => {
+        scheduleDraft = local;
+        pickedSlot = local;
+        picker.setValue(local);
+        paintTail();
+        renderTimeChips(chips, pick);
+        renderActions();
+      };
+      // The compose page's picker, not the browser's: a native
+      // `datetime-local` shares no typeface, accent or grid with /compose.
       const picker = mountDateTimePicker(foot, {
-        value: readValue(),
+        value: scheduleDraft,
         onChange: (next) => {
-          writeValue(next);
+          scheduleDraft = next;
           paintTail();
-          // Only the action bar: it is a disjoint subtree, so repainting it
-          // cannot collapse the picker panel the user is still inside.
+          renderTimeChips(chips, pick);
+          // Only the action bar: a disjoint subtree, so repainting it cannot
+          // collapse the picker panel the user is still inside.
           renderActions();
         },
       });
-      foot.appendChild(clearHost);
+      foot.appendChild(tail);
       paintTail();
+      renderTimeChips(chips, pick);
+      if (chips.childElementCount > 0) {
+        const times = el("div", { class: "pc-times" });
+        times.appendChild(el("span", { class: "pc-eyebrow" }, "Suggested"));
+        times.appendChild(chips);
+        foot.appendChild(times);
+      }
       card.appendChild(foot);
       if (revealScheduleRow) {
         revealScheduleRow = false;
@@ -2200,11 +1987,7 @@ export function mountPostCard(
 
   function renderError() {
     errorHost.innerHTML = "";
-    // Any saveError, not just an editor one. `unschedule` has always written
-    // here from the read-only bar, and the `isEditing` gate meant a failed
-    // unschedule showed the user nothing at all — the button simply stopped
-    // saying "Unscheduling…". Schedule mode would have inherited the same
-    // silence.
+    // Any saveError: schedule, unschedule, publish and settings all write here.
     if (saveError) {
       errorHost.style.display = "";
       errorHost.appendChild(el("div", { class: "editor-error" }, saveError));
@@ -2296,12 +2079,6 @@ export function mountPostCard(
 
   function renderHeaderActions() {
     headerActions.innerHTML = "";
-    // While editing, hide shell-level actions — the only relevant
-    // controls are Save/Cancel in the footer. Prevents accidental
-    // "close modal" clicks from discarding in-progress edits.
-    if (isEditing) return;
-    // No Edit button here. The copy itself opens the editor (see renderCard),
-    // so a pencil would be a second door to the same room.
     if (opts.onClose) {
       headerActions.appendChild(
         iconButton("Close", svgIcon(ICON_CLOSE_D), () => opts.onClose!()),
@@ -2309,66 +2086,25 @@ export function mountPostCard(
     }
   }
 
-  /** The text the counter is counting: the live draft while editing. */
-  function currentPlatformText(): string {
-    const platform = activePlatform || "linkedin";
-    if (isEditing && editDraft) {
-      const hasPerPlatform =
-        !!post.platformTexts && Object.keys(post.platformTexts).length > 0;
-      return hasPerPlatform
-        ? (editDraft.platformTexts[platform] || editDraft.text || "")
-        : editDraft.text;
-    }
-    return platformText(platform);
-  }
-
   /**
-   * The left half of the action bar.
-   *
-   * While editing it is a character meter against the target platform's real
-   * limit, so the bar you commit from is the bar that tells you the text
-   * fits. Otherwise it states when the post went out, or is going out.
+   * The left half of the action bar: the way to the composer while the post
+   * can still change, and what it earned once it is out.
    */
   function renderReadout(): HTMLElement | null {
-    if (isEditing) {
-      const platform = activePlatform || "linkedin";
-      const used = currentPlatformText().length;
-      const limit = textLimitFor(platform);
+    const status = (post.status || "draft").toLowerCase();
+    if (status === "published") {
+      const metrics = renderMetrics();
       const readout = el("div", { class: "action-readout" });
-      if (limit) {
-        const ratio = Math.min(used / limit, 1);
-        const over = used > limit;
-        const meter = el("span", { class: "char-meter" + (over ? " over" : "") });
-        const fill = el("span", { class: "char-meter-fill" });
-        fill.style.width = `${Math.round(ratio * 100)}%`;
-        meter.appendChild(fill);
-        readout.appendChild(meter);
-        readout.appendChild(
-          el("span", { class: "char-count" + (over ? " over" : "") },
-            `${used} / ${limit}`),
-        );
-      } else {
-        readout.appendChild(el("span", { class: "char-count" }, `${used} chars`));
+      if (metrics) readout.appendChild(metrics);
+      else {
+        readout.classList.add("action-note");
+        readout.appendChild(document.createTextNode(
+          "Published posts can't be edited here. Ask your AI how it's doing, or for a follow-up post.",
+        ));
       }
       return readout;
     }
-    // A draft's bar says how to change it; its time lives in the rail now,
-    // as a pickable chip, and in the Schedule button's label.
-    if (!isScheduling && canEdit() && (post.status || "draft").toLowerCase() === "draft") {
-      const hint = el("div", { class: "action-readout action-hint" });
-      hint.appendChild(svgIcon(ICON_PENCIL_D));
-      hint.appendChild(el("span", {}, "Click the text to edit"));
-      return hint;
-    }
-    const when =
-      formatWhen(post.publishedAt, "Published") ||
-      scheduleWhen(post);
-    const metrics = renderMetrics();
-    if (!when && !metrics) return null;
-    const readout = el("div", { class: "action-readout" });
-    if (metrics) readout.appendChild(metrics);
-    else if (when) readout.appendChild(el("span", { class: "action-when" }, when));
-    return readout;
+    return buildEditLink();
   }
 
   /**
@@ -2416,33 +2152,48 @@ export function mountPostCard(
     return row;
   }
 
-  /** Repaint just the meter, for every keystroke in the editor. */
-  function renderCharMeter() {
-    const existing = actionsEl.querySelector(".action-readout");
-    if (!existing) return;
-    const next = renderReadout();
-    if (next) existing.replaceWith(next);
-  }
-
   function renderActions() {
     actionsEl.innerHTML = "";
-
-    // Not while scheduling: the readout states the COMMITTED time, and the
-    // picker two rows up states the pending one. Change the picker and the bar
-    // still says the old value — one datetime, two places, disagreeing. The
-    // editor already learned this; see the note on the schedule row.
-    const readout = isScheduling ? null : renderReadout();
-    if (readout) actionsEl.appendChild(readout);
-
-    // The reason, when there is one, is in the checks rail beside the post
-    // (and in the disabled buttons' tooltips); here it only disables.
+    actionsEl.style.display = "";
+    const status = (post.status || "draft").toLowerCase();
+    // The reason, when there is one, is the status line's (and the disabled
+    // buttons' tooltip); here it only disables.
     const blocker = canEdit() ? currentBlocker() : null;
+
+    // Publish-now confirmation. Names the account the post is about to land
+    // on, so a live publish is never one stray click.
+    if (awaitingPublishConfirm) {
+      const platform = postPlatform() || activePlatform || "linkedin";
+      const acct = _resolveCardHeadAccount(platform);
+      const acctLabel = acct?.accountName || acct?.accountHandle || "";
+      const platformLabel = PLATFORM_LABEL[platform] || platform;
+      const target = acctLabel ? `${platformLabel} (${acctLabel})` : platformLabel;
+      actionsEl.appendChild(el("span", { class: "publish-confirm-prompt" }, `Publish to ${target} now?`));
+      const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
+      cancel.disabled = isPublishing;
+      cancel.addEventListener("click", () => {
+        awaitingPublishConfirm = false;
+        renderActions();
+      });
+      actionsEl.appendChild(cancel);
+      const confirm = el(
+        "button",
+        { class: "btn btn-primary", type: "button" },
+        isPublishing ? "Publishing…" : "Yes, publish now",
+      ) as HTMLButtonElement;
+      confirm.disabled = isPublishing || !!blocker;
+      confirm.addEventListener("click", () => {
+        awaitingPublishConfirm = false;
+        void publishNow();
+      });
+      actionsEl.appendChild(confirm);
+      return;
+    }
 
     if (isScheduling) {
       // Two buttons, because there are exactly two things to do here. The
-      // primary one stays disabled until a time is picked rather than
-      // silently saving a draft — this mode was entered by clicking
-      // "Schedule", so committing nothing would be the wrong default.
+      // primary one stays disabled until a time is picked.
+      actionsEl.appendChild(el("span", { class: "foot-spacer" }));
       const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
       cancel.disabled = isSaving;
       cancel.addEventListener("click", cancelSchedule);
@@ -2465,168 +2216,60 @@ export function mountPostCard(
       return;
     }
 
-    if (!isEditing) {
-      // Read-only: the bar offers what the post's own state allows. Schedule
-      // and Reschedule drop a date picker under the card and commit from
-      // there; Post now still routes through the editor, because its confirm
-      // gate needs to name the account the post is about to land on.
-      const controls = el("div", { class: "action-links" });
-      renderPublishLinks(controls, activePlatform || "linkedin");
+    const readout = renderReadout();
+    if (readout) actionsEl.appendChild(readout);
 
-      const status = (post.status || "draft").toLowerCase();
-      if (canEdit()) {
-        if (status === "scheduled") {
-          controls.appendChild(
-            actionButton("Reschedule", ICON_CALENDAR_D, () => startSchedule(), isUnscheduling),
-          );
-          controls.appendChild(
-            actionButton(
-              isUnscheduling ? "Unscheduling…" : "Unschedule",
-              null,
-              () => void unschedule(),
-              isUnscheduling,
-            ),
-          );
-        } else if (status === "draft") {
-          // Names the time it will offer, so one tap opens the picker already
-          // on it. Still a picker, not a commit: the date is shown before it
-          // is booked, as on /compose.
-          const slot = selectedSlot();
-          const schedule = actionButton(
-            slot ? `Schedule · ${slotLabel(slot.at)}` : "Schedule",
-            ICON_CALENDAR_D,
-            () => startSchedule(slot?.local),
-            !!blocker,
-          );
-          schedule.classList.add("pc-schedule-btn");
-          if (blocker) schedule.title = blocker;
-          controls.appendChild(schedule);
-          // Straight into the editor's confirm step: it names the account the
-          // post is about to land on, which a bare button in this bar cannot.
-          const publish = actionButton("Publish now", ICON_SEND_D, () => {
-            startEdit("full", null);
-            awaitingPublishConfirm = true;
-            render();
-          }, !!blocker);
-          publish.classList.add("btn-primary");
-          if (blocker) publish.title = blocker;
-          controls.appendChild(publish);
-        }
-      }
-
-      const hasControls = controls.childElementCount > 0;
-      if (hasControls) {
-        actionsEl.appendChild(el("span", { class: "foot-spacer" }));
-        actionsEl.appendChild(controls);
-      }
-      actionsEl.style.display = readout || hasControls || blocker ? "" : "none";
-      return;
-    }
-    actionsEl.style.display = "";
-    actionsEl.appendChild(el("span", { class: "foot-spacer" }));
-
-    // Post-now confirmation step. First Post-now click flips into this row
-    // so the user has to deliberately confirm before content goes live to
-    // their real audience. Names the target account so they see exactly
-    // where it's about to land.
-    if (awaitingPublishConfirm) {
-      const accountId = selectedAccountId();
-      const acct = accountId ? accounts.find((a) => a.id === accountId) : null;
-      const acctLabel = acct?.accountName || acct?.accountHandle || "";
-      const platformLabel = acct ? PLATFORM_LABEL[acct.platform] || acct.platform : "";
-      const target = platformLabel
-        ? (acctLabel ? `${platformLabel} (${acctLabel})` : platformLabel)
-        : "the selected account";
-      const prompt = el(
-        "span",
-        { class: "publish-confirm-prompt" },
-        `Publish to ${target} now?`,
-      );
-      actionsEl.appendChild(prompt);
-
-      const cancelConfirm = el(
-        "button",
-        { class: "btn", type: "button" },
-        "Cancel",
-      ) as HTMLButtonElement;
-      cancelConfirm.disabled = isPublishing;
-      cancelConfirm.addEventListener("click", () => {
-        awaitingPublishConfirm = false;
-        renderActions();
-      });
-      actionsEl.appendChild(cancelConfirm);
-
-      const confirmPublish = el(
-        "button",
-        { class: "btn btn-primary", type: "button" },
-        isPublishing ? "Publishing…" : "Yes, publish now",
-      ) as HTMLButtonElement;
-      confirmPublish.disabled = isPublishing || !!blocker;
-      confirmPublish.addEventListener("click", () => {
-        awaitingPublishConfirm = false;
-        void publishNow();
-      });
-      actionsEl.appendChild(confirmPublish);
-      return;
-    }
-
-    const cancel = el("button", { class: "btn", type: "button" }, "Cancel") as HTMLButtonElement;
-    cancel.disabled = isSaving || isPublishing;
-    cancel.addEventListener("click", cancelEdit);
-    actionsEl.appendChild(cancel);
-
-    // Text-only editing commits exactly what changed: the copy. The schedule
-    // the post already has rides along untouched (editDraft seeded it), so a
-    // scheduled post stays scheduled and a draft stays a draft — which is why
-    // the button says neither.
-    if (editScope === "text") {
-      const save = el(
-        "button",
-        { class: "btn btn-primary", type: "button" },
-        isSaving ? "Saving…" : "Save",
-      ) as HTMLButtonElement;
-      save.disabled = isSaving || isPublishing;
-      save.addEventListener("click", () => { void saveEdits(); });
-      actionsEl.appendChild(save);
-      return;
-    }
-
-    // Schedule button — primary action when a datetime is picked (the
-    // deliberate path: review, pick a good time, schedule). Demotes to
-    // secondary "Save draft" when no datetime, since that's a neutral
-    // persistence step rather than a publish commitment.
-    const hasSchedule = !!(editDraft && editDraft.scheduledFor);
-    const scheduleLabel = isSaving ? "Saving…" : hasSchedule ? "Schedule" : "Save draft";
-    const scheduleBtn = el(
-      "button",
-      // Filled accent once a datetime is picked — that is the deliberate path
-      // and the primary commitment. With no datetime it is a neutral save, so
-      // it drops to the plain button rather than competing with Post now,
-      // which both used to wear the same tint.
-      { class: hasSchedule ? "btn btn-primary" : "btn", type: "button" },
-      scheduleLabel,
-    ) as HTMLButtonElement;
-    // "Save draft" stays available: a draft that cannot publish yet is still
-    // worth saving. Only the commitment waits on the blocker.
-    scheduleBtn.disabled = isSaving || isPublishing || (hasSchedule && !!blocker);
-    scheduleBtn.addEventListener("click", () => { void saveEdits(); });
-    actionsEl.appendChild(scheduleBtn);
-
-    // Post now — secondary action behind a confirmation step. Click flips
-    // this row into the confirm/cancel prompt; only the confirm there
-    // actually fires update_post + publish_post. Demoted from primary so
-    // the deliberate Schedule path is visually rewarded.
-    const publishBtn = el(
-      "button",
-      { class: "btn btn-secondary", type: "button" },
-      isPublishing ? "Publishing…" : "Post now",
-    ) as HTMLButtonElement;
-    publishBtn.disabled = isSaving || isPublishing || !!blocker;
-    publishBtn.addEventListener("click", () => {
+    const controls = el("div", { class: "action-links" });
+    const busy = isPublishing || isUnscheduling || isSaving;
+    const askToPublish = () => {
       awaitingPublishConfirm = true;
       renderActions();
-    });
-    actionsEl.appendChild(publishBtn);
+    };
+    if (canEdit()) {
+      if (status === "scheduled") {
+        controls.appendChild(
+          actionButton(isUnscheduling ? "Unscheduling…" : "Unschedule", null, () => void unschedule(), busy),
+        );
+        const now = actionButton(
+          isPublishing ? "Publishing…" : "Publish now instead",
+          ICON_SEND_D,
+          askToPublish,
+          busy || !!blocker,
+        );
+        if (blocker) now.title = blocker;
+        controls.appendChild(now);
+      } else if (status === "draft") {
+        // Names the time it will offer, so one tap opens the picker already
+        // on it. Still a picker, not a commit: the date is shown before it
+        // is booked, as on /compose.
+        const slot = selectedSlot();
+        const schedule = actionButton(
+          slot ? `Schedule · ${slotLabel(slot.at)}` : "Schedule",
+          ICON_CALENDAR_D,
+          () => startSchedule(slot?.local),
+          busy || !!blocker,
+        );
+        schedule.classList.add("pc-schedule-btn");
+        if (blocker) schedule.title = blocker;
+        controls.appendChild(schedule);
+        const publish = actionButton(
+          isPublishing ? "Publishing…" : "Publish now",
+          ICON_SEND_D,
+          askToPublish,
+          busy || !!blocker,
+        );
+        publish.classList.add("btn-primary");
+        if (blocker) publish.title = blocker;
+        controls.appendChild(publish);
+      }
+    }
+
+    const hasControls = controls.childElementCount > 0;
+    if (hasControls) {
+      actionsEl.appendChild(el("span", { class: "foot-spacer" }));
+      actionsEl.appendChild(controls);
+    }
+    actionsEl.style.display = readout || hasControls ? "" : "none";
   }
 
   // ── Media picker ────────────────────────────────────────────────────
@@ -3516,285 +3159,10 @@ export function mountPostCard(
   function render() {
     renderMetaBar();
     renderHeaderActions();
-    renderPlatformPicker();
-    renderTabs();
+    renderStatusLine();
     renderCard();
     renderError();
     renderActions();
-  }
-
-  // Normalize editDraft.platforms from a mix of platform names and account
-  // IDs to a pure list of account IDs (where possible). Platform-name entries
-  // get expanded to all healthy accounts on that platform — matching the
-  // legacy server-side behavior where the publish dispatch resolves
-  // platform names via the workspace's selectedAccounts map. After this
-  // pass, the picker can toggle by account ID without ambiguity.
-  // Anything that doesn't map to a healthy account (unknown platform,
-  // platform with no live connection) is preserved as-is so the user can
-  // still see + remove it from the stale-chip row.
-  function normalizeEditDraftPlatforms() {
-    if (!editDraft) return;
-    if (!accountsListed) return; // wait for the accounts fetch
-    if (editDraft.__normalizedFor === accounts.length) return;
-    const healthyByPlatform = new Map<string, string[]>();
-    for (const a of accounts) {
-      if ((a.tokenHealthStatus || "healthy") !== "healthy") continue;
-      const list = healthyByPlatform.get(a.platform) || [];
-      list.push(a.id);
-      healthyByPlatform.set(a.platform, list);
-    }
-    const accountIds = new Set(accounts.map((a) => a.id));
-    const next: string[] = [];
-    const seen = new Set<string>();
-    for (const entry of editDraft.platforms) {
-      if (accountIds.has(entry)) {
-        if (!seen.has(entry)) { next.push(entry); seen.add(entry); }
-      } else if (healthyByPlatform.has(entry)) {
-        for (const accountId of healthyByPlatform.get(entry)!) {
-          if (!seen.has(accountId)) { next.push(accountId); seen.add(accountId); }
-        }
-      } else {
-        // Stale platform name or unknown — keep so user can act on it.
-        if (!seen.has(entry)) { next.push(entry); seen.add(entry); }
-      }
-    }
-    editDraft.platforms = next;
-    editDraft.__normalizedFor = accounts.length;
-  }
-
-  function renderPlatformPicker() {
-    if (!isEditing || !editDraft || editScope === "text") {
-      platformPickerEl.style.display = "none";
-      platformPickerEl.innerHTML = "";
-      return;
-    }
-    normalizeEditDraftPlatforms();
-    platformPickerEl.style.display = "";
-    platformPickerEl.innerHTML = "";
-    platformPickerEl.appendChild(
-      el("div", { class: "platform-picker-label" }, "PUBLISH TO"),
-    );
-
-    const healthyAccounts = accounts.filter(
-      (a) => (a.tokenHealthStatus || "healthy") === "healthy",
-    );
-
-    if (!accountsListed) {
-      platformPickerEl.appendChild(
-        el("div", { class: "platform-picker-empty" }, "Loading connected accounts…"),
-      );
-      return;
-    }
-    if (healthyAccounts.length === 0) {
-      platformPickerEl.appendChild(
-        el(
-          "div",
-          { class: "platform-picker-empty" },
-          "No healthy connected accounts. Reconnect a platform in the connections panel.",
-        ),
-      );
-      return;
-    }
-
-    const selectedSet = new Set(editDraft.platforms);
-    const accountIdSet = new Set(accounts.map((a) => a.id));
-
-    // Stable order: group by canonical platform order, then by accountName
-    // within a platform so multiple LinkedIn accounts always show in the
-    // same order across re-renders.
-    const platformOrder = new Map<string, number>(
-      PLATFORMS.map((p, i) => [p, i] as [string, number]),
-    );
-    const sortByPlatform = (a: SocialAccount, b: SocialAccount) => {
-      const pa = platformOrder.get(a.platform) ?? 99;
-      const pb = platformOrder.get(b.platform) ?? 99;
-      if (pa !== pb) return pa - pb;
-      return (a.accountName || a.accountHandle || a.id).localeCompare(
-        b.accountName || b.accountHandle || b.id,
-      );
-    };
-    const sortedHealthy = [...healthyAccounts].sort(sortByPlatform);
-    // Unhealthy accounts only appear when already selected — the user
-    // either opted in before the connection regressed, or the post was
-    // created when the account was healthy. Showing them as toggleable
-    // would invite selections we can't fulfill.
-    const sortedUnhealthySelected = accounts
-      .filter(
-        (a) =>
-          (a.tokenHealthStatus || "healthy") !== "healthy" &&
-          selectedSet.has(a.id),
-      )
-      .sort(sortByPlatform);
-
-    const chipRow = el("div", { class: "platform-picker-chips" });
-    for (const acct of sortedHealthy) {
-      const isOn = selectedSet.has(acct.id);
-      const chip = renderAccountChip(acct, isOn, false);
-      chip.addEventListener("click", () => {
-        if (!editDraft) return;
-        const draft = editDraft;  // local ref so TS narrowing survives closure boundaries
-        // Single-account lockdown: clicking a chip either de-selects the
-        // currently-selected account (if it's the one clicked) or replaces
-        // the entire selection with this account. There's no multi-target
-        // intent expressible from the iframe anymore — matches the MCP
-        // create_post contract and the compose-page radio picker.
-        if (isOn) {
-          draft.platforms = [];
-        } else {
-          draft.platforms = [acct.id];
-          activePlatform = acct.platform as Platform;
-        }
-        render();
-      });
-      chipRow.appendChild(chip);
-    }
-
-    // Unhealthy selected accounts — render with profile pic + badge + red
-    // border so they read like the rest of the row. Click removes them
-    // from the publish list (you can't toggle back on; reconnect first).
-    for (const acct of sortedUnhealthySelected) {
-      const chip = renderAccountChip(acct, true, true);
-      chip.addEventListener("click", () => {
-        if (!editDraft) return;
-        editDraft.platforms = editDraft.platforms.filter((x) => x !== acct.id);
-        render();
-      });
-      chipRow.appendChild(chip);
-    }
-
-    // Stale entries — selected platform names with no matching account.
-    // Render as account-chip placeholders (avatar fallback + platform
-    // badge + red border) so they match the connected-account visual
-    // language instead of standing out as red text pills.
-    const staleEntries = editDraft.platforms.filter((entry) => !accountIdSet.has(entry));
-    for (const entry of staleEntries) {
-      const chip = renderStalePlatformChip(entry);
-      chip.addEventListener("click", () => {
-        if (!editDraft) return;
-        editDraft.platforms = editDraft.platforms.filter((x) => x !== entry);
-        render();
-      });
-      chipRow.appendChild(chip);
-    }
-
-    platformPickerEl.appendChild(chipRow);
-  }
-
-  function renderAccountChip(
-    acct: SocialAccount,
-    selected: boolean,
-    unhealthy = false,
-  ): HTMLButtonElement {
-    // A card, not a bare circle.
-    //
-    // The row used to be image-only 44px avatars with initials underneath the
-    // picture when no photo loaded — so six LinkedIn accounts read as "AA A DW
-    // IG P I", and the only way to tell which one the post was about to
-    // publish from was to hover for the title attribute. The name is the
-    // whole point of this control, so the name is now on it.
-    const label = acct.accountName || acct.accountHandle || acct.platform;
-    const handle = acct.accountHandle || acct.platform;
-    const platformLabel = PLATFORM_LABEL[acct.platform] || acct.platform;
-    const title = unhealthy
-      ? `${label} · ${platformLabel} needs reconnect — click to remove`
-      : (selected ? "Remove " : "Publish to ") + `${label} · ${platformLabel}`;
-    const card = el(
-      "button",
-      {
-        class:
-          "target-card" +
-          (selected ? " selected" : "") +
-          (unhealthy ? " unhealthy" : ""),
-        type: "button",
-        title,
-        "aria-pressed": selected ? "true" : "false",
-      },
-    ) as HTMLButtonElement;
-
-    const avatar = el("div", { class: "target-card-avatar" });
-    const src = acct.profileImageDataUrl || acct.profileImageUrl;
-    if (src) {
-      const img = el("img", {
-        src,
-        alt: "",
-        referrerpolicy: "no-referrer",
-      }) as HTMLImageElement;
-      img.onerror = () => {
-        img.remove();
-        avatar.appendChild(
-          el("span", { class: "target-card-initials" }, _initialsFor(label)),
-        );
-      };
-      avatar.appendChild(img);
-    } else {
-      avatar.appendChild(
-        el("span", { class: "target-card-initials" }, _initialsFor(label)),
-      );
-    }
-    if (PLATFORM_SVG[acct.platform]) {
-      const badge = el("div", {
-        class: "target-card-badge",
-        "data-platform": acct.platform,
-      });
-      badge.innerHTML = PLATFORM_SVG[acct.platform];
-      avatar.appendChild(badge);
-    }
-    card.appendChild(avatar);
-
-    const text = el("span", { class: "target-card-text" });
-    text.appendChild(el("span", { class: "target-card-name" }, label));
-    text.appendChild(
-      el(
-        "span",
-        { class: "target-card-sub" },
-        unhealthy ? `${platformLabel} · reconnect` : platformLabel,
-      ),
-    );
-    card.appendChild(text);
-
-    // The visible sub-line names the platform, not the handle, so the handle
-    // stays available to a screen reader rather than being dropped.
-    card.appendChild(el("span", { class: "target-card-sr" }, handle));
-
-    return card;
-  }
-
-  function renderStalePlatformChip(platform: string): HTMLButtonElement {
-    // A selected platform name with no matching account — a pre-migration doc,
-    // or an account disconnected after the post was written. Same card shape
-    // as a real target so it sits in the row rather than beside it; the
-    // reconnect sub-line is what marks it as broken.
-    const label = PLATFORM_LABEL[platform] || platform;
-    const card = el(
-      "button",
-      {
-        class: "target-card selected unhealthy",
-        type: "button",
-        title: `${label} has no healthy connection — click to remove`,
-        "aria-pressed": "true",
-      },
-    ) as HTMLButtonElement;
-
-    const avatar = el("div", { class: "target-card-avatar" });
-    avatar.appendChild(
-      el("span", { class: "target-card-initials" }, _initialsFor(label)),
-    );
-    if (PLATFORM_SVG[platform]) {
-      const badge = el("div", {
-        class: "target-card-badge",
-        "data-platform": platform,
-      });
-      badge.innerHTML = PLATFORM_SVG[platform];
-      avatar.appendChild(badge);
-    }
-    card.appendChild(avatar);
-
-    const text = el("span", { class: "target-card-text" });
-    text.appendChild(el("span", { class: "target-card-name" }, label));
-    text.appendChild(el("span", { class: "target-card-sub" }, "not connected"));
-    card.appendChild(text);
-
-    return card;
   }
 
   function _initialsFor(name: string): string {
@@ -3807,38 +3175,9 @@ export function mountPostCard(
       .toUpperCase();
   }
 
-  function startEdit(scope: "text" | "full", caretAt: number | null) {
-    if (!canEdit()) return;
-    isEditing = true;
-    editScope = scope;
-    pendingEditorFocus = true;
-    pendingEditorCaret = caretAt;
-    saveError = null;
-    editDraft = {
-      text: post.text || "",
-      platformTexts: { ...(post.platformTexts || {}) },
-      scheduledFor: post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "",
-      // Single-account model: seed the picker from the canonical accountId
-      // binding so exactly the bound account pre-selects. Seeding from a
-      // platform NAME (the old fallback) makes normalizeEditDraftPlatforms
-      // expand it to ALL healthy accounts on that platform — so editing a
-      // personal-LinkedIn post would also light up the company page.
-      // Mirrors the precedence in targetPlatforms(). Legacy `platforms`
-      // array only used for pre-migration docs with no accountId.
-      platforms: post.accountId
-        ? [post.accountId]
-        : [...(post.platforms || (post.platform ? [post.platform] : ["linkedin"]))],
-    };
-    // The picker and the publish confirmation are the only readers of the
-    // workspace's full account list.
-    if (scope === "full") void ensureAccounts();
-    render();
-  }
-
-  // ── Schedule-only mode ──────────────────────────────────────────────
-  // Everything below is the narrow path: the card stays as it renders, a date
-  // picker appears under it, and one call commits. No draft object, because
-  // nothing about the post except its time is in play.
+  // ── Schedule ────────────────────────────────────────────────────────
+  // The card stays as it renders, a date picker appears under it, and one
+  // call commits.
   function startSchedule(prefill?: string) {
     if (!canEdit() || isSaving || isPublishing || isUnscheduling) return;
     isScheduling = true;
@@ -3858,7 +3197,7 @@ export function mountPostCard(
 
   /** update_post, not schedule_post: the server has to (re)mint the Cloud Task
    *  behind the datetime, and update_post is the path that already does that
-   *  for the editor's save. One code path, one set of side effects. */
+   *  for every other write. One code path, one set of side effects. */
   async function commitSchedule() {
     const id = postId();
     if (!id || !scheduleDraft || isSaving) return;
@@ -3890,7 +3229,7 @@ export function mountPostCard(
       applyData(next);
       opts.onSaved?.(next);
     } catch (e) {
-      // error-reporting: log-only — same reasoning as saveEdits: the MCP tool
+      // error-reporting: log-only — same reasoning as publishNow: the MCP tool
       // already filed this server-side with real frames, and saveError is what
       // the user needs.
       saveError = e instanceof Error ? e.message : String(e);
@@ -3898,57 +3237,6 @@ export function mountPostCard(
       isSaving = false;
       render();
     }
-  }
-
-  function cancelEdit() {
-    if (isSaving || isPublishing) return;
-    isEditing = false;
-    editDraft = null;
-    saveError = null;
-    awaitingPublishConfirm = false;
-    pendingEditorFocus = false;
-    pendingEditorCaret = null;
-    render();
-  }
-
-  // Resolve editDraft.platforms (mix of platform names + account IDs) to
-  // a unique list of canonical platform names. The server's update_post /
-  // create_post only accept platform names from VALID_PLATFORMS; account
-  // IDs are a UI-only artifact of the per-account picker.
-  function selectedPlatformNames(): string[] {
-    if (!editDraft) return [];
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const entry of editDraft.platforms) {
-      let name: string | null = null;
-      if (PLATFORMS.includes(entry as Platform)) {
-        name = entry;
-      } else {
-        const acct = accounts.find((a) => a.id === entry);
-        if (acct && PLATFORMS.includes(acct.platform as Platform)) {
-          name = acct.platform;
-        }
-      }
-      if (name && !seen.has(name)) {
-        out.push(name);
-        seen.add(name);
-      }
-    }
-    return out;
-  }
-
-  // Single-account-per-post: extract the one selected social_account doc ID
-  // from editDraft.platforms. Returns null if no entry resolves to a healthy
-  // connected account (e.g. only a stale platform-name placeholder remains).
-  // The MCP update_post / create_post tools now key on account_id; the
-  // legacy `platforms[]` mirror lives on the server but the iframe should
-  // send the canonical field.
-  function selectedAccountId(): string | null {
-    if (!editDraft) return null;
-    for (const entry of editDraft.platforms) {
-      if (accounts.find((a) => a.id === entry)) return entry;
-    }
-    return null;
   }
 
   // ── Unschedule ──────────────────────────────────────────────────────
@@ -3990,30 +3278,18 @@ export function mountPostCard(
     }
   }
 
-  // ── Post now ────────────────────────────────────────────────────────
-  // Commits in-flight edits (text, account_id, hashtags) and then fires
-  // publish_post to send the post to the bound account. Skips `scheduled_for`
-  // even if the user has a datetime picked, so "Post now" wins over a stale
-  // schedule.
+  // ── Publish now ─────────────────────────────────────────────────────
+  // publish_post on the post as saved: the card changes nothing but media,
+  // and a media write still in flight is awaited first. A scheduled post goes
+  // back to draft first, so its Cloud Task cannot send it again at the old
+  // time.
   async function publishNow() {
-    if (!editDraft || isSaving || isPublishing) return;
     const id = postId();
-    if (!id) return;
-    const accountId = selectedAccountId();
-    if (!accountId) {
-      saveError = "Pick a connected account to publish to.";
-      render();
-      return;
-    }
+    if (!id || isSaving || isPublishing || isUnscheduling) return;
     isPublishing = true;
     saveError = null;
     render();
-
-    let publishSucceeded = false;
     try {
-      // Drain any in-flight attach_media calls before snapshotting the post
-      // server-side. Without this, a fast picker run + immediate "Post now"
-      // would publish with only the images already committed.
       if (mediaCommitPromise) {
         try {
           await mediaCommitPromise;
@@ -4022,259 +3298,63 @@ export function mountPostCard(
           // surfaced this; awaiting here only orders the two operations.
         }
       }
-
-      // Step 1 — persist the user's edits. Send the canonical single-account
-      // shape (account_id rebinds the post; the server mirrors it to the
-      // legacy platforms[] array for downstream readers). We skip
-      // scheduled_for because publishing is the explicit ask.
-      const args: Record<string, unknown> = { post_id: id };
-      args.text = editDraft.text;
-      args.account_id = accountId;
-
-      const updateResult = await callServerTool<unknown>("update_post", args);
-      const updateErr = readToolError(updateResult);
-      if (updateErr) throw new Error(updateErr);
-
-      // Step 2 — actually publish. publish_post returns a per-platform
-      // status report (postId + a `platforms` dict keyed by platform name),
-      // not a full post — see the comment below for why this matters.
+      if ((post.status || "draft").toLowerCase() === "scheduled") {
+        const back = await callServerTool<unknown>("update_post", { post_id: id, status: "draft" });
+        const backErr = readToolError(back);
+        if (backErr) throw new ToolResultError(backErr);
+      }
       const publishResult = await callServerTool<unknown>("publish_post", { post_id: id });
       const publishErr = readToolError(publishResult);
-      if (publishErr) throw new Error(publishErr);
+      if (publishErr) throw new ToolResultError(publishErr);
 
-      // publish_post returns a per-platform status report
-      // (`{postId, platforms: {threads: {status: "success", url}}, ...}`),
-      // NOT a full post payload — its `platforms` is a dict, not the
-      // string[] the card expects. Feeding it through applyData breaks the
-      // `for (const entry of post.platforms)` loop in targetPlatforms()
-      // and leaves the UI stuck at "Publishing…". It also flattens
-      // accountResults into url/urls, dropping the account IDs the card
-      // needs to render per-account "View on X" links + pick the right
-      // avatar. So refetch the canonical post via get_post; that returns
-      // the normalized platformStatus (with accountResults) we want.
+      // publish_post returns a per-platform status report, not a post, so
+      // the card re-reads the post for its normalized platformStatus.
       const failures = readPublishFailures(publishResult);
       let fresh: PostPayload | null = null;
       try {
-        const refetch = await callServerTool<unknown>("get_post", { post_id: id });
-        fresh = extractPost(refetch);
+        fresh = extractPost(await callServerTool<unknown>("get_post", { post_id: id }));
       } catch {
         // error-reporting: log-only — the optimistic render below is the
-        // designed fallback, and the write itself already succeeded.
+        // designed fallback, and the publish itself already succeeded.
       }
-      if (!fresh) {
-        const base = extractPost(updateResult) || {
-          ...post,
-          text: args.text as string,
-          // Mirror what the server's update_post writes: platforms[] is
-          // synced to [accountId] when account_id is supplied, so optimistic
-          // readers see the same shape as a real refetch.
-          platforms: [accountId],
-          };
-        fresh = {
-          ...base,
-          status: failures.allFailed ? "failed" : "published",
-          publishedAt: new Date().toISOString(),
-        };
-      }
-      isEditing = false;
-      editDraft = null;
-      applyData(fresh);
-      opts.onSaved?.(fresh);
-      publishSucceeded = !failures.allFailed;
-      // Partial failure: stay open so the user can see which platform
-      // broke. Otherwise close — the row in the parent list will re-render
-      // with the new published badge + URL.
-      if (failures.partial && failures.summary) {
-        saveError = failures.summary;
-      }
+      const next: PostPayload = fresh ?? {
+        ...post,
+        status: failures.allFailed ? "failed" : "published",
+        publishedAt: new Date().toISOString(),
+      };
+      applyData(next);
+      opts.onSaved?.(next);
+      if (failures.summary) saveError = failures.summary;
     } catch (e) {
-      // error-reporting: log-only — deliberately, and this is the one call
-      // worth explaining. The failure is already reported server-side with real
-      // frames: an MCP tool logs it through the bridge in analytics/errors.py,
-      // and the publish route files `publish:<platform>:unclassified`. Filing
-      // again from here would double the issue count for one defect, from the
-      // worse vantage point of a minified bundle with no source maps. What the
-      // user needs is `saveError`, which renders below.
+      // error-reporting: log-only — deliberately. The failure is already
+      // reported server-side with real frames: an MCP tool logs it through the
+      // bridge in analytics/errors.py, and the publish route files
+      // `publish:<platform>:unclassified`. Filing again from here would double
+      // the issue count for one defect. What the user needs is `saveError`.
       saveError = e instanceof Error ? e.message : String(e);
     } finally {
       isPublishing = false;
-      render();
-    }
-
-    if (publishSucceeded && !saveError) {
-      opts.onClose?.();
-    }
-
-    function readPublishFailures(raw: unknown): {
-      allFailed: boolean;
-      partial: boolean;
-      summary: string | null;
-    } {
-      const r = (raw ?? {}) as ToolResultParams;
-      let dict: Record<string, unknown> | null = null;
-      if (r.structuredContent && typeof r.structuredContent === "object") {
-        const sc = r.structuredContent as { platforms?: unknown };
-        if (sc.platforms && typeof sc.platforms === "object" && !Array.isArray(sc.platforms)) {
-          dict = sc.platforms as Record<string, unknown>;
-        }
-      }
-      if (!dict) {
-        const tc = r.content?.find((c) => c.type === "text");
-        if (tc && typeof tc.text === "string") {
-          try {
-            const parsed = JSON.parse(tc.text) as { platforms?: unknown };
-            if (parsed.platforms && typeof parsed.platforms === "object" && !Array.isArray(parsed.platforms)) {
-              dict = parsed.platforms as Record<string, unknown>;
-            }
-          } catch {
-            // error-reporting: log-only — probes a possibly-non-JSON block.
-          }
-        }
-      }
-      if (!dict) return { allFailed: false, partial: false, summary: null };
-      const failed: string[] = [];
-      let total = 0;
-      for (const [name, entry] of Object.entries(dict)) {
-        total++;
-        if (entry && typeof entry === "object") {
-          const status = (entry as { status?: unknown }).status;
-          if (status === "failed") {
-            const err = (entry as { error?: unknown }).error;
-            failed.push(typeof err === "string" && err ? `${name}: ${err}` : name);
-          }
-        }
-      }
-      if (failed.length === 0) {
-        return { allFailed: false, partial: false, summary: null };
-      }
-      return {
-        allFailed: failed.length === total,
-        partial: failed.length < total,
-        summary: `Failed on ${failed.join("; ")}`,
-      };
-    }
-  }
-
-  async function saveEdits() {
-    if (!editDraft || isSaving) return;
-    const id = postId();
-    if (!id) return;
-    // A post with no target account can't publish anywhere — block save and
-    // surface the constraint inline rather than letting update_post reject
-    // it after a round-trip.
-    const accountId = selectedAccountId();
-    if (!accountId) {
-      saveError = "Pick a connected account to publish to.";
-      render();
-      return;
-    }
-    isSaving = true;
-    saveError = null;
-    render();
-
-    try {
-      // Same race as publishNow — wait for the picker's last attach_media
-      // to land so a rescheduled post doesn't drop media chosen seconds
-      // before save.
-      if (mediaCommitPromise) {
-        try {
-          await mediaCommitPromise;
-        } catch {
-          // error-reporting: log-only — commitMediaUrls already reported and
-          // surfaced this; awaiting here only orders the two operations.
-        }
-      }
-
-      const args: Record<string, unknown> = { post_id: id };
-      args.text = editDraft.text;
-      args.account_id = accountId;
-
-      // The schedule goes along only when it is the user's doing. The picker
-      // holds the time to the minute, so a stored time with seconds comes
-      // back different, the server reads that as a move and re-mints the
-      // task — and a draft whose stored time has already passed then fails
-      // with "must be in the future" on a save that never touched the
-      // schedule. Text mode never sends it: a scheduled post stays scheduled
-      // because update_post leaves an omitted time alone. The full editor
-      // sends it when the user changed it, or when the post is not yet
-      // scheduled and its button says "Schedule", which is a commitment.
-      const originalLocal = post.scheduledFor ? toLocalDatetime(post.scheduledFor) : "";
-      const scheduleChanged = editDraft.scheduledFor !== originalLocal;
-      const commitsSchedule =
-        editScope === "full" &&
-        !!editDraft.scheduledFor &&
-        (scheduleChanged || (post.status || "draft").toLowerCase() !== "scheduled");
-      if (commitsSchedule) {
-        const iso = fromLocalDatetime(editDraft.scheduledFor);
-        if (iso) args.scheduled_for = iso;
-      }
-
-      const result = await callServerTool<unknown>("update_post", args);
-      const errMsg = readToolError(result);
-      if (errMsg) throw new ToolResultError(errMsg);
-
-      // update_post now returns the freshly persisted post inline, so we
-      // skip the extra get_post round-trip that used to follow every save.
-      const fresh = extractPost(result);
-      if (fresh) {
-        isEditing = false;
-        editDraft = null;
-        applyData(fresh);
-        opts.onSaved?.(fresh);
-        return;
-      }
-
-      // Fallback — apply local draft optimistically. Mirror the server's
-      // update_post behaviour: account_id binds the post and platforms[]
-      // gets synced to [accountId].
-      const optimistic: PostPayload = {
-        ...post,
-        text: editDraft.text,
-        platforms: [accountId],
-        scheduledFor: commitsSchedule ? fromLocalDatetime(editDraft.scheduledFor) || post.scheduledFor : post.scheduledFor,
-        status: commitsSchedule ? "scheduled" : post.status,
-      };
-      isEditing = false;
-      editDraft = null;
-      applyData(optimistic);
-      opts.onSaved?.(optimistic);
-    } catch (e) {
-      // error-reporting: log-only — deliberately, and this is the one call
-      // worth explaining. The failure is already reported server-side with real
-      // frames: an MCP tool logs it through the bridge in analytics/errors.py,
-      // and the publish route files `publish:<platform>:unclassified`. Filing
-      // again from here would double the issue count for one defect, from the
-      // worse vantage point of a minified bundle with no source maps. What the
-      // user needs is `saveError`, which renders below.
-      saveError = e instanceof Error ? e.message : String(e);
-    } finally {
-      isSaving = false;
       render();
     }
   }
 
   function applyData(p: PostPayload) {
     // A different post (the variant switcher flips one card between drafts)
-    // drops whatever was open on the old one. Otherwise the editor keeps the
-    // old draft's text under the new post's id, and Save writes it there.
+    // drops whatever was open on the old one, so nothing pending on the old
+    // post commits under the new post's id.
     const prevId = postId();
     const nextId = p.id || p.postId || null;
     if (nextId && prevId && nextId !== prevId) {
-      isEditing = false;
-      editDraft = null;
       isScheduling = false;
       scheduleDraft = "";
       saveError = null;
       awaitingPublishConfirm = false;
-      pendingEditorFocus = false;
-      pendingEditorCaret = null;
       settingsOpen = false;
       settingsLookup = null;
       settingsLookupFor = null;
       settingsError = null;
       tiktokDraft = null;
       settingsTextDrafts.clear();
-      textExpanded = false;
       pickedSlot = null;
       closeMediaPicker();
     }
@@ -4421,52 +3501,6 @@ export function mountPostCard(
 
   applyData(initial);
 
-  // The whole workspace's accounts, for the account picker and the publish
-  // confirmation. Not fetched on mount: a host re-mounts every card in a
-  // conversation when it is reopened, and one call per card adds up in
-  // `list_social_accounts`' traffic. Once per card, and silent on failure —
-  // the picker keeps its loading state and the author block keeps what the
-  // post shipped.
-  function ensureAccounts(): Promise<void> {
-    if (accountsFetch) return accountsFetch;
-    accountsFetch = (async () => {
-      try {
-        const result = await callServerTool<{
-          structuredContent?: { accounts?: SocialAccount[] };
-          content?: Array<{ type: string; text?: string }>;
-        }>("list_social_accounts", {});
-        let list: SocialAccount[] = [];
-        const sc = result?.structuredContent;
-        if (sc && Array.isArray(sc.accounts)) {
-          list = sc.accounts;
-        } else {
-          const tc = result?.content?.find((c) => c.type === "text");
-          if (tc && typeof tc.text === "string") {
-            try {
-              const parsed = JSON.parse(tc.text) as { accounts?: SocialAccount[] };
-              if (Array.isArray(parsed.accounts)) list = parsed.accounts;
-            } catch {
-              // error-reporting: log-only — probes a possibly-non-JSON block.
-            }
-          }
-        }
-        // An empty list is an answer too: the picker says so instead of
-        // loading forever.
-        accounts = list;
-        accountsListed = true;
-        mergePostAccount(post);
-        // Re-render everything — the platform picker depends on `accounts`
-        // to gate which chips are selectable. render() is cheap.
-        render();
-      } catch {
-        // error-reporting: log-only — best-effort; the picker keeps its
-        // loading state and the card keeps the post's own account.
-        accountsFetch = null;
-      }
-    })();
-    return accountsFetch;
-  }
-
   // Card-level paste: let the user Ctrl/Cmd-V an image straight onto the card
   // without opening the picker first. While the picker IS open its own handler
   // owns paste, so bail here to avoid a double upload. Only acts on file/image
@@ -4490,12 +3524,67 @@ export function mountPostCard(
   };
   document.addEventListener("paste", cardPasteHandler);
 
+  // Re-read the post when the card comes back into view. "Edit in Antwork"
+  // opens the composer in another tab; when the user returns, the card shows
+  // what they saved there rather than the text it was painted with. Only
+  // after a real absence (a click inside the chat blurs the iframe for a
+  // moment too), debounced, never over a write in flight, silent on failure.
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let refreshing = false;
+  let awaySince: number | null = null;
+  const AWAY_MIN_MS = 1500;
+  function writesInFlight(): boolean {
+    return isSaving || isPublishing || isUnscheduling || pickerBusy || mediaCommitPromise !== null;
+  }
+  async function refreshFromServer() {
+    const id = postId();
+    const status = (post.status || "draft").toLowerCase();
+    if (!editable || !id || refreshing || status === "published" || writesInFlight()) return;
+    refreshing = true;
+    try {
+      const fresh = extractPost(await callServerTool<unknown>("get_post", { post_id: id }));
+      // The same post, and nothing started while the read was out.
+      if (fresh && (fresh.id || fresh.postId || id) === postId() && !writesInFlight()) {
+        applyData({ ...post, ...fresh });
+      }
+    } catch {
+      // error-reporting: log-only — a best-effort refresh; the card keeps
+      // showing what it had.
+    } finally {
+      refreshing = false;
+    }
+  }
+  const onAway = () => {
+    if (awaySince === null) awaySince = Date.now();
+  };
+  const onBack = () => {
+    if (document.visibilityState === "hidden") {
+      onAway();
+      return;
+    }
+    const away = awaySince;
+    awaySince = null;
+    if (away === null || Date.now() - away < AWAY_MIN_MS) return;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      void refreshFromServer();
+    }, 300);
+  };
+  window.addEventListener("blur", onAway);
+  window.addEventListener("focus", onBack);
+  document.addEventListener("visibilitychange", onBack);
+
   return {
     update(p) { applyData(p); },
     isBusy() {
       return isSaving || isPublishing || isUnscheduling || pickerBusy || mediaCommitPromise !== null;
     },
     destroy() {
+      window.removeEventListener("blur", onAway);
+      window.removeEventListener("focus", onBack);
+      document.removeEventListener("visibilitychange", onBack);
+      if (refreshTimer) clearTimeout(refreshTimer);
       if (cardPasteHandler) {
         document.removeEventListener("paste", cardPasteHandler);
         cardPasteHandler = null;

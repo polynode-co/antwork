@@ -123,8 +123,8 @@ def get_workspace_posts(
     """Retrieve recent posts for a workspace.
 
     Includes the bound mediaUrls (with Firebase tokens) + inlined previews so
-    the posts-table iframe can render attached media on the first paint of
-    the detail modal without waiting for a `get_post` round-trip.
+    the calendar iframe can render attached media on the first paint of
+    the detail view without waiting for a `get_post` round-trip.
 
     `campaign_id` retrieves one fan-out: the N posts a single send produced.
     It deliberately queries on `campaignId` ALONE and applies the workspace
@@ -166,7 +166,7 @@ def get_workspace_posts(
         raw_media = content.get("mediaUrls") or []
         media_urls = [ensure_firebase_token(u) for u in raw_media]
 
-        # Surface the live-post URL so the posts-table iframe can render a
+        # Surface the live-post URL so the calendar iframe can render a
         # "view on platform" affordance without a separate get_post round-trip.
         # Single-account posts have exactly one platformStatus entry; pull
         # publishedUrl from there when the platform reported success.

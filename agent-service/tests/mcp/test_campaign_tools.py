@@ -177,10 +177,10 @@ class TestCreateCampaign:
         assert result["error"] == "too_many_posts"
         assert drafts == []
 
-    def test_renders_the_set_as_a_posts_table_not_a_card_each(self, drafts):
-        # One tool is bound to one iframe for good. Campaign creation carries
-        # the posts-table resource, so `posts` has to be the row shape it reads.
-        assert _tool("create_campaign").meta == server._POSTS_TABLE_UI_META
+    def test_lists_the_set_as_text_not_a_card_each(self, drafts):
+        # The posts-table iframe is gone: campaign creation renders nothing and
+        # `posts` is the list the model reports from.
+        assert not (_tool("create_campaign").meta or {}).get("ui")
         result = asyncio.run(
             _create([{"account_id": "acc-li", "text": "a"}, {"account_id": "acc-x", "text": "b"}])
         )

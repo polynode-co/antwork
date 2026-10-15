@@ -111,7 +111,7 @@ const CONTENT = {
         },
         {
           "question": "Do I need a dashboard?",
-          "answer": "No. The answer arrives in the chat, and the posts table panel shows the same data if you want to scan it."
+          "answer": "No. The answer arrives in the chat, and the calendar panel shows the same posts if you want to scan them."
         }
       ]
     },
@@ -131,7 +131,7 @@ const CONTENT = {
         {
           "slug": "mcp-apps",
           "title": "Interactive panels",
-          "description": "The posts table, rendered in your chat."
+          "description": "Your calendar and posts, rendered in your chat."
         }
       ]
     },
@@ -198,7 +198,7 @@ const CONTENT = {
         },
         {
           "question": "¿Necesito un dashboard?",
-          "answer": "No. La respuesta llega al chat, y el panel de posts muestra lo mismo si prefieres verlo."
+          "answer": "No. La respuesta llega al chat, y el panel del calendario muestra los mismos posts si prefieres verlos."
         }
       ]
     },
@@ -218,7 +218,7 @@ const CONTENT = {
         {
           "slug": "mcp-apps",
           "title": "Paneles interactivos",
-          "description": "La tabla de posts, en tu chat."
+          "description": "Tu calendario y tus posts, en tu chat."
         }
       ]
     },

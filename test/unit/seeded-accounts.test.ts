@@ -1,8 +1,8 @@
 /**
- * The posts-table and calendar iframes read the account list off the tool
- * result that opened them instead of calling `list_social_accounts`.
+ * The calendar iframe reads the account list off the tool result that
+ * opened it instead of calling `list_social_accounts`.
  *
- * They waited a fixed 250ms for it. The host only pushes that result after the
+ * It (and the since-deleted posts-table) waited a fixed 250ms for it. The host only pushes that result after the
  * `ui/initialize` handshake, which takes longer, so the timer won on every
  * mount and the call happened anyway — again and again from one user's
  * `create_campaign` results, the seed unread in each. The wait is now for the

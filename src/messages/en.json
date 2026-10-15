@@ -1658,7 +1658,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Single post with full payload (text, media, status, per-platform URLs)."
+              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer)."
             }
           ],
           "tab": "Posts · read"
@@ -1805,24 +1805,14 @@
       "intro2": " (claude.ai, Claude Code ≥ 0.5). The iframe calls back to the same MCP server over the host bridge — no extra auth needed.",
       "apps": [
         {
-          "tools": "`list_posts`, `create_campaign`",
-          "name": "posts-table",
-          "desc": "filterable list with inline detail modal that edits + publishes without leaving chat."
-        },
-        {
           "tools": "`get_post`, `create_post`, `update_post`",
           "name": "post-preview",
-          "desc": "full post card with per-platform tabs, inline editor, schedule/publish actions, an Add media picker (uploads + library reuse), and per-account \"View on X\" links once published."
+          "desc": "the post as the platform shows it, one status line saying whether it is ready to post, Add media (uploads + library reuse), schedule/publish actions, an \"Edit in Antwork\" link to the web composer for text changes, and a \"View on X\" link once published."
         },
         {
           "tools": "`get_calendar`",
           "name": "calendar",
           "desc": "week grid (a day strip with that day's agenda on narrow screens) and month view of scheduled + published posts."
-        },
-        {
-          "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
-          "name": "connections-panel",
-          "desc": "per-account health, reconnect, disconnect; workspace switching via the header propagates to every other iframe."
         },
         {
           "tools": "`list_media`",
@@ -8750,11 +8740,9 @@
       "title": "Your AI renders the actual product.",
       "subhead": "When you ask Antwork to do something, these interactive panels appear right inside your chat.",
       "items": {
-        "listPosts": "Your full content queue: drafts, scheduled, published, and failed.",
-        "getPost": "Open any post to edit the copy or attach media.",
+        "getPost": "Open any post to attach media, then schedule or publish it.",
         "getCalendar": "Scheduled posts across every connected account.",
-        "engagement": "Impressions, likes, and reach over time.",
-        "accounts": "Connected accounts and their live or expired status."
+        "engagement": "Impressions, likes, and reach over time."
       }
     },
     "testimonials": {

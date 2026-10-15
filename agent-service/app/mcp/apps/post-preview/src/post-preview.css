@@ -1,11 +1,9 @@
 /* Post-preview's own chrome around the shared card: the version switcher and
    the revision note. Tokens come from design-tokens.css. */
 
-/* The switcher sits above the card inside the fixed-height frame, and
-   `#wrapper > *` gives its one child the frame's full height. So both live in
-   one column: the strip keeps its size, the card takes the rest. */
-.pp-stack { display: flex; flex-direction: column; min-height: 100%; }
-.pp-card-host { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* The switcher sits above the card; both at their content height. */
+.pp-stack { display: flex; flex-direction: column; }
+.pp-card-host { display: flex; flex-direction: column; }
 
 .pp-variants {
   display: grid;
@@ -52,11 +50,7 @@
 .pp-link:disabled { opacity: 0.5; cursor: default; }
 .pp-link-danger { color: var(--red); }
 
-/* The revision note. The frame is a fixed height for every app, which is right
-   for a card and absurd for one line, so a note lets the frame shrink to its
-   content until the user asks for the post. */
-body.is-revision #wrapper { height: auto; }
-body.is-revision #wrapper > * { min-height: 0; }
+/* The revision note: one line, at its content height like the card. */
 .pp-revision-line {
   display: flex;
   flex-wrap: wrap;
@@ -78,12 +72,5 @@ body.is-revision #wrapper > * { min-height: 0; }
 .pp-revision-what { font-weight: 600; }
 .pp-revision-changed { color: var(--text-dim); }
 .pp-revision-line .pp-link { margin-left: auto; }
-.pp-revision.is-open { display: flex; flex-direction: column; gap: 8px; min-height: 100%; }
-.pp-revision-card { flex: 1; display: flex; flex-direction: column; }
-
-/* The card is exactly the frame, not at least the frame: the post scrolls
-   inside the card (see post-card.css) and the action bar stays pinned to the
-   frame's bottom edge, so Schedule and Publish now are always one tap away. */
-#wrapper > .post-card-root,
-#wrapper > .pp-stack { height: 100%; min-height: 0; }
-.pp-card-host > .post-card-root { min-height: 0; }
+.pp-revision.is-open { display: flex; flex-direction: column; gap: 8px; }
+.pp-revision-card { display: flex; flex-direction: column; }

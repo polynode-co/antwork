@@ -1,26 +1,15 @@
-/* Antwork shared post-card UI: per-platform preview + inline edit.
+/* Antwork shared post-card UI: per-platform preview, status line, actions.
  *
- * Used by post-preview/mcp-app.html (full iframe) and posts-table/mcp-app.html
- * (detail modal). Surface tokens come from design-tokens.css. */
+ * Used by post-preview/mcp-app.html (full iframe) and calendar/mcp-app.html
+ * (detail page). Surface tokens come from design-tokens.css. */
 
-/* Fills whatever frame the host gives it. Every app is a fixed height now, so
-   without this a two-line draft drew a small card at the top of a tall empty
-   box — the dead space just moved inside the frame. `min-height: 0` on the
-   shell keeps a long post scrolling in the host's scroller rather than being
-   compressed into the flex line. */
-.post-card-root { display: flex; flex-direction: column; position: relative; flex: 1; }
-.post-card-root .card-shell { flex: 1; min-height: 0; }
-/* The post itself takes the slack; the strips above and below keep their size.
- *
- * On `.card-host`, not `.card`: the shell's children are the meta strip, the
- * platform picker, the tabs, THIS host, the error slot and the action bar —
- * `.card` lives one level down, inside the host, because renderCard() blows
- * the host's contents away on every render. Targeting `.card` matched nothing
- * as a direct child, so no child grew and the slack collected after the action
- * bar instead of before it, leaving the bar floating mid-card with dead space
- * under it. */
-.post-card-root .card-shell > .card-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.post-card-root .card-host > .card { flex: 1; min-height: 0; }
+/* Sized to its content. The card used to fill a fixed frame, with the post
+   taking the slack and scrolling inside it; with the editor and the checks
+   rail gone that slack was an empty band between the post and the action bar.
+   Now the card is as tall as the post, nothing scrolls inside it, and the
+   host sizes the iframe from the reported height (ui-bridge reportSize). */
+.post-card-root { display: flex; flex-direction: column; position: relative; }
+.post-card-root .card-shell > .card-host { display: flex; flex-direction: column; }
 /* Not while the picker is open: it is the surface then, and it caps itself. */
 .post-card-root.picker-open { flex: 1; }
 .post-card-root .media-picker { flex: 1; min-height: 0; }
@@ -34,11 +23,8 @@
   height: 0;
   margin: 0;
   overflow: hidden;
-  /* And it must not GROW. `height: 0` sets the box, but `.card-shell` now
-     carries `flex: 1`, and flex-grow allocates free space regardless of
-     height — so the hidden card kept claiming half the frame and pushed the
-     picker to the bottom of it, under an empty white block the size of the
-     card that was supposed to be gone. */
+  /* And it must not grow: flex-grow allocates free space regardless of
+     height, which once left an empty block the size of the hidden card. */
   flex: 0 0 0;
 }
 
@@ -69,8 +55,8 @@
   z-index: 5;
   overflow: hidden;
   /* Cap the picker so it doesn't grow the host iframe when it opens.
-     Matches the post-detail-modal max-height in posts-table / calendar
-     / media-gallery — same visual footprint across every MCP app. The
+     Matches the detail max-height in calendar / media-gallery
+     — same visual footprint across every MCP app. The
      picker body has its own internal scroll so the picker header stays
      visible while the user scans the grid. */
   max-height: var(--app-max-height);
@@ -482,19 +468,8 @@
 .post-card-root .status-published .dot { background: var(--bg-2); }
 .post-card-root .status-failed { color: var(--red); background: var(--red-tint); border-color: var(--red-border); }
 .post-card-root .status-failed .dot { background: var(--red); }
-.post-card-root .meta-id {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-dim);
-}
-.post-card-root .meta-when {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-meta);
-}
-
-/* Top-right utility-action zone (edit, close). Lives at the end of the
-   meta-bar so it sits on the same horizontal axis as status/id — one
+/* Top-right utility-action zone (close). Lives at the end of the
+   meta-bar so it sits on the same horizontal axis as the status — one
    coherent control row instead of a competing footer button strip. */
 .post-card-root .header-actions {
   margin-left: auto;
@@ -530,34 +505,6 @@
   border-color: var(--accent);
   color: var(--text);
 }
-
-.post-card-root .tabs {
-  display: flex;
-  gap: 2px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.post-card-root .tabs::-webkit-scrollbar { display: none; }
-.post-card-root .tab {
-  background: transparent;
-  border: none;
-  color: var(--text-mute);
-  padding: 8px 12px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  white-space: nowrap;
-  text-transform: capitalize;
-  font-family: inherit;
-}
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .tab:hover { color: var(--text-dim); }
-}
-.post-card-root .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 
 /* The shell draws the outer edge; the card is just the content group. */
 .post-card-root .card {
@@ -652,15 +599,6 @@
   color: var(--text);
 }
 .post-card-root .body-text.empty { font-style: italic; color: var(--text-mute); }
-/* On a draft or scheduled post the paragraph opens the editor. The I-beam is
-   the whole affordance: no hover tint, no outline, because the text is meant
-   to read as the post right up until the caret appears in it. */
-.post-card-root .body-text.clickable { cursor: text; }
-.post-card-root .body-text.clickable:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 2px;
-}
 .post-card-root .hashtags { margin-top: 8px; font-size: 13px; color: #60a5fa; }
 
 /* "View on <platform>" link row — one entry per account that successfully
@@ -983,34 +921,6 @@
   color: var(--text-meta);
 }
 
-/* Character meter. The track is the platform limit; the fill is what the
-   draft spends of it, so "nearly full" is legible before the number is
-   read. Turns danger once the text no longer fits. */
-.post-card-root .char-meter {
-  display: block;
-  width: 54px;
-  height: 4px;
-  flex-shrink: 0;
-  background: var(--border-2);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.post-card-root .char-meter-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 2px;
-  transition: width 120ms ease;
-}
-.post-card-root .char-meter.over .char-meter-fill { background: var(--red); }
-.post-card-root .char-count {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-.post-card-root .char-count.over { color: var(--red); font-weight: 700; }
-
 /* Raised buttons — the same ink edge and hard offset as the web app, so a
    commitment in the chat looks like a commitment in the dashboard. */
 .post-card-root .btn {
@@ -1092,38 +1002,6 @@
   color: var(--text);
 }
 
-/* Inline edit — fields stay on the card; no card→form swap. */
-.post-card-root .card-shell:has(.card.editing) { border-color: var(--accent); }
-/* The text field is the text.
- *
- * Clicking the copy swaps the paragraph for this textarea in the same place,
- * at the same measure, so the only thing that changes is that a caret
- * appears. No chrome: a bordered field here would announce a form where the
- * user clicked a paragraph, and it shifted the text down by its own padding
- * on every open. The shell's accent edge and the Cancel/Save bar carry the
- * "you are editing" signal. `.body-text` supplies size, leading and colour,
- * so the metrics cannot drift from the read-only paragraph's. */
-.post-card-root .editor-field { margin: 0; padding: 0; }
-.post-card-root .body-text-edit {
-  display: block;
-  width: 100%;
-  min-height: 23px;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  font-family: inherit;
-  font-weight: inherit;
-  letter-spacing: inherit;
-  padding: 0;
-  margin: 0;
-  outline: none;
-  resize: none;
-  overflow: hidden;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-.post-card-root .body-text-edit::placeholder { color: var(--text-mute); }
-
 .post-card-root .foot-spacer { flex: 1; }
 
 /* The schedule, as one control.
@@ -1152,22 +1030,6 @@
   flex-shrink: 0;
 }
 .post-card-root .sched-tail { display: inline-flex; align-items: center; }
-.post-card-root .sched-clear {
-  background: transparent;
-  border: 0;
-  color: var(--text-meta);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 4px 2px;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .sched-clear:hover { color: var(--text); }
-}
 .post-card-root .sched-hint {
   font-size: 11.5px;
   color: var(--text-mute);
@@ -1201,8 +1063,6 @@
 
 @media (max-width: 560px) {
   .post-card-root .meta-bar { gap: 6px; margin-bottom: 10px; font-size: 12px; }
-  .post-card-root .tabs { margin-bottom: 10px; }
-  .post-card-root .tab { min-height: 44px; padding: 12px 14px; font-size: 13px; display: inline-flex; align-items: center; }
   .post-card-root .card-head { padding: 10px 12px; gap: 8px; }
   .post-card-root .author { font-size: 14px; }
   .post-card-root .author-sub { font-size: 12px; }
@@ -1235,208 +1095,6 @@
   line-height: 1.2;
   pointer-events: none;
   z-index: 2;
-}
-
-/* ── Platform picker (edit mode) ────────────────────────────────────── */
-.post-card-root .platform-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  /* The 34px of bottom padding here was clearance for the old circles, whose
-     selected ring and platform badge both overflowed their box. Cards keep
-     their decoration inside, so the row can sit on normal spacing. */
-  padding: 12px 16px 14px;
-}
-.post-card-root .platform-picker-label {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  /* --text-meta, not --text-mute: this is an eyebrow, and the tokens file
-     says the quietest grey stops being readable at mono 9-11px. */
-  color: var(--text-meta);
-}
-.post-card-root .platform-picker-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-/* Picker empty-state — muted message shown when no platforms are
-   connected at all. The targets themselves are .target-card, below. */
-.post-card-root .platform-picker-empty {
-  font-size: 12px;
-  color: var(--text-mute, #888);
-  padding: 4px 2px;
-}
-
-/* ── Publish-to target cards ──────────────────────────────────────────
-   Was a row of image-only 44px circles. Six LinkedIn accounts rendered as
-   six near-identical grey discs with two-letter initials, and the account
-   the post was about to publish from was identifiable only by hovering for
-   a title attribute. A publish target is a decision, so it gets a card with
-   the name on it. Selected wears the ink edge and the hard offset the rest
-   of the workspace uses for a committed choice. */
-.post-card-root .target-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 100%;
-  padding: 6px 11px 6px 7px;
-  border: 1px solid var(--border-2);
-  border-radius: 4px;
-  background: var(--bg-2);
-  color: var(--text);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease,
-    box-shadow 120ms ease, transform 100ms ease, opacity 120ms ease;
-}
-/* Unselected targets are legible, not loud: this row is scanned for the one
-   that is on, so the others stay quiet without becoming unreadable — the old
-   `saturate(0.5) opacity(0.65)` took the names with it. */
-.post-card-root .target-card:not(.selected) { opacity: 0.72; }
-@media (hover: hover) and (pointer: fine) {
-  .post-card-root .target-card:hover {
-    opacity: 1;
-    border-color: var(--ink);
-  }
-}
-.post-card-root .target-card.selected {
-  opacity: 1;
-  border: 1.5px solid var(--ink);
-  background: var(--accent-tint);
-  box-shadow: 0 2px 0 0 var(--lift);
-  padding: 5.5px 10.5px 5.5px 6.5px;
-}
-.post-card-root .target-card.selected:active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 0 var(--lift);
-}
-/* On dark, --ink is #3A3A3A and --border-2 is #333333 — the selected edge and
-   the resting one are the same line. The accent is what carries the state
-   there, the way it does on the card shell. */
-@media (prefers-color-scheme: dark) {
-  .post-card-root .target-card.selected { border-color: var(--accent); }
-}
-/* Needs reconnect, or no connection at all. Red edge, and the sub-line says
-   which — the card stays in the row because it is still a selected target. */
-.post-card-root .target-card.unhealthy {
-  opacity: 1;
-  border-color: var(--red);
-  background: var(--red-tint);
-}
-.post-card-root .target-card.unhealthy .target-card-sub { color: var(--red); }
-
-.post-card-root .target-card-avatar {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--bg-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.post-card-root .target-card-avatar img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-.post-card-root .target-card-initials {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text-meta);
-  letter-spacing: 0.02em;
-}
-.post-card-root .target-card-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.post-card-root .target-card-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 140px;
-}
-.post-card-root .target-card-sub {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-meta);
-  line-height: 1.2;
-}
-/* The handle, for a screen reader only — the visible sub-line spends its
-   width on the platform, which is what disambiguates two accounts. */
-.post-card-root .target-card-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Platform badge — small, brand-colored, bottom-right of the avatar.
-   Mirrors the dashboard ConnectedAccounts pattern + the connections-
-   panel iframe so the visual feels native across surfaces. */
-/* Sits OUTSIDE the circle, not on it. At -3px a 15px badge on a 28px avatar
-   covered the bottom-right quadrant, which is exactly where the second letter
-   of an initials fallback lands — "AA" rendered as "A" plus a badge. */
-.post-card-root .target-card-badge {
-  position: absolute;
-  right: -5px;
-  bottom: -5px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  border: 2px solid var(--bg-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-}
-.post-card-root .target-card-badge svg {
-  width: 8px;
-  height: 8px;
-  fill: currentColor;
-  display: block;
-}
-
-/* Brand backgrounds — match the existing platform-badge palette in
-   this file so account avatars in the picker and platform badges in
-   the card head stay visually coherent. */
-.post-card-root .target-card-badge[data-platform="linkedin"]  { background: #0A66C2; }
-.post-card-root .target-card-badge[data-platform="x"]         { background: #000; }
-.post-card-root .target-card-badge[data-platform="facebook"]  { background: #1877F2; }
-.post-card-root .target-card-badge[data-platform="instagram"] {
-  background: radial-gradient(circle at 30% 110%, #FED373 0%, #F15245 25%, #D92E7F 50%, #9B36B7 75%, #515ECF 100%);
-}
-.post-card-root .target-card-badge[data-platform="threads"]   { background: #000; }
-.post-card-root .target-card-badge[data-platform="tiktok"]    { background: #000; }
-.post-card-root .target-card-badge[data-platform="youtube"]   { background: #FF0000; }
-.post-card-root .target-card-badge[data-platform="pinterest"] { background: #E60023; }
-
-/* Cards are wider than the circles were, so the row wraps sooner. On a
-   narrow surface each one takes the full width rather than being squeezed
-   to an ellipsis. */
-@media (max-width: 560px) {
-  .post-card-root .target-card { width: 100%; }
-  .post-card-root .target-card-name { max-width: none; }
 }
 
 /* ── Platform settings panel ─────────────────────────────────────────── */
@@ -1518,11 +1176,6 @@
 .post-card-root .settings-note.warn { color: var(--red); }
 .post-card-root .settings-save { align-self: flex-end; margin-top: 4px; }
 .post-card-root .settings-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.post-card-root .action-blocker {
-  font-size: 11.5px;
-  color: var(--amber);
-  min-width: 0;
-}
 .post-card-root .media-strip-cell.dragging { opacity: 0.4; }
 .post-card-root .media-strip-cell.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 420px) {
@@ -1531,15 +1184,12 @@
   .post-card-root .settings-input { flex-basis: 100%; }
 }
 
-/* ── Native preview + checks rail ─────────────────────────────────────────
+/* ── Native preview + status line ─────────────────────────────────────────
  *
- * The card reviews the post as the platform will show it (LinkedIn, X and
- * Instagram get a feed-shaped frame; the rest keep the generic card above),
- * next to the checks that decide whether it can be sent and the times to
- * send it at. Wide card: the rail is a right column. Narrow card (a phone,
- * or a host that gives the iframe little room): the rail folds into two chip
- * rows under the preview. The breakpoint reads the card's own width, not the
- * viewport's, because posts-table and calendar host it too. */
+ * The card shows the post as the platform will (LinkedIn, X and Instagram
+ * get a feed-shaped frame; the rest keep the generic card above), under one
+ * status line that says whether it can be sent. Breakpoints read the card's
+ * own width, not the viewport's, because the calendar hosts it too. */
 .post-card-root {
   /* The frame is the platform's own surface: white in a light host. */
   --nv-bg: #FFFFFF;
@@ -1550,23 +1200,86 @@
 }
 .post-card-root .card-shell { container: pcard / inline-size; }
 
-.post-card-root .pc-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.post-card-root .pc-preview { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.post-card-root .pc-main { display: flex; flex-direction: column; }
+.post-card-root .pc-preview { display: flex; flex-direction: column; min-width: 0; }
 .post-card-root .card.is-native .pc-preview {
   gap: 10px;
   padding: 14px 16px;
   background: var(--bg);
 }
 
-/* The meta strip names the target for the native frame. */
+/* The meta strip names the target: account, then platform. */
 .post-card-root .meta-target { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text); font-weight: 600; font-size: 12.5px; }
 .post-card-root .meta-target:empty { display: none; }
 .post-card-root .meta-target-icon { display: inline-flex; width: 14px; height: 14px; flex-shrink: 0; }
 .post-card-root .meta-target-icon svg { width: 14px; height: 14px; fill: currentColor; }
 .post-card-root .meta-target-icon[data-platform="linkedin"] { color: #0A66C2; }
-.post-card-root .meta-target-platform::after { content: " ·"; }
-.post-card-root .meta-target-platform:last-child::after { content: ""; }
-.post-card-root .meta-target-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-card-root .meta-target-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
+.post-card-root .meta-target-platform { color: var(--text-meta); white-space: nowrap; }
+
+/* ── The status line ──
+ * One row under the header: green when the post can go out, red naming the
+ * one thing in the way, with its fix on the right. */
+.post-card-root .pc-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1.5px solid var(--border-2);
+  background: var(--green-tint);
+  color: var(--green);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.post-card-root .pc-status > svg { width: 14px; height: 14px; flex-shrink: 0; }
+.post-card-root .pc-status-text { flex: 1; min-width: 0; }
+.post-card-root .pc-status-main { font-weight: 600; }
+.post-card-root .pc-status-detail,
+.post-card-root .pc-status-short { color: var(--text-dim); }
+.post-card-root .pc-status-short { display: none; }
+.post-card-root .pc-status.tone-warn { background: #FDF6EC; color: var(--amber); }
+.post-card-root .pc-status.tone-bad,
+.post-card-root .pc-status.tone-failed { background: var(--red-tint); color: var(--red); }
+.post-card-root .pc-status.tone-scheduled { background: var(--accent-tint); color: var(--accent); }
+.post-card-root .pc-status.tone-published { background: var(--bg); color: var(--text); }
+@media (prefers-color-scheme: dark) {
+  .post-card-root .pc-status.tone-warn { background: rgba(217, 119, 6, 0.14); }
+}
+.post-card-root .pc-status-fix {
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  color: inherit;
+  font: 600 12px/1.2 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.post-card-root .pc-status-fix:disabled { opacity: 0.5; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .pc-status-fix:not(:disabled):hover { text-decoration: underline; text-underline-offset: 2px; }
+}
+.post-card-root .pc-status .publish-links { margin: 0; flex-shrink: 0; }
+
+/* "Edit in Antwork": the way to the text, quiet, left of the actions. */
+.post-card-root .pc-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  color: var(--text-dim);
+  font: 500 12px/1.2 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.post-card-root .pc-edit-link::after { content: " \2197"; opacity: 0.8; }
+.post-card-root .pc-edit-link svg { width: 12px; height: 12px; flex-shrink: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card-root .pc-edit-link:hover { color: var(--text); }
+}
+.post-card-root .action-note { font-size: 11.5px; color: var(--text-quiet); }
 
 /* ── The frame ── */
 .post-card-root .nv {
@@ -1588,31 +1301,18 @@
 
 .post-card-root .nv-text { position: relative; padding: 0 14px 10px; }
 .post-card-root .nv .body-text { font-size: 13.5px; line-height: 20px; }
-.post-card-root .nv .editor-field { padding: 0 14px 10px; }
-.post-card-root .nv-clamp .body-text { display: inline; }
-.post-card-root .nv-clamp.clamped {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--nv-lines, 3);
-  line-clamp: var(--nv-lines, 3);
-  overflow: hidden;
-}
-.post-card-root .nv-more {
+.post-card-root .nv-body { position: relative; }
+.post-card-root .nv-body .body-text { display: inline; white-space: pre-wrap; }
+/* The feed's fold: a hairline under the last line the feed shows. */
+.post-card-root .nv-fold {
   position: absolute;
-  right: 14px;
-  bottom: 10px;
-  padding: 0 0 0 6px;
-  border: 0;
-  background: var(--nv-bg);
-  box-shadow: -14px 0 10px var(--nv-bg);
-  color: var(--nv-sub);
-  font: inherit;
-  font-size: 13.5px;
-  line-height: 20px;
-  cursor: pointer;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed var(--border-2);
+  pointer-events: none;
 }
-.post-card-root .nv-more:hover { text-decoration: underline; }
-.post-card-root .nv-more[hidden] { display: none; }
+.post-card-root .nv-fold[hidden] { display: none; }
 .post-card-root .nv .hashtags { font-size: 13px; }
 
 /* Media in the platform's shape. */
@@ -1663,14 +1363,16 @@
   background: rgba(0,0,0,0.7); color: #fff; font-size: 11px; font-weight: 600;
 }
 .post-card-root .nv-media-empty {
-  display: flex; align-items: center; justify-content: center;
-  aspect-ratio: 2 / 1;
+  display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center;
+  aspect-ratio: 1 / 1;
   padding: 16px;
-  background: var(--bg-4);
-  color: var(--text-dim);
+  background: var(--red-tint);
+  color: var(--red);
   font-size: 12px;
+  font-weight: 600;
   text-align: center;
 }
+.post-card-root .nv-media-empty-add { font-size: 12px; padding: 6px 12px; }
 
 /* The greyed action row: what the feed draws, with nothing to count yet. */
 .post-card-root .nv-engage { display: flex; align-items: center; color: var(--text-meta); font-size: 12px; font-weight: 600; user-select: none; }
@@ -1697,7 +1399,6 @@
 .post-card-root .nv-x .nv-name { font-weight: 700; }
 .post-card-root .nv-x .nv-sub { overflow: hidden; text-overflow: ellipsis; }
 .post-card-root .nv-x .nv-text,
-.post-card-root .nv-x .editor-field { padding: 2px 0 10px; }
 .post-card-root .nv-x .body-text { font-size: 14px; }
 
 /* Instagram: a square post, caption under the actions, username first. */
@@ -1707,13 +1408,11 @@
 .post-card-root .nv-instagram .nv-name { font-size: 13px; }
 .post-card-root .nv-dots { margin-left: auto; display: inline-flex; color: var(--text); }
 .post-card-root .nv-dots svg { width: 18px; height: 18px; }
-.post-card-root .nv-instagram .nv-text,
-.post-card-root .nv-instagram .editor-field { padding: 4px 12px 12px; }
-.post-card-root .nv-instagram .nv-more { right: 12px; bottom: 12px; }
+.post-card-root .nv-instagram .nv-text { padding: 4px 12px 12px; }
 .post-card-root .nv-instagram .body-text { font-size: 13px; line-height: 19px; }
 .post-card-root .nv-caption-name { font-weight: 600; font-size: 13px; }
 
-/* Editing tools under the frame. */
+/* Media and settings under the frame. */
 .post-card-root .pc-tools { display: flex; flex-direction: column; }
 .post-card-root .pc-tools .settings { margin-top: 0; }
 .post-card-root .media-strip.compact { gap: 6px; padding: 2px; margin-top: 0; }
@@ -1732,55 +1431,12 @@
 .post-card-root .media-strip.compact .media-strip-add svg { width: 14px; height: 14px; }
 .post-card-root .media-strip.compact .media-strip-add-label { font-size: 12px; }
 
-/* ── The rail ── */
-.post-card-root .pc-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
-  border-top: 1px solid var(--border);
-  background: var(--bg-2);
-}
+/* Suggested times, under the schedule picker. */
+.post-card-root .sched-row .pc-times { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
 .post-card-root .pc-eyebrow {
   font: 600 9.5px/1 var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-meta);
-}
-.post-card-root .pc-eyebrow.not-ready { color: var(--red); }
-.post-card-root .pc-rail-section { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.post-card-root .pc-checks > .pc-eyebrow { display: none; }
-.post-card-root .pc-check-list { display: flex; flex-wrap: wrap; gap: 6px; }
-
-/* Narrow: each check is a chip. */
-.post-card-root .pc-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  background: var(--green-tint);
-  color: var(--green);
-}
-.post-card-root .pc-check.state-warn { background: #FDF6EC; color: var(--amber); }
-.post-card-root .pc-check.state-bad { background: var(--red-tint); color: var(--red); }
-@media (prefers-color-scheme: dark) {
-  .post-card-root .pc-check.state-warn { background: rgba(217, 119, 6, 0.14); }
-}
-.post-card-root .pc-check svg { width: 12px; height: 12px; flex-shrink: 0; }
-.post-card-root .pc-check-title,
-.post-card-root .pc-check-sub,
-.post-card-root .pc-meter { display: none; }
-.post-card-root .pc-check-short { white-space: nowrap; }
-
-.post-card-root .pc-times > .pc-eyebrow { font-size: 0; letter-spacing: 0; }
-.post-card-root .pc-times > .pc-eyebrow::after {
-  content: "Suggested:";
-  font: 500 11.5px/1 var(--font-mono);
-  letter-spacing: 0;
-  text-transform: none;
   color: var(--text-meta);
 }
 .post-card-root .pc-time-list { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1803,90 +1459,27 @@
   .post-card-root .pc-time:not(.selected):not(:disabled):hover { border-color: var(--text-meta); }
 }
 .post-card-root .pc-time.selected { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
-.post-card-root .pc-time-dot { display: none; }
 .post-card-root .pc-time-tag { font: 500 10px/1 var(--font-mono); color: var(--accent); }
-.post-card-root .pc-rail-note { flex-basis: 100%; font-size: 11px; color: var(--amber); }
 
-/* The bar's left half on a draft: how to change it. */
-.post-card-root .action-hint { gap: 7px; font-size: 11.5px; color: var(--text-quiet); }
-.post-card-root .action-hint svg { width: 12px; height: 12px; flex-shrink: 0; }
-
-/* Narrow card: the buttons share the bar and the hint steps aside. */
+/* Narrow card: the line keeps its lead, the buttons share the bar, and
+   "Edit in Antwork" takes its own row above them. */
 @container pcard (max-width: 599px) {
-  .post-card-root .card.has-rail ~ .footer-actions .action-hint,
-  .post-card-root .footer-actions .action-hint { display: none; }
+  .post-card-root .pc-status-detail { display: none; }
+  .post-card-root .pc-status-short { display: inline; }
+  .post-card-root .footer-actions { flex-wrap: wrap; }
+  .post-card-root .footer-actions .pc-edit-link { flex-basis: 100%; justify-content: center; }
   .post-card-root .footer-actions .action-links { flex: 1; flex-wrap: nowrap; }
   .post-card-root .footer-actions .action-links .btn { flex: 1 1 0; justify-content: center; min-width: 0; padding: 9px 10px; }
-  .post-card-root .footer-actions .action-links .publish-link { flex: 0 0 auto; }
   .post-card-root .card.is-native .pc-preview { padding: 10px; }
   .post-card-root .nv-instagram { max-width: none; }
-  /* Shorter than the platform's square on a phone, so the caption and the
-     rail still fit above the bar; the crop is the same centre the feed keeps. */
+  /* Shorter than the platform's square on a phone, so the caption still
+     fits above the bar; the crop is the same centre the feed keeps. */
   .post-card-root .nv-media-instagram .nv-cell { aspect-ratio: auto; height: 190px; }
+  .post-card-root .nv-media-empty { aspect-ratio: auto; height: 190px; }
   .post-card-root .nv-media-linkedin .nv-cell { aspect-ratio: auto; height: 170px; }
   .post-card-root .nv-media-linkedin.nv-n1 .nv-cell { aspect-ratio: 1.91 / 1; height: auto; }
 }
 
-/* Wide card: the rail is a column beside the preview. */
-@container pcard (min-width: 600px) {
-  .post-card-root .card.has-rail .pc-main { flex-direction: row; }
-  .post-card-root .card.has-rail .pc-rail {
-    flex: 0 0 228px;
-    width: 228px;
-    gap: 20px;
-    padding: 16px 16px;
-    border-top: 0;
-    border-left: 1.5px solid var(--border-2);
-    background: var(--bg-2);
-  }
-  .post-card-root .pc-rail-section { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; }
-  .post-card-root .pc-checks > .pc-eyebrow { display: block; }
-  .post-card-root .pc-check-list { flex-direction: column; flex-wrap: nowrap; gap: 11px; }
-  .post-card-root .pc-check,
-  .post-card-root .pc-check.state-warn,
-  .post-card-root .pc-check.state-bad {
-    display: grid;
-    grid-template-columns: 15px minmax(0, 1fr);
-    align-items: start;
-    gap: 8px;
-    padding: 0;
-    background: none;
-  }
-  .post-card-root .pc-check svg { width: 15px; height: 15px; margin-top: 1px; }
-  .post-card-root .pc-check-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .post-card-root .pc-check-title { display: block; font-size: 12px; font-weight: 600; color: var(--text); }
-  .post-card-root .pc-check-sub { display: block; font-size: 11px; font-weight: 400; line-height: 1.35; color: var(--text-quiet); }
-  .post-card-root .pc-check-short { display: none; }
-  .post-card-root .pc-meter { display: block; height: 4px; margin-top: 3px; background: var(--border-2); border-radius: 2px; overflow: hidden; }
-  .post-card-root .pc-meter-fill { display: block; height: 100%; background: var(--green); border-radius: 2px; }
-  .post-card-root .state-warn .pc-meter-fill { background: var(--amber); }
-  .post-card-root .state-bad .pc-meter-fill { background: var(--red); }
-
-  .post-card-root .pc-times > .pc-eyebrow { font-size: 9.5px; letter-spacing: 0.1em; }
-  .post-card-root .pc-times > .pc-eyebrow::after { content: none; }
-  .post-card-root .pc-time-list { flex-direction: column; flex-wrap: nowrap; }
-  .post-card-root .pc-time { width: 100%; padding: 7px 10px; }
-  .post-card-root .pc-time-dot {
-    display: inline-block;
-    width: 13px; height: 13px;
-    flex-shrink: 0;
-    border: 1.5px solid var(--text-meta);
-    border-radius: 50%;
-  }
-  .post-card-root .pc-time.selected .pc-time-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 3px, transparent 3.5px); }
-  .post-card-root .pc-time-tag { margin-left: auto; }
-  .post-card-root .pc-rail-note { font-size: 11px; line-height: 1.35; }
-}
-
-/* The post scrolls inside the card when the host caps its height, and only
-   the post: the rail, the schedule row and the action bar keep their place,
-   so the checks and Schedule / Publish now never scroll out of reach. Where
-   nothing caps the card (posts-table, calendar), this changes nothing. */
-.post-card-root .card.has-rail .pc-preview { overflow-y: auto; min-height: 0; }
-.post-card-root .card.has-rail .pc-rail { flex-shrink: 0; }
-@container pcard (min-width: 600px) {
-  .post-card-root .card.has-rail .pc-rail { overflow-y: auto; }
-}
 @container pcard (max-width: 599px) {
   .post-card-root .meta-bar { margin-bottom: 0; }
   .post-card-root .footer-actions:has(.action-links) .foot-spacer { display: none; }

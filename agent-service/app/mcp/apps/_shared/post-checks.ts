@@ -3,7 +3,8 @@ import { textLimitFor } from "./platform-text-limits";
 import { isKnownNonVideo } from "./publish-blocker";
 
 /**
- * The post card's checks rail: what stands between this post and sending it.
+ * The checks behind the post card's status line (`post-status.ts`): what
+ * stands between this post and sending it.
  *
  * Built from the same rule tables as `publishBlocker`, and every `bad` here is
  * one `publishBlocker` also refuses (plus a broken connection, which the
@@ -16,11 +17,11 @@ export type CheckState = "ok" | "warn" | "bad";
 export interface PostCheck {
   key: "chars" | "media" | "settings" | "account";
   state: CheckState;
-  /** The rail's line, e.g. "227 / 3,000 characters". */
+  /** The check as a clause, e.g. "227 / 3,000 characters". */
   title: string;
-  /** Second line on the desktop rail; omitted on the mobile chip. */
+  /** Why, when it is not ok; the red status line shows the first one. */
   sub?: string;
-  /** The mobile chip's whole text, e.g. "227/3,000". */
+  /** A compact form, e.g. "227/3,000". */
   short: string;
   /** For the characters check: the bar under the title. */
   meter?: { used: number; limit: number };

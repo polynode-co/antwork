@@ -1,7 +1,7 @@
 // Social accounts seeded from the tool result that opened this iframe.
 //
-// The calendar and posts-table apps each called `list_social_accounts` on
-// mount to populate their platform pickers. Together with the workspace
+// The calendar (and the since-deleted posts-table) called `list_social_accounts`
+// on mount to populate their platform pickers. Together with the workspace
 // much of it repeating within five seconds — because every iframe is
 // its own document, so no in-page cache can span them.
 //
@@ -10,9 +10,6 @@
 // already loaded accounts for its own work, so this never costs a read that
 // wasn't already owed — which also means the seed is best-effort and callers
 // must keep their own fetch as the fallback.
-//
-// Deliberately NOT used by connections-panel: it polls for live connect /
-// disconnect status, where a seeded snapshot would show stale state.
 
 import { observeToolResult } from "./ui-bridge";
 
@@ -74,7 +71,7 @@ export function peekSeededAccounts(): SeededAccount[] | null {
  *
  * Waits for the RESULT, not a fixed beat. The host pushes it only after the
  * `ui/initialize` handshake, which takes longer than the 250ms this used to
- * allow — so the timeout won every time and each posts-table / calendar mount
+ * allow — so the timeout won every time and each calendar mount
  * fetched `list_social_accounts` anyway, again and again from one user's
  * `create_campaign` results (2026-10), the seed sitting unread
  * in every one. The long timeout is only the fallback for a host that never

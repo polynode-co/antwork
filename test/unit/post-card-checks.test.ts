@@ -1,5 +1,6 @@
 /**
- * The MCP post card's checks rail and its suggested times. The rail must
+ * The checks behind the MCP post card's status line, and its suggested
+ * times. The checks must
  * never call a post ready that `publishBlocker` refuses, and never invent a
  * fact the payload does not carry (a connection check without a status).
  */

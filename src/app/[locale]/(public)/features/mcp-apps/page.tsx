@@ -57,7 +57,7 @@ const CONTENT = {
   "en": {
     "hero": {
       "title": "Your AI renders the actual product",
-      "subtitle": "Ask for your calendar and a calendar appears in the chat — not a description of one. Five panels render inside the assistant, and you click them.",
+      "subtitle": "Ask for your calendar and a calendar appears in the chat — not a description of one. Three panels render inside the assistant, and you click them.",
       "cta": "Connect your AI"
     },
     "howItWorks": {
@@ -86,15 +86,11 @@ const CONTENT = {
         },
         {
           "title": "Post preview",
-          "description": "A single post as it will appear, where you can edit the copy or add media."
+          "description": "A single post as it will appear, where you add media and schedule or publish it."
         },
         {
           "title": "Media gallery",
           "description": "Your uploaded images and video, attachable to a draft from the panel."
-        },
-        {
-          "title": "Posts table",
-          "description": "Drafts, scheduled, published and failed, filterable by status and platform."
         }
       ]
     },
@@ -107,11 +103,11 @@ const CONTENT = {
         },
         {
           "question": "Do I still need the web app?",
-          "answer": "No for day-to-day work. The panels cover the calendar, posts, media and account connections."
+          "answer": "No for day-to-day work. The panels cover the calendar, posts and media; the chat covers the rest."
         },
         {
           "question": "Is it read-only?",
-          "answer": "No. Switching workspace, editing a post and attaching media all write through to your account."
+          "answer": "No. Attaching media, scheduling and publishing a post all write through to your account."
         }
       ]
     },
@@ -144,7 +140,7 @@ const CONTENT = {
   "es": {
     "hero": {
       "title": "Tu IA muestra el producto real",
-      "subtitle": "Pide tu calendario y aparece un calendario en el chat, no una descripción. Cinco paneles se renderizan dentro del asistente, y puedes usarlos.",
+      "subtitle": "Pide tu calendario y aparece un calendario en el chat, no una descripción. Tres paneles se renderizan dentro del asistente, y puedes usarlos.",
       "cta": "Conecta tu IA"
     },
     "howItWorks": {
@@ -173,15 +169,11 @@ const CONTENT = {
         },
         {
           "title": "Vista previa",
-          "description": "Un post tal como se verá, donde puedes editar el texto o añadir multimedia."
+          "description": "Un post tal como se verá, donde añades multimedia y lo programas o publicas."
         },
         {
           "title": "Galería",
           "description": "Tus imágenes y vídeos subidos, adjuntables a un borrador desde el panel."
-        },
-        {
-          "title": "Tabla de posts",
-          "description": "Borradores, programados, publicados y fallidos, filtrables por estado y plataforma."
         }
       ]
     },
@@ -194,11 +186,11 @@ const CONTENT = {
         },
         {
           "question": "¿Sigo necesitando la web?",
-          "answer": "No para el día a día. Los paneles cubren calendario, posts, multimedia y conexiones."
+          "answer": "No para el día a día. Los paneles cubren calendario, posts y multimedia; el chat cubre el resto."
         },
         {
           "question": "¿Es solo lectura?",
-          "answer": "No. Cambiar de espacio, editar un post y adjuntar multimedia se guardan en tu cuenta."
+          "answer": "No. Adjuntar multimedia, programar y publicar un post se guardan en tu cuenta."
         }
       ]
     },

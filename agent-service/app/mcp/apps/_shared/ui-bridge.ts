@@ -252,9 +252,7 @@ function startSizeReporter() {
  */
 export type AppSlug =
   | "calendar"
-  | "posts-table"
   | "media-gallery"
-  | "connections-panel"
   | "post-preview";
 
 export interface ConnectOptions {

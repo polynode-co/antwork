@@ -60,7 +60,7 @@ def get_workspace_social_accounts(
             "accountType": data.get("accountType", "personal"),
             "profileImageUrl": ensure_firebase_token(raw_avatar),
             "tokenHealthStatus": data.get("tokenHealthStatus", "healthy"),
-            # Lets the connections panel say "expires in 6d" instead of the
+            # Lets a client say "expires in 6d" instead of the
             # bare status word. Absent on platforms whose tokens don't expire.
             "expiresAt": _timestamp_to_iso(data.get("expiresAt")),
             "connectedAt": _timestamp_to_iso(data.get("connectedAt")),

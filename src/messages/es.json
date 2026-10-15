@@ -1658,7 +1658,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma)."
+              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma y un `editUrl` al compositor web)."
             }
           ],
           "tab": "Posts · lectura"
@@ -1805,24 +1805,14 @@
       "intro2": " (claude.ai, Claude Code ≥ 0.5). El iframe llama de vuelta al mismo servidor MCP por el host bridge — sin auth adicional.",
       "apps": [
         {
-          "tools": "`list_posts`, `create_campaign`",
-          "name": "posts-table",
-          "desc": "lista filtrable con modal de detalle inline que edita + publica sin salir del chat."
-        },
-        {
           "tools": "`get_post`, `create_post`, `update_post`",
           "name": "post-preview",
-          "desc": "tarjeta completa del post con tabs por plataforma, editor inline, acciones de schedule/publish, selector Add media (subida + reuso desde la biblioteca) y enlaces \"View on X\" por cuenta una vez publicado."
+          "desc": "el post tal como lo muestra la plataforma, una línea de estado que dice si está listo para publicar, Add media (subida + reuso desde la biblioteca), acciones de schedule/publish, un enlace \"Edit in Antwork\" al compositor web para cambiar el texto y un enlace \"View on X\" una vez publicado."
         },
         {
           "tools": "`get_calendar`",
           "name": "calendar",
           "desc": "semana en cuadrícula (en pantallas estrechas, una tira de días con la agenda del día elegido) y vista mensual de posts programados + publicados."
-        },
-        {
-          "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
-          "name": "connections-panel",
-          "desc": "salud por cuenta, reconectar, desconectar; cambiar de workspace desde su header propaga el cambio a los demás iframes."
         },
         {
           "tools": "`list_media`",
@@ -8750,11 +8740,9 @@
       "title": "Tu IA muestra el producto real.",
       "subhead": "Cuando le pides algo a Antwork, estos paneles interactivos aparecen dentro de tu chat.",
       "items": {
-        "listPosts": "Toda tu cola de contenido: borradores, programados, publicados y fallidos.",
-        "getPost": "Abre cualquier publicación para editar el texto o añadir media.",
+        "getPost": "Abre cualquier publicación para añadir media y luego programarla o publicarla.",
         "getCalendar": "Publicaciones programadas en todas tus cuentas conectadas.",
-        "engagement": "Impresiones, me gusta y alcance a lo largo del tiempo.",
-        "accounts": "Cuentas conectadas y su estado activo o caducado."
+        "engagement": "Impresiones, me gusta y alcance a lo largo del tiempo."
       }
     },
     "testimonials": {

@@ -11,7 +11,7 @@
  * stale, still carrying a component that had been deleted.
  *
  * So `dev:full` builds them. The staleness check below keeps that honest —
- * a warm start does five `stat` sweeps and skips, so the common case costs
+ * a warm start does one `stat` sweep per app and skips, so the common case costs
  * milliseconds and only a real source edit pays for a rebuild.
  */
 
@@ -56,7 +56,7 @@ function newestMtime(target, newest = 0) {
  * True when `dist/mcp-app.html` is older than any input that feeds it.
  *
  * `_shared/` counts: it holds post-card, ui-bridge and the design tokens, so a
- * token edit changes all five bundles while touching none of their own files.
+ * token edit changes every bundle while touching none of their own files.
  * That is exactly the edit whose staleness is hardest to notice.
  */
 function isStale(appsRoot, app) {

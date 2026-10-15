@@ -614,10 +614,9 @@ function goToday() {
 // ── Detail panel ─────────────────────────────────────────────────────
 
 // The calendar used to render its own bespoke "POST DETAIL" panel that
-// drifted from the posts-table modal in styling and capabilities (no
-// media, no per-platform tabs, no edit). To keep the post preview a
-// single shared surface, mount the same `post-card` component the
-// posts-table modal uses. Optimistic mount from the calendar row, then
+// drifted from the post preview in styling and capabilities. To keep the
+// post preview a single shared surface, mount the same `post-card`
+// component post-preview uses. Optimistic mount from the calendar row, then
 // `get_post` for the canonical payload, then `controller.update()`
 // re-renders without flicker.
 

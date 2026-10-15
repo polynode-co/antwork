@@ -49,7 +49,7 @@ class TestMediaNextStep:
         assert "Instagram needs an image or video" in step
 
     def test_claude_after_a_campaign_opens_the_card_first(self):
-        # create_campaign renders the posts table, which has no Add media.
+        # create_campaign renders no card, so there is no Add media above.
         step = rules.media_next_step("instagram", **CLAUDE, card_shown=False)
         assert "get_post(post_id)" in step and "Add media" in step
         assert "card above" not in step

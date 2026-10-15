@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
 # Stage 1 — MCP App iframes
 #
-# Each app under app/mcp/apps/<name>/ (calendar, posts-table, post-preview,
-# media-gallery, connections-panel) is a Vite project that builds to a single
+# Each app under app/mcp/apps/<name>/ (calendar, post-preview, media-gallery)
+# is a Vite project that builds to a single
 # dist/mcp-app.html, which server.py serves as a ui://antwork/...html resource.
 # Directories prefixed with _ (e.g. _shared) are shared modules imported via
 # ../../_shared/, not deployable apps.
@@ -11,7 +11,7 @@
 # `npm ci` + `vite build` pairs sequentially, on every agent build — including
 # Python-only changes, which are most of them. As a Docker stage it depends
 # only on the apps directory, so a Python change now restores it from cache.
-# The five builds also run concurrently rather than one after another.
+# The builds also run concurrently rather than one after another.
 # ---------------------------------------------------------------------------
 FROM node:24-alpine AS mcp-apps
 
@@ -21,7 +21,7 @@ COPY app/mcp/apps/ ./apps/
 
 RUN set -e; \
     ls -d ./apps/*/ | grep -v '/_[^/]*/$' \
-      | xargs -P 5 -I{} sh -c 'cd "$0" && npm ci --prefer-offline --no-audit --fund=false && npm run build' {}; \
+      | xargs -P 3 -I{} sh -c 'cd "$0" && npm ci --prefer-offline --no-audit --fund=false && npm run build' {}; \
     mkdir -p /out; \
     for dir in ./apps/*/; do \
       name="$(basename "$dir")"; \

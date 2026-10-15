@@ -52,8 +52,8 @@ export function McpAppsFeature(p: McpAppsFeatureProps) {
             <PanelsDemo
               label={isEs ? 'Dentro de tu IA' : 'Inside your AI'}
               panels={isEs
-                ? ['Calendario', 'Vista previa', 'Multimedia', 'Publicaciones', 'Cuentas']
-                : ['Calendar', 'Post preview', 'Media', 'Posts table', 'Accounts']}
+                ? ['Calendario', 'Vista previa', 'Multimedia']
+                : ['Calendar', 'Post preview', 'Media']}
             />
           }
         />

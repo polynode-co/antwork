@@ -1,7 +1,7 @@
 """Error reports from the MCP-App iframes.
 
-The five iframes (post-card, calendar, media-gallery, posts-table,
-connections-panel) had sixty-six ``catch`` blocks between them and no error
+The iframes (post-card, calendar, media-gallery, and the since-deleted
+posts-table and connections-panel) had sixty-six ``catch`` blocks and no error
 reporting of any kind — no PostHog, no ``window.onerror``, no boundary. For MCP
 users that is the entire product surface, and it was completely dark.
 
@@ -34,7 +34,7 @@ from app.analytics import errors
 
 logger = logging.getLogger(__name__)
 
-#: Iframes we accept reports from — the five MCP apps, and nothing else. An
+#: Iframes we accept reports from — the three MCP apps, and nothing else. An
 #: unknown value folds to `unknown` rather than being trusted into a
 #: fingerprint, so a malformed or hostile `app` cannot mint unbounded issues.
 #:
@@ -50,9 +50,7 @@ logger = logging.getLogger(__name__)
 _KNOWN_APPS = frozenset(
     {
         "calendar",
-        "posts-table",
         "media-gallery",
-        "connections-panel",
         "post-preview",
     }
 )

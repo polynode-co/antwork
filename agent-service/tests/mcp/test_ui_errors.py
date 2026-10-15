@@ -191,9 +191,9 @@ class TestTheClientAndServerAgreeOnAppNames:
     def test_every_app_declares_a_slug(self):
         connect_slugs = self._connect_slugs()
 
-        # All five apps, not four — `post-preview` was missing from the server
+        # Every app, not one fewer — `post-preview` was missing from the server
         # set entirely on the first pass.
-        assert len(connect_slugs) == 5
+        assert set(connect_slugs) == {"calendar", "media-gallery", "post-preview"}
 
     def test_the_slug_matches_the_directory_name(self):
         for directory, slug in self._connect_slugs().items():

@@ -12,11 +12,9 @@ type Shot = {
 }
 
 const SHOTS: Shot[] = [
-  { src: '/product/01-list-posts.png', width: 1064, height: 1286, captionKey: 'listPosts' },
   { src: '/product/03-get-calendar.png', width: 1058, height: 932, captionKey: 'getCalendar' },
   { src: '/product/04-engagement-history.png', width: 1054, height: 908, captionKey: 'engagement' },
   { src: '/product/02-get-post.png', width: 1062, height: 676, captionKey: 'getPost' },
-  { src: '/product/05-list-social-accounts.png', width: 1086, height: 898, captionKey: 'accounts' },
 ]
 
 /**

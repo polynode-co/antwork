@@ -25,7 +25,7 @@ function scaffold() {
   mkdirSync(join(appsRoot, '_shared'), { recursive: true })
   writeFileSync(join(appsRoot, '_shared', 'design-tokens.css'), ':root{}')
 
-  for (const app of ['calendar', 'posts-table']) {
+  for (const app of ['calendar', 'media-gallery']) {
     mkdirSync(join(appsRoot, app, 'src'), { recursive: true })
     mkdirSync(join(appsRoot, app, 'dist'), { recursive: true })
     mkdirSync(join(appsRoot, app, 'node_modules', 'vite'), { recursive: true })
@@ -46,7 +46,7 @@ function stamp(path: string, offsetMs: number) {
 /** Everything built an hour ago; every source two hours ago. */
 function settle(appsRoot: string) {
   stamp(join(appsRoot, '_shared', 'design-tokens.css'), -2 * HOUR)
-  for (const app of ['calendar', 'posts-table']) {
+  for (const app of ['calendar', 'media-gallery']) {
     stamp(join(appsRoot, app, 'src', 'mcp-app.ts'), -2 * HOUR)
     stamp(join(appsRoot, app, 'package.json'), -2 * HOUR)
     stamp(join(appsRoot, app, 'src'), -2 * HOUR)
@@ -70,7 +70,7 @@ describe('mcp-app staleness', () => {
   it('finds every app with a package.json, and skips _shared', () => {
     // Discovered rather than listed, so a new iframe is served correctly in dev
     // without also needing an edit to the build script.
-    expect(appDirs(root).apps).toEqual(['calendar', 'posts-table'])
+    expect(appDirs(root).apps).toEqual(['calendar', 'media-gallery'])
   })
 
   it('is not stale when the bundle is newer than its sources', () => {
@@ -85,21 +85,21 @@ describe('mcp-app staleness', () => {
   it('is stale after its own source changes', () => {
     stamp(join(appsRoot, 'calendar', 'src', 'mcp-app.ts'), 0)
     expect(isStale(appsRoot, 'calendar')).toBe(true)
-    expect(isStale(appsRoot, 'posts-table')).toBe(false)
+    expect(isStale(appsRoot, 'media-gallery')).toBe(false)
   })
 
   it('is stale for EVERY app after a _shared change', () => {
     // The case that motivated the check. `_shared` holds post-card, ui-bridge
-    // and the design tokens, so a token edit changes all five bundles while
+    // and the design tokens, so a token edit changes every bundle while
     // touching none of their own files — the staleness hardest to notice.
     stamp(join(appsRoot, '_shared', 'design-tokens.css'), 0)
     expect(isStale(appsRoot, 'calendar')).toBe(true)
-    expect(isStale(appsRoot, 'posts-table')).toBe(true)
+    expect(isStale(appsRoot, 'media-gallery')).toBe(true)
   })
 
   it('ignores node_modules churn', () => {
     // `npm ci` rewrites the whole tree. Counting it would make every install
-    // force a rebuild of all five for no reason.
+    // force a rebuild of every app for no reason.
     stamp(join(appsRoot, 'calendar', 'node_modules', 'vite', 'index.js'), 0)
     expect(isStale(appsRoot, 'calendar')).toBe(false)
   })

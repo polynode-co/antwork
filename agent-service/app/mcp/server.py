@@ -301,13 +301,24 @@ def _publish_blockers(post: dict) -> dict | None:
         # The card's own settings panel is the first place to fix it, but a host
         # that shows no card (or a user who missed it) needs somewhere to go: the
         # post itself in the composer, not "open it in Antwork" and a hunt.
-        wid, post_id = post.get("workspaceId"), post.get("id")
-        if wid and post_id:
-            from app.config import NEXTJS_PUBLIC_URL
-
-            base = NEXTJS_PUBLIC_URL.rstrip("/")
-            settings_problem["postUrl"] = f"{base}/workspace/{wid}/compose?postId={post_id}"
+        edit_url = _post_edit_url(post.get("workspaceId"), post.get("id"))
+        if edit_url:
+            settings_problem["postUrl"] = edit_url
     return settings_problem
+
+
+def _post_edit_url(wid: str | None, post_id: str | None) -> str | None:
+    """The post open in the web composer, or None without both ids.
+
+    The post card's "Edit in Antwork" link and the `editUrl` field on post
+    results. Text is edited there or in chat; the card itself only displays it.
+    """
+    if not wid or not post_id:
+        return None
+    from app.config import NEXTJS_PUBLIC_URL
+
+    base = NEXTJS_PUBLIC_URL.rstrip("/")
+    return f"{base}/workspace/{wid}/compose?postId={post_id}"
 
 
 NO_WORKSPACE_MSG = (
@@ -445,9 +456,8 @@ async def _stamp_connections(
         # re-fetches on its own if absent.
         logger.warning("[MCP _stamp_connections] header payload failed: %s", e)
 
-    # Same principle as the header list: the calendar / posts-table iframes
-    # each call list_social_accounts on mount to populate their platform
-    # pickers. Peek only — if this request never loaded accounts, nothing is
+    # Same principle as the header list: the calendar iframe used to call
+    # list_social_accounts on mount to populate its account rows. Peek only — if this request never loaded accounts, nothing is
     # shipped and the iframe falls back to fetching, so no tool pays a read it
     # didn't already owe. Kept lean (no tokens, no avatars) because this rides
     # on results the model reads too.
@@ -933,7 +943,7 @@ mcp = MCPServer(
         "same turn; once is enough.\n\n"
         "Connection freshness (IMPORTANT — read this once and apply it):\n"
         "- Account connections are mutable. The user can connect or disconnect "
-        "accounts in the connections panel between turns. Your prior view of "
+        "accounts in Antwork between turns. Your prior view of "
         "list_social_accounts can go stale silently.\n"
         "- Every workspace-scoped tool result includes `connectionsModifiedAt` "
         "(unix seconds, bumped whenever an account is connected or "
@@ -950,9 +960,8 @@ mcp = MCPServer(
         "show the user a UI.\n"
         "- When the user wants to MANAGE connections — connect a new account, "
         "reconnect / re-auth a stale one, or see the connect options — call "
-        "`get_connection_urls`. THAT is what renders the connections panel "
-        "(connect grid + per-account reauth / disconnect). Don't reach for "
-        "list_social_accounts to surface the panel; it no longer renders one.\n"
+        "`get_connection_urls`. It returns one connect link per platform for the "
+        "user to open.\n"
         "- When a result carries `workspaceSetup.hasSocialAccounts: false`, the "
         "workspace has nowhere to post. Before drafting, tell the user once and "
         "offer `get_connection_urls` so they can connect an account; do not "
@@ -1019,8 +1028,10 @@ mcp = MCPServer(
         "`pinterestBoard` block — relay its `message`.\n\n"
         "Rendering drafts:\n"
         "- `create_post` saves the draft to the user's Antwork workspace and "
-        "returns an interactive post card where the user can edit the copy, "
-        "attach media, and schedule or publish. A draft exists in the "
+        "returns an interactive post card where the user can attach media and "
+        "schedule or publish. The card shows the copy read-only: changes to it "
+        "happen in chat (`update_post`) or in the web composer the card links "
+        "to (`editUrl`). A draft exists in the "
         "workspace only once `create_post` has saved it.\n"
         "- When the user asks for a post to be drafted, previewed, or shown "
         "(including open-ended asks like 'show me what you'd write'), "
@@ -1048,10 +1059,8 @@ mcp = MCPServer(
         "variants below are different ACCOUNTS and are counted separately.)\n"
         "- For cross-account variants (one idea, multiple platforms or "
         "accounts): ONE create_campaign call, one variant per account. It "
-        "renders the posts table — the set, not a card each — which is the "
-        "right picture for a campaign and is also why it does not multiply "
-        "cards the way N create_post calls would. The user opens any row to "
-        "get the editable card. Inline mockups force the user to copy-paste "
+        "renders no card: its result lists the drafts, and `get_post(post_id)` "
+        "shows any one of them as a card. Inline mockups force the user to copy-paste "
         "back into Antwork manually — don't make them do that.\n"
         "- NEVER `update_post` a draft you created in the same turn. "
         "`update_post` paints a SECOND full card for a post the user is "
@@ -1251,8 +1260,6 @@ def requires(scope: str):
 _CALENDAR_HTML = Path(__file__).parent / "apps" / "calendar" / "dist" / "mcp-app.html"
 _POST_PREVIEW_HTML = Path(__file__).parent / "apps" / "post-preview" / "dist" / "mcp-app.html"
 _MEDIA_GALLERY_HTML = Path(__file__).parent / "apps" / "media-gallery" / "dist" / "mcp-app.html"
-_POSTS_TABLE_HTML = Path(__file__).parent / "apps" / "posts-table" / "dist" / "mcp-app.html"
-_CONNECTIONS_PANEL_HTML = Path(__file__).parent / "apps" / "connections-panel" / "dist" / "mcp-app.html"
 
 
 def _serve_app_html(path: Path) -> str:
@@ -1337,26 +1344,6 @@ async def media_gallery_app_ui() -> str:
     return _serve_app_html(_MEDIA_GALLERY_HTML)
 
 
-@mcp.resource(
-    "ui://antwork/posts-table.html",
-    mime_type="text/html;profile=mcp-app",
-    meta=_widget_meta("posts-table"),
-)
-async def posts_table_app_ui() -> str:
-    """Compact post-list table for list_posts and create_campaign."""
-    return _serve_app_html(_POSTS_TABLE_HTML)
-
-
-@mcp.resource(
-    "ui://antwork/connections-panel.html",
-    mime_type="text/html;profile=mcp-app",
-    meta=_widget_meta("connections-panel"),
-)
-async def connections_panel_app_ui() -> str:
-    """Per-platform social connection panel with Connect buttons."""
-    return _serve_app_html(_CONNECTIONS_PANEL_HTML)
-
-
 # Tools that return post-shaped payloads light up the same preview app via
 # `_meta.ui.resourceUri`. Centralized so all post tools stay in sync.
 _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
@@ -1364,8 +1351,9 @@ _POST_UI_META = {"ui": {"resourceUri": "ui://antwork/post-preview.html"}}
 # list_media renders the gallery.
 _MEDIA_UI_META = {"ui": {"resourceUri": "ui://antwork/media-gallery.html"}}
 
-# list_posts and create_campaign share one compact table.
-_POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
+# list_posts, create_campaign and the connection tools render nothing: a list
+# of posts or links reads better as the model's own text than as a table or a
+# panel, and each iframe is a bundle the host loads on every call.
 
 # Tools only an iframe calls. `ui.visibility: ["app"]` is the MCP Apps rule
 # (the host MUST leave the tool out of the model's list and still accept the
@@ -1373,9 +1361,6 @@ _POSTS_TABLE_UI_META = {"ui": {"resourceUri": "ui://antwork/posts-table.html"}}
 # same thing. A host that knows neither still lists the tool, which is where
 # every one of them was before — so the worst case is no change.
 _APP_ONLY_META = {"ui": {"visibility": ["app"]}, "openai/visibility": "private"}
-
-# get_connection_urls / list_social_accounts share one connections panel.
-_CONNECTIONS_UI_META = {"ui": {"resourceUri": "ui://antwork/connections-panel.html"}}
 
 
 def _inline_previews_for_host() -> bool:
@@ -1723,7 +1708,7 @@ async def create_workspace(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool(annotations=_annot("List posts", read_only=True), meta=_POSTS_TABLE_UI_META)
+@mcp.tool(annotations=_annot("List posts", read_only=True))
 @requires("read")
 async def list_posts(
     status: str | None = None,
@@ -1738,8 +1723,7 @@ async def list_posts(
     """List the workspace's posts, optionally filtered.
 
     Sorted scheduled (soonest first) → draft → published → failed, the rest
-    newest-first. The posts-table iframe pages 8 rows at a time, so the
-    default of 50 lets the user flip pages without another call.
+    newest-first. Text only: `get_post(post_id)` shows one of them as a card.
 
     `status="scheduled"` with `date_from` / `date_to` lists what is coming
     up in a window, soonest first. `get_calendar` shows the same posts on a
@@ -1805,12 +1789,10 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     newest result you have. Call this when you need a field it omits (handles,
     token health, avatars), or when nothing recent carries the list.
 
-    Text-only and fast — this does NOT render the connections panel iframe.
-    Use it to answer account questions and to confirm target platforms are
-    connected before drafting / scheduling / publishing. When the user wants
-    to actually connect, disconnect, or re-authenticate an account, call
-    `get_connection_urls` instead — that one renders the interactive
-    connections panel (connect grid + per-account reauth / disconnect).
+    Text-only and fast. Use it to answer account questions and to confirm
+    target platforms are connected before drafting / scheduling / publishing.
+    When the user wants to connect or re-authenticate an account, call
+    `get_connection_urls` instead — it returns the connect links.
 
     Returns one entry per active connection with platform, account name,
     handle, account ID, token health, and a per-account `reauthUrl` the user
@@ -1818,7 +1800,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     expected platform is missing.
 
     Account state is mutable across turns — the user may connect or
-    disconnect accounts in the connections panel without telling you. Other
+    disconnect accounts in Antwork without telling you. Other
     tools return a `connectionsModifiedAt` stamp; when it's newer than the
     one you got from your most recent list_social_accounts, the cached
     account list is stale and you should re-call this tool before answering.
@@ -1837,7 +1819,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     )
     cache_social_accounts(wid, accounts)
 
-    # Attach a per-account reauth URL so the connections panel can offer a
+    # Attach a per-account reauth URL so the user (or a client) can follow a
     # one-click "Re-auth" affordance when a token goes stale.
     user_id = get_user_id()
     try:
@@ -1869,10 +1851,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     return await _with_first_draft_hint(payload, wid, has_active_account=bool(accounts))
 
 
-@mcp.tool(
-    annotations=_annot("Disconnect social account", destructive=True),
-    meta=_CONNECTIONS_UI_META,
-)
+@mcp.tool(annotations=_annot("Disconnect social account", destructive=True))
 @requires("write")
 async def disconnect_social_account(account_id: str, workspace_id: str | None = None) -> dict[str, Any]:
     """Disconnect a connected social media account (SOFT DELETE).
@@ -1965,18 +1944,15 @@ CONNECT_WAIT_NEXT_STEP = (
 )
 
 
-@mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True), meta=_CONNECTIONS_UI_META)
+@mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
 @requires("read")
 async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]:
-    """Open the connections panel to connect, disconnect, or re-auth accounts.
+    """Get the links to connect or re-auth social accounts.
 
-    This renders the interactive connections-panel iframe (connect grid +
-    per-account reauth / disconnect controls) and returns OAuth connect URLs
-    per platform. Call this whenever the user wants to MANAGE connections —
-    connect a new account, reconnect a stale one, or see the connect options.
-    For just reading what's already connected, use the lighter
-    `list_social_accounts` (no iframe). On hosts without UI, present the
-    returned URLs as clickable links.
+    Returns an OAuth connect URL per platform, for the user to open. This is
+    the tool for MANAGING connections — connecting a new account,
+    reconnecting a stale one, or seeing the connect options. For reading
+    what's already connected, `list_social_accounts` is the lighter call.
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -3106,7 +3082,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         ({linkedin: {likes, comments, shares, impressions, ...}, x: {...}})
       - `metricsUpdatedAt`: when these numbers were last refreshed
       - `hostSupportsUi`: True when the host renders MCP-App iframes —
-        i.e. the response also renders an editable post-card.
+        i.e. the response also renders a post card.
       - `hostSupportsUiActions`: True when that card's buttons can call
         back into the server. ROUTE ON THIS ONE, not the flag above.
         Rendering a card and being able to press its Add media button are
@@ -3114,6 +3090,8 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         does nothing at all, so "click Add media" is a dead end there.
         See the media-attach routing in the server instructions for the
         per-host paths.
+      - `editUrl`: the post in the Antwork web composer. The user may have
+        edited the text there since an earlier result; this read is current.
 
     For per-day historical engagement on this specific post (e.g.
     "what did this post earn each day for the last 14 days"),
@@ -3136,6 +3114,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     # different capabilities, and a host can have only the first.
     post["hostSupportsUi"] = host_supports_ui()
     post["hostSupportsUiActions"] = host_supports_ui_actions()
+    post["editUrl"] = _post_edit_url(user_wid, post.get("id") or post_id)
     options_block = platform_settings.describe(post)
     if options_block:
         post["platformOptions"] = options_block
@@ -3400,6 +3379,7 @@ async def _draft_one_post(
             "hashtags": hashtags or [],
             "status": "draft",
             "scheduled": False,
+            "editUrl": _post_edit_url(wid, post_id),
             **_char_limit_info(platform, text),
         }
         if campaign_id:
@@ -3446,8 +3426,8 @@ async def _draft_one_post(
             # The user-facing step that unblocks it, for this host. Nested in
             # the notice so create_campaign's rows carry it unchanged, and so
             # it never collides with the top-level `nextStep` a dated draft
-            # gets. `card_shown` because create_campaign renders the posts
-            # table, not a post card with an Add media button.
+            # gets. `card_shown` because create_campaign renders no post card
+            # with an Add media button.
             media_notice["nextStep"] = platform_rules.media_next_step(
                 platform,
                 ui=host_supports_ui(),
@@ -3512,7 +3492,8 @@ async def create_post(
     """Create ONE draft for ONE social account. Drafts only: schedule_post or publish_post sends it.
 
     - Saves the draft to the user's workspace and renders it as a post card,
-      where the user can edit it, add media, and schedule or publish.
+      where the user can add media and schedule or publish. The card shows the
+      text read-only; it changes here in chat or in the web composer (`editUrl`).
     - `account_id` is a social_account id from `workspaceAccounts` or
       list_social_accounts, never a platform name. With several accounts on a
       platform and no clear choice, ask the user first.
@@ -3690,7 +3671,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
         "postId", "id", "workspaceId", "text", "accountId", "platform",
         "accountName", "accountHandle", "hashtags", "status", "campaignId",
         "goal", "scheduledFor", "userTags", "characterCount", "characterLimit",
-        "charactersRemaining",
+        "charactersRemaining", "editUrl",
     )
     return {k: draft[k] for k in keep if k in draft}
 
@@ -4018,6 +3999,7 @@ async def update_post_tool(
             "updatedFields": updated_fields,
             **fresh,
             **_char_limit_info(fresh.get("platform", ""), fresh.get("text", "")),
+            "editUrl": _post_edit_url(wid, post_id),
             # Every update_post call the model makes paints a new post-preview
             # iframe (the UI is attached at registration, not per response), so
             # three edits in a row used to stack three full cards of the same
@@ -4703,7 +4685,7 @@ async def _wait_for_campaign_completion(
         await asyncio.sleep(poll_interval)
 
 
-@mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)"), meta=_POSTS_TABLE_UI_META)
+@mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)"))
 @requires("write")
 async def create_campaign(
     variants: list[dict],
@@ -4725,9 +4707,8 @@ async def create_campaign(
     `get_post_context(account_ids=[...])` once for every target account and
     match each account's own recent posts.
 
-    The response renders the posts table, not a post card — the set is the
-    thing the user is looking at. To open or edit one of them, the user clicks
-    its row; you can also call `get_post` for a single editable card.
+    The response renders no card; it lists the drafts in `posts`.
+    `get_post(post_id)` shows one of them as a post card.
 
     Media, character limits and account health work exactly as in create_post,
     per variant. A variant that fails validation is reported in `posts` with
@@ -4832,8 +4813,8 @@ async def create_campaign(
             "posts": results,
         }
 
-    # `posts` is what the posts-table iframe renders, so it carries the row
-    # shape that app already reads.
+    # `posts`: one row per draft, the fields the model needs to talk about the
+    # set (and `list_posts(campaign_id=…)` returns the same posts later).
     payload: dict[str, Any] = {
         "success": True,
         "campaignId": effective_campaign,

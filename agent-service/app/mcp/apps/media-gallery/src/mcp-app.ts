@@ -401,7 +401,7 @@ function extractItems(raw: unknown): { items: MediaItem[]; workspaceId?: string 
   // large payloads — list_media inlines base64 previews per image, so the
   // initial onToolResult notification can arrive with the content text only.
   // Collect every candidate object and pick the first one that has a media
-  // array, mirroring the posts-table defensive-extraction pattern.
+  // array.
   const params = (raw ?? {}) as ToolResultParams;
   const candidates: unknown[] = [];
   if (params.structuredContent) candidates.push(params.structuredContent);
@@ -470,8 +470,7 @@ function applyResult(raw: unknown) {
     currentWorkspaceId = found.workspaceId;
   }
   if (found.items.length === 0) {
-    // Initial payload was empty or stripped by the host. Re-fetch directly
-    // — list_social_accounts in the connections-panel uses the same retry.
+    // Initial payload was empty or stripped by the host. Re-fetch directly.
     void fetchFallback(found.workspaceId);
     return;
   }

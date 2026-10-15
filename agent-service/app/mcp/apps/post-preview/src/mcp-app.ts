@@ -1,6 +1,6 @@
-// Antwork post-preview MCP App. Renders a post (per-platform card view +
-// inline edit) using the shared post-card module so the same UI shows up
-// in posts-table's detail modal.
+// Antwork post-preview MCP App. Renders a post (the platform's own view, a
+// status line, Add media / Schedule / Publish now) using the shared post-card
+// module, so the same UI shows up in the calendar's detail page.
 //
 // Three shapes of result arrive here, because the host paints a fresh iframe
 // for every create_post / update_post / get_post call:
