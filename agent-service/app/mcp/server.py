@@ -491,6 +491,20 @@ async def _stamp_connections(
             }
             for a in cached_accounts
         ]
+        # Nothing to post to. A signup that connects the AI first and never
+        # opens the app sees no step for this anywhere: on a phone the consent
+        # page cannot open the first-account tab (it broke the connector's
+        # sign-in), so the chat is the only place left to say it. Stated as a
+        # fact, not an instruction; the server instructions say what to do.
+        if not any(a.get("isActive", True) for a in cached_accounts):
+            payload["workspaceSetup"] = {
+                "hasSocialAccounts": False,
+                "note": (
+                    "No social account is connected to this workspace, so nothing "
+                    "can be published yet. get_connection_urls returns the links "
+                    "to connect one."
+                ),
+            }
 
     # The post card's author block: the one account this post is bound to,
     # avatar included. The card used to call `list_social_accounts` on every
@@ -938,7 +952,11 @@ mcp = MCPServer(
         "reconnect / re-auth a stale one, or see the connect options — call "
         "`get_connection_urls`. THAT is what renders the connections panel "
         "(connect grid + per-account reauth / disconnect). Don't reach for "
-        "list_social_accounts to surface the panel; it no longer renders one.\n\n"
+        "list_social_accounts to surface the panel; it no longer renders one.\n"
+        "- When a result carries `workspaceSetup.hasSocialAccounts: false`, the "
+        "workspace has nowhere to post. Before drafting, tell the user once and "
+        "offer `get_connection_urls` so they can connect an account; do not "
+        "repeat it on every turn.\n\n"
         "Post workflow (IMPORTANT):\n"
         "- create_post creates ONE draft for ONE specific social account.\n"
         "- ONE IDEA ON SEVERAL ACCOUNTS: use create_campaign. It takes a list "
@@ -1091,14 +1109,16 @@ mcp = MCPServer(
         "phrasing screams 'local file'. The response carries TWO flags, "
         "`hostSupportsUi` (a panel rendered) and `hostSupportsUiActions` "
         "(its buttons can call back). Read the SECOND one to route:\n"
-        "    * `hostSupportsUiActions: true` (the Claude apps — web and "
-        "desktop) — the post-card "
+        "    * `hostSupportsUiActions: true` (the Claude apps and ChatGPT) "
+        "— the post-card "
         "iframe just rendered with a working **Add media** button. Tell "
         "the user one short sentence: 'Click Add media on the card above "
         "and drop your file.' The picker uploads + calls `update_post` to "
         "attach in one step; `update_post` is host-visible so the attach "
         "appears in your next turn and you're done. STOP HERE — do NOT "
-        "fall back to signed-URL.\n"
+        "fall back to signed-URL. On ChatGPT, a file the user already "
+        "attached to the conversation can go straight to "
+        "`attach_chatgpt_file(file=..., attach_to_post_id=<id>)` instead.\n"
         "    * `hostSupportsUiActions: false` AND `hostSupportsUi: false` "
         "(Claude Code / Cursor / other shell-having CLI clients) — no "
         "iframe, but you have a shell. Use the signed-URL flow: (1) "
@@ -1110,7 +1130,7 @@ mcp = MCPServer(
         "`base64`/`cat`/Read — that bloats the transcript and is "
         "extremely slow.\n"
         "    * `hostSupportsUiActions: false` BUT `hostSupportsUi: true` "
-        "(ChatGPT) — the card rendered but its buttons cannot reach the "
+        "— the card rendered but its buttons cannot reach the "
         "server, and you have no shell. `request_upload_url` is a dead "
         "end here: ChatGPT's runtime cannot reach `storage.googleapis."
         "com`, so the PUT can never complete. For a file the user "
@@ -1721,6 +1741,10 @@ async def list_posts(
     newest-first. The posts-table iframe pages 8 rows at a time, so the
     default of 50 lets the user flip pages without another call.
 
+    `status="scheduled"` with `date_from` / `date_to` lists what is coming
+    up in a window, soonest first. `get_calendar` shows the same posts on a
+    week / month grid instead.
+
     Args:
         status: "draft", "scheduled", "published", or "failed".
         query: Keyword matched against post text, case-insensitive.
@@ -2173,6 +2197,78 @@ _CONTEXT_POST_COUNT_MULTI = 8
 _CONTEXT_POST_CHARS = 600
 
 
+def _published_last_24h(account_id: str) -> int | None:
+    """Posts this account published in the last 24 hours, or None if unread.
+
+    One aggregation query (billed as one read per 1,000 docs counted). Same
+    filters and index as `countRecentPublishes` in `src/lib/posts/daily-cap.ts`.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    from app.firestore.client import get_db
+
+    try:
+        since = datetime.now(timezone.utc) - timedelta(hours=24)
+        result = (
+            get_db().collection("posts")
+            .where(filter=FieldFilter("accountId", "==", account_id))
+            .where(filter=FieldFilter("status", "==", "published"))
+            .where(filter=FieldFilter("publishedAt", ">=", since))
+            .count()
+            .get()
+        )
+        return int(result[0][0].value)
+    except Exception:  # noqa: BLE001 — optional context, never worth a failed call
+        # An exception, not a warning: the likely cause is a missing index, and
+        # a silently failing context query would leave the voice samples empty
+        # (see test_post_context_voice.py).
+        logger.exception("daily cap count failed")
+        return None
+
+
+def _cap_tier(user_id: str | None) -> str:
+    """`paid` or `free`, the same rule as `capTierFromUser` in daily-cap.ts.
+
+    Paid means an account subscription exists or the allowance is unlimited
+    (an explicit null, a comp). An unreadable or missing document reads as free.
+    """
+    if not user_id:
+        return "free"
+    from app.firestore.client import get_db
+
+    try:
+        user = get_db().collection("users").document(user_id).get().to_dict() or {}
+    except Exception:  # noqa: BLE001 — optional context; free is the safe reading
+        # error-reporting: log-only — the context falls back to the free cap,
+        # which is the lower number and so never overstates what is allowed.
+        logger.warning("daily cap tier read failed", exc_info=True)
+        return "free"
+    if isinstance(user.get("accountSubscriptionId"), str) and user["accountSubscriptionId"]:
+        return "paid"
+    if "accountAllowance" in user and user["accountAllowance"] is None:
+        return "paid"
+    return "free"
+
+
+async def _daily_cap_context(account: dict, tier: str) -> dict[str, Any]:
+    """`dailyPostCap` for the account's platform on the owner's tier.
+
+    Without it the model learns the limit only when a post past it is refused,
+    after it has already drafted the rest of a campaign.
+    """
+    limit = platform_rules.DAILY_POST_CAPS.get(tier, {}).get(account.get("platform", ""))
+    if not limit:
+        return {}
+    used = await asyncio.to_thread(_published_last_24h, account["id"])
+    cap: dict[str, Any] = {"limit": limit, "windowHours": 24, "tier": tier}
+    if used is not None:
+        cap["publishedLast24h"] = used
+        cap["remaining"] = max(limit - used, 0)
+    return {"dailyPostCap": cap}
+
+
 def _active_platform_accounts(wid: str, platform: str) -> list[dict]:
     """All active accounts for a platform in a workspace, newest-connected first."""
     from google.cloud.firestore_v1.base_query import FieldFilter
@@ -2462,6 +2558,8 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     board_context = await asyncio.gather(
         *[_pinterest_board_context(wid, account) for account in accounts]
     )
+    tier = await asyncio.to_thread(_cap_tier, get_user_id())
+    cap_context = await asyncio.gather(*[_daily_cap_context(account, tier) for account in accounts])
 
     payload: dict[str, Any] = {
         "workspace": {
@@ -2479,9 +2577,10 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
                 "accountHandle": account.get("accountHandle", ""),
                 "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
                 **boards,
+                **cap,
                 "recentPosts": posts_by_account.get(account["id"], []),
             }
-            for account, boards in zip(accounts, board_context)
+            for account, boards, cap in zip(accounts, board_context, cap_context)
         ],
         "voiceReminder": (
             "Each account's recentPosts are ITS voice. Write a separate variant "
@@ -2516,6 +2615,10 @@ async def get_post_context(
         match how the account writes, weighting the ones that performed.
         They also tell you which themes not to repeat. Empty means no
         history to imitate: ask the user for samples instead of inventing.
+      - `account.dailyPostCap`: the account's limit of posts per rolling
+        24h on the owner's plan (`limit`, `tier`), with `publishedLast24h`
+        and `remaining`. Scheduled posts count toward it, and a post past it
+        is refused with `daily_cap_reached`.
       - `hostSupportsUi`: True when the host renders MCP-App iframes
         (claude.ai etc). Use for media-attach routing later in the flow:
         on UI hosts, `get_post`/`create_post` render an Add media button
@@ -2609,6 +2712,10 @@ async def get_post_context(
             # hard-block on this; surfacing it here lets the LLM catch it earlier.
             "tokenHealthStatus": account.get("tokenHealthStatus") or "healthy",
             **(await _pinterest_board_context(wid, account)),
+            **(await _daily_cap_context(
+                {**account, "platform": platform},
+                await asyncio.to_thread(_cap_tier, get_user_id()),
+            )),
         },
         "recentPosts": recent_posts,
         # Instagram, TikTok, YouTube and Pinterest only publish with media.
@@ -2624,8 +2731,8 @@ async def get_post_context(
         # True when the host renders MCP-App iframes (claude.ai etc). Lets the
         # model pick the right media-attach path without trial-and-error.
         # `hostSupportsUi` says a panel renders; `hostSupportsUiActions` says
-        # its buttons can call back. ChatGPT is the host where those differ,
-        # and routing on the first alone left it with no working path at all.
+        # its buttons can call back. Routing on the first alone once left a
+        # host with no working path at all.
         "hostSupportsUi": host_supports_ui(),
         "hostSupportsUiActions": host_supports_ui_actions(),
     }
@@ -3003,10 +3110,8 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
       - `hostSupportsUiActions`: True when that card's buttons can call
         back into the server. ROUTE ON THIS ONE, not the flag above.
         Rendering a card and being able to press its Add media button are
-        different capabilities, and ChatGPT has only the first: there the
-        button paints and does nothing at all. Telling a ChatGPT user to
-        "click Add media" is a dead end — and it is what this docstring
-        used to say, because it routed on `hostSupportsUi`.
+        different capabilities: where this is false the button paints and
+        does nothing at all, so "click Add media" is a dead end there.
         See the media-attach routing in the server instructions for the
         per-host paths.
 
@@ -3028,7 +3133,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     # Surface host UI capability so callers attaching media can pick the right
     # path without a wasted `request_upload_url` round-trip. Two flags, because
     # rendering the card and being able to press its Add media button are
-    # different capabilities and ChatGPT has only the first.
+    # different capabilities, and a host can have only the first.
     post["hostSupportsUi"] = host_supports_ui()
     post["hostSupportsUiActions"] = host_supports_ui_actions()
     options_block = platform_settings.describe(post)
@@ -5268,11 +5373,10 @@ async def attach_chatgpt_file(
         return {
             "error": (
                 "ChatGPT did not send a fetchable file reference, so there are "
-                "no bytes to download. Do NOT tell the user to click Add media "
-                "on the post card — on ChatGPT that button renders but cannot "
-                "call back, so it does nothing. Ask them to add the file on the "
-                "Media page of the antwork.io web app, then call `list_media` "
-                "and `attach_media` to put it on the post. If the image is "
+                "no bytes to download. Ask the user to click Add media on the "
+                "post card and pick the file from their device, or to add it "
+                "on the Media page of the antwork.io web app, then call "
+                "`list_media` and `attach_media` to put it on the post. If the image is "
                 "already hosted somewhere public, `upload_media(image_url=...)` "
                 "works instead."
             ),
@@ -6100,15 +6204,22 @@ async def get_calendar(
     date_to: str | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Get scheduled and published posts as an interactive calendar view.
+    """Lay the workspace's posts out on a week / month calendar grid.
 
-    Returns posts grouped by date, useful for seeing what's coming up
-    and finding gaps in the content schedule. On supported clients this
-    renders an interactive calendar UI.
+    The grid is the answer when the user asks to see their calendar or
+    their schedule laid out by day. A question about what is scheduled or
+    coming up is a list question: `list_posts` with `status="scheduled"`
+    and `date_from` / `date_to` returns the same posts in order.
+
+    Returns posts grouped by date (YYYY-MM-DD), each with id, text,
+    platform, status and time. On MCP Apps clients this renders the
+    interactive calendar.
 
     Args:
-        date_from: Start date (ISO 8601, e.g., "2026-03-24"). Defaults to today.
-        date_to: End date (ISO 8601, e.g., "2026-03-31"). Defaults to 7 days from start.
+        date_from: Start date (ISO 8601, e.g., "2026-03-24"). Defaults to the
+            Monday of the current week, so the week shown is complete.
+        date_to: End date (ISO 8601, e.g., "2026-03-31"). Defaults to 30 days
+            after today when `date_from` is defaulted, else 30 days after it.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     wid = await _resolve_wid(workspace_id)
@@ -6118,9 +6229,14 @@ async def get_calendar(
     # Fetch scheduled + published posts
     posts = await asyncio.to_thread(get_workspace_posts, wid, limit=200)
 
-    # Determine date range
+    # Determine date range. The grid opens on the current week, so a default
+    # that started today left the days already gone this week reading
+    # "No posts" even when something went out on them.
     if not date_from:
-        date_from = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        today = datetime.now(timezone.utc)
+        date_from = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
+        if not date_to:
+            date_to = (today + timedelta(days=30)).strftime("%Y-%m-%d")
     if not date_to:
         from_dt = datetime.fromisoformat(date_from)
         if not from_dt.tzinfo:

@@ -52,6 +52,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'token_refresh_failed',
   'quota_exceeded',
   'daily_cap_reached',
+  'schedule_queue_full',
   'duplicate_post',
   'posting_too_close',
   'schedule_failed',

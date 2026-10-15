@@ -78,7 +78,7 @@ class TestObservedProductionClients:
     # (client name, expects_ui, expects_ui_actions)
     OBSERVED = [
         ("Claude", True, True),                   # the busiest
-        ("ChatGPT", True, False),                 # renders widgets, inert buttons
+        ("ChatGPT", True, True),                  # renders widgets; iframes call back (prd, 2026-10-08)
         ("Claude Code (antwork)", False, False),  # terminal: shell, no iframe
         ("claude-code", False, False),
         ("Cursor", False, False),
@@ -137,17 +137,16 @@ class TestHostSupportsUiActions:
         "name",
         ["openai-mcp", "ChatGPT", "openai/chatgpt-connectors"],
     )
-    def test_chatgpt_renders_but_cannot_act(self, name):
-        """The regression this exists to prevent.
+    def test_chatgpt_renders_and_can_act(self, name):
+        """ChatGPT implements the MCP Apps bridge.
 
-        ChatGPT renders the widget via the Apps SDK, which our bridge does not
-        speak, so its Add media button never reaches the server. Routing media
-        on `host_supports_ui()` alone sent it to that button and left it with
-        no upload path at all.
+        Prd shows its iframes calling back: an app-only `report_ui_error` and a
+        bridge-tagged `upload_media_inline` both succeeded from client ChatGPT.
+        If a surface turns out inert again, flip this and say which one.
         """
         context.set_client_name(name)
         assert context.host_supports_ui() is True
-        assert context.host_supports_ui_actions() is False
+        assert context.host_supports_ui_actions() is True
 
     @pytest.mark.parametrize(
         "name",

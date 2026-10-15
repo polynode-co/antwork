@@ -142,3 +142,29 @@ async def test_post_account_is_absent_for_an_unknown_account(stamped):
     result = await server._stamp_connections({"id": "p1", "accountId": "gone"}, "ws1", with_avatars=True)
 
     assert "postAccount" not in result
+
+
+async def test_an_empty_workspace_says_it_has_nowhere_to_post(monkeypatch, stamped):
+    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w, *, inline_avatars=True: [])
+
+    result = await server._stamp_connections({"ok": True}, "ws1")
+
+    assert result["workspaceAccounts"] == []
+    assert result["workspaceSetup"]["hasSocialAccounts"] is False
+    assert "get_connection_urls" in result["workspaceSetup"]["note"]
+
+
+async def test_only_inactive_accounts_count_as_none(monkeypatch, stamped):
+    dead = [{"id": "a1", "platform": "x", "accountName": "Iker", "isActive": False}]
+    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w, *, inline_avatars=True: dead)
+
+    result = await server._stamp_connections({"ok": True}, "ws1")
+
+    assert result["workspaceSetup"]["hasSocialAccounts"] is False
+
+
+async def test_a_workspace_with_accounts_carries_no_setup_note(stamped):
+    result = await server._stamp_connections({"ok": True}, "ws1")
+
+    assert "workspaceSetup" not in result
+

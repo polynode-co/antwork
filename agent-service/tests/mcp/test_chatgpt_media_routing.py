@@ -70,10 +70,12 @@ class TestAttachChatgptFileRefusal:
         assert "the web and desktop\n" not in SERVER
         assert "retry from\n                \"ChatGPT on the web" not in SERVER
 
-    def test_warns_the_model_off_the_inert_button(self):
-        # The model reached for Add media precisely because nothing said not to.
+    def test_offers_both_working_paths(self):
+        # The card's Add media button calls back on ChatGPT (prd, 2026-10-08),
+        # so it is a path again; the Media page still covers everything else.
         refusal = SERVER[SERVER.index("ChatGPT did not send a fetchable file reference") :][:700]
-        assert "Do NOT tell the user to click Add media" in refusal
+        assert "Add media" in refusal
+        assert "Do NOT tell the user to click Add media" not in refusal
         assert "Media page" in refusal
         assert "list_media" in refusal and "attach_media" in refusal
 

@@ -89,6 +89,14 @@ DERIVED_TITLE_LIMITS: dict[str, int] = dict(_RULES["derivedTitleLimits"])
 # API marks `post_info.title` optional, and a captionless video is a normal post.
 CAPTION_OPTIONAL: frozenset[str] = frozenset(_RULES.get("captionOptional", []))
 
+#: Most posts one account may publish per rolling 24 hours, by owner tier
+#: (`free` / `paid`) and platform. Enforced by the Next.js app
+#: (`src/lib/posts/daily-cap.ts`, same source); here so `get_post_context` can
+#: tell the model before it drafts.
+DAILY_POST_CAPS: dict[str, dict[str, int]] = {
+    tier: dict(caps) for tier, caps in _RULES.get("dailyPostCaps", {}).items()
+}
+
 # Mirrors detectMediaTypeFromPath. Order matters: .gif is classified as gif,
 # not image, and PDFs as document.
 _VIDEO_EXTS = (".mp4", ".mov", ".avi", ".wmv", ".flv", ".webm", ".mkv", ".m4v", ".3gp")

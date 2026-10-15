@@ -4,7 +4,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { serverErrorResponse } from '@/lib/api-error';
 import { PostQuotaExceededError } from '@/lib/posts/commit-post';
-import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome
         return NextResponse.json(
-          { error: 'daily_cap_reached', message: dailyCapMessage(error), dailyCap: error.cap, postId },
+          { error: dailyCapCode(error), message: dailyCapMessage(error), dailyCap: error.cap, postId },
           { status: 429 },
         );
       }

@@ -12,7 +12,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { serverErrorResponse } from '@/lib/api-error';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
-import { dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
+import { dailyCapCode, dailyCapMessage, isDailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 
@@ -402,7 +402,7 @@ export async function PUT(request: NextRequest) {
         if (isDailyCapRefusal(error)) {
           // error-reporting: log-only — the account's daily cap, a product outcome
           return NextResponse.json(
-            { error: dailyCapMessage(error), code: 'daily_cap_reached', dailyCap: error.cap },
+            { error: dailyCapMessage(error), code: dailyCapCode(error), dailyCap: error.cap },
             { status: 429 }
           );
         }

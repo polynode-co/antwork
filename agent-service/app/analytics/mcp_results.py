@@ -91,6 +91,7 @@ _EXPECTED_CODES = frozenset(
         # The account's daily post cap, enforced when a post is committed
         # (daily-cap.ts). A product limit the model answers by scheduling later.
         "daily_cap_reached",
+        "schedule_queue_full",
         # The same route refusing a time that has already passed, or a date it
         # cannot parse. Prose until 2026-10-13, when one past timestamp on a
         # five-post `schedule_campaign` filed five $exceptions.

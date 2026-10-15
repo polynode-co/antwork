@@ -6,14 +6,22 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'none'" />
     <title>Antwork Calendar</title>
     <style>
-      /* The grid navigates, the list reads.
+      /* Two shapes, one per width (Pencil: "MCP App Enhanced — Calendar",
+       * desktop GXdN5 / mobile F9CbL).
        *
-       * Seven columns inside a 640px card gives each day ~84px — enough for a
-       * date and a density dot, never enough for a post title. So the month
-       * grid carries no captions at all: it is a map you click, and every post
-       * is read in the agenda underneath it. That split is why the cells can be
-       * 46px tall instead of the 90px the old caption pills needed, and why a
-       * whole month plus its agenda fits the shared MCP-app height.
+       * Wide: the week is seven columns and the posts sit IN them as chips —
+       * time, platform, one line, status colour. At ~100px a column is wide
+       * enough for that, so the week needs no list underneath it.
+       *
+       * Narrow (≤480px): seven columns are ~50px, too thin for a chip. The
+       * week becomes a strip of days with status dots, and the selected day's
+       * posts read as an agenda below it.
+       *
+       * Both shapes are rendered and CSS picks one, so a host that resizes the
+       * iframe never needs a re-render.
+       *
+       * Month view keeps the map-plus-agenda layout: 31 cells cannot carry
+       * captions at any width this card gets.
        *
        * Card chrome (1.5px ink edge, 4px radius, hard 3px lift instead of a
        * blur) is the same idiom as the shared post-card — see post-card.css.
@@ -21,12 +29,6 @@
 
       * { margin: 0; padding: 0; box-sizing: border-box; }
 
-      /* Full-bleed. The card used to sit on a 16px cream margin inside a
-         centred column, so a wide chat showed more of our page background
-         than of the panel. The host already insets the iframe; a second
-         inset just spends the width. Only the 4px the lift shadow needs is
-         left, and the canvas is white so even that reads as the host's own
-         surface rather than a cream page of ours. */
       body {
         font-family: var(--font-sans);
         background: var(--app-canvas);
@@ -34,64 +36,58 @@
         padding: 0 0 4px;
       }
 
-      /* The card, full width of whatever the host gives us. Height still
-         capped to the shared MCP-app footprint so a long agenda scrolls
-         inside the iframe instead of stretching it; the meta strip and nav
-         stick to the top of that scroll so paging stays reachable. */
+      /* Capped to the shared MCP-app footprint, not fixed to it: a week is
+         ~330px of content, and a 560px card around it was mostly blank
+         columns. A long month agenda still scrolls inside the cap. */
       #calendar-wrapper {
         display: none;
+        flex-direction: column;
         width: 100%;
         background: var(--bg-2);
         border: 1.5px solid var(--ink);
         border-radius: 4px;
         box-shadow: 0 3px 0 0 var(--lift);
-        height: var(--app-max-height);
+        max-height: var(--app-max-height);
         overflow-y: auto;
         overflow-x: hidden;
       }
+      #calendar-wrapper > * { flex-shrink: 0; }
 
-      /* ── Meta strip ─────────────────────────────────────────────────
-         Range on the left, status counts on the right. No workspace name:
-         the calendar is always the one the chat is already scoped to, and
-         the user switches by asking. */
-      .cal-meta {
+      /* ── Header ────────────────────────────────────────────────────
+         Title + one-line summary on the left, controls on the right, one
+         row at every width. */
+      .cal-head {
         position: sticky;
         top: 0;
         z-index: 3;
         display: flex;
         align-items: center;
-        gap: 10px;
-        padding: 9px 12px;
-        background: var(--bg);
-        border-bottom: 1.5px solid var(--border-2);
-        font-family: var(--font-mono);
-        font-size: 10px;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
-      }
-      .cal-meta-range { font-weight: 600; color: var(--text-meta); white-space: nowrap; }
-      .cal-meta-spacer { flex: 1; }
-      .cal-meta-count { color: var(--text-dim); white-space: nowrap; }
-
-      /* ── Nav ───────────────────────────────────────────────────────── */
-      .cal-nav {
-        position: sticky;
-        top: 31px; /* height of .cal-meta */
-        z-index: 2;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 12px 12px 14px;
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 11px 12px 11px 14px;
         background: var(--bg-2);
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1.5px solid var(--border-2);
       }
-      .cal-nav h2 {
-        font-size: 19px;
+      .cal-heading { min-width: 0; flex: 1 1 auto; }
+      .cal-heading h2 {
+        font-size: 17px;
         font-weight: 700;
         letter-spacing: -0.01em;
+        line-height: 1.2;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .cal-nav-spacer { flex: 1; }
+      .t-short { display: none; }
+      .cal-sub {
+        margin-top: 2px;
+        font-size: 11px;
+        color: var(--text-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cal-sub .sub-failed { color: var(--red); }
 
       /* Segmented controls — view toggle, paging, refresh. One ink-bordered
          pill each, hairlines between the segments. */
@@ -127,8 +123,7 @@
       .seg > button.active { background: var(--ink); color: var(--bg-2); }
       @media (prefers-color-scheme: dark) {
         /* --ink is a hairline grey on dark, so the filled state would sit at
-           near-zero contrast. Fill with the brand instead — same as the old
-           toolbar did. */
+           near-zero contrast. Fill with the brand instead. */
         .seg > button.active { background: var(--accent); color: #fff; }
       }
       @media (hover: hover) and (pointer: fine) {
@@ -138,11 +133,165 @@
       #refresh.refreshing svg { animation: spin 0.7s linear infinite; }
       @keyframes spin { to { transform: rotate(360deg); } }
 
-      /* ── Month / week grid ─────────────────────────────────────────── */
+      /* ── Status colour ─────────────────────────────────────────────
+         One variable per post, read by chips, dots and rows alike. Anything
+         that is not one of the three keyed states (a draft with a proposed
+         time, a post mid-publish) stays grey. */
+      .st { --st: var(--text-mute); }
+      .s-scheduled { --st: var(--accent); }
+      .s-published { --st: var(--green); }
+      .s-failed    { --st: var(--red); }
+
+      /* ── Week: columns (wide) ──────────────────────────────────────── */
+      #week { display: none; flex: 1 0 auto; flex-direction: column; }
+      #week.visible { display: flex; }
+      #wk-grid {
+        flex: 1 0 auto;
+        display: grid;
+        /* `minmax(0, 1fr)` — an `auto` minimum would let a column grow to a
+           chip's text and push Sunday off the edge. */
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        min-height: 240px;
+      }
+      .wk-col {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--border);
+      }
+      .wk-col:last-child { border-right: 0; }
+      .wk-col.today { background: var(--accent-tint); }
+      .wk-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 8px 8px 6px;
+      }
+      .wk-dow {
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-meta);
+      }
+      .wk-num {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        min-width: 20px;
+        height: 20px;
+        line-height: 20px;
+        text-align: center;
+        border-radius: 10px;
+      }
+      .wk-col.today .wk-dow { color: var(--accent); font-weight: 600; }
+      .wk-col.today .wk-num { background: var(--accent); color: #fff; padding: 0 5px; }
+      .wk-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 2px 6px 10px;
+      }
+      .wk-empty {
+        margin-top: 6px;
+        text-align: center;
+        font-size: 10.5px;
+        color: var(--text-mute);
+      }
+
+      .chip {
+        appearance: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+        min-width: 0;
+        padding: 6px 7px;
+        background: var(--bg-2);
+        border: 1px solid var(--border-2);
+        border-left: 3px solid var(--st);
+        border-radius: 3px;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .chip:hover { border-color: var(--ink); border-left-color: var(--st); }
+      }
+      .s-failed.chip { background: var(--red-tint); }
+      .chip-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
+      .chip-plat { width: 11px; height: 11px; flex: 0 0 auto; color: var(--text); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 7.5px; font-weight: 700; }
+      .chip-plat svg { width: 11px; height: 11px; fill: currentColor; display: block; }
+      .chip-time { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--text); }
+      /* Two lines, not one: at ~90px a single line is "Antwork no…", which
+         names nothing. Two is what the Pencil frame shows. */
+      .chip-text {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        font-size: 11px;
+        line-height: 1.3;
+        color: var(--text-dim);
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+
+      /* ── Week: strip + day agenda (narrow) ─────────────────────────── */
+      #wk-strip, #wk-day { display: none; }
+      #wk-strip {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        padding: 10px 10px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+      }
+      .strip-day {
+        appearance: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 6px 0 5px;
+        background: var(--bg-2);
+        border: 1px solid var(--border-2);
+        border-radius: 4px;
+        font: inherit;
+        color: var(--text);
+        cursor: pointer;
+        min-width: 0;
+      }
+      .strip-dow { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; color: var(--text-meta); text-transform: uppercase; }
+      .strip-num { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+      .strip-dots { display: flex; gap: 2px; height: 4px; }
+      .strip-dots .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--st); }
+      .strip-day.today .strip-dow, .strip-day.today .strip-num { color: var(--accent); }
+      .strip-day.sel { background: var(--ink); border-color: var(--ink); }
+      .strip-day.sel .strip-dow, .strip-day.sel .strip-num { color: var(--bg-2); }
+      /* A red or orange dot on a filled day would vanish into the fill. */
+      .strip-day.sel .dot { box-shadow: 0 0 0 1.5px var(--bg-2); }
+      .strip-day.sel.today { background: var(--accent); border-color: var(--accent); }
+      .strip-day.sel.today .strip-dow, .strip-day.sel.today .strip-num { color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        .strip-day.sel { background: var(--accent); border-color: var(--accent); }
+        .strip-day.sel .strip-dow, .strip-day.sel .strip-num { color: #fff; }
+      }
+      .day-empty {
+        padding: 18px 14px;
+        font-size: 13px;
+        color: var(--text-dim);
+        background: var(--bg-2);
+      }
+
+      /* ── Month grid ────────────────────────────────────────────────── */
+      #month { display: none; }
+      #month.visible { display: block; }
       #cal-grid {
         display: grid;
-        /* `minmax(0, 1fr)` — an `auto` minimum would let a track grow to its
-           content and push Sat/Sun off the right edge in a narrow iframe. */
         grid-template-columns: repeat(7, minmax(0, 1fr));
         background: var(--bg-2);
       }
@@ -174,15 +323,11 @@
       }
       .cal-cell:nth-child(7n) { border-right: 0; }
       .cal-cell.row-last { border-bottom: 0; }
-      /* Squaring-off cells for the weeks either side of the month: a surface,
-         not a date. See renderGrid. */
       .cal-cell.outside { background: var(--bg); }
       .cal-cell.has-posts { cursor: pointer; }
       @media (hover: hover) and (pointer: fine) {
         .cal-cell.has-posts:hover { background: var(--bg-3); }
       }
-      /* Outline, not border: a 1.5px border would be laid out and shove the
-         whole row sideways. */
       .cal-cell.today {
         background: var(--accent-tint);
         outline: 1.5px solid var(--accent);
@@ -201,15 +346,9 @@
       }
       .cal-cell.today .cal-date { font-weight: 700; color: var(--accent); }
       .cal-dots { display: flex; align-items: center; gap: 3px; }
-      .cal-dot {
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--border-2);
-      }
-      .cal-cell.today .cal-dot { background: var(--accent); }
+      .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--st); }
 
-      /* ── Agenda ────────────────────────────────────────────────────── */
+      /* ── Agenda rows (month list, narrow day list) ─────────────────── */
       .agenda-head {
         display: flex;
         align-items: center;
@@ -223,6 +362,7 @@
         text-transform: uppercase;
         color: var(--text-meta);
       }
+      .agenda-head.is-today { color: var(--accent); }
       .agenda-today-tag {
         background: var(--accent);
         color: #fff;
@@ -241,7 +381,7 @@
         border-bottom: 1px solid var(--border);
         cursor: pointer;
       }
-      .agenda-row:last-child { border-bottom: 0; }
+      .agenda-row.s-failed { background: var(--red-tint); }
       @media (hover: hover) and (pointer: fine) {
         .agenda-row:hover { background: var(--bg-3); }
       }
@@ -276,16 +416,8 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .agenda-state {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex: 0 0 auto;
-      }
-      .agenda-state-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-mute); }
-      .s-scheduled .agenda-state-dot { background: var(--accent); }
-      .s-published .agenda-state-dot { background: var(--green); }
-      .s-failed    .agenda-state-dot { background: var(--red); }
+      .agenda-state { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+      .agenda-state-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--st); }
       .agenda-state-label {
         font-family: var(--font-mono);
         font-size: 9.5px;
@@ -294,7 +426,7 @@
       }
       .agenda-open { width: 13px; height: 13px; flex: 0 0 auto; display: block; color: var(--border-2); }
 
-      /* ── Empty state ───────────────────────────────────────────────── */
+      /* ── Month empty state ─────────────────────────────────────────── */
       #cal-empty {
         display: none;
         flex-direction: column;
@@ -309,40 +441,37 @@
       .empty-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
       .empty-copy { font-size: 13px; line-height: 20px; color: var(--text-dim); text-align: center; }
 
-      /* ── Detail page ────────────────────────────────────────────────
-         Was a centred overlay on a blurred backdrop; now it replaces the
-         calendar inside the same card, headed by a back bar. Three apps grew
-         the same overlay independently and all three read as a dialog stacked
-         on the host's own panel.
+      /* ── Footer: key + open days ───────────────────────────────────── */
+      .cal-foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        padding: 9px 14px;
+        background: var(--bg);
+        border-top: 1px solid var(--border-2);
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+      .key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+      .key[hidden] { display: none; }
+      .key .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--st); }
+      .foot-spacer { flex: 1; }
+      #cal-summary { color: var(--text-meta); white-space: nowrap; }
 
-         No height here. The card's `max-height` already caps the iframe, so
-         the page scrolls in the box the grid scrolls in. The old fixed height
-         existed to stop the overlay stretching when `get_post` landed with
-         the full text; in flow that is content growing inside a scroller. */
+      /* ── Detail page ────────────────────────────────────────────────
+         Opening a post replaces the calendar inside the same card, headed
+         by the post-card's own back control. */
       #detail-overlay { display: none; }
-      #detail-overlay.visible { display: block; }
-      /* One view at a time — everything that isn't the detail page is the
-         calendar, so neither view needs to know about the other. */
       #calendar-wrapper.detail-open > :not(#detail-overlay) { display: none; }
-      /* One card, not two — same reason as posts-table: the post card brings
-         its own shell and its strip now carries the back control, so this
-         app's shell around it was a card inside a card. */
       #calendar-wrapper.detail-open {
         background: transparent;
         border: 0;
         border-radius: 0;
         box-shadow: none;
       }
-      /* No inset. The panel is the page's body, not a frame around it — 14px
-         of padding here put the post card in a card, which is the nesting
-         this whole change was undoing. Flush, like posts-table. */
-      /* 4px at the bottom, and only there: the card's lift shadow is painted
-         outside its border box and `#calendar-wrapper`'s overflow clips at its
-         padding box. Same fix as posts-table's `.detail-body`. */
       #detail-panel { padding: 0 0 4px; flex: 1; display: flex; flex-direction: column; }
-      /* Fill the frame — see posts-table. Scoped to `.visible`: the bare
-         `#detail-overlay` rule above is what keeps it hidden, and a `display`
-         here without the class would override it and show the panel always. */
       #detail-overlay.visible { display: flex; flex-direction: column; min-height: 100%; }
       #detail-card-host { flex: 1; display: flex; flex-direction: column; }
 
@@ -364,14 +493,26 @@
       }
 
       @media (max-width: 560px) {
-        body { padding: 0 0 4px; }
-        .cal-nav { flex-wrap: wrap; gap: 8px; padding: 10px; }
-        .cal-nav h2 { font-size: 17px; }
-        /* The nav wraps to two rows below this width, so a fixed sticky offset
-           would leave a gap or overlap. Let both strips scroll away instead. */
-        .cal-meta, .cal-nav { position: static; }
         .agenda-state-label { display: none; }
         .agenda-title { font-size: 13px; }
+      }
+
+      @media (max-width: 480px) {
+        .cal-head { gap: 6px; padding: 9px 10px; }
+        .cal-heading h2 { font-size: 15px; }
+        .cal-sub { font-size: 10.5px; }
+        .t-long { display: none; }
+        .t-short { display: inline; }
+        .seg > button { padding: 6px 7px; height: 26px; }
+        .seg > button.icon { width: 24px; }
+        /* Week swaps columns for strip + day agenda. */
+        #wk-grid { display: none; }
+        #wk-strip { display: grid; }
+        #wk-day { display: block; }
+        #week { flex: 0 0 auto; }
+        .cal-foot { padding: 8px 12px; gap: 4px 10px; }
+        .foot-spacer { display: none; }
+        #cal-summary { flex-basis: 100%; white-space: normal; }
       }
     </style>
   </head>
@@ -382,15 +523,11 @@
     </div>
 
     <div id="calendar-wrapper">
-      <div class="cal-meta">
-        <span class="cal-meta-range" id="cal-range"></span>
-        <span class="cal-meta-spacer"></span>
-        <span class="cal-meta-count" id="cal-count"></span>
-      </div>
-
-      <div class="cal-nav">
-        <h2 id="cal-title"></h2>
-        <span class="cal-nav-spacer"></span>
+      <div class="cal-head">
+        <div class="cal-heading">
+          <h2><span class="t-long" id="cal-title"></span><span class="t-short" id="cal-title-short"></span></h2>
+          <div class="cal-sub" id="cal-sub"></div>
+        </div>
         <div class="seg" role="tablist" aria-label="Calendar view">
           <button type="button" id="btn-view-week" role="tab" aria-selected="true">Week</button>
           <button type="button" id="btn-view-month" role="tab" aria-selected="false">Month</button>
@@ -417,20 +554,36 @@
         </div>
       </div>
 
-      <div id="cal-grid"></div>
-      <div id="cal-agenda"></div>
+      <div id="week">
+        <div id="wk-grid"></div>
+        <div id="wk-strip" role="tablist" aria-label="Day"></div>
+        <div id="wk-day"></div>
+      </div>
 
-      <div id="cal-empty">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4.18 4.18A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18" />
-          <path d="M21 15.5V6a2 2 0 0 0-2-2H9.5" />
-          <path d="M16 2v4" />
-          <path d="M3 10h7" />
-          <path d="M21 10h-5.5" />
-          <line x1="2" y1="2" x2="22" y2="22" />
-        </svg>
-        <div class="empty-title" id="cal-empty-title"></div>
-        <div class="empty-copy">Ask me to draft something and it will show up here.</div>
+      <div id="month">
+        <div id="cal-grid"></div>
+        <div id="cal-agenda"></div>
+        <div id="cal-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.18 4.18A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18" />
+            <path d="M21 15.5V6a2 2 0 0 0-2-2H9.5" />
+            <path d="M16 2v4" />
+            <path d="M3 10h7" />
+            <path d="M21 10h-5.5" />
+            <line x1="2" y1="2" x2="22" y2="22" />
+          </svg>
+          <div class="empty-title" id="cal-empty-title"></div>
+          <div class="empty-copy">Drafts you schedule show up here.</div>
+        </div>
+      </div>
+
+      <div class="cal-foot">
+        <span class="key st s-published"><span class="dot"></span>Published</span>
+        <span class="key st s-scheduled"><span class="dot"></span>Scheduled</span>
+        <span class="key st s-failed"><span class="dot"></span>Failed</span>
+        <span class="key st" id="key-other" hidden><span class="dot"></span>Other</span>
+        <span class="foot-spacer"></span>
+        <span id="cal-summary"></span>
       </div>
 
       <!-- The detail PAGE. Inside the card, not floating over it: opening an

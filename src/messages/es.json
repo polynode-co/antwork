@@ -1736,7 +1736,7 @@
             {
               "name": "get_calendar",
               "kind": "read",
-              "desc": "Posts programados y publicados agrupados por fecha. Renderiza como calendario interactivo en clientes con MCP Apps."
+              "desc": "Calendario semanal o mensual de posts programados y publicados, para ver la planificación día a día. Renderiza como calendario interactivo en clientes con MCP Apps. Para ver lo próximo como lista, usa `list_posts` con un rango de fechas."
             }
           ],
           "tab": "Analítica"
@@ -1817,7 +1817,7 @@
         {
           "tools": "`get_calendar`",
           "name": "calendar",
-          "desc": "vistas mensual / semanal de posts programados + publicados."
+          "desc": "semana en cuadrícula (en pantallas estrechas, una tira de días con la agenda del día elegido) y vista mensual de posts programados + publicados."
         },
         {
           "tools": "`list_social_accounts`, `get_connection_urls`, `disconnect_social_account`",
@@ -9710,6 +9710,7 @@
         "token_refresh_failed": "No se pudo renovar la conexión. Vuelve a conectarla en Antwork.",
         "quota_exceeded": "Has agotado las publicaciones de tu plan en este ciclo.",
         "daily_cap_reached": "Esta cuenta ya tiene su máximo diario de publicaciones en las 24 horas anteriores a la hora pedida. Prográmala más tarde.",
+        "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan gratuito, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará."

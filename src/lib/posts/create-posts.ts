@@ -13,7 +13,7 @@ import type { UserTag } from '@/types/database';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
-import { dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
+import { dailyCapCode, dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -65,6 +65,7 @@ export type RejectionReason =
   | 'token_refresh_failed'
   | 'quota_exceeded'
   | 'daily_cap_reached'
+  | 'schedule_queue_full'
   | 'not_bound'
   | 'schedule_failed'
   | 'pinterest_board_required'
@@ -624,7 +625,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           accountId: target.accountId,
           platform: target.platform,
           status: 'rejected',
-          reason: 'daily_cap_reached',
+          reason: dailyCapCode(error),
           error: dailyCapMessage(error),
         });
         continue;

@@ -101,11 +101,21 @@ _NOT_UI_NORMALIZED_SUBSTRINGS = (
 # Hosts whose rendered iframe can also CALL BACK into the server — see
 # `host_supports_ui_actions()`. Strictly a subset of the list above: it is the
 # set of hosts that speak the MCP Apps postMessage protocol our bridge
-# implements. ChatGPT is deliberately absent; it renders the widget through the
-# Apps SDK, which our bridge does not speak, so its buttons never fire.
+# implements.
+#
+# ChatGPT was left out until 2026-10-10 on the belief that it rendered widgets
+# through the Apps SDK alone and never answered `ui/initialize`. OpenAI now
+# implements the MCP Apps bridge (developers.openai.com/apps-sdk/mcp-apps-in-
+# chatgpt), and prd shows ChatGPT iframes calling back: `report_ui_error`
+# (app-only, invisible to the model) succeeded from client ChatGPT on
+# 2026-08-30, and `upload_media_inline` — which refuses anything without
+# `from_ui_bridge` — succeeded on 2026-10-08. If a ChatGPT surface turns out to
+# be inert again, remove these two and say which surface in this comment.
 _UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS = (
     "claude",
     "claudeweb",
+    "openai",
+    "chatgpt",
 )
 
 
@@ -162,25 +172,23 @@ def host_supports_ui_actions() -> bool:
 
     Narrower than `host_supports_ui()`, and the distinction is load-bearing.
     Rendering a panel and being able to *press a button in it* are different
-    capabilities, and ChatGPT has the first without the second.
+    capabilities: a host can paint our iframe without answering the bridge.
 
     `apps/_shared/ui-bridge.ts` implements exactly one protocol: the MCP Apps
     postMessage JSON-RPC handshake (`ui/initialize` →
-    `ui/notifications/initialized`, then `tools/call`). ChatGPT's Apps SDK
-    speaks `window.openai` instead and never answers `ui/initialize`, so in
-    ChatGPT the widget paints but `connect()` never resolves and every
-    `callServerTool` sits in the bridge's pre-init queue forever. The post
-    card's **Add media** button is inert there — it is not slow, it does
-    nothing at all.
+    `ui/notifications/initialized`, then `tools/call`). On a host that renders
+    the widget some other way, `connect()` never resolves and every
+    `callServerTool` sits in the bridge's pre-init queue forever, so a button
+    like **Add media** does nothing at all.
 
-    So "the panel above" copy stays correct for ChatGPT (the panel really does
-    render, which is why `host_supports_ui()` includes it) while any
-    instruction to *interact* with that panel must gate on this instead. Told
-    to press a button that cannot work, a model has no way to discover the
-    failure and no path left: on 2026-08-30 a ChatGPT user was routed here for
-    a local file, ran out of options, and deleted the draft.
+    Any instruction to *interact* with a panel must gate on this, not on
+    `host_supports_ui()`. Told to press a button that cannot work, a model has
+    no way to discover the failure and no path left: on 2026-08-31 a ChatGPT
+    user was routed to a button believed inert, ran out of options, and
+    deleted the draft. (Prd later showed that day's failure was a 413 on the
+    upload, not a dead bridge; see the list above for the evidence.)
 
-    Add a host here only once `ui-bridge.ts` actually speaks its protocol.
+    Add a host here only once its iframes are seen calling back in prd.
     """
     return _matches(_UI_ACTION_CAPABLE_NORMALIZED_SUBSTRINGS)
 

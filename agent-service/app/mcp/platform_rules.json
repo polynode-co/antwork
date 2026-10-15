@@ -557,5 +557,27 @@
     "videoPdfBytes": 1073741824,
     "inlineBytes": 20971520,
     "urlFetchBytes": 104857600
+  },
+  "dailyPostCaps": {
+    "free": {
+      "x": 15,
+      "threads": 50,
+      "instagram": 50,
+      "linkedin": 25,
+      "facebook": 25,
+      "tiktok": 15,
+      "pinterest": 15,
+      "youtube": 10
+    },
+    "paid": {
+      "x": 50,
+      "threads": 150,
+      "instagram": 50,
+      "linkedin": 50,
+      "facebook": 35,
+      "tiktok": 25,
+      "pinterest": 25,
+      "youtube": 25
+    }
   }
 }

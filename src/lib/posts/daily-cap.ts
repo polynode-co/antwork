@@ -78,14 +78,17 @@ export async function countRecentPublishes(accountId: string, now = Date.now()):
  */
 export class DailyCapRefusal extends Error {
   readonly isDailyCapRefusal = true
+  /** `day`: the rolling 24-hour cap. `queue`: too many posts already waiting. */
+  readonly kind: 'day' | 'queue'
   readonly platform: string
   readonly cap: number
   readonly tier: CapTier
   readonly paidCap: number
 
-  constructor(opts: { platform: string; cap: number; tier: CapTier; paidCap: number }) {
-    super('daily_cap_reached')
+  constructor(opts: { kind?: 'day' | 'queue'; platform: string; cap: number; tier: CapTier; paidCap: number }) {
+    super(opts.kind === 'queue' ? 'schedule_queue_full' : 'daily_cap_reached')
     this.name = 'DailyCapRefusal'
+    this.kind = opts.kind ?? 'day'
     this.platform = opts.platform
     this.cap = opts.cap
     this.tier = opts.tier
@@ -93,12 +96,31 @@ export class DailyCapRefusal extends Error {
   }
 }
 
+/** The machine code: `daily_cap_reached` or `schedule_queue_full`. */
+export function dailyCapCode(refusal: DailyCapRefusal): 'daily_cap_reached' | 'schedule_queue_full' {
+  return refusal.kind === 'queue' ? 'schedule_queue_full' : 'daily_cap_reached'
+}
+
+/**
+ * Most posts one account may have waiting at `scheduled` at once, like
+ * Buffer's per-channel queue (10 on its free plan). Ours is generous: it stops
+ * a runaway agent, not a busy calendar. An agent can queue hundreds of posts in one burst,
+ * every one of them past its cap.
+ */
+export const QUEUED_POST_CAPS: Record<CapTier, number> = { free: 100, paid: 1000 }
+
 export function isDailyCapRefusal(error: unknown): error is DailyCapRefusal {
   return !!error && typeof error === 'object' && (error as { isDailyCapRefusal?: unknown }).isDailyCapRefusal === true
 }
 
 /** One sentence a person can act on. Compose shows it as-is. */
 export function dailyCapMessage(refusal: DailyCapRefusal): string {
+  if (refusal.kind === 'queue') {
+    return (
+      `This ${refusal.platform} account already has ${refusal.cap} posts scheduled, the most Antwork queues for one account. ` +
+      'The draft is saved; schedule more once some of these have published.'
+    )
+  }
   const upgrade =
     refusal.tier === 'free' && refusal.paidCap > refusal.cap
       ? ` Accounts on a paid plan can post up to ${refusal.paidCap} a day.`
@@ -112,7 +134,7 @@ export function dailyCapMessage(refusal: DailyCapRefusal): string {
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
 export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
   return {
-    error: 'daily_cap_reached',
+    error: dailyCapCode(refusal),
     message: dailyCapMessage(refusal),
     platform: refusal.platform,
     dailyCap: refusal.cap,
@@ -141,6 +163,7 @@ export async function assertDailyCapRoom(input: {
   try {
     let { accountId, platform } = input
     let selfInWindow = false
+    let selfScheduled = false
     const windowStart = deliverAt.getTime() - WINDOW_MS
 
     if (postId) {
@@ -148,6 +171,7 @@ export async function assertDailyCapRoom(input: {
       accountId = accountId ?? (stored?.accountId as string | undefined)
       platform = platform ?? (stored?.platform as string | undefined)
       const at = stored?.scheduledFor?.toDate?.() ?? stored?.scheduledFor
+      selfScheduled = stored?.status === 'scheduled'
       selfInWindow =
         (stored?.status === 'scheduled' || stored?.status === 'published') &&
         at instanceof Date &&
@@ -173,6 +197,22 @@ export async function assertDailyCapRoom(input: {
     const cap = dailyCapFor(platform as Platform, tier)
     if (others >= cap) {
       throw new DailyCapRefusal({ platform, cap, tier, paidCap: dailyCapFor(platform as Platform, 'paid') })
+    }
+
+    // The queue: posts already waiting on this account, not counting this one
+    // if it is one of them. Equality filters only, on the same index.
+    if (!selfScheduled) {
+      const queued = await adminDb
+        .collection('posts')
+        .where('accountId', '==', accountId)
+        .where('status', '==', 'scheduled')
+        .where('workspaceId', '==', workspaceId)
+        .count()
+        .get()
+      const queueCap = QUEUED_POST_CAPS[tier]
+      if (queued.data().count >= queueCap) {
+        throw new DailyCapRefusal({ kind: 'queue', platform, cap: queueCap, tier, paidCap: QUEUED_POST_CAPS.paid })
+      }
     }
   } catch (error) {
     if (isDailyCapRefusal(error)) throw error

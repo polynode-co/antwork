@@ -8,6 +8,7 @@
  */
 
 let committedInWindow = 0
+let queued = 0
 let storedPost: Record<string, unknown> | undefined
 let owner: Record<string, unknown> | undefined
 let countFails = false
@@ -23,7 +24,9 @@ Object.assign(query, {
   count: () => ({
     get: async () => {
       if (countFails) throw new Error('FAILED_PRECONDITION: index')
-      return { data: () => ({ count: committedInWindow }) }
+      const lastStatus = [...filters].reverse().find(([f]) => f === 'status')
+      const queueQuery = lastStatus?.[1] === '==' && lastStatus?.[2] === 'scheduled'
+      return { data: () => ({ count: queueQuery ? queued : committedInWindow }) }
     },
   }),
 })
@@ -38,7 +41,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 
-import { assertDailyCapRoom, dailyCapRefusalPayload, isDailyCapRefusal } from '@/lib/posts/daily-cap'
+import { assertDailyCapRoom, dailyCapRefusalPayload, isDailyCapRefusal, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap'
 import { reportServerError } from '@/lib/server-error-reporting'
 
 const AT = new Date('2026-10-15T12:00:00Z')
@@ -56,6 +59,7 @@ async function refusal(input: Partial<Parameters<typeof assertDailyCapRoom>[0]> 
 beforeEach(() => {
   jest.clearAllMocks()
   committedInWindow = 0
+  queued = 0
   storedPost = undefined
   owner = {}
   countFails = false
@@ -110,5 +114,24 @@ describe('assertDailyCapRoom', () => {
   it('skips a post with no account', async () => {
     committedInWindow = 999
     expect(await refusal({ accountId: undefined })).toBeNull()
+  })
+
+  it('refuses a post when the account already has a full queue, with its own code', async () => {
+    queued = QUEUED_POST_CAPS.free
+    const r = await refusal()
+    expect(r).not.toBeNull()
+    expect(dailyCapRefusalPayload(r!)).toMatchObject({ error: 'schedule_queue_full', dailyCap: 100, capTier: 'free' })
+  })
+
+  it('lets a paid account queue far more', async () => {
+    owner = { accountSubscriptionId: 'sub_1' }
+    queued = QUEUED_POST_CAPS.free
+    expect(await refusal()).toBeNull()
+  })
+
+  it('does not count a post that is already scheduled against the queue when it moves', async () => {
+    storedPost = { status: 'scheduled', scheduledFor: new Date(AT.getTime() - 48 * 60 * 60 * 1000), accountId: 'acc-x', platform: 'x' }
+    queued = QUEUED_POST_CAPS.free
+    expect(await refusal({ postId: 'p1', accountId: undefined, platform: undefined })).toBeNull()
   })
 })

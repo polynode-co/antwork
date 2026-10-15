@@ -1,4 +1,5 @@
 import type { SocialAccount } from '@/types/database'
+import rules from '@/lib/platforms/common/platform-rules.json'
 
 /**
  * The daily cap figures, with no server imports.
@@ -26,9 +27,10 @@ export type CapTier = 'free' | 'paid'
  * Free sits well above an ordinary posting day; Instagram's 50 is also Meta's own limit. Paid
  * sits at or near Buffer's published limits, so the higher tier is a
  * reason to upgrade rather than a wall.
+ *
+ * The figures live in `dailyPostCaps` in platform-rules.json, so the MCP
+ * server (which tells the model the limit before it drafts) reads the same
+ * numbers this enforces.
  */
-export const DAILY_POST_CAPS: Record<CapTier, Record<Platform, number>> = {
-  free: { x: 15, threads: 50, instagram: 50, linkedin: 25, facebook: 25, tiktok: 15, pinterest: 15, youtube: 10 },
-  paid: { x: 50, threads: 150, instagram: 50, linkedin: 50, facebook: 35, tiktok: 25, pinterest: 25, youtube: 25 },
-}
+export const DAILY_POST_CAPS: Record<CapTier, Record<Platform, number>> = rules.dailyPostCaps
 
