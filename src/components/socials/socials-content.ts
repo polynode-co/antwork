@@ -619,7 +619,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'Does it post Stories or Reels?', es: '¿Publica Stories o Reels?' },
-        a: { en: 'No Stories. Feed posts with text, up to {items} photos, or one video.', es: 'Stories no. Posts con texto, hasta {items} fotos o un vídeo.' },
+        a: { en: 'Stories, yes: one photo or one video of up to 60 seconds, without text. Feed posts take text, up to {items} photos, or one video.', es: 'Stories sí: una foto o un vídeo de hasta 60 segundos, sin texto. Los posts del feed llevan texto, hasta {items} fotos o un vídeo.' },
       },
       {
         q: { en: 'Does the AI write my posts?', es: '¿La IA escribe mis posts?' },

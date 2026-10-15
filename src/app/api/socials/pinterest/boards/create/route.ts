@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { getPinterestApiBaseUrl, refreshPinterestToken } from '@/lib/platforms/pinterest/token';
+import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
+import { createPinterestBoard, PinterestBoardCreateError } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 
@@ -86,41 +87,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiBaseUrl = getPinterestApiBaseUrl();
-
-    // Create board via Pinterest API
-    const createBoardResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        name: name.trim(),
-        description: description?.trim() || '',
-        privacy: privacy || 'PUBLIC',
-      }),
-    });
-
-    if (!createBoardResponse.ok) {
-      const errorText = await createBoardResponse.text();
-      console.error(`Failed to create Pinterest board (${createBoardResponse.status}):`, errorText);
-      return NextResponse.json(
-        { error: `Failed to create board: ${errorText}` },
-        { status: createBoardResponse.status }
-      );
+    try {
+      const board = await createPinterestBoard(accessToken, { name, description, privacy });
+      return NextResponse.json({ board });
+    } catch (error) {
+      // error-reporting: log-only — Pinterest refusing the board (duplicate
+      // name, expired token) is shown to the user, not a defect of ours.
+      // Anything else is rethrown to the serverErrorResponse below.
+      if (!(error instanceof PinterestBoardCreateError)) throw error;
+      console.error(`Failed to create Pinterest board (${error.status}):`, error.message);
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
-
-    const boardData = await createBoardResponse.json();
-
-    // Format board for response
-    const formattedBoard = {
-      id: boardData.id,
-      name: boardData.name || 'Unnamed Board',
-      description: boardData.description || '',
-    };
-
-    return NextResponse.json({ board: formattedBoard });
 
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.pinterest.board_create', {

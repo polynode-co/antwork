@@ -104,7 +104,7 @@ Three practical consequences:
 
 | Server | Connects to Facebook via | Paste a key or token? | Publishes | Reels and Stories | Scheduling | Comments and Messenger | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | Official Pages API, Antwork's Meta app (OAuth) | No | Pages: text, up to 10 images, or one video | Video posts; no Stories | Yes | Neither | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Official Pages API, Antwork's Meta app (OAuth) | No | Pages: text, up to 10 images, or one video | Video posts; Stories of one photo or one video up to 60 seconds | Yes | Neither | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
 | [Buffer](https://developers.buffer.com/guides/integrations/claude.html) | Your Buffer account; OAuth in Claude, or an API key | No (API key optional) | Pages; Groups by "notification publishing" only ([help](https://support.buffer.com/article/555-using-facebook-with-buffer)) | Reels on Pages; Stories, 1 image or video | Yes | First comments on paid plans; Messenger not stated | MCP "included on every plan, including Free" ([MCP page](https://buffer.com/mcp)) |
 | [Metricool](https://help.metricool.com/en/article/how-to-connect-metricools-mcp-1364s63/) | Your Metricool account (OAuth) | No | "See, create, and publish posts in any connected network" | Not stated | Yes (Free: 20 posts/month) | Not available through the MCP ([limits](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg)) | Free plan, which covers all networks "except LinkedIn and Twitter" ([pricing](https://metricool.com/pricing/)) |
 | [Postiz](https://postiz.com/mcp) | Postiz's Meta app (OAuth); your own app if self-hosted | No | Pages; "Group publishing is not supported" ([Facebook page](https://postiz.com/channels/facebook)) | Reels and Stories | Yes | Not stated | $29/month (Standard, 5 channels), 7-day trial ([pricing](https://postiz.com/pricing)); self-host free, AGPL-3.0 |
@@ -125,7 +125,7 @@ Three practical consequences:
 
 A hosted MCP server at `https://api.antwork.io/mcp`. You add the URL to your AI app, sign in to Antwork, and connect Facebook once on Facebook's own login screen, choosing the Pages it may post to. It asks Meta only for the Page permissions it needs (`pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `read_insights`), so there is no developer app, no token and no browser extension. It posts text up to Facebook's 63,206 characters, up to ten images, or one video, schedules posts, and reads back each post's insights. Before drafting, your AI reads that Page's recent posts and their engagement, so drafts start from how the Page already writes, and every post lands as a draft you approve before it is scheduled or published. The same connection covers Instagram, LinkedIn, X, Threads, TikTok, YouTube and Pinterest. Walkthroughs: [post to a Facebook Page from Claude](/automate/claude/facebook) and [from ChatGPT](/automate/chatgpt/facebook).
 
-<Limits>Pages only, like every API tool. It does not publish Stories, does not reply to or moderate Facebook comments, does not use Messenger or Marketplace, and does not run ads. A post carries images or a video, not both.</Limits>
+<Limits>Pages only, like every API tool. It does not reply to or moderate Facebook comments, does not use Messenger or Marketplace, and does not run ads. A post carries images or a video, not both, and a Story shows no text.</Limits>
 
 </Vendor>
 

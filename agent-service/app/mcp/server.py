@@ -3094,7 +3094,7 @@ async def _draft_one_post(
     settings = platform_settings.normalize(platform, platform_options)
     if settings.get("error"):
         return settings
-    chosen = {k: v for k, v in settings["patch"].items() if v is not None}
+    chosen ={k: v for k, v in settings["patch"].items() if v is not None}
     if chosen:
         platform_metadata = platform_metadata or {account_id: {}}
         platform_metadata[account_id].update(chosen)
@@ -3315,7 +3315,7 @@ async def create_post(
         campaign_id: Add this draft to an existing campaign.
         user_tags: [{username, platform, platformId (LinkedIn URN), type ("mention" | "photo_tag"), x, y (0-1, Instagram photo tags)}].
         pinterest_board_id: Pinterest only. Omitted = the account's first board.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set on the card, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set on the card, not here.
         variants: Up to 3 alternative versions for the same account (see above).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -3527,7 +3527,7 @@ async def update_post_tool(
         scheduled_for: ISO 8601 datetime for scheduling.
         campaign_id: Optional grouping ID; reuse across related drafts.
         pinterest_board_id: Pinterest posts only. Set the board the pin publishes to, an id from `boards` in get_post_context.
-        platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. TikTok settings are not accepted — the user sets them on the card.
+        platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. Pinterest also takes newBoardName: a board with that name is created on the account and set as the pin's board. TikTok settings are not accepted — the user sets them on the card.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     from app.firestore.social_accounts import get_social_account
@@ -3581,9 +3581,28 @@ async def update_post_tool(
             return {**board_problem, "postId": post_id}
         metadata_patch = {target_account: {"boardId": board_id}}
 
-    settings = platform_settings.normalize(target_platform, platform_options)
+    settings = platform_settings.normalize(target_platform, platform_options, allow_actions=True)
     if settings.get("error"):
         return {**settings, "postId": post_id}
+    # A Pinterest `newBoardName`: the composer's "Create board", made after
+    # every setting above passed, so a refused edit leaves no board behind.
+    created_board: dict[str, Any] | None = None
+    new_board_name = settings.get(platform_settings.NEW_BOARD_KEY)
+    if new_board_name:
+        if board_id:
+            return {
+                "error": (
+                    "pinterest_board_id and platform_options.newBoardName both name "
+                    "a board. Pass one of them."
+                ),
+                "postId": post_id,
+            }
+        created = await pinterest_boards.create_board(wid, target_account, new_board_name)
+        if created.get("error"):
+            return {**created, "postId": post_id}
+        created_board = created["board"]
+        board_id = created_board["id"]
+        metadata_patch = {target_account: {"boardId": board_id}}
     if settings["patch"]:
         metadata_patch = metadata_patch or {target_account: {}}
         metadata_patch[target_account].update(settings["patch"])
@@ -3786,6 +3805,8 @@ async def update_post_tool(
         blocker = _publish_blockers(fresh)
         if blocker:
             response["publishBlocker"] = blocker
+        if created_board:
+            response["pinterestBoardCreated"] = created_board
         options_block = platform_settings.describe(fresh)
         if options_block:
             response["platformOptions"] = options_block
@@ -3887,6 +3908,8 @@ async def set_tiktok_post_options(
     post_id: str,
     privacy_level: str,
     allow_comments: bool | None = None,
+    allow_duet: bool | None = None,
+    allow_stitch: bool | None = None,
     branded_content: bool = False,
     brand_organic: bool = False,
     ai_generated: bool = False,
@@ -3904,6 +3927,8 @@ async def set_tiktok_post_options(
         post_id: The TikTok post.
         privacy_level: One of the creator's `privacyLevelOptions`.
         allow_comments: Whether viewers may comment.
+        allow_duet: Whether viewers may Duet the video.
+        allow_stitch: Whether viewers may Stitch the video.
         branded_content: The video promotes a third party.
         brand_organic: The video promotes the creator's own business.
         ai_generated: The video is AI-generated content.
@@ -3943,6 +3968,8 @@ async def set_tiktok_post_options(
         {
             "privacyLevel": privacy_level,
             "allowComments": allow_comments,
+            "allowDuet": allow_duet,
+            "allowStitch": allow_stitch,
             "brandedContent": branded_content,
             "brandOrganic": brand_organic,
             "aiGenerated": ai_generated,

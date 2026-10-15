@@ -258,3 +258,34 @@ class TestInstructionText:
 
     def test_server_instructions_mention_the_board_parameter(self):
         assert "pinterest_board_id" in server.mcp.instructions
+
+    def test_no_boards_names_the_way_to_create_one(self):
+        assert "New board" in pinterest_boards.board_instruction([])
+
+
+class TestCreateBoard:
+    """`create_board` relays Pinterest's refusal and never raises."""
+
+    def test_returns_the_board_pinterest_made(self):
+        made = {"board": {"id": "b9", "name": "Bread", "description": ""}}
+        with patch.object(nextjs_client, "create_pinterest_board", return_value=made) as call:
+            result = asyncio.run(pinterest_boards.create_board(WID, "acc-pin", "Bread"))
+        call.assert_called_once_with(WID, "acc-pin", "Bread")
+        assert result == {"board": {"id": "b9", "name": "Bread"}}
+
+    def test_reconnect_is_carried_through(self):
+        refusal = nextjs_client.InternalRefusal(
+            {"error": "pinterest_board_create_failed", "message": "reconnect", "reconnect": True}
+        )
+        with patch.object(nextjs_client, "create_pinterest_board", side_effect=refusal):
+            result = asyncio.run(pinterest_boards.create_board(WID, "acc-pin", "Bread"))
+        assert result == {
+            "error": "pinterest_board_create_failed",
+            "message": "reconnect",
+            "reconnect": True,
+        }
+
+    def test_a_broken_internal_call_is_an_error_payload(self):
+        with patch.object(nextjs_client, "create_pinterest_board", side_effect=RuntimeError("boom")):
+            result = asyncio.run(pinterest_boards.create_board(WID, "acc-pin", "Bread"))
+        assert result["error"] == "pinterest_board_create_failed"

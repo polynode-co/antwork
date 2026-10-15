@@ -90,6 +90,55 @@ export async function listPinterestBoards(accessToken: string | undefined): Prom
   return boards.map(formatBoard);
 }
 
+/** Pinterest refused to create a board. `message` is Pinterest's own reason when it gave one. */
+export class PinterestBoardCreateError extends Error {
+  readonly status: number;
+  /** 401/403: the user must reconnect. */
+  readonly isAuthFailure: boolean;
+  /** Pinterest's message, e.g. a duplicate board name. */
+  readonly reason: string | null;
+
+  constructor(status: number, body: string) {
+    let reason: string | null = null;
+    try {
+      const parsed = JSON.parse(body || '{}') as { message?: unknown };
+      if (typeof parsed.message === 'string' && parsed.message.trim()) reason = parsed.message.trim();
+    } catch {
+      // error-reporting: log-only — a non-JSON body just means no reason
+    }
+    super(`Failed to create board: ${body}`);
+    this.name = 'PinterestBoardCreateError';
+    this.status = status;
+    this.isAuthFailure = status === 401 || status === 403;
+    this.reason = reason;
+  }
+}
+
+/**
+ * Create a board on the account. Shared by the composer's "Create board"
+ * dialog (`/api/socials/pinterest/boards/create`) and the agent service's
+ * internal route, so a board made over MCP is made the same way.
+ * Throws `PinterestBoardCreateError` when Pinterest refuses.
+ */
+export async function createPinterestBoard(
+  accessToken: string,
+  input: { name: string; description?: string; privacy?: string },
+): Promise<PinterestBoard> {
+  const response = await fetch(`${getPinterestApiBaseUrl()}/v5/boards`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: input.name.trim(),
+      description: input.description?.trim() || '',
+      privacy: input.privacy || 'PUBLIC',
+    }),
+  });
+  if (!response.ok) {
+    throw new PinterestBoardCreateError(response.status, await response.text());
+  }
+  return formatBoard((await response.json()) as RawBoard);
+}
+
 /** The board a post chose for this account, if any. */
 export function chosenPinterestBoardId(platformMetadata: unknown, accountId: string): string | null {
   if (!platformMetadata || typeof platformMetadata !== 'object') return null;

@@ -54,6 +54,43 @@ async def fetch_boards(workspace_id: str, account_id: str) -> dict[str, Any]:
     return {"boards": boards}
 
 
+async def create_board(workspace_id: str, account_id: str, name: str) -> dict[str, Any]:
+    """`{"board": {"id", "name"}}` once Pinterest made it, else an error payload.
+
+    The board is made by the Next.js app with the helper the composer's
+    "Create board" dialog uses. Pinterest refusing (a duplicate name, an
+    expired token) comes back as `pinterest_board_create_failed` with its
+    reason, so the model can relay it.
+    """
+    try:
+        data = await asyncio.to_thread(
+            nextjs_client.create_pinterest_board, workspace_id, account_id, name
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — Pinterest's refusal is the answer.
+        payload = refusal.payload
+        return {
+            "error": "pinterest_board_create_failed",
+            "message": payload.get("message") or "Pinterest did not create the board.",
+            **({"reconnect": True} if payload.get("reconnect") else {}),
+        }
+    except Exception:
+        # The agent -> Next.js internal boundary is ours.
+        logger.exception("[pinterest_boards] internal board create failed")
+        return {
+            "error": "pinterest_board_create_failed",
+            "message": "The Pinterest board could not be created right now.",
+        }
+    board = data.get("board") if isinstance(data, dict) else None
+    if not isinstance(board, dict) or not board.get("id"):
+        logger.error("[pinterest_boards] board create returned no board: %r", data)
+        return {
+            "error": "pinterest_board_create_failed",
+            "message": "The Pinterest board could not be created right now.",
+        }
+    return {"board": {"id": board["id"], "name": board.get("name", "")}}
+
+
 def board_instruction(boards: list[dict] | None) -> str:
     """What the model should do about the board, given the account's boards."""
     if boards is None:
@@ -65,9 +102,11 @@ def board_instruction(boards: list[dict] | None) -> str:
     if not boards:
         return (
             "This Pinterest account has NO boards, and Pinterest cannot publish a pin "
-            "without one. Tell the user before drafting: they can create a board in "
-            "Antwork (open the post, Pinterest settings, Create board) or on "
-            "pinterest.com. Scheduling and publishing will refuse until one exists."
+            "without one. Tell the user before drafting. A board can be made from "
+            "New board in the post card's Pinterest settings, by update_post with "
+            "`platform_options: {\"newBoardName\": \"<name>\"}` on the draft (the "
+            "pin is then set to it), or on pinterest.com. Scheduling and "
+            "publishing will refuse until one exists."
         )
     if len(boards) == 1:
         return (

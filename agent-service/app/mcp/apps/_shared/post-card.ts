@@ -115,7 +115,10 @@ const TIKTOK_PRIVACY_LABELS: Record<string, string> = {
 };
 
 /** Platforms whose settings live in the card's settings panel. */
-const PLATFORMS_WITH_SETTINGS = new Set(["instagram", "pinterest", "youtube", "tiktok"]);
+const PLATFORMS_WITH_SETTINGS = new Set(["instagram", "facebook", "pinterest", "youtube", "tiktok"]);
+
+/** The board picker's "New board" entry; never a real board id. */
+const NEW_BOARD_VALUE = "__new_board__";
 
 
 /**
@@ -599,6 +602,9 @@ export function mountPostCard(
   // TikTok choices are saved together, behind an explicit Save, because the
   // server re-checks them against TikTok as a set.
   let tiktokDraft: Record<string, unknown> | null = null;
+  // Pinterest "New board": the name being typed, or null while the picker
+  // shows the existing boards.
+  let newBoardDraft: string | null = null;
   // Media reorder: the index being dragged within the strip.
   let reorderFrom: number | null = null;
   // The native frame clamps long copy the way the feed does; "more" opens it.
@@ -1196,11 +1202,12 @@ export function mountPostCard(
   }
 
   // ── Platform settings ───────────────────────────────────────────────
-  // The composer's per-platform options (Instagram publish type, Pinterest
-  // board and title, YouTube visibility/title/category/kids, TikTok audience
-  // and disclosures), so a post drafted in an AI can be finished here rather
-  // than at antwork.io. Everything but TikTok saves as it changes, through
-  // update_post, the way the composer's controls do.
+  // The composer's per-platform options (Instagram and Facebook publish type,
+  // Pinterest board, new board and title, YouTube visibility/title/category/
+  // kids, TikTok audience, interactions and disclosures), so a post drafted in
+  // an AI can be finished here rather than at antwork.io. Everything but TikTok
+  // saves as it changes, through update_post, the way the composer's controls
+  // do (a new board is update_post's `platform_options.newBoardName`).
 
   function postPlatform(): string {
     return (post.platform || activePlatform || "").toLowerCase();
@@ -1275,6 +1282,17 @@ export function mountPostCard(
       const result = await callServerTool<unknown>(tool, { post_id: id, ...args });
       const problem = payloadMessage(result);
       if (problem) throw new ToolResultError(problem);
+      // A board made by "New board" joins the picker without a second lookup.
+      const created = readResultPayload(result).pinterestBoardCreated as
+        | { id: string; name: string }
+        | undefined;
+      if (created?.id && settingsLookup) {
+        const boards = settingsLookup.boards || [];
+        if (!boards.some((b) => b.id === created.id)) {
+          settingsLookup = { ...settingsLookup, boards: [...boards, created] };
+        }
+        newBoardDraft = null;
+      }
       const fresh = extractPost(result);
       if (fresh) {
         if (tool === "set_tiktok_post_options") tiktokDraft = null;
@@ -1415,8 +1433,13 @@ export function mountPostCard(
     if (boards.length === 0) {
       host.appendChild(
         el("div", { class: "settings-note warn" },
-          "This Pinterest account has no boards yet. Create one on Pinterest or at antwork.io first."),
+          "This Pinterest account has no boards yet. Create one below to pin this post to it."),
       );
+      renderNewBoardForm(host, false);
+      return;
+    }
+    if (newBoardDraft !== null) {
+      renderNewBoardForm(host, true);
       return;
     }
     const current = (values.boardId as string) || "";
@@ -1424,13 +1447,71 @@ export function mountPostCard(
       settingsRow(
         "Board",
         settingsSelect(
-          boards.map((b) => ({ value: b.id, label: b.name })),
+          [
+            ...boards.map((b) => ({ value: b.id, label: b.name })),
+            { value: NEW_BOARD_VALUE, label: "+ New board…" },
+          ],
           current,
           current ? null : "First board (default)",
-          (v) => { void saveSettings("update_post", { pinterest_board_id: v }); },
+          (v) => {
+            if (v === NEW_BOARD_VALUE) {
+              newBoardDraft = "";
+              render();
+              return;
+            }
+            void saveSettings("update_post", { pinterest_board_id: v });
+          },
         ),
       ),
     );
+  }
+
+  /** The composer's "Create board": a name, then the post is pinned to it. */
+  function renderNewBoardForm(host: HTMLElement, cancellable: boolean) {
+    const input = el("input", {
+      type: "text",
+      class: "settings-input",
+      "data-settings-key": "newBoardName",
+      placeholder: "Board name",
+    }) as HTMLInputElement;
+    input.value = newBoardDraft ?? "";
+    input.disabled = settingsSaving;
+    const create = el("button", { class: "btn btn-primary settings-save", type: "button" },
+      settingsSaving ? "Creating…" : "Create board") as HTMLButtonElement;
+    create.disabled = settingsSaving || !input.value.trim();
+    const submit = () => {
+      const name = input.value.trim();
+      if (!name || settingsSaving) return;
+      void saveSettings("update_post", { platform_options: { newBoardName: name } });
+    };
+    input.addEventListener("input", () => {
+      newBoardDraft = input.value;
+      create.disabled = settingsSaving || !input.value.trim();
+    });
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submit();
+      } else if (ev.key === "Escape" && cancellable) {
+        ev.preventDefault();
+        newBoardDraft = null;
+        render();
+      }
+    });
+    create.addEventListener("click", submit);
+    host.appendChild(settingsRow("New board", input));
+    const actions = el("div", { class: "settings-actions" });
+    if (cancellable) {
+      const cancel = el("button", { class: "btn settings-save", type: "button" }, "Cancel") as HTMLButtonElement;
+      cancel.disabled = settingsSaving;
+      cancel.addEventListener("click", () => {
+        newBoardDraft = null;
+        render();
+      });
+      actions.appendChild(cancel);
+    }
+    actions.appendChild(create);
+    host.appendChild(actions);
   }
 
   function renderTikTokSettings(host: HTMLElement, values: Record<string, unknown>) {
@@ -1472,9 +1553,8 @@ export function mountPostCard(
     // and greyed out when the creator switched one off in TikTok.
     const interactions = [
       { key: "allowComments", label: "comments", off: info.commentDisabled === true },
-      // Duet and Stitch rows wait on `set_tiktok_post_options` accepting them,
-      // a tool-schema change held back for now.
-      // Until then they publish off, which is TikTok's required default.
+      { key: "allowDuet", label: "Duet", off: info.duetDisabled === true },
+      { key: "allowStitch", label: "Stitch", off: info.stitchDisabled === true },
     ] as const;
     for (const item of interactions) {
       host.appendChild(
@@ -1511,6 +1591,8 @@ export function mountPostCard(
         void saveSettings("set_tiktok_post_options", {
           privacy_level: draft.privacyLevel,
           allow_comments: info.commentDisabled ? false : draft.allowComments === true,
+          allow_duet: info.duetDisabled ? false : draft.allowDuet === true,
+          allow_stitch: info.stitchDisabled ? false : draft.allowStitch === true,
           branded_content: draft.brandedContent === true,
           brand_organic: draft.brandOrganic === true,
           ai_generated: draft.aiGenerated === true,
@@ -1559,6 +1641,10 @@ export function mountPostCard(
       if (platform === "pinterest") renderPinterestBoard(panel, values);
       if (platform === "tiktok") renderTikTokSettings(panel, values);
       for (const field of post.platformOptions?.fields || []) renderOptionField(panel, field, values);
+      if (platform === "facebook" && values.publishType === "story") {
+        panel.appendChild(el("div", { class: "settings-note" },
+          "A Facebook Story is one photo or one video of up to 60 seconds. Its text is not shown."));
+      }
       if (settingsError) panel.appendChild(el("div", { class: "settings-note warn" }, settingsError));
       wrap.appendChild(panel);
     }

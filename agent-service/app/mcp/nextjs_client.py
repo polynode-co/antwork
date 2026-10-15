@@ -168,6 +168,17 @@ def list_pinterest_boards(workspace_id: str, account_id: str) -> dict[str, Any]:
     return _call(url, {"accountId": account_id})
 
 
+def create_pinterest_board(workspace_id: str, account_id: str, name: str) -> dict[str, Any]:
+    """Create a board on a Pinterest account through Next.js.
+
+    Same helper as the composer's "Create board" dialog. Returns
+    `{"board": {id, name, description}}`; raises `InternalRefusal` with
+    `error: "pinterest_board_create_failed"` when Pinterest refuses.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/pinterest-boards/create"
+    return _call(url, {"accountId": account_id, "name": name})
+
+
 def tiktok_creator_info(workspace_id: str, account_id: str) -> dict[str, Any]:
     """Read a TikTok creator's current posting options from Next.js.
 
