@@ -20,6 +20,7 @@ import {
   PlatformOptionToggle,
   platformOptionInputClass,
 } from './platform-option'
+import { useTiktokCreatorInfo } from './use-tiktok-creator-info'
 import { DateTimePicker } from './date-time-picker'
 import { SuggestedTimeChips } from './suggested-time-chips'
 import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-times'
@@ -35,7 +36,7 @@ import Link from 'next/link'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import type { TikTokPostConfig, TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedButtonClass } from '@/components/ui/raised-button'
 import { AppInlineEmpty } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
@@ -281,74 +282,23 @@ export function ComposeActions({
     })
   }, [socialAccounts, editPlatforms])
 
-  // TikTok's per-creator posting options.
-  //
-  // Deliberately session state, not the localStorage cache the Pinterest
-  // boards use: the answer changes when the creator flips their account
-  // between public and private, TikTok rate-limits the endpoint to 20 calls a
-  // minute, and publishing against a stale option list is the exact failure
-  // this call exists to prevent.
-  const [tiktokCreatorInfo, setTiktokCreatorInfo] = React.useState<
-    Record<string, TikTokCreatorInfo>
-  >({})
-  const [tiktokInfoLoading, setTiktokInfoLoading] = React.useState<Record<string, boolean>>({})
-  const [tiktokInfoErrors, setTiktokInfoErrors] = React.useState<Record<string, string>>({})
-  const tiktokFetchedRef = React.useRef<Set<string>>(new Set())
-
-  const fetchTiktokCreatorInfo = React.useCallback(
-    async (accountId: string) => {
-      if (!user || !workspaceId || tiktokFetchedRef.current.has(accountId)) return
-      tiktokFetchedRef.current.add(accountId)
-      setTiktokInfoLoading(prev => ({ ...prev, [accountId]: true }))
-      setTiktokInfoErrors(prev => {
-        const next = { ...prev }
-        delete next[accountId]
-        return next
-      })
-
-      try {
-        const token = await user.getIdToken()
-        const response = await fetch(
-          `/api/socials/tiktok/creator-info?accountId=${encodeURIComponent(accountId)}&workspaceId=${encodeURIComponent(workspaceId)}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        )
-        const body = await response.json()
-        if (!response.ok) {
-          // Allow a retry: the common causes (rate limit, expired token) clear
-          // on their own, and a permanently stuck picker is worse than a
-          // second request.
-          tiktokFetchedRef.current.delete(accountId)
-          setTiktokInfoErrors(prev => ({
-            ...prev,
-            [accountId]: typeof body?.error === 'string' ? body.error : t('tiktokOptionsError'),
-          }))
-          return
-        }
-        const info = body as TikTokCreatorInfo
-        setTiktokCreatorInfo(prev => ({ ...prev, [accountId]: info }))
-        onTiktokMaxDurationChange?.(accountId, info.maxVideoPostDurationSec)
-      } catch {
-        // error-reporting: log-only — a failed fetch leaves the picker empty
-        // with the message below, which is the whole outcome.
-        tiktokFetchedRef.current.delete(accountId)
-        setTiktokInfoErrors(prev => ({ ...prev, [accountId]: t('tiktokOptionsError') }))
-      } finally {
-        setTiktokInfoLoading(prev => ({ ...prev, [accountId]: false }))
-      }
-    },
-    [user, workspaceId, t, onTiktokMaxDurationChange]
+  // TikTok's per-creator posting options: fetched once per account per mount,
+  // with a manual "Try again" after a failure (see the hook for why).
+  const tiktokAccountIds = React.useMemo(
+    () => selectedTiktokAccounts.map(account => account.id),
+    [selectedTiktokAccounts]
   )
-
-  // Fetch as soon as a TikTok account is selected. No other platform does this
-  // on selection — Pinterest's boards come from a cache or a manual refresh —
-  // but the privacy picker cannot be rendered at all without it.
-  React.useEffect(() => {
-    selectedTiktokAccounts.forEach(account => {
-      if (!tiktokCreatorInfo[account.id] && !tiktokInfoLoading[account.id]) {
-        void fetchTiktokCreatorInfo(account.id)
-      }
-    })
-  }, [selectedTiktokAccounts, tiktokCreatorInfo, tiktokInfoLoading, fetchTiktokCreatorInfo])
+  const {
+    creatorInfo: tiktokCreatorInfo,
+    loading: tiktokInfoLoading,
+    failed: tiktokInfoFailed,
+    retry: retryTiktokCreatorInfo,
+  } = useTiktokCreatorInfo({
+    accountIds: tiktokAccountIds,
+    user,
+    workspaceId,
+    onMaxDurationChange: onTiktokMaxDurationChange,
+  })
 
   // Accounts that get the timeline/story publish-type picker: Instagram, and
   // Facebook Pages, whose stories go through the Page Stories API
@@ -1248,7 +1198,7 @@ export function ComposeActions({
                         >
                           <SelectValue placeholder={
                             tiktokInfoLoading[account.id] ? t('loadingTiktokOptions')
-                              : tiktokInfoErrors[account.id] ? t('tiktokOptionsError')
+                              : tiktokInfoFailed[account.id] ? t('tiktokOptionsError')
                               : t('choosePrivacy')
                           } />
                         </SelectTrigger>
@@ -1266,9 +1216,17 @@ export function ComposeActions({
                       </Select>
                     </PlatformOptionField>
 
-                    {tiktokInfoErrors[account.id] && (
+                    {tiktokInfoFailed[account.id] && (
                       <PlatformOptionNote tone="warning">
-                        {t('tiktokOptionsError')}
+                        {t('tiktokOptionsError')}{' '}
+                        <button
+                          type="button"
+                          className="underline underline-offset-2 font-medium disabled:opacity-50"
+                          onClick={() => retryTiktokCreatorInfo(account.id)}
+                          disabled={tiktokInfoLoading[account.id]}
+                        >
+                          {t('tiktokOptionsRetry')}
+                        </button>
                       </PlatformOptionNote>
                     )}
 
