@@ -384,7 +384,9 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
     return wid
 
 
-async def _stamp_connections(payload: dict, wid: str, *, full: bool = False) -> dict[str, Any]:
+async def _stamp_connections(
+    payload: dict, wid: str, *, full: bool = False, has_active_account: bool | None = None
+) -> dict[str, Any]:
     """Annotate a workspace-scoped result with the workspace's freshness stamps.
 
     The rule, in one place (the server instructions state it in one line):
@@ -466,15 +468,18 @@ async def _stamp_connections(payload: dict, wid: str, *, full: bool = False) -> 
     # Whether anything can publish. The full stamp needs the rows anyway; the
     # compact one reuses this request's list when loaded, else asks a
     # one-document existence query.
+    # `has_active_account`: the caller already resolved an active account
+    # (get_post_context), so the compact stamp pays no account read for it.
     cached_accounts = peek_social_accounts(wid)
-    has_active: bool | None = None
+    has_active: bool | None = has_active_account
     try:
         if full and cached_accounts is None:
             cached_accounts = await asyncio.to_thread(get_workspace_social_accounts, wid)
-        if cached_accounts is not None:
-            has_active = any(a.get("isActive", True) for a in cached_accounts)
-        else:
-            has_active = await asyncio.to_thread(workspace_has_active_social_account, wid)
+        if has_active is None:
+            if cached_accounts is not None:
+                has_active = any(a.get("isActive", True) for a in cached_accounts)
+            else:
+                has_active = await asyncio.to_thread(workspace_has_active_social_account, wid)
     except Exception as e:
         # error-reporting: log-only — without it the result simply carries no
         # setup note and no list; list_social_accounts answers either.
@@ -2178,7 +2183,7 @@ async def _multi_account_context(wid: str, account_ids: list[str]) -> dict[str, 
     }
     if unknown:
         payload["unknownAccountIds"] = unknown
-    payload = await _stamp_connections(payload, wid)
+    payload = await _stamp_connections(payload, wid, has_active_account=True)
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
@@ -2282,7 +2287,7 @@ async def get_post_context(
         ),
     }
     # The account resolved above is active, so only the posts read is paid.
-    payload = await _stamp_connections(payload, wid)
+    payload = await _stamp_connections(payload, wid, has_active_account=True)
     return await _with_first_draft_hint(payload, wid, has_active_account=True)
 
 
