@@ -18,7 +18,7 @@ export function mcpUrl(): string {
 
 /** Sent in `initialize`; the server stores it as the OAuth client's display name. */
 export const CLIENT_NAME = 'Antwork CLI'
-export const CLIENT_VERSION = '0.1.0'
+export const CLIENT_VERSION = '0.2.0'
 
 /**
  * Requested at first login, all four of them, always.
