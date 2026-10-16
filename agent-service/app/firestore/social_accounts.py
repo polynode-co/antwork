@@ -10,29 +10,16 @@ from .client import get_db
 from .posts import _timestamp_to_iso
 
 
-def get_workspace_social_accounts(
-    workspace_id: str, *, inline_avatars: bool = True
-) -> list[dict[str, Any]]:
+def get_workspace_social_accounts(workspace_id: str) -> list[dict[str, Any]]:
     """Retrieve active social accounts for a workspace.
 
-    `inline_avatars` controls the `profileImageDataUrl` field — a base64
-    `data:` URL of each avatar, present so MCP-app iframes can show one.
-    Sandbox iframes are origin-isolated and cannot load external images, so
-    inlining is the only way that panel gets a picture.
-
-    Pass False when nothing will render it. The field is by far the largest
-    thing in the payload, and it ships twice — once in the JSON text block,
-    once in `structuredContent`. On a host that cannot use it, that is pure
-    weight, and on 2026-08-30 it was enough weight to push
-    `list_social_accounts` past ChatGPT's tool-result cap: the tool succeeded,
-    the model received nothing, and it re-called in a loop.
-
-    `profileImageUrl` is always present either way, so a host that can fetch
-    an HTTPS image loses nothing.
+    `profileImageUrl` is the plain avatar URL. There used to be a
+    `profileImageDataUrl` beside it, a base64 copy for the MCP-App iframes,
+    which could not load external images. It was the largest thing in the
+    payload, and enough to push `list_social_accounts` past ChatGPT's
+    tool-result cap. Nothing renders an iframe any more, so it is gone.
     """
-    from concurrent.futures import ThreadPoolExecutor
-
-    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+    from app.storage.firebase_storage import ensure_firebase_token
 
     db = get_db()
     docs = (
@@ -42,46 +29,31 @@ def get_workspace_social_accounts(
         .stream()
     )
 
-    # Build the base entries first (no network calls), then fan out the
-    # avatar inlining in parallel — `to_inline_data_url` does two GCS HTTP
-    # round-trips per blob (reload + download); doing them serially for
-    # 4-8 connected accounts adds 1.5–3 s to every list_social_accounts
-    # call. The helper has its own TTL cache, so subsequent calls hit it
-    # without reaching the thread pool at all.
-    raw_entries: list[tuple[dict[str, Any], str]] = []
+    accounts: list[dict[str, Any]] = []
     for doc in docs:
         data = doc.to_dict() or {}
-        raw_avatar = data.get("profileImageUrl", "")
-        entry: dict[str, Any] = {
+        accounts.append({
             "id": doc.id,
             "platform": data.get("platform", ""),
             "accountName": data.get("accountName", ""),
             "accountHandle": data.get("accountHandle", ""),
             "accountType": data.get("accountType", "personal"),
-            "profileImageUrl": ensure_firebase_token(raw_avatar),
+            "profileImageUrl": ensure_firebase_token(data.get("profileImageUrl", "")),
             "tokenHealthStatus": data.get("tokenHealthStatus", "healthy"),
             # Lets a client say "expires in 6d" instead of the
             # bare status word. Absent on platforms whose tokens don't expire.
             "expiresAt": _timestamp_to_iso(data.get("expiresAt")),
             "connectedAt": _timestamp_to_iso(data.get("connectedAt")),
-        }
-        raw_entries.append((entry, raw_avatar))
+        })
 
-    if raw_entries and inline_avatars:
-        with ThreadPoolExecutor(max_workers=min(8, len(raw_entries))) as pool:
-            inline_results = list(pool.map(lambda u: to_inline_data_url(u), [u for _, u in raw_entries]))
-        for (entry, _), inline in zip(raw_entries, inline_results):
-            if inline:
-                entry["profileImageDataUrl"] = inline
-
-    return [entry for entry, _ in raw_entries]
+    return accounts
 
 
 def workspace_has_active_social_account(workspace_id: str) -> bool:
     """Whether the workspace has an active connection, at the cost of ONE read.
 
     Same filters as `get_workspace_social_accounts` (so no new index), but
-    `.limit(1)` and no avatar work: for callers that only need the yes/no.
+    `.limit(1)`: for callers that only need the yes/no.
     """
     docs = (
         get_db()

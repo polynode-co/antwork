@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # Process-local memo: workspaces we've already confirmed have no media docs
 # missing `uploadedAt`. Lets `get_workspace_media` skip the fallback scan
 # after the first hit so a busy workspace doesn't pay for it on every
-# picker open. Cache lives for the process lifetime; a fresh worker pays
+# listing. Cache lives for the process lifetime; a fresh worker pays
 # the scan once.
 _media_uploaded_at_clean: set[str] = set()
 
@@ -32,43 +32,6 @@ def _timestamp_to_iso(value: Any) -> str | None:
         # Firestore Timestamp
         return value.timestamp().isoformat() if hasattr(value.timestamp(), "isoformat") else str(value)
     return str(value)
-
-
-def _parallel_inline(urls: list[str]) -> list[str | None]:
-    """Inline a list of Firebase URLs as data: URLs concurrently.
-
-    Index-aligned with the input. None entries indicate the URL wasn't
-    inlined (non-Firebase, oversized, or fetch failure). Fans out across
-    a small thread pool so a 4-item carousel doesn't pay 4× the per-item
-    round-trip latency.
-
-    Dispatches per-URL by extension: image helpers downscale + re-encode
-    via Pillow, video helpers extract a first frame via ffmpeg. Both
-    cache their results in-process, so repeated post loads of the same
-    media reuse the work. Without the video branch, posts with attached
-    videos would land in the iframe with `mediaPreviews[i] = null` and
-    render the "VIDEO" placeholder forever on fresh loads.
-    """
-    if not urls:
-        return []
-    from concurrent.futures import ThreadPoolExecutor
-
-    from app.storage.firebase_storage import (
-        extract_pdf_thumbnail_data_url,
-        extract_video_thumbnail_data_url,
-        to_inline_data_url,
-    )
-
-    def _inline_one(u: str) -> str | None:
-        lowered = (u or "").lower().split("?")[0]
-        if lowered.endswith((".mp4", ".mov", ".webm", ".avi", ".m4v")):
-            return extract_video_thumbnail_data_url(u)
-        if lowered.endswith(".pdf"):
-            return extract_pdf_thumbnail_data_url(u)
-        return to_inline_data_url(u)
-
-    with ThreadPoolExecutor(max_workers=min(8, len(urls))) as pool:
-        return list(pool.map(_inline_one, urls))
 
 
 def _normalize_platform_status(raw: dict[str, Any] | None) -> dict[str, Any]:
@@ -122,9 +85,8 @@ def get_workspace_posts(
 ) -> list[dict[str, Any]]:
     """Retrieve recent posts for a workspace.
 
-    Includes the bound mediaUrls (with Firebase tokens) + inlined previews so
-    the calendar iframe can render attached media on the first paint of
-    the detail view without waiting for a `get_post` round-trip.
+    Includes the bound mediaUrls (with Firebase tokens), so a caller can link
+    attached media without a `get_post` round-trip.
 
     `campaign_id` retrieves one fan-out: the N posts a single send produced.
     It deliberately queries on `campaignId` ALONE and applies the workspace
@@ -166,8 +128,8 @@ def get_workspace_posts(
         raw_media = content.get("mediaUrls") or []
         media_urls = [ensure_firebase_token(u) for u in raw_media]
 
-        # Surface the live-post URL so the calendar iframe can render a
-        # "view on platform" affordance without a separate get_post round-trip.
+        # Surface the live-post URL so a caller can link the post on the
+        # platform without a separate get_post round-trip.
         # Single-account posts have exactly one platformStatus entry; pull
         # publishedUrl from there when the platform reported success.
         platform = data.get("platform", "")
@@ -221,14 +183,14 @@ def get_workspace_posts(
     )
 
 
-def get_post_by_id(post_id: str, inline_previews: bool = True) -> dict[str, Any] | None:
+def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     """Retrieve a single post by ID.
 
-    `inline_previews=False` skips `mediaPreviews`, the base64 thumbnails only
-    an MCP-app iframe reads. Building them fetches every attachment (and runs
-    ffmpeg for a video), and they are the bulk of the payload: two images made
-    an `update_post` result 184K characters. No MCP tool renders them any more,
-    so every MCP read passes False.
+    Media is returned as plain URLs only. There used to be a `mediaPreviews`
+    list of base64 thumbnails beside them, built for the MCP-App iframes:
+    building it fetched every attachment (and ran ffmpeg for a video), and two
+    images made an `update_post` result 184K characters. Nothing renders an
+    iframe any more, so a post result carries no inline bytes at all.
     """
     from app.storage.firebase_storage import ensure_firebase_token
 
@@ -259,11 +221,6 @@ def get_post_by_id(post_id: str, inline_previews: bool = True) -> dict[str, Any]
         "goal": data.get("goal", ""),
         "hashtags": content.get("hashtags", []),
         "mediaUrls": [ensure_firebase_token(u) for u in (content.get("mediaUrls") or [])],
-        # Index-aligned with mediaUrls. Inline image bytes for sandbox iframes
-        # (None entries for non-images / oversized / fetch failures). Fanned
-        # out in parallel — carousels of 4–10 images would otherwise add
-        # multi-second latency to get_post.
-        "mediaPreviews": _parallel_inline(content.get("mediaUrls") or []) if inline_previews else [],
         "metrics": metrics,
         "platformMetrics": per_platform_metrics,
         "metricsUpdatedAt": _timestamp_to_iso(data.get("metricsUpdatedAt")),
@@ -502,25 +459,16 @@ def get_workspace_media(
     media_type: str | None = None,
     limit: int = 50,
     cursor_id: str | None = None,
-    inline_previews: bool = True,
 ) -> tuple[list[dict[str, Any]], str | None]:
     """Retrieve media from the workspace media library.
 
-    `inline_previews` controls `previewDataUrl` — a base64 thumbnail per item,
-    present so the post card's media picker can show a grid. Sandbox iframes
-    are origin-isolated and cannot load external images, so inlining is the
-    only way that grid renders.
-
-    Pass False when nothing will render it. This is the largest payload the
-    MCP server produces: one prd `list_media` call on 2026-08-30 inlined 48
-    thumbnails totalling 1.5 MB, which ships twice — once in the JSON text
-    block, once in `structuredContent` — for a host that cannot display any
-    of it. `limit` goes to 100, so it scales from there.
-
-    Skipping the inlining also skips its side effect: the thumbnail is
-    persisted back to the media doc on first extraction, so later calls short-
-    circuit instead of re-fetching and re-encoding. That only ever happens on a
-    host that renders the gallery, which is the host that benefits from it.
+    Each item carries its plain download URL and nothing inline. Items used to
+    carry `previewDataUrl`, a base64 thumbnail for the MCP-App media picker,
+    and it was the largest payload the server produced: one prd `list_media`
+    call on 2026-08-30 inlined 48 thumbnails totalling 1.5 MB. The picker is
+    gone, so the field is neither built nor passed through. Older media docs
+    still store one (the Pinterest publisher reads it as a video cover), but a
+    listing does not return it.
 
     Returns `(items, next_cursor_id)`. `next_cursor_id` is the doc ID of the
     last ORDERED item when the ordered page is full (i.e. more pages exist),
@@ -535,18 +483,13 @@ def get_workspace_media(
     Implementation note: Firestore's `order_by("uploadedAt")` silently
     excludes docs that lack the field. Legacy media docs (or any future
     write path that forgets the field) would therefore never appear in the
-    picker. On the first page we run an additional un-ordered query and
+    listing. On the first page we run an additional un-ordered query and
     fold in any docs the ordered query missed; we also fire a
     backfill write so the next call's ordered query picks them up.
     """
     from concurrent.futures import ThreadPoolExecutor
 
-    from app.storage.firebase_storage import (
-        ensure_firebase_token,
-        extract_pdf_thumbnail_data_url,
-        extract_video_thumbnail_data_url,
-        to_inline_data_url,
-    )
+    from app.storage.firebase_storage import ensure_firebase_token
 
     db = get_db()
     base_query = db.collection("media").where(filter=FieldFilter("workspaceId", "==", workspace_id))
@@ -602,7 +545,7 @@ def get_workspace_media(
 
         if not extras:
             # No backfill needed and the scan completed — remember so the
-            # next picker open skips it.
+            # next listing skips it.
             _media_uploaded_at_clean.add(workspace_id)
 
         if extras:
@@ -632,125 +575,19 @@ def get_workspace_media(
             # fire-and-forget backfill above lands.
             docs.extend(extras)
 
-    # Per-item job descriptor: ("image" | "video" | None, raw_url, doc_id).
-    # The kind tells the parallel pool which extractor to call; doc_id lets
-    # us persist a freshly-decoded video frame back so subsequent picker
-    # opens skip ffmpeg entirely.
-    raw_items: list[tuple[dict[str, Any], str | None, str, str]] = []
+    items: list[dict[str, Any]] = []
     for doc in docs:
         data = doc.to_dict() or {}
-        raw_url = data.get("url", "")
-        item: dict[str, Any] = {
+        items.append({
             "id": doc.id,
-            "url": ensure_firebase_token(raw_url),
+            "url": ensure_firebase_token(data.get("url", "")),
             "name": data.get("name", ""),
             "type": data.get("type", ""),
             "size": data.get("size", 0),
             "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
-        }
+        })
 
-        # If the doc already has a stored preview (set on upload, or
-        # backfilled from a previous get_workspace_media call), use that and
-        # skip all decoding work. Big cold-cache win for repeated picker
-        # opens.
-        stored_preview = data.get("previewDataUrl")
-        if isinstance(stored_preview, str) and stored_preview:
-            item["previewDataUrl"] = stored_preview
-            raw_items.append((item, None, "", doc.id))
-            continue
-
-        # Match on multiple shapes so older docs (mime-typed `image/jpeg`,
-        # missing `type`, etc.) still get a preview the picker can render
-        # under sandbox CSPs that block cross-origin image loads.
-        type_str = (item["type"] or "").lower()
-        url_lower = raw_url.lower().split("?")[0]
-        is_image = (
-            type_str == "image"
-            or type_str.startswith("image/")
-            or url_lower.endswith(
-                (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".heic", ".bmp")
-            )
-        )
-        is_video = (
-            type_str == "video"
-            or type_str.startswith("video/")
-            or url_lower.endswith((".mp4", ".mov", ".webm", ".avi", ".m4v"))
-        )
-        # PDFs render their first page via pypdfium2 — same backfill story as
-        # videos so subsequent picker opens skip the heavy decode entirely.
-        is_pdf = (
-            type_str == "document"
-            or type_str == "pdf"
-            or type_str == "application/pdf"
-            or url_lower.endswith(".pdf")
-        )
-        kind = (
-            "image" if is_image
-            else "video" if is_video
-            else "pdf" if is_pdf
-            else ""
-        )
-        raw_items.append((item, raw_url if kind else None, kind, doc.id))
-
-    def _extract(job: tuple[str, str]) -> str | None:
-        kind, url = job
-        if kind == "image":
-            return to_inline_data_url(url)
-        if kind == "video":
-            return extract_video_thumbnail_data_url(url)
-        if kind == "pdf":
-            return extract_pdf_thumbnail_data_url(url)
-        return None
-
-    # Fan out inlining in parallel. The helper's TTL cache makes repeats free.
-    jobs = [(kind, url) for _, url, kind, _ in raw_items if url and kind] if inline_previews else []
-    inlined: dict[tuple[str, str], str | None] = {}
-    if jobs:
-        with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
-            inlined = dict(zip(jobs, pool.map(_extract, jobs)))
-
-    # Apply previews + persist them so the next list_media call hits the
-    # stored-preview short-circuit above instead of decoding again.
-    backfill_writes: list[tuple[str, str]] = []
-    for item, src, kind, doc_id in raw_items:
-        if not src or not kind:
-            continue
-        preview = inlined.get((kind, src))
-        if not preview:
-            continue
-        item["previewDataUrl"] = preview
-        # Persist every kind, images included.
-        #
-        # Images were the one type left out, and they are the type a library is
-        # mostly made of — so the picker re-downloaded and re-encoded every
-        # image on every open from a cold process. The in-process TTL cache hid
-        # it on a warm instance and hid it completely in dev until a restart,
-        # which is why it read as "slow sometimes" rather than as a miss.
-        #
-        # Nothing about an image made it unstorable: `to_inline_data_url`
-        # already downscales to <=512px and caps at `_THUMBNAIL_MAX_BYTES`
-        # (80 KB), the same budget the video and PDF frames stored here have
-        # always been written under.
-        backfill_writes.append((doc_id, preview))
-
-    if backfill_writes:
-        # Fire-and-forget writes — these are independent docs, so we don't
-        # block the response on them. If a write fails, the next request
-        # just re-runs ffmpeg. Use a single thread pool to avoid holding the
-        # caller's thread for N sequential writes.
-        def _write(job: tuple[str, str]) -> None:
-            doc_id, preview = job
-            try:
-                db.collection("media").document(doc_id).update({"previewDataUrl": preview})
-            except Exception:
-                # error-reporting: log-only — the thumbnail is regenerated on
-                # the next listing; only the cache write was lost.
-                logger.warning("get_workspace_media: failed to persist thumbnail for %s", doc_id)
-
-        with ThreadPoolExecutor(max_workers=min(4, len(backfill_writes))) as pool:
-            list(pool.map(_write, backfill_writes))
-
-    return [item for item, _, _, _ in raw_items], next_cursor
+    return items, next_cursor
 
 
 def append_media_to_post(post_id: str, media_url: str, updated_by: str) -> None:
@@ -951,13 +788,9 @@ def get_post_metrics_history(
     return rows
 
 
-def get_media_by_id(media_id: str, *, inline_previews: bool = True) -> dict[str, Any] | None:
-    """Retrieve a single media item by ID.
-
-    `inline_previews` as in `get_workspace_media`: the base64 thumbnail is
-    only useful to a host that renders the gallery iframe.
-    """
-    from app.storage.firebase_storage import ensure_firebase_token, to_inline_data_url
+def get_media_by_id(media_id: str) -> dict[str, Any] | None:
+    """Retrieve a single media item by ID. Plain URL, no inline thumbnail."""
+    from app.storage.firebase_storage import ensure_firebase_token
 
     doc = get_db().collection("media").document(media_id).get()
     if not doc.exists:
@@ -974,10 +807,6 @@ def get_media_by_id(media_id: str, *, inline_previews: bool = True) -> dict[str,
         "source": data.get("source", ""),
         "uploadedAt": _timestamp_to_iso(data.get("uploadedAt")),
     }
-    if inline_previews and (item["type"] or "").lower() == "image":
-        inline = to_inline_data_url(raw_url)
-        if inline:
-            item["previewDataUrl"] = inline
     return item
 
 
@@ -1217,7 +1046,6 @@ def register_media_record(
     *,
     mime_type: str,
     url_hint: str | None = None,
-    thumbnail_base64: str | None = None,
     duration_seconds: float | None = None,
 ) -> tuple[str, str]:
     """Write a workspace media doc and return (media_id, media_type).
@@ -1230,10 +1058,6 @@ def register_media_record(
     only to derive a sensible `name` field from the basename. For base64
     or signed-PUT uploads where there is no source URL, pass None and
     `name` falls back to `upload.{ext}`.
-
-    Pass `thumbnail_base64` (raw or data-URI) on video uploads to persist
-    the picker's first-frame preview as `previewDataUrl`. Ignored for
-    non-video types.
 
     Pass `duration_seconds` on video uploads to persist the clip's length as
     `durationSeconds`, which is what lets the publish guards enforce a
@@ -1264,13 +1088,6 @@ def register_media_record(
         and duration_seconds > 0
     ):
         doc_payload["durationSeconds"] = float(duration_seconds)
-    if media_type == "video" and thumbnail_base64:
-        thumb_clean = thumbnail_base64.strip()
-        if thumb_clean.startswith("data:"):
-            comma = thumb_clean.find(",")
-            if comma != -1:
-                thumb_clean = thumb_clean[comma + 1:]
-        doc_payload["previewDataUrl"] = f"data:image/jpeg;base64,{thumb_clean}"
 
     _, doc_ref = get_db().collection("media").add(doc_payload)
     return doc_ref.id, media_type

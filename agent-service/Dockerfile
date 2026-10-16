@@ -18,8 +18,9 @@ WORKDIR /app
 ARG COMMIT_SHA
 ENV COMMIT_SHA=$COMMIT_SHA
 
-# ffmpeg/ffprobe measure a video's length at upload (probe_video_duration_seconds)
-# and extract first-frame thumbnails (extract_video_thumbnail_data_url).
+# ffprobe (shipped in the ffmpeg package) measures a video's length at upload
+# (probe_video_duration_seconds), which the publish guards check against each
+# platform's duration cap.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*

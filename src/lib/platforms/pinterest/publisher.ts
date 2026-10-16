@@ -19,9 +19,11 @@ const adminDb = getAdminDb();
  *
  *  1. Another image attached to the same post. If the author attached a still
  *     alongside the video, that is unambiguously the cover they wanted.
- *  2. The `previewDataUrl` stored on the video's media doc — the first-frame
- *     thumbnail the media library extracts at upload time (ffmpeg in the agent
- *     service, or the picker client-side). Pinterest takes it as base64.
+ *  2. The `previewDataUrl` stored on the video's media doc — a first-frame
+ *     thumbnail. Pinterest takes it as base64. Only older docs carry one: it
+ *     was written by the MCP-App media picker, and nothing has written it
+ *     since the MCP apps were removed (2026-10-16), so a new video needs an
+ *     attached still.
  *
  * Returns the media_source fields to merge, or null when neither exists — the
  * caller turns that into an actionable error rather than letting Pinterest

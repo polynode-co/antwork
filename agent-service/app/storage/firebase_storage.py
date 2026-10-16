@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import logging
 import math
 import os
 import re
-import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -16,7 +14,6 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
 import httpx
-from cachetools import TTLCache
 from firebase_admin import storage
 
 from app.config import FIREBASE_STORAGE_BUCKET
@@ -24,30 +21,12 @@ from app.storage.safe_fetch import BlockedUrl, ResponseTooLarge, safe_get
 
 # Upload ceilings, from the generated mirror of the web app's
 # `platform-rules.json` (`uploadLimits`). One definition for the web's media
-# page and routes, this module, and the post card's local upload; edit the
-# canonical JSON and run `npm run platform-rules`.
+# page and routes and this module; edit the canonical JSON and run `npm run platform-rules`.
 _UPLOAD_LIMITS: dict[str, int] = json.loads(
     (Path(__file__).resolve().parents[1] / "mcp" / "platform_rules.json").read_text()
 )["uploadLimits"]
 
 logger = logging.getLogger(__name__)
-
-# In-memory cache for inlined data: URLs. The MCP host re-calls
-# list_social_accounts / list_media / get_post on every render, so without
-# caching we re-download + re-encode every avatar and thumbnail repeatedly.
-# Each entry is the full `data:image/...;base64,...` string keyed by
-# (bucket, storage_path). Source bytes are immutable after upload (objects
-# get a fresh storage path on every upload), so we
-# can hold previews for a full day to amortize cold-cache `list_media`
-# slowness on the picker open.
-_inline_cache: TTLCache = TTLCache(maxsize=1024, ttl=24 * 60 * 60)
-_inline_cache_lock = threading.Lock()
-
-# The image paths cache `None` for an object that cannot decode, so a plain
-# `.get()` can't tell "cached failure" from "never seen". Read through this
-# sentinel instead, or the negative entry never hits and the object
-# re-downloads on every render.
-_CACHE_MISS = object()
 
 
 def _attach_download_token(blob) -> str | None:
@@ -56,8 +35,8 @@ def _attach_download_token(blob) -> str | None:
     The Firebase JS SDK does this automatically on every upload — the token
     becomes the `?token=…` query param that lets unauthenticated clients
     fetch the file. The Python Admin SDK does NOT do this, so URLs returned
-    from agent-service uploads are unreadable from MCP-app sandbox iframes
-    (which can't proxy auth — `connect-src 'none'`).
+    from agent-service uploads would be unreadable to anyone without
+    credentials: the model, the user clicking the link, a platform publisher.
 
     Returns the minted token, or None if the metadata write failed (e.g. SA
     lacks storage.objects.update). Callers should handle the None case by
@@ -81,435 +60,8 @@ def _attach_download_token(blob) -> str | None:
         return None
 
 
-_THUMBNAIL_MAX_DIM = 512   # Width/height cap for inlined thumbnails.
-_THUMBNAIL_QUALITY = 75    # JPEG quality (good balance for web previews).
-_RAW_DOWNLOAD_CAP = 12 * 1024 * 1024  # Refuse to download absurd files.
-# Hard ceiling on an encoded preview, enforced rather than hoped for.
-#
-# The docstring below has always promised "~30-80 KB". Nothing measured it. A
-# LinkedIn avatar with an alpha channel took the PNG branch and came out at
-# 231 KB (2026-08-30, prd) — and every account-aware tool carries one of these
-# per connected account, twice over, since the result ships as both a JSON
-# text block and `structuredContent`. Two accounts was enough to push
-# `list_social_accounts` past ChatGPT's tool-result cap, so the model received
-# nothing at all and re-called the tool in a loop.
-_THUMBNAIL_MAX_BYTES = 80 * 1024
-# Quality ladder for the JPEG fallback. Each step is tried in order and the
-# first result under budget wins.
-_THUMBNAIL_FALLBACK_QUALITIES = (70, 55, 40)
-
-
-def _encode_image_bytes(raw: bytes, source_label: str) -> str | None:
-    """Pillow-downscale arbitrary image bytes and return a `data:` URL.
-
-    Returns None on decode/encode failure. Caller logs the source.
-    """
-    try:
-        from io import BytesIO
-
-        from PIL import Image
-
-        img = Image.open(BytesIO(raw))
-        img.load()
-        has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
-
-        # Thumbnail BEFORE choosing a format, so both branches measure the
-        # same pixels.
-        if has_alpha and img.mode != "RGBA":
-            img = img.convert("RGBA")
-        elif not has_alpha and img.mode != "RGB":
-            img = img.convert("RGB")
-        img.thumbnail((_THUMBNAIL_MAX_DIM, _THUMBNAIL_MAX_DIM), Image.Resampling.LANCZOS)
-
-        def _as_png(im: "Image.Image") -> bytes:
-            buf = BytesIO()
-            im.save(buf, format="PNG", optimize=True)
-            return buf.getvalue()
-
-        def _as_jpeg(im: "Image.Image", quality: int) -> bytes:
-            buf = BytesIO()
-            im.save(buf, format="JPEG", quality=quality, optimize=True)
-            return buf.getvalue()
-
-        # Transparency is worth keeping when it is cheap — most logos are flat
-        # colour and compress to a few KB as PNG. A photograph with an alpha
-        # channel is not cheap, and that is the case that broke the budget.
-        thumb_bytes = None
-        mime = ""
-        if has_alpha:
-            candidate = _as_png(img)
-            if len(candidate) <= _THUMBNAIL_MAX_BYTES:
-                thumb_bytes, mime = candidate, "image/png"
-            else:
-                # Flatten onto white and go to JPEG. This loses transparency,
-                # which is a real cost — but only for images that could not
-                # be delivered at all otherwise.
-                flat = Image.new("RGB", img.size, (255, 255, 255))
-                flat.paste(img, mask=img.split()[-1])
-                img = flat
-        if thumb_bytes is None:
-            for quality in (_THUMBNAIL_QUALITY, *_THUMBNAIL_FALLBACK_QUALITIES):
-                candidate = _as_jpeg(img, quality)
-                if len(candidate) <= _THUMBNAIL_MAX_BYTES:
-                    thumb_bytes, mime = candidate, "image/jpeg"
-                    break
-            else:
-                # Nothing fit. Returning None is the correct answer, not a
-                # failure: every caller falls back to the plain HTTPS URL,
-                # which costs a few dozen bytes instead of a few hundred KB.
-                logger.info(
-                    "to_inline_data_url: %s exceeds %d B at every quality; "
-                    "falling back to the plain URL",
-                    source_label, _THUMBNAIL_MAX_BYTES,
-                )
-                return None
-    except Exception as exc:
-        # error-reporting: log-only — a preview that cannot decode recovers by
-        # design (return None, caller renders a placeholder). No line of our
-        # code changes in response, so this is the log tier, not an $exception.
-        logger.warning("to_inline_data_url: thumbnail encode failed for %s: %s", source_label, exc)
-        return None
-
-    b64 = base64.b64encode(thumb_bytes).decode("ascii")
-    logger.info(
-        "to_inline_data_url: inlined %s (raw=%d → thumb=%d, %s)",
-        source_label, len(raw), len(thumb_bytes), mime,
-    )
-    return f"data:{mime};base64,{b64}"
-
-
-def _inline_external_url(url: str) -> str | None:
-    """Fetch an arbitrary HTTPS image and return an inlined `data:` URL.
-
-    Used for workspace logos, social-account profile pictures, and any
-    other off-Firebase image that has to render inside an MCP-app sandbox
-    iframe. SVG bytes are passed through unchanged (Pillow can't decode
-    them); everything else goes through the same downscale path as the
-    Firebase code.
-    """
-    cache_key = ("ext", url)
-    with _inline_cache_lock:
-        cached = _inline_cache.get(cache_key, _CACHE_MISS)
-    if cached is not _CACHE_MISS:
-        return cached
-
-    try:
-        with httpx.Client(timeout=8.0) as client:
-            resp = safe_get(client, url, max_bytes=_RAW_DOWNLOAD_CAP)
-            if resp.status_code != 200:
-                logger.info("to_inline_data_url: external fetch %s -> %d", url, resp.status_code)
-                return None
-            raw = resp.content
-            content_type = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
-    except Exception as exc:
-        # error-reporting: log-only — best-effort fetch of an arbitrary
-        # third-party URL; caller falls back to the original URL.
-        logger.warning("to_inline_data_url: external fetch failed for %s: %s", url, exc)
-        return None
-
-    if len(raw) > _RAW_DOWNLOAD_CAP:
-        logger.info("to_inline_data_url: skipping %s (size %d > cap)", url, len(raw))
-        return None
-
-    if not content_type.startswith("image/"):
-        # Some endpoints (e.g. dicebear) omit content-type headers — sniff
-        # the first few bytes for known image magic numbers before giving up.
-        if raw[:5] == b"<?xml" or raw[:4] == b"<svg" or b"<svg" in raw[:200]:
-            content_type = "image/svg+xml"
-        elif raw[:8] == b"\x89PNG\r\n\x1a\n":
-            content_type = "image/png"
-        elif raw[:3] == b"\xff\xd8\xff":
-            content_type = "image/jpeg"
-        elif raw[:6] in (b"GIF87a", b"GIF89a"):
-            content_type = "image/gif"
-        elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
-            content_type = "image/webp"
-        elif raw[4:8] == b"ftyp" and raw[8:12] in (b"avif", b"avis"):
-            # ISO-BMFF box: bytes 4-8 are "ftyp", then the major brand.
-            content_type = "image/avif"
-        else:
-            return None
-
-    if content_type == "image/svg+xml":
-        # Pillow can't render SVG without cairosvg; pass the raw markup
-        # through. SVGs are typically tiny so this stays well under host
-        # payload caps. We still cap at the raw-download size.
-        b64 = base64.b64encode(raw).decode("ascii")
-        data_url = f"data:image/svg+xml;base64,{b64}"
-        with _inline_cache_lock:
-            _inline_cache[cache_key] = data_url
-        logger.info("to_inline_data_url: inlined %s (svg, raw=%d)", url, len(raw))
-        return data_url
-
-    data_url = _encode_image_bytes(raw, url)
-    # Cache the None too: the source bytes are immutable, so an object that
-    # cannot decode never will. Without this the object re-downloads and
-    # re-logs on every render.
-    with _inline_cache_lock:
-        _inline_cache[cache_key] = data_url
-    return data_url
-
-
-def to_inline_data_url(url: str) -> str | None:
-    """Fetch an image and return a downsized `data:` URL.
-
-    MCP-app sandbox iframes are origin-isolated by the host: external HTTPS
-    image loads are blocked even when the meta-tag CSP permits them, because
-    the host injects a stricter cross-origin policy on top. `data:` URLs
-    sidestep that — they don't go through the network at all.
-
-    Two backing paths:
-      - Firebase Storage URLs use the Admin SDK's authenticated download, so
-        this works regardless of bucket public-read config (UBLA, ACLs,
-        Firebase rules).
-      - Any other HTTPS URL is fetched directly via httpx — used for
-        workspace logos hosted off-Firebase (dicebear, Google
-        userprofile, etc.).
-
-    Pillow downscales raster images to <=512px on the longest edge and
-    re-encodes as JPEG (or PNG when alpha is present AND the PNG fits the
-    budget). Previews are capped at `_THUMBNAIL_MAX_BYTES`; anything that
-    cannot be squeezed under it returns None so the caller falls back to the
-    plain URL. SVGs are passed through unchanged.
-
-    Returns None for empty input, non-image content, oversized originals
-    (>12 MB), or any fetch/decode failure. Callers should fall back to the
-    original URL when None is returned.
-    """
-    if not url:
-        return None
-    if url.startswith("data:"):
-        return url
-
-    if "firebasestorage.googleapis.com" not in url:
-        if not url.startswith(("http://", "https://")):
-            return None
-        return _inline_external_url(url)
-
-    m = re.search(r"/o/([^?]+)", url)
-    if not m:
-        return None
-    storage_path = unquote(m.group(1))
-    bucket_match = re.search(r"/b/([^/]+)/o/", url)
-    bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
-
-    cache_key = (bucket_name, storage_path)
-    with _inline_cache_lock:
-        cached = _inline_cache.get(cache_key, _CACHE_MISS)
-    if cached is not _CACHE_MISS:
-        return cached
-
-    try:
-        bucket = storage.bucket(bucket_name)
-        blob = bucket.blob(storage_path)
-        blob.reload()
-    except Exception as exc:
-        # error-reporting: log-only — preview recovers via placeholder on any
-        # metadata read failure. Not cached: a transient reload can recover.
-        logger.warning("to_inline_data_url: blob.reload() failed for %s: %s", url, exc)
-        return None
-
-    if blob.size and blob.size > _RAW_DOWNLOAD_CAP:
-        logger.info("to_inline_data_url: skipping %s (size %d > cap)", storage_path, blob.size)
-        return None
-
-    content_type = (blob.content_type or "").lower()
-    # Path-extension fallback: blobs uploaded via signed-PUT or older code
-    # paths sometimes land with no Content-Type or "application/octet-stream"
-    # even when the file is a perfectly valid JPEG/PNG. Reject only when the
-    # content_type explicitly identifies a non-image (e.g. "video/*",
-    # "application/pdf") — otherwise let Pillow attempt the decode and bail
-    # on real failure in `_encode_image_bytes`.
-    if not content_type.startswith("image/"):
-        path_lower = storage_path.lower()
-        # No .heic: Pillow cannot decode HEIC without pillow-heif (not a
-        # declared dependency), so a HEIC blob would download only to fail
-        # the decode path. Reject it up front and show the placeholder.
-        looks_like_image = path_lower.endswith(
-            (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff", ".tif")
-        )
-        is_known_non_image = (
-            content_type.startswith("video/")
-            or content_type == "application/pdf"
-            or content_type.startswith("audio/")
-            or content_type.startswith("text/")
-        )
-        if is_known_non_image or not looks_like_image:
-            return None
-
-    try:
-        raw = blob.download_as_bytes()
-    except Exception as exc:
-        # error-reporting: log-only — preview recovers via placeholder. Not
-        # cached: a transient download failure can recover on the next render.
-        logger.warning("to_inline_data_url: download failed for %s: %s", url, exc)
-        return None
-
-    data_url = _encode_image_bytes(raw, storage_path)
-    # Cache the None too: the source bytes are immutable, so an object that
-    # cannot decode never will. Without this the object re-downloads and
-    # re-logs on every render.
-    with _inline_cache_lock:
-        _inline_cache[cache_key] = data_url
-    return data_url
-
-
-# Videos are stuck behind sandbox iframe CSPs that block `<video src=https:>`
-# loads, so we can't decode frames client-side from a URL. The server pulls
-# the bytes via the Admin SDK (auth is fine here), shells out to ffmpeg to
-# extract one early frame, and re-encodes via Pillow to keep the wire size
-# small. Results are cached the same way image thumbnails are, and the
-# caller (get_workspace_media) persists the result back to the media doc so
-# repeated picker opens skip ffmpeg entirely.
-_VIDEO_DOWNLOAD_CAP = 60 * 1024 * 1024  # Don't pull >60 MB videos for a frame.
-_VIDEO_FRAME_TIMESTAMP = "00:00:01"  # Seek slightly past the start; first frame is often black.
-_VIDEO_FFMPEG_TIMEOUT = 8.0  # Seconds. First-frame extraction is fast for normal files.
-
-
-def extract_video_thumbnail_data_url(url: str) -> str | None:
-    """Pull a Firebase Storage video, grab one frame, return a `data:` URL.
-
-    Returns None if ffmpeg isn't installed, the blob can't be downloaded,
-    the video is over the size cap, the codec is unsupported, or frame
-    extraction fails. Callers should fall back to a labeled placeholder.
-    """
-    if not url or "firebasestorage.googleapis.com" not in url:
-        return None
-
-    m = re.search(r"/o/([^?]+)", url)
-    if not m:
-        return None
-    storage_path = unquote(m.group(1))
-    bucket_match = re.search(r"/b/([^/]+)/o/", url)
-    bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
-
-    cache_key = ("video-frame", bucket_name, storage_path)
-    with _inline_cache_lock:
-        cached = _inline_cache.get(cache_key)
-    if cached is not None:
-        return cached
-
-    try:
-        bucket = storage.bucket(bucket_name)
-        blob = bucket.blob(storage_path)
-        blob.reload()
-    except Exception as exc:
-        # error-reporting: log-only — picker shows a VIDEO placeholder. Not
-        # cached: a transient reload can recover.
-        logger.warning("extract_video_thumbnail: blob.reload() failed for %s: %s", url, exc)
-        return None
-
-    if blob.size and blob.size > _VIDEO_DOWNLOAD_CAP:
-        logger.warning(
-            "extract_video_thumbnail: skipping %s (size %d > %d cap) — picker will show VIDEO placeholder",
-            storage_path, blob.size, _VIDEO_DOWNLOAD_CAP,
-        )
-        return None
-
-    try:
-        raw = blob.download_as_bytes()
-    except Exception as exc:
-        # error-reporting: log-only — picker shows a VIDEO placeholder. Not
-        # cached: a transient download failure can recover.
-        logger.warning("extract_video_thumbnail: download failed for %s: %s", url, exc)
-        return None
-
-    import shutil
-    import subprocess
-    import tempfile
-
-    if not shutil.which("ffmpeg"):
-        # ffmpeg missing from the image (e.g. local dev without it).
-        # Picker falls back to the "VIDEO" tile placeholder.
-        logger.warning(
-            "extract_video_thumbnail: ffmpeg not on PATH; %s will show VIDEO placeholder",
-            storage_path,
-        )
-        return None
-
-    # Write to a temp file so ffmpeg can seek. Piping via stdin breaks for
-    # MP4s whose moov atom is at the end of the file (the common iPhone/web
-    # export shape) — ffmpeg can't parse metadata without seeking back to
-    # the start and fails with "Could not open encoder before EOF". Temp
-    # file path lets ffmpeg seek freely. Output is PNG (any pix_fmt works,
-    # no yuvj coupling like mjpeg); Pillow re-encodes for wire size in
-    # _encode_image_bytes regardless of the intermediate format.
-    tmp_path: str | None = None
-    data_url: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
-            tmp.write(raw)
-            tmp_path = tmp.name
-
-        def _run(seek_to: str | None) -> subprocess.CompletedProcess[bytes]:
-            cmd = ["ffmpeg", "-loglevel", "error"]
-            # -ss before -i: input-side fast seek to ~1s (avoids decoding
-            # leading frames). Skipped on the retry path so short clips
-            # without a frame at t=1s still get the absolute first frame.
-            if seek_to:
-                cmd += ["-ss", seek_to]
-            cmd += [
-                "-i", tmp_path,  # type: ignore[list-item]
-                "-frames:v", "1",
-                "-an",
-                "-f", "image2",
-                "-vcodec", "png",
-                "pipe:1",
-            ]
-            return subprocess.run(
-                cmd, capture_output=True, timeout=_VIDEO_FFMPEG_TIMEOUT, check=False,
-            )
-
-        try:
-            result = _run(_VIDEO_FRAME_TIMESTAMP)
-        except subprocess.TimeoutExpired:
-            # error-reporting: log-only — picker shows a VIDEO placeholder, and
-            # a slow decode is a property of the file, not of this code.
-            logger.warning("extract_video_thumbnail: ffmpeg timed out for %s", storage_path)
-            return None
-        except Exception as exc:
-            # error-reporting: log-only — picker shows a VIDEO placeholder.
-            logger.warning("extract_video_thumbnail: ffmpeg invocation failed for %s: %s", storage_path, exc)
-            return None
-
-        if result.returncode != 0 or not result.stdout:
-            # Short clips: no frame at t=1s. Retry from t=0; first frame may
-            # be black/empty but it beats no preview at all.
-            try:
-                result = _run(None)
-            except Exception as exc:
-                # error-reporting: log-only — picker shows a VIDEO placeholder.
-                logger.warning("extract_video_thumbnail: ffmpeg retry failed for %s: %s", storage_path, exc)
-                return None
-            if result.returncode != 0 or not result.stdout:
-                stderr_tail = (result.stderr or b"").decode("utf-8", errors="replace").strip()[-400:]
-                logger.warning(
-                    "extract_video_thumbnail: ffmpeg returned no frame for %s (rc=%d) — stderr: %s",
-                    storage_path, result.returncode, stderr_tail,
-                )
-                return None
-
-        data_url = _encode_image_bytes(result.stdout, storage_path)
-    finally:
-        if tmp_path:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                # error-reporting: log-only — best-effort tempfile cleanup in a
-                # `finally`; Cloud Run reclaims the container anyway.
-                pass
-    if data_url is not None:
-        with _inline_cache_lock:
-            _inline_cache[cache_key] = data_url
-    return data_url
-
-
-# PDFs need first-page rendering for the media-library tile so the user sees
-# the document instead of a "PDF" placeholder. Same shape as the video helper:
-# pull bytes via Admin SDK, render via pypdfium2 (pure-pip, ships its own
-# binary), re-encode through Pillow for size, cache like everything else.
-_PDF_DOWNLOAD_CAP = 30 * 1024 * 1024  # Don't pull >30 MB PDFs for one page.
-_PDF_RENDER_SCALE = 1.5  # ~150 DPI — enough for a sharp 512px tile preview.
+# Don't pull a video over this to measure it; its length stays unknown.
+_VIDEO_DOWNLOAD_CAP = 60 * 1024 * 1024
 
 
 def probe_video_duration_seconds(url: str) -> float | None:
@@ -566,9 +118,9 @@ def probe_video_duration_seconds(url: str) -> float | None:
 
     tmp_path: str | None = None
     try:
-        # A temp file rather than stdin, for the same reason the thumbnail
-        # extractor uses one: an MP4 with its moov atom at the end (the common
-        # phone-export shape) cannot be parsed without seeking back.
+        # A temp file rather than stdin: an MP4 with its moov atom at the end
+        # (the common phone-export shape) cannot be parsed without seeking
+        # back.
         with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
             tmp.write(raw)
             tmp_path = tmp.name
@@ -611,94 +163,11 @@ def probe_video_duration_seconds(url: str) -> float | None:
                 pass
 
 
-def extract_pdf_thumbnail_data_url(url: str) -> str | None:
-    """Pull a Firebase Storage PDF, render page 1, return a `data:` URL.
-
-    Returns None if pypdfium2 isn't available, the blob can't be downloaded,
-    the file is over the size cap, or the PDF is encrypted/corrupt. Callers
-    should fall back to a labeled placeholder.
-    """
-    if not url or "firebasestorage.googleapis.com" not in url:
-        return None
-
-    m = re.search(r"/o/([^?]+)", url)
-    if not m:
-        return None
-    storage_path = unquote(m.group(1))
-    bucket_match = re.search(r"/b/([^/]+)/o/", url)
-    bucket_name = bucket_match.group(1) if bucket_match else FIREBASE_STORAGE_BUCKET
-
-    cache_key = ("pdf-page1", bucket_name, storage_path)
-    with _inline_cache_lock:
-        cached = _inline_cache.get(cache_key)
-    if cached is not None:
-        return cached
-
-    try:
-        bucket = storage.bucket(bucket_name)
-        blob = bucket.blob(storage_path)
-        blob.reload()
-    except Exception as exc:
-        # error-reporting: log-only — tile shows a PDF placeholder. Not
-        # cached: a transient reload can recover.
-        logger.warning("extract_pdf_thumbnail: blob.reload() failed for %s: %s", url, exc)
-        return None
-
-    if blob.size and blob.size > _PDF_DOWNLOAD_CAP:
-        logger.info(
-            "extract_pdf_thumbnail: skipping %s (size %d > cap)", storage_path, blob.size
-        )
-        return None
-
-    try:
-        raw = blob.download_as_bytes()
-    except Exception as exc:
-        # error-reporting: log-only — tile shows a PDF placeholder. Not
-        # cached: a transient download failure can recover.
-        logger.warning("extract_pdf_thumbnail: download failed for %s: %s", url, exc)
-        return None
-
-    try:
-        import pypdfium2  # type: ignore
-    except ImportError:
-        # error-reporting: log-only — optional dependency; PDFs fall back to a
-        # generic placeholder where it is absent.
-        logger.debug("extract_pdf_thumbnail: pypdfium2 not installed; skipping %s", storage_path)
-        return None
-
-    try:
-        doc = pypdfium2.PdfDocument(raw)
-        if len(doc) == 0:
-            return None
-        page = doc[0]
-        pil_image = page.render(scale=_PDF_RENDER_SCALE).to_pil()
-        page.close()
-        doc.close()
-    except Exception as exc:
-        # error-reporting: log-only — tile shows a PDF placeholder. An
-        # encrypted or corrupt PDF recovers by design.
-        logger.warning("extract_pdf_thumbnail: render failed for %s: %s", storage_path, exc)
-        return None
-
-    from io import BytesIO
-    buf = BytesIO()
-    pil_image.save(buf, format="PNG", optimize=True)
-    raw_png = buf.getvalue()
-
-    # Reuse the standard image downscale path so the PDF preview comes out
-    # the same size class as image thumbs (~30–80 KB) instead of multi-MB.
-    data_url = _encode_image_bytes(raw_png, storage_path)
-    if data_url is not None:
-        with _inline_cache_lock:
-            _inline_cache[cache_key] = data_url
-    return data_url
-
-
 def ensure_firebase_token(url: str) -> str:
     """Return a fetch-ready URL for a Firebase Storage object.
 
-    Used at MCP-server response time so media URLs work inside MCP-app
-    sandbox iframes (which can't proxy auth — `connect-src 'none'`).
+    Used at MCP-server response time so a media URL in a tool result opens
+    for whoever follows it, with no credentials of their own.
 
     Strategy: prefer v4 signed URLs because they work regardless of bucket
     config (Uniform Bucket-Level Access, no public ACL, no Firebase rule
@@ -786,8 +255,8 @@ def upload_bytes_to_storage(
 ) -> str:
     """Upload raw bytes to Firebase Storage and return the public download URL.
 
-    Used by the multipart upload endpoint that backs the in-chat drop-zone
-    iframe — the iframe streams a file straight here without a base64 detour.
+    Used by `scripts/seed_real_media.py`. The MCP upload paths go through
+    `upload_from_url` and the signed-PUT flow below.
     """
     safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", file_name)[:120] or "upload"
     storage_path = f"workspaces/{workspace_id}/media/{prefix}-{int(time.time() * 1000)}-{safe_name}"

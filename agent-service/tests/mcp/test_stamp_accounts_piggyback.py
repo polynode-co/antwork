@@ -35,10 +35,10 @@ def _async(value):
 @pytest.fixture
 def stamped(monkeypatch):
     """Neutral stamp dependencies; records how accounts were loaded."""
-    loads: list[bool] = []
+    loads: list[str] = []
 
-    def _load(_wid, *, inline_avatars=True):
-        loads.append(inline_avatars)
+    def _load(wid):
+        loads.append(wid)
         return list(ACCOUNTS)
 
     monkeypatch.setattr(server, "get_connections_modified_at", lambda _w: 1000)
@@ -56,13 +56,7 @@ async def test_accounts_ride_along_without_opting_in(stamped):
 
     assert [a["id"] for a in result["workspaceAccounts"]] == ["a1", "a2"]
     # The whole point: a tool that never asked still carries the list.
-    assert stamped == [False]
-
-
-async def test_the_piggyback_never_pays_for_avatars(stamped):
-    await server._stamp_connections({"ok": True}, "ws1")
-
-    assert stamped == [False], "piggyback must load with inline_avatars=False"
+    assert stamped == ["ws1"]
 
 
 async def test_the_projection_stays_lean(stamped):
@@ -85,7 +79,7 @@ async def test_the_workspace_list_rides_along_too(stamped):
 
 
 async def test_a_failed_account_read_does_not_break_the_result(monkeypatch, stamped):
-    def _boom(_wid, *, inline_avatars=True):
+    def _boom(_wid):
         raise RuntimeError("firestore down")
 
     monkeypatch.setattr(server, "get_workspace_social_accounts", _boom)
@@ -105,7 +99,7 @@ async def test_no_post_account_block(stamped):
 
 
 async def test_an_empty_workspace_says_it_has_nowhere_to_post(monkeypatch, stamped):
-    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w, *, inline_avatars=True: [])
+    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w: [])
 
     result = await server._stamp_connections({"ok": True}, "ws1")
 
@@ -116,7 +110,7 @@ async def test_an_empty_workspace_says_it_has_nowhere_to_post(monkeypatch, stamp
 
 async def test_only_inactive_accounts_count_as_none(monkeypatch, stamped):
     dead = [{"id": "a1", "platform": "x", "accountName": "Iker", "isActive": False}]
-    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w, *, inline_avatars=True: dead)
+    monkeypatch.setattr(server, "get_workspace_social_accounts", lambda _w: dead)
 
     result = await server._stamp_connections({"ok": True}, "ws1")
 

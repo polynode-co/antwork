@@ -112,7 +112,7 @@ def stamped(monkeypatch):
     monkeypatch.setattr(
         server,
         "get_workspace_social_accounts",
-        lambda _w, *, inline_avatars=True: [
+        lambda _w: [
             {"id": "a1", "platform": "x", "accountName": "Live", "isActive": True}
         ],
     )

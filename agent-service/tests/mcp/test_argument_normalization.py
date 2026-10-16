@@ -88,7 +88,7 @@ class TestConnectedPlatformsError:
         monkeypatch.setattr(
             server,
             "get_workspace_social_accounts",
-            lambda wid, *, inline_avatars=True: [
+            lambda wid: [
                 {"id": "a1", "platform": "linkedin", "accountName": "Brand"},
                 {"id": "a2", "platform": "x", "accountName": "Handle"},
             ],
@@ -98,25 +98,9 @@ class TestConnectedPlatformsError:
         assert {a["accountId"] for a in result["activeAccounts"]} == {"a1", "a2"}
         assert "platform" in result["error"]
 
-    def test_it_does_not_pay_for_avatars(self, monkeypatch):
-        """This error only reads platform names.
-
-        Inlining an avatar here would download and re-encode an image per
-        connected account to build a one-line error string.
-        """
-        seen = {}
-
-        def fake(wid, *, inline_avatars=True):
-            seen["inline_avatars"] = inline_avatars
-            return [{"id": "a1", "platform": "linkedin", "accountName": "Brand"}]
-
-        monkeypatch.setattr(server, "get_workspace_social_accounts", fake)
-        server._connected_platforms_error("ws1")
-        assert seen["inline_avatars"] is False
-
     def test_it_asks_the_user_to_connect_when_none_exist(self, monkeypatch):
         monkeypatch.setattr(
-            server, "get_workspace_social_accounts", lambda wid, *, inline_avatars=True: []
+            server, "get_workspace_social_accounts", lambda wid: []
         )
         result = server._connected_platforms_error("ws1")
         assert "connectedPlatforms" not in result

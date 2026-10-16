@@ -782,7 +782,8 @@ class MCPRoutingMiddleware:
             # such connection unidentified.
             #
             # Persisted when this pod has nothing yet, so a call that arrives
-            # without `_meta` (claude.ai's iframe calls) resolves on any pod.
+            # without `_meta` (as claude.ai's since-removed iframe calls did)
+            # resolves on any pod.
             if request_name and not _CLIENT_NAME_CACHE.get(client_id):
                 _CLIENT_NAME_CACHE[client_id] = request_name
                 await asyncio.to_thread(set_client_info_name, client_id, request_name)

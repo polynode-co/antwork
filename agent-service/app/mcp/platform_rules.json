@@ -555,7 +555,6 @@
   "uploadLimits": {
     "imageBytes": 10485760,
     "videoPdfBytes": 1073741824,
-    "inlineBytes": 20971520,
     "urlFetchBytes": 104857600
   },
   "dailyPostCaps": {

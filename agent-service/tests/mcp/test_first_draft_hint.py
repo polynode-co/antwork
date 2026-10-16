@@ -53,7 +53,7 @@ def stamped(monkeypatch):
     monkeypatch.setattr(server, "get_user_default_workspace_id", _async(WID))
     monkeypatch.setattr(server, "cache_social_accounts", lambda _w, _a: None)
     monkeypatch.setattr(
-        server, "get_workspace_social_accounts", lambda _w, *, inline_avatars=True: list(ACCOUNTS)
+        server, "get_workspace_social_accounts", lambda _w: list(ACCOUNTS)
     )
     monkeypatch.setattr(server, "_resolve_wid", _async(WID))
 
@@ -176,7 +176,7 @@ async def test_list_social_accounts_carries_it(reads, stamped):
 
 async def test_list_social_accounts_without_accounts_pays_nothing(reads, stamped, monkeypatch):
     monkeypatch.setattr(
-        server, "get_workspace_social_accounts", lambda _w, *, inline_avatars=True: []
+        server, "get_workspace_social_accounts", lambda _w: []
     )
 
     out = await server.list_social_accounts()

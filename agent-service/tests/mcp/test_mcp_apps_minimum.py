@@ -123,13 +123,7 @@ async def test_list_media_links_to_the_library_page(monkeypatch, public_url):
 
 async def test_get_post_carries_the_links(monkeypatch, public_url):
     post = {"id": "p1", "workspaceId": "ws1", "status": "draft", "platform": "linkedin", "text": "hi"}
-    seen = {}
-
-    def _get(_pid, inline_previews=True):
-        seen["inline"] = inline_previews
-        return dict(post)
-
-    monkeypatch.setattr(server, "get_post_by_id", _get)
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(post))
     monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
     monkeypatch.setattr(server, "_stamp_connections", lambda r, *a, **k: _async(r)())
 
@@ -137,13 +131,11 @@ async def test_get_post_carries_the_links(monkeypatch, public_url):
 
     _assert_links(result)
     assert "hostSupportsUi" not in result and "hostSupportsUiActions" not in result
-    # Nothing renders base64 previews any more.
-    assert seen["inline"] is False
 
 
 async def test_update_post_returns_a_normal_result_with_links(monkeypatch, public_url):
     post = {"id": "p1", "workspaceId": "ws1", "status": "draft", "platform": "x", "text": "hi"}
-    monkeypatch.setattr(server, "get_post_by_id", lambda _pid, inline_previews=True: dict(post))
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(post))
     monkeypatch.setattr(server, "resolve_workspace_id", _async("ws1"))
     monkeypatch.setattr(server, "get_user_id", lambda: "u1")
     monkeypatch.setattr(server, "update_post", lambda **kw: True)

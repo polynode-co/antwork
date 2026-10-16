@@ -166,7 +166,3 @@ def test_upload_from_url_refuses_json_dressed_as_an_image(monkeypatch):
     monkeypatch.setattr(firebase_storage, "safe_get", fake_get)
     monkeypatch.setattr(firebase_storage.storage, "bucket", lambda *_: pytest.fail("must not store"))
     assert firebase_storage.upload_from_url("ws", "https://public.example/x.png") is None
-
-
-def test_inline_external_url_refuses_localhost():
-    assert firebase_storage.to_inline_data_url("http://127.0.0.1:8080/logo.png") is None

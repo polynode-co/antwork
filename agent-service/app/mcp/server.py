@@ -484,7 +484,7 @@ async def _stamp_connections(payload: dict, wid: str) -> dict[str, Any]:
     if cached_accounts is None:
         try:
             cached_accounts = await asyncio.to_thread(
-                get_workspace_social_accounts, wid, inline_avatars=False
+                get_workspace_social_accounts, wid
             )
         except Exception as e:
             # error-reporting: log-only — same contract as the header above.
@@ -1231,9 +1231,9 @@ def _to_tabular(
     """Convert (field-spec, records) into a BigQuery-style schema+rows payload.
 
     Analytics tools return data this way so the host LLM can render flexible
-    visualizations (bar charts, line charts, tables) directly, rather than
-    being locked into one prebuilt iframe. Types use BigQuery's vocabulary
-    (STRING, INTEGER, FLOAT, TIMESTAMP, DATE, BOOL); mode is always NULLABLE.
+    visualizations (bar charts, line charts, tables) directly. Types use
+    BigQuery's vocabulary (STRING, INTEGER, FLOAT, TIMESTAMP, DATE, BOOL);
+    mode is always NULLABLE.
     """
     return {
         "schema": {
@@ -1643,7 +1643,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
         return wid
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=False
+        get_workspace_social_accounts, wid
     )
     cache_social_accounts(wid, accounts)
 
@@ -1811,7 +1811,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=False
+        get_workspace_social_accounts, wid
     )
     cache_social_accounts(wid, accounts)
     connected = {a["platform"] for a in accounts}
@@ -1903,7 +1903,7 @@ async def fetch_platform_posts(
     max_posts = min(max(1, max_posts), 25)
 
     accounts = await asyncio.to_thread(
-        get_workspace_social_accounts, wid, inline_avatars=False
+        get_workspace_social_accounts, wid
     )
     cache_social_accounts(wid, accounts)
     if platform:
@@ -2163,8 +2163,7 @@ def _connected_platforms_error(wid: str) -> dict:
     picks one and retries in a single hop, instead of losing a round trip to a
     schema validation failure on a missing required argument.
     """
-    # Names only — never worth an avatar fetch on any host.
-    accounts = get_workspace_social_accounts(wid, inline_avatars=False)
+    accounts = get_workspace_social_accounts(wid)
     platforms = sorted({a.get("platform", "") for a in accounts if a.get("platform")})
     if not accounts:
         return {
@@ -2906,7 +2905,7 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
         post_id: The post ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     # Verify user has access to the post's workspace
@@ -2960,7 +2959,7 @@ async def _post_engagement_history(
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
     """`get_engagement_history(post_id=...)`: one post's per-day metrics, long format."""
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3539,7 +3538,7 @@ async def update_post_tool(
     from app.firestore.social_accounts import get_social_account
 
     # Resolve workspace from the post itself
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3791,7 +3790,7 @@ async def update_post_tool(
         ]
         # Return the freshly persisted post so the model does not need a
         # second get_post round-trip after every save.
-        fresh = await asyncio.to_thread(get_post_by_id, post_id, False) or {}
+        fresh = await asyncio.to_thread(get_post_by_id, post_id) or {}
         response = {
             "success": True,
             "postId": post_id,
@@ -3859,7 +3858,7 @@ async def delete_post_tool(
             False for drafts/scheduled. Pass False to force hard-delete.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3991,7 +3990,7 @@ async def publish_post(post_id: str, workspace_id: str | None = None) -> dict[st
         post_id: The post ID returned by create_post.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4099,7 +4098,7 @@ async def schedule_post(
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"). Must be in the future and at most 30 days ahead.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4657,7 +4656,7 @@ async def retry_failed_post(post_id: str, workspace_id: str | None = None) -> di
         post_id: The failed post ID to retry.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -4721,9 +4720,6 @@ async def list_media(
         media_type=normalized_type,
         limit=clamped,
         cursor_id=cursor or None,
-        # Base64 thumbnails were for the MCP-App picker; the model has no use
-        # for them.
-        inline_previews=False,
     )
     return {
         "media": items,
@@ -4762,7 +4758,7 @@ async def attach_media(
             Empty list clears the post's media.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
-    post = await asyncio.to_thread(get_post_by_id, post_id, False)
+    post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
@@ -5054,7 +5050,7 @@ async def attach_chatgpt_file(
         }
 
         if attach_to_post_id:
-            post = await asyncio.to_thread(get_post_by_id, attach_to_post_id, False)
+            post = await asyncio.to_thread(get_post_by_id, attach_to_post_id)
             if not post or post.get("workspaceId") != wid:
                 response["attached"] = False
                 response["attachError"] = (
@@ -5427,7 +5423,7 @@ async def register_uploaded_media(
     }
 
     if attach_to_post_id:
-        post = await asyncio.to_thread(get_post_by_id, attach_to_post_id, False)
+        post = await asyncio.to_thread(get_post_by_id, attach_to_post_id)
         if not post or post.get("workspaceId") != wid:
             response["attached"] = False
             response["attachError"] = (
@@ -5469,7 +5465,7 @@ async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[s
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     item = await asyncio.to_thread(
-        get_media_by_id, media_id, inline_previews=False
+        get_media_by_id, media_id
     )
     if not item:
         return {"error": "Media not found."}
