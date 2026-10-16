@@ -123,11 +123,11 @@ class TestConfigure:
         configure_logging()
         assert len(logging.getLogger().handlers) == 1
 
-    def test_uvicorn_loggers_propagate_to_the_json_handler(self):
-        # uvicorn installs its own handlers, and its access log is the
-        # highest-volume source in the service. Left alone it stays plain text.
+    def test_server_loggers_propagate_to_the_json_handler(self):
+        # Hypercorn writes through these; left with handlers of their own they
+        # would stay plain text at DEFAULT severity.
         configure_logging()
-        for name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
-            uvicorn_logger = logging.getLogger(name)
-            assert uvicorn_logger.handlers == []
-            assert uvicorn_logger.propagate is True
+        for name in ("hypercorn", "hypercorn.access", "hypercorn.error"):
+            server_logger = logging.getLogger(name)
+            assert server_logger.handlers == []
+            assert server_logger.propagate is True

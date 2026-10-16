@@ -4,7 +4,6 @@ Without this a healthy service answers 500s: in stateless mode the handler
 returns without emitting anything for a body it has no reply for, and the ASGI
 server turns "ASGI callable returned without starting response" into a 500, for
 `notifications/*` the client never waited for.
-no reply for, and uvicorn turns "ASGI callable returned without starting
 """
 
 from app.main import _is_notification_only

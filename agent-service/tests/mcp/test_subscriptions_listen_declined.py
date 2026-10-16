@@ -9,7 +9,7 @@ has always been refused for exactly this reason.
 Two earlier shapes were both wrong:
 
   - Synthetic `http.disconnect` after the body replay cancelled the stream
-    before its acknowledgement was written, and uvicorn turned the empty
+    before its acknowledgement was written, and the ASGI server turned the empty
     response into a 500.
   - #954 fixed that by letting the stream live, but a stream nothing ever
     writes to sits until Cloud Run's 300s request timeout and then reconnects:

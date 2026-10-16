@@ -94,9 +94,9 @@ class TestWhatItMustNotCapture:
         assert captured == []
 
     def test_third_party_loggers_are_ignored(self, captured):
-        # `uvicorn.error` logs a traceback for every unhandled request, which
+        # `hypercorn.error` logs a traceback for every unhandled request, which
         # would double-file against the FastAPI handler in main.py.
-        for name in ("uvicorn.error", "httpx", "google.cloud.firestore"):
+        for name in ("hypercorn.error", "httpx", "google.cloud.firestore"):
             _raise_and_log(logging.getLogger(name), ValueError("noise"))
 
         assert captured == []

@@ -113,11 +113,10 @@ def configure_logging() -> None:
     root.handlers = [handler]
     root.setLevel(level)
 
-    # uvicorn installs its own handlers on these three, so without this its
-    # access log — the highest-volume source in the service — keeps writing
-    # plain text and stays at DEFAULT severity. Clearing the handlers lets the
-    # records propagate to root and pick up the formatter above.
-    for name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
-        uvicorn_logger = logging.getLogger(name)
-        uvicorn_logger.handlers = []
-        uvicorn_logger.propagate = True
+    # The ASGI server (Hypercorn, `app/hypercorn_config.py`) writes through
+    # these loggers. Clearing any handlers they carry lets the records
+    # propagate to root and pick up the JSON formatter above.
+    for name in ("hypercorn", "hypercorn.access", "hypercorn.error"):
+        server_logger = logging.getLogger(name)
+        server_logger.handlers = []
+        server_logger.propagate = True

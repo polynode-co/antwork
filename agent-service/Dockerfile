@@ -44,14 +44,14 @@ RUN apt-get update \
 # `--frozen` fails the build rather than silently re-resolving, so a lockfile
 # that drifts from pyproject.toml is a red build, not a surprise in production.
 # `--no-install-project` installs dependencies only: the app is imported from
-# the working directory (uvicorn puts it on sys.path), never from site-packages,
+# the working directory (PYTHONPATH below), never from site-packages,
 # so installing it here would only bake a copy that the COPY below shadows.
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /usr/local/bin/uv
 
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Ahead of /usr/local/bin so `uvicorn` resolves to the locked venv, not to any
+# Ahead of /usr/local/bin so `hypercorn` resolves to the locked venv, not to any
 # interpreter-level install.
 ENV PATH="/app/.venv/bin:$PATH"
 
@@ -59,5 +59,8 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY app/ ./app/
 
 ENV PORT=8080
+# Hypercorn, unlike uvicorn, does not put the working directory on sys.path,
+# so `app` (and `python:app.hypercorn_config`) would not import.
+ENV PYTHONPATH=/app
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["hypercorn", "--config", "python:app.hypercorn_config", "app.main:app"]

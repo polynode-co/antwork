@@ -15,7 +15,7 @@ Four rules keep it from becoming noise, each of which is load-bearing:
 * **Only records that carry ``exc_info``.** A bare ``logger.error("that
   failed")`` has no type and no frames; filing it would create an untitled
   issue nobody can act on. Those stay log lines, which is the intended tier.
-* **Only the ``app`` tree.** ``uvicorn.error`` logs a traceback for *every*
+* **Only the ``app`` tree.** ``hypercorn.error`` logs a traceback for *every*
   unhandled request exception, which would double-file against the FastAPI
   handler in ``main.py``; ``httpx`` and ``google.cloud`` log errors on retries
   that recover.

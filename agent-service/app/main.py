@@ -676,7 +676,7 @@ class MCPRoutingMiddleware:
         # changes at runtime — so the stream carries zero bytes for its entire
         # life and then dies.
         #
-        # #954 made it a real stream to stop uvicorn turning a cancelled one
+        # #954 made it a real stream to stop the ASGI server turning a cancelled one
         # into a 500. But a stream nothing writes to just sits there until Cloud
         # Run's 300s request timeout, and reconnects: a client holding one keeps
         # an instance busy, so the service cannot scale to zero while it is
@@ -801,7 +801,8 @@ class MCPRoutingMiddleware:
         # response IS a long-lived SSE stream and which polls `receive` to
         # notice the client going away. A disconnect on the first poll
         # cancelled the stream before the acknowledgement was written, so the
-        # handler emitted nothing and uvicorn turned that into a 500.
+        # handler emitted nothing and the ASGI server turned that into a 500 for
+        # every client subscribing to list-changed notifications.
         #
         # Delegating keeps real disconnects flowing through and lets a stream
         # live as long as its client does.
@@ -859,7 +860,7 @@ class MCPRoutingMiddleware:
         # Answer a notification the spec's way.
         #
         # In stateless mode the handler returns without emitting anything for a
-        # body it has no reply for, and uvicorn turns "returned without starting
+        # body it has no reply for, and the ASGI server turns "returned without starting
         # response" into a 500, for a `notifications/*` the client neither waits for
         # nor needs: noise that would bury real breakage under the 5xx alert.
         #
