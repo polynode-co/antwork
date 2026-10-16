@@ -13,58 +13,52 @@ import { truncateChars } from '../common/truncate';
 const adminDb = getAdminDb();
 
 /**
- * Find a cover image for a Pinterest video pin.
- *
- * Pinterest will not create a video pin without one. Two sources, in order:
- *
- *  1. Another image attached to the same post. If the author attached a still
- *     alongside the video, that is unambiguously the cover they wanted.
- *  2. The `previewDataUrl` stored on the video's media doc — a first-frame
- *     thumbnail. Pinterest takes it as base64. Only older docs carry one: it
- *     was written by the MCP-App media picker, and nothing has written it
- *     since the MCP apps were removed (2026-10-16), so a new video needs an
- *     attached still.
- *
- * Returns the media_source fields to merge, or null when neither exists — the
- * caller turns that into an actionable error rather than letting Pinterest
- * answer with a bare 400.
+ * Seconds into the video Pinterest takes the cover frame from when no image is
+ * attached. Not 0: many videos open on a black or fade-in frame. Pinterest uses
+ * the last frame when this exceeds the video's length, so short clips are fine.
  */
-async function resolvePinterestVideoCover(
-  post: ScheduledPost,
-  videoUrl: string
-): Promise<{ cover_image_url: string } | { cover_image_base64: string; cover_image_content_type: string } | null> {
-  const attachedImage = (post.content?.mediaUrls || []).find(
-    url => url !== videoUrl && isPathMediaType(extractFirebaseStorageUrl(url) || url, 'image')
-  );
-  if (attachedImage) {
-    return { cover_image_url: attachedImage };
-  }
+export const PINTEREST_COVER_KEY_FRAME_SECONDS = 1;
 
-  try {
-    const snap = await adminDb
-      .collection('media')
-      .where('workspaceId', '==', post.workspaceId)
-      .where('url', '==', videoUrl)
-      .limit(1)
-      .get();
-    const preview = snap.docs[0]?.data()?.previewDataUrl;
-    if (typeof preview === 'string' && preview.startsWith('data:image/')) {
-      const [header, payload] = preview.split(',', 2);
-      const contentType = header.slice('data:'.length).split(';')[0];
-      if (payload) {
-        return { cover_image_base64: payload, cover_image_content_type: contentType };
-      }
+/**
+ * The object path inside a media URL, for telling images from videos by
+ * extension. A Firebase Storage URL ends in `?alt=media&token=…`, so checking
+ * the raw URL never matched `.jpg`: an attached cover image was never found.
+ */
+function storagePath(url: string): string {
+  const firebaseUrl = extractFirebaseStorageUrl(url) || url;
+  const match = firebaseUrl.match(/\/o\/(.+?)(\?|$)/);
+  if (match?.[1]) {
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      // error-reporting: log-only — a malformed escape only means the raw path
+      // is used for the extension check.
+      return match[1];
     }
-  } catch (error) {
-    // error-reporting: log-only — the caller throws an actionable message when
-    // this returns null, which is a better answer than this lookup's failure.
-    console.warn(
-      'Could not read a stored thumbnail for the Pinterest video cover:',
-      error instanceof Error ? error.message : error
-    );
   }
+  return firebaseUrl.split('?')[0];
+}
 
-  return null;
+/**
+ * The cover for a Pinterest video pin, as `media_source` fields.
+ *
+ * Pinterest will not create a video pin without a cover. An image attached to
+ * the same post is unambiguously the cover the author wanted, so it wins.
+ * Otherwise Pinterest picks a frame itself (`cover_image_key_frame_time`, in
+ * Pinterest's v5 OpenAPI `PinMediaSourceVideoID`).
+ *
+ * This replaced a fallback that sent a stored base64 thumbnail as
+ * `cover_image_base64`. That field does not exist (the API's is
+ * `cover_image_data`), and only the removed MCP-App media picker ever stored
+ * the thumbnail, so video-only pins failed with "needs a cover image".
+ */
+export function pinterestVideoCover(
+  mediaUrls: readonly string[],
+  videoUrl: string
+): { cover_image_url: string } | { cover_image_key_frame_time: number } {
+  const attachedImage = mediaUrls.find(url => url !== videoUrl && isPathMediaType(storagePath(url), 'image'));
+  if (attachedImage) return { cover_image_url: attachedImage };
+  return { cover_image_key_frame_time: PINTEREST_COVER_KEY_FRAME_SECONDS };
 }
 
 /**
@@ -393,16 +387,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   }
 
   if (isVideo && mediaId) {
-    // Pinterest rejects a video pin that carries no cover image — `media_source`
-    // with `source_type: video_id` must also supply `cover_image_url` or
-    // `cover_image_base64`; without one the pin is refused with a 400.
-    const cover = await resolvePinterestVideoCover(post, mediaUrl);
-    if (!cover) {
-      throw new Error(
-        'Pinterest video pins need a cover image. Attach an image to this post alongside the video, ' +
-        'or re-upload the video so a thumbnail is generated for it.'
-      );
-    }
+    // Pinterest rejects a video pin with no cover; see `pinterestVideoCover`.
+    const cover = pinterestVideoCover(post.content?.mediaUrls || [], mediaUrl);
     pinData.media_source = {
       source_type: 'video_id',
       media_id: mediaId,

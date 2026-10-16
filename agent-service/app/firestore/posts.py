@@ -467,8 +467,8 @@ def get_workspace_media(
     and it was the largest payload the server produced: one prd `list_media`
     call on 2026-08-30 inlined 48 thumbnails totalling 1.5 MB. The picker is
     gone, so the field is neither built nor passed through. Older media docs
-    still store one (the Pinterest publisher reads it as a video cover), but a
-    listing does not return it.
+    still store one, unused (Pinterest video covers come from an attached image
+    or a keyframe), and a listing does not return it.
 
     Returns `(items, next_cursor_id)`. `next_cursor_id` is the doc ID of the
     last ORDERED item when the ordered page is full (i.e. more pages exist),
