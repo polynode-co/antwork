@@ -3542,7 +3542,7 @@ async def update_post_tool(
         hashtags: Updated hashtags without # prefix. A list; a comma- or space-separated string is also accepted.
         goal: Updated goal.
         status: "draft" or "scheduled".
-        scheduled_for: ISO 8601 datetime for scheduling.
+        scheduled_for: ISO 8601 datetime for scheduling. Scheduling or moving the time needs the publish scope.
         campaign_id: Optional grouping ID; reuse across related drafts.
         pinterest_board_id: Pinterest posts only. Set the board the pin publishes to, an id from `boards` in get_post_context.
         platform_options: Per-platform settings to change, merged into the post's existing ones (see create_post for the keys). Pass a setting as null to clear it back to the platform default. Pinterest also takes newBoardName: a board with that name is created on the account and set as the pin's board. TikTok settings are not accepted — the user sets them at `settingsUrl`.
@@ -3563,71 +3563,6 @@ async def update_post_tool(
         return refusal
     if status and status not in VALID_STATUSES:
         return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}
-
-    # Re-bind to a new social account if requested. Resolve here so we can
-    # also stash the platform alongside the accountId in update_post.
-    new_platform: str | None = None
-    if account_id is not None:
-        account = await asyncio.to_thread(get_social_account, account_id)
-        if not account or account.get("workspaceId") != wid or not account.get("isActive"):
-            return {
-                "error": (
-                    f"Social account '{account_id}' not found in this workspace, "
-                    "or it has been disconnected."
-                )
-            }
-        new_platform = account.get("platform", "") or None
-        if new_platform not in VALID_PLATFORMS:
-            return {"error": f"Account is bound to an unknown platform: {new_platform!r}"}
-
-    # Same coercion as create_post: a flattened list must not cost the edit.
-    # `None` survives as `None`, which is this tool's "leave it alone".
-    hashtags = _normalize_hashtags(hashtags)
-
-    # The board belongs to the account the post will be bound to after this
-    # call, so validate against that one. Written as a field-level merge so the
-    # composer's other Pinterest settings for the account survive.
-    target_account = account_id or post.get("accountId") or ""
-    target_platform = new_platform or post.get("platform") or ""
-    board_id = (pinterest_board_id or "").strip() or None
-    metadata_patch: dict[str, dict[str, Any]] | None = None
-    if board_id:
-        if target_platform != "pinterest":
-            return {"error": "pinterest_board_id only applies to a Pinterest post."}
-        board_problem = await pinterest_boards.validate_board_choice(wid, target_account, board_id)
-        if board_problem:
-            return {**board_problem, "postId": post_id}
-        metadata_patch = {target_account: {"boardId": board_id}}
-
-    settings = platform_settings.normalize(target_platform, platform_options, allow_actions=True)
-    if settings.get("error"):
-        return {
-            **settings,
-            "postId": post_id,
-            "settingsUrl": _post_edit_url(wid, post_id, "settings"),
-        }
-    # A Pinterest `newBoardName`: the composer's "Create board", made after
-    # every setting above passed, so a refused edit leaves no board behind.
-    created_board: dict[str, Any] | None = None
-    new_board_name = settings.get(platform_settings.NEW_BOARD_KEY)
-    if new_board_name:
-        if board_id:
-            return {
-                "error": (
-                    "pinterest_board_id and platform_options.newBoardName both name "
-                    "a board. Pass one of them."
-                ),
-                "postId": post_id,
-            }
-        created = await pinterest_boards.create_board(wid, target_account, new_board_name)
-        if created.get("error"):
-            return {**created, "postId": post_id}
-        created_board = created["board"]
-        board_id = created_board["id"]
-        metadata_patch = {target_account: {"boardId": board_id}}
-    if settings["patch"]:
-        metadata_patch = metadata_patch or {target_account: {}}
-        metadata_patch[target_account].update(settings["patch"])
 
     # Determine whether the scheduled time actually changed. Without this,
     # every edit to a scheduled post's text/hashtags re-mints Cloud Tasks
@@ -3704,6 +3639,81 @@ async def update_post_tool(
 
         scheduled_for = stored_dt.isoformat()
         reschedule_needed = True
+
+    # Anything that queues the post for a platform (scheduling a draft, moving
+    # a scheduled post's time, re-committing `status="scheduled"`) goes through
+    # the same Next.js schedule endpoint schedule_post uses, so it needs the
+    # same `publish` scope. Checked before any write or board creation, so a
+    # `write`-only token is refused with nothing changed. Moving a scheduled
+    # post back to draft only takes work out of the queue and stays `write`.
+    if reschedule_needed:
+        require_scope("publish")
+
+    # Re-bind to a new social account if requested. Resolve here so we can
+    # also stash the platform alongside the accountId in update_post.
+    new_platform: str | None = None
+    if account_id is not None:
+        account = await asyncio.to_thread(get_social_account, account_id)
+        if not account or account.get("workspaceId") != wid or not account.get("isActive"):
+            return {
+                "error": (
+                    f"Social account '{account_id}' not found in this workspace, "
+                    "or it has been disconnected."
+                )
+            }
+        new_platform = account.get("platform", "") or None
+        if new_platform not in VALID_PLATFORMS:
+            return {"error": f"Account is bound to an unknown platform: {new_platform!r}"}
+
+    # Same coercion as create_post: a flattened list must not cost the edit.
+    # `None` survives as `None`, which is this tool's "leave it alone".
+    hashtags = _normalize_hashtags(hashtags)
+
+    # The board belongs to the account the post will be bound to after this
+    # call, so validate against that one. Written as a field-level merge so the
+    # composer's other Pinterest settings for the account survive.
+    target_account = account_id or post.get("accountId") or ""
+    target_platform = new_platform or post.get("platform") or ""
+    board_id = (pinterest_board_id or "").strip() or None
+    metadata_patch: dict[str, dict[str, Any]] | None = None
+    if board_id:
+        if target_platform != "pinterest":
+            return {"error": "pinterest_board_id only applies to a Pinterest post."}
+        board_problem = await pinterest_boards.validate_board_choice(wid, target_account, board_id)
+        if board_problem:
+            return {**board_problem, "postId": post_id}
+        metadata_patch = {target_account: {"boardId": board_id}}
+
+    settings = platform_settings.normalize(target_platform, platform_options, allow_actions=True)
+    if settings.get("error"):
+        return {
+            **settings,
+            "postId": post_id,
+            "settingsUrl": _post_edit_url(wid, post_id, "settings"),
+        }
+    # A Pinterest `newBoardName`: the composer's "Create board", made after
+    # every setting above passed, so a refused edit leaves no board behind.
+    created_board: dict[str, Any] | None = None
+    new_board_name = settings.get(platform_settings.NEW_BOARD_KEY)
+    if new_board_name:
+        if board_id:
+            return {
+                "error": (
+                    "pinterest_board_id and platform_options.newBoardName both name "
+                    "a board. Pass one of them."
+                ),
+                "postId": post_id,
+            }
+        created = await pinterest_boards.create_board(wid, target_account, new_board_name)
+        if created.get("error"):
+            return {**created, "postId": post_id}
+        created_board = created["board"]
+        board_id = created_board["id"]
+        metadata_patch = {target_account: {"boardId": board_id}}
+    if settings["patch"]:
+        metadata_patch = metadata_patch or {target_account: {}}
+        metadata_patch[target_account].update(settings["patch"])
+
 
     # Rescheduling goes straight to the Next.js schedule endpoint, so it has to
     # pass the same gate schedule_post runs first: a date picker once
