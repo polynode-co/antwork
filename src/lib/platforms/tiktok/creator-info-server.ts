@@ -16,8 +16,7 @@ function toAccount(id: string, data: FirebaseFirestore.DocumentData | undefined)
 /**
  * Creator info for a TikTok account already checked to belong to the caller.
  *
- * Shared by the composer's route and the agent's internal route, so the post
- * card in an MCP host offers exactly the options the composer does.
+ * Called by the composer's route (`/api/socials/tiktok/creator-info`).
  *
  * TikTok access tokens last 24h while the stored `expiresAt` is the refresh
  * token's year-long expiry (see docs/TIKTOK_EXPIRATION_FIX.md), so the stored

@@ -16,10 +16,9 @@ const adminDb = getAdminDb();
  * The interpretation has to happen here and nowhere else. `buildMetricCells`
  * is the single place a stored value becomes a displayable one — the guarantee
  * that no surface renders a fabricated zero holds precisely because there is
- * one implementation of it. The MCP post-card iframe cannot import it (the
- * agent image's Docker context is `agent-service/` alone, and the mcp-apps
- * stage narrows that to `app/mcp/apps/`), so the card gets cells rather than
- * raw counters and renders only what is already marked `measured`.
+ * one implementation of it. The agent service is Python and cannot import it,
+ * so `get_post` asks this route and hands the model cells rather than raw
+ * counters, each already marked `measured` or not.
  *
  * Body: { postId: string }
  */

@@ -1,5 +1,4 @@
 import React from 'react'
-import Image from 'next/image'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
@@ -24,13 +23,11 @@ import { Link } from '@/i18n/routing'
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   CalendarClock,
   ChartNoAxesColumn,
   Check,
   Images,
   PenLine,
-  Play,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -39,6 +36,7 @@ import {
 import { CopyButton } from '@/components/docs/copy-button'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
+import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import {
@@ -676,35 +674,31 @@ function Band2({
   )
 }
 
-/** The hero card's photos, in `public/automate/proof/`. */
-const PROOF_PHOTOS = {
-  carousel: ['/automate/proof/ig-1.jpg', '/automate/proof/ig-2.jpg', '/automate/proof/ig-3.jpg'],
-  single: '/automate/proof/single.jpg',
-  vertical: '/automate/proof/vertical.jpg',
-  avatar: '/automate/proof/avatar.jpg',
-} as const
-
 /**
- * The account on the sample post. Made up on purpose, and a real-looking one
+ * The account on the sample draft. Made up on purpose, and a real-looking one
  * rather than "@yourbrand": a placeholder reads as a template, a named
  * neighbourhood restaurant reads as a post. LinkedIn and Facebook show a Page
  * name, the others a handle.
  */
-const PROOF_BRAND = {
-  name: 'Fennel Street Kitchen',
-  handle: (platform: string, platformName: string) =>
-    platform === 'linkedin' || platform === 'facebook'
-      ? `${platformName} Page`
-      : platform === 'x'
-        ? '@fennelstreet'
-        : '@fennelstreetkitchen',
+const PROOF_HANDLE = (platform: string, platformName: string) =>
+  platform === 'linkedin' || platform === 'facebook'
+    ? `Fennel Street Kitchen · ${platformName} Page`
+    : platform === 'x'
+      ? '@fennelstreet'
+      : '@fennelstreetkitchen'
+
+/** Platforms whose post cannot go out without media, and which kind. */
+function requiredMedia(platform: string): 'photos' | 'video' | null {
+  if (platform === 'instagram') return 'photos'
+  if (platform === 'tiktok' || platform === 'youtube') return 'video'
+  return null
 }
 
 /**
- * The proof in the hero: the conversation the reader will have, drawn with the
- * real pieces (their ask, the tool call that reads their account, the draft
- * and its link into Antwork). Content comes from the pair, so ChatGPT pages
- * show chatgpt.com and a TikTok page shows a video, not a photo grid.
+ * The proof: the conversation the reader will have, drawn as the chat really
+ * shows it (their ask, the tool call that reads their account, the draft as
+ * text and the links into Antwork). Content comes from the pair, so ChatGPT
+ * pages show chatgpt.com and a TikTok page asks for the video in Antwork.
  */
 function ChatProof({
   t,
@@ -722,75 +716,16 @@ function ChatProof({
   caption: string
 }) {
   const reads = platform === 'instagram' || platform === 'facebook' || platform === 'x' || platform === 'youtube'
+  const media = requiredMedia(platform)
   return (
-    <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#F4F1EA] border-b border-rule">
-        {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
-          <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
-        ))}
-        <span className="ml-1 font-mono text-[11px] text-ink-muted">{client === 'chatgpt' ? 'chatgpt.com' : 'claude.ai'}</span>
-      </div>
-      <div className="flex flex-col gap-3.5 p-5">
-        <p className="self-end max-w-[85%] px-3.5 py-3 bg-[#F0EEE6] rounded-[12px] font-sans text-[13.5px] leading-[20px] text-ink">
-          {prompt}
-        </p>
-        <span className="self-start inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-band border border-rule rounded-[6px] font-mono text-[11px] text-ink-soft">
-          <BookOpen aria-hidden="true" className="w-3 h-3 text-ink-muted" strokeWidth={2} />
-          {reads ? t.toolRead(platformName) : t.toolCheck(platformName)}
-        </span>
-        <p className="font-sans text-[13.5px] leading-[20px] text-ink">{reads ? t.replyVoice : t.replyPlain}</p>
-        <div className="flex flex-col border border-[#D8D3C9] rounded-[8px] overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-rule">
-            <Image src={PROOF_PHOTOS.avatar} alt="" width={22} height={22} className="w-[22px] h-[22px] rounded-full object-cover" />
-            <span className="min-w-0 truncate font-sans text-[12.5px] font-semibold text-ink">
-              {PROOF_BRAND.name}
-              <span className="hidden min-[400px]:inline font-normal text-ink-muted"> · {PROOF_BRAND.handle(platform, platformName)}</span>
-            </span>
-            <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-[10.5px] text-ink-muted">{t.cardWhen}</span>
-          </div>
-          {/* Real photos, matching the sample caption (a restaurant's autumn
-              menu): a three-photo carousel on Instagram, one wide image where a
-              post is usually a single picture, and a vertical frame on TikTok.
-              Generated for this page (antwork.pen, "Assets - Automate hero
-              proof photos"), so they are ours to use. */}
-          <div className="flex gap-1 px-3 pt-2.5">
-            {platform === 'tiktok' ? (
-              <span className="relative block mx-auto w-[150px] aspect-[9/16] overflow-hidden rounded-[4px] bg-ink">
-                <Image src={PROOF_PHOTOS.vertical} alt={t.photoAlt.vertical} fill priority sizes="150px" className="object-cover" />
-                <span className="absolute inset-0 flex items-center justify-center bg-black/15" aria-hidden="true">
-                  <span className="w-10 h-10 flex items-center justify-center rounded-full bg-white/90">
-                    <Play className="w-4 h-4 text-ink ml-0.5" />
-                  </span>
-                </span>
-              </span>
-            ) : platform === 'youtube' ? (
-              <span className="relative block flex-1 aspect-video overflow-hidden rounded-[4px] bg-ink">
-                <Image src={PROOF_PHOTOS.single} alt={t.photoAlt.single} fill priority sizes="400px" className="object-cover" />
-                <span className="absolute inset-0 flex items-center justify-center bg-black/15" aria-hidden="true">
-                  <span className="w-10 h-10 flex items-center justify-center rounded-full bg-white/90">
-                    <Play className="w-4 h-4 text-ink ml-0.5" />
-                  </span>
-                </span>
-              </span>
-            ) : platform === 'instagram' ? (
-              PROOF_PHOTOS.carousel.map((src, i) => (
-                <span key={src} className="relative block flex-1 aspect-square overflow-hidden rounded-[4px] bg-band">
-                  <Image src={src} alt={t.photoAlt.carousel[i]} fill priority sizes="130px" className="object-cover" />
-                </span>
-              ))
-            ) : (
-              <span className="relative block flex-1 aspect-[1.91/1] overflow-hidden rounded-[4px] bg-band">
-                <Image src={PROOF_PHOTOS.single} alt={t.photoAlt.single} fill priority sizes="400px" className="object-cover" />
-              </span>
-            )}
-          </div>
-          <p className="px-3 pt-2.5 pb-1 font-sans text-[12.5px] leading-[18px] text-ink whitespace-pre-line">{caption}</p>
-          <div className="flex px-3 py-2.5 border-t border-rule">
-            <span className="font-sans text-[12px] font-semibold text-flame underline">{t.cardOpen}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ChatWindow host={client === 'chatgpt' ? 'chatgpt.com' : 'claude.ai'}>
+      <UserTurn>{prompt}</UserTurn>
+      <ToolChip>{reads ? t.toolRead(platformName) : t.toolCheck(platformName)}</ToolChip>
+      <ReplyText>{reads ? t.replyVoice : t.replyPlain}</ReplyText>
+      <DraftQuote label={t.draftLabel(PROOF_HANDLE(platform, platformName))}>{caption}</DraftQuote>
+      <ReplyText>{media ? t.mediaNote(platformName, media) : t.savedNote}</ReplyText>
+      <AntworkLinks links={media ? [t.mediaLink(media), t.cardOpen] : [t.cardOpen]} />
+    </ChatWindow>
   )
 }
 
@@ -894,22 +829,23 @@ const LABELS = {
     toolCheck: (p: string) => `Checked your connected ${p} account`,
     replyVoice: "Here's a draft in the tone of your recent posts. It goes out only once you confirm.",
     replyPlain: "Here's a draft. Nothing goes out until you confirm.",
-    cardWhen: 'THU 18:00',
+    draftLabel: (h: string) => `Draft · ${h}`,
+    savedNote: 'Saved as a draft in Antwork.',
+    mediaNote: (p: string, m: 'photos' | 'video') =>
+      m === 'video'
+        ? `Saved as a draft. ${p} needs the video before it can go out, so add it in Antwork.`
+        : `Saved as a draft. ${p} needs the photos before it can go out, so add them in Antwork.`,
+    mediaLink: (m: 'photos' | 'video') => (m === 'video' ? 'Add the video in Antwork' : 'Add the photos in Antwork'),
     cardOpen: 'Open in Antwork',
     // The ask in the hero chat, written to produce the draft shown under it.
     heroPrompt: (platform: string, p: string) =>
       platform === 'tiktok'
-        ? 'Write a TikTok caption for this video of our new autumn menu, in our usual voice.'
+        ? 'Write a TikTok caption for a video of our new autumn menu, in our usual voice.'
         : platform === 'youtube'
-          ? 'Write the title and description for this video of our autumn menu, in our usual voice.'
+          ? 'Write the title and description for a video of our autumn menu, in our usual voice.'
           : platform === 'instagram'
-          ? 'Write a caption for these three photos of our autumn menu, in our usual voice.'
-          : `Write a ${p} post announcing our autumn menu, with this photo, in our usual voice.`,
-    photoAlt: {
-      carousel: ['Bowl of pumpkin soup', 'Roasted squash with burrata', 'Wild mushroom risotto'],
-      single: 'A restaurant table set with autumn dishes',
-      vertical: 'A chef plating pumpkin soup',
-    },
+          ? 'Write a caption for an Instagram carousel of our autumn menu, in our usual voice.'
+          : `Write a ${p} post announcing our autumn menu, in our usual voice.`,
     heroEyebrow: (c: string, p: string) => `${p} connector for ${c}`,
     watchSetup: 'Watch the setup',
     inChatEyebrow: 'In the chat',
@@ -1076,21 +1012,22 @@ const LABELS = {
     toolCheck: (p: string) => `Comprobada tu cuenta conectada de ${p}`,
     replyVoice: 'Aquí tienes un borrador con el tono de tus publicaciones recientes. Solo sale cuando lo confirmes.',
     replyPlain: 'Aquí tienes un borrador. No sale nada hasta que lo confirmes.',
-    cardWhen: 'JUE 18:00',
+    draftLabel: (h: string) => `Borrador · ${h}`,
+    savedNote: 'Guardado como borrador en Antwork.',
+    mediaNote: (p: string, m: 'photos' | 'video') =>
+      m === 'video'
+        ? `Guardado como borrador. ${p} necesita el vídeo para publicarse, así que añádelo en Antwork.`
+        : `Guardado como borrador. ${p} necesita las fotos para publicarse, así que añádelas en Antwork.`,
+    mediaLink: (m: 'photos' | 'video') => (m === 'video' ? 'Añadir el vídeo en Antwork' : 'Añadir las fotos en Antwork'),
     cardOpen: 'Abrir en Antwork',
     heroPrompt: (platform: string, p: string) =>
       platform === 'tiktok'
-        ? 'Escribe el texto de este vídeo de TikTok sobre nuestra nueva carta de otoño, con nuestra voz de siempre.'
+        ? 'Escribe el texto de un vídeo de TikTok sobre nuestra nueva carta de otoño, con nuestra voz de siempre.'
         : platform === 'youtube'
-          ? 'Escribe el título y la descripción de este vídeo de nuestra carta de otoño, con nuestra voz de siempre.'
+          ? 'Escribe el título y la descripción de un vídeo de nuestra carta de otoño, con nuestra voz de siempre.'
           : platform === 'instagram'
-          ? 'Escribe el texto para estas tres fotos de nuestra carta de otoño, con nuestra voz de siempre.'
-          : `Escribe una publicación de ${p} anunciando nuestra carta de otoño, con esta foto, con nuestra voz de siempre.`,
-    photoAlt: {
-      carousel: ['Cuenco de crema de calabaza', 'Calabaza asada con burrata', 'Risotto de setas'],
-      single: 'Una mesa de restaurante con platos de otoño',
-      vertical: 'Un cocinero emplatando crema de calabaza',
-    },
+          ? 'Escribe el texto de un carrusel de Instagram sobre nuestra carta de otoño, con nuestra voz de siempre.'
+          : `Escribe una publicación de ${p} anunciando nuestra carta de otoño, con nuestra voz de siempre.`,
     heroEyebrow: (c: string, p: string) => `Conector de ${p} para ${c}`,
     watchSetup: 'Ver la configuración',
     inChatEyebrow: 'En el chat',

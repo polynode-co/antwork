@@ -3,8 +3,9 @@
  *
  * The drag-and-drop `MediaUpload` component that once lived here was removed —
  * nothing rendered it. Media attachment goes through the compose media picker
- * and the post-card MCP iframe. Only the type survives; the module path is kept
- * so existing `@/components/ui/media-upload` imports stay valid.
+ * (the MCP tools link to it with `focus=media`). Only the type survives; the
+ * module path is kept so existing `@/components/ui/media-upload` imports stay
+ * valid.
  */
 export interface MediaFile {
   file: File;

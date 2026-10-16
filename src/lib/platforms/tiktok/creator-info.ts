@@ -29,7 +29,7 @@ export interface TikTokPostConfig {
   /**
    * Interactions are opt-in. TikTok's content-sharing guidelines: "Users must
    * manually turn on these interaction settings and none should be checked by
-   * default." Unset means off, everywhere: composer, card and publisher.
+   * default." Unset means off, everywhere: composer and publisher.
    */
   allowComments?: boolean;
   allowDuet?: boolean;

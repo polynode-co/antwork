@@ -16,10 +16,6 @@ import { selectAttention } from '@/lib/socials/account-attention';
  * for is the one where scheduled posts are about to start failing. So the
  * account in trouble gets said out loud, at the top, with the fix attached.
  *
- * Mirrors the attention band in the connections-panel MCP App on purpose: the
- * same fact, the same wording and the same accent, whether the user is looking
- * at Antwork through the web app or through their assistant.
- *
  * Only ever renders for an account that genuinely needs the user. Healthy
  * workspaces show nothing, which is what makes the accent mean something when
  * it does appear. Ranking lives in `lib/socials/account-attention` so it can be

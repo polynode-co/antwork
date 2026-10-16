@@ -1125,8 +1125,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         <>
           {/* Above the list, not inside it: a health pill in a row is something
               you find only if you go looking, and "your posts are about to stop
-              going out" is the one state worth interrupting someone for. Same
-              band, same wording as the connections-panel MCP App. */}
+              going out" is the one state worth interrupting someone for. */}
           <AccountAttentionBanner
             accounts={accounts}
             onReauthenticate={handleReauthenticateAccount}

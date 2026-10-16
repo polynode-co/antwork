@@ -2,8 +2,8 @@
  * Creating a Pinterest board for an MCP draft.
  *
  * The composer's "Create board" dialog and the agent service's internal route
- * share `createPinterestBoard`, so a board made from the post card or by the
- * model is made the same way the web makes it. Pinned here: the helper posts
+ * share `createPinterestBoard`, so a board the model makes is made the same
+ * way the web makes it. Pinned here: the helper posts
  * to Pinterest's v5 boards endpoint and formats the board; the internal route
  * needs OIDC, stays inside the workspace, and relays Pinterest's refusal as a
  * machine code the agent reads as a refusal rather than a failure.

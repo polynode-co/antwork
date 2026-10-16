@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   }
   const { userId, workspaceId, surface } = auth.principal;
   const onboarding = searchParams.get('onboarding') === 'true';
-  // Reauth context: when the connections panel sends the user here via
+  // Reauth context: when an MCP tool result hands the user its
   // `reauthUrl`, the URL includes `reauthenticate=true&accountId=<id>`.
   // We thread these into the OAuth state so the callback can mark the
   // session as a reauth, which lets the select-page treat that account as

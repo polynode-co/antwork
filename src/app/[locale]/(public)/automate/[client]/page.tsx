@@ -1,12 +1,10 @@
 import React from 'react'
-import Image from 'next/image'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   CalendarRange,
   ChartNoAxesColumn,
   Check,
@@ -27,6 +25,7 @@ import { CopyButton } from '@/components/docs/copy-button'
 import { TerminalProof, isTerminalClient } from '@/components/automate/terminal-proofs'
 import { HeroConnect, isHeroConnectClient } from '@/components/automate/hero-connect'
 import { InChatBand } from '@/components/automate/in-chat-points'
+import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } from '@/components/automate/chat-proof'
 import { ConnectCta } from '@/components/automate/connect-cta'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
@@ -548,15 +547,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
 type Labels = (typeof LABELS)['en'] | (typeof LABELS)['es']
 
-/** The photos and brand the leaf pages use, so the cluster tells one story. */
-const PROOF = {
-  carousel: ['/automate/proof/ig-1.jpg', '/automate/proof/ig-2.jpg', '/automate/proof/ig-3.jpg'],
-  single: '/automate/proof/single.jpg',
-  vertical: '/automate/proof/vertical.jpg',
-  avatar: '/automate/proof/avatar.jpg',
-} as const
-const PROOF_BRAND = 'Fennel Street Kitchen'
-
 /** Claude and ChatGPT: chat apps, named as a connector / app rather than an MCP server. */
 function isChatApp(client: string): boolean {
   return client === 'claude-desktop' || client === 'chatgpt'
@@ -601,61 +591,30 @@ function Band({
 }
 
 /**
- * The proof for the chat apps: one ask producing a post per
- * platform, each written for its account. What a single-platform page can't
- * show.
+ * The proof for the chat apps: one ask producing a post per platform, each
+ * written for its account. What a single-platform page can't show. Drawn as
+ * the chat shows it since #1843: the drafts as text, then the links into
+ * Antwork, including the one Instagram needs for its photos.
  */
 function CampaignProof({ t, client, appName }: { t: Labels; client: string; appName: string }) {
-  const cards = [
-    { platform: 'Instagram', color: '#E1306C', glyph: '◎', photos: PROOF.carousel, text: t.campaign.instagram },
-    { platform: 'LinkedIn', color: '#0A66C2', glyph: 'in', photos: [PROOF.single], text: t.campaign.linkedin },
-    { platform: 'X', color: '#111111', glyph: '𝕏', photos: [] as readonly string[], text: t.campaign.x },
+  const drafts = [
+    { label: 'Instagram', text: t.campaign.instagram },
+    { label: 'LinkedIn', text: t.campaign.linkedin },
+    { label: 'X', text: t.campaign.x },
   ]
   return (
-    <div className="flex flex-col bg-white border-[1.5px] border-ink rounded-[10px] shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#F4F1EA] border-b border-rule">
-        {['#E8695C', '#E9B949', '#6FB76A'].map((c) => (
-          <span key={c} className="w-[9px] h-[9px] rounded-full" style={{ background: c }} aria-hidden="true" />
-        ))}
-        <span className="ml-1 font-mono text-[11px] text-ink-muted">{client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : appName}</span>
-      </div>
-      <div className="flex flex-col gap-3 p-5">
-        <p className="self-end max-w-[85%] px-3.5 py-3 bg-[#F0EEE6] rounded-[12px] font-sans text-[13.5px] leading-[20px] text-ink">
-          {t.campaignAsk}
-        </p>
-        <span className="self-start inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-band border border-rule rounded-[6px] font-mono text-[11px] text-ink-soft">
-          <BookOpen aria-hidden="true" className="w-3 h-3 text-ink-muted" strokeWidth={2} />
-          {t.campaignTool}
-        </span>
-        <p className="font-sans text-[13.5px] leading-[20px] text-ink">{t.campaignReply}</p>
-        {cards.map((card) => (
-          <div key={card.platform} className="flex items-center gap-2.5 p-2.5 border border-[#D8D3C9] rounded-[8px]">
-            <span
-              aria-hidden="true"
-              className="w-[26px] h-[26px] shrink-0 flex items-center justify-center rounded-[6px] font-ibm-plex text-[12px] font-bold text-white"
-              style={{ background: card.color }}
-            >
-              {card.glyph}
-            </span>
-            {card.photos.length ? (
-              <span className="hidden min-[420px]:flex shrink-0 gap-[3px]">
-                {card.photos.map((src) => (
-                  <span key={src} className={cn('relative block h-[40px] overflow-hidden rounded-[3px]', card.photos.length > 1 ? 'w-[34px]' : 'w-[72px]')}>
-                    <Image src={src} alt="" fill priority sizes="84px" className="object-cover" />
-                  </span>
-                ))}
-              </span>
-            ) : null}
-            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="font-sans text-[12px] font-semibold text-ink truncate">{PROOF_BRAND}</span>
-              <span className="font-sans text-[12px] leading-[16px] text-ink-soft">{card.text}</span>
-            </span>
-            <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-ink-muted">{t.cardWhen}</span>
-          </div>
-        ))}
-        <span className="self-start font-sans text-[12.5px] text-flame underline">{t.draftLinks}</span>
-      </div>
-    </div>
+    <ChatWindow host={client === 'chatgpt' ? 'chatgpt.com' : client === 'claude-desktop' ? 'claude.ai' : appName}>
+      <UserTurn>{t.campaignAsk}</UserTurn>
+      <ToolChip>{t.campaignTool}</ToolChip>
+      <ReplyText>{t.campaignReply}</ReplyText>
+      {drafts.map((d) => (
+        <DraftQuote key={d.label} label={`${d.label} · ${t.cardWhen}`}>
+          {d.text}
+        </DraftQuote>
+      ))}
+      <ReplyText>{t.campaignMedia}</ReplyText>
+      <AntworkLinks links={[t.draftLinks, t.campaignMediaLink]} />
+    </ChatWindow>
   )
 }
 
@@ -862,7 +821,9 @@ const LABELS = {
       x: 'Pumpkin soup is back. So are tables for Friday.',
     },
     cardWhen: 'THU 18:00',
-    draftLinks: "Each draft links to Antwork's composer.",
+    campaignMedia: 'Instagram needs the photos before it can go out, so add them in Antwork.',
+    campaignMediaLink: 'Add the photos to the Instagram post',
+    draftLinks: 'Open the 3 drafts in Antwork',
     terminalAsk: 'Write launch posts for the new booking page from CHANGELOG.md, for Instagram, LinkedIn and X. Schedule them for Thursday 6pm.',
     terminalDrafted: 'Drafted 3 posts, one per account:',
     terminalLines: [
@@ -1045,7 +1006,9 @@ const LABELS = {
       x: 'Vuelve la crema de calabaza. Y las mesas para el viernes.',
     },
     cardWhen: 'JUE 18:00',
-    draftLinks: 'Cada borrador enlaza al editor de Antwork.',
+    campaignMedia: 'Instagram necesita las fotos para publicarse, así que añádelas en Antwork.',
+    campaignMediaLink: 'Añadir las fotos a la publicación de Instagram',
+    draftLinks: 'Abrir los 3 borradores en Antwork',
     terminalAsk: 'Escribe publicaciones de lanzamiento de la nueva página de reservas a partir de CHANGELOG.md, para Instagram, LinkedIn y X. Prográmalas para el jueves a las 18:00.',
     terminalDrafted: '3 borradores, uno por cuenta:',
     terminalLines: [
