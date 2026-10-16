@@ -1773,6 +1773,15 @@ CONNECT_WAIT_NEXT_STEP = (
 )
 
 
+# `src/lib/connections/connect-intent.ts`. On a held platform an
+# unaudited client has every public post refused, so a connect URL would only
+# move the failure to the first publish. The Next.js connect route refuses
+# these too, so this list keeps the model from offering a link that bounces.
+COMING_SOON_PLATFORMS = {
+    "tiktok": "TikTok is coming soon: connecting opens later.",
+}
+
+
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
 @requires("read")
 async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]:
@@ -1809,7 +1818,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
 
     platforms = ["linkedin", "x", "facebook", "instagram", "threads", "youtube", "tiktok", "pinterest"]
     qs = urlencode({"workspaceId": wid, "userId": user_id, "mcpToken": mcp_token})
-    urls = {p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms}
+    urls = {
+        p: f"{base}/api/socials/{p}/connect?{qs}" for p in platforms if p not in COMING_SOON_PLATFORMS
+    }
 
     accounts = await asyncio.to_thread(
         get_workspace_social_accounts, wid
@@ -1821,7 +1832,8 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
         {
             "connectionUrls": urls,
             "alreadyConnected": sorted(connected),
-            "notConnected": sorted(set(platforms) - connected),
+            "notConnected": sorted(set(urls) - connected),
+            "comingSoon": COMING_SOON_PLATFORMS,
             "workspaceId": wid,
             "nextStep": CONNECT_WAIT_NEXT_STEP,
         },

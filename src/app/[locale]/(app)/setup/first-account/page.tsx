@@ -24,7 +24,7 @@ import { isBillableAccount } from '@/lib/socials/billable-account'
 import { markConnectStarted } from '@/lib/connections/pending-connect'
 import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client'
 import { reportClientFailure } from '@/lib/client-failure'
-import { parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
+import { isConnectComingSoon, parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
 import {
   FROM_CONSENT_PARAM,
   SETUP_PARAM,
@@ -369,6 +369,7 @@ function FirstAccountStep() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 px-5 sm:px-9 pb-6">
                 {PLATFORMS.map(({ id, logo }) => {
                   const lead = id === 'instagram'
+                  const comingSoon = isConnectComingSoon(id, user?.uid)
                   return (
                     <button
                       key={id}
@@ -383,7 +384,7 @@ function FirstAccountStep() {
                         }
                         void startConnect(id)
                       }}
-                      disabled={starting !== null}
+                      disabled={starting !== null || comingSoon}
                       className={`group flex items-center gap-3 px-3 py-2.5 text-left bg-paper rounded-[4px] transition-colors disabled:opacity-60 ${
                         lead
                           ? 'border-[1.5px] border-ink shadow-[0_2px_0_0_theme(colors.lift)]'
@@ -393,7 +394,9 @@ function FirstAccountStep() {
                       <Image src={logo} alt="" width={24} height={24} className="w-6 h-6 shrink-0 object-contain" />
                       <span className="flex-1 min-w-0">
                         <span className="block text-[14px] font-semibold text-ink">{tPlatforms(`${id}.name`)}</span>
-                        <span className="block text-[11.5px] leading-[1.35] text-ink-muted">{tPlatforms(`${id}.hint`)}</span>
+                        <span className="block text-[11.5px] leading-[1.35] text-ink-muted">
+                          {comingSoon ? t('pick.comingSoon') : tPlatforms(`${id}.hint`)}
+                        </span>
                       </span>
                       <ArrowUpRight
                         className={`w-[15px] h-[15px] shrink-0 ${starting === id ? 'animate-pulse text-flame' : lead ? 'text-flame' : 'text-[#8C857D] group-hover:text-ink'}`}

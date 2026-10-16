@@ -28,6 +28,10 @@ interface SocialIconButtonProps {
   /** What connecting one more costs, in dollars. Null inside the free allowance.
    *  Surfaced in the tooltip; see the note above. */
   nextAccountPrice?: number | null
+  /** Held while the platform is held (`isConnectComingSoon`):
+   *  the chip stays in the row so the platform reads as supported, but it
+   *  cannot start a connect. */
+  comingSoon?: boolean
 }
 
 export function SocialIconButton({
@@ -35,6 +39,7 @@ export function SocialIconButton({
   onConnect,
   disabled,
   nextAccountPrice,
+  comingSoon = false,
 }: SocialIconButtonProps) {
   const brand = PLATFORM_BRAND[platform]
   const t = useTranslations('socials.platforms')
@@ -47,7 +52,7 @@ export function SocialIconButton({
   const requirement = hasRequirement(platform) ? t(`${platform}.requirement`) : null
   // The one requirement short enough to sit on the chip itself. See
   // `PLATFORMS_WITH_CHIP_NOTE`.
-  const chipNote = hasChipNote(platform) ? t(`${platform}.chipNote`) : null
+  const chipNote = comingSoon ? t('comingSoon') : hasChipNote(platform) ? t(`${platform}.chipNote`) : null
 
   return (
     <Tooltip>
@@ -55,7 +60,7 @@ export function SocialIconButton({
         <button
           type="button"
           onClick={onConnect}
-          disabled={disabled}
+          disabled={disabled || comingSoon}
           aria-label={chipNote ? `${brand.name}. ${chipNote}` : brand.name}
           className={cn(
             'group flex flex-col items-center justify-center gap-0.5 px-2.5 py-[11px] w-full',
@@ -87,7 +92,9 @@ export function SocialIconButton({
         side="bottom"
         className="bg-ink text-paper border-ink font-sans text-[11px] max-w-xs"
       >
-        {disabled ? (
+        {comingSoon ? (
+          t('comingSoonDescription')
+        ) : disabled ? (
           t('accountLimitReached')
         ) : (
           <>

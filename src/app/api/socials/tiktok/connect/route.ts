@@ -4,6 +4,8 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { markConnectOrigin } from '@/lib/socials/connect-origin';
+import { isConnectComingSoon } from '@/lib/connections/connect-intent';
+import { respondToConnectFailure } from '@/lib/socials/provider-error';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -16,6 +18,12 @@ export async function GET(request: NextRequest) {
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
 
+  // New connects are held while TikTok is in `COMING_SOON_PLATFORMS`. The UI
+  // then offers no button; this catches a `?connect=tiktok` link or an MCP connect URL minted before the change.
+  // A reconnect of an account that already exists still goes through.
+  if (isConnectComingSoon('tiktok', userId) && !reauthenticate) {
+    return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'tiktok_coming_soon' });
+  }
 
   // Check account limit during onboarding (5 accounts max)
   if (onboarding) {

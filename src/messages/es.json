@@ -4957,7 +4957,9 @@
         "requirement": "Necesitas al menos un tablero donde guardar los pines."
       },
       "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas.",
-      "accountLimitAction": "Ver facturación"
+      "accountLimitAction": "Ver facturación",
+      "comingSoon": "Próximamente",
+      "comingSoonDescription": "Se abrirá cuando TikTok apruebe la revisión de la app de Antwork. Las cuentas ya conectadas siguen funcionando."
     },
     "connectedAccounts": {
       "title": "Cuentas Conectadas",
@@ -5090,7 +5092,8 @@
         "connectExpiredGeneric": "El inicio de sesión tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
         "connectAbandonedInstagram": "Instagram solo conecta cuentas profesionales. Si la tuya es personal, cámbiala gratis en la app de Instagram (Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador) y vuelve a conectar.",
-        "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí."
+        "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí.",
+        "tiktokComingSoon": "TikTok llegará pronto. Estamos esperando la revisión de la app por parte de TikTok y podrás conectarlo en cuanto la apruebe."
       }
     },
     "accountDetail": {
@@ -10232,7 +10235,8 @@
       "later": "Puedes añadir más cuando quieras en Conexiones.",
       "skip": "Ahora no",
       "tip": "Cada plataforma abre su propio inicio de sesión y luego te trae de vuelta aquí.",
-      "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde."
+      "checkoutCancelled": "Pago cancelado: esa cuenta no se ha añadido y no se ha cobrado nada. Elige otra o vuelve a ella más tarde.",
+      "comingSoon": "Próximamente, pendiente de la revisión de TikTok"
     },
     "connected": {
       "meta": "{platform} · conectada",

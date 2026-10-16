@@ -49,7 +49,7 @@ import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/ac
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
-import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
+import { CONNECT_PARAM, isConnectComingSoon, parseConnectIntent } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
   markConnectStarted,
@@ -509,6 +509,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           case 'tiktok_config_missing':
             toast.error(tConfigToasts('tiktok'));
+            break;
+          case 'tiktok_coming_soon':
+            toast.info(tErrorToasts('tiktokComingSoon'), { duration: 8000 });
             break;
           case 'pinterest_auth_failed':
             toast.error(tFailedToasts('pinterest'), tryAgainOptions('pinterest'));
@@ -1031,6 +1034,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             }}
             disabled={isLimitReached}
             nextAccountPrice={nextAccountPrice}
+            comingSoon={isConnectComingSoon(platform, user?.uid)}
           />
         ))}
       </div>
@@ -1087,7 +1091,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           {tRequirements('heading')}
         </p>
         <ul className="space-y-1">
-          {PLATFORMS_WITH_REQUIREMENT.map((platform) => (
+          {PLATFORMS_WITH_REQUIREMENT.filter((platform) => !isConnectComingSoon(platform, user?.uid)).map((platform) => (
             <li
               key={platform}
               className="font-sans text-[11px] leading-[1.45] text-[#6B6560]"
