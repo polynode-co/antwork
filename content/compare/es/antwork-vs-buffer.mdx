@@ -12,7 +12,7 @@ competitorLogo: "/compare/logos/buffer.png"
 tldr:
   - "Sí, Buffer tiene un servidor MCP oficial, en mcp.buffer.com/mcp. Claude y ChatGPT se conectan con una aprobación OAuth de un clic desde la página de integraciones de Buffer, y Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito."
   - "Con él, tu IA puede crear, programar, editar y borrar publicaciones, guardar ideas, gestionar plantillas y leer métricas, en las 12 redes que soporta Buffer."
-  - "Antwork también es un servidor MCP, hecho solo para eso: tu IA lee las publicaciones recientes de cada cuenta antes de redactar, envía una campaña a varias cuentas con un texto distinto para cada una y muestra vistas previas dentro del chat."
+  - "Antwork también es un servidor MCP, hecho solo para eso: tu IA lee las publicaciones recientes de cada cuenta antes de redactar, envía una campaña a varias cuentas con un texto distinto para cada una y enseña cada borrador en el chat con un enlace para abrirlo en Antwork."
   - "Buffer es mejor opción si publicas en Bluesky, Mastodon, Substack o Google Business Profile, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: 2 cuentas gratis sin tope mensual de publicaciones y después 5 $ al mes cada una."
   - "Cada dato de Buffer enlaza a su propia web, verificado por última vez el 10 de octubre de 2026."
 faqs:
@@ -21,7 +21,7 @@ faqs:
   - question: "¿Qué puede hacer el MCP de Buffer?"
     answer: "Según su documentación para desarrolladores: listar tus canales, crear, editar y borrar publicaciones (publicar ya o programar, un canal por publicación), listar y crear ideas, gestionar plantillas y leer métricas, incluidos totales de un rango de hasta 365 días. Las métricas se actualizan una vez al día. También expone la API GraphQL de Buffer para consultas avanzadas."
   - question: "¿Qué diferencia hay entre el MCP de Buffer y Antwork?"
-    answer: "Los dos permiten que Claude o ChatGPT redacten y programen publicaciones. El MCP de Buffer es una puerta al programador de Buffer, con más redes, ideas y plantillas. Antwork está construido alrededor del chat: una sola llamada le da a tu IA las publicaciones recientes de la cuenta y su engagement antes de redactar, una campaña envía un texto distinto a cada cuenta en un paso y las vistas previas aparecen dentro de la conversación."
+    answer: "Los dos permiten que Claude o ChatGPT redacten y programen publicaciones. El MCP de Buffer es una puerta al programador de Buffer, con más redes, ideas y plantillas. Antwork está construido alrededor del chat: una sola llamada le da a tu IA las publicaciones recientes de la cuenta y su engagement antes de redactar, una campaña envía un texto distinto a cada cuenta en un paso y cada borrador vuelve a la conversación con un enlace al editor de Antwork."
   - question: "¿Es gratis el MCP de Buffer?"
     answer: "Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito. El plan gratuito cubre 3 canales con 10 publicaciones programadas por canal, y las llamadas MCP comparten la cuota de peticiones a la API del plan (3.000 al mes en Free, según su página de precios). El MCP de Antwork es gratis para 2 cuentas conectadas sin tope mensual de publicaciones y después cuesta 5 $ por cuenta al mes."
   - question: "¿Cuál es más barato para gestionar más de 5 canales sociales?"
@@ -50,7 +50,7 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 | **Redes** | 12: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads, Pinterest, Google Business Profile, Bluesky, Mastodon, Substack | 8: LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest |
 | **Redacción** | Tu IA escribe el texto; puede listar tus publicaciones recientes con métricas si se lo pides. Buffer incluye además un prompt `review_weekly_posts` | Antes de redactar, una llamada le da a tu IA hasta 15 de las publicaciones más recientes de la cuenta con su engagement, así que los borradores parten de cómo escribe ya esa cuenta |
 | **Varias cuentas a la vez** | `create_post` publica en un canal por llamada | Una campaña crea una publicación por cuenta, cada una con su texto, y las programa o publica juntas |
-| **Programación** | Crear, programar, publicar ya, editar, borrar; gestionar la cola; ideas y plantillas | Redactar, programar, publicar ya, editar, borrar; el calendario y las vistas previas se ven dentro de Claude y ChatGPT |
+| **Programación** | Crear, programar, publicar ya, editar, borrar; gestionar la cola; ideas y plantillas | Redactar, programar, publicar ya, editar, borrar; cada borrador se enseña en el chat con un enlace al editor de Antwork |
 | **Analítica** | Métricas por publicación y totales de hasta 365 días; Buffer dice que se actualizan una vez al día | Engagement por publicación e historial de engagement, devueltos al chat |
 | **Precio del acceso MCP** | Incluido en todos los planes, también Free. Las llamadas comparten la cuota de API del plan: 3.000 peticiones al mes en Free, 7.500 en Essentials, 15.000 en Team | Incluido. 2 cuentas gratis sin tope mensual de publicaciones y después 5 $ por cuenta al mes. Las llamadas MCP no se cobran ni se limitan por cuota |
 | **Configuración en Claude** | Conectar desde la página de integraciones de Buffer y aprobar | Añadir un conector personalizado con la URL; funciona en todos los planes de Claude, también Free (Free permite un conector personalizado) |
@@ -66,7 +66,7 @@ Lo que hace el MCP de Buffer sale de tres páginas de Buffer: la [página del MC
 
 ### Cuándo es mejor Antwork
 
-- **El chat es tu espacio de trabajo, no una puerta a otra app.** Los borradores aparecen como vistas previas en Claude y ChatGPT, y los apruebas ahí.
+- **El chat es tu espacio de trabajo, no una puerta a otra app.** Los borradores vuelven a Claude o ChatGPT, y los apruebas ahí.
 - **Borradores que suenan a la cuenta.** Tu IA lee las publicaciones recientes de cada cuenta y su engagement antes de escribir, siempre, sin que se lo pidas.
 - **Una campaña, muchas cuentas.** Un lanzamiento sale a LinkedIn, X y Threads en un paso con un texto distinto en cada cuenta, y si un token ha caducado solo falla esa cuenta.
 - **Volumen en pocas cuentas.** Las 2 cuentas gratis de Antwork no tienen tope mensual de publicaciones y admiten hasta 100 programadas cada una; el plan Free de Buffer se queda en 10 publicaciones programadas por canal y una cuota de peticiones compartida.
@@ -103,7 +103,7 @@ Antwork cobra por cuenta conectada: las 2 primeras cuentas gratis, después 5 $ 
 
 Buffer tiene ahora dos superficies de IA: el AI Assistant dentro de su editor, que sugiere y reformula textos, y el servidor MCP, que deja que Claude o ChatGPT trabajen con tu cola de Buffer. Con MCP, el asistente puede redactar y programar en Buffer sin que lo abras, y eso cierra casi toda la distancia que describían las comparativas antiguas, esta incluida.
 
-Lo que queda es qué le da cada servidor al asistente. Antwork está hecho para que la IA redacte por defecto a partir de las publicaciones recientes de la propia cuenta, y enseña cada borrador como vista previa en el chat antes de programar nada. Buffer le da las herramientas al asistente; cuánto contexto recoge antes de escribir depende de tu prompt.
+Lo que queda es qué le da cada servidor al asistente. Antwork está hecho para que la IA redacte por defecto a partir de las publicaciones recientes de la propia cuenta, y enseña cada borrador en el chat antes de programar nada. Buffer le da las herramientas al asistente; cuánto contexto recoge antes de escribir depende de tu prompt.
 
 ### Programación y publicación
 
@@ -122,7 +122,7 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 ## Pros y contras
 
 ### Pros de Antwork
-- **Hecho para el chat**: Claude o ChatGPT redacta, enseña la vista previa y publica sin otra app.
+- **Hecho para el chat**: Claude o ChatGPT redacta, te enseña el borrador y publica sin otra app.
 - **Precio sencillo**: las 2 primeras cuentas gratis, después 5 $ por cuenta al mes, con workspaces y compañeros ilimitados y sin tope mensual de publicaciones. Cada cuenta puede publicar hasta 15 posts al día en X y 50 en Threads e Instagram.
 - **Tu voz, de tus propias publicaciones**: tu IA lee las publicaciones recientes de cada cuenta antes de redactar.
 - **Campañas en varias cuentas** con un texto distinto para cada una.
@@ -147,7 +147,7 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 ## ¿Quién debería elegir cuál?
 
 **Elige Antwork si:**
-- Vives en Claude o ChatGPT y quieres que la publicación ocurra ahí, con vistas previas en el chat.
+- Vives en Claude o ChatGPT y quieres que la publicación ocurra ahí, con cada borrador a la vista en el chat.
 - Publicas a menudo en pocas cuentas y no quieres tope de publicaciones.
 - Quieres borradores que sigan cómo escribe ya cada cuenta, sin tener que pedirlo.
 - Llevas una agencia y lanzas campañas en muchas cuentas.
@@ -162,7 +162,7 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 
 Buffer ya no es solo un programador con un botón de IA: su servidor MCP oficial lo pone en la misma conversación que Antwork, en todos los planes. Si quieres muchas redes, bandeja de comentarios y una app que pueda usar todo tu equipo, el MCP de Buffer es una opción sólida y honesta.
 
-Antwork es una apuesta más concreta: el chat con tu IA es el producto. Los borradores parten de las publicaciones de cada cuenta, las campañas se reparten por cuenta y las vistas previas viven en la conversación. Si ya trabajas así, la balanza cae de nuestro lado.
+Antwork es una apuesta más concreta: el chat con tu IA es el producto. Los borradores parten de las publicaciones de cada cuenta, las campañas se reparten por cuenta y los revisas en la conversación. Si ya trabajas así, la balanza cae de nuestro lado.
 
 Para otras opciones, mira [los servidores MCP para redes sociales, comparados](/es/compare/social-media-mcp-servers), [Antwork vs Metricool](/es/compare/antwork-vs-metricool) y [las mejores alternativas a Postiz](/es/compare/postiz-alternatives).
 

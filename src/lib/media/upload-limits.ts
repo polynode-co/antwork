@@ -7,8 +7,7 @@ import rules from '@/lib/platforms/common/platform-rules.json'
  * `scripts/generate-platform-rules.mjs` mirrors into the agent-service. There
  * `_MAX_BYTES_IMAGE` / `_MAX_BYTES_VIDEO_PDF` in
  * `agent-service/app/storage/firebase_storage.py` read the same values, which
- * is where uploads are really refused, and the post card reads
- * `apps/_shared/upload-limits.ts`. Edit the JSON and run
+ * is where uploads are really refused. Edit the JSON and run
  * `npm run platform-rules`; there is nothing to keep in step by hand.
  *
  * They exist because the same limit was written down four different ways and
@@ -49,9 +48,6 @@ export const MAX_IMAGE_UPLOAD_BYTES: number = rules.uploadLimits.imageBytes
  * here.
  */
 export const MAX_VIDEO_PDF_UPLOAD_BYTES: number = rules.uploadLimits.videoPdfBytes
-
-/** A file the MCP post card sends inline (base64 through a tool call). */
-export const MAX_INLINE_UPLOAD_BYTES: number = rules.uploadLimits.inlineBytes
 
 /** A file the server fetches from a link (`upload_media`). */
 export const MAX_URL_FETCH_UPLOAD_BYTES: number = rules.uploadLimits.urlFetchBytes

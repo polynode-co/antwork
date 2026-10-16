@@ -12,7 +12,7 @@ competitorLogo: "/compare/logos/metricool.jpg"
 tldr:
   - "Metricool tiene un servidor MCP remoto oficial en ai.metricool.com/mcp. Está en el directorio de conectores de Claude y en las Apps de ChatGPT, se conecta con OAuth y, según Metricool, funciona en cualquier plan, también el gratuito."
   - "Con él, tu IA puede leer la analítica de tus marcas y de tus cuentas publicitarias y tus publicaciones por red, programar a una hora concreta o a la mejor hora que recomienda Metricool, y editar o enviar publicaciones a revisión."
-  - "Metricool es claramente mejor en analítica, estudio de competidores e informes de anuncios, cubre Bluesky y Twitch y es más fácil de añadir a ChatGPT. Antwork es más concreta: redactar a partir de las publicaciones recientes de cada cuenta, campañas por cuenta y vistas previas dentro del chat."
+  - "Metricool es claramente mejor en analítica, estudio de competidores e informes de anuncios, cubre Bluesky y Twitch y es más fácil de añadir a ChatGPT. Antwork es más concreta: redactar a partir de las publicaciones recientes de cada cuenta, campañas por cuenta y borradores que revisas en el chat."
   - "Metricool cobra por número de marcas, desde 16 € al mes para 5 marcas con pago anual (20 € con pago mensual). Antwork cobra por cuenta conectada: las 2 primeras gratis y después 5 $ al mes cada una."
   - "Cada dato de Metricool enlaza a su propia web, verificado por última vez el 10 de octubre de 2026."
 faqs:
@@ -23,7 +23,7 @@ faqs:
   - question: "¿Qué no puede hacer el MCP de Metricool?"
     answer: "Según su centro de ayuda, no están disponibles a través del MCP: mensajes de la bandeja, comentarios de publicaciones, SmartLinks, reseñas de Google Business Profile, autolistas, archivos de Canva o Drive y la gestión de campañas de anuncios. De las cuentas publicitarias solo se lee la analítica."
   - question: "¿Qué diferencia hay entre el MCP de Metricool y Antwork?"
-    answer: "El MCP de Metricool abre a tu IA una suite completa de analítica y planificación, con datos de competidores y anuncios que Antwork no tiene. Antwork está hecha solo para redactar y publicar desde el chat: una llamada le da a tu IA las publicaciones recientes de la cuenta y su engagement antes de escribir, una campaña envía un texto distinto a cada cuenta y las vistas previas aparecen en la conversación."
+    answer: "El MCP de Metricool abre a tu IA una suite completa de analítica y planificación, con datos de competidores y anuncios que Antwork no tiene. Antwork está hecha solo para redactar y publicar desde el chat: una llamada le da a tu IA las publicaciones recientes de la cuenta y su engagement antes de escribir, una campaña envía un texto distinto a cada cuenta y cada borrador vuelve a la conversación con un enlace a Antwork."
   - question: "¿Es más barato Metricool o Antwork para gestionar muchas marcas de clientes?"
     answer: "Depende de cuántas cuentas tenga cada marca. Metricool cobra por número de marcas (hasta 10 en Starter, 50 en Advanced), lo que encaja con muchas marcas con varias redes cada una. Antwork cobra por cuenta conectada y nunca por compañero, lo que encaja con pocas cuentas que publican mucho."
   - question: "¿Quién tiene mejor analítica, Antwork o Metricool?"
@@ -49,7 +49,7 @@ Lo de Metricool sale de su centro de ayuda: [preguntas frecuentes sobre el MCP d
 | **Acceso** | OAuth: inicias sesión en Metricool y concedes acceso. El paquete local usa un token de API y un ID de usuario de Metricool; n8n usa una cabecera con la clave de API | OAuth. Pegas la URL en tu app de IA e inicias sesión en Antwork. Sin clave de API |
 | **Redes** | Instagram, TikTok, LinkedIn, Facebook, X, YouTube, Pinterest, Threads, Bluesky, Twitch, más Meta, Google y TikTok Ads (solo analítica) | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest. Sin anuncios |
 | **Redacción** | Tu IA escribe; puede leer tus publicaciones por red y, en el paquete local, las de tus competidores | Antes de redactar, una llamada le da a tu IA hasta 15 de las publicaciones más recientes de la cuenta con su engagement, así que los borradores parten de cómo escribe ya esa cuenta |
-| **Programación** | Programar a una fecha y hora o a "la mejor hora para publicar que recomienda Metricool"; crear publicaciones para revisión o enviarlas a revisión; editar las programadas | Redactar, programar, publicar ya, editar, borrar. Una campaña crea una publicación por cuenta, cada una con su texto. El calendario y las vistas previas se ven dentro de Claude y ChatGPT |
+| **Programación** | Programar a una fecha y hora o a "la mejor hora para publicar que recomienda Metricool"; crear publicaciones para revisión o enviarlas a revisión; editar las programadas | Redactar, programar, publicar ya, editar, borrar. Una campaña crea una publicación por cuenta, cada una con su texto. Cada borrador se enseña en el chat con un enlace al editor de Antwork |
 | **Analítica** | Analítica de marcas, de cuentas publicitarias y mejores horas; herramientas de competidores en el paquete local | Engagement por publicación e historial de engagement, devueltos al chat |
 | **No disponible** | Bandeja, comentarios, SmartLinks, reseñas de Google Business Profile, autolistas, archivos de Canva o Drive, gestión de campañas de anuncios | Bandeja, análisis de competidores, anuncios, recomendación de mejores horas |
 | **Precio del acceso MCP** | Cualquier plan, también Free; se aplican los límites del plan (Free: 1 marca, 20 publicaciones programadas al mes, sin LinkedIn ni X). El README del paquete local pide acceso a la API de Advanced | Incluido. 2 cuentas gratis sin tope mensual de publicaciones y después 5 $ por cuenta al mes |
@@ -70,7 +70,7 @@ Lo de Metricool sale de su centro de ayuda: [preguntas frecuentes sobre el MCP d
 - **Borradores que suenan a la cuenta.** Tu IA lee las publicaciones recientes de cada cuenta y su engagement antes de escribir, siempre.
 - **LinkedIn y X en el plan gratuito.** El plan Free de Metricool deja fuera LinkedIn y X; las 2 cuentas gratis de Antwork pueden ser de cualquiera de sus 8 redes, sin tope mensual de publicaciones.
 - **Una campaña, muchas cuentas.** Un lanzamiento sale a varias cuentas en un paso con un texto distinto en cada una, y si un token ha caducado solo falla esa cuenta.
-- **El chat es todo el producto.** Las vistas previas y el calendario aparecen en la conversación y apruebas ahí.
+- **El chat es todo el producto.** Los borradores vuelven a la conversación y apruebas ahí.
 
 ## Vista general: el lado de la plataforma
 
@@ -129,7 +129,7 @@ El concepto de "marca" de Metricool está bien construido y es el centro de sus 
 ## Pros y contras
 
 ### Pros de Antwork
-- **Hecho para el chat**: Claude o ChatGPT redacta, enseña la vista previa y publica sin otra app.
+- **Hecho para el chat**: Claude o ChatGPT redacta, te enseña el borrador y publica sin otra app.
 - **Tu voz, de tus propias publicaciones**: tu IA lee las publicaciones recientes de cada cuenta antes de redactar.
 - **Precio por cuenta**: las 2 primeras cuentas gratis, después 5 $ por cuenta al mes, con workspaces y compañeros ilimitados y sin tope mensual de publicaciones. Cada cuenta puede publicar hasta 15 posts al día en X y 50 en Threads e Instagram.
 - **Campañas en varias cuentas** con un texto distinto para cada una.

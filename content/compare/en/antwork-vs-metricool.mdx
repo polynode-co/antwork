@@ -12,7 +12,7 @@ competitorLogo: "/compare/logos/metricool.jpg"
 tldr:
   - "Metricool has an official remote MCP server at ai.metricool.com/mcp. It is listed in Claude's connector directory and in ChatGPT's Apps, signs in with OAuth, and Metricool says it works on any plan, Free included."
   - "Through it your AI can read brand analytics, ad-account analytics and your posts per network, schedule posts at a set time or at Metricool's recommended best time, and edit or send posts for review."
-  - "Metricool is genuinely stronger for analytics, competitor research and ads reporting, covers Bluesky and Twitch, and is easier to add to ChatGPT. Antwork is narrower: drafting from each account's own recent posts, per-account campaigns and previews inside the chat."
+  - "Metricool is genuinely stronger for analytics, competitor research and ads reporting, covers Bluesky and Twitch, and is easier to add to ChatGPT. Antwork is narrower: drafting from each account's own recent posts, per-account campaigns and drafts you review in the chat."
   - "Metricool prices by number of brands, from €16 a month for 5 brands billed yearly (€20 monthly). Antwork bills per connected account: first 2 free, then $5 a month each."
   - "Every Metricool fact below links to Metricool's own page, last verified on 10 October 2026."
 faqs:
@@ -23,7 +23,7 @@ faqs:
   - question: "What can't the Metricool MCP do?"
     answer: "Per Metricool's help center, these are not available through the MCP: inbox messages, post comments, SmartLinks, Google Business Profile reviews, autolists, Canva or Drive files, and ads campaign management. Ad accounts are analytics only."
   - question: "What's the difference between the Metricool MCP and Antwork?"
-    answer: "Metricool's MCP opens a full analytics and planning suite to your AI, with competitor and ads data Antwork does not have. Antwork is built only for drafting and publishing from the chat: one call gives your AI the account's recent posts and engagement before it writes, a campaign sends a different text to each account, and previews render in the conversation."
+    answer: "Metricool's MCP opens a full analytics and planning suite to your AI, with competitor and ads data Antwork does not have. Antwork is built only for drafting and publishing from the chat: one call gives your AI the account's recent posts and engagement before it writes, a campaign sends a different text to each account, and each draft comes back in the conversation with a link into Antwork."
   - question: "Is Metricool or Antwork cheaper for managing many client brands?"
     answer: "It depends on accounts per brand. Metricool prices by brand count (up to 10 brands on Starter, 50 on Advanced), which suits many brands with several networks each. Antwork bills per connected account and never per teammate, which suits a few accounts with a lot of posting."
   - question: "Which has better analytics, Antwork or Metricool?"
@@ -49,7 +49,7 @@ Metricool's side comes from its help center: [FAQs about the Metricool MCP](http
 | **Sign-in** | OAuth: sign in to Metricool and grant access. The local package uses a Metricool API token and user ID; n8n uses an API key header | OAuth. You paste the URL into your AI app and sign in to Antwork. No API key |
 | **Platforms** | Instagram, TikTok, LinkedIn, Facebook, X, YouTube, Pinterest, Threads, Bluesky, Twitch, plus Meta, Google and TikTok Ads (analytics only) | LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest. No ads |
 | **Drafting** | Your AI writes; it can read your posts per network and, in the local package, competitors' posts | Before drafting, one call hands your AI up to 15 of the account's most recent posts with their engagement, so drafts start from how that account already writes |
-| **Scheduling** | Schedule at a date and time or at "the best time to post recommended by Metricool"; create posts for review or send them for review; edit scheduled posts | Draft, schedule, publish now, edit, delete. One campaign writes a separate post per account, each with its own text. Calendar and post previews render inside Claude and ChatGPT |
+| **Scheduling** | Schedule at a date and time or at "the best time to post recommended by Metricool"; create posts for review or send them for review; edit scheduled posts | Draft, schedule, publish now, edit, delete. One campaign writes a separate post per account, each with its own text. Each draft is shown in the chat with a link to Antwork's composer |
 | **Analytics** | Brand analytics, ad-account analytics, best times to post; competitor tools in the local package | Per-post engagement and engagement history, read back into the chat |
 | **Not available** | Inbox, post comments, SmartLinks, Google Business Profile reviews, autolists, Canva or Drive files, ads campaign management | Inbox, competitor analysis, ads, best-time recommendations |
 | **Price for MCP access** | Any plan, Free included; plan limits apply (Free: 1 brand, 20 scheduled posts a month, no LinkedIn or X). The local package's README asks for API access on Advanced | Included. 2 accounts free with no monthly post cap, then $5 per account a month |
@@ -70,7 +70,7 @@ Metricool's side comes from its help center: [FAQs about the Metricool MCP](http
 - **Drafts that sound like the account.** Your AI reads each account's recent posts and their engagement before writing, every time.
 - **LinkedIn and X on the free tier.** Metricool's Free plan leaves out LinkedIn and X; Antwork's 2 free accounts can be any of its 8 networks, with no monthly post cap.
 - **One campaign, many accounts.** A launch goes to several accounts in one step with a different text per account, and one dead token fails only that account.
-- **The chat is the whole product.** Post previews and the calendar render in the conversation, and you approve there.
+- **The chat is the whole product.** Drafts come back in the conversation, and you approve there.
 
 ## Quick overview: the platform side
 
@@ -129,7 +129,7 @@ Metricool's "brand" concept is well-built and central to its pricing; Advanced a
 ## Pros and Cons
 
 ### Antwork Pros
-- **Built for the chat**: Claude or ChatGPT drafts, previews and publishes without another app.
+- **Built for the chat**: Claude or ChatGPT drafts, shows you the draft and publishes without another app.
 - **Voice from your own posts**: your AI reads each account's recent posts before drafting.
 - **Per-account pricing**: first 2 accounts free, then $5 per account a month, with unlimited workspaces and teammates and no monthly post cap. Each account can publish up to 15 posts a day on X and 50 on Threads and Instagram.
 - **Campaigns across accounts** with a different text per account.
@@ -171,7 +171,7 @@ Metricool's "brand" concept is well-built and central to its pricing; Advanced a
 
 Metricool's MCP is one of the most complete in the category: it brings a whole analytics suite into Claude and ChatGPT, on every plan. If analytics depth, competitors and ads are your priorities, it is genuinely the right call.
 
-Antwork is the right call if what you want from your AI is the posts themselves: drafted from each account's own history, sent per account, previewed in the chat. Plenty of teams could reasonably use both.
+Antwork is the right call if what you want from your AI is the posts themselves: drafted from each account's own history, sent per account, reviewed in the chat. Plenty of teams could reasonably use both.
 
 For more context, see [the social media MCP servers compared](/compare/social-media-mcp-servers), [Buffer MCP vs Antwork](/compare/antwork-vs-buffer) and [the best Postiz alternatives](/compare/postiz-alternatives).
 

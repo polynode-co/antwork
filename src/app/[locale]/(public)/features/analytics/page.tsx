@@ -129,9 +129,9 @@ const CONTENT = {
           "description": "What worked feeds the next draft."
         },
         {
-          "slug": "mcp-apps",
-          "title": "Interactive panels",
-          "description": "Your calendar and posts, rendered in your chat."
+          "slug": "workspaces",
+          "title": "Workspaces",
+          "description": "One per brand, each with its own numbers."
         }
       ]
     },
@@ -216,9 +216,9 @@ const CONTENT = {
           "description": "Lo que funcionó alimenta el siguiente borrador."
         },
         {
-          "slug": "mcp-apps",
-          "title": "Paneles interactivos",
-          "description": "Tu calendario y tus posts, en tu chat."
+          "slug": "workspaces",
+          "title": "Espacios de trabajo",
+          "description": "Uno por marca, cada uno con sus números."
         }
       ]
     },

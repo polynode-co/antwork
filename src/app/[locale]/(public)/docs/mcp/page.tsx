@@ -79,12 +79,6 @@ const HEADLESS_SDK_PY = `mcp_servers={
 },
 allowed_tools=["mcp__antwork__*"],`
 
-interface AppRow {
-  tools: string
-  name: string
-  desc: string
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -141,8 +135,6 @@ export default async function McpDocsPage({
   // The catalogue moved to `/docs/mcp/tools`; the chip still states its size,
   // from the same module that page counts with.
   const toolCount = String(MCP_TOOL_COUNT)
-
-  const appRows = t.raw('mcpApps.apps') as AppRow[]
 
   const sections: DocsSection[] = [
     {
@@ -266,31 +258,18 @@ export default async function McpDocsPage({
       ),
     },
     {
-      id: 'mcp-apps',
-      title: t('mcpApps.title'),
-      tocMeta: t('toc.panels', { count: String(appRows.length) }),
+      // Antwork renders nothing in the chat since #1843 (2026-10-16). Every
+      // post result carries these links instead, built by `_post_edit_url` in
+      // agent-service/app/mcp/server.py; the composer reads `?focus=`.
+      id: 'links',
+      title: t('links.title'),
       content: (
         <>
-          <P>
-            {t('mcpApps.intro1')}
-            <a
-              href="https://github.com/modelcontextprotocol/ext-apps"
-              target="_blank"
-              rel="noreferrer"
-              className="text-[#FF6D1F] underline hover:no-underline"
-            >
-              {t('mcpApps.introLinkLabel')}
-            </a>
-            {t('mcpApps.intro2')}
-          </P>
-          <List
-            items={appRows.map((app, i) => (
-              <React.Fragment key={i}>
-                {renderInlineCode(app.tools)} → <strong>{app.name}</strong>: {app.desc}
-              </React.Fragment>
-            ))}
-          />
-          <P>{t('callouts.rawOutput')}</P>
+          <P>{t('links.intro')}</P>
+          <List items={(t.raw('links.items') as string[]).map((item, i) => (
+            <React.Fragment key={i}>{renderInlineCode(item)}</React.Fragment>
+          ))} />
+          <P>{renderInlineCode(t('links.outro'))}</P>
         </>
       ),
     },
@@ -305,7 +284,7 @@ export default async function McpDocsPage({
         <>
           <P>{t('media.intro')}</P>
           <List
-            items={(['card', 'sandbox', 'chatgpt', 'terminal', 'library'] as const).map((k) => (
+            items={(['composer', 'sandbox', 'chatgpt', 'terminal', 'library'] as const).map((k) => (
               <React.Fragment key={k}>
                 <strong>{t(`media.${k}Title`)}</strong> {renderInlineCode(t(`media.${k}Body`))}
               </React.Fragment>

@@ -124,9 +124,9 @@ const CONTENT = {
           "description": "Read per account from its own recent posts."
         },
         {
-          "slug": "mcp-apps",
-          "title": "Interactive panels",
-          "description": "Your calendar, posts and media, rendered in your chat."
+          "slug": "scheduling",
+          "title": "Scheduling",
+          "description": "Each workspace keeps its own queue."
         },
         {
           "slug": "analytics",
@@ -211,9 +211,9 @@ const CONTENT = {
           "description": "Aprendidos por cuenta y espacio."
         },
         {
-          "slug": "mcp-apps",
-          "title": "Paneles interactivos",
-          "description": "Tu calendario, tus posts y tu multimedia, en tu chat."
+          "slug": "scheduling",
+          "title": "Programación",
+          "description": "Cada espacio tiene su propia cola."
         },
         {
           "slug": "analytics",

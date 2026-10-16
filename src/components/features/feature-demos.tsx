@@ -154,31 +154,6 @@ export function VoiceCompareDemo({
 }
 
 
-/** mcp-apps: the panels that render inside the assistant. */
-export function PanelsDemo({ label, panels }: { label: string; panels: string[] }) {
-  return (
-    <Frame label={label}>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 px-5 md:px-6 py-5">
-        {panels.map((p) => (
-          <div
-            key={p}
-            className="flex flex-col gap-2 border p-3 bg-[#FAF7F1]"
-            style={{ borderColor: RULE }}
-          >
-            <span className="flex gap-1" aria-hidden>
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: ORANGE }} />
-              <span className="h-1.5 flex-1 rounded-full bg-[#E5E2DC]" />
-            </span>
-            <span className="h-1.5 w-2/3 rounded-full bg-[#E5E2DC]" aria-hidden />
-            <span className="h-1.5 w-1/2 rounded-full bg-[#E5E2DC]" aria-hidden />
-            <span className="font-sans text-[12px] font-semibold text-[#1A1A1A] pt-1">{p}</span>
-          </div>
-        ))}
-      </div>
-    </Frame>
-  )
-}
-
 /** analytics: the numbers coming back into the chat. */
 export function MetricsDemo({
   label,

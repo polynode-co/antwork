@@ -17,13 +17,13 @@ Available in English and Spanish.
 1. Sign up at https://antwork.io and connect a social account.
 2. Add the MCP server to an AI client — one URL, https://api.antwork.io/mcp, then approve OAuth in the browser.
 3. Ask the assistant for a post. It pulls the workspace, the target account and that account's recent posts, then drafts.
-4. Approve, schedule or publish from the same conversation. Interactive panels render inline in clients that support MCP Apps.
+4. Approve, schedule or publish from the same conversation. Every post the assistant returns carries links into the Antwork web composer (`editUrl`, `mediaUrl`, `settingsUrl`) for anything easier done by hand.
 
 ### Key differentiators
 
 - **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
-- **Interactive panels.** Post cards, a calendar and the media library render inside the AI client itself, so approving a draft is a click rather than a paragraph of instructions.
+- **Works the same in every client.** Tools answer in text, and each post links into the Antwork web app, so Claude, ChatGPT, Cursor and a terminal all get the same thing.
 - **Per-account pricing.** The first two connected accounts are free forever, with no card. Drafts and workspaces are unlimited and there is no monthly post cap; each account has a daily posting limit per platform and holds up to 100 scheduled posts (1,000 on a paid plan).
 
 ---
@@ -41,10 +41,6 @@ How an account already writes, taken from what it has published rather than from
 ### Scheduling (https://antwork.io/features/scheduling)
 
 A content calendar and automated publishing. A scheduled post is queued with a delivery time and can be changed until it goes out.
-
-### MCP Apps (https://antwork.io/features/mcp-apps)
-
-Clickable panels (post cards, calendar, media gallery) rendered inside the AI client.
 
 ### Analytics (https://antwork.io/features/analytics)
 

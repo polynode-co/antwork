@@ -902,8 +902,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'Pinned to the right board', es: 'En el tablero correcto' },
       title: { en: 'Your AI knows your boards and asks before it pins.', es: 'Tu IA conoce tus tableros y pregunta antes de pinear.' },
       body: {
-        en: 'It sees the boards on your account and checks which one each pin belongs on. In the web app, or on the post card in your AI, you can pick a board or create a new one without leaving the post. Video pins use your image, or the first frame, as the cover.',
-        es: 'Ve los tableros de tu cuenta y comprueba en cuál va cada pin. En la web, o en la tarjeta del post en tu IA, puedes elegir un tablero o crear uno nuevo sin salir del post. Los pines de vídeo usan tu imagen, o el primer fotograma, como portada.',
+        en: 'It sees the boards on your account and checks which one each pin belongs on. In the Antwork web composer you can pick a board or create a new one without leaving the post. Video pins use your image, or the first frame, as the cover.',
+        es: 'Ve los tableros de tu cuenta y comprueba en cuál va cada pin. En el editor de la web puedes elegir un tablero o crear uno nuevo sin salir del post. Los pines de vídeo usan tu imagen, o el primer fotograma, como portada.',
       },
       bullets: [
         { en: 'Image and video pins', es: 'Pines de imagen y de vídeo' },

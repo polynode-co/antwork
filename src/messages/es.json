@@ -1460,7 +1460,7 @@
     "header": {
       "eyebrow": "Docs para desarrolladores",
       "title": "Servidor MCP de Antwork",
-      "subtitle": "Documentación de referencia del servidor Model Context Protocol de Antwork — instalación, scopes OAuth, catálogo completo de tools, MCP Apps interactivas y solución de problemas.",
+      "subtitle": "Documentación de referencia del servidor Model Context Protocol de Antwork — instalación, scopes OAuth, catálogo completo de tools, enlaces a la web y solución de problemas.",
       "lastUpdated": "15 de octubre de 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Servidor MCP",
@@ -1492,8 +1492,7 @@
     "callouts": {
       "signupFirst": "El paso de consentimiento OAuth requiere una cuenta de Antwork. Si aún no te has registrado, hazlo en antwork.io/login (plan gratuito disponible) antes de añadir el conector.",
       "signupFirstStrong": "Regístrate primero.",
-      "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos.",
-      "rawOutput": "Los clientes que no soportan MCP Apps siguen recibiendo el output crudo de las tools — la UI es solo una capa de presentación."
+      "toolSchemas": "El esquema de argumentos de cada tool se introspecciona en vivo desde el servidor — conecta un cliente y llama a tools/list para ver los JSON Schemas canónicos con campos requeridos y tipos."
     },
     "overview": {
       "title": "Resumen",
@@ -1578,7 +1577,7 @@
     },
     "tools": {
       "title": "Referencia de tools",
-      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`. Hay tres tools más, solo para los paneles del chat y ocultas al modelo, que no se listan aquí.",
+      "intro": "Las tools read-only nunca mutan estado; las destructivas (publish, delete, disconnect) lanzan confirmación explícita en los clientes que respetan la anotación `destructiveHint`.",
       "categories": {
         "identity": {
           "title": "Identidad y workspaces",
@@ -1793,19 +1792,6 @@
         "desc": "Qué hace"
       }
     },
-    "mcpApps": {
-      "title": "MCP Apps (UI interactiva)",
-      "intro1": "Las tools de posts renderizan un iframe interactivo cuando se llaman desde un host que soporta la ",
-      "introLinkLabel": "spec MCP Apps",
-      "intro2": " (claude.ai, Claude Code ≥ 0.5). El iframe llama de vuelta al mismo servidor MCP por el host bridge — sin auth adicional.",
-      "apps": [
-        {
-          "tools": "`get_post`, `create_post`, `update_post`",
-          "name": "post-preview",
-          "desc": "el post tal como lo muestra la plataforma, una línea de estado que dice si está listo para publicar, Add media (subida + reuso desde la biblioteca), acciones de schedule/publish, un enlace \"Edit in Antwork\" al compositor web para cambiar el texto y un enlace \"View on X\" una vez publicado."
-        }
-      ]
-    },
     "troubleshooting": {
       "title": "Solución de problemas",
       "sections": [
@@ -1906,12 +1892,12 @@
             {
               "id": "pinterest-needs-a-board",
               "title": "\"Pinterest necesita un tablero\"",
-              "body": "Cada pin va a un tablero, así que la cuenta de Pinterest necesita al menos uno. Crea uno con Crear Tablero en la barra lateral de Compose, con New board en los ajustes de Pinterest de la tarjeta del post, pidiéndoselo a tu IA, o en Pinterest, y elígelo antes de programar. Si no eliges ninguno, Antwork usa el primer tablero de la cuenta."
+              "body": "Cada pin va a un tablero, así que la cuenta de Pinterest necesita al menos uno. Crea uno con Crear Tablero en la barra lateral de Compose, pidiéndoselo a tu IA, o en Pinterest, y elígelo antes de programar. Si no eliges ninguno, Antwork usa el primer tablero de la cuenta."
             },
             {
               "id": "post-needs-media",
               "title": "Instagram, Pinterest, TikTok o YouTube no publican sin contenido multimedia",
-              "body": "Estas plataformas necesitan multimedia: una imagen o un vídeo en Instagram y Pinterest, y un vídeo en TikTok y YouTube. Si tu IA no puede subir un archivo que adjuntaste en el chat, pídele que muestre la publicación y usa Añadir multimedia en la tarjeta, que sube el archivo desde tu dispositivo y lo adjunta."
+              "body": "Estas plataformas necesitan multimedia: una imagen o un vídeo en Instagram y Pinterest, y un vídeo en TikTok y YouTube. Si tu IA no puede subir un archivo que adjuntaste en el chat, abre el `mediaUrl` del post: abre el post en el editor de Antwork con el selector de multimedia abierto, donde subes el archivo desde tu dispositivo y queda adjunto."
             }
           ]
         },
@@ -1961,11 +1947,21 @@
       "copy": "Copiar",
       "copied": "Copiado"
     },
+    "links": {
+      "title": "Enlaces a Antwork",
+      "intro": "Antwork no dibuja nada dentro del chat. Las tools responden en texto, y cada post que devuelven lleva tres enlaces al editor web de Antwork, así que cualquier cliente puede abrirlo:",
+      "items": [
+        "`editUrl` abre el post en el editor.",
+        "`mediaUrl` lo abre con el selector de multimedia abierto, para subir un archivo desde tu dispositivo o elegir uno de tu biblioteca.",
+        "`settingsUrl` lo abre con los ajustes de la plataforma abiertos, como la audiencia de TikTok o el tablero de Pinterest."
+      ],
+      "outro": "`list_media` devuelve `libraryUrl`, la página Medios, y `get_calendar` devuelve `calendarUrl`, la página Calendario. Sin sesión iniciada, el enlace te pide entrar primero y luego abre la página a la que apunta."
+    },
     "media": {
       "title": "Adjuntar imágenes y vídeos",
       "intro": "Cómo llega un archivo a Antwork depende de dónde chateas. Todas las vías acaban en la biblioteca de medios de tu espacio, adjuntas al post que indiques.",
-      "cardTitle": "Claude (web, escritorio, móvil):",
-      "cardBody": "pulsa Add media en la tarjeta del post (la tarjeta está en inglés) y elige el archivo de tu dispositivo, hasta 20 MB. Se sube y se adjunta en un paso.",
+      "composerTitle": "En el editor:",
+      "composerBody": "abre el `mediaUrl` del post, que tu IA recibe con cada post. Abre el post en el editor de Antwork con el selector de multimedia abierto, para subir un archivo desde tu dispositivo o elegirlo de tu biblioteca. Funciona en cualquier cliente, también en Claude web, escritorio y móvil.",
       "sandboxTitle": "Claude con ejecución de código:",
       "sandboxBody": "adjunta el archivo al chat y pide a Claude que lo añada a tu post. Claude lo sube desde su entorno aislado, que necesita acceso de red a `storage.googleapis.com`. En claude.ai, añade ese dominio en Settings → Capabilities.",
       "chatgptTitle": "ChatGPT:",
@@ -1974,7 +1970,7 @@
       "terminalBody": "indica el archivo en disco. El cliente lo sube directamente, hasta 1 GB para vídeo y PDF.",
       "libraryTitle": "Desde cualquier sitio:",
       "libraryBody": "súbelo en la página Medios de antwork.io y pide a tu IA que lo adjunte desde tu biblioteca.",
-      "sandboxNote": "Permitir `storage.googleapis.com` deja que el entorno de Claude llegue a cualquier dirección de Google Cloud Storage, no solo a la de Antwork. Las subidas van a una dirección firmada que sirve una vez, para un archivo, durante unos minutos. Si prefieres no permitirlo, Add media en la tarjeta hace lo mismo."
+      "sandboxNote": "Permitir `storage.googleapis.com` deja que el entorno de Claude llegue a cualquier dirección de Google Cloud Storage, no solo a la de Antwork. Las subidas van a una dirección firmada que sirve una vez, para un archivo, durante unos minutos. Si prefieres no permitirlo, el `mediaUrl` del post abre el editor, donde añades el archivo tú."
     },
     "limits": {
       "title": "Límites y cuotas",
@@ -1993,7 +1989,6 @@
       "clients": "{count} clientes",
       "scopes": "{count} scopes",
       "tools": "{count} tools",
-      "panels": "{count} paneles",
       "issues": "{count} problemas"
     },
     "pages": {
@@ -8603,7 +8598,6 @@
           "voiceProfiles": "Voice profiles",
           "aiContent": "Contenido IA",
           "scheduling": "Programación",
-          "mcpApps": "Paneles interactivos",
           "analytics": "Analíticas",
           "workspaces": "Espacios de trabajo"
         },
@@ -8721,14 +8715,6 @@
         "end": "Tus dos primeras cuentas son gratis. antwork.io"
       },
       "seek": "Avanzar en la demo"
-    },
-    "mcpApps": {
-      "title": "Tu IA muestra el producto real.",
-      "subhead": "Cuando le pides algo a Antwork, estos paneles interactivos aparecen dentro de tu chat.",
-      "items": {
-        "getPost": "Abre cualquier publicación para añadir media y luego programarla o publicarla.",
-        "getCalendar": "Publicaciones programadas en todas tus cuentas conectadas."
-      }
     },
     "testimonials": {
       "eyebrow": "MURO DE AMOR",
@@ -9262,7 +9248,7 @@
     "surfaces": {
       "mcp": {
         "name": "Servidor MCP",
-        "lede": "Conecta Antwork a cualquier cliente compatible con MCP. Catálogo completo de herramientas, permisos de OAuth, paneles interactivos y resolución de problemas.",
+        "lede": "Conecta Antwork a cualquier cliente compatible con MCP. Catálogo completo de herramientas, permisos de OAuth, enlaces a la web y resolución de problemas.",
         "meta": "Claude · ChatGPT · Cursor · VS Code · y más"
       },
       "cli": {
@@ -9420,7 +9406,6 @@
       "intro": "Estos techos se aplican a lo que subes, antes de que la plataforma opine:",
       "image": "Imágenes hasta {size}",
       "video": "Vídeo y PDF hasta {size}",
-      "inline": "Archivos añadidos con Add media en la tarjeta del post en tu IA, hasta {size}",
       "link": "Archivos que tu IA añade desde un enlace, hasta {size}",
       "platformNote": "Estos son los límites de Antwork. Después cada plataforma aplica los suyos, normalmente más estrictos y a veces mucho mayores.",
       "platformLink": "Cifras exactas por red"
@@ -9922,10 +9907,6 @@
       "analytics": {
         "title": "Analíticas",
         "description": "Pregunta a tu asistente cómo fue un post y recibe impresiones, interacciones y alcance por cuenta."
-      },
-      "mcpApps": {
-        "title": "Paneles interactivos",
-        "description": "Revisa posts, archivos y el calendario en paneles dentro del chat."
       },
       "scheduling": {
         "title": "Programación",

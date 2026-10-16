@@ -68,9 +68,10 @@ export const dynamicParams = false
  * Two jobs it also keeps: the leaf breadcrumbs point here, and the site-wide
  * footer links here, so discovery runs footer → hub → leaf.
  *
- * Apps that render Antwork's panels (Claude, ChatGPT) get a chat as the proof
- * and the "In the chat" band; terminal and IDE apps get a terminal and no
- * panels band, because there the result is text.
+ * Chat apps (Claude, ChatGPT) get a chat as the proof and the "In the chat"
+ * band; terminal and IDE apps get a terminal. Antwork draws nothing inside any
+ * of them since #1843: the result is text everywhere, with links into the web
+ * app.
  */
 
 const LOCALES: AutomationLocale[] = ['en', 'es']
@@ -100,7 +101,7 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
 
   return generatePageMetadata({
     locale,
-    title: t.metaTitle(c.name, rendersPanelsFor(client)),
+    title: t.metaTitle(c.name, isChatApp(client)),
     description: t.metaDescription(c.name),
     type: 'docs',
     path: `/automate/${slug}`,
@@ -126,7 +127,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const clientAngle = await resolveClientAngle(client, l)
   const t = LABELS[l]
   const clientMark = getClientMark(client)
-  const panels = clientAngle.rendersPanels
+  const chatApp = isChatApp(client)
   const title = t.h1(c.name)
 
   // Counted from the rules file rather than typed, like every number here.
@@ -173,7 +174,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       />
 
       <AutomateHero
-        eyebrow={t.heroEyebrow(c.name, panels)}
+        eyebrow={t.heroEyebrow(c.name, chatApp)}
         title={title}
         lede={t.subhead(client, c.name, platformList)}
         fine={t.fine}
@@ -203,8 +204,6 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
               client={client}
               script={{ ask: t.terminalAsk, drafted: t.terminalDrafted, lines: t.terminalLines, confirm: t.terminalConfirm }}
             />
-          ) : panels ? (
-            <CampaignProof t={t} client={client} appName={c.name} />
           ) : (
             <IdeTerminal t={t} appName={c.name} />
           )
@@ -228,7 +227,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           <div className="flex-1 min-w-0 flex flex-col gap-3">
             <p className="font-ibm-plex text-[22px] font-bold text-ink">{t.yesLine(client)}</p>
             <p className="font-sans text-[15.5px] leading-[26px] text-ink-soft">
-              {t.answer(client, c.name, c.installKind, platformList, panels)}
+              {t.answer(client, c.name, c.installKind, platformList, chatApp)}
             </p>
           </div>
           <ul className="lg:w-[380px] shrink-0 flex flex-col gap-4 lg:pl-8 lg:border-l border-rule">
@@ -379,53 +378,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Band>
 
-      {/* Only where the app draws Antwork's panels; elsewhere it would describe
-          something the reader never sees. */}
-      {panels ? (
-        <Band eyebrow={t.panelsEyebrow} title={t.panelsTitle} sub={t.panelsSub(c.name)} alt>
-          <ul className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <PanelCard title={t.panelPost} body={t.panelPostBody}>
-              <span className="flex items-center gap-1.5">
-                <Image src={PROOF.avatar} alt="" width={16} height={16} className="w-4 h-4 rounded-full" />
-                <span className="font-sans text-[10.5px] font-semibold text-ink">{PROOF_BRAND}</span>
-              </span>
-              <span className="relative block w-full h-[62px] overflow-hidden rounded-[3px]">
-                <Image src={PROOF.single} alt="" fill sizes="300px" className="object-cover" />
-              </span>
-              <span className="flex justify-end gap-1.5">
-                <span className="px-2 py-1 bg-paper border border-ink rounded-[3px] font-sans text-[9.5px] font-semibold text-ink">{t.schedule}</span>
-                <span className="px-2 py-1 bg-flame border border-ink rounded-[3px] font-sans text-[9.5px] font-semibold text-white">{t.publish}</span>
-              </span>
-            </PanelCard>
-            <PanelCard title={t.panelCalendar} body={t.panelCalendarBody}>
-              <span className="font-mono text-[9px] tracking-[0.1em] text-ink-muted">{t.month}</span>
-              {[0, 1, 2].map((w) => (
-                <span key={w} className="grid grid-cols-7 gap-1">
-                  {Array.from({ length: 7 }).map((_, d) => (
-                    <span key={d} className="flex flex-col p-[3px] h-[30px] bg-band rounded-[3px]">
-                      {(w * 7 + d) % 4 === 1 ? (
-                        <span className="block h-[5px] rounded-[2px]" style={{ background: ['#E1306C', '#0A66C2', '#111111'][(w + d) % 3] }} />
-                      ) : null}
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </PanelCard>
-            <PanelCard title={t.panelMedia} body={t.panelMediaBody}>
-              <span className="grid grid-cols-3 gap-1.5">
-                {[...PROOF.carousel, PROOF.single, PROOF.vertical, PROOF.avatar].map((src) => (
-                  <span key={src} className="relative block h-[58px] overflow-hidden rounded-[3px]">
-                    <Image src={src} alt="" fill sizes="90px" className="object-cover" />
-                  </span>
-                ))}
-              </span>
-            </PanelCard>
-          </ul>
-        </Band>
-      ) : null}
-
       {/* The options, compared on approach rather than on named products. */}
-      <Band id="options" eyebrow={t.optionsEyebrow} title={t.optionsTitle(c.name)} sub={t.optionsSub} alt={!panels}>
+      <Band id="options" eyebrow={t.optionsEyebrow} title={t.optionsTitle(c.name)} sub={t.optionsSub} alt>
         <div className="md:hidden flex flex-col gap-3">
           {t.optionsCols.map((col, ci) => (
             <div
@@ -497,7 +451,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
         </div>
       </Band>
 
-      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)} alt={panels}>
+      <Band id="questions" eyebrow={t.faqEyebrow} title={t.faqTitle(c.name)}>
         <FaqAccordion items={faq} />
         {/* The server details and the fixes live in the docs, which rank for
             them; this page's searches are all "connect <app> to <platform>". */}
@@ -511,7 +465,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       </Band>
 
       {/* Other apps, each with its own mark and how it installs. */}
-      <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt={!panels}>
+      <Band eyebrow={t.otherEyebrow} title={t.otherTitle} alt>
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {otherApps.map((app) => (
             <li key={app.href}>
@@ -603,8 +557,8 @@ const PROOF = {
 } as const
 const PROOF_BRAND = 'Fennel Street Kitchen'
 
-/** Whether the app renders Antwork's iframes, for metadata (no async there). */
-function rendersPanelsFor(client: string): boolean {
+/** Claude and ChatGPT: chat apps, named as a connector / app rather than an MCP server. */
+function isChatApp(client: string): boolean {
   return client === 'claude-desktop' || client === 'chatgpt'
 }
 
@@ -646,20 +600,8 @@ function Band({
   )
 }
 
-function PanelCard({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
-  return (
-    <li className="flex flex-col gap-3.5 p-5 bg-paper border border-[#D8D3C9] rounded-[6px]">
-      <span className="flex flex-col gap-1.5 h-[150px] p-3 overflow-hidden bg-white border border-rule rounded-[6px]" aria-hidden="true">
-        {children}
-      </span>
-      <span className="font-ibm-plex text-[17px] font-bold text-ink">{title}</span>
-      <span className="font-sans text-[13.5px] leading-[20px] text-ink-soft">{body}</span>
-    </li>
-  )
-}
-
 /**
- * The proof for apps that render panels: one ask producing a post per
+ * The proof for the chat apps: one ask producing a post per
  * platform, each written for its account. What a single-platform page can't
  * show.
  */
@@ -711,10 +653,7 @@ function CampaignProof({ t, client, appName }: { t: Labels; client: string; appN
             <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-ink-muted">{t.cardWhen}</span>
           </div>
         ))}
-        <span className="flex justify-end gap-2">
-          <span className="px-3 py-1.5 bg-paper border border-ink rounded-[4px] font-sans text-[12px] font-semibold text-ink">{t.reviewEach}</span>
-          <span className="px-3 py-1.5 bg-flame border border-ink rounded-[4px] font-sans text-[12px] font-semibold text-white">{t.scheduleAll}</span>
-        </span>
+        <span className="self-start font-sans text-[12.5px] text-flame underline">{t.draftLinks}</span>
       </div>
     </div>
   )
@@ -759,12 +698,12 @@ type InstallKind = 'command' | 'paste' | 'deeplink'
 const LABELS = {
   en: {
     eyebrow: 'Automate',
-    metaTitle: (c: string, panels: boolean) =>
-      panels ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
+    metaTitle: (c: string, chatApp: boolean) =>
+      chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
     metaDescription: (c: string) =>
       `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube and Pinterest once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
-    heroEyebrow: (c: string, panels: boolean) => (panels ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
+    heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop' ? 'Updated 9 October 2026 · works in claude.ai, desktop and mobile' : 'Updated 9 October 2026',
     subhead: (client: string, c: string, list: string) =>
@@ -778,7 +717,7 @@ const LABELS = {
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
       client === 'chatgpt' ? 'Yes, through an app.' : client === 'claude-desktop' ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
-    answer: (client: string, c: string, kind: InstallKind, list: string, panels: boolean) =>
+    answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
         client === 'chatgpt' ? 'app' : client === 'claude-desktop' ? 'connector' : 'server'
       } you add ${
@@ -792,7 +731,7 @@ const LABELS = {
                 ? 'with one click'
                 : 'by pasting a config snippet'
       }. You connect each account once on that platform's own login screen, and from then on ${c} drafts, schedules and publishes to ${list} from ${
-        panels ? 'the conversation' : 'where you already work'
+        chatApp ? 'the conversation' : 'where you already work'
       }, through each platform's official API.`,
     facts: (n: number) => [
       { title: `${n} platforms, one connector`, body: 'Every account you connect is there in the same chat.' },
@@ -876,18 +815,6 @@ const LABELS = {
         'What should I post more of on each account?',
       ],
     },
-    panelsEyebrow: 'In the chat',
-    panelsTitle: 'You see it before it goes out',
-    panelsSub: (c: string) => `${c} shows Antwork's panels right in the conversation, so you review, add media and schedule without opening another app.`,
-    panelPost: 'The post card',
-    panelPostBody: 'The draft as the platform will show it, with Add media, Schedule and Publish on it.',
-    panelCalendar: 'The calendar',
-    panelCalendarBody: 'Everything scheduled, across every connected account, by day.',
-    panelMedia: 'Your media library',
-    panelMediaBody: 'Photos and videos you have uploaded, ready to attach to any post.',
-    schedule: 'Schedule',
-    publish: 'Publish',
-    month: 'OCTOBER',
     optionsEyebrow: 'Your options',
     optionsTitle: (c: string) => `Three ways to run social media from ${c}`,
     optionsSub: 'Each works. They differ in where the work happens and how much you set up.',
@@ -935,8 +862,7 @@ const LABELS = {
       x: 'Pumpkin soup is back. So are tables for Friday.',
     },
     cardWhen: 'THU 18:00',
-    reviewEach: 'Review each',
-    scheduleAll: 'Schedule all 3',
+    draftLinks: "Each draft links to Antwork's composer.",
     terminalAsk: 'Write launch posts for the new booking page from CHANGELOG.md, for Instagram, LinkedIn and X. Schedule them for Thursday 6pm.',
     terminalDrafted: 'Drafted 3 posts, one per account:',
     terminalLines: [
@@ -955,12 +881,12 @@ const LABELS = {
   },
   es: {
     eyebrow: 'Automatiza',
-    metaTitle: (c: string, panels: boolean) =>
-      panels ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
+    metaTitle: (c: string, chatApp: boolean) =>
+      chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
     metaDescription: (c: string) =>
       `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube y Pinterest una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
-    heroEyebrow: (c: string, panels: boolean) => (panels ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
+    heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop' ? 'Actualizado el 9 de octubre de 2026 · funciona en claude.ai, escritorio y móvil' : 'Actualizado el 9 de octubre de 2026',
     subhead: (client: string, c: string, list: string) =>
@@ -974,7 +900,7 @@ const LABELS = {
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
       client === 'chatgpt' ? 'Sí, mediante una app.' : client === 'claude-desktop' ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
-    answer: (client: string, c: string, kind: InstallKind, list: string, panels: boolean) =>
+    answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
         client === 'chatgpt' ? 'una app' : client === 'claude-desktop' ? 'un conector' : 'un servidor'
       } sobre Model Context Protocol (MCP) que añades ${
@@ -988,7 +914,7 @@ const LABELS = {
                 ? 'con un clic'
                 : 'pegando un fragmento de configuración'
       }. Conectas cada cuenta una vez en la propia pantalla de inicio de sesión de su plataforma, y a partir de ahí ${c} redacta, programa y publica en ${list} desde ${
-        panels ? 'la conversación' : 'donde ya trabajas'
+        chatApp ? 'la conversación' : 'donde ya trabajas'
       }, a través de la API oficial de cada plataforma.`,
     facts: (n: number) => [
       { title: `${n} plataformas, un conector`, body: 'Todas las cuentas que conectas están en el mismo chat.' },
@@ -1072,18 +998,6 @@ const LABELS = {
         '¿De qué debería publicar más en cada cuenta?',
       ],
     },
-    panelsEyebrow: 'En el chat',
-    panelsTitle: 'Lo ves antes de que salga',
-    panelsSub: (c: string) => `${c} muestra los paneles de Antwork dentro de la conversación, así que revisas, añades multimedia y programas sin abrir otra app.`,
-    panelPost: 'La tarjeta de publicación',
-    panelPostBody: 'El borrador tal como lo mostrará la plataforma, con Añadir multimedia, Programar y Publicar.',
-    panelCalendar: 'El calendario',
-    panelCalendarBody: 'Todo lo programado, en todas las cuentas conectadas, por día.',
-    panelMedia: 'Tu biblioteca de medios',
-    panelMediaBody: 'Fotos y vídeos que has subido, listos para adjuntar a cualquier publicación.',
-    schedule: 'Programar',
-    publish: 'Publicar',
-    month: 'OCTUBRE',
     optionsEyebrow: 'Tus opciones',
     optionsTitle: (c: string) => `Tres formas de gestionar tus redes desde ${c}`,
     optionsSub: 'Todas funcionan. Cambia dónde ocurre el trabajo y cuánto tienes que configurar.',
@@ -1131,8 +1045,7 @@ const LABELS = {
       x: 'Vuelve la crema de calabaza. Y las mesas para el viernes.',
     },
     cardWhen: 'JUE 18:00',
-    reviewEach: 'Revisar cada una',
-    scheduleAll: 'Programar las 3',
+    draftLinks: 'Cada borrador enlaza al editor de Antwork.',
     terminalAsk: 'Escribe publicaciones de lanzamiento de la nueva página de reservas a partir de CHANGELOG.md, para Instagram, LinkedIn y X. Prográmalas para el jueves a las 18:00.',
     terminalDrafted: '3 borradores, uno por cuenta:',
     terminalLines: [

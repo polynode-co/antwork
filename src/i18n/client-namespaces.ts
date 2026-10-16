@@ -45,7 +45,6 @@ export const INTL_SCOPES = {
   dataDeletionRequest: ['dataDeletion.request'],
   dataDeletionStatus: ['toasts.common'],
   featuresAiContent: ['landing.aiContentDemo'],
-  featuresMcpApps: ['aiNative.mcpApps'],
   featuresScheduling: ['aiNative.calendarDemo'],
   pricing: ['aiNative.pricingPage'],
   solutions: ['solutionLinks'],

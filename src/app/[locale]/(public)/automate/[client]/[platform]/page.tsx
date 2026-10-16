@@ -702,8 +702,8 @@ const PROOF_BRAND = {
 
 /**
  * The proof in the hero: the conversation the reader will have, drawn with the
- * real pieces (their ask, the tool call that reads their account, the post
- * card with Edit and Schedule). Content comes from the pair, so ChatGPT pages
+ * real pieces (their ask, the tool call that reads their account, the draft
+ * and its link into Antwork). Content comes from the pair, so ChatGPT pages
  * show chatgpt.com and a TikTok page shows a video, not a photo grid.
  */
 function ChatProof({
@@ -785,13 +785,8 @@ function ChatProof({
             )}
           </div>
           <p className="px-3 pt-2.5 pb-1 font-sans text-[12.5px] leading-[18px] text-ink whitespace-pre-line">{caption}</p>
-          <div className="flex justify-end gap-2 px-3 py-2.5 border-t border-rule">
-            <span className="px-3 py-1.5 bg-paper border border-ink rounded-[4px] font-sans text-[12px] font-semibold text-ink">
-              {t.cardEdit}
-            </span>
-            <span className="px-3 py-1.5 bg-flame border border-ink rounded-[4px] font-sans text-[12px] font-semibold text-white">
-              {t.cardSchedule}
-            </span>
+          <div className="flex px-3 py-2.5 border-t border-rule">
+            <span className="font-sans text-[12px] font-semibold text-flame underline">{t.cardOpen}</span>
           </div>
         </div>
       </div>
@@ -900,7 +895,7 @@ const LABELS = {
     replyVoice: "Here's a draft in the tone of your recent posts. It goes out only once you confirm.",
     replyPlain: "Here's a draft. Nothing goes out until you confirm.",
     cardWhen: 'THU 18:00',
-    cardEdit: 'Edit',
+    cardOpen: 'Open in Antwork',
     // The ask in the hero chat, written to produce the draft shown under it.
     heroPrompt: (platform: string, p: string) =>
       platform === 'tiktok'
@@ -910,7 +905,6 @@ const LABELS = {
           : platform === 'instagram'
           ? 'Write a caption for these three photos of our autumn menu, in our usual voice.'
           : `Write a ${p} post announcing our autumn menu, with this photo, in our usual voice.`,
-    cardSchedule: 'Schedule for Thu 18:00',
     photoAlt: {
       carousel: ['Bowl of pumpkin soup', 'Roasted squash with burrata', 'Wild mushroom risotto'],
       single: 'A restaurant table set with autumn dishes',
@@ -924,7 +918,7 @@ const LABELS = {
     inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
       {
         title: 'Say what it is for, attach the media',
-        body: `If you have more than one ${p} account, name the one it is for, and attach the ${videoOnly ? 'video' : 'photo or video'} in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
+        body: `If you have more than one ${p} account, name the one it is for, and attach the ${videoOnly ? 'video' : 'photo or video'} in the chat. ${p} takes ${posts.charAt(0).toLowerCase() + posts.slice(1)}. If ${c} cannot upload it, the draft comes with a link that opens it in Antwork with the media picker open.`,
         example: `Post this to our ${p} account, with the ${videoOnly ? 'video' : 'photo'} I attached.`,
       },
       {
@@ -1015,13 +1009,8 @@ const LABELS = {
       does: 'Can and cannot',
       questions: 'Questions',
     },
-    renderedInChat: 'Rendered in the chat',
-    draftLabel: (p: string) => `Draft · ${p}`,
-    publishBtn: 'Publish',
-    scheduleBtn: 'Schedule',
-    editInPlace: 'edit in place',
     // Illustrative, and deliberately about a real thing that happened rather
-    // than lorem: the panel is the product, so a hollow draft undersells it.
+    // than lorem: the draft is the product, so a hollow one undersells it.
     // The proof in the hero, so it reads like a post a business would publish,
     // written to fit every platform's limit.
     sampleDraft: () =>
@@ -1088,7 +1077,7 @@ const LABELS = {
     replyVoice: 'Aquí tienes un borrador con el tono de tus publicaciones recientes. Solo sale cuando lo confirmes.',
     replyPlain: 'Aquí tienes un borrador. No sale nada hasta que lo confirmes.',
     cardWhen: 'JUE 18:00',
-    cardEdit: 'Editar',
+    cardOpen: 'Abrir en Antwork',
     heroPrompt: (platform: string, p: string) =>
       platform === 'tiktok'
         ? 'Escribe el texto de este vídeo de TikTok sobre nuestra nueva carta de otoño, con nuestra voz de siempre.'
@@ -1097,7 +1086,6 @@ const LABELS = {
           : platform === 'instagram'
           ? 'Escribe el texto para estas tres fotos de nuestra carta de otoño, con nuestra voz de siempre.'
           : `Escribe una publicación de ${p} anunciando nuestra carta de otoño, con esta foto, con nuestra voz de siempre.`,
-    cardSchedule: 'Programar para el jue 18:00',
     photoAlt: {
       carousel: ['Cuenco de crema de calabaza', 'Calabaza asada con burrata', 'Risotto de setas'],
       single: 'Una mesa de restaurante con platos de otoño',
@@ -1111,7 +1099,7 @@ const LABELS = {
     inChatPoints: (c: string, p: string, posts: string, videoOnly: boolean) => [
       {
         title: 'Di para qué cuenta es y adjunta el contenido',
-        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta ${videoOnly ? 'el vídeo' : 'la foto o el vídeo'} en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}.`,
+        body: `Si tienes más de una cuenta de ${p}, di para cuál es, y adjunta ${videoOnly ? 'el vídeo' : 'la foto o el vídeo'} en el chat. ${p} acepta ${posts.charAt(0).toLowerCase() + posts.slice(1)}. Si ${c} no puede subirlo, el borrador trae un enlace que lo abre en Antwork con el selector de multimedia abierto.`,
         example: `Publica esto en nuestra cuenta de ${p}, con ${videoOnly ? 'el vídeo' : 'la foto'} que he adjuntado.`,
       },
       {
@@ -1202,11 +1190,6 @@ const LABELS = {
       does: 'Puede y no puede',
       questions: 'Preguntas',
     },
-    renderedInChat: 'Renderizado en el chat',
-    draftLabel: (p: string) => `Borrador · ${p}`,
-    publishBtn: 'Publicar',
-    scheduleBtn: 'Programar',
-    editInPlace: 'editar ahí mismo',
     sampleDraft: () =>
       `Ya está aquí la carta de otoño. Tres platos nuevos, un clásico que vuelve y la crema de calabaza que llevamos probando desde agosto.\n\nYa puedes reservar mesa para el viernes.`,
     keepGoing: 'Sigue',
@@ -1297,7 +1280,7 @@ function baseFaq(
       },
       {
         question: `¿Publica ${clientName} sin que yo lo vea?`,
-        answer: `No, salvo que se lo pidas. Crear un borrador y publicarlo son dos pasos distintos: el agente redacta, te muestra la tarjeta y solo publica cuando se lo confirmas.`,
+        answer: `No, salvo que se lo pidas. Crear un borrador y publicarlo son dos pasos distintos: el agente redacta, te enseña el borrador y solo publica cuando se lo confirmas.`,
       },
       {
         question: `¿Suena el texto a IA?`,
@@ -1336,7 +1319,7 @@ function baseFaq(
     {
       question: `Will ${clientName} post without showing me first?`,
       answer:
-        'Not unless you ask it to. Drafting and publishing are two separate steps: the agent writes, renders the post card, and only publishes when you confirm.',
+        'Not unless you ask it to. Drafting and publishing are two separate steps: the agent writes, shows you the draft, and only publishes when you confirm.',
     },
     {
       question: 'Does the writing sound like AI?',

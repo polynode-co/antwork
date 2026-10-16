@@ -12,7 +12,6 @@ export type SolutionSlug = (typeof SOLUTION_SLUGS)[number];
 export type FeatureSlug =
   | 'ai-content'
   | 'analytics'
-  | 'mcp-apps'
   | 'scheduling'
   | 'voice-profiles'
   | 'workspaces';

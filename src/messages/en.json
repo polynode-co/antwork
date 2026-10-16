@@ -1455,12 +1455,12 @@
   "docsMcp": {
     "meta": {
       "title": "Antwork MCP Server — Developer Documentation",
-      "description": "Reference docs for the Antwork MCP server: setup, OAuth scopes, tool catalog, MCP Apps and troubleshooting. Works with Claude, Cursor and any MCP client."
+      "description": "Reference docs for the Antwork MCP server: setup, OAuth scopes, tool catalog, links into the web app and troubleshooting. Works with Claude, Cursor and any MCP client."
     },
     "header": {
       "eyebrow": "Developer Docs",
       "title": "Antwork MCP Server",
-      "subtitle": "Reference documentation for the Antwork Model Context Protocol server — setup, OAuth scopes, the full tool catalog, interactive MCP Apps, and troubleshooting.",
+      "subtitle": "Reference documentation for the Antwork Model Context Protocol server — setup, OAuth scopes, the full tool catalog, links into the web app, and troubleshooting.",
       "lastUpdated": "October 15, 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "MCP Server",
@@ -1492,8 +1492,7 @@
     "callouts": {
       "signupFirst": "The OAuth consent step requires an Antwork account. If you haven't signed up, do that at antwork.io/login (free plan available) before adding the connector.",
       "signupFirstStrong": "Sign up first.",
-      "toolSchemas": "Tool argument schemas are introspected from the server live — connect a client and call tools/list to see the canonical JSON Schemas with required fields and types.",
-      "rawOutput": "Clients that don't support MCP Apps still get the raw tool output — the UI is purely a presentation layer."
+      "toolSchemas": "Tool argument schemas are introspected from the server live — connect a client and call tools/list to see the canonical JSON Schemas with required fields and types."
     },
     "overview": {
       "title": "Overview",
@@ -1578,7 +1577,7 @@
     },
     "tools": {
       "title": "Tool reference",
-      "intro": "Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honour the `destructiveHint` annotation. Three further tools exist only for the in-chat panels and are hidden from the model, so they are not listed here.",
+      "intro": "Read-only tools never mutate state; destructive tools (publish, delete, disconnect) trigger explicit confirmation in clients that honour the `destructiveHint` annotation.",
       "categories": {
         "identity": {
           "title": "Identity & workspaces",
@@ -1793,19 +1792,6 @@
         "desc": "What it does"
       }
     },
-    "mcpApps": {
-      "title": "MCP Apps (interactive UI)",
-      "intro1": "The post tools render an interactive iframe when invoked from a host that supports the ",
-      "introLinkLabel": "MCP Apps spec",
-      "intro2": " (claude.ai, Claude Code ≥ 0.5). The iframe calls back to the same MCP server over the host bridge — no extra auth needed.",
-      "apps": [
-        {
-          "tools": "`get_post`, `create_post`, `update_post`",
-          "name": "post-preview",
-          "desc": "the post as the platform shows it, one status line saying whether it is ready to post, Add media (uploads + library reuse), schedule/publish actions, an \"Edit in Antwork\" link to the web composer for text changes, and a \"View on X\" link once published."
-        }
-      ]
-    },
     "troubleshooting": {
       "title": "Troubleshooting",
       "sections": [
@@ -1906,12 +1892,12 @@
             {
               "id": "pinterest-needs-a-board",
               "title": "\"Pinterest requires a board\"",
-              "body": "Every pin goes to a board, so the Pinterest account needs at least one. Create one with Create Board in the Compose sidebar, with New board in the post card's Pinterest settings, by asking your AI, or on Pinterest, and pick it before scheduling. If you don't pick one, Antwork uses the account's first board."
+              "body": "Every pin goes to a board, so the Pinterest account needs at least one. Create one with Create Board in the Compose sidebar, by asking your AI, or on Pinterest, and pick it before scheduling. If you don't pick one, Antwork uses the account's first board."
             },
             {
               "id": "post-needs-media",
               "title": "Instagram, Pinterest, TikTok or YouTube won't publish without media",
-              "body": "These platforms need media: an image or video for Instagram and Pinterest, a video for TikTok and YouTube. If your AI can't upload a file you attached in the chat, ask it to show the post, then use Add media on the post card, which uploads the file from your device and attaches it."
+              "body": "These platforms need media: an image or video for Instagram and Pinterest, a video for TikTok and YouTube. If your AI can't upload a file you attached in the chat, open the post's `mediaUrl`: it opens the post in the Antwork composer with the media picker open, where you upload the file from your device and it attaches."
             }
           ]
         },
@@ -1961,11 +1947,21 @@
       "copy": "Copy",
       "copied": "Copied"
     },
+    "links": {
+      "title": "Links into Antwork",
+      "intro": "Antwork draws nothing inside the chat. Tools answer in text, and every post they return carries three links into the Antwork web composer, so any client can open it:",
+      "items": [
+        "`editUrl` opens the post in the composer.",
+        "`mediaUrl` opens it with the media picker open, to upload a file from your device or pick one from your library.",
+        "`settingsUrl` opens it with its platform settings open, such as the TikTok audience or the Pinterest board."
+      ],
+      "outro": "`list_media` returns `libraryUrl`, the Media page, and `get_calendar` returns `calendarUrl`, the Calendar page. Signed out, a link asks you to sign in first and then opens where it points."
+    },
     "media": {
       "title": "Attaching images and videos",
       "intro": "How a file reaches Antwork depends on where you chat. Every route ends in your workspace's media library, attached to the post you name.",
-      "cardTitle": "Claude (web, desktop, mobile):",
-      "cardBody": "press Add media on the post card and pick the file from your device, up to 20 MB. It uploads and attaches in one step.",
+      "composerTitle": "In the composer:",
+      "composerBody": "open the post's `mediaUrl`, which your AI gets with every post. It opens the post in the Antwork composer with the media picker open, so you can upload from your device or pick from your library. This works in any client, including Claude on the web, desktop and mobile.",
       "sandboxTitle": "Claude with code execution:",
       "sandboxBody": "attach the file to the chat and ask Claude to add it to your post. Claude uploads it from its sandbox, which needs network access to `storage.googleapis.com`. On claude.ai, add that domain under Settings → Capabilities.",
       "chatgptTitle": "ChatGPT:",
@@ -1974,7 +1970,7 @@
       "terminalBody": "name the file on disk. The client uploads it directly, up to 1 GB for video and PDF.",
       "libraryTitle": "Anywhere:",
       "libraryBody": "upload on the Media page at antwork.io, then ask your AI to attach it from your library.",
-      "sandboxNote": "Allowing `storage.googleapis.com` lets Claude's sandbox reach any Google Cloud Storage address, not only Antwork's. Uploads go to a signed address that works once, for one file, for a few minutes. If you'd rather not allow it, Add media on the card does the same job."
+      "sandboxNote": "Allowing `storage.googleapis.com` lets Claude's sandbox reach any Google Cloud Storage address, not only Antwork's. Uploads go to a signed address that works once, for one file, for a few minutes. If you'd rather not allow it, the post's `mediaUrl` opens the composer, where you add the file yourself."
     },
     "limits": {
       "title": "Limits & quotas",
@@ -1993,7 +1989,6 @@
       "clients": "{count} clients",
       "scopes": "{count} scopes",
       "tools": "{count} tools",
-      "panels": "{count} panels",
       "issues": "{count} issues"
     },
     "pages": {
@@ -8603,7 +8598,6 @@
           "voiceProfiles": "Voice profiles",
           "aiContent": "AI content",
           "scheduling": "Scheduling",
-          "mcpApps": "Interactive panels",
           "analytics": "Analytics",
           "workspaces": "Workspaces"
         },
@@ -8721,14 +8715,6 @@
         "end": "Your first two accounts are free. antwork.io"
       },
       "seek": "Seek in the demo"
-    },
-    "mcpApps": {
-      "title": "Your AI renders the actual product.",
-      "subhead": "When you ask Antwork to do something, these interactive panels appear right inside your chat.",
-      "items": {
-        "getPost": "Open any post to attach media, then schedule or publish it.",
-        "getCalendar": "Scheduled posts across every connected account."
-      }
     },
     "testimonials": {
       "eyebrow": "WALL OF LOVE",
@@ -9262,7 +9248,7 @@
     "surfaces": {
       "mcp": {
         "name": "MCP server",
-        "lede": "Connect Antwork to any MCP-aware client. Full tool catalogue, OAuth scopes, interactive panels and troubleshooting.",
+        "lede": "Connect Antwork to any MCP-aware client. Full tool catalogue, OAuth scopes, links into the web app and troubleshooting.",
         "meta": "Claude · ChatGPT · Cursor · VS Code · and more"
       },
       "cli": {
@@ -9420,7 +9406,6 @@
       "intro": "These ceilings apply to anything you upload, before the platform gets a say:",
       "image": "Images up to {size}",
       "video": "Video and PDF up to {size}",
-      "inline": "Files added with Add media on the post card in your AI, up to {size}",
       "link": "Files your AI adds from a link, up to {size}",
       "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger.",
       "platformLink": "Exact figures per network"
@@ -9922,10 +9907,6 @@
       "analytics": {
         "title": "Analytics",
         "description": "Ask your assistant how a post did, and get impressions, engagement and reach per account."
-      },
-      "mcpApps": {
-        "title": "Interactive panels",
-        "description": "Review posts, media and the calendar in panels inside the chat."
       },
       "scheduling": {
         "title": "Scheduling",

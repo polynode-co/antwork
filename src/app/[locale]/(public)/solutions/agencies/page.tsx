@@ -127,7 +127,7 @@ const CONTENT = {
         {
           title: 'Edit where it is',
           description:
-            'Change the copy, the media or the time on the post card in the chat, or in the client\'s calendar in the web app.',
+            'Change the copy, the media or the time by asking in the chat, or in the client\'s calendar in the web app.',
         },
         {
           title: 'Pull it back before it lands',
@@ -246,7 +246,7 @@ const CONTENT = {
         {
           title: 'Edita donde está',
           description:
-            'Cambia el texto, los archivos o la hora en la tarjeta del post dentro del chat, o en el calendario del cliente en la web.',
+            'Cambia el texto, los archivos o la hora pidiéndolo en el chat, o en el calendario del cliente en la web.',
         },
         {
           title: 'Retíralo antes de que salga',

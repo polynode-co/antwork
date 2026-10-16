@@ -15,7 +15,7 @@ regenerate it.
 
 ## ✨ Key Features
 
-- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 36 tools — draft, schedule, publish, analyse — plus embedded MCP-App iframes (post card, calendar, media gallery) that render inside the AI client
+- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 32 tools — draft, schedule, publish, analyse. Tools answer in text and link into the web app (`editUrl` / `mediaUrl` / `settingsUrl`), so every MCP client gets the same thing
 - **📅 Visual Calendar**: Schedule posts across all connected accounts from the web dashboard
 - **🔗 9 Platforms**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
 - **🗣 Per-Account Voice**: Voice profiles extracted from each account's own post history, so drafts sound like the account
@@ -43,7 +43,6 @@ regenerate it.
 |---|---|
 | `src/` | Next.js app — UI plus the API routes used by the browser, OAuth callbacks and the agent service |
 | `agent-service/` | Python FastAPI service: MCP server (`app/mcp/server.py`), MCP OAuth provider (`app/oauth/`) |
-| `agent-service/app/mcp/apps/` | TypeScript MCP-App iframes, built per-app with Vite |
 | `terraform/` | `app/` module plus `dev/` and `prd/` environments |
 | `test/` | Jest unit + integration; `test/e2e/` hits real APIs and costs money |
 | `docs/` | Runbooks and setup guides |
@@ -297,7 +296,6 @@ antwork/
 │   └── messages/{en,es}.json  # next-intl — both locales required
 ├── agent-service/
 │   ├── app/mcp/server.py    # MCP server: every tool the host LLM calls
-│   ├── app/mcp/apps/        # MCP-App iframes (Vite, one bundle per app)
 │   ├── app/oauth/           # MCP OAuth provider (DCR + PKCE)
 │   └── app/firestore/       # Firestore access from the Python side
 ├── terraform/{app,dev,prd}/
@@ -326,7 +324,8 @@ posts sharing a `campaignId` — there is no per-platform text on a single post.
 ### MCP server (`agent-service/app/mcp/server.py`)
 The primary interface. Tools cover drafting (`get_post_context` → `create_post`
 → `schedule_post`/`publish_post`), media, analytics and account management.
-Several tools attach an MCP-App iframe so the AI client renders a real UI.
+Nothing renders inside the AI client: every post result carries `editUrl`,
+`mediaUrl` and `settingsUrl`, deep links into the composer (`?focus=media|settings`).
 
 ### Compose (`src/app/[locale]/(app)/workspace/[workspaceId]/compose/`)
 The web editor: one body of text per post, account picker, media carousel,

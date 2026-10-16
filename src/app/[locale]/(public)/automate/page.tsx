@@ -16,7 +16,6 @@ import {
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import {
   automationSlug,
-  CLIENT_ANGLE,
   automationClients,
   automationPlatformsForClient,
   getClientFacts,
@@ -107,7 +106,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       mark: getClientMark(id),
       installKind: facts.installKind,
       platforms: automationPlatformsForClient(id).length,
-      rendersPanels: CLIENT_ANGLE[id][l].rendersPanels,
       href: `/automate/${automationSlug(id)}`,
     }
   })
@@ -152,10 +150,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
               name={c.name}
               mark={c.mark}
               lines={[t.installKind[c.installKind], t.platformsCount(c.platforms)]}
-              /* Stated on the card because it is the single biggest difference
-                 between these clients: a terminal shows the tool result as
-                 text, Claude draws the post card. */
-              accentLine={c.rendersPanels ? t.panels : undefined}
               cta={t.readMore}
             />
           ))}
@@ -272,7 +266,7 @@ const LABELS = {
       },
       {
         prompt: 'What is in the calendar for next week?',
-        body: 'Drafts, scheduled posts and published ones are all readable from the same tools. In clients that render panels you get the calendar as an interactive card; in a terminal you get the same data as text.',
+        body: 'Drafts, scheduled posts and published ones are all readable from the same tools. Every client gets them as text, with a link to the calendar in Antwork for the full view.',
       },
       {
         prompt: 'How did last month do?',
@@ -284,7 +278,6 @@ const LABELS = {
       'Every client above reaches the same eight networks. What changes between them is not the connection but the rules: how long the text can be, how many files fit, whether an image and a video can share a post. Antwork checks a draft against these before publishing, so a rejection happens in the chat rather than on the network.',
     charsLine: (n: string) => `${n} chars`,
     mediaLine: (n: number) => `${n} media`,
-    panels: 'Renders panels',
     readMore: 'Read more',
     keepGoing: 'Keep going',
     linkDocs: 'Connection reference',
@@ -332,7 +325,7 @@ const LABELS = {
       },
       {
         prompt: '\u00bfQu\u00e9 hay en el calendario de la semana que viene?',
-        body: 'Borradores, programados y publicados se leen con las mismas herramientas. En los clientes que renderizan paneles recibes el calendario como una tarjeta interactiva; en una terminal recibes los mismos datos en texto.',
+        body: 'Borradores, programados y publicados se leen con las mismas herramientas. Todos los clientes los reciben en texto, con un enlace al calendario de Antwork para verlo entero.',
       },
       {
         prompt: '\u00bfC\u00f3mo fue el mes pasado?',
@@ -344,7 +337,6 @@ const LABELS = {
       'Todos los clientes de arriba llegan a las mismas ocho redes. Lo que cambia entre ellas no es la conexi\u00f3n sino las reglas: cu\u00e1nto puede ocupar el texto, cu\u00e1ntos archivos caben, si una imagen y un v\u00eddeo pueden ir en la misma publicaci\u00f3n. Antwork comprueba el borrador contra ellas antes de publicar, as\u00ed que un rechazo ocurre en el chat y no en la red.',
     charsLine: (n: string) => `${n} caracteres`,
     mediaLine: (n: number) => `${n} archivos`,
-    panels: 'Renderiza paneles',
     readMore: 'Leer más',
     keepGoing: 'Sigue',
     linkDocs: 'Referencia de conexión',

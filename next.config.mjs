@@ -497,6 +497,19 @@ const nextConfig = {
         destination: '/:locale/features/voice-profiles',
         permanent: true,
       },
+      // mcp-apps removed 2026-10-16 (#1843): Antwork renders no panels in the
+      // chat any more. Tools answer in text and link into the web app, which
+      // /docs/mcp describes.
+      {
+        source: '/features/mcp-apps',
+        destination: '/docs/mcp',
+        permanent: true,
+      },
+      {
+        source: '/:locale(en|es)/features/mcp-apps',
+        destination: '/:locale/docs/mcp',
+        permanent: true,
+      },
       // Solutions merged 2026-08-20. Five audience pages shared one template and
       // restated each other. Community managers do the same job as
       // agencies (accounts that belong to someone else), and startups have the

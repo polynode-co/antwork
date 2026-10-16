@@ -9,7 +9,6 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [AI Content Generation](https://antwork.io/features/ai-content): AI social media post generator — creates on-brand content for every platform
 - [Voice Profiles](https://antwork.io/features/voice-profiles): Learns how an account already writes, from its published posts, so drafts sound like it
 - [Scheduling](https://antwork.io/features/scheduling): Social media scheduler — content calendar and automated publishing
-- [MCP Apps](https://antwork.io/features/mcp-apps): Clickable panels — post cards, calendar, media library — rendered inside the AI client itself
 - [Analytics](https://antwork.io/features/analytics): Engagement metrics per post and per platform
 - [Workspaces](https://antwork.io/features/workspaces): Separate brands or clients, each with its own accounts and voice
 
@@ -19,10 +18,10 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
 - [Agent Skills](https://antwork.io/docs/skills): Open-source Claude Code skills that drive Antwork
 - [Automate](https://antwork.io/automate): Every AI client Antwork connects to, and what changes once it is connected
-- [Automate with Claude](https://antwork.io/automate/claude): Custom connector setup, and the panels Claude renders inline
+- [Automate with Claude](https://antwork.io/automate/claude): Custom connector setup, and what drafting from Claude looks like
 - [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Developer-mode custom app, the longest setup of any client
 - [Automate with Claude Code](https://antwork.io/automate/claude-code): One command and /mcp, without leaving the terminal
-- [Automate with OpenClaw](https://antwork.io/automate/openclaw): One command, browser OAuth, and inline post cards
+- [Automate with OpenClaw](https://antwork.io/automate/openclaw): One command and browser OAuth, no API key
 - [Automate with Cursor](https://antwork.io/automate/cursor): One-click install, the shortest setup here
 - [Automate with VS Code](https://antwork.io/automate/vscode): One-click install into Copilot chat's MCP servers
 - [Automate with Windsurf](https://antwork.io/automate/windsurf): A config snippet pasted into the raw MCP settings

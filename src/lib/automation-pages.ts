@@ -559,17 +559,6 @@ export interface ClientAngle {
   lede: string
   /** Steps after the install line. */
   steps: { title: string; body: string }[]
-  /**
-   * Whether this client renders Antwork's MCP-App iframes — the post card,
-   * calendar and media grid — as clickable UI.
-   *
-   * Gating matters because the claim is otherwise false. "You see it before it
-   * goes out" describes real panels rendered inside the client; a terminal or
-   * an IDE chat pane shows the tool result as text. Saying otherwise on a
-   * public page would be marketing something the reader will not get, so this
-   * defaults to off and is turned on only per client.
-   */
-  rendersPanels: boolean
   /** The client-side gate, where one exists — a plan or an extension. */
   prerequisite?: string
   /**
@@ -639,7 +628,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   openclaw: {
     en: {
       lede: 'OpenClaw connects to Antwork over MCP with a browser OAuth prompt. There is no API key to generate, copy, or paste into a URL.',
-      rendersPanels: true,
       steps: [
         {
           title: 'Approve in the browser',
@@ -657,7 +645,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'OpenClaw se conecta a Antwork por MCP con una autorización OAuth en el navegador. No hay ninguna clave de API que generar, copiar ni pegar en una URL.',
-      rendersPanels: true,
       steps: [
         {
           title: 'Autoriza en el navegador',
@@ -677,7 +664,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   'claude-desktop': {
     en: {
       lede: 'Claude connects to Antwork as a custom connector: one URL in the Add custom connector dialog, then a sign-in on Antwork\'s own consent page. Add it once in claude.ai and the same connector is there in the Claude desktop app and on your phone.',
-      rendersPanels: true,
       setupMessages: 'aiNative.mcpInstall.claudeDesktop',
       steps: [],
       video: {
@@ -715,7 +701,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'Claude se conecta a Antwork como conector personalizado: una URL en el diálogo Add custom connector y un inicio de sesión en la página de consentimiento de Antwork. Lo añades una vez en claude.ai y el mismo conector está en la app de escritorio de Claude y en tu móvil.',
-      rendersPanels: true,
       setupMessages: 'aiNative.mcpInstall.claudeDesktop',
       steps: [],
       video: {
@@ -755,9 +740,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   chatgpt: {
     en: {
       lede: 'ChatGPT reaches Antwork through an app you create in Developer mode. It takes about a minute: switch the mode on, add Antwork\'s server URL, and sign in. There is no API key at any point.',
-      // Observed 2026-09-26: ChatGPT rendered Antwork's posts table and post
-      // card as live panels in the conversation.
-      rendersPanels: true,
       setupMessages: 'aiNative.mcpInstall.chatgpt',
       steps: [],
       video: {
@@ -791,7 +773,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'ChatGPT llega a Antwork mediante una app que creas en el Modo Desarrollador. Se tarda un minuto: activas el modo, añades la URL del servidor de Antwork e inicias sesión. En ningún momento hay una clave de API.',
-      rendersPanels: true,
       setupMessages: 'aiNative.mcpInstall.chatgpt',
       steps: [],
       video: {
@@ -827,7 +808,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   'claude-code': {
     en: {
       lede: 'Claude Code adds Antwork with one command and authorizes with a slash command. Nothing leaves the terminal, and there is no API key at any point.',
-      rendersPanels: false,
       prerequisite: 'Needs Claude Pro, Max, Team, or an API key.',
       steps: [
         {
@@ -846,7 +826,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'Claude Code añade Antwork con un comando y autoriza con un comando de barra. Nada sale de la terminal, y en ningún momento hay una clave de API.',
-      rendersPanels: false,
       prerequisite: 'Requiere Claude Pro, Max, Team o una clave de API.',
       steps: [
         {
@@ -867,7 +846,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   cursor: {
     en: {
       lede: 'Cursor installs Antwork from a single click. It is the shortest setup of any client here — no command, no config file, no URL to copy.',
-      rendersPanels: false,
       steps: [
         {
           title: 'Click Add to Cursor',
@@ -885,7 +863,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'Cursor instala Antwork con un solo clic. Es la configuración más corta de todos los clientes de aquí: sin comando, sin archivo de configuración y sin URL que copiar.',
-      rendersPanels: false,
       steps: [
         {
           title: 'Pulsa Añadir a Cursor',
@@ -905,7 +882,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   vscode: {
     en: {
       lede: 'VS Code installs Antwork from a single click, or from its own MCP server gallery, straight into the Copilot chat MCP servers. The one thing that catches people is the extension it rides on.',
-      rendersPanels: false,
       prerequisite: 'MCP servers in VS Code run through GitHub Copilot, so the extension has to be installed and signed in.',
       steps: [
         {
@@ -924,7 +900,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
     },
     es: {
       lede: 'VS Code instala Antwork con un solo clic, o desde su propia galería de servidores MCP, directamente en los servidores MCP del chat de Copilot. Lo único que despista es la extensión sobre la que va.',
-      rendersPanels: false,
       prerequisite: 'Los servidores MCP en VS Code funcionan a través de GitHub Copilot, así que la extensión tiene que estar instalada y con sesión iniciada.',
       steps: [
         {
@@ -945,7 +920,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   codex: {
     en: {
       lede: 'Codex adds Antwork with one command, and the same line covers the Codex CLI, the IDE extension and the desktop app, because all three read one config file.',
-      rendersPanels: false,
       steps: [
         {
           title: 'Run the command',
@@ -957,13 +931,12 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Draft, then publish as a second step',
-          body: 'Drafting and publishing are separate tool calls. Codex writes first and only publishes when you say so, which matters more in a terminal where there is no card to review.',
+          body: 'Drafting and publishing are separate tool calls. Codex writes first and only publishes when you say so.',
         },
       ],
     },
     es: {
       lede: 'Codex añade Antwork con un comando, y esa misma línea sirve para la CLI de Codex, la extensión del IDE y la app de escritorio, porque las tres leen un único archivo de configuración.',
-      rendersPanels: false,
       steps: [
         {
           title: 'Ejecuta el comando',
@@ -975,7 +948,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Redacta, y publica como segundo paso',
-          body: 'Redactar y publicar son llamadas distintas. Codex escribe primero y solo publica cuando se lo dices, algo que importa más en una terminal donde no hay tarjeta que revisar.',
+          body: 'Redactar y publicar son llamadas distintas. Codex escribe primero y solo publica cuando se lo dices.',
         },
       ],
     },
@@ -983,7 +956,6 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   'gemini-cli': {
     en: {
       lede: 'Gemini CLI adds Antwork over HTTP with one command, then authorizes with its own slash command. Two lines and you are posting from the terminal.',
-      rendersPanels: false,
       steps: [
         {
           title: 'Trust the folder, then /mcp auth',
@@ -995,13 +967,12 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Draft, then publish as a second step',
-          body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so, which matters more in a terminal where there is no card to review.',
+          body: 'Drafting and publishing are separate tool calls. The agent writes first and only publishes when you say so.',
         },
       ],
     },
     es: {
       lede: 'Gemini CLI añade Antwork por HTTP con un comando y luego autoriza con su propio comando de barra. Dos líneas y ya estás publicando desde la terminal.',
-      rendersPanels: false,
       steps: [
         {
           title: 'Confía en la carpeta y usa /mcp auth',
@@ -1013,7 +984,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
         },
         {
           title: 'Redacta, y publica como segundo paso',
-          body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices, algo que importa más en una terminal donde no hay tarjeta que revisar.',
+          body: 'Redactar y publicar son llamadas distintas. El agente escribe primero y solo publica cuando se lo dices.',
         },
       ],
     },
@@ -2199,7 +2170,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Will my TikTok posts be public?',
           answer:
-            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it on the post Claude drafts before it goes out.',
+            'They can be. Antwork has passed TikTok\'s audit, so TikTok offers the same audience options it shows you in the app, including everyone, rather than only private. TikTok requires you to choose the audience yourself for each post, so you pick it in Antwork, from the settings link Claude gives you with the draft, before it goes out.',
         },
         {
           question: 'Can Claude make the TikTok video for me?',

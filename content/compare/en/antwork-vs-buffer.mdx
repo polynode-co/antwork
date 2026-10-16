@@ -12,7 +12,7 @@ competitorLogo: "/compare/logos/buffer.png"
 tldr:
   - "Yes, Buffer has an official MCP server, at mcp.buffer.com/mcp. Claude and ChatGPT connect to it with a one-click OAuth approval from Buffer's Integrations page, and Buffer says MCP access is included on every plan, Free too."
   - "Through it your AI can create, schedule, edit and delete posts, save ideas, manage templates and read post metrics, on the 12 networks Buffer supports."
-  - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows post previews inside the chat."
+  - "Antwork is an MCP server too, built only for that job: your AI reads each account's recent posts before drafting, sends one campaign to several accounts with a different text per account, and shows each draft in the chat with a link to open it in Antwork."
   - "Buffer is the better pick for Bluesky, Mastodon, Substack or Google Business Profile, a community inbox, or a team that also wants a polished scheduler app. Antwork is the better pick if the chat is where you work and you post a lot on a few accounts: 2 accounts free with no monthly post cap, then $5 a month each."
   - "Every Buffer fact below links to Buffer's own page, last verified on 10 October 2026."
 faqs:
@@ -21,7 +21,7 @@ faqs:
   - question: "What can the Buffer MCP do?"
     answer: "Per Buffer's developer docs: list your channels, create, edit and delete posts (publish now or schedule, one channel per post), list ideas and create new ones, manage post templates, and read post metrics, including totals over a date range of up to 365 days. Metrics refresh once a day. It also exposes Buffer's GraphQL API for advanced queries."
   - question: "What's the difference between the Buffer MCP and Antwork?"
-    answer: "Both let Claude or ChatGPT draft and schedule posts. Buffer's MCP is a door into Buffer's scheduler, with more networks, ideas and templates. Antwork is built around the chat: one call gives your AI the account's recent posts and their engagement before it drafts, a campaign sends a different text to each account in one step, and post previews render inside the conversation."
+    answer: "Both let Claude or ChatGPT draft and schedule posts. Buffer's MCP is a door into Buffer's scheduler, with more networks, ideas and templates. Antwork is built around the chat: one call gives your AI the account's recent posts and their engagement before it drafts, a campaign sends a different text to each account in one step, and each draft comes back in the conversation with a link into Antwork's composer."
   - question: "Is the Buffer MCP free?"
     answer: "Buffer says MCP access is included on every plan, including Free. The Free plan covers 3 channels with 10 scheduled posts per channel, and MCP calls share the plan's API request allowance (3,000 a month on Free, per Buffer's pricing page). Antwork's MCP is free for 2 connected accounts with no monthly post cap, then $5 per account a month."
   - question: "Which is cheaper for managing more than 5 social channels?"
@@ -50,7 +50,7 @@ What Buffer's MCP does comes from three Buffer pages: the [Buffer MCP page](http
 | **Platforms** | 12: Instagram, Facebook, TikTok, LinkedIn, X, YouTube, Threads, Pinterest, Google Business Profile, Bluesky, Mastodon, Substack | 8: LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube, Pinterest |
 | **Drafting** | Your AI writes the text; it can list your recent posts with metrics if asked. Buffer also ships a `review_weekly_posts` prompt | Before drafting, one call hands your AI up to 15 of the account's most recent posts with their engagement, so drafts start from how that account already writes |
 | **Several accounts at once** | `create_post` targets one channel per call | One campaign writes a separate post per account, each with its own text, and schedules or publishes them together |
-| **Scheduling** | Create, schedule, publish now, edit, delete; manage the queue; ideas and post templates | Draft, schedule, publish now, edit, delete; calendar and post previews render inside Claude and ChatGPT |
+| **Scheduling** | Create, schedule, publish now, edit, delete; manage the queue; ideas and post templates | Draft, schedule, publish now, edit, delete; each draft shown in the chat with a link to Antwork's composer |
 | **Analytics** | Per-post metrics and totals over up to 365 days; Buffer says metrics refresh once a day | Per-post engagement and engagement history, read back into the chat |
 | **Price for MCP access** | Included on every plan, Free too. Calls share the plan's API allowance: 3,000 requests a month on Free, 7,500 on Essentials, 15,000 on Team | Included. 2 accounts free with no monthly post cap, then $5 per account a month. MCP calls are not metered |
 | **Setup in Claude** | Connect from Buffer's Integrations page and approve | Add a custom connector with the URL; works on every Claude plan, Free included (Free allows one custom connector) |
@@ -66,7 +66,7 @@ What Buffer's MCP does comes from three Buffer pages: the [Buffer MCP page](http
 
 ### Where Antwork is the better choice
 
-- **The chat is your workspace, not a door into another app.** Drafts render as post previews in Claude and ChatGPT, and you approve them there.
+- **The chat is your workspace, not a door into another app.** Drafts come back in Claude or ChatGPT, and you approve them there.
 - **Drafts that sound like the account.** Your AI reads each account's recent posts and their engagement before it writes, every time, without you asking for it.
 - **One campaign, many accounts.** A launch goes to LinkedIn, X and Threads in one step with a different text per account, and one dead token fails only that account.
 - **Volume on a few accounts.** Antwork's free 2 accounts have no monthly post cap and hold up to 100 scheduled posts each; Buffer's Free plan stops at 10 scheduled posts per channel and a shared request allowance.
@@ -103,7 +103,7 @@ Antwork bills per connected account: first 2 accounts free, then $5 per account 
 
 Buffer now has two AI surfaces: the AI Assistant inside its composer, which suggests and rephrases captions, and the MCP server, which lets Claude or ChatGPT work your Buffer queue. Through MCP the assistant can draft and schedule in Buffer without you opening it, which closes most of the gap that older comparisons, this one included, used to describe.
 
-What is left is what each server hands the assistant. Antwork is built so the AI drafts from the account's own recent posts by default, and shows each draft as a post preview in the chat before anything is scheduled. Buffer gives the assistant the tools; how much context it pulls before writing is up to your prompt.
+What is left is what each server hands the assistant. Antwork is built so the AI drafts from the account's own recent posts by default, and shows each draft in the chat before anything is scheduled. Buffer gives the assistant the tools; how much context it pulls before writing is up to your prompt.
 
 ### Scheduling and publishing
 
@@ -122,7 +122,7 @@ Each client's channels add to Buffer's bill. Antwork gives each client a workspa
 ## Pros and Cons
 
 ### Antwork Pros
-- **Built for the chat**: Claude or ChatGPT drafts, previews and publishes without another app.
+- **Built for the chat**: Claude or ChatGPT drafts, shows you the draft and publishes without another app.
 - **Simple pricing**: first 2 accounts free, then $5 per account a month, with unlimited workspaces and teammates and no monthly post cap. Each account can publish up to 15 posts a day on X and 50 on Threads and Instagram.
 - **Voice from your own posts**: your AI reads each account's recent posts before drafting.
 - **Campaigns across accounts** with a different text per account.
@@ -147,7 +147,7 @@ Each client's channels add to Buffer's bill. Antwork gives each client a workspa
 ## Who should choose which?
 
 **Choose Antwork if:**
-- You live in Claude or ChatGPT and want the posting to happen there, with previews in the chat.
+- You live in Claude or ChatGPT and want the posting to happen there, with each draft shown in the chat.
 - You post often on a few accounts and want no per-post cap.
 - You want drafts that follow how each account already writes, without prompting for it.
 - You run an agency and send campaigns across many accounts.
@@ -162,7 +162,7 @@ Each client's channels add to Buffer's bill. Antwork gives each client a workspa
 
 Buffer is no longer just a scheduler with an AI button: its official MCP server puts it in the same conversation as Antwork, on every plan. If you want broad network coverage, an inbox and a scheduler app your whole team can use, Buffer's MCP is a strong, honest choice.
 
-Antwork is the narrower bet: the AI chat is the product. Drafts start from each account's own posts, campaigns fan out per account, and previews live in the conversation. If that is how you already work, it comes out our way.
+Antwork is the narrower bet: the AI chat is the product. Drafts start from each account's own posts, campaigns fan out per account, and you review them in the conversation. If that is how you already work, it comes out our way.
 
 For other options, see [the social media MCP servers compared](/compare/social-media-mcp-servers), [Antwork vs Metricool](/compare/antwork-vs-metricool) and [the best Postiz alternatives](/compare/postiz-alternatives).
 
