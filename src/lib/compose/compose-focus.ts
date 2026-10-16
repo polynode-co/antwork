@@ -1,0 +1,82 @@
+/**
+ * `?focus=` on the compose page: the deep links the MCP tools hand back
+ * (`/workspace/{wid}/compose?postId={id}&focus=media|settings|schedule`).
+ *
+ * The post card that used to live inside Claude and ChatGPT had its own Add
+ * media, options and schedule controls. With the card gone, the tools answer
+ * with a link into the web composer instead, and the link has to land on the
+ * control the card would have shown, not on a composer the user then has to
+ * search.
+ *
+ * Read once, after the post named by `postId` has loaded, then dropped from
+ * the URL so a reload or a back navigation does not open the same picker
+ * again. Anything else in the param does nothing.
+ */
+
+export const COMPOSE_FOCUS_PARAM = 'focus'
+
+export const COMPOSE_FOCUS_TARGETS = ['media', 'settings', 'schedule'] as const
+
+export type ComposeFocus = (typeof COMPOSE_FOCUS_TARGETS)[number]
+
+/** A focus the canvas has been asked to honour. `id` lets the same target be asked for twice. */
+export interface ComposeFocusRequest {
+  target: ComposeFocus
+  id: number
+}
+
+export function parseComposeFocus(value: string | null | undefined): ComposeFocus | null {
+  if (!value) return null
+  const v = value.trim().toLowerCase()
+  return (COMPOSE_FOCUS_TARGETS as readonly string[]).includes(v) ? (v as ComposeFocus) : null
+}
+
+/** The `focus` param of a query string (`?a=1&focus=media`, with or without the `?`). */
+export function readComposeFocus(search: string): ComposeFocus | null {
+  return parseComposeFocus(new URLSearchParams(search).get(COMPOSE_FOCUS_PARAM))
+}
+
+/**
+ * The URL without `focus`, or null when it has none, so the caller only
+ * rewrites history when there is something to remove. Every other param,
+ * `postId` included, is kept: reloading still reopens the post, it just does
+ * not reopen the picker.
+ */
+export function withoutComposeFocus(href: string): string | null {
+  const url = new URL(href)
+  if (!url.searchParams.has(COMPOSE_FOCUS_PARAM)) return null
+  url.searchParams.delete(COMPOSE_FOCUS_PARAM)
+  return url.toString()
+}
+
+/**
+ * What the canvas does for each focus. The two layouts do not have the same
+ * controls: the phone has an Add media sheet and a schedule sheet instead of
+ * the desktop dialog and the rail's date picker, and its options live in the
+ * same drawer the review page uses rather than in a rail tab.
+ */
+export type ComposeFocusAction =
+  | 'open-media-dialog'
+  | 'open-media-sheet'
+  | 'open-date-picker'
+  | 'open-schedule-sheet'
+  | 'open-options-rail'
+  | 'open-options-drawer'
+
+export function composeFocusAction(
+  target: ComposeFocus,
+  { isMobile, readOnly }: { isMobile: boolean; readOnly: boolean }
+): ComposeFocusAction | null {
+  switch (target) {
+    case 'media':
+      // A scheduled post is read-only until it is unscheduled; attaching to it
+      // would be refused, so the picker stays shut and the banner explains.
+      if (readOnly) return null
+      return isMobile ? 'open-media-sheet' : 'open-media-dialog'
+    case 'schedule':
+      if (readOnly) return null
+      return isMobile ? 'open-schedule-sheet' : 'open-date-picker'
+    case 'settings':
+      return isMobile ? 'open-options-drawer' : 'open-options-rail'
+  }
+}

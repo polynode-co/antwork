@@ -12,6 +12,7 @@ import { getPlatformFacts } from '@/lib/automation-pages'
 import { ComposePreviewCard } from './compose-preview-card'
 import { cn } from '@/lib/utils'
 import { displayHandle } from '@/lib/platforms/display-handle'
+import type { SuggestedTime } from '@/lib/compose/suggested-times'
 
 // Platforms whose accounts have a block in ComposeActions' options panel.
 const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube'])
@@ -99,6 +100,17 @@ interface ComposeSidebarProps {
   isReadOnly?: boolean
   // Mobile drawer mode
   mobileDrawerMode?: boolean
+  /** Suggested times for the date picker's chips (compose only). */
+  suggestedTimes?: SuggestedTime[]
+  /** `?focus=schedule`: non-zero opens the date picker once. */
+  datePickerOpenSignal?: number
+  onDatePickerOpened?: () => void
+  /**
+   * `?focus=settings`: switch to the Options tab and bring this account's
+   * block into view. Acknowledged through `onOptionsFocusHandled` once done.
+   */
+  optionsFocus?: { accountId?: string; id: number } | null
+  onOptionsFocusHandled?: () => void
 }
 
 export function ComposeSidebar({
@@ -168,6 +180,11 @@ export function ComposeSidebar({
   platformCharacterLimit,
   isReadOnly = false,
   mobileDrawerMode = false,
+  suggestedTimes,
+  datePickerOpenSignal,
+  onDatePickerOpened,
+  optionsFocus,
+  onOptionsFocusHandled,
 }: ComposeSidebarProps) {
   const t = useTranslations('compose.sidebar')
   // No tab state: preview and schedule are one scrolling column now, so
@@ -239,6 +256,33 @@ export function ComposeSidebar({
     return false
   })
 
+  // `?focus=settings`. Waits for the account to be among the selected ones:
+  // a post opened from a link can arrive before the account list does.
+  const railRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (!optionsFocus || collapsed) return
+    const account =
+      selectedAccounts.find(a => a.id === optionsFocus.accountId) ??
+      (optionsFocus.accountId ? undefined : selectedAccounts[0])
+    if (!account) return
+    if (!OPTION_PLATFORMS.has(account.platform.toLowerCase())) {
+      // Nothing to configure for this platform: the rail's timing control
+      // and buttons are already on screen.
+      onOptionsFocusHandled?.()
+      return
+    }
+    setRailTab('options')
+    // After the tab renders its panel.
+    const raf = requestAnimationFrame(() => {
+      const block = railRef.current?.querySelector<HTMLElement>(
+        `[data-options-account="${CSS.escape(account.id)}"]`
+      )
+      block?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      onOptionsFocusHandled?.()
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [optionsFocus, collapsed, selectedAccounts]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // One preview at a time. Stacking one card per account turned nine selected
   // accounts into nine near-identical cards in a column 448px wide.
   const [previewAccountId, setPreviewAccountId] = useState<string | null>(null)
@@ -307,7 +351,7 @@ export function ComposeSidebar({
   // stacks them, and the rail is tall enough to hold both.
   //
   const tabsContent = (
-      <div className="flex flex-col h-full w-full overflow-hidden">
+      <div ref={railRef} className="flex flex-col h-full w-full overflow-hidden">
         <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
           {hasOptions ? (
             // A segmented control, not two labels. Bare uppercase words told
@@ -513,6 +557,9 @@ export function ComposeSidebar({
               // per-platform options and the actions that follow them.
               hideDestinations
               optionsHidden={activeTab !== 'options'}
+              suggestedTimes={suggestedTimes}
+              datePickerOpenSignal={datePickerOpenSignal}
+              onDatePickerOpened={onDatePickerOpened}
               publishMode={publishMode}
               scheduledDate={scheduledDate}
               scheduledTime={scheduledTime}

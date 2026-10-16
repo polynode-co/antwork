@@ -61,4 +61,14 @@ describe('signed-out deep link round trip', () => {
     })
     expect(roundTrip('/home?to=connections')).toEqual({ href: '/home?to=connections' })
   })
+
+  it('keeps the compose deep link the MCP tools return, focus included', () => {
+    expect(roundTrip('/workspace/w1/compose?postId=p1&focus=settings')).toEqual({
+      href: '/workspace/w1/compose?postId=p1&focus=settings',
+    })
+    expect(roundTrip('/es/workspace/w1/compose?postId=p1&focus=media')).toEqual({
+      href: '/workspace/w1/compose?postId=p1&focus=media',
+      locale: 'es',
+    })
+  })
 })

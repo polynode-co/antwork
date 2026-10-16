@@ -15,6 +15,13 @@ interface DateTimePickerProps {
   onTimeChange: (time: string) => void
   onDateTimeUpdate?: (date: string, time: string) => void
   mode?: 'compose' | 'review'
+  /**
+   * Non-zero opens the date popover once (the compose page's `?focus=schedule`
+   * deep link). `onOpened` tells the owner to clear it, so a picker that
+   * remounts later does not open itself again.
+   */
+  openSignal?: number
+  onOpened?: () => void
 }
 
 /** The two fields sit under the "When to publish" segmented control and have
@@ -339,9 +346,20 @@ export function DateTimePicker({
   onDateTimeUpdate,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   mode: _mode = 'review',
+  openSignal,
+  onOpened,
 }: DateTimePickerProps) {
   const t = useTranslations('common')
   const locale = useLocale()
+  const [dateOpen, setDateOpen] = useState(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+
+  React.useEffect(() => {
+    if (!openSignal) return
+    triggerRef.current?.scrollIntoView({ block: 'nearest' })
+    setDateOpen(true)
+    onOpened?.()
+  }, [openSignal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
@@ -367,8 +385,8 @@ export function DateTimePicker({
 
   return (
     <div className="flex items-center gap-2 w-full">
-      <Popover>
-        <PopoverTrigger className={triggerClass}>
+      <Popover open={dateOpen} onOpenChange={setDateOpen}>
+        <PopoverTrigger ref={triggerRef} className={triggerClass}>
           <Calendar className="h-[14px] w-[14px] text-[#8C857D] flex-shrink-0" />
           <span className="truncate">
             {date ? new Date(date + 'T00:00:00').toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {

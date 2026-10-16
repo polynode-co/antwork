@@ -27,6 +27,8 @@ import { ComposeToRow } from './compose/compose-to-row'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { composeFocusAction, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
+import { suggestedTimes as suggestTimes } from '@/lib/compose/suggested-times'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -164,6 +166,10 @@ interface ComposeCanvasProps {
   isUnscheduling?: boolean
   // Incremented to force AI chat reset (e.g. on "New Post")
   chatResetKey?: number
+  /** `?focus=` from a deep link: the control to open once the post is loaded. */
+  focusRequest?: ComposeFocusRequest | null
+  /** Called once per request, with whether anything was opened for it. */
+  onFocusHandled?: (focus: ComposeFocus, opened: boolean) => void
 }
 
 /** The account's own name, for the notice under the tabs. */
@@ -385,6 +391,8 @@ export function ComposeCanvas({
   onMobilePreviewOpenChange,
   onUnschedule,
   isUnscheduling = false,
+  focusRequest,
+  onFocusHandled,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tToasts = useTranslations('toasts.common')
@@ -1090,6 +1098,53 @@ export function ComposeCanvas({
     else setMediaSelectionDialogOpen(true)
   }, [isMobileDevice, mode])
 
+  // Deep-link focus (`?focus=media|settings|schedule`). The page asks once the
+  // post is loaded; each request id is honoured once.
+  const [datePickerOpenSignal, setDatePickerOpenSignal] = React.useState(0)
+  const [optionsFocus, setOptionsFocus] = React.useState<{ accountId?: string; id: number } | null>(null)
+  const handledFocusRef = React.useRef<number | null>(null)
+  React.useEffect(() => {
+    if (!focusRequest || mode !== 'compose' || handledFocusRef.current === focusRequest.id) return
+    handledFocusRef.current = focusRequest.id
+    const action = composeFocusAction(focusRequest.target, { isMobile: isMobileDevice, readOnly: isReadOnly })
+    const accountId = editPlatformsRefLocal.current[0] ?? draftPost?.accountId
+    switch (action) {
+      case 'open-media-dialog':
+        setMediaSelectionDialogOpen(true)
+        break
+      case 'open-media-sheet':
+        setAddMediaSheetOpen(true)
+        break
+      case 'open-date-picker':
+        setComposeSidebarCollapsed(false)
+        onPublishModeChange?.('schedule')
+        setDatePickerOpenSignal(focusRequest.id)
+        break
+      case 'open-schedule-sheet':
+        if (!onSchedule) {
+          onFocusHandled?.(focusRequest.target, false)
+          return
+        }
+        onPublishModeChange?.('schedule')
+        setScheduleSheetOpen(true)
+        break
+      case 'open-options-rail':
+        setComposeSidebarCollapsed(false)
+        setOptionsFocus({ accountId, id: focusRequest.id })
+        break
+      case 'open-options-drawer':
+        // The phone has no rail: its options live in the same drawer the
+        // review page opens, which compose renders only for this.
+        setOptionsFocus({ accountId, id: focusRequest.id })
+        setMobileDrawerOpen(true)
+        break
+    }
+    onFocusHandled?.(focusRequest.target, action !== null)
+  }, [focusRequest, mode, isMobileDevice, isReadOnly, draftPost?.accountId, onPublishModeChange, onSchedule, onFocusHandled])
+
+  // The phone sheet's suggested times, for the desktop date picker too.
+  const suggestedTimes = React.useMemo(() => suggestTimes(scheduledPosts), [scheduledPosts])
+
   const uploadPhoneFiles = React.useCallback(
     async (files: File[]) => {
       const media: MediaFile[] = await Promise.all(
@@ -1621,6 +1676,11 @@ export function ComposeCanvas({
           onMarkAsDraft={onMarkAsDraft}
           onDiscard={onDiscard}
           onClearDecision={onClearDecision}
+          suggestedTimes={mode === 'compose' ? suggestedTimes : undefined}
+          datePickerOpenSignal={datePickerOpenSignal}
+          onDatePickerOpened={() => setDatePickerOpenSignal(0)}
+          optionsFocus={isMobileDevice ? null : optionsFocus}
+          onOptionsFocusHandled={() => setOptionsFocus(null)}
         />
       )}
 
@@ -1685,8 +1745,9 @@ export function ComposeCanvas({
       )}
 
       {/* Mobile Schedule Drawer: review and edit modes. Compose has the
-          sheets above. */}
-      {isMobileDevice && displayPost && mode !== 'compose' && (
+          sheets above, and opens this one only for `?focus=settings`, since
+          it is where a phone shows the per-account options. */}
+      {isMobileDevice && displayPost && (mode !== 'compose' || mobileDrawerOpen) && (
         <>
           {/* Bottom drawer with schedule content */}
           <Drawer open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
@@ -1771,6 +1832,8 @@ export function ComposeCanvas({
                   onDiscard={onDiscard}
                   onClearDecision={onClearDecision}
                   mobileDrawerMode
+                  optionsFocus={optionsFocus}
+                  onOptionsFocusHandled={() => setOptionsFocus(null)}
                 />
               </div>
             </DrawerContent>

@@ -352,6 +352,13 @@ export const EVENTS = {
   // switch that failed to save is never counted. `setting` is `marketing`,
   // `publish_failed` or `connection_expiring`; `enabled` is the new value.
   NOTIFICATION_PREFERENCE_CHANGED: 'notification_preference_changed',
+
+  // An MCP tool's deep link into the composer was honoured: the post named by
+  // `postId` loaded and the control `focus` names (`media`, `settings`,
+  // `schedule`) was opened. `platform` is the post's. These links replaced the
+  // in-chat post card, so this is how often the AI hands a post over to the
+  // web app, and for what.
+  COMPOSE_DEEP_LINK_OPENED: 'compose_deep_link_opened',
 } as const
 
 export type EventName = (typeof EVENTS)[keyof typeof EVENTS]

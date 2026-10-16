@@ -21,6 +21,8 @@ import {
   platformOptionInputClass,
 } from './platform-option'
 import { DateTimePicker } from './date-time-picker'
+import { SuggestedTimeChips } from './suggested-time-chips'
+import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-times'
 import { SocialAccount } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -62,6 +64,11 @@ interface ComposeActionsProps {
    * Post buttons stay pinned under both tabs.
    */
   optionsHidden?: boolean
+  /** Times to offer as chips under the date picker (compose only). */
+  suggestedTimes?: SuggestedTime[]
+  /** Non-zero opens the date picker once; `onDatePickerOpened` acknowledges it. */
+  datePickerOpenSignal?: number
+  onDatePickerOpened?: () => void
   publishMode?: 'now' | 'schedule'
   scheduledDate?: string
   scheduledTime?: string
@@ -123,6 +130,9 @@ export function ComposeActions({
   destinationOnly = false,
   hideDestinations = false,
   optionsHidden = false,
+  suggestedTimes,
+  datePickerOpenSignal,
+  onDatePickerOpened,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -932,7 +942,7 @@ export function ComposeActions({
                   const platform = account.platform.toLowerCase()
 
                   return (
-                    <div key={account.id} className="flex flex-col gap-4">
+                    <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
                     <PlatformOptionHeader
                       account={account}
                       sectionLabel={t('publishingOptions')}
@@ -1005,7 +1015,7 @@ export function ComposeActions({
                 const pinTitle = pinterestPinTitles[account.id] || ''
 
                 return (
-                  <div key={account.id} className="flex flex-col gap-4">
+                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
                     <PlatformOptionHeader
                       account={account}
                       sectionLabel={t('publishingOptions')}
@@ -1194,7 +1204,7 @@ export function ComposeActions({
                     : null
 
                 return (
-                  <div key={account.id} className="flex flex-col gap-[18px]">
+                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-[18px]">
                     <PlatformOptionHeader
                       account={account}
                       sectionLabel={t('publishingOptions')}
@@ -1361,7 +1371,7 @@ export function ComposeActions({
                 const categoryId = youtubeConfig.categoryId || '22'
 
                 return (
-                  <div key={account.id} className="flex flex-col gap-4">
+                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
                     <PlatformOptionHeader
                       account={account}
                       sectionLabel={t('publishingOptions')}
@@ -1528,8 +1538,24 @@ export function ComposeActions({
                   onTimeChange={(time) => onScheduledTimeChange?.(time)}
                   onDateTimeUpdate={onDateTimeUpdate}
                   mode="compose"
+                  openSignal={isReadOnly ? undefined : datePickerOpenSignal}
+                  onOpened={onDatePickerOpened}
                 />
               </div>
+              {mode === 'compose' && !isReadOnly && suggestedTimes && suggestedTimes.length > 0 && (
+                <SuggestedTimeChips
+                  suggestions={suggestedTimes}
+                  selectedTime={scheduledTime}
+                  onPick={(time) => {
+                    // A time alone cannot be scheduled. With no day chosen
+                    // yet, take tomorrow, as the phone sheet does on open.
+                    const date = scheduledDate || tomorrowISODate()
+                    if (!scheduledDate) onScheduledDateChange?.(date)
+                    onScheduledTimeChange?.(time)
+                    onDateTimeUpdate?.(date, time)
+                  }}
+                />
+              )}
             </div>
           )}
 

@@ -50,6 +50,12 @@ export function suggestedTimes(posts: ScheduledPost[], limit = 3): SuggestedTime
   return out
 }
 
+/** "YYYY-MM-DD" for tomorrow, in the viewer's timezone (the format `scheduledDate` uses). */
+export function tomorrowISODate(now: Date = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 function median(values: number[]): number | null {
   if (values.length === 0) return null
   const s = [...values].sort((a, b) => a - b)

@@ -44,7 +44,9 @@ import {
 } from '@/components/ui/alert-dialog'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { useTranslations } from 'next-intl'
-import { activation } from '@/lib/analytics'
+import { activation, trackEvent } from '@/lib/analytics'
+import { EVENTS } from '@/lib/events'
+import { readComposeFocus, withoutComposeFocus, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
@@ -339,6 +341,19 @@ export default function ComposePage() {
   // Guard to ensure auto-save-on-reuse runs at most once per source post,
   // even if React Strict Mode double-invokes the URL-load effect.
   const autoReuseTriggeredRef = React.useRef<string | null>(null)
+  // `?focus=` from an MCP tool's deep link: which control to open once the
+  // post is in the composer (see lib/compose/compose-focus.ts).
+  const [focusRequest, setFocusRequest] = useState<ComposeFocusRequest | null>(null)
+  const focusPlatformRef = React.useRef<string>('unknown')
+  // The canvas acted on the focus (or found nothing it could open): drop it
+  // from the URL so a reload reopens the post but not the picker, and count
+  // the link when something was opened.
+  const handleFocusHandled = useCallback((focus: ComposeFocus, opened: boolean) => {
+    const cleared = withoutComposeFocus(window.location.href)
+    if (cleared) window.history.replaceState({}, '', cleared)
+    setFocusRequest(null)
+    if (opened) trackEvent(EVENTS.COMPOSE_DEEP_LINK_OPENED, { focus, platform: focusPlatformRef.current })
+  }, [])
 
   // Load post from URL query parameter if present
   useEffect(() => {
@@ -365,6 +380,18 @@ export default function ComposePage() {
     const loadPost = (post: ScheduledPost) => {
       // Mark as loaded
       loadedPostIdRef.current = postIdFromUrl
+
+      // `?focus=` stays in the URL until the canvas has acted on it
+      // (handleFocusHandled): this page can remount while auth and the
+      // workspace settle, and a param stripped on the first mount was lost
+      // with that mount's state. A value that means nothing, or one this load
+      // will not act on (a reuse, a post that cannot be edited), goes now.
+      const focus = readComposeFocus(window.location.search)
+      const editable = post.status === 'draft' || post.status === 'scheduled'
+      if (!focus || isReuse || !editable) {
+        const cleared = withoutComposeFocus(window.location.href)
+        if (cleared) window.history.replaceState({}, '', cleared)
+      }
       
       // If reusing, load content from any post status and create a new draft
       if (isReuse) {
@@ -397,7 +424,11 @@ export default function ComposePage() {
           // When navigating via URL (e.g. from chat page "edit post"),
           // skip the unsaved changes dialog — the user's intent is clear.
           // For sidebar clicks, the dialog is handled in handleSelectDraft.
-          performLoadDraft(post)
+          void performLoadDraft(post).then(() => {
+            if (!focus) return
+            focusPlatformRef.current = post.platform ?? 'unknown'
+            setFocusRequest({ target: focus, id: Date.now() })
+          })
         } else {
           toast.error(tToasts('onlyDraftScheduledEditable'))
         }
@@ -2338,6 +2369,8 @@ export default function ComposePage() {
               onUnschedule={handleUnschedule}
               isUnscheduling={isUnscheduling}
               chatResetKey={chatResetKey}
+              focusRequest={focusRequest}
+              onFocusHandled={handleFocusHandled}
             />
         </div>
       </div>
