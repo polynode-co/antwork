@@ -53,6 +53,13 @@ export function SocialIconButton({
   // The one requirement short enough to sit on the chip itself. See
   // `PLATFORMS_WITH_CHIP_NOTE`.
   const chipNote = comingSoon ? t('comingSoon') : hasChipNote(platform) ? t(`${platform}.chipNote`) : null
+  // The price of this account, on the chip. The tooltip that also states it
+  // does not open on touch and is easy to miss on desktop: in prd a user at the
+  // allowance went through Facebook's whole login before learning the third
+  // account costs money, then cancelled at checkout and removed the Page.
+  const priceNote = priced && !comingSoon && !disabled
+    ? tPrice('perMonth', { price: nextAccountPrice })
+    : null
 
   return (
     <Tooltip>
@@ -61,7 +68,7 @@ export function SocialIconButton({
           type="button"
           onClick={onConnect}
           disabled={disabled || comingSoon}
-          aria-label={chipNote ? `${brand.name}. ${chipNote}` : brand.name}
+          aria-label={[brand.name, chipNote, priceNote].filter(Boolean).join('. ')}
           className={cn(
             'group flex flex-col items-center justify-center gap-0.5 px-2.5 py-[11px] w-full',
             'bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] transition-colors',
@@ -84,6 +91,11 @@ export function SocialIconButton({
           {chipNote && (
             <span className="font-sans text-[10px] leading-[1.2] text-[#8C857D] text-center max-w-full">
               {chipNote}
+            </span>
+          )}
+          {priceNote && (
+            <span className="font-sans text-[10px] leading-[1.2] font-semibold text-ink-soft text-center max-w-full">
+              {priceNote}
             </span>
           )}
         </button>

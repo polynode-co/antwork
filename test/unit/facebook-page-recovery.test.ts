@@ -40,6 +40,22 @@ describe('Facebook no-Pages recovery', () => {
     expect(FACEBOOK_PAGE_RECOVERY).toBe('facebook_page_guide')
   })
 
+  it('makes business access the primary retry', () => {
+    // A plain retry re-sends the grant Meta already holds and comes back with
+    // the same zero Pages.
+    const panel = read('src/components/socials/facebook-page-recovery.tsx')
+    const primary = panel.slice(panel.indexOf("raisedButtonClass('primary'"))
+    expect(primary.slice(0, 200)).toContain('onRetry({ businessAccess: true })')
+    const neutral = panel.slice(panel.indexOf("raisedButtonClass('neutral'"))
+    expect(neutral.slice(0, 200)).toContain('onRetry({ businessAccess: false })')
+  })
+
+  it('states the next account price on the platform chip, not only the tooltip', () => {
+    const chip = read('src/components/socials/social-icon-button.tsx')
+    expect(chip).toMatch(/const priceNote = priced && !comingSoon && !disabled/)
+    expect(chip).toContain('{priceNote}')
+  })
+
   it('ships the copy in both locales', () => {
     for (const messages of [en, es]) {
       const r = messages.socials.facebookRecovery

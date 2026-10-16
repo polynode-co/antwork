@@ -120,21 +120,28 @@ export function FacebookPageRecovery({
       </ol>
 
       <div className="flex flex-wrap items-center gap-2.5 pl-[29px]">
+        {/* Business access is the primary retry whenever it is on offer. A plain
+            retry re-sends the grant Meta already holds, so it comes straight
+            back with the same zero Pages unless the user finds "Edit access"
+            on Meta's screen. That is what happened in prd: a
+            user who reached this panel clicked the plain retry, got zero Pages
+            again five seconds later, and never tried business access. Business
+            Login always shows Meta's asset picker, so it also covers the user
+            who simply did not tick their Page the first time. */}
         <button
           type="button"
           className={raisedButtonClass('primary', 'sm')}
-          // Once business access has been granted, a plain retry would drop it.
-          onClick={() => onRetry({ businessAccess: !offerBusiness })}
+          onClick={() => onRetry({ businessAccess: true })}
         >
-          {t('retry')}
+          {offerBusiness ? t('business.action') : t('retry')}
         </button>
         {offerBusiness && (
           <button
             type="button"
             className={raisedButtonClass('neutral', 'sm')}
-            onClick={() => onRetry({ businessAccess: true })}
+            onClick={() => onRetry({ businessAccess: false })}
           >
-            {t('business.action')}
+            {t('retry')}
           </button>
         )}
       </div>
