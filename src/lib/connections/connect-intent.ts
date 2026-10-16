@@ -38,12 +38,11 @@ export const COMING_SOON_PLATFORMS: readonly ConnectPlatform[] = ['tiktok']
 /**
  * Who may still connect a held platform: the founder, to test the flow, and
  * review-account@example.test, a test account to sign in
- * with. Same people as `READ_INSIGHTS_USER_IDS` in `facebook-scopes.ts`.
+ * with.
  */
 const COMING_SOON_EXEMPT_USER_IDS: ReadonlySet<string> = new Set([
   'RedactedUid03000000000000000', // review-account@example.test (prd)
   'RedactedUid05000000000000000', // tester-1@example.com (prd)
-  'RedactedUid06000000000000000', // iker.gonzalez@antwork.io (prd)
   'RedactedUid02000000000000000', // the founder's dev account
 ])
 
